@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-27T21:28:27+00:00",
+  "checked_at": "2026-11-28T20:22:27+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-11-27T21:28:27+00:00",
-      "last_success_at": "2026-11-27T21:28:27+00:00",
+      "checked_at": "2026-11-28T20:22:27+00:00",
+      "last_success_at": "2026-11-28T20:22:27+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-11-27T21:28:27+00:00",
-      "last_success_at": "2026-11-27T21:28:27+00:00",
+      "checked_at": "2026-11-28T20:22:27+00:00",
+      "last_success_at": "2026-11-28T20:22:27+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-45dc7dab82a8b59cb896",
+          "category": "cyber",
+          "title": "UK’s biggest-spending government department confirms it was hit by a cyberattack",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOYWZPWlNDT2h1SE1wbWZNMFZmbEgzUGQySTBFYkE2T3M0QkUwWjkyX1pESDd6c0RQVkhLWHI5VWZhZXRHbGU3ZEgtWXU2WVJ5Q0dQYjhuVW5ZTjBsMzZPc0xUTjJLTlZsRmlaZHlHRzh6MEJrck0xckN2N1hLNkRfa2dYeDF6TF9vSDNOd2lLbkJzdDl5MzBzQ2dGWG5WVGpKcHNpN1luY3QzZlJjaDE4cg?oc=5",
+          "indexed_date": "2026-11-28",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-98a79513406b0f2c8b5c",
           "category": "cyber",
@@ -114,15 +122,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 6,
+      "returned_this_check": 7,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-11-27T21:28:27+00:00",
-      "last_success_at": "2026-11-27T21:28:27+00:00",
+      "checked_at": "2026-11-28T20:22:27+00:00",
+      "last_success_at": "2026-11-28T20:22:27+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-7b956366d0815bb095c4",
+          "category": "natural",
+          "title": "A magnitude 5 earthquake hits California, USGS says; no immediate reports of injuries",
+          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQTjc5dkM1TjZwRVJCbzF6c2lQU1BjSTQwU1JhUDhSaUswdC1IRmd5QTRjS3pCblZoVGNPcHlYYVVaaHZlVEctRVZuZjhiSlB0Q2FPYXpfeDZCekJva2lEeUVYaWx0cC1SR0lPNHJCZzdxMUdkUkdLR0VrQ0ZJbU40cklGTnVRZ0RseFFqdzRTaHh4SGVienpjb1JSZ0VDdw?oc=5",
+          "indexed_date": "2026-11-28",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-c4d67183f578186b5c11",
           "category": "natural",
@@ -152,6 +168,14 @@
           "category": "natural",
           "title": "What are king tides? These exceptionally high tides are increasingly flooding coastal communities",
           "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQb1RFOVgzWGcyaEI4Y1lLd2FZandJMS1naHVqQURsWGpUZmlUcC1zLTNHOUZydXlMY1dlZGF1ZGtYelNjRjdMRlJEcVFYbUZQd1VIZW1HWUJvSjRnNFlvS25JS2RCMmhYNF9YVkk4RkNxX2Y5Q0lsdVJDUDM3dUNIXzZmdWl5SkRWZVUzNkE3amtxX2ttaFNIYW0wam40cUxrZWFLNS15RDMxeG9JeWc?oc=5",
+          "indexed_date": "2026-11-25",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-84e6d05a14f6e463d9f8",
+          "category": "natural",
+          "title": "New cypress trees grow in Kerr County, bringing hope and healing after floods",
+          "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQTm4wcDQtSDNfMnAxXzZKYkpCcklvblRuNDYzeGlFdlZGenFhNjNPR2hzZ3Vxcng2cWxXSU8wRHdCQ0lLNHUyT2dSTFZ5VmRUOWZDYWlzZHd6Um02XzdyY0llSlI0SlktY1BGZFpuZmhlV0o0OTNLeEg0aDZYLV9vTk9WWTJkOHV0Q2dEb0x5a1pJRWJvSlZYT2ludGlUSUJoNVFuTmYyTFgxdnlEbEtF?oc=5",
           "indexed_date": "2026-11-25",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -193,6 +217,22 @@
           "title": "Storms deluging Florida with historic flooding shift further north",
           "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQWFNhbEJ3VFNtSnVwUUZoYnppU2gtMzF4OGNudXYwaUdKLXlRZ3VadTE5LTdwMDY4UmtsSEY2a2xPRG96cHY5LU5xNzdORUFJRmxYUlZ1QVRTTkFmeTlSZ1pjSHNkajNFUWpiX090RFhYYkpvVDBwMXpEeHNJZ0dRU0xrcGtGTkJJMTJJQm1fNkp5a0hveGk4dVozb2Nlbi15R2JHNWNsM2VNYUpjb0JF?oc=5",
           "indexed_date": "2026-11-21",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-9409a73b9ab58f53cbbf",
+          "category": "natural",
+          "title": "Magnitude 6.7 earthquake shakes Peru’s Andes, with no damage or casualties immediately reported",
+          "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNaGtIc08xY1lxclRXU2xkUXo4azZKZmhTMGpQT0xCME9Fb1BxQXhvYlVqaTJGQ0ZGTl9ZaXVuZ2JFQTRBdndUejQ4a3hfUHY2VktVeDRmd00zblBHQ1B6ZkotZjdFYktmTExZWFJtOUJ3cFQtNFM1Tno2NWExZzMzdEJaWmhSRmFLQndobmtmWFlfa3JYTF9uUkMxTFV6QkpCQWluSEJjWXlidVdYajY2WnlnTndSVEtWdmgya2Ytbm9MOVFpQldTUXljZW9yOUpBT2dOTnhyeWFCak1KQ1VhS2pYTE9vZw?oc=5",
+          "indexed_date": "2026-11-20",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-5b0f1b0f7f2ce4ab43f4",
+          "category": "natural",
+          "title": "Storms deluging Florida with historic flooding shift further north",
+          "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQWFNhbEJ3VFNtSnVwUUZoYnppU2gtMzF4OGNudXYwaUdKLXlRZ3VadTE5LTdwMDY4UmtsSEY2a2xPRG96cHY5LU5xNzdORUFJRmxYUlZ1QVRTTkFmeTlSZ1pjSHNkajNFUWpiX090RFhYYkpvVDBwMXpEeHNJZ0dRU0xrcGtGTkJJMTJJQm1fNkp5a0hveGk4dVozb2Nlbi15R2JHNWNsM2VNYUpjb0JF?oc=5",
+          "indexed_date": "2026-11-20",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -253,7 +293,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 9,
+      "returned_this_check": 10,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
