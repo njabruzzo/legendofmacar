@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-28T20:22:27+00:00",
+  "checked_at": "2026-11-29T20:45:32+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-11-28T20:22:27+00:00",
-      "last_success_at": "2026-11-28T20:22:27+00:00",
+      "checked_at": "2026-11-29T20:45:32+00:00",
+      "last_success_at": "2026-11-29T20:45:32+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-11-28T20:22:27+00:00",
-      "last_success_at": "2026-11-28T20:22:27+00:00",
+      "checked_at": "2026-11-29T20:45:32+00:00",
+      "last_success_at": "2026-11-29T20:45:32+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -127,10 +127,18 @@
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-11-28T20:22:27+00:00",
-      "last_success_at": "2026-11-28T20:22:27+00:00",
+      "checked_at": "2026-11-29T20:45:32+00:00",
+      "last_success_at": "2026-11-29T20:45:32+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-78a3ed5205a3f194dd62",
+          "category": "natural",
+          "title": "New California insurance commissioner has a bold plan for state-run wildfire insurance",
+          "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxObHFwVEpiMXNjVDJreVZBZmdZX2FKVmxhdTVUcDVrNzRJNHpHRjNUOEpjMHo0dzBGZFFXdGhVRTVCNFRjOW05Wkx0OFlOMUNPODFXV0ppRVZFcVJMdDg2Tm9KNUtkNTBkdmRXd1NwRmluUHNfYzllcGk0RjVzeDN6akNnYWllc0dERUZjamVkaW1JLWU2enc5TFVhcXFWak5VMzFnSk9VaE5fX0g0YnFXYVc0THVTUEZScktF?oc=5",
+          "indexed_date": "2026-11-29",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-7b956366d0815bb095c4",
           "category": "natural",
@@ -293,7 +301,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 10,
+      "returned_this_check": 7,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
