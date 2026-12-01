@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-29T20:45:32+00:00",
+  "checked_at": "2026-12-01T02:40:23+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-11-29T20:45:32+00:00",
-      "last_success_at": "2026-11-29T20:45:32+00:00",
+      "checked_at": "2026-12-01T02:40:23+00:00",
+      "last_success_at": "2026-12-01T02:40:23+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-11-29T20:45:32+00:00",
-      "last_success_at": "2026-11-29T20:45:32+00:00",
+      "checked_at": "2026-12-01T02:40:23+00:00",
+      "last_success_at": "2026-12-01T02:40:23+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-d0cdbf27c4c7fecb4331",
+          "category": "cyber",
+          "title": "Canada detects a suspected AI-assisted cyberattack and warns some services may be taken offline",
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOS1GRWl2NkZZbDJoUzNodTNoSnFXLUtSTkJueUJqbE4xdmFPdkFZa0FVYjJOd3NQSlJoZ3pYQzVVTm16c2V1RWxTMFd3VTlLTHB6cTRYdFJDTi14U19melAwQkp2ZFlqaUFaQ3psRnRPMEwwMmtvMVY4d1gzV2hyNnI2T25reUph?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-45dc7dab82a8b59cb896",
           "category": "cyber",
@@ -122,15 +130,39 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 7,
+      "returned_this_check": 8,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-11-29T20:45:32+00:00",
-      "last_success_at": "2026-11-29T20:45:32+00:00",
+      "checked_at": "2026-12-01T02:40:23+00:00",
+      "last_success_at": "2026-12-01T02:40:23+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-3f52dc50df0bfd178c2d",
+          "category": "natural",
+          "title": "A powerful storm is likely to bring life-threatening flooding across Los Angeles",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPb2ZJSWJndFFsbmJfYWFMV2Zka19hYzg0WXlKc2p4eEJBMTZXYmZwaWkzVVJQMXlBUFEtSkFYUDdWVHkzcVg5Wm52cVN0R2plaEZad3dWaWl0S0d2TWphcjEzY1NBZDFFVlphZl8tNUU1MUhBOTBBS1RYdEVWd3dHZ0dKTzNJelZfdDc2M19idlhOc0pzdE9sT0VkM3loX3dmTGdEdw?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-c066c1a724f0ba6925f9",
+          "category": "natural",
+          "title": "Powerful 6.8 magnitude earthquake rocks southern Mexico, with no major damage reported",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNcWNxYlVJdHhIM2h6bVJxM20wVVhLY25pYlRpbEdWYXVhSEF1RmRycm9rYXVzejV4bTNiMTdaZUJBb2RqSEk3NkNtVzQwdUtxM214NGF4NmpBWkhtNkFWem1iZUxoTDE4WWdXbEJwXzZWbXFuMnR3MUs2S3JGc0FlVnBGSF9KYnVBSktMbno3d1owcjFUWDU4?oc=5",
+          "indexed_date": "2026-11-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-83b68b1debf2f078ee36",
+          "category": "natural",
+          "title": "A magnitude 7.4 earthquake shakes southwestern Alaskan islands but doesn't cause a tsunami",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0xUSUVxZC1FLUlYYTJJS3A1OExXS0dJMGF0aDFzTDY4eVRIUTg5OUltZVJoUm1KM0hXRW9vV3p6ZkFYSU4zTVl1UE5uUUhDQS1CR3NYU3F5cWpQZHB5M0NDQldqRzg3c0hPS1RqdjN6NktncWlzaU0wN0M4endEcFdjeExIVmhwWGU4anpBWU1fenE3ZDAySQ?oc=5",
+          "indexed_date": "2026-11-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-78a3ed5205a3f194dd62",
           "category": "natural",
@@ -301,7 +333,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 7,
+      "returned_this_check": 6,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }

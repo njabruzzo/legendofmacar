@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "built_at": "2026-11-29T20:42:28+00:00",
-  "last_complete_month": "2026-10",
+  "built_at": "2026-12-01T02:37:15+00:00",
+  "last_complete_month": "2026-11",
   "all_current": false,
   "coverage": 3,
   "errors": {
@@ -208,16 +208,20 @@
         {
           "month": "2026-10",
           "value": 36
+        },
+        {
+          "month": "2026-11",
+          "value": 42
         }
       ],
       "period_months": 6,
-      "latest_month": "2026-10",
-      "latest_avg": 30,
-      "previous_avg": 21,
-      "change_pct": 42.9,
+      "latest_month": "2026-11",
+      "latest_avg": 33.5,
+      "previous_avg": 18.83,
+      "change_pct": 77.9,
       "direction": "higher",
       "source_note": "2026.11.27",
-      "last_success": "2026-11-29T20:42:28+00:00"
+      "last_success": "2026-12-01T02:37:15+00:00"
     },
     {
       "id": "usgs",
@@ -418,17 +422,21 @@
         },
         {
           "month": "2026-10",
-          "value": 224
+          "value": 226
+        },
+        {
+          "month": "2026-11",
+          "value": 159
         }
       ],
       "period_months": 6,
-      "latest_month": "2026-10",
-      "latest_avg": 184.33,
-      "previous_avg": 211.17,
-      "change_pct": -12.7,
+      "latest_month": "2026-11",
+      "latest_avg": 191.5,
+      "previous_avg": 212.83,
+      "change_pct": -10.0,
       "direction": "similar",
-      "source_note": "7444 catalog entries checked",
-      "last_success": "2026-11-29T20:42:28+00:00"
+      "source_note": "7605 catalog entries checked",
+      "last_success": "2026-12-01T02:37:15+00:00"
     },
     {
       "id": "vix",
