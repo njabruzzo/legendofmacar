@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-01T02:40:23+00:00",
+  "checked_at": "2026-12-02T11:02:08+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-01T02:40:23+00:00",
-      "last_success_at": "2026-12-01T02:40:23+00:00",
+      "checked_at": "2026-12-02T11:02:08+00:00",
+      "last_success_at": "2026-12-02T11:02:08+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,14 +20,38 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-01T02:40:23+00:00",
-      "last_success_at": "2026-12-01T02:40:23+00:00",
+      "checked_at": "2026-12-02T11:02:08+00:00",
+      "last_success_at": "2026-12-02T11:02:08+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-2a8e77e9656c6b46cf18",
+          "category": "cyber",
+          "title": "Cybercrime",
+          "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5wTGtpcWw4MzhIT3B1N1BSV2k0eXJZZjctdW5OTHd2cm93SEZHNmR1ckZHbkc5YWhjMHFkN0t2WUpVaTlKbGxMQg?oc=5",
+          "indexed_date": "2026-12-02",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-d0cdbf27c4c7fecb4331",
           "category": "cyber",
           "title": "Canada detects a suspected AI-assisted cyberattack and warns some services may be taken offline",
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOS1GRWl2NkZZbDJoUzNodTNoSnFXLUtSTkJueUJqbE4xdmFPdkFZa0FVYjJOd3NQSlJoZ3pYQzVVTm16c2V1RWxTMFd3VTlLTHB6cTRYdFJDTi14U19melAwQkp2ZFlqaUFaQ3psRnRPMEwwMmtvMVY4d1gzV2hyNnI2T25reUph?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-8885325d1a97deba8150",
+          "category": "cyber",
+          "title": "Canada confirms government data stolen in cyberattack as Carney warns of AI threat",
+          "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNQnNLZTZxT0pKd3J2T0R1bVMybF9HYWt0RllmMmRsM0lFTi05ZUZqSF92TlhSWkt6dmZTTzFYQThTa2NmczhPRkNPNU14cVdhY0E0NHpCWXVwTDdTb3BJVjFaakhrRmV4YXBuWExYcGZ0ZFE4ck5URU0tRFZLdWZFRnFMczJsdTJJNEU0Y2llcWh5cU01RkRXNV9aRkdLRWJ0WXV0cXVpSEZ4Y21URTNfRWJXa01IYllISXExTzVqTXFzR1dVU0pFcA?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-4f9746527db87f1c3fca",
+          "category": "cyber",
+          "title": "Canadian government detects suspected AI-assisted cyberattack, warns some services may go offline",
           "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOS1GRWl2NkZZbDJoUzNodTNoSnFXLUtSTkJueUJqbE4xdmFPdkFZa0FVYjJOd3NQSlJoZ3pYQzVVTm16c2V1RWxTMFd3VTlLTHB6cTRYdFJDTi14U19melAwQkp2ZFlqaUFaQ3psRnRPMEwwMmtvMVY4d1gzV2hyNnI2T25reUph?oc=5",
           "indexed_date": "2026-12-01",
           "discovered_via": "Google News RSS publisher index (AP story link)"
@@ -135,10 +159,18 @@
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-01T02:40:23+00:00",
-      "last_success_at": "2026-12-01T02:40:23+00:00",
+      "checked_at": "2026-12-02T11:02:08+00:00",
+      "last_success_at": "2026-12-02T11:02:08+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-b0fe70c8ea55dc145b94",
+          "category": "natural",
+          "title": "Massive Southern California storm unleashes mudslides and widespread flooding",
+          "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOZzdIQUpXdmxJTGRnYUNGRklHX0I4UHBROE5RRVlUa2RZQUMyZ0s0dklPNkZBYkRXdmRKOEJ1elNDRWhuZHJ6elBrVzdlMko2bktvR3NQWUpSdFVOZVlkMUhQa1ZNenFsN1NvMlRlSFpKcmNGdzhLUWV2Y1RuWjJEYXZrVjl4QjkwcEFrRUdnVDc0dDlnOEd3b01GeFB4eUxSMlFJMnlwVVNuTzQ?oc=5",
+          "indexed_date": "2026-12-02",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-3f52dc50df0bfd178c2d",
           "category": "natural",
@@ -152,6 +184,14 @@
           "category": "natural",
           "title": "Powerful 6.8 magnitude earthquake rocks southern Mexico, with no major damage reported",
           "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNcWNxYlVJdHhIM2h6bVJxM20wVVhLY25pYlRpbEdWYXVhSEF1RmRycm9rYXVzejV4bTNiMTdaZUJBb2RqSEk3NkNtVzQwdUtxM214NGF4NmpBWkhtNkFWem1iZUxoTDE4WWdXbEJwXzZWbXFuMnR3MUs2S3JGc0FlVnBGSF9KYnVBSktMbno3d1owcjFUWDU4?oc=5",
+          "indexed_date": "2026-11-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-943e74280b734020b357",
+          "category": "natural",
+          "title": "Magnitude 5 earthquake shakes homes and businesses in California",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQSlM3aHE1amhQVVdHRkkwc2Q1VHA2QnlKZENockltRFV3Q010RWl6bGZrZlJRMXRESXhXdzFpc29yeW5iYk8yaTA2alZvMHNueXJTbGlaRGZVU09kY2pRd2JQRFlQN3RhLW9OdlV2M1pTSzlZTDZvVG9lcDRIQk5tWGVrUE5HZmJCY2FTVlN0RVEyRklPR2ZNdVY5Y1FxeS1iR3liTWFJa1lrZXBLbkhkZ2YwWnFCTGlUR0JYWA?oc=5",
           "indexed_date": "2026-11-30",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -330,10 +370,18 @@
           "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQMTR0aVMxZVlMVng2bkYweTltU3c5SlZFbXVoMEZaRzlDdW1Bang2Tl81QnBla3ZyTDBtTDZJTURWTXdBLTAyYThKUURRdHBsaVJ5UlZKM1NVV3FmZDVWd3dQbndyTm9HOHhJMXh1UV93dVdIZFZqQmxIRlh3ZlFvTnRROHFXbXgyYkppbjBrNXU2MVMzTEExVkpkSU81ejVlZThzSFRfU0NLYk90MDFOUmFiUTdJNXJ1MDFRaUZseDhZUmtRR3NLaTgyWGR3LXAyWnc3ZW10eGo2Z1BOQUYySDZMOA?oc=5",
           "indexed_date": "2026-11-07",
           "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-128d30389fb60ac75cfb",
+          "category": "natural",
+          "title": "Hurricane Tracker",
+          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5tU0VWZWNtdkNDN1BpN3VIdXlEOVRPN3hXdTNldVdNd1hCSGVVUHE0N0pYTHdsUFNjM0lnMjI0c0VFOVR3YzlxdnY0VWlBdHFweXpKYkh3WWdUbUtaSExMa3hXZ050ME5feHJCMg?oc=5",
+          "indexed_date": "2023-08-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 6,
+      "returned_this_check": 13,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
