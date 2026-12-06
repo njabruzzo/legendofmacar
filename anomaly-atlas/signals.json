@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "built_at": "2026-12-05T20:41:46+00:00",
+  "built_at": "2026-12-06T20:43:23+00:00",
   "last_complete_month": "2026-11",
   "all_current": false,
   "coverage": 3,
@@ -221,7 +221,7 @@
       "change_pct": 79.6,
       "direction": "higher",
       "source_note": "2026.12.04",
-      "last_success": "2026-12-05T20:41:46+00:00"
+      "last_success": "2026-12-06T20:43:23+00:00"
     },
     {
       "id": "usgs",
@@ -436,7 +436,7 @@
       "change_pct": -9.9,
       "direction": "similar",
       "source_note": "7607 catalog entries checked",
-      "last_success": "2026-12-05T20:41:46+00:00"
+      "last_success": "2026-12-06T20:43:23+00:00"
     },
     {
       "id": "vix",

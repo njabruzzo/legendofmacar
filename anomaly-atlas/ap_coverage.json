@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-05T20:44:53+00:00",
+  "checked_at": "2026-12-06T20:46:21+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-05T20:44:53+00:00",
-      "last_success_at": "2026-12-05T20:44:53+00:00",
+      "checked_at": "2026-12-06T20:46:21+00:00",
+      "last_success_at": "2026-12-06T20:46:21+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,26 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-05T20:44:53+00:00",
-      "last_success_at": "2026-12-05T20:44:53+00:00",
+      "checked_at": "2026-12-06T20:46:21+00:00",
+      "last_success_at": "2026-12-06T20:46:21+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-e291bd4511781f026652",
+          "category": "cyber",
+          "title": "British spy chief warns of AI’s ‘catastrophic risks’ and cyber disruption ahead",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPRkV2eGE0TnpHZWYyS0pZbzJUcWRWRlJuY3Y5eUwxSjFRemplekE0QWpwQmF4cFRGdDZaQk1KVDZPYVNnVU9rWDU5VkRGNDlrMGxSaHhOREJVeWRFOE9uX0hpbXRnLWVmbnV5Vm1MUXkxcEpGYVJYXzFzWjJiSG43X2k4a25WVkRRYW1wTTlKdEJCNFgyQlpGNw?oc=5",
+          "indexed_date": "2026-12-05",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-03c92e46a7d3a33f5e65",
+          "category": "cyber",
+          "title": "Why a cybersecurity scare sent bitcoin and other cryptocurrencies down sharply",
+          "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNVy01SG1kUGJSN2xYYkt6bVN4bUdJWjJhM2x5bTMzeUlIN2VJSTQyM216UTRfTkNyUUFEc09oSW1hMFl0bDVSZUdINXM5dFJ1bVFkazRtMzdLaUdMbWk3N1BnRUNGYW9HSlU3ajlXMlJ4cDVIRDNkeGlPWmswU0xtVzFmQ09RcGsycUJYcXFqTkNTaXFNakEtN2c0dzdXUTNLOWh6WXA4SmY5MkQ4U3ZIUEZFNWd2MEZKYXc?oc=5",
+          "indexed_date": "2026-12-04",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-8ddac271f8bb0ccd035b",
           "category": "cyber",
@@ -162,15 +178,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 4,
+      "returned_this_check": 7,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-05T20:44:53+00:00",
-      "last_success_at": "2026-12-05T20:44:53+00:00",
+      "checked_at": "2026-12-06T20:46:21+00:00",
+      "last_success_at": "2026-12-06T20:46:21+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-5a10730c8537fc16b81d",
+          "category": "natural",
+          "title": "Tornado injures at least 25 people in Arkansas as dangerous storm system pushes across South",
+          "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPXzIxbUJqRlNXdkhaU2tUQk51dFFFbnJ4TXdVQUVobmFia0UyMkV0SnFrSzBNUDVtb2F3alB6ay1ueWQ4YjNORDZ3T2tXRmROa3V6T04tZHVmcEJvRld0N0ZDUFB5eHhabUc3aF9GR3FPeW9EZmd4LWxSVG15eGRmVjg1X2djVm5jSGduSUJB?oc=5",
+          "indexed_date": "2026-12-06",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-53461acc3bf514f0d544",
           "category": "natural",
