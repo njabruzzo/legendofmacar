@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-08T02:21:08+00:00",
+  "checked_at": "2026-12-08T23:41:25+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-08T02:21:08+00:00",
-      "last_success_at": "2026-12-08T02:21:08+00:00",
+      "checked_at": "2026-12-08T23:41:25+00:00",
+      "last_success_at": "2026-12-08T23:41:25+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-08T02:21:08+00:00",
-      "last_success_at": "2026-12-08T02:21:08+00:00",
+      "checked_at": "2026-12-08T23:41:25+00:00",
+      "last_success_at": "2026-12-08T23:41:25+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -194,15 +194,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 4,
+      "returned_this_check": 5,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-08T02:21:08+00:00",
-      "last_success_at": "2026-12-08T02:21:08+00:00",
+      "checked_at": "2026-12-08T23:41:25+00:00",
+      "last_success_at": "2026-12-08T23:41:25+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-c906368f549f6304fb82",
+          "category": "natural",
+          "title": "Why India’s monsoon heat can be dangerous even when temperatures fall",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOM01nbW5nZnJVam0ybktjU0ZOMDFFeFNZYkJpVmJBeDBJRTlVbFBhamJkSnVvWWYyYnBYRk1wWEtrLVhteWdjYmVTaDZxcTZsQXE3ZnhjZEpzVk5KbVFNajJHVW96VGR3RlBhY09NaU5GYkZCOEdSSHJVcU1laXc3SFdxNEtGcXBFQmpSV0VnZ1ZRekhOM0tnY2I2Rm1saWJz?oc=5",
+          "indexed_date": "2026-12-08",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-4bffe27365828b0905b7",
           "category": "natural",
@@ -240,6 +248,14 @@
           "category": "natural",
           "title": "5 children killed as heavy rains in Ecuador unleash landslide and floods",
           "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPcEJGendsWnlfLUxCTm9kZTJaNFF4VlRydG05VUpiNXpmcl82S2tIUXJTTHRfR19SbndkZk1fb3p5QUxDMk1EZnVHUWljaThVMTZxaUtReXF3RTVNRVk0S1lRQ0l1MFJ2RTFrcThtN3pIMElHdm5yZzdtTzhkUW4tbmQxeHJWRHA2NzVyWHMzVl96UTdaQ0hMdGVpcTlBbFVpRHVVYTJCWQ?oc=5",
+          "indexed_date": "2026-12-06",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-0b3fa136aadc8c3902ca",
+          "category": "natural",
+          "title": "Video shows a tornado cloud passing through Texas",
+          "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPeUVvMkxGZ0I4S1BfWHFPdm9Ud1QzTmk4YTNVc0VndXRyNFFsUzRLdGNualRKNU03eUgtS1RrcHV0TDE4d24zWFBhMUJaUkFuZUtHOGZQcFhfbnNCNFNLV0FROHM5MWVWWjBZYnp2M2V2Y2pEeEFsUlNQMDJZNVFrWFJIWHU1ZlktZ0JJWTRyVWhVcy0wMUVxOUpLakU4VGhocjRISzZJRHNtc3A1UmVidzNnMjEtcjFubzhnMG1ubjlCUWNJLTI5dDg5THp5VjN4UHRpWg?oc=5",
           "indexed_date": "2026-12-06",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -308,6 +324,14 @@
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
+          "id": "ap-google-93c4c48a6441e1e731bf",
+          "category": "natural",
+          "title": "A powerful storm is likely to bring life-threatening flooding across Los Angeles",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPb2ZJSWJndFFsbmJfYWFMV2Zka19hYzg0WXlKc2p4eEJBMTZXYmZwaWkzVVJQMXlBUFEtSkFYUDdWVHkzcVg5Wm52cVN0R2plaEZad3dWaWl0S0d2TWphcjEzY1NBZDFFVlphZl8tNUU1MUhBOTBBS1RYdEVWd3dHZ0dKTzNJelZfdDc2M19idlhOc0pzdE9sT0VkM3loX3dmTGdEdw?oc=5",
+          "indexed_date": "2026-11-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
           "id": "ap-google-83b68b1debf2f078ee36",
           "category": "natural",
           "title": "A magnitude 7.4 earthquake shakes southwestern Alaskan islands but doesn't cause a tsunami",
@@ -360,6 +384,14 @@
           "category": "natural",
           "title": "King tides and strong waves destroy part of Pacifica pier as officials warn of coastal flooding",
           "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPUnlsWDNmUjJoejRZUkJsYzktZEkxUW9UOEpyaVNfRUVHQWhtcHo4VVdzcVZ3VmE2eDNVNDZ6SXVEenRDdU1aQVlPMUZyWVlHNTNJckNqWkdGRUg0alIxUHVzOGFZdjhkZjhEOThLMmJGNjBUNTlZZTBmMlMxQVJXTzNQTEpTdmdEMnhCaFFYMDA2VGlmdGc?oc=5",
+          "indexed_date": "2026-11-26",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-017e89d836327ddaa050",
+          "category": "natural",
+          "title": "Heavy rain, wind and flooding hit much of the US on Thanksgiving",
+          "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPNkxMTUs5ZzFmZFBCR2pBVGg1TEYwSGlKdVI2LWhaYk4zSno0MTJud0xrNHpralVPQWFmdXhaM3dmUmJNNGRFQk9XSGdRSUpCdmx6ZXUtY2V0SWFxdHplbmh2NHlHVUpsUVlnXzRISDhVd203ZmpLb2F6bzdkQU11bm5jQklqb3FZRi1KeDZGWmxDWDhkYXI5VG9WMjFpWkxULUQ3S0dR?oc=5",
           "indexed_date": "2026-11-26",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -501,7 +533,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 9,
+      "returned_this_check": 15,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
