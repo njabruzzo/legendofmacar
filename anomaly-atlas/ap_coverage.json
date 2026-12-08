@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-06T20:46:21+00:00",
+  "checked_at": "2026-12-08T02:21:08+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-06T20:46:21+00:00",
-      "last_success_at": "2026-12-06T20:46:21+00:00",
+      "checked_at": "2026-12-08T02:21:08+00:00",
+      "last_success_at": "2026-12-08T02:21:08+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,26 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-06T20:46:21+00:00",
-      "last_success_at": "2026-12-06T20:46:21+00:00",
+      "checked_at": "2026-12-08T02:21:08+00:00",
+      "last_success_at": "2026-12-08T02:21:08+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-932f590efe70580792e7",
+          "category": "cyber",
+          "title": "South Korean battery maker LG Energy Solution resumes production following cyberattack",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPSUhXZWNPckVKTnU3TzJ0UGtzOUVHQkRWa2llTXc1R2hZbFFrUTBNNmhPa2xESk9zUDYtSDB1RXF5N2RWU192STlwSmZDS25UbW9VclFxcTUxMEdCMjdpT21vSUtvcDU0U2x0cVBxQVBCbzhRY3BZcV9CeEpwUmNuRXNBRUY5blV0MkhjdmQ5bHY1b1l1Rko1TA?oc=5",
+          "indexed_date": "2026-12-07",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-22016ef19e9e1846fba1",
+          "category": "cyber",
+          "title": "South Africa’s ports operator races to restore container terminal operations after cyberattack",
+          "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOLUlUYXlRTlVNa3gwSHV5R3dETkNScEFLbVZvREx5MmY1SkJabEc4Z0d2emhzaHk2NURiX0dFQl9LMk9aM0IyV1lGekxxRy03UGpkOF9yYlZ1OHlXTjZ6VWRGRTNBMW1sU2Y4emR5TDIyWExxTHVMMWs2d0QyNm1RdmlITXRVcXRHZE1MWmdyaVVTbHJaanZ0eFJIQzFPVGk2ZmpRQUtmQlpwUkk?oc=5",
+          "indexed_date": "2026-12-07",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-e291bd4511781f026652",
           "category": "cyber",
@@ -178,20 +194,52 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 7,
+      "returned_this_check": 4,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-06T20:46:21+00:00",
-      "last_success_at": "2026-12-06T20:46:21+00:00",
+      "checked_at": "2026-12-08T02:21:08+00:00",
+      "last_success_at": "2026-12-08T02:21:08+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-4bffe27365828b0905b7",
+          "category": "natural",
+          "title": "Tornado injures at least 25 in Arkansas as dangerous storm system pushes across South",
+          "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPXzIxbUJqRlNXdkhaU2tUQk51dFFFbnJ4TXdVQUVobmFia0UyMkV0SnFrSzBNUDVtb2F3alB6ay1ueWQ4YjNORDZ3T2tXRmROa3V6T04tZHVmcEJvRld0N0ZDUFB5eHhabUc3aF9GR3FPeW9EZmd4LWxSVG15eGRmVjg1X2djVm5jSGduSUJB?oc=5",
+          "indexed_date": "2026-12-07",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-38725f83eb31f51a9c7f",
+          "category": "natural",
+          "title": "Devastation from a strong tornado that tore through a small city in Arkansas, in photos",
+          "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQRVRPN3A1ZGdtVU83WWFUeGp1RVpsYURpaDlPYnhiRmJZUTh1djJJWFVYaEJfRDZMbTc1ZEp0c3RtOS1ydGYyeGd6OWE3ZDI0LVl1Y2J4dlVqRVJhb0F5czVoVEk3Mi1oVXlrUV9NNGh3TktndXh0QXhXd0oxN1ZuUkp4cmx3QzNsaXdENDVPc3hDVUpzRFZ6X1lVR2ItcDlfVU9FMDRvX2lZd0VJMkRWOHRHUjdnQ1oxVHItaXlwX19mZGVrVzlOQnBRVTZOcjBGY1VV?oc=5",
+          "indexed_date": "2026-12-07",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-e63d3cb049a26ece062d",
+          "category": "natural",
+          "title": "Tornado whips through small city in northwestern Arkansas",
+          "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQbzZURlF6aEVHR2RlS0xJUjlJSFE3MGhOQ0Z0c1dVT2xiczFhaFJJaGFHajhNcUFjdnNZc1F1cjRfSjNkMGNzWU84WHMxSFdkZVpPemZ4aVBjZXJJVTJNbXB1VThLRU81aGRQblZpaXA1blh6ek9jX1VtQlBvYVZ3eTZpWXBUQTJKSjJwQ1JyV1VWaktMN2djSExrcW16eTZzQ3RETjVFMzA3bDFXeGgwNndvcXRRQQ?oc=5",
+          "indexed_date": "2026-12-06",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-5a10730c8537fc16b81d",
           "category": "natural",
           "title": "Tornado injures at least 25 people in Arkansas as dangerous storm system pushes across South",
           "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPXzIxbUJqRlNXdkhaU2tUQk51dFFFbnJ4TXdVQUVobmFia0UyMkV0SnFrSzBNUDVtb2F3alB6ay1ueWQ4YjNORDZ3T2tXRmROa3V6T04tZHVmcEJvRld0N0ZDUFB5eHhabUc3aF9GR3FPeW9EZmd4LWxSVG15eGRmVjg1X2djVm5jSGduSUJB?oc=5",
+          "indexed_date": "2026-12-06",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-3b6fd2f0311be68be717",
+          "category": "natural",
+          "title": "5 children killed as heavy rains in Ecuador unleash landslide and floods",
+          "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPcEJGendsWnlfLUxCTm9kZTJaNFF4VlRydG05VUpiNXpmcl82S2tIUXJTTHRfR19SbndkZk1fb3p5QUxDMk1EZnVHUWljaThVMTZxaUtReXF3RTVNRVk0S1lRQ0l1MFJ2RTFrcThtN3pIMElHdm5yZzdtTzhkUW4tbmQxeHJWRHA2NzVyWHMzVl96UTdaQ0hMdGVpcTlBbFVpRHVVYTJCWQ?oc=5",
           "indexed_date": "2026-12-06",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -265,6 +313,14 @@
           "title": "A magnitude 7.4 earthquake shakes southwestern Alaskan islands but doesn't cause a tsunami",
           "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0xUSUVxZC1FLUlYYTJJS3A1OExXS0dJMGF0aDFzTDY4eVRIUTg5OUltZVJoUm1KM0hXRW9vV3p6ZkFYSU4zTVl1UE5uUUhDQS1CR3NYU3F5cWpQZHB5M0NDQldqRzg3c0hPS1RqdjN6NktncWlzaU0wN0M4endEcFdjeExIVmhwWGU4anpBWU1fenE3ZDAySQ?oc=5",
           "indexed_date": "2026-11-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-e1284456ef91503779c6",
+          "category": "natural",
+          "title": "A magnitude 7.4 earthquake shakes southwestern Alaskan islands but doesn't cause a tsunami",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0xUSUVxZC1FLUlYYTJJS3A1OExXS0dJMGF0aDFzTDY4eVRIUTg5OUltZVJoUm1KM0hXRW9vV3p6ZkFYSU4zTVl1UE5uUUhDQS1CR3NYU3F5cWpQZHB5M0NDQldqRzg3c0hPS1RqdjN6NktncWlzaU0wN0M4endEcFdjeExIVmhwWGU4anpBWU1fenE3ZDAySQ?oc=5",
+          "indexed_date": "2026-11-29",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -442,18 +498,10 @@
           "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQMTR0aVMxZVlMVng2bkYweTltU3c5SlZFbXVoMEZaRzlDdW1Bang2Tl81QnBla3ZyTDBtTDZJTURWTXdBLTAyYThKUURRdHBsaVJ5UlZKM1NVV3FmZDVWd3dQbndyTm9HOHhJMXh1UV93dVdIZFZqQmxIRlh3ZlFvTnRROHFXbXgyYkppbjBrNXU2MVMzTEExVkpkSU81ejVlZThzSFRfU0NLYk90MDFOUmFiUTdJNXJ1MDFRaUZseDhZUmtRR3NLaTgyWGR3LXAyWnc3ZW10eGo2Z1BOQUYySDZMOA?oc=5",
           "indexed_date": "2026-11-07",
           "discovered_via": "Google News RSS publisher index (AP story link)"
-        },
-        {
-          "id": "ap-google-128d30389fb60ac75cfb",
-          "category": "natural",
-          "title": "Hurricane Tracker",
-          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5tU0VWZWNtdkNDN1BpN3VIdXlEOVRPN3hXdTNldVdNd1hCSGVVUHE0N0pYTHdsUFNjM0lnMjI0c0VFOVR3YzlxdnY0VWlBdHFweXpKYkh3WWdUbUtaSExMa3hXZ050ME5feHJCMg?oc=5",
-          "indexed_date": "2023-08-30",
-          "discovered_via": "Google News RSS publisher index (AP story link)"
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 12,
+      "returned_this_check": 9,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
