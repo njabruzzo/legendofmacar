@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-08T23:41:25+00:00",
+  "checked_at": "2026-12-10T03:23:58+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-08T23:41:25+00:00",
-      "last_success_at": "2026-12-08T23:41:25+00:00",
+      "checked_at": "2026-12-10T03:23:58+00:00",
+      "last_success_at": "2026-12-10T03:23:58+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-08T23:41:25+00:00",
-      "last_success_at": "2026-12-08T23:41:25+00:00",
+      "checked_at": "2026-12-10T03:23:58+00:00",
+      "last_success_at": "2026-12-10T03:23:58+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-e28b3b0050f978076776",
+          "category": "cyber",
+          "title": "UK says Iranian state actors likely carried out July cyberattack that disrupted a British company",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPdGZNQWRZUGdlX0pWNS1sMjNiWExKWU5zaWkxYUw3RjZyNktlaW9ZNkFBOHEzYWhFOGQ2NDR5NVJqSENsQTA1aGRqVy1NTEhvWlBKM1diSk91ZjhXWGVRNEtvMDFqRjlqdmN4TTdSM3pNUnFtV2U0WUZCekFvWFpUeFdJbmFFVG11VTBsbmxkbU96c2FPR1R4YnVTc0VwazF4QXhqVkZkd0NfUG1kQ1REaQ?oc=5",
+          "indexed_date": "2026-12-09",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-932f590efe70580792e7",
           "category": "cyber",
@@ -94,6 +102,14 @@
           "title": "Canadian government detects suspected AI-assisted cyberattack, warns some services may go offline",
           "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOS1GRWl2NkZZbDJoUzNodTNoSnFXLUtSTkJueUJqbE4xdmFPdkFZa0FVYjJOd3NQSlJoZ3pYQzVVTm16c2V1RWxTMFd3VTlLTHB6cTRYdFJDTi14U19melAwQkp2ZFlqaUFaQ3psRnRPMEwwMmtvMVY4d1gzV2hyNnI2T25reUph?oc=5",
           "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-fb7291ddb5e358308cb5",
+          "category": "cyber",
+          "title": "Canadian government detects suspected AI-assisted cyberattack, warns some services may go offline",
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOS1GRWl2NkZZbDJoUzNodTNoSnFXLUtSTkJueUJqbE4xdmFPdkFZa0FVYjJOd3NQSlJoZ3pYQzVVTm16c2V1RWxTMFd3VTlLTHB6cTRYdFJDTi14U19melAwQkp2ZFlqaUFaQ3psRnRPMEwwMmtvMVY4d1gzV2hyNnI2T25reUph?oc=5",
+          "indexed_date": "2026-11-30",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -194,13 +210,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 5,
+      "returned_this_check": 8,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-08T23:41:25+00:00",
-      "last_success_at": "2026-12-08T23:41:25+00:00",
+      "checked_at": "2026-12-10T03:23:58+00:00",
+      "last_success_at": "2026-12-10T03:23:58+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -300,6 +316,22 @@
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
+          "id": "ap-google-643c0d561c9d7fc82c8b",
+          "category": "natural",
+          "title": "Massive Southern California storm unleashes mudslides and widespread flooding",
+          "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOZzdIQUpXdmxJTGRnYUNGRklHX0I4UHBROE5RRVlUa2RZQUMyZ0s0dklPNkZBYkRXdmRKOEJ1elNDRWhuZHJ6elBrVzdlMko2bktvR3NQWUpSdFVOZVlkMUhQa1ZNenFsN1NvMlRlSFpKcmNGdzhLUWV2Y1RuWjJEYXZrVjl4QjkwcEFrRUdnVDc0dDlnOEd3b01GeFB4eUxSMlFJMnlwVVNuTzQ?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-563cc565182497b63807",
+          "category": "natural",
+          "title": "Southern California braces for powerful storm likely to bring life-threatening flooding",
+          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNYTBYb3QwZF9kbTFFZDJpZEhWQzB5ZUVFOFU3NE9iX3JGS2k5Tm5jMVk4ZDUzS3hvNTBQOVJVaUUxVGUyYUNyeXprM3FqQ1RkLVIyM01GbXhrREJEVFBqSkw3MTRnbDhQbldhbFRRdFliWnJFYXBJNzVZYS1iRHVKRGdicF9sUE5qMU91ZmZsNkpZcm45dWVJWVc1aGRycUtXZE1zWUhoVnAtSDMweXh3cTFQTzhVdENHdjN6WmhHY3dhZ1R4NTlCOEhuVmNYdnFCbWJMT0dFdWFYOVJYcGc?oc=5",
+          "indexed_date": "2026-12-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
           "id": "ap-google-3f52dc50df0bfd178c2d",
           "category": "natural",
           "title": "A powerful storm is likely to bring life-threatening flooding across Los Angeles",
@@ -344,6 +376,14 @@
           "category": "natural",
           "title": "A magnitude 7.4 earthquake shakes southwestern Alaskan islands but doesn't cause a tsunami",
           "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0xUSUVxZC1FLUlYYTJJS3A1OExXS0dJMGF0aDFzTDY4eVRIUTg5OUltZVJoUm1KM0hXRW9vV3p6ZkFYSU4zTVl1UE5uUUhDQS1CR3NYU3F5cWpQZHB5M0NDQldqRzg3c0hPS1RqdjN6NktncWlzaU0wN0M4endEcFdjeExIVmhwWGU4anpBWU1fenE3ZDAySQ?oc=5",
+          "indexed_date": "2026-11-29",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-ca83bccee01d260afadd",
+          "category": "natural",
+          "title": "Magnitude 5 earthquake shakes homes and businesses in California",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQSlM3aHE1amhQVVdHRkkwc2Q1VHA2QnlKZENockltRFV3Q010RWl6bGZrZlJRMXRESXhXdzFpc29yeW5iYk8yaTA2alZvMHNueXJTbGlaRGZVU09kY2pRd2JQRFlQN3RhLW9OdlV2M1pTSzlZTDZvVG9lcDRIQk5tWGVrUE5HZmJCY2FTVlN0RVEyRklPR2ZNdVY5Y1FxeS1iR3liTWFJa1lrZXBLbkhkZ2YwWnFCTGlUR0JYWA?oc=5",
           "indexed_date": "2026-11-29",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -533,7 +573,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 15,
+      "returned_this_check": 16,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }

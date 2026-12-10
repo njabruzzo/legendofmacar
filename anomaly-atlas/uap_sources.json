@@ -2,10 +2,15 @@
   "schema": 1,
   "feed": "MUFON public newsroom RSS (editorial posts, not case reports)",
   "url": "https://mufon.com/feed/",
-  "checked_at": "2026-12-08T23:42:32+00:00",
-  "last_success_at": "2026-12-08T23:42:32+00:00",
+  "checked_at": "2026-12-10T03:24:45+00:00",
+  "last_success_at": "2026-12-10T03:24:45+00:00",
   "status": "ok",
   "items": [
+    {
+      "title": "UAP Check Weekly News Review",
+      "url": "https://mufon.com/2026/12/09/uap-check-weekly-news-review/",
+      "published": "2026-12-09"
+    },
     {
       "title": "Tranche 8: The AATIP Paper Trail By Richard Beckwith",
       "url": "https://mufon.com/2026/11/29/21169/",
@@ -39,11 +44,6 @@
     {
       "title": "REAL ALIEN SPECIES EXPOSED – THE BRIEFING ROOM WITH HOST RICHARD BECKWITH",
       "url": "https://mufon.com/2026/10/23/real-alien-species-exposed-the-briefing-room-with-host-richard-beckwith/",
-      "published": "2026-10-23"
-    },
-    {
-      "title": "Department of War Publishes Seventh Release of Unidentified Anomalous Phenomena Files on WAR.GOV/UFO",
-      "url": "https://mufon.com/2026/10/23/war-gov-ufo-disclosure-roswell-alien/",
       "published": "2026-10-23"
     }
   ],
