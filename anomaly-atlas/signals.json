@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "built_at": "2026-12-10T03:21:09+00:00",
+  "built_at": "2026-12-11T05:58:36+00:00",
   "last_complete_month": "2026-11",
   "all_current": false,
   "coverage": 3,
@@ -220,8 +220,8 @@
       "previous_avg": 18.83,
       "change_pct": 79.6,
       "direction": "higher",
-      "source_note": "2026.12.08",
-      "last_success": "2026-12-10T03:21:09+00:00"
+      "source_note": "2026.12.10",
+      "last_success": "2026-12-11T05:58:36+00:00"
     },
     {
       "id": "usgs",
@@ -422,21 +422,21 @@
         },
         {
           "month": "2026-10",
-          "value": 226
+          "value": 225
         },
         {
           "month": "2026-11",
-          "value": 162
+          "value": 161
         }
       ],
       "period_months": 6,
       "latest_month": "2026-11",
-      "latest_avg": 192,
+      "latest_avg": 191.67,
       "previous_avg": 212.83,
-      "change_pct": -9.8,
+      "change_pct": -9.9,
       "direction": "similar",
-      "source_note": "7608 catalog entries checked",
-      "last_success": "2026-12-10T03:21:09+00:00"
+      "source_note": "7606 catalog entries checked",
+      "last_success": "2026-12-11T05:58:36+00:00"
     },
     {
       "id": "vix",

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-10T03:23:58+00:00",
+  "checked_at": "2026-12-11T06:01:33+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-10T03:23:58+00:00",
-      "last_success_at": "2026-12-10T03:23:58+00:00",
+      "checked_at": "2026-12-11T06:01:33+00:00",
+      "last_success_at": "2026-12-11T06:01:33+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-10T03:23:58+00:00",
-      "last_success_at": "2026-12-10T03:23:58+00:00",
+      "checked_at": "2026-12-11T06:01:33+00:00",
+      "last_success_at": "2026-12-11T06:01:33+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-235f7df4270f22c4d3cf",
+          "category": "cyber",
+          "title": "Greece tightens cybersecurity after major AI-assisted attack, concerns raised ahead of election year",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQWVV6cGR5NUFXSE1ydFNCWmVaNkNaLUhveTBHcTVOUXVsbnlGVUZmR3p3YVg1N29LeUJrRjZTNUg2bHc2b0sxVTJ4ejhXWEZvd0hRTjc2Q3FnejI2LVNfem5lMVpOemlBZWdZZEdNZEs4Qzh0QXY0UnAyV04zZUxrQXpPZUlsZDdManVuaG9NQUNvSDM5?oc=5",
+          "indexed_date": "2026-12-10",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-e28b3b0050f978076776",
           "category": "cyber",
@@ -210,15 +218,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 8,
+      "returned_this_check": 9,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-10T03:23:58+00:00",
-      "last_success_at": "2026-12-10T03:23:58+00:00",
+      "checked_at": "2026-12-11T06:01:33+00:00",
+      "last_success_at": "2026-12-11T06:01:33+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-19627cf93f88902652e9",
+          "category": "natural",
+          "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
+          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
+          "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-c906368f549f6304fb82",
           "category": "natural",
