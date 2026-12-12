@@ -346,12 +346,51 @@
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
     }
+    // First articulated mesh prototype: rigid joint hierarchy, shared dungeon materials.
+    const rigged=m=>!renderer.soft&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
+    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
+      const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??yaw;
+      const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
+      const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
+      const metal=[.83,.76,.64], leather=[.55,.34,.21];
+      function at(v){const [x,y,h]=v, d=y*Math.cos(fall)+h*Math.sin(fall);
+        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*Math.cos(fall)-y*Math.sin(fall)+.19*Math.sin(fall))];}
+      function part(A,B,rx,ry,key,col){
+        const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
+        const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
+        const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
+        const rings=[0,.18,.82,1], radii=[.55,1,1,.55], N=8;
+        const ring=(j,i)=>{const q=i*2*Math.PI/N;return at(A.map((x,k)=>x+d[k]*rings[j]+radii[j]*(u[k]*rx*Math.cos(q)+v[k]*ry*Math.sin(q))));};
+        const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
+        for(let j=0;j<3;j++)for(let i=0;i<N;i++)quad(key,ring(j,i),ring(j,i+1),ring(j+1,i+1),ring(j+1,i),tone);
+        for(let i=0;i<N;i++){quad(key,at(A),ring(0,i+1),ring(0,i),at(A),tone);quad(key,at(B),ring(3,i),ring(3,i+1),at(B),tone);}
+      }
+      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-.10*hit,.73], neck=[0,chest[1],.83];
+      part(hip,chest,.20,.12,'iron',metal);part([0,0,.40],[0,0,.52],.19,.13,'cloth',leather);
+      part(neck,[0,chest[1],1.01],.115,.105,'plain',skin);
+      part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
+      for(const side of [-1,1]){
+        const step=side*gait*.95, knee=[side*.105,step,.24],foot=[side*.12,-step*.7,.06+Math.max(0,step)*.35];
+        part([side*.10,0,.46],knee,.079,.077,'cloth',leather);
+        part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
+        const shoulder=[side*.22,chest[1],.75];
+        const elbow=[side*(.28+.18*wind),side===1?-.28*wind+.27*strike:.10,.57+.23*wind];
+        const hand=[side*(.30-.45*strike),side===1?-.38*wind+.52*strike:.19,.43+.49*wind+.10*strike];
+        part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
+        if(side===1){
+          const tip=[hand[0]+.15-.32*strike,hand[1]+.13+.28*strike,hand[2]+.46-.52*strike];
+          part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
+          part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
+        }
+      }
+    }
     for(const m of g.corpses||[])if(visible(m)){
       const u=Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
       const z=source.floorAt(m.x,m.y)+.045;
       shadow(m,z,m.size*.66,m.size*.43);
-      pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
+      if(rigged(m))fighter(m,z,fall);else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
       const z=source.floorAt(m.x,m.y),size=m.size;
@@ -367,7 +406,7 @@
       const lean=quiet?0:gait+follow*.19-hit*.16;
       const stretch=1+(quiet?0:Math.abs(gait)*.6-anticipation*.13+follow*.12-hit*.10);
       shadow(m,z+.032,size*.57,size*.28);
-      pose(m,z+.018,lean,stretch,1+anticipation*.09+hit*.06,shift,hit?[1.6,.55,.43]:1.02);
+      if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);else pose(m,z+.018,lean,stretch,1+anticipation*.09+hit*.06,shift,hit?[1.6,.55,.43]:1.02);
       if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       if(follow>.45&&!m.casting){
         const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};
