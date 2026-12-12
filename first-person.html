@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e0c">
+<title>The Legend of Macar · From the Deep Seam</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/first-person/screen.css">
+</head>
+<body>
+<main id="game" aria-label="The Legend of Macar">
+  <div id="world" aria-hidden="true">
+    <canvas id="scene"></canvas>
+    <canvas id="subjects"></canvas>
+    <div class="glow"></div>
+    <canvas id="embers"></canvas>
+    <canvas class="hand" id="torch"></canvas>
+    <canvas class="hand" id="maul"></canvas>
+    <div id="veil"></div>
+  </div>
+  <div id="hud">
+    <header id="place"></header>
+    <div id="compass"></div>
+    <nav id="tools" aria-label="Adventuring tools"></nav>
+    <aside id="party" aria-label="Party"></aside>
+    <section id="focus" aria-label="Encounter"></section>
+    <div id="prompt"></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <nav id="actions" aria-label="Actions"></nav>
+    <nav id="move" aria-label="Movement"></nav>
+    <div id="tip" role="tooltip" hidden></div>
+  </div>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+  <div id="loading"><small>Book I &nbsp; • &nbsp; From the Deep Seam</small><h1>The Legend of Macar</h1><span>Lighting the braziers…</span></div>
+</main>
+<div hidden id="art">
+  <img id="sheet-mine" src="assets/first-person/mine.webp" alt="">
+  <img id="sheet-kin" src="assets/first-person/kin.webp" alt="">
+  <img id="sheet-hands" src="assets/first-person/hands.webp" alt="">
+  <img id="sheet-relics" src="assets/first-person/relics.webp" alt="">
+  <img id="sheet-objects" src="assets/first-person/objects.webp" alt="">
+  <img id="sheet-foes" src="assets/first-person/foes.webp" alt="">
+  <img id="sheet-depths" src="assets/first-person/depths.webp" alt="">
+  <img id="sheet-denizens" src="assets/first-person/denizens.webp" alt="">
+  <img id="sheet-halls" src="assets/first-person/halls.webp" alt="">
+  <img id="sheet-wild" src="assets/first-person/wild.webp" alt="">
+  <img id="sheet-deep" src="assets/first-person/deep.webp" alt="">
+  <img id="sheet-paths" src="assets/first-person/paths.webp" alt="">
+</div>
+<script src="src/campaign/CampaignTable.js"></script>
+<script src="src/campaign/ExitRules.js"></script>
+<script src="src/campaign/L2.js"></script>
+<script src="src/campaign/L3.js"></script>
+<script src="src/campaign/OgreCave.js"></script>
+<script src="src/campaign/L4.js"></script>
+<script src="src/campaign/L5.js"></script>
+<script src="src/campaign/L6.js"></script>
+<script src="src/campaign/L7.js"></script>
+<script src="src/campaign/L8.js"></script>
+<script src="src/campaign/L9.js"></script>
+<script src="src/campaign/L10.js"></script>
+<script src="src/crafting/CraftingEngine.js"></script>
+<script src="src/first-person/Chambers.js"></script>
+<script src="src/first-person/Adventure.js"></script>
+<script src="src/first-person/View.js"></script>
+<script src="src/first-person/Play.js"></script>
+</body>
+</html>

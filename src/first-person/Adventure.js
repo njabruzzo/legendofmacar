@@ -1,0 +1,488 @@
+/* One rules engine for the browser, offline book and headless campaign tests. */
+(function (root) {
+  'use strict';
+  const {Chambers:C,CampaignTable:Table,ExitRules, L10, CraftingEngine:Craft}=root;
+  const roster=C.kin;
+  const gear={
+    iron:['Seam hammer','hammer','1d8 bludgeoning',0],
+    star_hammer:['Star-Peen Hammer','hammer','+1 to hit and damage',1],
+    rune:['Rune Hammer','hammer','+2 to hit and damage',2],
+    holy_hammer:['Holy Hammer','hammer','+3 to hit and damage',3],
+    mail:['Miner’s mail','shield','Armor class 16',0],
+    hide_cloak:['Hide Cloak','shield','+1 armor class',1],
+    plate:['Adamantine plate','shield','+2 armor class',2]
+  };
+  const actions={
+    pordoom:['pordoom','Call to Pordum'],fendur:['fendur','Raise Fendur'],orbo:['orbo','Raise Orbo'],talpor:['talpor','Raise Talpor'],
+    door:['door','Touch the ruby'],lever:['lever','Throw the lever'],lift:['lift','Ride the lift'],stair:['','Take the stairs'],
+    chest:['chest','Open chest'],toy:['toy','Wind Froren’s toy'],crown:['crown','Examine the crown'],tooth:['altar','Take the tooth'],
+    bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
+    pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
+    hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
+    smash:['anvil','Strike the anvil'],return:['lift','Travel up'],summon:['altar','Recall the fallen']
+  };
+  const voices=[
+    '', '“I was having a perfectly decent nap under that rock. Give me a pick, Macar. We’ll dig our way out yet.”',
+    '“I can still nock a quarrel. Being dead is a lighting problem. First watch is mine if you snore.”',
+    '“I checked my purse. Every coin came through with me. That ought to settle a few arguments at the temple.”',
+    '“The Stone let us up. It can put us down. Eat, Macar. Then we go deeper.”'
+  ];
+  const recipeIds=['healing_potion','cave_ale','marrow_draught','hide_cloak','star_hammer'];
+  // A failed approach starts the encounter with a free attack for the sentry.
+  // These options only apply on first contact, never to lords or guardians.
+  const checks={
+    goblin:['Bluff the sentry','The watchman is half asleep. Tell him the king wants the post moved two tunnels east.',5,11],
+    goblinLeader:['Imitate the king','A stolen command in the king’s voice might send the patrol down the wrong shaft.',5,13],
+    rat:['Divert the swarm','A rusted ore chute hangs above a side tunnel. Break the catch and let the rats chase the noise.',0,13],
+    spider:['Read the silk','Every taut thread leads back to the nest. Find the slack ones before you put a boot down.',4,12],
+    spiderHuge:['Slip through the web','Drop your pack below the lowest strand, step over a trip line and hold your breath.',1,12],
+    wolf:['Calm the pack','The lead wolf is guarding a den. Lower the torch and keep clear of the pups.',4,13],
+    warg:['Draw off the pack','The scent of the pig pens rises through a vent. Force the grate open to draw the pack away.',0,15],
+    orc:['Bypass the watch','The orcs are throwing bones against the wall. Cross the hall between throws.',1,13],
+    drow:['Decode the signal','Six lanterns hang above the patrol. Flash the right pattern to order a change of watch.',3,14],
+    hellHound:['Follow the slag','An orange seam cuts through the floor. Use its heat to hide your trail from the hounds.',4,15],
+    duergar:['Recall the passphrase','The gate bears part of an old mining song. Finish the verse to pass the sentries.',3,14],
+    wraith:['Speak a blessing','Give the nameless dead the burial prayer denied them in life.',4,15]
+  };
+  const mod=(n,m)=>((n%m)+m)%m;
+  const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
+  function fresh(rng){
+    const rollStat=()=>Array.from({length:4},()=>Math.floor(rng()*6)+1).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b);
+    return {version:1,n:1,ix:0,dir:0,days:1,steps:0,kills:0,xp:4001,lv:3,focus:3,
+      party:roster.map((r,i)=>({up:!i,hp:r.hp,max:r.hp,stats:r.stats||[rollStat(),rollStat(),Math.max(12,rollStat()+1),rollStat(),rollStat(),rollStat()]})),
+      weapon:'iron',armor:'mail',gear:['iron','mail'],bag:{gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1},
+      found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
+      log:['Four brothers died in the cave-in. Their voices carry through the stone. Call them back, Macar.']};
+  }
+  class Game {
+    constructor(book,state=null,rng=Math.random){
+      this.rng=rng;
+      this.maps=[null,...Table.LEVELS.map(l=>C.layout(l.level,book))];
+      this.s=state||fresh(rng);
+      this.fx={}; this.message='';
+    }
+    get floor(){ return this.s.floors[this.s.n]; }
+    get rooms(){ return this.maps[this.s.n]; }
+    get room(){ return this.rooms[this.s.ix]; }
+    get data(){ return Table.level(this.s.n); }
+    get next(){return this.rooms[this.room.exits[this.s.dir]];}
+    get allies(){return this.s.party.filter(a=>a.up).length-1;}
+    get enemies(){return this.floor.foes[this.s.ix]||[];}
+    get target(){return this.enemies[this.s.combat?.target||0];}
+    get stair(){return ExitRules.forLevel(this.s.n).stairsOpenOn==='lever'?this.floor.lever:this.floor.boss;}
+    get teeth(){return L10.RITUAL.toothIds.filter(id=>this.s.found.includes(id)).length; }
+    get bonus(){return gear[this.s.weapon][3];}
+    ac(i){return roster[i].ac+(i===0?gear[this.s.armor][3]:0);}
+    roll(sides){return 1+Math.floor(this.rng()*sides);}
+    dice(d){
+      const match=String(d).match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+      if(!match) return +d||1;
+      let sum=Number(match[3]||0);
+      for(let i=0;i<+match[1];i++) sum+=this.roll(+match[2]);
+      return Math.max(1,sum);
+    }
+    note(t){this.s.log.unshift(t); this.s.log.length=Math.min(100,this.s.log.length); return t;}
+    say(t){this.message=this.note(t);}
+    addGear(id){
+      const s=this.s;
+      if(!s.gear.includes(id))s.gear.push(id);
+      const slot=gear[id][1]==='hammer'?'weapon':'armor';
+      if(gear[id][3]>gear[s[slot]][3])s[slot]=id;
+    }
+    xp(amount){
+      const s=this.s;
+      s.xp+=amount;
+      while(s.lv<10 && s.xp>=Table.FIGHTER_XP['F'+(s.lv+1)]){
+        s.lv++;
+        s.party.forEach((p,i)=>{const gain=i?5:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
+        this.note('Level '+s.lv+' · The company grows stronger.');this.fx.level=s.lv;
+      }
+    }
+    active(c=this.room){
+      if(c===this.room && this.s.look!=null && this.s.look!==this.s.dir)return null;
+      if(!c)return null;
+      const s=this.s,f=this.floor;
+      if(c.ix===0 && s.n>1) return 'return';
+      if(c.action==='door'){
+        if(!f.guard)return 'door';
+        if(!f.lever)return 'lever';
+        return s.n===10?'return':'lift';
+      }
+      if(c.action==='stair')return s.n===10?'return':'stair';
+      if(c.action==='ritual'&&s.flags.set)return 'smash';
+      if(c.action==='crown'&&s.flags.crownChoice)return f.looted.includes(c.ix)?null:'tooth';
+      if(c.action==='forge'||c.action==='noz')return c.action;
+      if(f.looted.includes(c.ix))return null;
+      return c.action;
+    }
+    hostile(c){return c && c.foes.length>0 && !this.floor.cleared.includes(c.ix);}
+    approach(){
+      const c=this.next,s=this.s;
+      if(s.combat||this.active()||!this.hostile(c)||this.floor.foes[c.ix])return null;
+      const option=checks[c.foes[0]];
+      if(!option||c.foes.includes(this.data.boss?.key))return null;
+      const [name,text,stat,dc]=option;
+      const actor=s.party.reduce((best,p,i)=>p.up&&p.hp>0&&p.stats[stat]>s.party[best].stats[stat]?i:best,0);
+      const bonus=Math.floor((s.party[actor].stats[stat]-10)/2)+Math.ceil(s.lv/4);
+      return {name,text,ability:['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'][stat],actor:roster[actor].name,bonus,dc};
+    }
+    tryApproach(){
+      const a=this.approach();if(!a)return;
+      const c=this.next,d=this.roll(20),success=d===20||(d!==1&&d+a.bonus>=a.dc);
+      if(success){
+        this.floor.cleared.push(c.ix);this.move();
+        this.xp(c.foes.reduce((sum,k)=>sum+this.monster(k).xp,0));this.fx.loot=true;
+      }else this.move(0,true);
+      this.fx.die=d;
+      this.say(a.actor+' · '+a.ability+' '+d+(a.bonus>=0?' + ':' − ')+Math.abs(a.bonus)+' vs '+a.dc+(success?' · Passed unseen.':' · Spotted! The enemy acts first.'));
+    }
+    objective(){
+      const s=this.s;
+      if(s.n===1 && !this.floor.guard && this.allies<4)return ['The fallen kin','Call back your brothers',this.allies+' / 4'];
+      if(s.n>=8 && s.n<10 && !s.found.includes(this.data.quest.id))return ['The sacred forge','Recover the '+(s.n===8?'Holy Hammer':'Holy Anvil')];
+      if(s.n===10){
+        if(!this.floor.boss)return ['The last king','Defeat the Undying King'];
+        if(!s.found.includes('holy_hammer')||!s.found.includes('holy_anvil'))return ['The sacred forge','Recover both relics on floors 8 and 9'];
+        return ['The final rite','Break the teeth of Grond',s.smashes+' / 7'];
+      }
+      if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
+      if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
+      if(s.n<8&&!s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id))return ['The curse of Grond','Find the electrum tooth',this.teeth+' / 7'];
+      return ['The descent',s.n===1?'Wake the six Thin Ones':'Find the ruby or defeat the floor boss'];
+    }
+    // Route to the nearest unexplored frontier, without bypassing encounters.
+    route(to){
+      const seen=this.floor.visited,queue=[[this.s.ix]],touched=new Set(queue[0]);
+      while(queue.length){
+        const path=queue.shift(),end=path[path.length-1];
+        if(end===to)return path;
+        if(!seen.includes(end))continue;
+        for(const ix of this.rooms[end].exits) if(ix>=0&&!touched.has(ix)){
+          touched.add(ix);queue.push([...path,ix]);
+        }
+      }
+      return null;
+    }
+    turn(d){this.s.dir=mod(this.s.dir+d,4);this.fx.turn=d;}
+    move(side=0,ambushed=false){
+      const s=this.s, facing=mod(s.dir+side,4), next=this.room.exits[facing];
+      if(next<0){this.message='Solid stone. Turn to face an open passage.';this.fx.bump=true;return;}
+      const from=s.ix;
+      s.ix=next; s.look=s.dir; s.steps++; this.fx.step=side;
+      if(!this.floor.visited.includes(next))this.floor.visited.push(next);
+      if(this.hostile(this.room))this.begin(this.room.foes,from,false,ambushed);
+    }
+    walkTo(to){
+      const route=this.route(to);
+      if(!route)return;
+      if(to===this.s.ix){this.s.dir=this.s.look??this.s.dir;return;}
+      for(const ix of route.slice(1)){
+        this.s.dir=this.room.exits.indexOf(ix); this.move();
+        if(this.s.combat)break;
+      }
+    }
+    treasure(){
+      const b=this.s.bag,gp=10+this.dice('3d8')+this.s.n;
+      b.gp+=gp;b.rations++;b.potion++;b.resin++;b.barley+=2;b.ironstone++;b.timber++;
+      if(this.s.n>=2)b.starmetal++;
+      this.say('Chest opened · '+gp+' gold, a potion, rations and crafting supplies.');
+      this.fx.loot=true;
+    }
+    search(){
+      const s=this.s,r=this.room,b=s.bag;
+      if(this.floor.searched.includes(r.ix)){this.message='You’ve searched this room.';return;}
+      this.floor.searched.push(r.ix);
+      const d=this.roll(20),bonus=s.party[2].up?5:2;
+      this.fx.die=d;
+      if(d+bonus>=11){
+        b.potion++;b.rations++;b.gp+=5+s.n;b.resin++;b.barley++;
+        this.say('Search · '+d+' + '+bonus+' vs 11. A hidden cache! Potion, rations and '+(5+s.n)+' gold.');
+      } else {
+        b.timber++;this.say('Search · '+d+' + '+bonus+' vs 11. Just a length of sound timber.');
+      }
+    }
+    restore(all=false){
+      const s=this.s;
+      s.party.forEach(p=>{if(p.up)p.hp=all?p.max:Math.min(p.max,p.hp+Math.ceil(p.max*.4));});
+      s.focus=3;
+    }
+    camp(){
+      const s=this.s;
+      // Hunger cannot strand a party with no resources or viable foes left.
+      s.days++;
+      const fed=s.bag.rations>0;
+      if(fed)s.bag.rations--;
+      this.restore(fed);this.fx.heal=true;
+      this.say(fed?'Day '+s.days+' · The company shares a meal. Health and runes restored.':'Day '+s.days+' · A cold camp restores 40% health and your runes.');
+    }
+    craftBridge(){
+      const s=this.s;
+      return {getResource:k=>s.bag[k]||0,
+        spendResources:cost=>{for(const k in cost)s.bag[k]-=cost[k];return true;},
+        applyOutput:r=>{
+          if(r.id==='healing_potion')s.bag.potion++;
+          else if(r.id==='marrow_draught')s.bag.potion+=2;
+          else if(r.id==='cave_ale')s.bag.ale+=2;
+          else this.addGear(r.id);
+        }
+      };
+    }
+    craft(id){
+      if(!recipeIds.includes(id)||this.s.gear.includes(id))return;
+      const check=Craft.craftItem(id,this.craftBridge());
+      if(check.ok)this.say(check.message);else this.message=check.message;
+    }
+    use(){
+      const s=this.s,f=this.floor,action=this.active(),item=this.data.quest;
+      if(!action){
+        if(!this.next){this.turn(2);return;}
+        this.move();
+        if(!s.combat && !this.fx.bump && ['pordoom','orbo','fendur','talpor'].includes(this.active()))this.use();
+        return;
+      }
+      const i=roster.findIndex(k=>k.key===action);
+      if(i>0){
+        s.party[i].up=true;f.looted.push(s.ix);
+        let tail=roster[i].power+' is now available in combat.';
+        if(i===1&&this.allies===1)tail+=' Find the others on Lantern Bridge and in the east and west cuts. Open the map to see the passages.';
+        if(this.allies===4)tail+=' All four spirits stand with you. Seek the Chapel of Teeth beyond the Ruby Door.';
+        this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail};
+        this.say(roster[i].name+'’s spirit joins the company.');this.xp(250);return;
+      }
+      switch(action){
+        case 'door':this.begin(Array(this.data.rubyGuardian.count).fill(this.data.rubyGuardian.key),s.ix,true);return;
+        case 'lever':f.lever=true;this.say('The chains begin to turn. The lift is ready.');this.fx.loot=true;return;
+        case 'stair':if(!this.stair){this.message=s.n===1?'Throw the ruby lever first.':'The stair opens when '+this.data.boss.name+' falls.';return;}
+          this.fx.travel=s.n+1;return;
+        case 'lift':this.fx.travel=s.n+1;return;
+        case 'return':this.fx.panel='travel';return;
+        case 'chest':this.treasure();break;
+        case 'toy':
+          this.fx.speech={name:'Froren’s toy',art:'toy',text:'“Greed made you dig. Power made you crawl. Seven teeth in seven halls. Miss a tooth and it goes home. Seek the hammer. Seek the stone.”',tail:'The Holy Hammer and Anvil lie beyond the eighth and ninth lords.'};
+          this.note('Froren’s toy spoke of seven teeth, a hammer and an anvil.');s.flags.toy=true;break;
+        case 'crown':this.fx.panel='crown';return;
+        case 'tooth':s.found.push(item.id);this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. A coin in your purse turns to dust.');
+          s.bag.gp=Math.max(0,s.bag.gp-1);this.xp(500);break;
+        case 'noz':this.fx.panel='shop';return;
+        case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
+        case 'pixie':s.flags.dust=true;this.say('The pixie brushes your eyes with silver dust. Your first miss in each fight can be rerolled.');break;
+        case 'eggs':s.bag.gp+=90;this.say('Three golden eggs · 90 gold.');break;
+        case 'ore':s.bag.starmetal+=3;s.bag.ironstone+=3;this.say('You chip loose three pieces each of starmetal and ironstone.');break;
+        case 'forge':this.fx.panel='forge';return;
+        case 'hammer':case 'anvil':
+          s.found.push(item.id);if(action==='hammer')this.addGear(item.id);
+          this.say(item.name+' recovered. '+(action==='hammer'?'Its runes answer your hand.':'It hums at the sound of your hammer.'));break;
+        case 'ritual':
+          if(!s.found.includes('holy_hammer')||!s.found.includes('holy_anvil')){
+            this.message='You need both holy relics. Return to the earlier floors from the lift.';return;
+          }
+          s.flags.set=true;s.weapon='holy_hammer';
+          this.say('Seven teeth lie on the anvil. Seven fires burn.');return;
+        case 'smash':
+          s.smashes++;this.fx.swing=true;
+          if(s.smashes===L10.RITUAL.teeth){
+            this.xp(L10.RITUAL.xpOnce);s.won=true;this.say('The seventh tooth shatters. The curse of Grond is broken.');
+          }else this.say('A brazier goes dark. '+(7-s.smashes)+' teeth remain.');
+          return;
+      }
+      f.looted.push(s.ix);this.fx.loot=true;
+    }
+    travel(to){
+      const s=this.s,from=s.n;
+      if(!Number.isInteger(to)||to<1||to>10||to===from)return;
+      if(to>from && !s.floors[to] && (to!==from+1||!(this.stair||this.floor.lever)))return;
+      if(to<from && !s.floors[to])return;
+      if(from<=7 && !s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id)){
+        s.altar.push(this.data.quest.id);
+        this.note('Grond’s unclaimed tooth returns to the final altar.');
+        this.floor.looted.push(this.rooms.find(r=>['tooth','crown'].includes(r.action)).ix);
+      }
+      if(!s.floors[to]){
+        s.floors[to]=blankFloor();
+        this.xp(Math.max(0,this.data.pacing.cumulativeXp-s.xp));
+        s.bag.potion+=2; s.bag.rations+=2;
+        if(to===5)this.addGear('rune');
+        if(to===7)this.addGear('plate');
+        this.restore(true);
+      }
+      s.n=to; s.ix=0;s.dir=0;s.look=2;
+      this.say('Floor '+to+' · '+this.data.name);this.fx.step=0;
+    }
+    monster(key){
+      const table=this.data;
+      const guard=key===table.rubyGuardian.key;
+      const boss=key===table.boss?.key;
+      const row=guard?table.rubyGuardian:boss?table.boss:table.residents.find(m=>m.key===key);
+      const block=root['L'+this.s.n]?.MONSTERS?.[key]||{};
+      const base={rat:4,goblin:6,beetle:9,kobold:5,koboldChief:12,centipede:3,spider:7,spiderHuge:13,fangedSkeleton:12};
+      const hp=Math.round(row?.hp||block.hp||block.xpFormula?.hp||base[key]||10);
+      const damage=guard?String(row.attack).replace(/^2 x /,''):block.attacks?.[0]?.damage||'1d6';
+      const name=key==='thinOne'?'Thin One':key==='beholder'?'The Eye Tyrant':row?.name||block.name||C.pretty(key);
+      // Convert descending campaign AC to an ascending d20 target.
+      return {key,art:C.art[key],name,hp,max:hp,ac:20-(row?.ac??block.ac??7),damage,boss,
+        xp:guard?row.formula.xp:row?.xp||block.xp||25,ward:row?.hitOnlyBy||block.hitOnlyBy||0};
+    }
+    begin(keys,from,guard,ambushed=false){
+      const s=this.s;
+      if(!this.enemies.length)this.floor.foes[s.ix]=keys.map(k=>this.monster(k));
+      const initiative=ambushed?0:this.roll(20);
+      s.combat={from,guard,round:1,target:0,dust:!!s.flags.dust,poison:0,initiative};
+      this.fx.battle=true;this.fx.die=initiative;
+      if(!ambushed)this.say('Initiative · '+initiative+' + 1. '+(initiative>=9?'You act first.':'The enemy strikes first.'));
+      if(initiative<9)this.retaliate(false,true);
+    }
+    retreat(){
+      const s=this.s; s.ix=s.combat.from;s.look=s.dir;s.combat=null;this.say('You fall back. Wounded foes hold their ground.');this.fx.step=2;
+    }
+    heal(i,amount){
+      const p=this.s.party[i];
+      if(p.up)p.hp=Math.min(p.max,p.hp+amount);
+    }
+    drink(type){
+      const s=this.s;
+      if(s.bag[type]<=0||s.party[0].hp===s.party[0].max){this.message=s.bag[type]?'Already at full health.':'Your flask is empty.';return false;}
+      const amount=type==='ale'?this.dice('1d10'):this.dice('2d8')+s.lv+3;
+      const old=s.party[0].hp;this.heal(0,amount);s.bag[type]--;
+      this.say('Macar recovers '+(s.party[0].hp-old)+' HP.');this.fx.heal=true;return true;
+    }
+    blow(i,foe,guarding){
+      const s=this.s,b=s.combat;
+      let die=this.roll(20);
+      const bonus=2+Math.ceil(s.lv/2)+(i===0?this.bonus+2:i===2?2:0);
+      if(i===0 && die+bonus<foe.ac && b.dust){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
+      const crit=die===20,hit=crit||(die!==1&&die+bonus>=foe.ac);
+      const roll=crit?'Critical':hit?'Hit':'Miss';
+      if(i===0){this.fx.die=die;this.fx.hit=hit;this.fx.swing=true;}
+      const dice=i?'1d6':'1d8';
+      let amount=hit?this.dice(dice)+(crit?this.dice(dice):0)+(i?1:4+this.bonus):0;
+      if(guarding)amount=Math.ceil(amount/2);
+      if(foe.ward>this.bonus && hit)amount=Math.ceil(amount/2);
+      foe.hp-=amount;
+      const t=roll+' · '+die+' + '+bonus+' vs '+foe.ac+(amount?' · '+amount+' damage':'');
+      this.note(roster[i].name+' → '+foe.name+' · '+t);
+      if(!i)this.message=t;
+      return amount;
+    }
+    power(i){
+      const s=this.s;
+      if(!s.party[i]?.up||s.party[i].hp<=0||!s.focus){this.message='No rune available. Attack or guard to recharge.';return false;}
+      s.focus--;this.fx.magic=true;
+      const e=this.target;
+      let total=0;
+      const hurt=(foe,d)=>{total+=Math.min(foe.hp,d);foe.hp-=d;};
+      if(i===0)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d8')+s.lv));
+      if(i===1){hurt(e,this.dice('3d8'));e.ac=Math.max(7,e.ac-3);}
+      if(i===2)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d6')));
+      if(i===4){s.party.forEach((p,j)=>this.heal(j,this.dice('2d8')+s.lv));this.fx.heal=true;}
+      this.say(roster[i].power+' · '+(i===4?'The company recovers.':i===3?'All damage blocked.':total+' damage'));
+      return true;
+    }
+    retaliate(guarding,opening=false){
+      const s=this.s,b=s.combat;
+      const targets=()=>s.party.map((p,i)=>p.up&&p.hp>0?i:-1).filter(i=>i>=0);
+      const enemies=this.enemies.slice(0,opening?1:3);
+      let damage=0;
+      for(const e of enemies){
+        const living=targets();
+        const victim=guarding||this.roll(6)<=2?0:living[this.roll(living.length)-1];
+        const blast=!opening && (e.boss||b.guard&&s.n>=3) && b.round%3===0;
+        const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(e.boss?2:0);
+        if(blast){
+          for(const i of living){
+            const save=this.roll(20)+3>=11+Math.floor(s.n/2);
+            let hit=this.dice('1d6')+Math.ceil(s.n/2);
+            if(save||guarding)hit=Math.floor(hit/2);
+            s.party[i].hp=Math.max(0,s.party[i].hp-hit);damage+=hit;
+            this.note(e.name+' · '+roster[i].name+(save?' saves':' fails the save')+' · −'+hit+' HP');
+          }
+        }else if(roll===20||roll!==1&&roll+atk>=this.ac(victim)+(guarding?3:0)){
+          let hit=this.dice(e.damage);
+          if(guarding)hit=Math.ceil(hit/2);
+          s.party[victim].hp=Math.max(0,s.party[victim].hp-hit);damage+=hit;
+          this.note(e.name+' → '+roster[victim].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
+          if((/spider|drow|centipede/i.test(e.key))&&this.roll(20)+4<12)b.poison=2;
+        }else this.note(e.name+' misses '+roster[victim].name+' · '+roll+' + '+atk);
+        if(!s.party[0].hp)break;
+      }
+      if(!opening&&b.poison){b.poison--;s.party[0].hp=Math.max(0,s.party[0].hp-2);damage+=2;this.note('Poison · Macar loses 2 HP.');}
+      this.fx.hurt=damage;
+      if(!s.party[0].hp)s.dead=true;
+    }
+    round(cmd,i){
+      const s=this.s,b=s.combat,guarding=cmd==='guard';
+      if(cmd==='flee'){this.retreat();return;}
+      if(cmd==='target'){if(this.enemies[i]&&i<3)b.target=i;return;}
+      if(cmd==='power'){if(!this.power(i))return;}
+      else if(cmd==='potion'||cmd==='ale'){if(!this.drink(cmd))return;}
+      else if(cmd==='attack'||guarding){
+        this.blow(0,this.target,guarding);
+        if(guarding||b.round%2===0)s.focus=Math.min(3,s.focus+1);
+      }else return;
+      const current=this.target;
+      const firstAlive=()=>this.enemies.slice(0,3).find(e=>e.hp>0);
+      let assists=0;
+      for(let j=1;j<s.party.length;j++){
+        const p=s.party[j];
+        if(!p.up||p.hp<=0||!firstAlive()||cmd==='power'&&i===j)continue;
+        assists+=this.blow(j,current.hp>0?current:firstAlive(),false);
+      }
+      if(s.flags.crownChoice==='wear'&&firstAlive()){firstAlive().hp-=2;assists+=2;}
+      if(assists)this.message+=' · Kin '+assists;
+      const dead=this.enemies.filter(m=>m.hp<=0);
+      for(const m of dead){
+        s.kills++;s.bag.gp+=this.roll(6);this.xp(m.xp);
+        if(m.boss)this.floor.boss=true;
+        if(/spider/i.test(m.key))s.bag.silk++;
+        if(/rat|wolf|warg|hound|kobold/i.test(m.key))s.bag.hide++;
+        if(/skeleton|wight|thinOne/i.test(m.key))s.bag.bone++;
+        this.note(m.name+' falls · +'+m.xp+' XP');
+      }
+      this.floor.foes[s.ix]=this.enemies.filter(m=>m.hp>0);
+      b.target=Math.max(0,this.enemies.indexOf(current));
+      if(!this.enemies.length){
+        if(b.guard)this.floor.guard=true;
+        else this.floor.cleared.push(s.ix);
+        if(s.n===10 && this.floor.boss && this.room.action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-s.xp));
+        s.combat=null;s.bag.rations+=this.roll(3)===1?1:0;
+        this.fx.victory=true;this.say(b.guard?'The ruby goes dark. The lever is free.':'Victory · '+this.room.name+' is clear.');
+        return;
+      }
+      if(cmd!=='power'||i!==3)this.retaliate(guarding||cmd==='power'&&i===2);
+      b.round++;
+    }
+    act(cmd,i){
+      const s=this.s;
+      this.fx={}; this.message='';
+      if(s.won||s.dead)return;
+      if(s.combat){this.round(cmd,i);return;}
+      switch(cmd){
+        case 'turn':this.turn(i);break;
+        case 'step':this.move(i);break;
+        case 'route':this.walkTo(i);break;
+        case 'check':this.tryApproach();break;
+        case 'use':this.use();break;
+        case 'travel':this.travel(i);break;
+        case 'search':this.search();break;
+        case 'camp':this.camp();break;
+        case 'potion':case 'ale':this.drink(cmd);break;
+        case 'equip':if(s.gear.includes(i)){s[gear[i][1]==='hammer'?'weapon':'armor']=i;this.say(gear[i][0]+' equipped.');}break;
+        case 'craft':this.craft(i);break;
+        case 'crown':
+          if(this.active()!=='crown')break;
+          s.flags.crownChoice=i;
+          if(i==='break') {this.xp(1200);this.say('The crown cracks. You gain 1,200 XP.');}
+          else this.say('The crown whispers. A thrall now deals 2 extra damage each round.');
+          break;
+        case 'trade':
+          if(this.active()!=='noz')break;
+          if(i==='bronze'&&s.flags.bronze){s.flags.bronze=false;s.bag.gp+=50;this.say('Noz trades 50 gold for the bronze tooth.');}
+          else if(['potion','rations','starmetal'].includes(i)){
+            const cost={potion:10,rations:5,starmetal:25}[i];
+            if(s.bag.gp>=cost){s.bag.gp-=cost;s.bag[i]++;this.say('Noz pockets '+cost+' gold.');}
+          }break;
+      }
+    }
+  }
+  const api={Game,gear,actions,recipeIds};
+  if(typeof module==='object')module.exports=api;else root.MacarFirst=api;
+})(globalThis);
