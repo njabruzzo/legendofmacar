@@ -102,7 +102,7 @@
       s.look=undefined;
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
-      this.mobs=[];this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      this.mobs=[];this.corpses=[];this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else this.mobs.push(...(f.foes[r.ix]||[]));
@@ -375,7 +375,7 @@
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       if(d>26&&m.mode==='idle')return;
-      m.flash=Math.max(0,m.flash-dt);m.cd=Math.max(0,m.cd-dt);
+      m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
       let goal,velocity;
@@ -392,7 +392,7 @@
           if(!m.wind){
             if(m.casting)this.launch(m);
             else if(d<reach+.5&&sight)this.receive(m);
-            m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
+            m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
           }
           return;
         }
@@ -400,7 +400,7 @@
           m.casting=ranged&&d>reach;m.wind=m.casting ? .84:.58;
           m.aim=bearing(m,p);this.fx.wind=true;return;
         }
-        if(sight&&d<reach-.24)return;
+        if(m.recovery||sight&&d<reach-.24)return;
         goal=sight?p:m.last||p;
         velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
       }else{
@@ -437,6 +437,7 @@
     cleanup(){
       const dead=this.mobs.filter(m=>m.hp<=0);
       if(dead.length){
+        for(const m of dead)this.corpses.push({...m,fallenAt:this.time,fallDir:Math.atan2(m.x-this.p.x,this.p.y-m.y)});
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
         for(const m of dead){
@@ -471,6 +472,7 @@
         if(this.aim(14))this.message='Close the distance or cast a rune.';
         return;
       }
+      const before=new Map(this.mobs.map(e=>[e,e.hp]));
       const surprise=m&&this.sneak&&m.mode!=='chase';
       if(m&&!support)this.alert(m.ix);
       if(cast){
@@ -510,6 +512,7 @@
         }
         if(assist)this.message+=' · Kin +'+assist;
       }
+      for(const [foe,hp] of before)if(foe.hp<hp){foe.flash=.32;foe.damageTaken=hp-Math.max(0,foe.hp);foe.hitAt=this.time;}
       this.cleanup();
     }
     tick(dt,input={}){
