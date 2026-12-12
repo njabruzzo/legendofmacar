@@ -119,6 +119,10 @@
     approach(){
       const c=this.next,s=this.s;
       if(s.combat||this.active()||!this.hostile(c)||this.floor.foes[c.ix])return null;
+      return this.checkFor(c);
+    }
+    checkFor(c){
+      const s=this.s;
       const option=checks[c.foes[0]];
       if(!option||c.foes.includes(this.data.boss?.key))return null;
       const [name,text,stat,dc]=option;
@@ -429,14 +433,7 @@
       if(s.flags.crownChoice==='wear'&&firstAlive()){firstAlive().hp-=2;assists+=2;}
       if(assists)this.message+=' · Kin '+assists;
       const dead=this.enemies.filter(m=>m.hp<=0);
-      for(const m of dead){
-        s.kills++;s.bag.gp+=this.roll(6);this.xp(m.xp);
-        if(m.boss)this.floor.boss=true;
-        if(/spider/i.test(m.key))s.bag.silk++;
-        if(/rat|wolf|warg|hound|kobold/i.test(m.key))s.bag.hide++;
-        if(/skeleton|wight|thinOne/i.test(m.key))s.bag.bone++;
-        this.note(m.name+' falls · +'+m.xp+' XP');
-      }
+      this.reward(dead);
       this.floor.foes[s.ix]=this.enemies.filter(m=>m.hp>0);
       b.target=Math.max(0,this.enemies.indexOf(current));
       if(!this.enemies.length){
@@ -449,6 +446,17 @@
       }
       if(cmd!=='power'||i!==3)this.retaliate(guarding||cmd==='power'&&i===2);
       b.round++;
+    }
+    reward(dead){
+      const s=this.s;
+      for(const m of dead){
+        s.kills++;s.bag.gp+=this.roll(6);this.xp(m.xp);
+        if(m.boss)this.floor.boss=true;
+        if(/spider/i.test(m.key))s.bag.silk++;
+        if(/rat|wolf|warg|hound|kobold/i.test(m.key))s.bag.hide++;
+        if(/skeleton|wight|thinOne/i.test(m.key))s.bag.bone++;
+        this.note(m.name+' falls · +'+m.xp+' XP');
+      }
     }
     act(cmd,i){
       const s=this.s;

@@ -1,39 +1,47 @@
-# The Legend of Macar | Book I
+# The Legend of Macar | Underworld
 
 ## Play
 
-Open `first-person.html` on the game’s static server. The unqualified web entry at `index.html` starts this edition. The original game remains available from the game menu or at `index.html?classic=1`. Both editions use independent saves. A browser with local storage disabled can still play in memory.
+Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
-For a single downloadable edition, run `node tools/build-first-person.js` at the root of the repository. Open the generated `Legend-of-Macar.html` directly in a modern browser. No server or network connection is needed for that file.
+Walk north into the blue light. Get within a few steps of Pordum and press **E**. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
-| Action | Keyboard |
+| Control | Action |
 | --- | --- |
-| Walk, step back | W, S or up, down |
-| Turn 90 degrees or cycle targets | A, D or left, right |
-| Interact, advance or attack | E, Space or Enter |
-| Consider an ability check when offered | B |
-| Explore, camp, craft, drink a potion | 1, 2, 3, 4 |
-| Attack, guard, invoke a rune, drink a potion | 1, 2, 3, 4 in battle |
-| Retreat | R |
-| Map, pack, journal | M, I, J |
-| Guide, sound, menu | H, V, Escape |
+| W A S D | Move forward, strafe left, back up and strafe right |
+| Click the world, then move the mouse | Capture the pointer and look around |
+| Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
+| Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
+| Left mouse or 1 | Strike in reach, hold to repeat |
+| Right mouse or 2 | Block from the front, time it to parry |
+| Q, R, 4 | Rune strike, choose a party power, drink a healing potion |
+| E, F, B | Interact, search the room, consider an ability check |
+| I, M, J, L | Inventory, map, journal and Macar’s talents |
+| T, K, V | Camp, craft, toggle sound |
+| H, Escape | Show controls, pause or release the mouse |
 
-The on-screen buttons also work with a pointer or touch. Select a portrait for the character sheet. The map allows travel through known rooms to a frontier. Selecting your own room faces its point of interest. Turn around at a floor’s arrival point to return by lift.
+On a touchscreen, move with the left thumb and drag on the right to look. Use the painted buttons for attacks, blocks, spells and dodging. The menu includes crafting, resting, talents, searching and look sensitivity.
 
 ## Campaign
 
-The player sees the expedition through Macar’s eyes. Movement is by chamber, and a turn looks down a different corridor. The artwork combines 17 painted environments with separate foreground, hand, object, creature and spirit layers. The WebP sheets in `assets/first-person/` are addressed by the atlas rectangles in `View.js`. Enemy variants in the same family share a miniature.
+The game adapts the existing campaign across ten floors and 137 connected chambers. You start as a level 3 fighter. Reunite with four spirits, recover the seven electrum teeth, take the Holy Hammer and Holy Anvil from the eighth and ninth lords and perform the last rite in the Temple of Grond. A tooth left behind goes to the altar. You must return for missing holy relics. The first floor’s six Thin Ones guard the lever. Subsequent floors offer a choice between the ruby guardian and the floor boss.
 
-This is an adaptation of the campaign. It compresses the original corridors and groups, shows up to three combatants at a time and gives Macar and the spirits one shared pool of runes. The original maps, combat simulation and save format stay available in the classic edition.
+Enemies patrol in world space. Sprinting draws attention. Crouching reduces detection range and doubles the damage of an opening hit. Some groups have an alternative d20 ability check before they notice you. Use cover, interrupt attacks, parry, dodge spells or break line of sight to escape. Companions assist automatically. Hits and blocks replenish runes. Each level after third grants a point for Hammer lore, Iron lungs or Rune carving. Blue seals hide vaults, pressure plates call for a Dexterity check and searching a room can reveal supplies.
 
-- `Chambers.js` arranges the first-floor story locations and binds floors II–X to room and encounter records from `src/campaign/maps/campaign-levels.json`.
-- `Adventure.js` reads the campaign table, exit rules, level data, ritual and five field recipes. It converts the original descending armor classes to ascending d20 targets. Skill checks can earn encounter XP without combat. A failed approach gives the opposition an opening attack.
-- Defeat the Ruby Guardian and pull the lever for the lift. The floor boss unlocks the stairs. On floor I the six Thin Ones guard both routes and the lever opens them. The Holy Hammer and Anvil stay behind their respective bosses even if the player bypasses them. Uncollected electrum teeth return to Grond’s altar.
-- `Play.js` handles controls, menus, generated sound, automatic saves, retries and a separate player checkpoint.
-- `View.js` draws the scene, portraits, effects and hit areas. `screen.css` positions controls for wide and narrow viewports.
+## Rendering and rules
+
+- `Chambers.js` maps the first-floor story and the encounter records in `src/campaign/maps/campaign-levels.json` to a connected layout. Some related monster variants share artwork.
+- `Adventure.js` handles the campaign, dialogue, d20 checks, equipment, field recipes, relics and original rules tests. `Underworld.js` supplies continuous movement, a camera, attacks, detection, collision, party powers and persistence for this edition.
+- `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
+- `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, distant views, characters and many quest objects are 2D paintings within the 3D scene.
+
+## Model credits
+
+Eleven models by [Quaternius](https://quaternius.com/packs/medievaldungeon.html) from the Modular Dungeon Pack, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The GLB conversions come from [the Quaternius showcase](https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/modular_dungeon_pack). See its [model credits](https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md).
+
+The included models are Barrel, Bones, Chest, Chest_gold, Candelabrum_tall, Rock1, Rock4, Column_Broken, Potion, Book_Open and Stairs. We normalized the geometry, quantized the positions and mapped the triangles to the painted dungeon materials. `Models.js` is already included. To rebuild it from a directory of the named GLBs, install NumPy and run `python3 tools/pack-dungeon.py path/to/glbs`. Playing and building the HTML do not require Python.
 
 ## Verification
 
-Run `node src/first-person/Adventure.test.js` for the deterministic, dependency-free campaign test. It checks encounters, skill checks, retreat, crafting, both exits, floor revisits, save reconstruction, quest items and the one-time ritual award. The existing test runner also discovers the file.
+Run `node src/first-person/Adventure.test.js` for the original campaign rules and `node src/first-person/Underworld.test.js` for movement, reach, sightlines, skill checks, exploration, saved encounters and campaign completion in the 3D world.
 
-To run a different dice sequence use `node -e "require('./src/first-person/Adventure.test').campaign(17)"` from the repository root.

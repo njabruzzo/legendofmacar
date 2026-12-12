@@ -1,14 +1,14 @@
 /* Input, character sheets, audio and browser storage for Book I. */
 (function () {
   'use strict';
-  const {Game,actions,gear,recipeIds}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
+  const {gear,recipeIds}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
-  const saveId='legendofmacar.firstperson.book1.v1', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
+  const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
   const pic=V.picture;
   const attr=t=>String(t).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
-  let g,book,panel='',detail=null,locked=false,storageOK=true,noticeTimer,sound,master;
+  let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   function read(key){
     try{return JSON.parse(localStorage.getItem(key));}catch(e){storageOK=false;return null;}
   }
@@ -20,6 +20,41 @@
       Number.isInteger(s.ix)&&s.ix>=0&&s.ix<Chambers.layout(s.n,book).length&&s.bag&&Array.isArray(s.log);
   }
   const opts=read(tools)||{sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  let air,pan,grain,drip=4;
+  function ambience(){
+    if(!sound.createStereoPanner)return;
+    const n=sound.sampleRate*2;
+    grain=sound.createBuffer(1,n,sound.sampleRate);
+    const data=grain.getChannelData(0);
+    for(let i=0;i<n;i++)data[i]=Math.random()*2-1;
+    const noise=sound.createBufferSource(),filter=sound.createBiquadFilter();
+    air=sound.createGain();pan=sound.createStereoPanner();
+    noise.buffer=grain;noise.loop=true;
+    filter.type='lowpass';filter.frequency.value=390;air.gain.value=.07;
+    noise.connect(filter).connect(air).connect(pan).connect(master);noise.start();
+  }
+  function noise(duration,hz,volume,x=0){
+    if(!grain||!opts.sound||!sound)return;
+    const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner();
+    src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;place.pan.value=clamp(x,-1,1);
+    const now=sound.currentTime;
+    gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
+    gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+    src.connect(eq).connect(gain).connect(place).connect(master);
+    src.start(now,Math.random());src.stop(now+duration+.02);
+  }
+  function soundscape(){
+    if(!air||!g||!opts.sound)return;
+    const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
+    const distance=secret?dist(g.p,secret):10;
+    const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
+    air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
+    pan.pan.setTargetAtTime(side,sound.currentTime,.12);
+    if(g.time>drip&&!g.s.combat){
+      noise(.23,1380,.095,Math.random()*2-1);
+      drip=g.time+3+Math.random()*6;
+    }
+  }
   function audioStart(){
     if(!opts.sound||sound||!window.AudioContext)return;
     try{
@@ -31,7 +66,8 @@
         lfo.frequency.value=.062+f/2200;depth.gain.value=.029;
         lfo.connect(depth).connect(gain.gain);osc.connect(gain).connect(master);osc.start();lfo.start();
       }
-    }catch(e){sound=null;}
+      ambience();
+    }catch(e){air=null;}
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
@@ -74,15 +110,6 @@
   const badge=(art,t)=>'<div class="badge">'+pic(art)+'<span>'+t+'</span></div>';
   const runes=()=>'<span class="pips" aria-label="'+g.s.focus+' of 3 runes">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
   const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
-  function compass(){
-    const dir=g.s.dir;
-    let marks='';
-    for(let i=-12;i<=12;i++){
-      const major=i%8===0;
-      marks+='<span class="'+(major?'wind':i%4===0?'half':'tick')+(i===0?' north':'')+'">'+(major?cardinal[(4+dir+i/8)%4][0]:'')+'</span>';
-    }
-    return '<div class="scale">'+marks+'</div><b></b>';
-  }
   function party(){
     return kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
@@ -100,100 +127,147 @@
     return button(cmd,'<span class="frame">'+image(art)+'<kbd>'+k+'</kbd>'+(count!==''?'<b>'+count+'</b>':'')+'</span><span>'+name+'</span>',
       name,'hot',arg,disabled,hint);
   }
-  function controls(){
-    const {s}=g,b=s.combat;
-    const potion=hot('potion','potion','Potion','4','Restore 2d8 + '+(s.lv+3)+' HP','',!s.bag.potion||s.party[0].hp===s.party[0].max,s.bag.potion);
-    const common=hot('pack','pack','Pack','I','Equipment and supplies');
-    if(b)return hot('attack','hammer','Attack','1','Roll d20 to hit · 1d8 + '+(4+g.bonus)+' damage')+
-      hot('guard','shield','Guard','2','Half strike · Raise AC by 3, halve damage and recover a rune')+
-      hot('powers','crystal','Runes','3','Choose a special ability','',!s.focus,s.focus)+potion+common+
-      hot('flee','flee','Retreat','R','Leave the fight. Foes keep their wounds.');
-    return hot('search','search','Search','1','Check for a hidden cache · DC 11','',g.floor.searched.includes(s.ix))+
-      hot('camp','camp','Camp','2','Rest and tend the company')+
-      hot('forge','holyAnvil','Craft','3','Use supplies to craft equipment or brews')+potion+common+
-      hot('journal','book','Journal','J','Quests, lore and dice rolls');
+  const {Expedition,clamp,angle,bearing,dist,stride}=MacarWorld;
+  const pad={forward:0,side:0},held=new Set(),mouse={};
+  const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
+  const visible={};
+  let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
+  let manualLook=false,ignoreUnlock=false,relock=false;
+  function set(id,value){
+    if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
-  function navigation(){
-    const dir=g.s.dir,exit=side=>g.rooms[g.room.exits[(4+dir+side)%4]];
-    const nav=(name,cmd,d,key,title,off)=>button(cmd,svg(name)+'<kbd>'+key+'</kbd>',title,'direction '+name,d,off,title);
-    return nav('left','turn',-1,'A','Turn left · '+cardinal[(dir+3)%4])+
-      nav('up','step',0,'W',exit(0)?'Walk to '+exit(0).name:'Wall ahead',!exit(0))+
-      nav('right','turn',1,'D','Turn right · '+cardinal[(dir+1)%4])+
-      nav('down','step',2,'S',exit(2)?'Back to '+exit(2).name:'Wall behind',!exit(2));
+  function inputs(){
+    const k=key=>held.has(key)?1:0;
+    return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
+      run:k('shift')||pad.forward>.9,sneak:k('c')||mouse.sneak,
+      turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
+      attack:mouse.attack||k('1'),block:mouse.block||k('2')};
   }
-  function stage(){
-    const s=g.s,b=s.combat,info=V.view(g);
-    if(b){
-      const t=g.target;
-      html('focus','<div class="enemy"><small>Round '+b.round+' &nbsp; · &nbsp; '+g.enemies.length+' '+(g.enemies.length===1?'foe':'foes')+(b.poison?' &nbsp; · &nbsp; Poisoned':'')+'</small><h2>'+t.name+'</h2>'+hpBar(t)+'<div class="numbers"><span>'+t.hp+' / '+t.max+' HP</span><span>AC '+t.ac+'</span></div></div>');
-      const sel=g.enemies.length>1?g.enemies.slice(0,3).map((e,i)=>button('target',e.name+' · '+e.hp,'Target '+e.name,'target '+(i===b.target?'selected':''),i)).join(''):'';
-      const warn=b.round%3===0&&(g.enemies.some(m=>m.boss)||b.guard&&s.n>=3);
-      html('prompt',(warn?'<div class="warn">Area attack coming · Guard now</div>':'')+sel);
-      return;
+  function clearInput(){
+    held.clear();mouse.attack=mouse.block=mouse.sneak=false;
+    turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
+    stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
+  }
+  function release(){
+    clearInput();
+    if(document.pointerLockElement===game){ignoreUnlock=true;document.exitPointerLock?.();}
+    $('tip').hidden=true;
+  }
+  function compass(){
+    const p=g.p,guide=g.guide;
+    const y=Math.round(p.yaw*180/Math.PI);
+    let str='<div class="scale">';
+    for(let k=Math.floor(y/15)-5;k<=Math.ceil(y/15)+5;k++){
+      const x=50+(k*15-y)*.335;
+      if(x>1&&x<99)str+='<span class="'+(k%6===0?'wind':k%3===0?'half':'tick')+'" style="left:'+x.toFixed(2)+'%">'+(k%6===0?cardinal[((k/6%4)+4)%4][0]:'')+'</span>';
     }
-    html('focus','');
-    const current=g.active();
-    let cmd='use',t=current?actions[current][1]:'',key='E';
-    if(!current){
-      const next=g.next;
-      if(!next){t='Turn around';cmd='about';}
-      else if(info.hostile)t='Engage '+g.monster(next.foes[0]).name;
-      else if(kin.some(k=>k.key===info.key))t=actions[info.key][1];
-      else {t=next.name;key='W';cmd='forward';}
+    str+='</div><i></i>';
+    if(guide){
+      const delta=angle(bearing(p,guide.towards)-p.yaw);
+      str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
+      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.goal))+' m'+(delta>1.4?' ›':'')+'</span>';
     }
-    if(current==='stair'&&!g.stair)t='Inspect sealed stairs';
-    if(current==='return')t='Choose a floor';
-    if(current==='smash')t+='  ·  '+(7-s.smashes)+' left';
-    const prompt=button(cmd,'<kbd>'+key+'</kbd>'+t+(cmd==='forward'?svg('next'):''),t,'interact');
-    const a=g.approach();
-    html('prompt',prompt+(a?button('approach','<kbd>B</kbd>'+a.name,a.name,'interact alternate'):''));
+    return str;
+  }
+  function toolbar(){
+    return hot('attack','hammer','Strike','1','Hold left click to strike')+
+      hot('guard','shield','Block','2','Hold right click to block. Time the block for a parry.')+
+      hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
+      hot('powers','rune','Spells','R','Choose a kin ability')+
+      hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
+      hot('dodge','bolts','Dodge','␣','Dodge while moving');
   }
   function notify(t,fx={}){
     clearTimeout(noticeTimer);
-    const el=$('notice');
-    el.hidden=!t;
+    const el=$('notice');el.hidden=!t;
     if(!t)return;
-    el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+t+(fx.hurt?' · Party −'+fx.hurt+' HP':'')+'</span>';
-    noticeTimer=setTimeout(()=>{el.hidden=true;},g.s.combat?4100:3400);
+    el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
+    noticeTimer=setTimeout(()=>{el.hidden=true;},g.s.combat?1350:3400);
   }
-  function render(){
-    const {s}=g;
-    $('game').className=(s.combat?'battle ':'')+(opts.quiet?'quiet ':'')+(s.won?'won':'');
-    html('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
-    html('compass',compass());
-    html('tools',tool('map','map','Map','M')+tool('sound',opts.sound?'sound':'mute',opts.sound?'Mute':'Turn on sound','V')+tool('menu','menu','Game menu','Esc'));
-    html('party',party());html('actions',controls());html('move',s.combat?'':navigation());stage();
-    V.render(g,opts.quiet);$('tip').hidden=true;
+  let partyState='',gearState='';
+  function hud(){
+    const {s,p}=g,b=s.combat,t=g.timers;
+    game.className=(b?'battle ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
+    set('compass',compass());
+    const [,hint,pro]=g.objective();
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Find Pordum in the cave-in':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
+    const status=s.party.map(a=>a.up?a.hp:0).join(' ')+'.'+s.focus+'.'+s.lv;
+    if(status!==partyState){
+      partyState=status;
+      html('party',party()+'<div class="breath"><i id="energy"></i></div>');
+    }
+    const energy=$('energy');
+    if(energy)energy.style.width=Math.round(p.stamina)+'%';
+    const bar=[s.focus,s.bag.potion,opts.sound].join(' ');
+    if(bar!==gearState){
+      gearState=bar;html('actions',toolbar());
+      html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
+        tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
+    }
+    const e=g.aim(16,.28),interact=g.nearby(),check=g.approach();
+    const threatened=g.mobs.find(m=>m.wind>0&&dist(m,p)<(m.casting?11:3.3));
+    const danger=threatened?(threatened.casting?'Incoming spell · Dodge':'Incoming strike · Block'):'';
+    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div></div>':'';
+    set('focus',enemy+(danger?'<div class="warn">'+danger+'</div>':''));
+    const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
+    set('prompt',check?prompt('approach','B',check.name):interact&&(!b||interact.act==='trap')?prompt('use','E',interact.label):'');
+    $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    const hintLine=b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
+      g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
+      manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
+    set('hint',hintLine);
   }
   function mapView(){
-    const cells=g.rooms,cols=1+Math.max(...cells.map(r=>r.x));
-    const map=cells.map(r=>{
-      const route=g.route(r.ix),seen=g.floor.visited.includes(r.ix),here=r===g.room;
-      if(!route)return '';
-      const enemy=g.hostile(r),act=g.active(r);
-      const icon=here?'compass':enemy?g.monster(r.foes[0]).art:actions[act]?.[0];
-      const symbol=icon?image(icon):act==='stair'?svg('down'):seen?'◆':'?';
-      const text=r.name+(here?' · You are here':enemy?' · Hostile':'');
-      return '<div class="cell" style="grid-column:'+(r.x+1)+';grid-row:'+(r.y+1)+';--angle:'+(90*g.s.dir)+'deg">'+
-        button('route',symbol+'<span>'+r.name+'</span>',text,'tile '+(here?'here':seen?'known':'frontier'),r.ix,!!g.s.combat)+'</div>';
-    }).join('');
-    return '<p class="sub">'+cardinal[g.s.dir]+' facing &nbsp; · &nbsp; '+g.floor.visited.length+' / '+cells.length+' rooms explored</p>'+
-      '<div class="floor-map" style="--columns:'+cols+'">'+map+'</div>'+
-      '<p class="sub">'+(g.s.combat?'Retreat or win this encounter before moving.':'Choose a room to walk there. A dotted border marks unexplored ground. Your marker faces the current direction.')+'</p>';
+    const {s,p,world,floor}=g;
+    const cols=Math.max(...g.rooms.map(r=>r.x))+1,rows=Math.max(...g.rooms.map(r=>r.y))+1;
+    const locate=v=>100*(v/stride+.5),here=v=>floor.visited.includes(v);
+    let halls='',rooms='',labels='';
+    for(const a of world.areas){
+      const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
+      if(!known&&!a.exits.some(here))continue;
+      if(known)for(const j of a.exits){
+        const b=world.areas[j];if(!b)continue;
+        halls+='<path d="M'+x+' '+y+' L'+locate(b.x)+' '+locate(b.y)+'" stroke="'+(here(j)?'#79603c':'#41372b')+'" stroke-width="17"/>';
+      }
+      const d=a.size*100/stride;
+      rooms+='<rect x="'+(x-d)+'" y="'+(y-d)+'" width="'+2*d+'" height="'+2*d+'" rx="2" stroke="'+(known?'#c09159':'#635749')+'" fill="'+(known?'#49372b':'#211f20')+'"/>';
+      if(known){
+        for(const post of a.posts)rooms+='<rect x="'+(locate(post.x)-3)+'" y="'+(locate(post.y)-3)+'" width="6" height="6" fill="#130f0c"/>';
+        if(floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
+      }
+      const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
+      const name=known||a.ix===g.guide?.ix?r.name:'?';
+      labels+=button('pin',marker+name,'Mark '+name,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+        .replace('<button ','<button style="top:'+y/rows+'%;left:'+x/cols+'%;width:'+92/cols+'%;" ');
+    }
+    const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
+    return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+floor.visited.length+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="0 0 '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
   }
+
   function powers(){
-    return '<p class="sub">Spend one rune per ability. Guard to recover a rune.</p>'+kin.map((k,i)=>{
+    return '<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>'+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       return button('power',pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+k.info+'</span>',k.power,'row',i,!p.hp||!g.s.focus);
     }).join('');
+  }
+  function talents(){
+    const t=g.s.talents;
+    const rows=[['might','Hammer lore','+1 to attack rolls and melee damage','hammer'],
+      ['vigor','Iron lungs','+6 max HP and faster stamina recovery','shield'],
+      ['lore','Rune carving','+2 damage to each target of an offensive rune','crystal']];
+    return '<h3>Talents · '+g.points+' available</h3>'+rows.map(([id,name,desc,art])=>
+      button('train',pic(art)+'<span><b>'+name+' · '+t[id]+'/3</b>'+desc+'</span><strong>'+(t[id]===3?'Mastered':g.points?'Train':'')+'</strong>',name,'row',id,!g.points||t[id]===3||!!g.s.combat)).join('');
   }
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
     const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
     return '<div class="sheet">'+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
-      '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+
+      '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (s.combat?simple('power',k.power,i,'primary',!p.up||!p.hp||!s.focus):simple('pack','View pack'));
   }
   function pack(){
@@ -231,7 +305,8 @@
     if(kind==='close'){close();return;}
     const s=g.s;
     let title,t='',eyebrow='The Legend of Macar';
-    panel=kind;detail=arg;
+    if(!panel)relock=document.pointerLockElement===game;
+    release();panel=kind;detail=arg;
     switch(kind){
       case 'hero':title=kin[arg].name;t=sheet(arg);eyebrow=arg?'Fallen kin':'Leader of the expedition';break;
       case 'map':title=floors[s.n];t=mapView();eyebrow='Floor '+roman(s.n)+' · Survey';break;
@@ -241,7 +316,7 @@
         const a=g.approach();
         title=a.name;eyebrow='Ability check · '+a.ability;
         t='<p>'+a.text+'</p>'+line('Best chance',a.actor)+line('Roll','1d20 '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus))+line('Difficulty',a.dc)+
-          '<p class="sub">Success earns the encounter’s XP without a fight. On a failure the enemy strikes first.</p>'+simple('check','Roll the die','','primary')+simple('close','Reconsider');
+          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die','','primary')+simple('close','Reconsider');
         break;}
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
@@ -253,7 +328,7 @@
         t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
         title='The Bone Crown';t='<div class="talisman">'+pic('crown')+'</div><p>The jaws of the altar are locked beneath a crown of bone. A voice promises you a servant if you wear it.</p>'+
-          simple('chooseCrown','Wear it · 2 extra damage per round','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
+          simple('chooseCrown','Wear it · 2 extra damage per attack','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
@@ -262,19 +337,25 @@
         title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
-        t='<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Turn around to find it.</p>'+simple('go','Descend',arg,'primary');break;
+        t='<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint);
         t='<p class="sub">'+(storageOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this game open to retain progress.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('journal','Journal')+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
-          simple('sound','Sound '+(opts.sound?'on':'off'))+simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
-          simple('reset','New expedition')+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
+          simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
+          simple('reset','New expedition')+'<p class="sub">3D props by Quaternius · Modular Dungeon Pack · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
-        t='<p>You are Macar. Call Pordum from the rubble, then find Fendur to the west, Orbo to the east and Talpor on Lantern Bridge.</p>'+
-          line('Walk forward / back','W / S or ↑ / ↓')+line('Turn left / right','A / D or ← / →')+line('Interact, move or attack','E or Space')+line('Map · Pack · Journal','M · I · J')+line('Actions','1 to 4')+line('Retreat · Game menu','R · Esc')+
-          '<p>Turn to look down another passage. Use the map to walk to any explored room or its neighbors. Select your own marker to face the room’s landmark.</p><p>Choose a foe, then attack. A d20 plus your attack bonus must meet its armor class. A natural 20 is a critical hit. Your kin follow up automatically. Guard to replenish a rune and reduce incoming damage. A potion costs a turn in combat.</p>'+simple('close','Return to the halls');break;
+        t='<p>Walk toward the blue light and call Pordum from the rubble. Find Fendur in the west cut, Orbo in the east and Talpor on Lantern Bridge. The diamond on the compass points to the next passage.</p>'+
+          line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
+          line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
+          line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
+          line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
+          '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
+          '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
+          '<p>Red light warns of a strike. Time your block to parry or dodge sideways. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
+          '<p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition','','primary')+simple('close','Cancel');break;
       case 'load':
@@ -297,76 +378,106 @@
   }
   function close(){
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
-    panel='';modal.close();
+    panel='';modal.close();tickAt=0;clearInput();
+    if(relock){relock=false;capture();}
   }
-  let lastSafe;
   function replace(state){
-    panel='';modal.close();
-    g=new Game(book,state);lastSafe=JSON.stringify(g.s);
-    store(saveId,g.s);store(saveId+'.safe',g.s);notify('');render();
+    panel='';modal.close();clearInput();
+    g=new Expedition(book,state);tickAt=0;
+    if(!g.s.combat&&!g.s.dead){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
+    store(saveId,g.s);notify('');hud();V.render(g,opts.quiet);
+  }
+  function event(immediate=false){
+    const fx=g.fx,s=g.s;
+    if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
+    if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
+    if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))lastSafe=JSON.stringify(s);
+    if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
+      lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
+      play([s.steps%2?73:63,43],.096,'triangle');
+    }
+    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,.31);
+    if(fx.wind){
+      const foe=g.mobs.find(m=>m.wind>0);
+      if(foe)noise(.43,660,.63,Math.sin(bearing(g.p,foe)-g.p.yaw));
+    }
+    if(fx.block)play([550,820,215],.18,'triangle');
+    else if(fx.hurt)play([89,71],.18,'sawtooth');
+    else if(fx.wind)play([123,139],.13,'triangle');
+    else if(fx.dodge)play([155,110,66],.1,'triangle');
+    else if(fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
+    if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
+    if(s.dead||s.won){show(s.dead?'dead':'won');return;}
+    if(fx.speech)show('speech',fx.speech);
+    else if(fx.panel)show(fx.panel);
+    else if(fx.travel)show('descend',fx.travel);
   }
   function dispatch(cmd,arg){
-    if(locked||!g)return;
+    if(!g)return;
     audioStart();
-    if(cmd==='sound'||cmd==='motion'){
+    if(cmd==='sound'||cmd==='motion'||cmd==='speed'){
       if(cmd==='sound'){
-        opts.sound=!opts.sound;
-        audioStart();
-        if(master)master.gain.value=opts.sound?.18:0;
-      }else opts.quiet=!opts.quiet;
-      store(tools,opts);render();if(panel==='menu')show('menu');return;
+        opts.sound=!opts.sound;audioStart();
+        if(master)master.gain.value=opts.sound ? .18:0;
+      }else if(cmd==='motion')opts.quiet=!opts.quiet;
+      else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
+      store(tools,opts);hud();if(panel==='menu')show('menu');return;
+    }
+    if(cmd==='full'){
+      if(document.fullscreenElement)document.exitFullscreen?.();
+      else if(game.requestFullscreen)game.requestFullscreen().catch(()=>notify('Use your browser’s fullscreen control.'));
+      else notify('Use your browser’s fullscreen control.');
+      close();return;
     }
     if(cmd==='close'){close();return;}
     if(cmd==='fresh'){replace(null);return;}
     if(cmd==='retry'){replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){store(checkpoint,g.s);close();notify(storageOK?'Checkpoint saved.':'Storage is unavailable.');return;}
     if(cmd==='restore'){const c=read(checkpoint);if(valid(c))replace(c);return;}
+    if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
-    if(['map','pack','menu','help','journal','hero','reset','load','approach'].includes(cmd)||
-       (!g.s.combat&&['camp','forge'].includes(cmd))||(g.s.combat&&cmd==='powers')){
+    if(['camp','forge'].includes(cmd)&&g.s.combat){notify('Lose your pursuers first.');return;}
+    if(['map','pack','menu','help','journal','hero','reset','load','approach','camp','forge','powers'].includes(cmd)){
       show(cmd,arg);return;
     }
     if(g.s.won||g.s.dead)return;
-    const keep=cmd==='equip'||cmd==='trade'||cmd==='craft';
-    if(!keep&&modal.open)close();
-    if(cmd==='about'){cmd='turn';arg=2;}
-    if(cmd==='forward'){cmd='step';arg=0;}
+    if(cmd==='guard')return;
+    if(cmd==='dodge')arg=inputs();
     if(cmd==='rest')cmd='camp';
     if(cmd==='go')cmd='travel';
     if(cmd==='chooseCrown')cmd='crown';
-    if(cmd==='use'&&g.s.combat)cmd='attack';
-    const before=g.s.combat?null:JSON.stringify(g.s);
-    const smash=cmd==='use'&&g.active()==='smash';
-    g.act(cmd,arg);
-    if(before&&g.s.combat){lastSafe=before;store(saveId+'.safe',JSON.parse(before));}
-    const fx=g.fx;
-    if(smash||fx.swing||fx.magic||fx.step!=null||fx.turn){
-      locked=true;setTimeout(()=>{locked=false;},smash?1000:opts.quiet?80:200);
+    const keep=['trade','craft','equip','train'].includes(cmd);
+    if(panel&&!keep)close();
+    g.command(cmd,arg);
+    event(true);hud();
+    if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(document.hidden||!g||panel){tickAt=0;return;}
+    let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
+    V.adapt(elapsed*1000);tickAt=now;
+    const input=inputs();
+    while(elapsed>0&&!panel){
+      const dt=Math.min(elapsed,1/50);
+      g.tick(dt,input);
+      if(g.message||Object.keys(g.fx).length||g.s.dead)event();
+      elapsed-=dt;
     }
-    store(saveId,g.s);
-    render();chime(fx);V.animate(fx,opts.quiet);
-    notify(g.message+(fx.level?' · Level '+fx.level:''),fx);
-    if(g.s.dead||g.s.won){show(g.s.dead?'dead':'won');return;}
-    if(fx.speech)show('speech',fx.speech);
-    else if(fx.panel)show(fx.panel);
-    else if(fx.travel)show('descend',fx.travel);
-    else if(keep&&panel){
-      const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;
+    if(now-autosave>2250){
+      autosave=now;store(saveId,g.s);
+      if(!g.s.combat&&!g.s.dead&&!g.s.won){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
     }
+    if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    V.render(g,opts.quiet);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
-    if(!g)return;
-    if(b){
-      let {cmd,arg}=b.dataset;
-      if(/^-?\d+$/.test(arg))arg=+arg;
-      dispatch(cmd,arg);return;
-    }
-    if(e.target===modal||modal.open||panel||g.s.dead||g.s.won)return;
-    if(g.s.combat){
-      const i=V.pick(e.clientX,e.clientY);
-      if(i!==-1)dispatch('target',i);
-    }else if(e.clientX>innerWidth*.32&&e.clientX<innerWidth*.68&&e.clientY>innerHeight*.22&&e.clientY<innerHeight*.76)dispatch('use');
+    if(!b||!g)return;
+    let {cmd,arg}=b.dataset;
+    if((cmd==='attack'||cmd==='guard')&&e.detail)return;
+    if(/^-?\d+$/.test(arg))arg=+arg;
+    dispatch(cmd,arg);
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
@@ -376,29 +487,99 @@
   });
   document.addEventListener('keydown',e=>{
     if(!g||e.altKey||e.ctrlKey||e.metaKey)return;
-    const k=e.key.toLowerCase();
-    if(modal.open){
-      if(['m','i','j'].includes(k)&&panel===({m:'map',i:'pack',j:'journal'})[k])close();
-      else if(!e.repeat&&k==='e'&&panel==='speech')close();
-      else if(!e.repeat&&panel==='powers'&&/^[1-5]$/.test(k))dispatch('power',+k-1);
+    const k=e.key.toLowerCase();audioStart();
+    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
+      q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+    if(panel){
+      if(e.repeat)return;
+      if(panel===keys[k]&&k!=='escape')close();
+      else if(k==='e'&&panel==='speech')close();
+      else if(panel==='powers'&&/^[1-5]$/.test(k))dispatch('power',+k-1);
+      if(k==='tab')e.preventDefault();
       return;
     }
-    if(e.repeat&&!(k==='w'||k==='s'||k==='arrowup'||k==='arrowdown'))return;
-    if((k==='enter'||k===' ')&&e.target.matches('button:focus-visible'))return;
-    const dir={w:0,s:2,arrowup:0,arrowdown:2,a:-1,d:1,arrowleft:-1,arrowright:1};
-    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'use',enter:'use',
-      '1':g.s.combat?'attack':'search','2':g.s.combat?'guard':'camp','3':g.s.combat?'powers':'forge','4':'potion',
-      r:'flee',f:'search',c:'camp',b:'approach'};
-    if(k in dir){
-      e.preventDefault();
-      if(!g.s.combat)dispatch(Math.abs(dir[k])===1?'turn':'step',dir[k]);
-      else if(Math.abs(dir[k])===1){const n=Math.min(3,g.enemies.length);dispatch('target',(g.s.combat.target+n+dir[k])%n);}
+    if(['w','s','a','d','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','shift','c','1','2'].includes(k)){
+      e.preventDefault();held.add(k);
+      if(k==='1'&&!e.repeat)dispatch('attack');
     }else if(keys[k]){
-      e.preventDefault();dispatch(keys[k]);
+      e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
     }
   });
+  document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+  game.addEventListener('contextmenu',e=>e.preventDefault());
+  function look(dx,dy,touch=false){
+    const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
+    g.face(dx*scale,-dy*scale);
+  }
+  function freeLook(){manualLook=true;}
+  function capture(){
+    if(!game.requestPointerLock){freeLook();return;}
+    try{game.requestPointerLock()?.catch(freeLook);}catch{freeLook();}
+  }
+  document.addEventListener('pointerlockerror',freeLook);
+  document.addEventListener('pointerlockchange',()=>{
+    if(document.pointerLockElement===game){
+      manualLook=false;turn=null;ignoreUnlock=false;$('tip').hidden=true;
+      if(panel)release();
+    }else{
+      clearInput();
+      if(!panel&&!ignoreUnlock&&g)show('menu');
+      ignoreUnlock=false;
+    }
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!panel&&g&&document.pointerLockElement===game)look(e.movementX,e.movementY);
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(panel||!g)return;
+    audioStart();
+    const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
+    if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
+    if(cmd==='guard'||e.button===2){
+      mouse.block=true;blockPointer=e.pointerId;return;
+    }
+    if(cmd==='attack'||document.pointerLockElement===game){
+      attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
+    }
+    const x=e.clientX,y=e.clientY;
+    if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32&&!thumb){
+      thumb={id:e.pointerId,x,y};
+      stick.style.left=x+'px';stick.style.top=y+'px';return;
+    }
+    turn={id:e.pointerId,x,y,amount:0};
+    if(e.pointerType==='mouse'&&!manualLook){
+      capture();
+    }
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!g||panel||document.pointerLockElement===game)return;
+    if(e.pointerId===thumb?.id){
+      const u=e.clientX-thumb.x,v=thumb.y-e.clientY,k=Math.max(38,Math.hypot(u,v));
+      pad.side=u/k;pad.forward=v/k;
+      const dot=stick.querySelector('span');
+      if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
+    }else if(e.pointerId===turn?.id){
+      const x=e.clientX-turn.x,y=e.clientY-turn.y;
+      turn.x=e.clientX;turn.y=e.clientY;turn.amount+=Math.abs(x)+Math.abs(y);look(x,y,e.pointerType==='touch');
+    }
+  });
+  function up(e){
+    if(e.pointerId===thumb?.id){
+      thumb=null;pad.forward=pad.side=0;
+      stick.querySelector('span')?.style.removeProperty('transform');
+      stick.style.removeProperty('left');stick.style.removeProperty('top');
+    }
+    if(e.pointerId===attackPointer)mouse.attack=false;
+    if(e.pointerId===blockPointer)mouse.block=false;
+    if(e.pointerId===turn?.id){
+      if(turn.amount<6&&e.type==='pointerup'&&manualLook&&!panel)dispatch('attack');
+      turn=null;
+    }
+  }
+  document.addEventListener('pointerup',up);
+  document.addEventListener('pointercancel',up);
   document.addEventListener('pointerover',e=>{
-    if(e.pointerType!=='mouse')return;
+    if(e.pointerType!=='mouse'||document.pointerLockElement)return;
     const b=e.target.closest('[data-hint]'),tip=$('tip');
     tip.hidden=!b||modal.open;
     if(tip.hidden)return;
@@ -408,21 +589,31 @@
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,r.left+(r.width-tip.offsetWidth)*.5))+'px';
   });
   document.addEventListener('pointerout',()=>{$('tip').hidden=true;});
+  function pause(){
+    if(!g)return;
+    clearInput();store(saveId,g.s);if(!panel)show('menu');
+  }
+  window.addEventListener('blur',pause);
+  window.addEventListener('pagehide',()=>{if(g)store(saveId,g.s);});
   document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)pause();
     if(!sound)return;
     if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
   });
   window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet);}});
+  $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();});
+  $('scene').addEventListener('webglcontextrestored',()=>{V.prepare();V.render(g,opts.quiet);});
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
     V.prepare();
     const saved=read(saveId),safe=read(saveId+'.safe');
-    g=new Game(book,valid(saved)?saved:null);
-    lastSafe=JSON.stringify(valid(safe)?safe:g.s.combat?new Game(book).s:g.s);
-    render();$('loading').hidden=true;
+    g=new Expedition(book,valid(saved)?saved:null);
+    lastSafe=JSON.stringify(valid(safe)?safe:g.s.combat||g.s.dead?new Expedition(book).s:g.s);
+    hud();V.render(g,opts.quiet);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
+    requestAnimationFrame(frame);
   }
   boot().catch(e=>{
     console.error(e);

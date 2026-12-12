@@ -1,0 +1,562 @@
+/* Continuous world in metres. +X east, +Y south, +Z up. The renderer,
+ * pathfinding, automap and collision tests all use these same footprints. */
+(function(root){
+  'use strict';
+  const {Game,actions}=root.MacarFirst||require('./Adventure');
+  const {kin}=root.Chambers;
+  const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
+  const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  const offset=(o,d,u,v)=>({x:o.x-axes[d][1]*u+axes[d][0]*v,y:o.y+axes[d][0]*u+axes[d][1]*v});
+  function plan(g){
+    const areas=g.rooms.map(r=>{
+      const {ix,scene,exits}=r,n=g.s.n,seed=ix*23+n*31;
+      const boss=r.foes.includes(g.data.boss?.key);
+      const hall=boss||!ix||['throne','ruby','bridge','chapel','palace'].includes(scene);
+      const cave=['collapse','web','crystal','warren'].includes(scene);
+      const size=hall?5.85:4.35+(seed%5)*.26;
+      const a={ix,scene,seed,exits,x:r.x*stride,y:r.y*stride,z:!ix?0:((seed%5)-2)*.48,
+        size,hall,cave,boss,roof:hall?7.3:cave?4.7:5.35,posts:[],ports:[]};
+      for(let d=0;d<4;d++)if(exits[d]>=0)a.ports.push(d);
+      if(hall||seed%3===1){
+        const k=size-(hall?1.9:1.25);
+        for(const x of [-k,k])for(const y of [-k,k])a.posts.push({x:a.x+x,y:a.y+y,r:hall ? .54:.4});
+      }
+      a.props=[];
+      if(['forge','throne','vault'].includes(scene)){
+        for(const s of [-1,1])a.props.push({x:a.x+2.16*s,y:a.y+2.74,r:.44});
+      }
+      const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
+      if(a.hall||ix%2===0){
+        add('Barrel',2.73,-size+.9,1.24,.56,.38);
+        if(ix===0||seed%2)add('Barrel',3.08,-size+2.05,.93,.39,2);
+      }
+      if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
+      if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
+      if(seed%3===2)add('Column_Broken',-size+1.17,-2.66,1.11,.61,.21);
+      if(r.action==='stair')add('Stairs',0,-size+1.81,1.7,0,0);
+      // Private vaults lie entirely inside the 16 m cell, beyond a sliding relief.
+      const blank=exits.indexOf(-1);
+      if(blank>=0 && (ix===0 || seed%3===0 || scene==='vault')){
+        const d=ix===0&&exits[3]<0?3:blank;
+        a.secret={d,...offset(a,d,0,size-.12),back:offset(a,d,0,7.45)};
+      }
+      if(ix>1&&seed%4===1&&r.foes.length&&!boss){
+        const d=exits[2]!==-1?2:a.ports[0];
+        a.trap=offset(a,d,0,size-1.1);
+      }
+      a.anchor=ix===0?offset(a,2,0,size-1.35):
+        r.action==='pordoom'?offset(a,2,.6,size-1.35):
+        boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
+      return a;
+    });
+    const grid=new Map(areas.map(a=>[Math.round(a.x/stride)+100*Math.round(a.y/stride),a]));
+    function cell(x,y){return grid.get(Math.round(x/stride)+100*Math.round(y/stride));}
+    function floorAt(x,y){
+      const a=cell(x,y);
+      if(!a)return 0;
+      const u=x-a.x,v=y-a.y,k=Math.max(Math.abs(u),Math.abs(v));
+      if(k<=a.size)return a.z;
+      const d=Math.abs(u)>Math.abs(v)?(u>0?1:3):(v>0?2:0),b=areas[a.exits[d]];
+      return b?a.z+(b.z-a.z)*(k-a.size)/(stride-a.size-b.size):a.z;
+    }
+    function free(x,y,r=.29){
+      const a=cell(x,y);
+      if(!a)return false;
+      const u=x-a.x,v=y-a.y,U=Math.abs(u),V=Math.abs(v),k=a.size-r;
+      if(U>k||V>k){
+        const d=U>V?(u>0?1:3):(v>0?2:0),w=Math.min(U,V);
+        if(a.exits[d]===-1){
+          if(a.secret?.d!==d||!g.floor.open[a.ix]||w>1.19-r||Math.max(U,V)>7.52-r)return false;
+        }else if(w>gap-r)return false;
+      }
+      for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
+      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
+      return true;
+    }
+    function clear(a,b){
+      const steps=Math.ceil(dist(a,b)*4);
+      for(let i=1;i<steps;i++){
+        if(!free(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,.025))return false;
+      }
+      return true;
+    }
+    return {areas,grid,cell,floorAt,free,clear};
+  }
+  class Expedition extends Game{
+    constructor(book,state,rng){
+      super(book,state,rng);
+      this.time=0;this.pace=0;this.bob=0;this.reload();
+    }
+    reload(){
+      const s=this.s,f=this.floor;
+      s.talents??={might:0,vigor:0,lore:0};
+      f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
+      this.world=plan(this);
+      const a=this.world.areas[0];
+      s.eye??={x:a.x,y:a.y+2.45,yaw:0,pitch:0,stamina:100};
+      this.p=s.eye;
+      if(!this.world.free(this.p.x,this.p.y,.28))Object.assign(this.p,{x:a.x,y:a.y,yaw:0,pitch:0});
+      s.look=undefined;
+      this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
+      this.mobs=[];this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      for(const r of this.rooms){
+        if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
+        else this.mobs.push(...(f.foes[r.ix]||[]));
+      }
+      this.refresh();
+    }
+    spawn(ix,keys,guard){
+      const a=this.world.areas[ix];
+      this.floor.foes[ix]=keys.map((k,i)=>{
+        const m=this.monster(k),t=2*Math.PI*i/keys.length;
+        const x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+        const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
+          ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+        return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
+      });
+      this.mobs.push(...this.floor.foes[ix]);
+    }
+    get points(){return Math.max(0,this.s.lv-3-Object.values(this.s.talents).reduce((a,b)=>a+b,0));}
+    get bonus(){return super.bonus+this.s.talents.might;}
+    train(key){
+      const s=this.s,t=s.talents;
+      if(!Object.hasOwn(t,key)||!this.points||t[key]>=3||s.combat)return;
+      t[key]++;
+      if(key==='vigor'){s.party[0].max+=6;this.heal(0,6);}
+      this.say('Macar masters '+({might:'Hammer lore',vigor:'Iron lungs',lore:'Rune carving'})[key]+' · Rank '+t[key]);
+    }
+    get enemies(){
+      const target=this.aim(14,.35);
+      if(!target)return [];
+      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&this.world.clear(this.p,m))].slice(0,3);
+    }
+    get target(){return this.enemies[0];}
+    get area(){return this.world.areas[this.s.ix];}
+    get z(){return this.world.floorAt(this.p.x,this.p.y);}
+    get eyeZ(){return this.z+(this.sneak ? .93:1.46);}
+    travel(to){
+      const n=this.s.n;super.travel(to);
+      if(n===this.s.n)return;
+      delete this.s.eye;this.s.combat=null;this.reload();
+    }
+    face(dx,dy=0){
+      this.p.yaw=angle(this.p.yaw+dx);
+      this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
+      this.s.dir=(4+Math.round(this.p.yaw*2/Math.PI))%4;
+    }
+    aim(range,arc=.35){
+      const p=this.p;
+      let best=null,score=Infinity;
+      for(const m of this.mobs){
+        const d=dist(p,m);
+        if(d>range)continue;
+        const side=Math.abs(angle(bearing(p,m)-p.yaw));
+        const h=this.world.floorAt(m.x,m.y);
+        const look=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+        const value=d*.045+side+Math.abs(p.pitch-look);
+        if(value<score&&side<arc+Math.atan2(.36,d)&&Math.abs(p.pitch-look)<.36&&this.world.clear(p,m)){
+          best=m;score=value;
+        }
+      }
+      return best;
+    }
+    landmarks(){
+      const f=this.floor,out=[];
+      for(const a of this.world.areas){
+        const r=this.rooms[a.ix],act=this.active(r);
+        if(act){
+          const art=actions[act][0]||'lift';
+          const spirit=kin.some(k=>k.key===act);
+          const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
+            lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
+          out.push({...a.anchor,ix:a.ix,z:a.z,act,art,spirit,h,label:actions[act][1]});
+        }
+        if(a.secret){
+          if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
+          else if(!f.vaults[a.ix]){
+            const loc=offset(a,a.secret.d,0,(a.size+7.52)*.5);
+            out.push({...loc,z:a.z,ix:a.ix,act:'vault',h:.94,art:'chest',label:'Loot the secret vault'});
+          }
+        }
+        if(a.trap&&!f.traps[a.ix])out.push({...a.trap,ix:a.ix,z:a.z,act:'trap',h:.15,label:'Disarm the pressure plate'});
+      }
+      return out;
+    }
+    refresh(){
+      this.items=this.landmarks();this.guidance();
+    }
+    guidance(){
+      const f=this.floor,n=this.s.n;
+      let target=this.world.areas[f.pin],goal;
+      if(!target){
+        const find=(...keys)=>this.items.find(o=>keys.includes(o.act));
+        if(n===1&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
+        else if(n===10){
+          goal=this.s.found.includes('holy_hammer')&&this.s.found.includes('holy_anvil')?find('ritual','smash'):find('return');
+        }else if(n===8||n===9)goal=find('hammer','anvil');
+        if(!goal)goal=find('lever','lift')||(this.stair&&find('stair'))||find('crown','tooth')||find('door');
+        target=this.world.areas[goal?.ix];
+      }
+      if(!target){this.guide=null;return;}
+      const route=[[this.s.ix]],seen=new Set(route[0]);
+      for(const path of route){
+        const ix=path[path.length-1];
+        if(ix===target.ix){
+          const towards=path.length>1?this.world.areas[path[1]]:goal||target;
+          this.guide={towards,goal:goal||target,name:this.rooms[target.ix].name,ix:target.ix};return;
+        }
+        for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
+          route.push([...path,j]);seen.add(j);
+        }
+      }
+    }
+    nearby(){
+      const p=this.p;
+      let best=null,score=Infinity;
+      for(const item of this.items){
+        if(item.ix!==this.s.ix||item.act==='vault'&&this.timers.gate>.28)continue;
+        const d=dist(p,item);
+        if(d>(item.act==='panel'?2.4:2.7))continue;
+        const diff=Math.abs(angle(bearing(p,item)-p.yaw)),v=d+diff;
+        if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
+      }
+      return best;
+    }
+    approach(){
+      const m=this.aim(13);
+      if(!m||this.s.combat||m.guard||this.floor.awake[m.ix])return null;
+      const check=this.checkFor(this.rooms[m.ix]);
+      return check?{...check,ix:m.ix}:null;
+    }
+    tryApproach(){
+      const a=this.approach();if(!a)return;
+      const d=this.roll(20),success=d===20||d!==1&&d+a.bonus>=a.dc,ix=a.ix;
+      this.fx.die=d;
+      if(success){
+        this.xp(this.floor.foes[ix].reduce((s,m)=>s+m.xp,0));this.fx.loot=true;
+        this.floor.foes[ix]=[];this.floor.cleared.push(ix);
+        this.mobs=this.mobs.filter(m=>m.ix!==ix);
+      }else this.alert(ix);
+      this.say(a.actor+' · '+a.ability+' '+d+' '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus)+' vs '+a.dc+(success?' · Passed unseen.':' · The sentries give chase!'));
+    }
+    alert(ix){
+      const s=this.s;
+      if(!s.combat){
+        const initiative=this.roll(20);
+        s.combat={round:0,dust:!!s.flags.dust,initiative};
+        this.fx.battle=true;this.fx.die=initiative;
+        this.say('Initiative '+initiative+' · '+this.rooms[ix].name);
+      }
+      this.floor.awake[ix]=true;
+      for(const m of this.floor.foes[ix]){
+        if(m.mode==='chase')continue;
+        m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
+        m.lost=0;
+      }
+    }
+    begin(keys,from,guard){
+      if(!this.floor.foes[from]?.length)this.spawn(from,keys,guard);
+      this.alert(from);
+    }
+    interact(){
+      const item=this.nearby(),f=this.floor,ix=this.s.ix;
+      if(!item){this.message='Move closer and face the object.';return;}
+      if(item.act==='trap'){this.pressure(true);return;}
+      if(this.s.combat||this.hostile(this.room)){
+        this.message='The approach is guarded. Clear the hall first.';return;
+      }
+      if(item.act==='panel'){
+        f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
+        this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
+      }else if(item.act==='vault'){
+        f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
+        this.message+=' Found starmetal.';this.xp(150);
+      }else if(this.active()===item.act)this.use();
+      this.refresh();
+    }
+    pressure(manual){
+      const f=this.floor,s=this.s,ix=s.ix;
+      if(!this.area.trap||f.traps[ix])return;
+      f.traps[ix]=true;
+      const die=this.roll(20),bonus=manual?(s.party[2].up?8:4):1;
+      this.fx.die=die;
+      if(die+bonus>=12){this.say('Dexterity '+die+' + '+bonus+' · The trap clicks harmlessly.');this.xp(90);}
+      else {const damage=this.dice('1d6')+s.n;this.wound(0,damage);this.say('A burst of scalding steam!');}
+      this.refresh();
+    }
+    slide(o,x,y,r){
+      const free=(x,y)=>{
+        if(!this.world.free(x,y,r))return false;
+        if(o===this.p){
+          if(this.timers.evade>0)return true;
+          for(const m of this.mobs)if(Math.abs(m.x-x)<.64&&Math.hypot(m.x-x,m.y-y)<.61&&Math.hypot(m.x-x,m.y-y)<dist(m,o))return false;
+          for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
+        }
+        return true;
+      };
+      if(free(o.x+x,o.y))o.x+=x;
+      if(free(o.x,o.y+y))o.y+=y;
+    }
+    spend(n){
+      if(this.p.stamina<n)return false;
+      this.p.stamina-=n;this.timers.regen=.67;return true;
+    }
+    dodge(dx=0,dy=0){
+      if(this.timers.evade||!this.spend(22))return;
+      const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
+      this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
+      this.timers.evade=.27;this.fx.dodge=true;
+    }
+    walk(dt,input){
+      const p=this.p,s=this.s,t=this.timers;
+      const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
+      const wasGuarding=this.guarding;
+      this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
+      if(this.guarding&&!wasGuarding)t.parry=.27;
+      this.sneak=!!input.sneak;
+      this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.evade&&this.spend(17*dt);
+      if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
+      const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:this.running?6.55:3.62;
+      const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+      if(t.evade)this.slide(p,this.dash.x*dt*10,this.dash.y*dt*10,.29);
+      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
+      const moved=dist(p,{x,y});
+      this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      if(!moved)return;
+      const step=Math.floor(this.pace/1.33);
+      this.pace+=moved;
+      if(Math.floor(this.pace/1.33)>step){s.steps++;this.fx.foot=true;}
+      const a=this.world.cell(p.x,p.y);
+      if(a.ix!==s.ix){
+        s.ix=a.ix;
+        if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
+        if(this.floor.pin===s.ix)delete this.floor.pin;
+        this.guidance();
+      }
+      if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
+    }
+
+    wound(i,amount){
+      const p=this.s.party[i];
+      p.hp=Math.max(0,p.hp-amount);
+      this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
+      if(!this.s.party[0].hp)this.s.dead=true;
+    }
+    receive(m,ranged=false){
+      const t=this.timers,s=this.s;
+      if(t.evade||t.shield){this.fx.block=true;return;}
+      const block=this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;
+      if(block&&t.parry){
+        this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
+        this.message='Parried · Rune restored';this.p.stamina=Math.min(100,this.p.stamina+14);return;
+      }
+      const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
+      let i=0;
+      if(!block&&this.rng()<.38){
+        const options=s.party.map((p,j)=>j&&p.up&&p.hp>0?j:0).filter(Boolean);
+        if(options.length)i=options[this.roll(options.length)-1];
+      }
+      if(block){
+        this.fx.block=true;
+        if(!this.spend(10)){t.stun=.56;this.guarding=false;}
+        s.focus=Math.min(3,s.focus+1);
+      }
+      if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
+        const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        this.wound(i,hit);
+        this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
+        if(!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
+      }else this.note(m.name+' misses · '+roll+' + '+atk);
+    }
+    think(m,dt){
+      const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      if(d>26&&m.mode==='idle')return;
+      m.flash=Math.max(0,m.flash-dt);m.cd=Math.max(0,m.cd-dt);
+      const sight=d<17&&w.clear(m,p);
+      if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
+      let goal,velocity;
+      if(m.mode==='chase'){
+        m.lost=sight?0:(m.lost||0)+dt;
+        if(m.lost>5||d>18||Math.hypot(m.sx-m.x,m.sy-m.y)>19){
+          m.mode='return';m.wind=0;return;
+        }
+        if(sight)m.last={x:p.x,y:p.y};
+        const ranged=m.boss||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+        const reach=m.boss?2.35:1.65;
+        if(m.wind>0){
+          m.wind=Math.max(0,m.wind-dt);
+          if(!m.wind){
+            if(m.casting)this.launch(m);
+            else if(d<reach+.5&&sight)this.receive(m);
+            m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
+          }
+          return;
+        }
+        if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
+          m.casting=ranged&&d>reach;m.wind=m.casting ? .84:.58;
+          m.aim=bearing(m,p);this.fx.wind=true;return;
+        }
+        if(sight&&d<reach-.24)return;
+        goal=sight?p:m.last||p;
+        velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
+      }else{
+        goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
+        velocity=m.mode==='return'?1.55:.44;
+        if(dist(m,goal)<.1){m.mode='idle';return;}
+      }
+      const dir=bearing(m,goal);
+      let vx=Math.sin(dir),vy=-Math.cos(dir);
+      for(const other of this.mobs)if(other!==m&&Math.abs(other.x-m.x)<1.16){
+        const l=dist(m,other);
+        if(l<1.16&&l>0){
+          const sep=(1.16-l)*1.34/l;
+          vx+=(m.x-other.x)*sep;vy+=(m.y-other.y)*sep;
+        }
+      }
+      const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
+      this.slide(m,vx*k,vy*k,.35);
+    }
+    launch(m){
+      const t=m.aim;
+      this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
+        vx:Math.sin(t)*5.5,vy:-Math.cos(t)*5.5,owner:m,life:3});
+    }
+    projectiles(dt){
+      this.shots=this.shots.filter(b=>{
+        b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+        b.z+=(this.eyeZ-.2-b.z)*Math.min(1,dt*2.2);
+        if(b.life<=0||!this.world.free(b.x,b.y,.02))return false;
+        if(dist(b,this.p)<.52){this.receive(b.owner,true);return false;}
+        return true;
+      });
+    }
+    cleanup(){
+      const dead=this.mobs.filter(m=>m.hp<=0);
+      if(dead.length){
+        this.reward(dead);
+        this.mobs=this.mobs.filter(m=>m.hp>0);
+        for(const m of dead){
+          const f=this.floor,ix=m.ix;
+          f.foes[ix]=f.foes[ix].filter(e=>e.hp>0);
+          if(f.foes[ix].length||f.cleared.includes(ix)||m.guard&&f.guard)continue;
+          if(m.guard)f.guard=true;else f.cleared.push(ix);
+          if(this.s.n===10&&f.boss&&this.rooms[ix].action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-this.s.xp));
+          this.s.bag.rations+=this.roll(3)===1?1:0;
+          this.fx.victory=true;
+          this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+dead.reduce((n,e)=>n+e.xp,0)+' XP');
+        }
+        this.refresh();
+      }
+      if(this.s.combat&&!this.shots.length&&!this.mobs.some(m=>m.mode==='chase')){
+        this.s.combat=null;
+        if(!dead.length)this.message='You slipped out of sight.';
+      }
+    }
+    strike(rune){
+      const s=this.s,t=this.timers,cast=rune!=null;
+      if(t.swing||t.evade||t.stun)return;
+      if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
+        this.message='Land a strike or guard to recharge your runes.';return;
+      }
+      const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
+      if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
+      if(!cast&&!this.spend(9)){this.message='Catch your breath.';return;}
+      t.swing=cast ? .74:.57;this.guarding=false;
+      this.fx.swing=true;
+      if(!m&&!support){
+        if(this.aim(14))this.message='Close the distance or cast a rune.';
+        return;
+      }
+      const surprise=m&&this.sneak&&m.mode!=='chase';
+      if(m&&!support)this.alert(m.ix);
+      if(cast){
+        const victims=this.enemies;
+        if(!this.power(rune))return;
+        t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
+        if(rune===3)t.shield=4.5;
+        if(!support){
+          const hitList=rune===1?[m]:victims;
+          const extra=2*s.talents.lore;
+          if(extra)this.message+=' · +'+extra+' per target';
+          for(const foe of hitList){
+            foe.hp-=extra;
+            this.alert(foe.ix);foe.flash=.24;
+            if(rune===2){foe.wind=0;foe.cd=2.8;}
+          }
+        }
+      }else{
+        const dealt=this.blow(0,m,false);
+        if(dealt){
+          m.flash=.21;
+          if(surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
+          s.focus=Math.min(3,s.focus+1);
+        }
+      }
+      if(m&&!support){
+        s.combat.round++;
+        if(s.flags.crownChoice==='wear')m.hp-=2;
+        let assist=0;
+        if(!t.pulse){
+          for(let j=1;j<kin.length;j++){
+            if(!s.party[j].up||!s.party[j].hp||j===rune)continue;
+            const other=m.hp>0?m:this.mobs.find(e=>e.hp>0&&e.mode==='chase'&&dist(e,m)<4&&this.world.clear(this.p,e));
+            if(other)assist+=this.blow(j,other,false);
+          }
+          t.pulse=1.58;
+        }
+        if(assist)this.message+=' · Kin +'+assist;
+      }
+      this.cleanup();
+    }
+    tick(dt,input={}){
+      if(this.s.dead||this.s.won)return;
+      this.fx={};this.message='';
+      this.time+=dt;
+      const t=this.timers,oldPoison=Math.ceil(t.poison/2);
+      for(const k in t)t[k]=Math.max(0,t[k]-dt);
+      if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
+      this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
+      this.walk(dt,input);
+      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
+      for(const m of this.mobs)this.think(m,dt);
+      this.projectiles(dt);
+      if(this.s.combat)this.cleanup();
+    }
+    command(cmd,arg){
+      const s=this.s;
+      this.fx={};this.message='';
+      if(s.won||s.dead)return;
+      switch(cmd){
+        case 'train':this.train(arg);break;
+        case 'use':this.interact();break;
+        case 'attack':this.strike();break;
+        case 'power':this.strike(+arg);break;
+        case 'dodge':this.dodge(arg.side,arg.forward);break;
+        case 'check':this.tryApproach();break;
+        case 'pin':
+          if(arg===s.ix||this.floor.pin===arg)delete this.floor.pin;
+          else this.floor.pin=arg;
+          this.guidance();break;
+        case 'potion':case 'ale':
+          if(!this.timers.brew&&this.drink(cmd))this.timers.brew=1.45;
+          break;
+        case 'search':
+          if(s.combat){this.message='Lose your pursuers first.';break;}
+          this.search();
+          if(this.area.secret&&!this.floor.open[s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[this.area.secret.d].toLowerCase()+' wall.';
+          break;
+        case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
+          if(s.combat)break;
+          super.act(cmd,arg);
+          if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;}
+          this.refresh();break;
+      }
+    }
+  }
+  const api={Expedition,axes,gap,stride,offset,dist,angle,bearing,clamp};
+  if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
+})(globalThis);

@@ -5,10 +5,10 @@
   const cardinal = ['North','East','South','West'];
   const delta = [[0,-1],[1,0],[0,1],[-1,0]];
   const kin = [
-    {key:'macar',name:'Macar',job:'Fighter',power:'Rune strike',info:'Smash all foes with thunder. Deal 2d8 plus your level to each.',stats:[18,11,18,10,12,10],hp:42,ac:16},
+    {key:'macar',name:'Macar',job:'Fighter',power:'Rune strike',info:'Hit up to three nearby foes with thunder for 2d8 plus your level.',stats:[18,11,18,10,12,10],hp:42,ac:16},
     {key:'pordoom',name:'Pordum',job:'Miner',power:'Split stone',info:'Shatter a foe’s armor for 3d8 damage. Lower its AC by 3.',hp:32,ac:14},
-    {key:'fendur',name:'Fendur',job:'Thief',power:'Deadeye',info:'A bolt strikes each enemy for 2d6 damage and spoils their next attacks.',hp:26,ac:15},
-    {key:'orbo',name:'Orbo',job:'Guardian',power:'Shield wall',info:'Block all damage to the company for this round.',hp:38,ac:17},
+    {key:'fendur',name:'Fendur',job:'Thief',power:'Deadeye',info:'Hit up to three enemies for 2d6 and interrupt their attacks.',hp:26,ac:15},
+    {key:'orbo',name:'Orbo',job:'Guardian',power:'Shield wall',info:'Shield the company from enemy attacks for 4.5 seconds.',hp:38,ac:17},
     {key:'talpor',name:'Talpor',job:'Cleric',power:'Stone prayer',info:'Restore 2d8 plus your level to every ally, including fallen spirits.',hp:29,ac:14}
   ];
   const first = [
@@ -48,14 +48,14 @@
     'throne-room':'ritual','beholder-lair':'hammer','dragon-lair':'anvil','south-east-cleared':'chest'
   };
   const art = {
-    rat:'rat',centipede:'centipede',spider:'spider',spiderHuge:'spider',spiderGiant:'spider',phasespider:'spider',
-    beetle:'beetle',kobold:'kobold',koboldChief:'kobold',goblin:'goblin',goblinBoss:'goblin',goblinLeader:'goblin',
+    rat:'rat',centipede:'centipede',spider:'spider',spiderHuge:'spider',spiderGiant:'amethyst',phasespider:'amethyst',
+    beetle:'beetle',kobold:'kobold',koboldChief:'chieftain',goblin:'goblin',goblinBoss:'sergeant',goblinLeader:'sergeant',
     goblinShaman:'shaman',goblinKing:'goblinKing',spiderQueen:'spiderQueen',ogress:'ogre',orc:'orc',
-    orcLeader:'orc',orcGuard:'orc',orcShaman:'seer',orcChief:'orc',wolf:'wolf',warg:'wolf',drowMatron:'matron',
-    drow:'elf',drowMage:'elf',drowPriestess:'matron',fireElemental8:'ember',fireElemental12:'ember',
+    orcLeader:'orc',orcGuard:'guard',orcShaman:'seer',orcChief:'warlord',wolf:'wolf',warg:'warg',drowMatron:'matron',
+    drow:'elf',drowMage:'wizard',drowPriestess:'matron',fireElemental8:'ember',fireElemental12:'ember',
     emberLord:'ember',hellHound:'hound',salamander:'salamander',earthElemental8:'stone',earthElemental12:'stone',
     stoneLord:'stone',xorn:'hulk',umberhulk:'hulk',duergar:'duergar',duergarPriest:'duergar',beholder:'eye',
-    firegiant:'giant',redDragon:'dragon',wraith:'wraith',wight:'skeleton',king:'king',skeleton:'skeleton',
+    firegiant:'giant',redDragon:'dragon',wraith:'wraith',wight:'revenant',king:'undying',skeleton:'skeleton',
     fangedSkeleton:'skeleton',thinOne:'thin',rubyGuardian:'guardian'
   };
   const pretty = id => id.replace(/-/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\b\w/g, c=>c.toUpperCase());

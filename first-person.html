@@ -12,9 +12,9 @@
 <main id="game" aria-label="The Legend of Macar">
   <div id="world" aria-hidden="true">
     <canvas id="scene"></canvas>
-    <canvas id="subjects"></canvas>
+
     <div class="glow"></div>
-    <canvas id="embers"></canvas>
+    <div id="flash"></div>
     <canvas class="hand" id="torch"></canvas>
     <canvas class="hand" id="maul"></canvas>
     <div id="veil"></div>
@@ -28,13 +28,19 @@
     <div id="prompt"></div>
     <div id="notice" role="status" aria-live="polite"></div>
     <nav id="actions" aria-label="Actions"></nav>
-    <nav id="move" aria-label="Movement"></nav>
+    <div id="reticle"></div>
+    <div id="hint"></div>
+    <div id="quest"></div>
+    <div id="stick"><span></span></div>
     <div id="tip" role="tooltip" hidden></div>
   </div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
   <div id="loading"><small>Book I &nbsp; • &nbsp; From the Deep Seam</small><h1>The Legend of Macar</h1><span>Lighting the braziers…</span></div>
 </main>
 <div hidden id="art">
+  <img id="sheet-champions" src="assets/first-person/champions.webp" alt="">
+  <img id="sheet-stone" src="assets/first-person/stone.webp" alt="">
+  <img id="sheet-forge" src="assets/first-person/forge.webp" alt="">
   <img id="sheet-mine" src="assets/first-person/mine.webp" alt="">
   <img id="sheet-kin" src="assets/first-person/kin.webp" alt="">
   <img id="sheet-hands" src="assets/first-person/hands.webp" alt="">
@@ -63,6 +69,10 @@
 <script src="src/crafting/CraftingEngine.js"></script>
 <script src="src/first-person/Chambers.js"></script>
 <script src="src/first-person/Adventure.js"></script>
+<script src="src/first-person/Underworld.js"></script>
+<script src="src/first-person/Models.js"></script>
+<script src="src/first-person/Stonework.js"></script>
+<script src="src/first-person/Software.js"></script>
 <script src="src/first-person/View.js"></script>
 <script src="src/first-person/Play.js"></script>
 </body>
