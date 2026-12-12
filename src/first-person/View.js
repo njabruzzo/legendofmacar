@@ -337,14 +337,49 @@
         card(a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
       }
     }
+    // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
+    function pose(m,z,lean,stretch,width,shift,tone,fall=0){
+      const size=m.size, x=m.x+shift.x,y=m.y+shift.y;
+      const a=cs*size*width*.5,b=sn*size*width*.5;
+      const dx=Math.sin(m.fallDir??m.aim??0),dy=-Math.cos(m.fallDir??m.aim??0);
+      const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
+      const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
+      quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
+    }
+    for(const m of g.corpses||[])if(visible(m)){
+      const u=Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
+      const fall=Math.PI*.5*u*u*(3-2*u);
+      const z=source.floorAt(m.x,m.y)+.045;
+      shadow(m,z,m.size*.66,m.size*.43);
+      pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
+    }
     for(const m of g.mobs)if(visible(m)){
       const z=source.floorAt(m.x,m.y),size=m.size;
-      const walk=m.mode==='chase'?7:3;
-      const dz=(quiet?0:Math.abs(Math.sin(t*walk+m.phase))*.057);
-      const lunge=m.wind&&!quiet?Math.sin(m.wind*5)*.18:0;
+      const phase=t*(m.mode==='chase'?10:3)+m.phase;
+      const wind=m.wind?Math.max(0,1-m.wind/(m.casting ? .84 : .58)):0;
+      const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
+      const follow=m.recovery?Math.pow(m.recovery/.46,2):0;
+      const hit=m.flash?Math.min(1,m.flash/.32):0;
+      const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
+      const motion=quiet?0:(follow*.62-anticipation*.18-hit*.24);
+      const shift={x:dx/d*motion,y:dy/d*motion};
+      const gait=quiet?0:Math.sin(phase)*(m.mode==='chase' ? .075 : .018);
+      const lean=quiet?0:gait+follow*.19-hit*.16;
+      const stretch=1+(quiet?0:Math.abs(gait)*.6-anticipation*.13+follow*.12-hit*.10);
       shadow(m,z+.032,size*.57,size*.28);
-      card(m.art,m,z+dz-.023*size,size,size,m.flash?[2.3,.46,.32]:m.wind?[1.43,.79,.66]:1.02,lunge);
-      if(m.wind)card('attack',m,z-.14*size,size*1.39,size*1.66,.84,-.07);
+      pose(m,z+.018,lean,stretch,1+anticipation*.09+hit*.06,shift,hit?[1.6,.55,.43]:1.02);
+      if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
+      if(follow>.45&&!m.casting){
+        const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};
+        card('attack',impact,z+size*.25,size*.75,size*1.2,follow*.9,.05);
+      }
+      if(hit&&!quiet){
+        for(let i=0;i<5;i++){
+          const u=1-hit,angle=i*2.4+m.phase;
+          const pt={x:m.x+Math.cos(angle)*u*.55,y:m.y+Math.sin(angle)*u*.55};
+          card('attack',pt,z+size*(.48+u*.24),.09*(hit+.2),.09*(hit+.2),hit*2);
+        }
+      }
     }
     for(const b of g.shots){
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
