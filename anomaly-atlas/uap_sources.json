@@ -2,10 +2,20 @@
   "schema": 1,
   "feed": "MUFON public newsroom RSS (editorial posts, not case reports)",
   "url": "https://mufon.com/feed/",
-  "checked_at": "2026-12-11T06:02:33+00:00",
-  "last_success_at": "2026-12-11T06:02:33+00:00",
+  "checked_at": "2026-12-12T05:59:33+00:00",
+  "last_success_at": "2026-12-12T05:59:33+00:00",
   "status": "ok",
   "items": [
+    {
+      "title": "Department of War Publishes Ninth Release of Unidentified Anomalous Phenomena Files on WAR.GOV/UFO Dec. 11, 2026",
+      "url": "https://mufon.com/2026/12/12/department-of-war-publishes-ninth-release-of-unidentified-anomalous-phenomena-files-on-war-gov-ufo-dec-11-2026/",
+      "published": "2026-12-12"
+    },
+    {
+      "title": "The UAP Disclosure Act Striped Out of The 2027 National Defense Authorization Act!",
+      "url": "https://mufon.com/2026/12/12/the-uap-disclosure-act-striped-out-of-the-2027-national-defense-authorization-act/",
+      "published": "2026-12-12"
+    },
     {
       "title": "UAP Check Weekly News Review",
       "url": "https://mufon.com/2026/12/09/uap-check-weekly-news-review/",
@@ -35,16 +45,6 @@
       "title": "The Official MUFON Podcast with Richard Beckwith – Why the Pentagon can’t Hide NHI with Guest Alan Steinfeld!",
       "url": "https://mufon.com/2026/11/03/the-official-mufon-podcast-with-richard-beckwith-why-the-pentagon-cant-hide-nhi-with-guest-alan-steinfeld/",
       "published": "2026-11-03"
-    },
-    {
-      "title": "Watch the 2026 MUFON Symposium NOW on MUFON Television!",
-      "url": "https://mufon.com/2026/11/02/watch-the-2026-mufon-symposium-now-on-mufon-television/",
-      "published": "2026-11-02"
-    },
-    {
-      "title": "REAL ALIEN SPECIES EXPOSED – THE BRIEFING ROOM WITH HOST RICHARD BECKWITH",
-      "url": "https://mufon.com/2026/10/23/real-alien-species-exposed-the-briefing-room-with-host-richard-beckwith/",
-      "published": "2026-10-23"
     }
   ],
   "description": "Public MUFON news links; does not measure sightings, investigation outcomes or validated anomalies.",

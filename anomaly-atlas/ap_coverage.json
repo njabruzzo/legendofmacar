@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-11T06:01:33+00:00",
+  "checked_at": "2026-12-12T05:58:58+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-11T06:01:33+00:00",
-      "last_success_at": "2026-12-11T06:01:33+00:00",
+      "checked_at": "2026-12-12T05:58:58+00:00",
+      "last_success_at": "2026-12-12T05:58:58+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-11T06:01:33+00:00",
-      "last_success_at": "2026-12-11T06:01:33+00:00",
+      "checked_at": "2026-12-12T05:58:58+00:00",
+      "last_success_at": "2026-12-12T05:58:58+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-39dab5174a126b63b403",
+          "category": "cyber",
+          "title": "A hacker exposed VIPs’ passports by probing weaknesses in an immigration database",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxORXZrdV8tU0ZFRGlPOGU4S0R0aUNSOG9OV1hPVEpFTW81ZWdTSk9hcUQ5NUI0UmVHbHViaWE3dUN3NGEyQVZKWU9RYmJBd0JFOU1MVGRrRGFVcHlFRmN1d2hwbm1zdHBCWGRpendOMXBBYjlCcm10UE5URy03ZkRIZFRxSF9lNWhDalJJS19lNG8za3pKTmhPSHhRMA?oc=5",
+          "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-235f7df4270f22c4d3cf",
           "category": "cyber",
@@ -218,13 +226,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 9,
+      "returned_this_check": 10,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-11T06:01:33+00:00",
-      "last_success_at": "2026-12-11T06:01:33+00:00",
+      "checked_at": "2026-12-12T05:58:58+00:00",
+      "last_success_at": "2026-12-12T05:58:58+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -324,10 +332,26 @@
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
+          "id": "ap-google-391a957e13895ff64b76",
+          "category": "natural",
+          "title": "UN weather agency forecasts El Niño to last through March as effects spur drought and floods",
+          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPTVFEU1NIcWdseFlNdk5qOTlld203UERTa2N0UllEUXgzbGxCMjUteVRZdFpWUk80RUJGeWMzWHJYYUVWazlMdmxkQkk0ZXpvMGNXOXRYQ2pGdnNEN1MtemxpUXR1ajNIRE41SDVFY0FCbnNXWVVhNWF1bW9QYWZmS2hJOGRoSF9DY1M0TW5XLTU4S1laa2JTUHJuRWVTR2w1NExjQ2hQNzJqUQ?oc=5",
+          "indexed_date": "2026-12-03",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
           "id": "ap-google-b0fe70c8ea55dc145b94",
           "category": "natural",
           "title": "Massive Southern California storm unleashes mudslides and widespread flooding",
           "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOZzdIQUpXdmxJTGRnYUNGRklHX0I4UHBROE5RRVlUa2RZQUMyZ0s0dklPNkZBYkRXdmRKOEJ1elNDRWhuZHJ6elBrVzdlMko2bktvR3NQWUpSdFVOZVlkMUhQa1ZNenFsN1NvMlRlSFpKcmNGdzhLUWV2Y1RuWjJEYXZrVjl4QjkwcEFrRUdnVDc0dDlnOEd3b01GeFB4eUxSMlFJMnlwVVNuTzQ?oc=5",
+          "indexed_date": "2026-12-02",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-2f0df26d9ffbd484e24f",
+          "category": "natural",
+          "title": "Flooding in Tijuana, Mexico, after massive storm in Southern California",
+          "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNdThZVjh0VERJZ0dqdWxNRTlpYWFzUWd5c2ZPZUcyeThuaFZ4dnBCNjJWSjlTVVMyaUlGb1NHZmJ0eHF5Y09PTFc3Sl9LS2g4Umt6SU1iWFJPY196ZnU2NUVLZHZLa2tZSEluV1pwNTYwODd6UXE2TTM4T2lsRTladks2XzZpTDBhNmxVdGdZRFhDU3BVTm1naTBKamNaZGIyVXBRTmRHZTVDVjhRQ0FiQzZBbVIyU1g0YlF4bDhTaHVyaUZMZWc?oc=5",
           "indexed_date": "2026-12-02",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -589,7 +613,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 16,
+      "returned_this_check": 18,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
