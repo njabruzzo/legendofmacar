@@ -86,6 +86,8 @@ async function checkCompany(p,vp){
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   const portraits=await p.evaluate(()=>{
     const draw=MacarFigures.draw,create=MacarScore.create;
+    const mode=MacarScore.theme;
+    MacarScore.theme=g=>window.testBattle?'battle':mode(g);
     window.drawn=new Set();
     MacarFigures.draw=(...args)=>{
       const mesh=draw(...args);
@@ -100,13 +102,18 @@ async function checkCompany(p,vp){
         analyser.getFloatTimeDomainData(v);
         return ctx.state==='running'&&v.some(x=>Math.abs(x)>.002);
       };
-      return create(ctx,out);
+      const player=create(ctx,out);
+      player.ready.then(ok=>{window.orchestraLoaded=ok;});
+      return player;
     };
     return Array.from(document.querySelectorAll('#party button')).filter(b=>b.offsetWidth&&b.offsetHeight).length;
   });
   if(portraits!==5)throw Error('Missing party portraits: '+portraits);
   await p.keyboard.press('x');
-  await p.waitForFunction(()=>['pordoom','fendur','orbo','talpor'].every(k=>window.drawn.has(k))&&window.sampleSong?.(),{timeout:20000});
+  await p.waitForFunction(()=>['pordoom','fendur','orbo','talpor'].every(k=>window.drawn.has(k))&&window.orchestraLoaded&&window.sampleSong?.(),{timeout:20000});
+  await p.evaluate(()=>{window.testBattle=true;});
+  await W(1200);
+  if(!await p.evaluate(()=>window.sampleSong()))throw Error('Silent battle arrangement');
   if(shotDir)await p.screenshot({path:path.join(shotDir,'company-'+vp+'.png')});
   await p.keyboard.press('Escape');
   await p.waitForSelector('input[data-level="music"]',{visible:true});
@@ -117,7 +124,7 @@ async function checkCompany(p,vp){
   });
   if(levels.music!==0||!levels.ambience||!levels.effects)throw Error('Volume channels are coupled');
   await p.waitForFunction(()=>!window.sampleSong(),{timeout:5000});
-  console.log('PASS '+vp+' four companion meshes, five portraits, active music and independent mute');
+  console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
 
 // Exercise the default entry point separately from the preserved classic game.
@@ -127,6 +134,12 @@ async function runExpedition(base,vp,browser){
   try{
     const p=await ctx.newPage();
     await p.setViewport(VP[vp]);
+    if(vp==='phone')await p.evaluateOnNewDocument(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...rest){
+        return type==='webgl'?null:get.call(this,type,...rest);
+      };
+    });
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e.message||e)));
     p.on('response',r=>{
@@ -151,6 +164,10 @@ async function runExpedition(base,vp,browser){
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     await checkCompany(p,vp);
+    if(state.renderer==='WebGL'){
+      const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
+      if(error)throw Error('WebGL error after spirit pass: '+error);
+    }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
   }finally{await ctx.close();}
@@ -158,7 +175,7 @@ async function runExpedition(base,vp,browser){
 (async()=>{
   let srv=null, base=process.argv[2];
   if(!base){ srv=await serve(); base='http://127.0.0.1:'+srv.address().port; }
-  const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--mute-audio']});
+  const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--mute-audio']});
   let failed=0;
   try{
     for(const vp of ['laptop','phone']){

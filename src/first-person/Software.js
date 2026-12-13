@@ -4,7 +4,7 @@
   'use strict';
   root.MacarSoftware=(canvas,texture)=>{
     const ctx=canvas.getContext('2d',{alpha:false}),buffers=new Map();
-    let frame,depth,width,height,rgba,cam;
+    let frame,depth,backdrop,width,height,rgba,cam;
     function texels(key){
       if(buffers.has(key))return buffers.get(key);
       const {c,kind,tile}=texture(key);
@@ -33,9 +33,15 @@
           tx=tile?tx-Math.floor(tx):Math.min(.99999,Math.max(0,tx));
           ty=tile?ty-Math.floor(ty):Math.min(.99999,Math.max(0,ty));
           const id=4*((ty*h|0)*w+(tx*w|0)),p=i*4;
-          if(data[id+3]<(kind===2?84:6))continue;
+          if(data[id+3]<(kind===2||kind===5?84:6))continue;
           const fade=Math.min(1,z*z*.00145);
-          if(kind>2){
+          if(kind===5){
+            const l=(.28*data[id]*a[5]+.60*data[id+1]*a[6]+.12*data[id+2]*a[7]);
+            rgba[p]=.29*backdrop[p]+.71*(6+.69*l+.00086*l*l);
+            rgba[p+1]=.29*backdrop[p+1]+.71*(46+1.16*l+.0011*l*l);
+            rgba[p+2]=.29*backdrop[p+2]+.71*(61+1.32*l+.00086*l*l);
+            depth[i]=iz;
+          }else if(kind>2){
             const f=data[id+3]*(1-fade)/255;
             for(let k=0;k<3;k++)rgba[p+k]=rgba[p+k]*(kind===4?1:1-f)+data[id+k]*f*a[k+5];
           }else{
@@ -86,11 +92,20 @@
     return {soft:true,reset(){},draw(c,scene,animated){
       cam=c;
       if(width!==canvas.width||height!==canvas.height){
-        width=canvas.width;height=canvas.height;frame=ctx.createImageData(width,height);rgba=frame.data;depth=new Float32Array(width*height);
+        width=canvas.width;height=canvas.height;frame=ctx.createImageData(width,height);rgba=frame.data;depth=new Float32Array(width*height);backdrop=null;
       }
       depth.fill(0);rgba.fill(0);
       for(const group of scene)batch(group);
-      for(const group of animated)batch(group);
+      for(const group of animated)if(texels(group.key).kind<3)batch(group);
+      let first=true;
+      for(const group of animated)if(texels(group.key).kind===5){
+        if(first){backdrop??=new Uint8ClampedArray(rgba.length);backdrop.set(rgba);first=false;}
+        batch(group);
+      }
+      for(const group of animated){
+        const kind=texels(group.key).kind;
+        if(kind===3||kind===4)batch(group);
+      }
       ctx.putImageData(frame,0,0);
     }};
   };

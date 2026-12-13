@@ -77,6 +77,10 @@
   }
   function texture(key){
     if(textures.has(key))return textures.get(key);
+    if(key.startsWith('soul-')){
+      const ghost={...texture(key.slice(5)),kind:5};
+      textures.set(key,ghost);return ghost;
+    }
     const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key)||key==='pelt';
     c.width=c.height=material?512:v?Math.min(512,v[3]):96;
     if(v&&!material)c.height=Math.min(512,v[4]);
@@ -140,7 +144,7 @@
     uniform int mode;
     void main(){
       vec4 t=texture2D(tex,coord);
-      if(t.a<0.024||(mode==2&&t.a<.33)) discard;
+      if(t.a<0.024||((mode==2||mode==5)&&t.a<.33)) discard;
       float dd=dot(delta,delta);
       vec3 light=vec3(.295,.355,.45)+mist*.47;
       vec3 surface=vec3(0.);
@@ -177,6 +181,17 @@
       if(mode==2)light=mix(light,vec3(1.06),.68);
       vec3 c=t.rgb*rgb*light;
       if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog));return;}
+      if(mode==5){
+        float l=dot(t.rgb*rgb,vec3(.28,.6,.12));
+        float edge=0.;
+        #ifdef RELIEF
+          edge=pow(1.-abs(dot(normalize(cross(dFdx(delta),dFdy(delta))),viewRay)),2.);
+        #endif
+        vec3 ice=vec3(.02,.18,.24)+vec3(.69,1.16,1.32)*l+
+          vec3(.16,.50,.55)*edge+vec3(.22,.28,.22)*l*l;
+        gl_FragColor=vec4(mix(ice,mist,fog),.71+.16*edge);
+        return;
+      }
       vec2 v=coord-floor(coord);
       if(mode==0) c*=.98+.02*smoothstep(0.,.08,min(min(v.x,v.y),min(1.-v.x,1.-v.y)));
       c=mix(c,mist,fog);
@@ -205,6 +220,7 @@
     const cache=new Map();
     const slots=new Map();
     const dyn=gl.createBuffer();
+    let mask=false;
     function bind(key){
       const tex=texture(key);
       if(!cache.has(key)){
@@ -217,7 +233,14 @@
         if(tex.tile)gl.generateMipmap(gl.TEXTURE_2D);
       }else gl.bindTexture(gl.TEXTURE_2D,cache.get(key));
       gl.uniform1i(U.mode,tex.kind);
-      if(tex.kind>=3){
+      if(tex.kind===5){
+        if(mask){
+          gl.disable(gl.BLEND);gl.depthMask(true);
+        }else{
+          gl.enable(gl.BLEND);gl.depthMask(false);
+          gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        }
+      }else if(tex.kind>=3){
         gl.enable(gl.BLEND);gl.depthMask(false);
         gl.blendFunc(gl.SRC_ALPHA,tex.kind===4?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
       }else{gl.disable(gl.BLEND);gl.depthMask(true);}
@@ -245,7 +268,20 @@
       gl.uniform2fv(U.scale,cam.scale);gl.uniform4fv(U['lamps[0]'],cam.lamps);
       gl.uniform1f(U.flicker,cam.flicker);gl.uniform1f(U.spell,cam.spell);
       for(const o of stat)draw(o,false);
-      for(const o of dynamic)draw(o,!o.settled);
+      for(const o of dynamic)if(texture(o.key).kind<3)draw(o,!o.settled);
+      // Depth prepass keeps only the nearest surface of a translucent body.
+      const spirits=dynamic.filter(o=>texture(o.key).kind===5);
+      if(spirits.length){
+        mask=true;gl.colorMask(false,false,false,false);
+        for(const o of spirits)draw(o,true);
+        mask=false;gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);
+        for(const o of spirits)draw(o,true);
+        gl.depthFunc(gl.LEQUAL);
+      }
+      for(const o of dynamic){
+        const kind=texture(o.key).kind;
+        if(kind===3||kind===4)draw(o,true);
+      }
     }};
   }
   function adapt(ms){
@@ -329,13 +365,75 @@
     for(const a of mesh.dressing)if(visible(a,24)){
       card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
     }
+    // A ribbon follows the committed attack angle rather than the camera.
+    // Its brightest point crosses the target at the damage frame.
+    function swingArc(a,z,spirit=false){
+      const life=a.wind?1-a.wind/(a.duration||.58):a.recovery?1+(.46-a.recovery)/.46:0;
+      if(quiet||life<.68||life>1.64)return;
+      const aim=a.aim??a.yaw??0,slam=a.attack==='Slam';
+      const u=clamp((life-.68)/.58,0,1),glow=clamp((1.64-life)*2,0,1);
+      for(let j=0;j<12;j++){
+        const f=u-j*.035;
+        if(f<0)continue;
+        const d=aim+(slam ? .12:1.98)*(f-.52);
+        const r=Math.min(1.35,a.size*.7)*(.76+.24*Math.sin(f*Math.PI));
+        const at={x:a.x+Math.sin(d)*r,y:a.y-Math.cos(d)*r};
+        const h=slam?1.18-1.09*f:.76-.39*f;
+        const radius=(.11+.19*(1-j/12))*glow;
+        card(spirit?'aura':'glare',at,z+a.size*h-radius*.5,radius,radius,glow*(1-j/12)*1.52);
+      }
+      if(slam&&life>=1){
+        const center={x:a.x+Math.sin(aim)*.84,y:a.y-Math.cos(aim)*.84};
+        for(let j=0;j<18;j++){
+          const d=j*Math.PI/9,r=.2+1.9*(life-1);
+          card(spirit?'aura':'glare',{x:center.x+Math.sin(d)*r,y:center.y+Math.cos(d)*r},z-.12,.44,.41,.74*glow);
+        }
+      }
+    }
+    function soul(a,z){
+      const phase=a.phase||0,k=a.size||a.h;
+      card('aura',a,z-.19,.44,1.54,.85,.08);
+      if(!quiet)for(let i=0;i<8;i++){
+        const u=(i*.313+t*.39+phase)%1,d=phase+i*2.4+t*.83;
+        const pt={x:a.x+Math.sin(d)*(.62-.21*u),y:a.y+Math.cos(d)*.52};
+        const size=.05+.115*Math.sin(Math.PI*u);
+        card('aura',pt,z+k*u,size*1.42,size,Math.sin(Math.PI*u)*1.66);
+      }
+      if(!a.casting){swingArc(a,z,true);return;}
+      const e=a.enemy,life=a.wind?1-a.wind/a.duration:0;
+      if(e){
+        const end={x:e.x,y:e.y,z:source.floorAt(e.x,e.y)+e.size*.52};
+        const u=a.restore?0:clamp((life-.52)/.48,0,1);
+        const at={x:a.x+(end.x-a.x)*u,y:a.y+(end.y-a.y)*u};
+        const h=z+k*.72+(end.z-z-k*.72)*u;
+        card('aura',at,h-.34,.68,.68,.5+life*1.35,.1);
+      }
+      if(a.recovery&&a.contact){
+        const life=a.recovery/.46;
+        if(a.restore){
+          card('aura',a,z-.25,2.6,2.3,life*1.48,.1);
+        }else{
+          const b=a.contact;
+          for(let i=0;i<17;i++){
+            const u=i/16;
+            const pt={x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};
+            const h=z+k*.72+(b.z-z-k*.72)*u;
+            const size=(i===16?1.16:.18)*life;
+            card('aura',pt,h-size/2,size,size,1.42*life);
+          }
+        }
+      }
+    }
     const figures=[];
     function miniature(m,z,yaw){
       if(style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
-      figures.push(...batch);return true;
+      if(m.spirit){
+        for(const part of batch)figures.push({key:'soul-'+part.key,data:part.data});
+      }else figures.push(...batch);
+      return true;
     }
     for(const a of g.items)if(visible(a)){
       const k=a.h;
@@ -354,22 +452,23 @@
         const unit=a.spirit?1+.031*Math.sin(t*2):1;
         const float=a.spirit ? .12+Math.sin(t*2)*.052:0;
         if(a.spirit){
+          soul(a,a.z+float);
           card('aura',a,a.z-.36,2.86,2.8,.94,-.025);card('aura',a,a.z-.16,.5,1.8,1.42);
           if(dist(a,p)<13)light(7,a,a.z+.83,-1.23);
         }
         if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
-        card(a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
       }
     }
     for(const scout of g.company){
       if(!visible(scout,8)||ahead(scout)<-.8||dist(p,scout)<.92)continue;
-      const z=source.floorAt(scout.x,scout.y)+.055;
-      const bob=quiet?0:.025*Math.sin(t*2.38+(scout.phase||0));
-      shadow(scout,z,1,.52);
+      const z=source.floorAt(scout.x,scout.y)+.13;
+      const bob=quiet?0:.064*Math.sin(t*2.38+(scout.phase||0));
+      soul(scout,z+bob);
       card('aura',scout,z-.31,2,1.9,.69,-.28);
-      if(!miniature(scout,z+bob,scout.yaw))card(scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
+      if(!miniature(scout,z+bob,scout.yaw))card('soul-'+scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
       if(scout===g.scout)light(7,scout,z+.57,-.56);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
@@ -384,7 +483,7 @@
     // Animated animal meshes share lighting and depth with the room.
     const animalBatches=[];
     function animal(m,z){
-      if(renderer.soft||style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
+      if(style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
       const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??Math.atan2(p.x-m.x,m.y-p.y));
       animalBatches.push(batch);
       return true;
@@ -438,22 +537,28 @@
     for(const m of g.mobs)if(visible(m)){
       const z=source.floorAt(m.x,m.y),size=m.size;
       const phase=t*(m.mode==='chase'?10:3)+m.phase;
-      const wind=m.wind?Math.max(0,1-m.wind/(m.casting ? .84 : .58)):0;
+      const wind=m.wind?clamp(1-m.wind/(m.duration||(m.casting ? .84 : .58)),0,1):0;
       const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
       const follow=m.recovery?Math.pow(m.recovery/.46,2):0;
       const hit=m.flash?Math.min(1,m.flash/.32):0;
       const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
-      const motion=quiet?0:(follow*.62-anticipation*.18-hit*.24);
+      const release=clamp((wind-.64)/.36,0,1);
+      const impact=m.wind?release*release*(3-2*release):follow;
+      const coil=anticipation*(1-impact);
+      const motion=quiet?0:impact*(m.casting ? .18 : m.attack==='Pounce' ? .8 : .5)-coil*.23-hit*.22;
       const shift={x:dx/d*motion,y:dy/d*motion};
       const gait=quiet?0:Math.sin(phase)*(m.mode==='chase' ? .075 : .018);
-      const lean=quiet?0:gait+follow*.19-hit*.16;
-      const stretch=1;
+      const slam=m.attack==='Slam',sweep=m.attack==='Sweep';
+      const lean=quiet?0:gait+(sweep ? .32:.11)*(impact-coil)-hit*.16;
+      const stretch=quiet?1:1+coil*(slam||m.casting ? .13:-.11)-impact*(slam ? .22:.04);
+      if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
         if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);
-        else pose(m,z+.018,lean,stretch,1,shift,hit?[1.6,.55,.43]:1.02);
+        else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
-      if(m.wind&&!m.casting)card('attack',m,z+size*.12,size*.83,size*.95,anticipation*.68,.13);
+      if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
+      if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       if(follow>.45&&!m.casting){
         const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};

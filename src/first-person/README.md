@@ -49,13 +49,21 @@ The first-person renderer opens a wall only at an exit or a working vault. It lo
 
 Every awakened brother with health remaining has a separate actor. One leads toward the compass marker or map pin. Look behind you for the others. While you sneak or fight, the guide joins the rear rank. Spirits cannot trigger encounters or traps, take loot or obstruct movement. Downed brothers return after healing. Choose Walk alone to hide the group, or use **X** or **Game menu → Gather company** to recall them. The party spreads out where there is room and forms a file in narrow passages. Previous saves use the same roster.
 
+## Spirit combat
+
+Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
+
+Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking a slam costs 24 stamina. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
+
 ## Sound
 
-Press a movement key or tap the game to unlock browser audio. **V** toggles all sound. The game menu has separate Music, Ambience and Effects levels that persist in this browser. The Lantern Oath is an original 6/8 Web Audio score in `Score.js`. It layers a plucked melody, bowed chords, horn and drums over one clock. The arrangement responds to visible threats, combat, guardians, camp and the end of the campaign. It uses no external samples or audio downloads.
+Move or click to unlock audio. **V** toggles all sound. The menu saves separate Music, Ambience and Effects levels. The original Underhall cycle pairs two stereo 64-second orchestral loops, Deep Oath and Iron Host. The horn melody, bass and harmonic changes line up across arrangements. The game changes the mix in response to danger, battle, bosses and rest. The earlier synthesized score plays if audio decoding fails.
+
+Regenerate both MP3s with `python3 tools/score.py` on a Linux system with NumPy, SciPy, FFmpeg, libfluidsynth3 and the Debian timgm6mb-soundfont package. The composer script includes the arrangement, synthesized drum and anvil layers, room response and mastering. The recordings were rendered with FluidSynth and the TimGM6mb instrument bank by Tim Brechbill and David Bolton (GPL-2, [source and credits](https://github.com/musescore/musescore-old/commit/90c33ef9d87b3f5ff92efd3b07d89eb455fb1fef)). The game distributes the performances and does not bundle a soundfont.
 
 ## Creature rendering
 
-Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders, giant spiders and wolves on WebGL. `Figures.js` also builds jointed meshes for all five dwarves plus goblins, orcs and duergar. Other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer draws the lower-detail jointed figures in Hybrid mode and uses the paintings for animals. Reduced motion holds the idle pose and skips the fall animation.
+Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders including the queen, wolves, wargs and hell hounds. `Figures.js` also builds jointed meshes for all five dwarves plus goblins, orcs and duergar. Other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer draws lower-detail jointed figures and the skinned animals in Hybrid mode. Reduced motion holds the idle pose and skips the fall animation.
 
 For the rat, spider and wolf, exported animation clips drive four weighted bone influences per vertex. Travel distance controls the walk cycle. Attack contact lines up with damage resolution. Fallen creatures retain their heading and location on each floor, including after loading a save. The renderer reuses mesh buffers and uploads a settled pose once per active floor. Saves from previous builds start with an empty list of remains.
 
@@ -84,6 +92,8 @@ Run `node src/first-person/Passages.test.js` to check eye-height openings in the
 
 ## Combat and release testing
 
+Run `node src/first-person/SpiritCombat.test.js` for autonomous attacks, healing, stagger, contact timing, attack poses and counters.
+
 Run `node src/first-person/Company.test.js` for recruitment, formation, saves, guide changes and revival. Run `node src/first-person/Score.test.js` for music scheduling, resume and transitions. The Chrome smoke test checks a four-brother save, all five portraits, mesh draws, a non-silent music signal and independent music mute.
 
 Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next impact. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
@@ -100,7 +110,7 @@ Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 
 | Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
 | Audio | Check the score mix, transitions and spatial contact cues on speakers and headphones. |
 | Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
-| Regression | Run all eight first-person suites and the existing classic tests. Record each revision and its results. |
+| Regression | Run all nine first-person suites and the existing classic tests. Record each revision and its results. |
 | Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
 
 Test incremental changes on the development branch. Check the pull request against current main and merge the tested revision only after its checks pass. Track outstanding visual and performance checks separately until verified.
