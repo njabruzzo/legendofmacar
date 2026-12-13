@@ -270,7 +270,8 @@ dialog{touch-action:pan-y;cursor:auto}
   .hot{font-size:10px}
   #party{bottom:5%}
   .touch #party{top:23%;bottom:auto;flex-direction:row}
-  .touch #party .member:not(.captain){display:none}
+  .touch #party .member:not(.captain) .bio{display:none}
+  .touch #party .member:not(.captain) .portrait{width:clamp(24px,7vh,36px)}
   .touch .breath{bottom:-4px}
   #hint{font-size:11px}
   #notice,.battle #notice{top:16vh;font-size:11px}
@@ -287,3 +288,9 @@ dialog{touch-action:pan-y;cursor:auto}
 .turntable canvas:active{cursor:grabbing}
 .turntable label{display:flex;align-items:center;justify-content:center;gap:.7em;margin-top:8px;color:#efca93;font:small-caps 15px Georgia,serif}
 .turntable input{width:60%;min-width:26px;accent-color:#e1ae5e;cursor:ew-resize}
+
+.mixer{margin:16px 0;padding:8px 14px 12px;border:1px solid #80633b;min-width:0;text-align:left}
+.mixer legend{color:#e8c786;padding:0 8px;letter-spacing:.06em;font-variant:small-caps}
+.mixer label{display:grid;grid-template-columns:5.2em 1fr 3em;align-items:center;gap:10px;font-size:16px;line-height:2}
+.mixer input{accent-color:#64d6d6;width:100%;min-width:0;min-height:24px;cursor:pointer}
+.mixer output{color:#addcd7;text-align:right;font-variant-numeric:tabular-nums}

@@ -114,6 +114,7 @@
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
+      this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
@@ -121,7 +122,7 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else this.mobs.push(...(f.foes[r.ix]||[]));
       }
-      this.refresh();
+      this.refresh();this.scoutStep(0);
     }
     spawn(ix,keys,guard){
       const a=this.world.areas[ix];
@@ -260,12 +261,103 @@
         index=ids[(ids.indexOf(s.scout||0)+1)%ids.length];
       }
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
-      s.scout=index;this.scout=null;
+      s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);
       this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
+    }
+    // Keep the actors out of saved state. The roster is the sole authority
+    // for recruitment and health, including saves from before party travel.
+    livingKin(){
+      return kin.map((_,i)=>i).filter(i=>i&&this.s.party[i].up&&this.s.party[i].hp>0);
+    }
+    rally(){
+      if(this.s.combat){this.message='Rally once the fighting ends.';return;}
+      const ids=this.livingKin();
+      if(!ids.length){this.message=this.allies?'Rest to restore your kin.':'Awaken a brother first.';return;}
+      if(!ids.includes(this.s.scout))this.s.scout=ids[0];
+      this.assembly={x:this.p.x,y:this.p.y,yaw:this.p.yaw};
+      this.scout=null;
+      this.company=[];
+      this.scoutStep(0);
+      this.message='Company gathered · Move to set out.';
+    }
+    // Try formation slots first. Against a wall or in a narrow tunnel,
+    // fold the ranks into a file on the same walkable floor as the player.
+    station(yaw,side,forward,taken){
+      const {p,world:w}=this;
+      const slot=(x,y)=>{
+        const q={x:p.x+Math.cos(yaw)*x+Math.sin(yaw)*y,y:p.y+Math.sin(yaw)*x-Math.cos(yaw)*y};
+        if(!w.free(q.x,q.y,.4)||taken.some(a=>dist(q,a)<1.13)||
+           this.items.some(o=>o.art&&dist(o,q)<.88)||!w.clear(p,q))return null;
+        return q;
+      };
+      const ideal=slot(side,forward);
+      if(ideal)return ideal;
+      const sign=Math.sign(side)||1,dir=Math.sign(forward);
+      for(const row of [2.6,4,1.45,5.3,-1.6,-3,-4.4]){
+        for(const x of [sign*.68,-sign*.68,sign*1.95,-sign*1.95,0]){
+          const q=slot(x,row*dir);
+          if(q)return q;
+        }
+      }
+      for(let r=1.35;r<=5.6;r+=.65)for(let j=0;j<20;j++){
+        const q=slot(Math.sin(j*Math.PI/10)*r,Math.cos(j*Math.PI/10)*r);
+        if(q)return q;
+      }
+    }
+    scoutStep(dt){
+      const {s,p,world:w}=this;
+      if(!this.allies||s.scout===0){
+        this.company=[];this.assembly=null;this.scout=null;return;
+      }
+      const ids=this.livingKin();
+      if(s.scout==null&&ids.length)s.scout=ids[0];
+      if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
+      const form=this.assembly;
+      if(form)this.scout=null;
+      else this.leadStep(dt);
+      const guide=this.scout;
+      const rest=ids.filter(i=>!guide||i!==s.scout);
+      const members=guide?[guide]:[],placed=guide?[guide.destination||guide]:[];
+      // Follow movement, never the camera. Looking back reveals the rear rank.
+      const prev=this.march;
+      if(!prev||dist(p,prev)>.42){
+        this.march={x:p.x,y:p.y,yaw:prev?bearing(prev,p):p.yaw};
+      }
+      const yaw=form?form.yaw:this.march.yaw;
+      const update=!this.ranks||this.ranks.form!==form||this.ranks.march!==this.march||
+        this.ranks.ids!==rest.join()||this.time>=this.ranks.next;
+      if(update)this.ranks={form,march:this.march,ids:rest.join(),next:this.time+.22};
+      for(const [j,i] of rest.entries()){
+        let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
+        let q=a?.slot;
+        if(update||!q){
+          const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
+          const y=form?3.55-Math.abs(x)*.19:j<2?-1.65:-3.4;
+          q=this.station(yaw,x,y,placed)||q;
+        }
+        if(!q)continue;
+        placed.push(q);
+        if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
+          a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:bearing(q,p),travelled:0,phase:i*.9};
+        }
+        a.slot=q;
+        const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
+        const oldX=a.x,oldY=a.y;
+        if(d>.11){
+          const step=Math.min(d,dt*(this.running?8.2:5.1));
+          this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
+        }
+        const moved=Math.hypot(a.x-oldX,a.y-oldY);
+        a.walking=moved>.0001;a.travelled+=moved;
+        const facing=a.walking?dir:bearing(a,p);
+        a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-dt*6,dt*6));
+        members.push(a);
+      }
+      this.company=members;
     }
     // A guide is an echo of a recruited spirit. It cannot trigger encounters,
     // spend a turn, collide with Macar, collect loot or disarm a plate.
-    scoutStep(dt){
+    leadStep(dt){
       const {s,world:w,p,guide}=this,i=s.scout;
       if(!i||!s.party[i]?.up||!s.party[i].hp||s.combat||!guide||this.sneak){
         this.scout=null;return;
@@ -382,6 +474,13 @@
         }
       }
       this.refresh();
+      if(item.spirit&&this.fx.speech){
+        if(this.s.scout!==0){
+          const notice=this.message;this.rally();this.message=notice;
+          if(this.allies===1)this.assembly.until=this.time+.45;
+        }
+        this.fx.speech.tail+=' Press X to gather the company in front of you.';
+      }
     }
     pressure(manual){
       const f=this.floor,s=this.s,ix=s.ix;
@@ -731,6 +830,7 @@
       if(s.won||s.dead)return;
       switch(cmd){
         case 'scout':this.chooseScout(arg);break;
+        case 'rally':this.rally();break;
         case 'lock':this.toggleLock();break;
         case 'train':this.train(arg);break;
         case 'use':this.interact();break;
@@ -754,7 +854,7 @@
           if(s.combat)break;
           super.act(cmd,arg);
           if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;}
-          this.refresh();break;
+          this.refresh();this.scoutStep(0);break;
       }
     }
   }

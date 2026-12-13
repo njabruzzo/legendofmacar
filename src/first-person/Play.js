@@ -20,7 +20,33 @@
       Number.isInteger(s.ix)&&s.ix>=0&&s.ix<Chambers.layout(s.n,book).length&&s.bag&&Array.isArray(s.log);
   }
   const opts=read(tools)||{sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
-  let air,pan,grain,drip=4;
+  const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
+  const buses={};
+  opts.levels={music:72,ambience:65,effects:85,...opts.levels};
+  let air,pan,grain,drip=4,score;
+  function mix(){
+    if(!master)return;
+    master.gain.setTargetAtTime(opts.sound ? .22 : 0,sound.currentTime,.022);
+    for(const key of Object.keys(channels)){
+      buses[key].gain.setTargetAtTime(opts.levels[key]/100,sound.currentTime,.035);
+    }
+  }
+  function music(){
+    if(!score||!opts.sound||document.hidden||!g)return;
+    score.update(MacarScore.theme(g));
+  }
+  function mixer(){
+    return '<fieldset class="mixer"><legend>Sound levels</legend>'+Object.entries(channels).map(([key,title])=>
+      '<label>'+title+'<input type="range" data-level="'+key+'" min="0" max="100" value="'+opts.levels[key]+'" aria-label="'+title+' volume"><output>'+opts.levels[key]+'%</output></label>'
+    ).join('')+'</fieldset>';
+  }
+  modal.addEventListener('input',e=>{
+    const key=e.target.dataset.level;
+    if(!Object.hasOwn(channels,key))return;
+    opts.levels[key]=+e.target.value;
+    e.target.nextElementSibling.textContent=e.target.value+'%';
+    mix();store(tools,opts);
+  });
   function ambience(){
     if(!sound.createStereoPanner)return;
     const n=sound.sampleRate*2;
@@ -31,16 +57,16 @@
     air=sound.createGain();pan=sound.createStereoPanner();
     noise.buffer=grain;noise.loop=true;
     filter.type='lowpass';filter.frequency.value=390;air.gain.value=.07;
-    noise.connect(filter).connect(air).connect(pan).connect(master);noise.start();
+    noise.connect(filter).connect(air).connect(pan).connect(buses.ambience);noise.start();
   }
-  function noise(duration,hz,volume,x=0){
+  function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(!grain||!opts.sound||!sound)return;
     const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner();
     src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;place.pan.value=clamp(x,-1,1);
     const now=sound.currentTime;
     gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
     gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-    src.connect(eq).connect(gain).connect(place).connect(master);
+    src.connect(eq).connect(gain).connect(place).connect(bus);
     src.start(now,Math.random());src.stop(now+duration+.02);
   }
   function soundscape(){
@@ -51,23 +77,30 @@
     air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
     pan.pan.setTargetAtTime(side,sound.currentTime,.12);
     if(g.time>drip&&!g.s.combat){
-      noise(.23,1380,.095,Math.random()*2-1);
+      noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
       drip=g.time+3+Math.random()*6;
     }
   }
   function audioStart(){
-    if(!opts.sound||sound||!window.AudioContext)return;
+    if(!opts.sound||!window.AudioContext)return;
+    if(sound){
+      if(sound.state==='suspended')sound.resume().catch(()=>{});
+      return;
+    }
     try{
-      sound=new AudioContext(); master=sound.createGain();master.gain.value=.18; master.connect(sound.destination);
-      // Sustained perfect fifth, gently breathing below the short action sounds.
-      for(const f of [55,82.41,110.08]){
-        const osc=sound.createOscillator(),gain=sound.createGain(),lfo=sound.createOscillator(),depth=sound.createGain();
-        osc.frequency.value=f; gain.gain.value=.043;
-        lfo.frequency.value=.062+f/2200;depth.gain.value=.029;
-        lfo.connect(depth).connect(gain.gain);osc.connect(gain).connect(master);osc.start();lfo.start();
+      sound=new AudioContext();
+      master=sound.createGain();master.gain.value=0;master.connect(sound.destination);
+      for(const key of Object.keys(channels)){
+        const node=buses[key]=sound.createGain();
+        node.gain.value=opts.levels[key]/100;node.connect(master);
       }
+      mix();
+      score=MacarScore.create(sound,buses.music);
+      music();
+      window.setInterval(music,100);
       ambience();
-    }catch(e){air=null;}
+      if(sound.state==='suspended')sound.resume().catch(()=>{});
+    }catch(e){air=null;console.warn('Could not start dungeon audio',e);}
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
@@ -75,7 +108,7 @@
     for(const [i,f] of notes.entries()){
       const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
       osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
-      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(master);osc.start(t);osc.stop(t+duration+.05);
+      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);osc.start(t);osc.stop(t+duration+.05);
     }
   }
   function chime(fx){
@@ -357,20 +390,20 @@
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint);
         t='<p class="sub">'+(storageOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this game open to retain progress.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
-          simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
+          mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
         t='<p>Walk toward the blue light and call Pordum from the rubble. Find Fendur in the west cut, Orbo in the east and Talpor on Lantern Bridge. The diamond on the compass points to the next passage.</p>'+
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
-          line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
+          line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
           '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
-          '<p>Press G to cycle through your living companions and solo travel. Your guide follows the compass or a map pin and steps aside during combat or sneaking.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          '<p>Press G to cycle through your living companions and solo travel. Your guide follows the compass or a map pin. The others follow behind you. Press X or choose Gather company to see everyone together. Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition','','primary')+simple('close','Cancel');break;
       case 'load':
@@ -462,7 +495,7 @@
     if(cmd==='sound'||cmd==='motion'||cmd==='speed'){
       if(cmd==='sound'){
         opts.sound=!opts.sound;audioStart();
-        if(master)master.gain.value=opts.sound ? .18:0;
+        mix();music();
       }else if(cmd==='motion')opts.quiet=!opts.quiet;
       else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
       store(tools,opts);hud();if(panel==='menu')show('menu');return;
@@ -533,7 +566,7 @@
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
     const k=e.key.toLowerCase();audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
-      g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+      x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       if(e.repeat)return;
       if(panel===keys[k]&&k!=='escape')close();
