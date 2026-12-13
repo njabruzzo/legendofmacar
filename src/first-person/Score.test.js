@@ -45,7 +45,9 @@ async function scoreMix(){
   const audio={currentTime:7,async decodeAudioData(bytes){
     assert(bytes.byteLength>800000);
     assert.equal(Buffer.from(bytes).toString('ascii',0,3),'ID3');
-    return {duration:64};
+    const data=new Float32Array(1000);
+    data[0]=.19;data[data.length-1]=-.06;
+    return {duration:64,length:data.length,numberOfChannels:1,sampleRate:32000,getChannelData:()=>data};
   },createBufferSource(){
     const s={connect(bus){return bus;},start(at){this.at=at;}};
     sources.push(s);return s;
@@ -56,6 +58,11 @@ async function scoreMix(){
   assert.equal(sources.length,2);
   assert.equal(sources[0].at,sources[1].at);
   assert(sources.every(s=>s.loop&&s.loopEnd===64));
+  for(const source of sources){
+    const v=source.buffer.getChannelData(0);
+    assert(Math.abs(v[0]-v.at(-1))<1e-6);
+    assert.equal(v[500],0);
+  }
   assert(fades[0]>fades[1]&&fades[1]>0);
   player.update('battle');
   assert.equal(fades[2],0);assert(fades[3]>fades[1]);

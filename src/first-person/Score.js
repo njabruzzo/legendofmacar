@@ -119,6 +119,21 @@
     }
     const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
       .then(buffers=>{
+        // Remove codec edge discontinuities over four milliseconds. Keep
+        // the exact bar length and align both sides to the same sample.
+        for(const buffer of buffers){
+          const n=Math.min(buffer.length,Math.round(buffer.sampleRate*64));
+          const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
+          for(let ch=0;ch<buffer.numberOfChannels;ch++){
+            const data=buffer.getChannelData(ch);
+            const offset=(data[n-1]-data[0])*.5;
+            for(let i=0;i<length;i++){
+              const correction=offset*(.5+.5*Math.cos(i*Math.PI/length));
+              data[i]+=correction;
+              data[n-1-i]-=correction;
+            }
+          }
+        }
         const when=ctx.currentTime+.05;
         parts=buffers.map(buffer=>{
           const source=ctx.createBufferSource(),node=ctx.createGain();
