@@ -275,3 +275,11 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 
 .talent{font:inherit;color:#83fff2;text-shadow:inherit;padding:4px 0}
+
+/* Party miniatures */
+.sheet>.turntable{margin:0;width:44%;min-width:0;flex:none}
+.sheet>.turntable[hidden],.sheet>.sprite[hidden]{display:none}
+.turntable canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none;border:1px solid #996e37;border-radius:7px}
+.turntable canvas:active{cursor:grabbing}
+.turntable label{display:flex;align-items:center;justify-content:center;gap:.7em;margin-top:8px;color:#efca93;font:small-caps 15px Georgia,serif}
+.turntable input{width:60%;min-width:26px;accent-color:#e1ae5e;cursor:ew-resize}

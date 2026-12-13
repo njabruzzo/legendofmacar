@@ -11,6 +11,8 @@ Walk north into the blue light. Get within a few steps of Pordum and press **E**
 | W A S D | Move forward, strafe left, back up and strafe right |
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
+| G | Cycle through recruited guides and solo exploration |
+| L or a party portrait | Open a character sheet. In Hybrid mode with WebGL, drag the figure or use the rotation slider. |
 | Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
 | Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
 | Left mouse or 1 | Strike in reach, hold to repeat |
@@ -36,11 +38,17 @@ Enemies patrol in world space. Sprinting draws attention. Crouching reduces dete
 - `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
 - `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, distant views, characters and many quest objects are 2D paintings within the 3D scene.
 
+## Spirit guides
+
+Your first recruited brother leads you towards the compass marker. Pin a chamber on the map to redirect him. Use G, the game menu or a character sheet to change guides. Select Walk alone to disable guidance. The choice is saved. Guides stay close, use room exits and check local clearance before taking a step. They disappear during combat and while sneaking. Their party abilities still work. They cannot alert a group, set off a pressure plate or pick up treasure. A guide may reappear near you after losing the path around an obstruction.
+
 ## Creature rendering
 
-Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders, giant spiders and wolves on WebGL. Dwarves and other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer stays in Painted mode. Reduced motion holds the idle pose and skips the fall animation.
+Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders, giant spiders and wolves on WebGL. `Figures.js` also builds jointed meshes for all five dwarves plus goblins, orcs and duergar. Other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer stays in Painted mode. Reduced motion holds the idle pose and skips the fall animation.
 
-The exported animation clips drive four weighted bone influences per vertex. Travel distance controls the walk cycle. Attack contact lines up with damage resolution. Fallen creatures retain their heading and location on each floor, including after loading a save. The renderer reuses mesh buffers and uploads a settled pose once per active floor. Saves from previous builds start with an empty list of remains.
+For the rat, spider and wolf, exported animation clips drive four weighted bone influences per vertex. Travel distance controls the walk cycle. Attack contact lines up with damage resolution. Fallen creatures retain their heading and location on each floor, including after loading a save. The renderer reuses mesh buffers and uploads a settled pose once per active floor. Saves from previous builds start with an empty list of remains.
+
+The eight new character meshes use contours measured on the existing paintings, separate sections for the head, clothing and equipment and eleven articulated joints. A second atlas in `mantles.webp` supplies rear materials and crests. Their idle, gait, windup, recovery, recoil and fall motions are procedural. Two mesh densities share the same silhouettes. At long range the renderer switches to the original painting. The 360-degree character sheet uses the dungeon WebGL context and copies a still frame for each angle, leaving the simulation paused.
 
 ## Model credits
 
@@ -57,21 +65,23 @@ Run `node src/first-person/Adventure.test.js` for the original campaign rules an
 
 Run `node src/first-person/Creatures.test.js` for pose continuity, strike timing, tracking, occlusion, reduced motion, death poses and save migration. The 24 seeded spatial campaign runs passed. A separate offscreen GLES check rendered all three models in idle, attack and death poses. The standalone build passed the input, menu, recruitment and checkpoint smoke test in a scripted runtime.
 
-Before release, check a real WebGL browser with a mouse and a touch device. Confirm that Z tracks a rat while circling it, cover releases the lock, every style switch survives a reload, and a defeated spider stays down after saving. Measure frame time on target hardware with multiple creatures in view. Offscreen renders cannot establish browser frame rate. Humanoids still need finished rigged models and matching materials.
+Before release, check a real WebGL browser with a mouse and a touch device. Confirm that Z tracks a rat while circling it, cover releases the lock, every style switch survives a reload, and a defeated spider stays down after saving. Measure frame time on target hardware with multiple creatures in view. Offscreen renders cannot establish browser frame rate. Some enemies still need articulated models. Review seams on side views, arm movement, close-range contacts and clipping near scenery.
+
+Run `node src/first-person/Figures.test.js` for the new rigs, texture bounds, relative mesh density, attack continuity, grounded poses, recruitment, guide switching and pinned directions. The Kin build passed all four Node suites and 24 seeded campaigns. A scripted standalone smoke test covered menus, guide selection and restoring saves. Offscreen GLES rendering covered eight front and rear views, recruitment, following a guide, and staged goblin and orc encounters. Real browser WebGL, input and timing still require verification.
 
 ## Release acceptance checklist
 
-Status at the creature-animation baseline (`7baa97e`):
+Kin build, following the creature-animation baseline (`7baa97e`) and the checklist (`b807758`).
 
 | Criterion | Evidence / remaining work |
 | --- | --- |
-| Licensed animated creatures | CC0 rat, spider and wolf integrated; finished humanoid rigs and coherent materials still required. |
+| Licensed animated creatures | CC0 animals and eight custom figures integrated. Additional humanoids, animation polish and material review remain. |
 | Locomotion and attack contact | Creature regression covers walk and attack contact continuity; inspect transitions and contact visually in browser. |
 | Damage and death | Flinch/tint and saved remains implemented; verify each enemy family, including humanoids. |
 | Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
 | Audio | Synthesized audio exists; verify audible contact cues, spatial balance and mute behavior. |
 | Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
-| Regression | Run all three Node suites on every candidate; record commit and actual results. |
+| Regression | Run all four Node suites on every candidate; record commit and actual results. |
 | Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
 
 Release gate: all pending criteria must be verified before requesting approval to merge or deploy. Keep changes on the development branch. Do not treat implementation alone as visual acceptance.

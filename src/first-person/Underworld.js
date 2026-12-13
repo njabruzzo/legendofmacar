@@ -102,7 +102,7 @@
       s.look=undefined;
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
-      this.mobs=[];this.locked=null;
+      this.mobs=[];this.locked=null;this.scout=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
@@ -240,6 +240,67 @@
         }
       }
     }
+    chooseScout(index){
+      if(!this.allies){this.message="Find a brother to guide you.";return;}
+      const s=this.s;
+      if(index==null){
+        const ids=[0,...kin.map((_,i)=>i).filter(i=>i&&s.party[i].up&&s.party[i].hp>0)];
+        index=ids[(ids.indexOf(s.scout||0)+1)%ids.length];
+      }
+      if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
+      s.scout=index;this.scout=null;
+      this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
+    }
+    // A guide is an echo of a recruited spirit. It cannot trigger encounters,
+    // spend a turn, collide with Macar, collect loot or disarm a plate.
+    scoutStep(dt){
+      const {s,world:w,p,guide}=this,i=s.scout;
+      if(!i||!s.party[i]?.up||!s.party[i].hp||s.combat||!guide||this.sneak){
+        this.scout=null;return;
+      }
+      let a=this.scout;
+      const goal=guide.towards;
+      if(!a||dist(a,p)>7){
+        this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:p.x,y:p.y,
+          travelled:0,yaw:bearing(p,goal),walking:false,next:0};
+      }
+      if(a.guide!==guide||this.time>=a.next){
+        a.next=this.time+.19;a.guide=guide;
+        const step=dist(p,goal),target=guide.ix===s.ix?goal:this.area;
+        const direction=target===goal?bearing(p,goal):bearing(target,goal);
+        // Approach the mouth of the connecting corridor before crossing it.
+        const exit={x:target.x+Math.sin(direction)*target.size,y:target.y-Math.cos(direction)*target.size};
+        const dest=target!==goal&&dist(exit,p)>1.3&&dist(p,goal)>dist(exit,goal)?exit:goal;
+        const facing=bearing(p,dest),length=Math.min(3.65,Math.max(1.25,step-1.35));
+        let best=Infinity,waypoint;
+        for(const angle of [-.24,.24,0,-.51,.51,-.95,.95,-1.4,1.4]){
+          const d=facing+angle;
+          const reach=step<2?1.6:length;
+          const dir=step<2?d+(angle<0?-1.14:1.14):d;
+          const q={x:p.x+Math.sin(dir)*reach,y:p.y-Math.cos(dir)*reach};
+          if(!w.free(q.x,q.y,.46)||!w.clear(p,q))continue;
+          if(this.items.some(o=>o.act==='trap'&&dist(o,q)<.85))continue;
+          const cost=dist(q,dest)+dist(q,a)*.22+(!angle ? .65:0)+(angle>0 ? .07:0);
+          if(cost<best){best=cost;waypoint=q;}
+        }
+        a.destination=waypoint||p;
+      }
+      const next=w.clear(a,a.destination)?a.destination:p;
+      const d=dist(a,next),dir=bearing(a,next);
+      a.walking=false;
+      if(d>.22){
+        const pace=Math.min(d,dt*(this.running?7.4:4.45));
+        const x=a.x,y=a.y;
+        this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
+        const moved=Math.hypot(x-a.x,y-a.y);
+        a.walking=moved>.0001;a.travelled+=moved;
+        if(!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
+          a.x=p.x;a.y=p.y;a.next=0;
+        }
+      }
+      const facing=a.walking?dir:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-5*dt,5*dt));
+    }
     nearby(){
       const p=this.p;
       let best=null,score=Infinity;
@@ -301,7 +362,13 @@
       }else if(item.act==='vault'){
         f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
         this.message+=' Found starmetal.';this.xp(150);
-      }else if(this.active()===item.act)this.use();
+      }else if(this.active()===item.act){
+        this.use();
+        if(item.spirit&&this.s.scout==null&&this.fx.speech){
+          this.s.scout=kin.findIndex(k=>k.key===item.act);
+          this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
+        }
+      }
       this.refresh();
     }
     pressure(manual){
@@ -576,6 +643,7 @@
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
       for(const m of this.mobs)this.think(m,dt);
       this.projectiles(dt);
+      this.scoutStep(dt);
       if(this.s.combat)this.cleanup();
     }
     command(cmd,arg){
@@ -583,6 +651,7 @@
       this.fx={};this.message='';
       if(s.won||s.dead)return;
       switch(cmd){
+        case 'scout':this.chooseScout(arg);break;
         case 'lock':this.toggleLock();break;
         case 'train':this.train(arg);break;
         case 'use':this.interact();break;

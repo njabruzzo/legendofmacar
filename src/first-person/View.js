@@ -32,6 +32,8 @@
         atlas.set((xs?'':'room-')+name,box);
       });
     }
+    const fabric=$('sheet-mantles');
+    atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
     for(const key of ['torch','maul']){
       const canvas=$(key);canvas.width=canvas.height=720;
@@ -84,6 +86,7 @@
     const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key)||key==='pelt';
     c.width=c.height=material?512:key.startsWith('room-')?1024:v?Math.min(512,v[3]):96;
     if(v&&!material)c.height=key.startsWith('room-')?512:Math.min(512,v[4]);
+    if(key==='mantles')c.width=c.height=1024;
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
@@ -333,6 +336,14 @@
     for(const a of mesh.dressing)if(visible(a,24)){
       card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
     }
+    const figures=[];
+    function miniature(m,z,yaw){
+      if(renderer.soft||style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      const distance=dist(p,m);
+      if(distance>17)return false;
+      const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,distance>7.5&&m.fallenAt==null);
+      figures.push(...batch);return true;
+    }
     for(const a of g.items)if(visible(a)){
       const k=a.h;
       if(a.act==='panel'){
@@ -355,8 +366,18 @@
         }
         if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
         shadow(a,a.z+.025,k*.74,k*.32);
+        if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
         card(a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
       }
+    }
+    const scout=g.scout;
+    if(scout&&!g.s.combat&&visible(scout,8)&&dist(p,scout)>1.15){
+      const z=source.floorAt(scout.x,scout.y)+.055;
+      const bob=quiet?0:.025*Math.sin(t*2.38);
+      shadow(scout,z,1,.52);
+      card('aura',scout,z-.31,2,1.9,.69,-.28);
+      if(!miniature(scout,z+bob,scout.yaw))card(scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
+      light(7,scout,z+.57,-.56);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
@@ -417,8 +438,8 @@
       const u=Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
       const z=source.floorAt(m.x,m.y)+.045;
-      shadow(m,z,m.size*.66,m.size*.43);
-      if(animal(m,z))continue;
+      shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
+      if(animal(m,z)||miniature(m,z,m.yaw??0))continue;
       if(rigged(m))fighter(m,z,fall);else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
@@ -435,7 +456,7 @@
       const lean=quiet?0:gait+follow*.19-hit*.16;
       const stretch=1;
       shadow(m,z+.032,size*.57,size*.28);
-      if(!animal(m,z+.015)){
+      if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
         if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);
         else pose(m,z+.018,lean,stretch,1,shift,hit?[1.6,.55,.43]:1.02);
       }
@@ -487,7 +508,7 @@
     const mist=({forge:[.23,.065,.022],throne:[.145,.063,.052],web:[.061,.099,.128],palace:[.104,.071,.168]})[g.room.scene]||palettes[g.s.n];
     const flicker=.96+.047*Math.sin(11*t)+.026*Math.sin(t*19);
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
-    dynamic.unshift(...animalBatches);
+    dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
     const swing=quiet?0:Math.sin(Math.min(1,tm.swing/.57)*Math.PI);
     const block=g.guarding||tm.shield>0;
@@ -496,5 +517,20 @@
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }
-  root.MacarView={prepare,picture,resize,render,adapt};
+  // Copy the model view before repainting the paused world, using the
+  // existing GL context. The gallery does not advance time or change saves.
+  function gallery(canvas,art,degrees,g,quiet,style){
+    if(!canvas||renderer.soft||style==='Painted')return false;
+    const actor={x:0,y:0,art,size:1};
+    const lamps=new Float32Array(32);
+    lamps.set([-.8,.93,.7,1.12, 1.1,2.94,.2,-.73]);
+    const batches=root.MacarFigures.draw(actor,0,0,true,Math.PI+degrees*Math.PI/180);
+    const cam={eye:[0,3,.47],right:[1,0,0],up:[0,0,1],forward:[0,-1,0],
+      scale:[5.03,5.03],lamps,mist:[.052,.054,.075],flicker:.85,spell:0};
+    renderer.draw(cam,[],batches);
+    canvas.getContext('2d').drawImage(scene,0,0,canvas.width,canvas.height);
+    render(g,quiet,style);
+    return true;
+  }
+  root.MacarView={prepare,picture,resize,render,adapt,gallery};
 })(globalThis);
