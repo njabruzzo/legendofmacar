@@ -8,6 +8,12 @@
     rat:{model:'Rat',height:.99,contact:9/14,colors:[[.60,.44,.36],[.81,.34,.28],[.07,.04,.04],[2.9,.35,.06],[3,2,1.2]]},
     spider:{model:'Spider',height:.53,contact:10/15,colors:[[.37,.31,.54],[2.18,.29,.05]]},
     spiderHuge:{model:'Spider',height:.48,contact:10/15,colors:[[.53,.32,.22],[2.1,.65,.08]]},
+    spiderGiant:{model:'Spider',height:.68,contact:10/15,colors:[[.55,.23,.59],[2.7,.73,.18]]},
+    phasespider:{model:'Spider',height:.56,contact:10/15,colors:[[.32,.75,.98],[.48,2.1,2.9]]},
+    spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.62,.16,.37],[2.93,1.51,.27]]},
+    spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
+    warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5]]},
+    hellHound:{model:'Wolf',height:.94,contact:8/27,colors:[[.48,.16,.09],[1.28,.39,.11],[3.4,.64,.09],[.11,.03,.01],[.11,.04,.01],[2.89,.77,.08],[3,1.5,.3]]},
     wolf:{model:'Wolf',height:.98,contact:8/27,colors:[[.54,.54,.68],[.84,.73,.59],[2.1,.82,.09],[.065,.04,.03],[.05,.03,.035],[2.6,.65,.08],[3.,2.,1.]]}
   };
   const loaded=new Map(),buffers=new WeakMap();
@@ -61,12 +67,16 @@
     const spec=clips[m.key],model=read(spec.model);
     if(m.fallenAt!=null)return ['Death',quiet?1:clamp((time-m.fallenAt)/model.clips.Death[2])];
     if(quiet)return ['Idle',0];
-    if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/.58)];
+    if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/(m.duration||.58))];
     if(m.recovery>0)return ['Attack',1-(1-spec.contact)*clamp(m.recovery/.46)];
     if(m.flash>0&&model.clips.Flinch)return ['Flinch',clamp(1-m.flash/.32)];
     if(!m.walking)return ['Idle',((time+(m.phase||0))/model.clips.Idle[2])%1];
     const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
     return [key,((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))%1];
+  }
+  function uAttack(m){
+    const q=m.wind?clamp(1-m.wind/(m.duration||.58)):clamp(m.recovery/.46);
+    return q*q*(3-2*q);
   }
   function draw(m,z,time,quiet,yaw){
     const spec=clips[m.key];
@@ -88,6 +98,10 @@
     const sz=m.size*spec.height,sn=Math.sin(yaw),cs=Math.cos(yaw);
     const hit=key==='Death'?0:clamp((m.flash||0)/.32);
     const retreat=quiet?0:Math.sin(hit*Math.PI)*.17;
+    const drive=key==='Attack'?uAttack(m):0;
+    const leap=key==='Attack'&&!m.casting;
+    const jump=leap ? .205*Math.sin(Math.PI*drive):0;
+    const thrust=leap ? .36*drive-.11*Math.sin(Math.PI*drive):0;
     const center=spec.model==='Rat' ? .59:spec.model==='Spider' ? .13:0;
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
       const x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
@@ -100,10 +114,10 @@
         dy+=w*(M[b+4]*x+M[b+5]*y+M[b+6]*z0+M[b+7]);
         dz+=w*(M[b+8]*x+M[b+9]*y+M[b+10]*z0+M[b+11]);
       }
-      const side=sz*dx/total,fwd=sz*(dz/total-center-retreat);
+      const side=sz*dx/total,fwd=sz*(dz/total-center-retreat)+thrust;
       pts[i]=m.x+cs*side+sn*fwd;
       pts[i+1]=m.y+sn*side-cs*fwd;
-      pts[i+2]=z+sz*dy/total;
+      pts[i+2]=z+sz*dy/total+jump;
     }
     // Hand-painted highlights on the upward planes and warm rim on the flanks.
     for(let i=0,j=0;i<tri.length;i+=4){

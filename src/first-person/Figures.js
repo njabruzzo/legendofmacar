@@ -241,7 +241,7 @@
     const dead=m.fallenAt!=null,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
     const fall=dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
-    const wind=smooth(1-(m.wind||0)/.58);
+    const wind=clamp(1-(m.wind||0)/(m.duration||.58));
     const ready=m.wind>0?smooth(wind/.72):0;
     const chop=m.wind>0?smooth((wind-.72)/.28):m.recovery?smooth(m.recovery/.46):0;
     const draw=ready*(1-chop);
@@ -250,7 +250,8 @@
     const still=quiet||dead,w=still?0:draw,c=still?0:chop;
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
     const stagger=still?0:sin(hit*PI);
-    return {fall,hit,lift:breath*.005+.034*pace*pace,
+    const slam=m.attack==='Slam',cast=m.attack==='Cast',sweep=m.attack==='Sweep';
+    const config={fall,hit,lift:breath*.005+.034*pace*pace,
       // Pitch, heading, roll, then local translation.
       joints:[
         [.038*sway,.135*sway,-.031*breath,0,0,0],
@@ -263,6 +264,29 @@
         [pace,0,0,0,0,Math.max(0,-pace)*.09],[-pace,0,0,0,0,Math.max(0,pace)*.09],
         [Math.max(0,-pace)*.62,0,0,0,0,0],[Math.max(0,pace)*.62,0,0,0,0,0]
       ]};
+    const joints=config.joints;
+    if(slam){
+      // Pull the whole torso back, raise both arms and drive down.
+      joints[1][0]+=-.26*w+.38*c;
+      joints[5][0]+=-.86*w+.84*c;
+      joints[6][0]+=-1.64*w-.39*c;
+      joints[2][0]+=.49*w+.68*c;
+      joints[1][4]+=.19*c;
+    }else if(cast){
+      joints[1][0]-=.15*w;
+      joints[5][0]=-2.12*w-1.34*c;
+      joints[6][0]=-2.17*w-1.52*c;
+      joints[6][2]=.52*w;
+      joints[5][4]+=.26*c;
+      joints[6][4]+=.27*c;
+    }else if(sweep){
+      joints[1][1]+=.62*w-.59*c;
+      joints[5][1]+=-.85*w+.28*c;
+      joints[5][4]+=.13*c;
+      joints[6][2]+=.45*c;
+    }
+    if(!still&&m.stagger)joints[1][0]-=.46*clamp(m.stagger/.4);
+    return config;
   }
   function matrix([a,b,c,x,y,z],[px,py,pz],parent){
     const ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b),cc=cos(c),sc=sin(c);

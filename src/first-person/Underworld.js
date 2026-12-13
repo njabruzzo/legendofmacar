@@ -114,7 +114,7 @@
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
-      this.company=[];this.march=null;this.ranks=null;this.assembly=null;
+      this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
@@ -130,7 +130,7 @@
         const m=this.monster(k),t=2*Math.PI*i/keys.length;
         const x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
         const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
-          ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+          ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
         return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
       });
       this.mobs.push(...this.floor.foes[ix]);
@@ -304,6 +304,76 @@
         if(q)return q;
       }
     }
+    // A companion commits to one target. Positions and animation references
+    // stay on the transient actors. Only cooldowns belong in the saved fight.
+    kinTarget(a){
+      let pick=null,score=Infinity;
+      for(const m of this.mobs){
+        if(m.hp<=0||m.mode!=='chase'||dist(m,this.p)>11||!this.world.clear(this.p,m))continue;
+        const rank=dist(a,m)-(m===this.locked?6:0)-(m.wind?1:0);
+        if(rank<score){score=rank;pick=m;}
+      }
+      return pick;
+    }
+    kinStep(dt){
+      const {s,world,p}=this,combat=s.combat;
+      if(!combat||s.dead||!this.company.length)return;
+      if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
+      const clocks=combat.kin??=[0,.36,.72,1.14,1.5];
+      for(const a of this.company){
+        const i=a.ally;
+        if(!i||!s.party[i].hp)continue;
+        const ranged=i===2||i===4;
+        clocks[i]=Math.max(0,clocks[i]-dt);
+        a.recovery=Math.max(0,(a.recovery||0)-dt);
+        a.flash=Math.max(0,(a.flash||0)-dt);
+        if(a.recovery)continue;
+        if(!a.wind){
+          if(clocks[i])continue;
+          const m=this.kinTarget(a);
+          if(!m||!world.clear(a,m)||dist(a,m)>(ranged?11:2.42))continue;
+          a.enemy=m;
+          a.restore=i===4&&s.party.some(h=>h.up&&h.hp>0&&h.hp<h.max*.55)&&!combat.prayer;
+          a.casting=ranged;
+          a.attack=ranged?'Cast':i===3?'Slam':'Sweep';
+          a.wind=a.duration=ranged ? .72 : i===3 ? .65 : .53;
+          a.aim=bearing(a,m);
+          continue;
+        }
+        const m=a.enemy;
+        a.wind=Math.max(0,a.wind-dt);
+        if(a.wind)continue;
+        a.enemy=null;a.recovery=.46;
+        if(!m||m.hp<=0||!this.mobs.includes(m)||m.mode!=='chase'||
+            dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m)){
+          clocks[i]=.35;continue;
+        }
+        clocks[i]=[0,1.88,2.1,2.65,3.35][i];
+        let amount=0,caption;
+        if(a.restore){
+          const low=s.party.filter(h=>h.up&&h.hp>0).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+          const j=s.party.indexOf(low),hp=low.hp;
+          this.heal(j,4+Math.floor(s.lv/2));
+          combat.prayer=12;
+          caption='Talpor heals '+kin[j].name+' +'+(low.hp-hp);
+          this.note(caption);
+        }else{
+          const hp=m.hp;
+          amount=this.blow(i,m,false);
+          if(amount){
+            m.flash=.32;m.hitAt=this.time;m.damageTaken=Math.min(hp,amount);
+            if(i===3&&m.wind&&!m.boss){
+              m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;
+            }
+          }
+          const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
+          caption=kin[i].name+' · '+name+(amount?' −'+Math.min(hp,amount):' · Miss');
+        }
+        a.contact={x:m.x,y:m.y,z:world.floorAt(m.x,m.y)+m.size*.52};
+        this.fx.kin={actor:a,amount,restore:a.restore};
+        this.kinCue={caption,until:this.time+1.12};
+      }
+    }
     scoutStep(dt){
       const {s,p,world:w}=this;
       if(!this.allies||s.scout===0){
@@ -323,33 +393,41 @@
       if(!prev||dist(p,prev)>.42){
         this.march={x:p.x,y:p.y,yaw:prev?bearing(prev,p):p.yaw};
       }
-      const yaw=form?form.yaw:this.march.yaw;
-      const update=!this.ranks||this.ranks.form!==form||this.ranks.march!==this.march||
+      const front=s.combat?this.kinTarget(p):null;
+      const yaw=front?bearing(p,front):form?form.yaw:this.march.yaw;
+      const update=!this.ranks||this.ranks.front!==front||this.ranks.form!==form||this.ranks.march!==this.march||
         this.ranks.ids!==rest.join()||this.time>=this.ranks.next;
-      if(update)this.ranks={form,march:this.march,ids:rest.join(),next:this.time+.22};
+      if(update)this.ranks={form,front,march:this.march,ids:rest.join(),next:this.time+.22};
       for(const [j,i] of rest.entries()){
         let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
         let q=a?.slot;
         if(update||!q){
           const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
           const y=form?3.55-Math.abs(x)*.19:j<2?-1.65:-3.4;
-          q=this.station(yaw,x,y,placed)||q;
+          if(front){
+            const melee=i===1||i===3,side=i<=2?-1:1;
+            const span=melee?1.32:2.46;
+            const depth=melee?clamp(dist(p,front)-.58,1.55,6.25):clamp(dist(p,front)*.52,1.35,3.15);
+            q=this.station(yaw,side*span,depth,placed)||q;
+          }else q=this.station(yaw,x,y,placed)||q;
         }
         if(!q)continue;
         placed.push(q);
         if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:bearing(q,p),travelled:0,phase:i*.9};
         }
+        a.ally=i;
+        if(!s.combat){a.enemy=null;a.wind=0;a.recovery=0;a.contact=null;a.flash=0;}
         a.slot=q;
         const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
-        if(d>.11){
-          const step=Math.min(d,dt*(this.running?8.2:5.1));
+        if(d>.11&&!a.wind&&!a.recovery){
+          const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
           this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         a.walking=moved>.0001;a.travelled+=moved;
-        const facing=a.walking?dir:bearing(a,p);
+        const facing=a.enemy?bearing(a,a.enemy):front?bearing(a,front):a.walking?dir:bearing(a,p);
         a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-dt*6,dt*6));
         members.push(a);
       }
@@ -557,6 +635,8 @@
     wound(i,amount){
       const p=this.s.party[i];
       p.hp=Math.max(0,p.hp-amount);
+      const actor=i&&this.company.find(a=>a.ally===i);
+      if(actor)actor.flash=.32;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp)this.s.dead=true;
     }
@@ -566,7 +646,8 @@
       const block=this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;
       if(block&&t.parry){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
-        this.message='Parried · Rune restored';this.p.stamina=Math.min(100,this.p.stamina+14);return;
+        if(!ranged)m.stagger=1.05;
+        this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return;
       }
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
       let i=0;
@@ -576,7 +657,8 @@
       }
       if(block){
         this.fx.block=true;
-        if(!this.spend(10)){t.stun=.56;this.guarding=false;}
+        const cost=m.attack==='Slam'?24:10;
+        if(!this.spend(cost)){t.stun=.56;this.guarding=false;this.message='Guard broken';}
         s.focus=Math.min(3,s.focus+1);
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
@@ -589,6 +671,7 @@
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;
+      m.stagger=Math.max(0,(m.stagger||0)-dt);
       if(d>26&&m.mode==='idle')return;
       if(m.mode==='chase'&&!m.wind&&!m.recovery){
         const yaw=m.yaw??bearing(m,p);
@@ -605,21 +688,27 @@
         }
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=m.boss||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
-        const reach=m.boss?2.35:1.65;
+        // Leave room for the complete silhouette and the player's response.
+        const reach=m.boss?2.52:m.size<1.3?1.65:2.22;
         if(m.wind>0){
           m.wind=Math.max(0,m.wind-dt);
           if(!m.wind){
+            if(!m.casting)this.fx.impact=m;
             if(m.casting)this.launch(m);
-            else if(d<reach+.5&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<1.05)this.receive(m);
+            else if(d<reach+(m.attack==='Slam' ? .22:.5)&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<1.05)this.receive(m);
             else this.fx.miss=true;
             m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
           }
           return;
         }
         // Recovery is committed even if another effect shortens the cooldown.
-        if(m.recovery)return;
+        if(m.recovery||m.stagger)return;
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
-          m.casting=ranged&&d>reach;m.wind=m.casting ? .84:.58;
+          m.casting=ranged&&d>reach;
+          const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
+          const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
+          m.attack=m.casting?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
+          m.wind=m.duration=m.casting ? .84 : m.attack==='Slam' ? .91 : beast ? .52 : .58;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&d<reach-.24)return;
@@ -688,12 +777,12 @@
         if(best&&best.seconds<=seconds)return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={seconds,spell,sector,progress:clamp(1-seconds/span,0,1)};
+        best={seconds,spell,sector,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||dist(m,p)>(m.casting?11:3.3)||!this.world.clear(m,p))continue;
         if(m.casting)consider(m,true,m.wind+(dist(m,p)-.52)/5.5,2.8);
-        else consider(m,false,m.wind,.58);
+        else consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         const dx=p.x-b.x,dy=p.y-b.y,sq=b.vx*b.vx+b.vy*b.vy;
@@ -786,23 +875,14 @@
         const dealt=this.blow(0,m,false);
         if(dealt){
           m.flash=.21;
-          if(surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
+          if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+          else if(surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
           s.focus=Math.min(3,s.focus+1);
         }
       }
       if(m&&!support){
         s.combat.round++;
         if(s.flags.crownChoice==='wear')m.hp-=2;
-        let assist=0;
-        if(!t.pulse){
-          for(let j=1;j<kin.length;j++){
-            if(!s.party[j].up||!s.party[j].hp||j===rune)continue;
-            const other=m.hp>0?m:this.mobs.find(e=>e.hp>0&&e.mode==='chase'&&dist(e,m)<4&&this.world.clear(this.p,e));
-            if(other)assist+=this.blow(j,other,false);
-          }
-          t.pulse=1.58;
-        }
-        if(assist)this.message+=' · Kin +'+assist;
       }
       for(const [foe,hp] of before)if(foe.hp<hp){foe.flash=.32;foe.damageTaken=hp-Math.max(0,foe.hp);foe.hitAt=this.time;}
       this.cleanup();
@@ -822,6 +902,7 @@
       for(const m of this.mobs)this.think(m,dt);
       this.projectiles(dt);
       this.scoutStep(dt);
+      this.kinStep(dt);
       if(this.s.combat)this.cleanup();
     }
     command(cmd,arg){

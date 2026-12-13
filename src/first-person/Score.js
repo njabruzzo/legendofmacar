@@ -17,11 +17,12 @@
   const pulse=.36;
   function theme(game){
     if(game.s.dead)return 'lost';
-    if(game.s.won||game.room.scene==='camp')return 'rest';
+    if(game.s.won)return 'rest';
     if(game.s.combat)return game.mobs.some(m=>m.hp>0&&m.mode==='chase'&&(m.boss||m.guard))?'boss':'battle';
+    if(game.room.scene==='camp')return 'rest';
     return game.mobs.some(m=>m.hp>0&&Math.hypot(m.x-game.p.x,m.y-game.p.y)<8&&game.world.clear(game.p,m))?'danger':'halls';
   }
-  function create(ctx,output){
+  function synth(ctx,output){
     const mix=ctx.createGain(),rhythm=ctx.createGain(),horn=ctx.createGain();
     const body=ctx.createBiquadFilter();
     body.type='lowpass';body.frequency.value=1850;
@@ -89,6 +90,53 @@
     }
     return {update};
   }
-  const api={create,theme};
+  // The two 64-second arrangements have the same underlying harmony and
+  // loop points. Starting both on one clock preserves the downbeat on aggro.
+  const levels={
+    halls:[1,0],rest:[.72,0],danger:[.82,.29],
+    battle:[0,1],boss:[.24,1.14],lost:[.21,0]
+  };
+  const names=['deep-oath','iron-host'];
+  async function readTrack(name){
+    if(root.MACAR_TRACKS){
+      const data=atob(root.MACAR_TRACKS[name]);
+      return Uint8Array.from(data,c=>c.charCodeAt(0)).buffer;
+    }
+    const response=await fetch('assets/first-person/'+name+'.mp3');
+    if(!response.ok)throw Error('Missing score '+name);
+    return response.arrayBuffer();
+  }
+  function create(ctx,output){
+    let mode='halls',active='',parts=null,backup=null;
+    function update(next){
+      mode=next;
+      if(backup){backup.update(next);return;}
+      if(!parts||active===next)return;
+      const now=ctx.currentTime,targets=levels[next]||levels.halls;
+      const speed=!active ? .2 : (next==='battle'||next==='boss') ? .25 : .78;
+      parts.forEach(({gain},i)=>gain.setTargetAtTime(1.65*targets[i],now,speed));
+      active=next;
+    }
+    const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
+      .then(buffers=>{
+        const when=ctx.currentTime+.05;
+        parts=buffers.map(buffer=>{
+          const source=ctx.createBufferSource(),node=ctx.createGain();
+          node.gain.value=0;
+          source.buffer=buffer;source.loop=true;
+          source.loopEnd=Math.min(buffer.duration,64);
+          source.connect(node).connect(output);source.start(when);
+          return node;
+        });
+        update(mode);
+        return true;
+      }).catch(err=>{
+        console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
+        backup=synth(ctx,output);backup.update(mode);
+        return false;
+      });
+    return {update,ready};
+  }
+  const api={create,theme,synth};
   if(typeof module==='object')module.exports=api;else root.MacarScore=api;
 })(globalThis);
