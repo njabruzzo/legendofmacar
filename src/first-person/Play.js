@@ -206,12 +206,22 @@
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.nearby(),check=g.approach();
-    const threatened=g.mobs.find(m=>m.wind>0&&dist(m,p)<(m.casting?11:3.3));
-    const danger=threatened?(threatened.casting?'Incoming spell · Dodge':'Incoming strike · Block'):'';
+    const threat=g.incoming();
+    let danger='';
+    if(threat){
+      const {sector,progress,spell}=threat;
+      const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
+      const cue=spell?'Spell · Dodge':sector>=2&&sector<=6?'Strike · Dodge':'Strike · Block';
+      danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
+        ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
+        '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+    }else if(e&&e.recovery>0&&dist(p,e)<2.78){
+      danger='<div class="warn opening">Opening · Strike</div>';
+    }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'" style="color:var(--ice);font-size:14px;padding:5px 22px">'+lock+'</button>':'')+'</div>':'';
-    set('focus',enemy+(danger?'<div class="warn">'+danger+'</div>':''));
+    set('focus',enemy+danger);
     const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
     set('prompt',check?prompt('approach','B',check.name):interact&&(!b||interact.act==='trap')?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
@@ -359,7 +369,7 @@
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
-          '<p>Red light warns of a strike. Time your block to parry or dodge sideways. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
+          '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
           '<p>Press G to cycle through your living companions and solo travel. Your guide follows the compass or a map pin and steps aside during combat or sneaking.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition','','primary')+simple('close','Cancel');break;
@@ -425,9 +435,10 @@
     }
     if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,.31);
     if(fx.wind){
-      const foe=g.mobs.find(m=>m.wind>0);
-      if(foe)noise(.43,660,.63,Math.sin(bearing(g.p,foe)-g.p.yaw));
+      const foe=fx.wind;
+      noise(foe.casting ? .54:.43,foe.casting?1570:660,.63,Math.sin(bearing(g.p,foe)-g.p.yaw));
     }
+    if(fx.miss)noise(.17,940,.31);
     if(fx.block)play([550,820,215],.18,'triangle');
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');

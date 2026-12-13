@@ -86,7 +86,11 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 .enemy{min-width:clamp(230px,24vw,420px);padding:10px 30px;background:linear-gradient(90deg,transparent,#090c10df 20%,#090c10df 80%,transparent)}
 .enemy h2{margin:4px 0 7px;letter-spacing:.05em;color:#fff2cc;font-size:clamp(20px,2.2vw,36px);font-variant:small-caps}
 .numbers{display:flex;justify-content:space-between;font-weight:bold;font-size:13px;padding:5px 0}
-.warn{width:100%;color:#ffd7aa;text-shadow:0 0 7px red,0 1px 3px #000;font-weight:bold}
+.warn{position:relative;width:max-content;max-width:88vw;margin:4px auto 0;padding:4px 16px 6px;background:linear-gradient(90deg,transparent,#260e07ed 12% 88%,transparent);color:#ffcea0;font-weight:bold;font-size:clamp(12px,1.18vw,17px);text-shadow:0 1px 3px #000}
+.warn span{font-size:1.24em;line-height:1}
+.warn i{display:block;position:absolute;bottom:0;height:2px;left:50%;transform:translateX(-50%);background:currentColor;box-shadow:0 0 7px currentColor}
+.warn.arcane,.warn.opening{color:#8cf2ff;background:linear-gradient(90deg,transparent,#042028eb 12% 88%,transparent)}
+.warn.opening{color:#fbe4a1}
 #notice,#tip{font-size:clamp(14px,1.3vw,18px);padding:10px 18px;background:#12100ff2;border:1px solid #9a7a49;box-shadow:0 3px 14px #0008;border-radius:4px;line-height:1.4}
 #notice{top:11%;max-width:54%;display:flex;align-items:center;gap:10px;width:max-content}
 .battle #notice{top:26%;font-size:clamp(13px,1.13vw,18px)}

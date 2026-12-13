@@ -393,6 +393,9 @@
       else {const damage=this.dice('1d6')+s.n;this.wound(0,damage);this.say('A burst of scalding steam!');}
       this.refresh();
     }
+    // Enemy bodies have different footprints. Old saves may start inside
+    // another footprint, so movement away from an overlap is always legal.
+    bodyRadius(m){return clamp(m.size*.28,.30,.66);}
     slide(o,x,y,r){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
@@ -400,6 +403,13 @@
           if(this.timers.evade>0)return true;
           for(const m of this.mobs)if(Math.abs(m.x-x)<.64&&Math.hypot(m.x-x,m.y-y)<.61&&Math.hypot(m.x-x,m.y-y)<dist(m,o))return false;
           for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
+        }else if(o.mode){
+          for(const b of this.mobs){
+            if(b===o||b.hp<=0||Math.abs(x-b.x)>1.32||Math.abs(y-b.y)>1.32)continue;
+            const radius=this.bodyRadius(o)+this.bodyRadius(b);
+            const after=(x-b.x)**2+(y-b.y)**2;
+            if(after<radius*radius&&after<(o.x-b.x)**2+(o.y-b.y)**2)return false;
+          }
         }
         return true;
       };
@@ -501,16 +511,19 @@
           m.wind=Math.max(0,m.wind-dt);
           if(!m.wind){
             if(m.casting)this.launch(m);
-            else if(d<reach+.5&&sight)this.receive(m);
+            else if(d<reach+.5&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<1.05)this.receive(m);
+            else this.fx.miss=true;
             m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
           }
           return;
         }
+        // Recovery is committed even if another effect shortens the cooldown.
+        if(m.recovery)return;
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
           m.casting=ranged&&d>reach;m.wind=m.casting ? .84:.58;
-          m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=true;return;
+          m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
-        if(m.recovery||sight&&d<reach-.24)return;
+        if(sight&&d<reach-.24)return;
         goal=sight?p:m.last||p;
         velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
       }else{
@@ -520,13 +533,40 @@
       }
       const dir=bearing(m,goal);
       let vx=Math.sin(dir),vy=-Math.cos(dir);
-      for(const other of this.mobs)if(other!==m&&Math.abs(other.x-m.x)<1.16){
-        const l=dist(m,other);
-        if(l<1.16&&l>0){
-          const sep=(1.16-l)*1.34/l;
-          vx+=(m.x-other.x)*sep;vy+=(m.y-other.y)*sep;
+      // When another attacker occupies the direct line, steer around
+      // its near shoulder instead of continually pushing into its back.
+      const dx=vx,dy=vy;
+      let obstructed=false;
+      for(const other of this.mobs){
+        if(other===m||other.hp<=0)continue;
+        const x=other.x-m.x,y=other.y-m.y;
+        if(Math.abs(x)>1.85||Math.abs(y)>1.85)continue;
+        const len=Math.hypot(x,y);
+        const space=this.bodyRadius(m)+this.bodyRadius(other);
+        if(len>space+.48)continue;
+        if(len<.001){
+          const turn=this.mobs.indexOf(m)<this.mobs.indexOf(other)?1:-1;
+          vx=-dy*turn;vy=dx*turn;continue;
+        }
+        const repel=Math.max(0,space+.14-len)*1.7/len;
+        vx-=x*repel;vy-=y*repel;
+        const across=dx*y-dy*x;
+        if(m.mode!=='chase'||x*dx+y*dy<.1||Math.abs(across)>space)continue;
+        if(obstructed)continue;
+        let side=m.flank||(across>0?-1:1);
+        if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35))side=-side;
+        obstructed=true;
+        m.flank=side;
+        const nudge=side*(1.68-.42*Math.abs(across)/space);
+        vx-=dy*nudge;vy+=dx*nudge;
+        // Project out the inward component near contact, leaving a tangent
+        // the collision solver can follow instead of pinning on both axes.
+        const inward=(vx*x+vy*y)/len;
+        if(len<space+.1&&inward>0){
+          vx-=x*(inward+.21)/len;vy-=y*(inward+.21)/len;
         }
       }
+      if(!obstructed)m.flank=0;
       const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
@@ -539,6 +579,33 @@
           m.yaw=angle((m.yaw??dir)+clamp(angle(dir-(m.yaw??dir)),-dt*4,dt*4));
         }
       }
+    }
+    // Prioritize the earliest impact, including spells already in flight.
+    // A bolt passing beside Macar should not mask a closer, imminent blow.
+    incoming(){
+      const p=this.p;
+      let best=null;
+      const consider=(from,spell,seconds,span)=>{
+        if(best&&best.seconds<=seconds)return;
+        const offset=angle(bearing(p,from)-p.yaw);
+        const sector=(Math.round(offset/(Math.PI/4))+8)%8;
+        best={seconds,spell,sector,progress:clamp(1-seconds/span,0,1)};
+      };
+      for(const m of this.mobs){
+        if(!m.wind||m.hp<=0||dist(m,p)>(m.casting?11:3.3)||!this.world.clear(m,p))continue;
+        if(m.casting)consider(m,true,m.wind+(dist(m,p)-.52)/5.5,2.8);
+        else consider(m,false,m.wind,.58);
+      }
+      for(const b of this.shots){
+        const dx=p.x-b.x,dy=p.y-b.y,sq=b.vx*b.vx+b.vy*b.vy;
+        if(!sq)continue;
+        const t=(dx*b.vx+dy*b.vy)/sq;
+        const miss2=(dx-b.vx*t)**2+(dy-b.vy*t)**2;
+        if(t<0||miss2>.52**2||!this.world.clear(b,p))continue;
+        const seconds=Math.max(0,t-Math.sqrt((.52**2-miss2)/sq));
+        if(seconds<=b.life)consider(b,true,seconds,2.8);
+      }
+      return best;
     }
     launch(m){
       const t=m.aim;

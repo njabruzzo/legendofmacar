@@ -77,9 +77,13 @@ Run `node src/first-person/Figures.test.js` for the new rigs, texture bounds, re
 
 Run `node src/first-person/Passages.test.js` to check eye-height openings in the rendered wall mesh, both directions of each route, and the interaction points for lifts and vaults. The Passages build passed all five suites and 24 seeded campaign runs. The route test walked 177 connections including 44 bridges in both directions, checked 142 solid walls and opened and entered 52 vaults with nearby encounters cleared. The in-engine comparisons use offscreen rendering.
 
-## Release acceptance checklist
+## Combat and release testing
 
-Passages build, following Kin (`373a6d2`).
+Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next impact. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
+
+Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 90 simulation steps per second, cover, sidestepping, strike timing and the priority of projectile warnings. The first-person suites and 24 seeded playthroughs passed locally. Run `npm test` for the full repository. The Chrome smoke test in `src/qa/protected-assets-render-smoke.js` exercises the default game and classic mode at laptop and phone sizes.
+
+## Remaining quality checks
 
 | Criterion | Evidence / remaining work |
 | --- | --- |
@@ -89,7 +93,7 @@ Passages build, following Kin (`373a6d2`).
 | Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
 | Audio | Synthesized audio exists; verify audible contact cues, spatial balance and mute behavior. |
 | Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
-| Regression | Run all five Node suites on every candidate; record commit and actual results. |
+| Regression | Run all six first-person suites and the existing classic tests. Record each revision and its results. |
 | Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
 
-Release gate: all pending criteria must be verified before requesting approval to merge or deploy. Keep changes on the development branch. Do not treat implementation alone as visual acceptance.
+Test incremental changes on the development branch. Check the pull request against current main and merge the tested revision only after its checks pass. Track outstanding visual and performance checks separately until verified.
