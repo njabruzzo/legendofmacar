@@ -71,6 +71,55 @@ async function run(base,vp,browser){
   if(shotDir) await p.screenshot({path:path.join(shotDir,'smoke-'+vp+'.png')});
   await ctx.close(); return {vp,r,errs};
 }
+// Exercise a restored full party in an isolated browser context. Capture
+// actual mesh submissions and sample only the music bus, excluding UI sounds.
+async function checkCompany(p,vp){
+  const save=await p.evaluate(async()=>{
+    const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    for(let i=1;i<=4;i++)game.s.party[i].up=true;
+    game.floor.looted.push(1,2,3,4);game.s.scout=1;
+    return game.s;
+  });
+  await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
+  if(vp==='phone')await p.setViewport({width:844,height:390,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  const portraits=await p.evaluate(()=>{
+    const draw=MacarFigures.draw,create=MacarScore.create;
+    window.drawn=new Set();
+    MacarFigures.draw=(...args)=>{
+      const mesh=draw(...args);
+      if(args[0].spirit&&mesh[0].data.length>24)window.drawn.add(args[0].art);
+      return mesh;
+    };
+    MacarScore.create=(ctx,out)=>{
+      const analyser=ctx.createAnalyser();
+      out.connect(analyser);
+      window.sampleSong=()=>{
+        const v=new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(v);
+        return ctx.state==='running'&&v.some(x=>Math.abs(x)>.002);
+      };
+      return create(ctx,out);
+    };
+    return Array.from(document.querySelectorAll('#party button')).filter(b=>b.offsetWidth&&b.offsetHeight).length;
+  });
+  if(portraits!==5)throw Error('Missing party portraits: '+portraits);
+  await p.keyboard.press('x');
+  await p.waitForFunction(()=>['pordoom','fendur','orbo','talpor'].every(k=>window.drawn.has(k))&&window.sampleSong?.(),{timeout:20000});
+  if(shotDir)await p.screenshot({path:path.join(shotDir,'company-'+vp+'.png')});
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('input[data-level="music"]',{visible:true});
+  const levels=await p.evaluate(()=>{
+    const slider=document.querySelector('input[data-level="music"]');
+    slider.value=0;slider.dispatchEvent(new Event('input',{bubbles:true}));
+    return JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2.options')).levels;
+  });
+  if(levels.music!==0||!levels.ambience||!levels.effects)throw Error('Volume channels are coupled');
+  await p.waitForFunction(()=>!window.sampleSong(),{timeout:5000});
+  console.log('PASS '+vp+' four companion meshes, five portraits, active music and independent mute');
+}
+
 // Exercise the default entry point separately from the preserved classic game.
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
@@ -101,6 +150,7 @@ async function runExpedition(base,vp,browser){
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    await checkCompany(p,vp);
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
   }finally{await ctx.close();}

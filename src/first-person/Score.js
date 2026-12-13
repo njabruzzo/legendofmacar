@@ -1,0 +1,94 @@
+/* The Lantern Oath. Original score for Book I, written for Web Audio.
+ * Six eighth notes to the bar. The bass, harp and horn share a clock so
+ * the percussion can enter on the pulse without restarting the melody. */
+(function(root){
+  'use strict';
+  // Bass, fifth, upper voice and melody (MIDI note numbers).
+  const bars=[
+    [38,45,53, [62,0,65,69,0,0]], [36,43,52, [67,0,0,64,0,60]],
+    [34,41,50, [62,0,65,0,0,60]], [33,40,49, [61,0,0,0,57,0]],
+    [38,45,53, [62,0,0,69,0,72]], [41,48,57, [77,0,76,72,0,0]],
+    [36,43,52, [67,0,64,60,0,64]], [38,45,53, [62,0,0,0,0,0]],
+    [31,38,46, [58,0,62,67,0,69]], [34,41,50, [70,0,0,65,0,0]],
+    [41,48,57, [69,0,72,0,0,69]], [36,43,52, [67,0,0,64,0,0]],
+    [34,41,50, [65,0,0,62,0,60]], [31,38,46, [58,0,55,58,0,62]],
+    [33,40,49, [64,0,65,64,0,61]], [38,45,53, [62,0,0,0,0,0]]
+  ];
+  const pulse=.36;
+  function theme(game){
+    if(game.s.dead)return 'lost';
+    if(game.s.won||game.room.scene==='camp')return 'rest';
+    if(game.s.combat)return game.mobs.some(m=>m.hp>0&&m.mode==='chase'&&(m.boss||m.guard))?'boss':'battle';
+    return game.mobs.some(m=>m.hp>0&&Math.hypot(m.x-game.p.x,m.y-game.p.y)<8&&game.world.clear(game.p,m))?'danger':'halls';
+  }
+  function create(ctx,output){
+    const mix=ctx.createGain(),rhythm=ctx.createGain(),horn=ctx.createGain();
+    const body=ctx.createBiquadFilter();
+    body.type='lowpass';body.frequency.value=1850;
+    mix.connect(body).connect(output);
+    rhythm.connect(mix);horn.connect(mix);
+    // Two quiet stone reflections, with no feedback path.
+    for(const [lag,level] of [[.36,.17],[.72,.085]]){
+      const tap=ctx.createDelay(1),gain=ctx.createGain();
+      tap.delayTime.value=lag;gain.gain.value=level;
+      body.connect(tap).connect(gain).connect(output);
+    }
+    rhythm.gain.value=0;horn.gain.value=0;
+    const wave=coeff=>ctx.createPeriodicWave(new Float32Array(coeff.length),Float32Array.from(coeff));
+    const bow=wave([0,1,.37,.21,.18,.07,.045,.021,.012]);
+    const harp=wave([0,1,.42,.095,.16,.038,.015]);
+    const brass=wave([0,.82,1,.58,.3,.12,.05]);
+    let next=ctx.currentTime+.04,cursor=0,state='';
+    function note(bus,t,key,duration,attack,level,voice,detune=0){
+      const o=ctx.createOscillator(),env=ctx.createGain();
+      const f=440*2**((key-69)/12);
+      if(voice)o.setPeriodicWave(voice);
+      else o.frequency.setValueAtTime(f*2.8,t);
+      if(voice)o.frequency.value=f;
+      else o.frequency.exponentialRampToValueAtTime(f,t+.09);
+      o.detune.value=detune;
+      const gain=env.gain;
+      gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(level,t+attack);
+      if(attack>.09)gain.linearRampToValueAtTime(.7*level,t+duration*.64);
+      gain.exponentialRampToValueAtTime(.0001,t+duration);
+      o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
+    }
+    function beat(index,t){
+      const i=index%6,bar=Math.floor(index/6)%bars.length;
+      const [bass,fifth,third,tune]=bars[bar];
+      const intense=state==='battle'||state==='boss';
+      const answer=Math.floor(index/(6*bars.length))%2;
+      if(i===0){
+        note(mix,t,bass,2.9,.41,.27,bow,-4);
+        note(mix,t+.025,fifth,2.68,.63,.14,bow,5);
+        note(mix,t+.08,third,2.5,.54,.09,bow,-6);
+        note(horn,t,bass+12,1.94,.17,.24,brass);
+      }
+      if(tune[i]){
+        const lead=tune[i]-(answer?12:0);
+        note(mix,t,lead,1.78,.012,.29,harp);
+        if(i===0&&answer)note(mix,t+.05,lead+12,1.96,.36,.13,bow,6);
+      }
+      if(i===1||i===4)note(mix,t,i===1?fifth+12:third+12,1.17,.014,.11,harp,4);
+      if(i===0||i===3||i===5||intense&&i===2){
+        note(rhythm,t,i===0?35:41,.65,.007,i===0 ? .75 : i===3 ? .46 : .28,null);
+      }
+      if(intense)note(rhythm,t,[bass,fifth,bass,bass+12,fifth,third][i],.33,.026,.28,bow);
+    }
+    function update(mode,until=ctx.currentTime+.32){
+      const now=ctx.currentTime;
+      if(state!==mode){
+        state=mode;
+        const strong=mode==='boss'||mode==='battle';
+        rhythm.gain.setTargetAtTime(strong?1:mode==='danger' ? .29 : 0,now,strong ? .18 : .83);
+        horn.gain.setTargetAtTime(mode==='boss'?1:strong ? .4 : 0,now,.53);
+        mix.gain.setTargetAtTime(mode==='lost' ? .12 : mode==='rest' ? .72 : 1,now,.55);
+      }
+      if(next<now)next=now+.025;
+      while(next<until){beat(cursor++,next);next+=pulse;}
+    }
+    return {update};
+  }
+  const api={create,theme};
+  if(typeof module==='object')module.exports=api;else root.MacarScore=api;
+})(globalThis);

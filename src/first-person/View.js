@@ -331,10 +331,10 @@
     }
     const figures=[];
     function miniature(m,z,yaw){
-      if(renderer.soft||style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      if(style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
-      const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,distance>7.5&&m.fallenAt==null);
+      const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
       figures.push(...batch);return true;
     }
     for(const a of g.items)if(visible(a)){
@@ -363,14 +363,14 @@
         card(a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
       }
     }
-    const scout=g.scout;
-    if(scout&&!g.s.combat&&visible(scout,8)&&dist(p,scout)>1.15){
+    for(const scout of g.company){
+      if(!visible(scout,8)||ahead(scout)<-.8||dist(p,scout)<.92)continue;
       const z=source.floorAt(scout.x,scout.y)+.055;
-      const bob=quiet?0:.025*Math.sin(t*2.38);
+      const bob=quiet?0:.025*Math.sin(t*2.38+(scout.phase||0));
       shadow(scout,z,1,.52);
       card('aura',scout,z-.31,2,1.9,.69,-.28);
       if(!miniature(scout,z+bob,scout.yaw))card(scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
-      light(7,scout,z+.57,-.56);
+      if(scout===g.scout)light(7,scout,z+.57,-.56);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
