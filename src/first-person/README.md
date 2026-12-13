@@ -36,7 +36,13 @@ Enemies patrol in world space. Sprinting draws attention. Crouching reduces dete
 - `Chambers.js` maps the first-floor story and the encounter records in `src/campaign/maps/campaign-levels.json` to a connected layout. Some related monster variants share artwork.
 - `Adventure.js` handles the campaign, dialogue, d20 checks, equipment, field recipes, relics and original rules tests. `Underworld.js` supplies continuous movement, a camera, attacks, detection, collision, party powers and persistence for this edition.
 - `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
-- `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, distant views, characters and many quest objects are 2D paintings within the 3D scene.
+- `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, some characters and many quest objects are 2D paintings within the 3D scene.
+
+## Finding a way through
+
+Follow open passages with a continuous stone or timber floor. At bridges the wooden rails mark the edge of the deck. The blue, carved king panels open into vaults with **E** after the room is clear. Stair rooms have a short flight of steps with a lift on a side landing. Approach it and press **E** to use it or check the unlock requirement.
+
+The first-person renderer opens a wall only at an exit or a working vault. It loads no painted scene sheets. Both rendering paths use the same stone walls and the same 3D rails over rock shafts. This change preserves the floor graph and save format.
 
 ## Spirit guides
 
@@ -69,9 +75,11 @@ Before release, check a real WebGL browser with a mouse and a touch device. Conf
 
 Run `node src/first-person/Figures.test.js` for the new rigs, texture bounds, relative mesh density, attack continuity, grounded poses, recruitment, guide switching and pinned directions. The Kin build passed all four Node suites and 24 seeded campaigns. A scripted standalone smoke test covered menus, guide selection and restoring saves. Offscreen GLES rendering covered eight front and rear views, recruitment, following a guide, and staged goblin and orc encounters. Real browser WebGL, input and timing still require verification.
 
+Run `node src/first-person/Passages.test.js` to check eye-height openings in the rendered wall mesh, both directions of each route, and the interaction points for lifts and vaults. The Passages build passed all five suites and 24 seeded campaign runs. The route test walked 177 connections including 44 bridges in both directions, checked 142 solid walls and opened and entered 52 vaults with nearby encounters cleared. The in-engine comparisons use offscreen rendering.
+
 ## Release acceptance checklist
 
-Kin build, following the creature-animation baseline (`7baa97e`) and the checklist (`b807758`).
+Passages build, following Kin (`373a6d2`).
 
 | Criterion | Evidence / remaining work |
 | --- | --- |
@@ -81,7 +89,7 @@ Kin build, following the creature-animation baseline (`7baa97e`) and the checkli
 | Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
 | Audio | Synthesized audio exists; verify audible contact cues, spatial balance and mute behavior. |
 | Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
-| Regression | Run all four Node suites on every candidate; record commit and actual results. |
+| Regression | Run all five Node suites on every candidate; record commit and actual results. |
 | Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
 
 Release gate: all pending criteria must be verified before requesting approval to merge or deploy. Keep changes on the development branch. Do not treat implementation alone as visual acceptance.

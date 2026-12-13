@@ -10,8 +10,7 @@
     depths:['ember stone eye dragon king hound ogre duergar giant',[0,412,831,1254],[0,401,788,1254]],
     objects:['rubble chest altar door lever lift anvil throne toy',[0,426,838,1254],[0,379,793,1254]],
     denizens:['wolf pixie beetle centipede kobold shaman seer salamander elf hulk wraith skeleton',[0,360,723,1086,1448],[0,353,708,1086]],
-    relics:['hammer shield potion pack search camp map book tooth holyAnvil crown ruby ale bolts crystal coins',[0,200,400,600,800],[0,200,397,590,800]],
-    halls:['collapse chapel ruby bridge'],paths:['wall lift stair camp'],wild:['warren web hold palace'],deep:['forge crystal vault throne'],mine:['mine']
+    relics:['hammer shield potion pack search camp map book tooth holyAnvil crown ruby ale bolts crystal coins',[0,200,400,600,800],[0,200,397,590,800]]
   };
   const faces=[[143,9,245],[655,19,250],[1142,0,271],[140,508,251],[638,506,239],[1153,522,265]];
   const sprites=new Map();
@@ -20,16 +19,11 @@
   const textures=new Map(),{batches,build,point}=MacarStone;
   let renderer,w,h,mesh,source,resolution=1,averaged=17,counted=0;
   function prepare(){
-    for(const [key,[names,xs,ys]] of Object.entries(sheets)){
-      const image=$('sheet-'+key);
-      const width=image.naturalWidth||image.width, height=image.naturalHeight||image.height;
-      const x=xs||(key==='mine'?[0,width]:[0,width/2,width]);
-      const y=ys||(key==='mine'?[0,height]:[0,469,height]);
-      const n=x.length-1;
+    for(const [key,[names,x,y]] of Object.entries(sheets)){
+      const image=$('sheet-'+key),n=x.length-1;
       names.split(' ').forEach((name,i)=>{
-        const col=i%n,row=Math.floor(i/n),inset=xs?0:4;
-        const box=[image,x[col]+inset,y[row]+inset,x[col+1]-x[col]-inset*2,y[row+1]-y[row]-inset*2];
-        atlas.set((xs?'':'room-')+name,box);
+        const col=i%n,row=Math.floor(i/n);
+        atlas.set(name,[image,x[col],y[row],x[col+1]-x[col],y[row+1]-y[row]]);
       });
     }
     const fabric=$('sheet-mantles');
@@ -84,8 +78,8 @@
   function texture(key){
     if(textures.has(key))return textures.get(key);
     const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key)||key==='pelt';
-    c.width=c.height=material?512:key.startsWith('room-')?1024:v?Math.min(512,v[3]):96;
-    if(v&&!material)c.height=key.startsWith('room-')?512:Math.min(512,v[4]);
+    c.width=c.height=material?512:v?Math.min(512,v[3]):96;
+    if(v&&!material)c.height=Math.min(512,v[4]);
     if(key==='mantles')c.width=c.height=1024;
     const ctx=c.getContext('2d');
     if(v){
@@ -119,7 +113,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key.startsWith('room-')?1:key==='shade'?3:['aura','attack','glare'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -180,7 +174,6 @@
         light+=hue*abs(k)*ndl/(1.+.58*dot(v,v));
       }
       float fog=1.-exp(-.00175*dd);
-      if(mode==1)light=vec3(1.08);
       if(mode==2)light=mix(light,vec3(1.06),.68);
       vec3 c=t.rgb*rgb*light;
       if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog));return;}

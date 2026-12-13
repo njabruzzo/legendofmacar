@@ -36,7 +36,12 @@
       if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
       if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
       if(seed%3===2)add('Column_Broken',-size+1.17,-2.66,1.11,.61,.21);
-      if(r.action==='stair')add('Stairs',0,-size+1.81,1.7,0,0);
+      // Keep the stair landing and lift together, off both axes of travel.
+      if(r.action==='stair'){
+        const height=.72;
+        add('Stairs',-2.15,1.79,height,0,0);
+        a.landing={x:a.x-3.17,y:a.y+1.79,r:.76,h:height*.92};
+      }
       // Private vaults lie entirely inside the 16 m cell, beyond a sliding relief.
       const blank=exits.indexOf(-1);
       if(blank>=0 && (ix===0 || seed%3===0 || scene==='vault')){
@@ -47,7 +52,9 @@
         const d=exits[2]!==-1?2:a.ports[0];
         a.trap=offset(a,d,0,size-1.1);
       }
-      a.anchor=ix===0?offset(a,2,0,size-1.35):
+      // In a room with a southern vault, keep the return lift off its seal.
+      a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
+        ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
       return a;
@@ -58,6 +65,10 @@
       const a=cell(x,y);
       if(!a)return 0;
       const u=x-a.x,v=y-a.y,k=Math.max(Math.abs(u),Math.abs(v));
+      if(a.landing&&Math.abs(y-a.landing.y)<a.landing.r&&x>=a.landing.x-a.landing.r){
+        // Smooth camera ascent over the three stone treads.
+        return a.z+a.landing.h*clamp((a.x-1.65-x)/.88,0,1);
+      }
       if(k<=a.size)return a.z;
       const d=Math.abs(u)>Math.abs(v)?(u>0?1:3):(v>0?2:0),b=areas[a.exits[d]];
       return b?a.z+(b.z-a.z)*(k-a.size)/(stride-a.size-b.size):a.z;
@@ -199,7 +210,8 @@
           const spirit=kin.some(k=>k.key===act);
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
             lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
-          out.push({...a.anchor,ix:a.ix,z:a.z,act,art,spirit,h,label:actions[act][1]});
+          out.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act,art,spirit,
+            h:a.landing?1.86:h,label:actions[act][1]});
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});

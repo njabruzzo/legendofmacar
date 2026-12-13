@@ -40,7 +40,7 @@
             for(let k=0;k<3;k++)rgba[p+k]=rgba[p+k]*(kind===4?1:1-f)+data[id+k]*f*a[k+5];
           }else{
             depth[i]=iz;
-            const lamp=(kind===1?1:kind===2?1.04:.5+.87/(1+.18*z*z));
+            const lamp=(kind===2?1.04:.5+.87/(1+.18*z*z));
             for(let k=0;k<3;k++)rgba[p+k]=data[id+k]*a[5+k]*lamp*(1-fade)+fog[k]*255*fade;
           }
           rgba[p+3]=255;
