@@ -1,0 +1,99 @@
+# The Legend of Macar | Underworld
+
+## Play
+
+Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
+
+Walk north into the blue light. Get within a few steps of Pordum and press **E**. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
+
+| Control | Action |
+| --- | --- |
+| W A S D | Move forward, strafe left, back up and strafe right |
+| Click the world, then move the mouse | Capture the pointer and look around |
+| Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
+| G | Cycle through recruited guides and solo exploration |
+| L or a party portrait | Open a character sheet. In Hybrid mode with WebGL, drag the figure or use the rotation slider. |
+| Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
+| Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
+| Left mouse or 1 | Strike in reach, hold to repeat |
+| Right mouse or 2 | Block from the front, time it to parry |
+| Q, R, 4 | Rune strike, choose a party power, drink a healing potion |
+| E, F, B | Interact, search the room, consider an ability check |
+| I, M, J, L | Inventory, map, journal and Macar’s talents |
+| T, K, V | Camp, craft, toggle sound |
+| H, Escape | Show controls, pause or release the mouse |
+
+On a touchscreen, move with the left thumb and drag on the right to look. Use the painted buttons for attacks, blocks, spells and dodging. The menu includes crafting, resting, talents, searching and look sensitivity.
+
+## Campaign
+
+The game adapts the existing campaign across ten floors and 137 connected chambers. You start as a level 3 fighter. Reunite with four spirits, recover the seven electrum teeth, take the Holy Hammer and Holy Anvil from the eighth and ninth lords and perform the last rite in the Temple of Grond. A tooth left behind goes to the altar. You must return for missing holy relics. The first floor’s six Thin Ones guard the lever. Subsequent floors offer a choice between the ruby guardian and the floor boss.
+
+Enemies patrol in world space. Sprinting draws attention. Crouching reduces detection range and doubles the damage of an opening hit. Some groups have an alternative d20 ability check before they notice you. Use cover, interrupt attacks, parry, dodge spells or break line of sight to escape. Companions assist automatically. Hits and blocks replenish runes. Each level after third grants a point for Hammer lore, Iron lungs or Rune carving. Blue seals hide vaults, pressure plates call for a Dexterity check and searching a room can reveal supplies.
+
+## Rendering and rules
+
+- `Chambers.js` maps the first-floor story and the encounter records in `src/campaign/maps/campaign-levels.json` to a connected layout. Some related monster variants share artwork.
+- `Adventure.js` handles the campaign, dialogue, d20 checks, equipment, field recipes, relics and original rules tests. `Underworld.js` supplies continuous movement, a camera, attacks, detection, collision, party powers and persistence for this edition.
+- `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
+- `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, some characters and many quest objects are 2D paintings within the 3D scene.
+
+## Finding a way through
+
+Follow open passages with a continuous stone or timber floor. At bridges the wooden rails mark the edge of the deck. The blue, carved king panels open into vaults with **E** after the room is clear. Stair rooms have a short flight of steps with a lift on a side landing. Approach it and press **E** to use it or check the unlock requirement.
+
+The first-person renderer opens a wall only at an exit or a working vault. It loads no painted scene sheets. Both rendering paths use the same stone walls and the same 3D rails over rock shafts. This change preserves the floor graph and save format.
+
+## Spirit guides
+
+Your first recruited brother leads you towards the compass marker. Pin a chamber on the map to redirect him. Use G, the game menu or a character sheet to change guides. Select Walk alone to disable guidance. The choice is saved. Guides stay close, use room exits and check local clearance before taking a step. They disappear during combat and while sneaking. Their party abilities still work. They cannot alert a group, set off a pressure plate or pick up treasure. A guide may reappear near you after losing the path around an obstruction.
+
+## Creature rendering
+
+Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders, giant spiders and wolves on WebGL. `Figures.js` also builds jointed meshes for all five dwarves plus goblins, orcs and duergar. Other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer stays in Painted mode. Reduced motion holds the idle pose and skips the fall animation.
+
+For the rat, spider and wolf, exported animation clips drive four weighted bone influences per vertex. Travel distance controls the walk cycle. Attack contact lines up with damage resolution. Fallen creatures retain their heading and location on each floor, including after loading a save. The renderer reuses mesh buffers and uploads a settled pose once per active floor. Saves from previous builds start with an empty list of remains.
+
+The eight new character meshes use contours measured on the existing paintings, separate sections for the head, clothing and equipment and eleven articulated joints. A second atlas in `mantles.webp` supplies rear materials and crests. Their idle, gait, windup, recovery, recoil and fall motions are procedural. Two mesh densities share the same silhouettes. At long range the renderer switches to the original painting. The 360-degree character sheet uses the dungeon WebGL context and copies a still frame for each angle, leaving the simulation paused.
+
+## Model credits
+
+Eleven models by [Quaternius](https://quaternius.com/packs/medievaldungeon.html) from the Modular Dungeon Pack, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The GLB conversions come from [the Quaternius showcase](https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/modular_dungeon_pack). See its [model credits](https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md).
+
+The included models are Barrel, Bones, Chest, Chest_gold, Candelabrum_tall, Rock1, Rock4, Column_Broken, Potion, Book_Open and Stairs. We normalized the geometry, quantized the positions and mapped the triangles to the painted dungeon materials. `Models.js` is already included. To rebuild it from a directory of the named GLBs, install NumPy and run `python3 tools/pack-dungeon.py path/to/glbs`. Playing and building the HTML do not require Python.
+
+The animated rat and spider come from the [Quaternius Easy Enemy Pack](https://quaternius.com/packs/easyenemy.html). The wolf comes from the [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html). Both packs are CC0. The [GLB mirror](https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb) has `easy_enemies_pack/{Rat,Spider}.glb` and `animals_pack/Wolf.glb`. Place the three files together and run `python3 tools/pack-creatures.py path/to/glbs` with NumPy and SciPy installed to regenerate the three Skin scripts. The converter samples animation curves, packs bone matrices and adds raised eye details. The game applies its own coat texture and colors.
+
+## Verification
+
+Run `node src/first-person/Adventure.test.js` for the original campaign rules and `node src/first-person/Underworld.test.js` for movement, reach, sightlines, skill checks, exploration, saved encounters and campaign completion in the 3D world.
+
+
+Run `node src/first-person/Creatures.test.js` for pose continuity, strike timing, tracking, occlusion, reduced motion, death poses and save migration. The 24 seeded spatial campaign runs passed. A separate offscreen GLES check rendered all three models in idle, attack and death poses. The standalone build passed the input, menu, recruitment and checkpoint smoke test in a scripted runtime.
+
+Before release, check a real WebGL browser with a mouse and a touch device. Confirm that Z tracks a rat while circling it, cover releases the lock, every style switch survives a reload, and a defeated spider stays down after saving. Measure frame time on target hardware with multiple creatures in view. Offscreen renders cannot establish browser frame rate. Some enemies still need articulated models. Review seams on side views, arm movement, close-range contacts and clipping near scenery.
+
+Run `node src/first-person/Figures.test.js` for the new rigs, texture bounds, relative mesh density, attack continuity, grounded poses, recruitment, guide switching and pinned directions. The Kin build passed all four Node suites and 24 seeded campaigns. A scripted standalone smoke test covered menus, guide selection and restoring saves. Offscreen GLES rendering covered eight front and rear views, recruitment, following a guide, and staged goblin and orc encounters. Real browser WebGL, input and timing still require verification.
+
+Run `node src/first-person/Passages.test.js` to check eye-height openings in the rendered wall mesh, both directions of each route, and the interaction points for lifts and vaults. The Passages build passed all five suites and 24 seeded campaign runs. The route test walked 177 connections including 44 bridges in both directions, checked 142 solid walls and opened and entered 52 vaults with nearby encounters cleared. The in-engine comparisons use offscreen rendering.
+
+## Combat and release testing
+
+Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next impact. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
+
+Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 90 simulation steps per second, cover, sidestepping, strike timing and the priority of projectile warnings. The first-person suites and 24 seeded playthroughs passed locally. Run `npm test` for the full repository. The Chrome smoke test in `src/qa/protected-assets-render-smoke.js` exercises the default game and classic mode at laptop and phone sizes.
+
+## Remaining quality checks
+
+| Criterion | Evidence / remaining work |
+| --- | --- |
+| Licensed animated creatures | CC0 animals and eight custom figures integrated. Additional humanoids, animation polish and material review remain. |
+| Locomotion and attack contact | Creature regression covers walk and attack contact continuity; inspect transitions and contact visually in browser. |
+| Damage and death | Flinch/tint and saved remains implemented; verify each enemy family, including humanoids. |
+| Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
+| Audio | Synthesized audio exists; verify audible contact cues, spatial balance and mute behavior. |
+| Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
+| Regression | Run all six first-person suites and the existing classic tests. Record each revision and its results. |
+| Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
+
+Test incremental changes on the development branch. Check the pull request against current main and merge the tested revision only after its checks pass. Track outstanding visual and performance checks separately until verified.

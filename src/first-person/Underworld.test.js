@@ -1,0 +1,174 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('./Adventure.test'); // Installs the original campaign globals.
+const book=require('../campaign/maps/campaign-levels.json');
+const {Expedition,bearing,dist,axes}=require('./Underworld');
+
+function fresh(seed=22){
+  return new Expedition(book,null,()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
+}
+function clear(g){
+  for(let ticks=0;g.s.combat;ticks++){
+    assert(ticks<2500,'Encounter stalled on floor '+g.s.n);
+    const foe=g.mobs.filter(m=>m.mode==='chase').sort((a,b)=>dist(g.p,a)-dist(g.p,b))[0];
+    if(foe){
+      g.face(bearing(g.p,foe)-g.p.yaw);
+      if(!g.timers.swing){
+        if(g.s.focus)g.command('power',0);
+        else if(dist(g.p,foe)<2.7)g.command('attack');
+      }
+      const hp=g.s.party[0];
+      if(hp.hp<hp.max*.5&&g.s.bag.potion)g.command('potion');
+    }
+    g.tick(.025,{forward:foe&&dist(g.p,foe)>2.6?1:0});
+    assert(!g.s.dead,'Macar died at '+g.room.name);
+  }
+}
+function walk(g,to){
+  let count=0;
+  while(dist(g.p,to)>.14){
+    assert(++count<420,'Could not reach '+JSON.stringify({p:g.p,to,room:g.room.name}));
+    g.face(bearing(g.p,to)-g.p.yaw);
+    g.tick(.025,{forward:1});
+    clear(g);
+  }
+}
+function traverse(g,ix){
+  const paths=[[g.s.ix]],seen=new Set([g.s.ix]);
+  for(const path of paths){
+    const last=path[path.length-1];
+    if(last===ix){
+      for(const index of path){
+        walk(g,g.world.areas[index]);
+        if(g.s.party[0].hp<g.s.party[0].max*.75)g.command('camp');
+      }
+      assert.equal(g.s.ix,ix);return;
+    }
+    for(const j of g.rooms[last].exits)if(j>=0&&!seen.has(j)){seen.add(j);paths.push([...path,j]);}
+  }
+  assert.fail('No route to '+ix);
+}
+function use(g){
+  const item=g.items.find(o=>o.ix===g.s.ix&&o.act===g.active());
+  assert(item,'Missing '+g.active());
+  if(dist(g.p,item)>2.5){
+    const diff=dist(g.p,item);
+    walk(g,{x:g.p.x+(item.x-g.p.x)*(diff-1.6)/diff,y:g.p.y+(item.y-g.p.y)*(diff-1.6)/diff});
+  }
+  g.face(bearing(g.p,item)-g.p.yaw);
+  assert.equal(g.nearby().act,item.act);
+  g.command('use');
+}
+function explore(){
+  const g=fresh(),p=g.p;
+  g.command('use');assert.equal(g.allies,0);
+  g.tick(.02,{forward:1});assert.equal(g.s.ix,0);assert(p.y<66.45&&p.y>66.3);
+  g.tick(.02,{turn:1,side:1});assert(p.yaw>0&&p.yaw<.1);assert(p.x>32);
+  g.tick(.02,{run:true,forward:1});assert(p.stamina<100);
+  const a=g.area;
+  g.command('pin',1);assert.equal(g.guide.ix,1);assert.equal(g.s.ix,0);
+  walk(g,a);g.face(-Math.PI/2-p.yaw);
+  for(let i=0;i<100;i++)g.tick(.02,{forward:1});
+  assert(p.x>a.x-a.size&&p.x<a.x-a.size+.4);
+  assert.equal(g.nearby().act,'panel');g.command('use');
+  assert(g.floor.open[0]);for(let i=0;i<34;i++)g.tick(.025);assert.equal(g.nearby().act,'vault');
+  const before=g.s.bag.gp;g.command('use');assert(g.s.bag.gp>before);
+  assert.equal(g.nearby(),null);
+  const save=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+  assert.deepEqual(save.p,g.p);assert(save.floor.vaults[0]);
+  assert.equal(g.world.free(a.posts[0].x,a.posts[0].y),false);
+  const approach=fresh();
+  traverse(approach,1);traverse(approach,4);traverse(approach,3);
+  approach.face(-approach.p.yaw);
+  for(let i=0;i<95&&!approach.approach();i++)approach.tick(.025,{forward:1,sneak:true});
+  assert.equal(approach.approach().name,'Bluff the sentry');
+  approach.rng=()=>.99;approach.command('check');assert(approach.floor.cleared.includes(7));
+  assert.equal(approach.s.kills,0);
+}
+function campaign(seed=482){
+  let g=fresh(seed),count=0;
+  for(let n=1;n<=10;n++){
+    assert.equal(g.s.n,n);
+    for(const a of g.world.areas){
+      count++;
+      assert(g.world.free(a.x,a.y));
+      for(const [i,ix] of a.exits.entries()){
+        if(ix<0)continue;
+        const b=g.world.areas[ix];assert(g.world.clear(a,b));
+        const [x,y]=axes[i];
+        for(let t=0;t<16;t+=.15)assert(g.world.free(a.x+x*t,a.y+y*t));
+      }
+    }
+    if(n===1){
+      for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+      assert.equal(g.allies,4);
+    }
+    const item=g.rooms.find(r=>['crown','tooth','hammer','anvil','ritual'].includes(r.action));
+    traverse(g,item.ix);
+    if(n===1){use(g);assert.equal(g.fx.panel,'crown');g.command('crown','wear');}
+    if(n>=2)assert(g.floor.boss);
+    use(g);
+    if(n===10){
+      assert.equal(g.active(),'smash');
+      for(let i=0;i<7;i++)use(g);
+      assert(g.s.won);break;
+    }
+    const lift=n%2===1;
+    const exit=g.rooms.find(r=>r.action===(lift?'door':'stair'));
+    traverse(g,exit.ix);
+    if(lift){
+      use(g);assert(g.s.combat);assert.equal(g.floor.foes[exit.ix].length,n===1?6:1);
+      g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+      clear(g);assert(g.floor.guard);use(g);assert(g.floor.lever);
+    }
+    use(g);assert.equal(g.fx.travel,n+1);
+    g.command('travel',g.fx.travel);
+  }
+  assert.equal(g.teeth,7);assert.equal(count,137);assert.equal(g.s.smashes,7);
+  return g;
+}
+function allRooms(){
+  const g=fresh();
+  let rooms=0;
+  for(let n=1;n<=10;n++){
+    // Exercise every branch independently of the separate campaign exit test.
+    if(n>1){g.floor.lever=true;g.travel(n);}
+    if(n===1)for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+    for(const r of g.rooms){
+      traverse(g,r.ix);
+      assert.equal(g.s.ix,r.ix);rooms++;
+      if(['chest','bronze','ore','toy','eggs','pixie','tooth','hammer','anvil','noz','forge','return'].includes(g.active()))use(g);
+    }
+    assert.equal(g.floor.visited.length,g.rooms.length);
+  }
+  assert.equal(rooms,137);
+}
+function tactics(){
+  const g=fresh(),p=g.s.party[0],max=p.max;
+  const foe=g.monster('orc');
+  foe.x=g.p.x;foe.y=g.p.y-1.2;
+  g.s.focus=1;
+  g.tick(.025,{block:1});g.receive(foe);
+  assert.equal(p.hp,p.max);assert.equal(g.s.focus,2);assert(foe.cd>2);
+  const x=g.p.x;
+  g.command('dodge',{side:1});g.tick(.025);g.receive(foe);
+  assert(g.p.x>x);assert.equal(p.hp,p.max);assert(g.p.stamina<100);
+  g.command('train','might');assert.equal(g.bonus,0);
+  g.xp(100000);assert(g.points>=3);
+  const available=g.points;
+  for(const key of ['might','vigor','lore'])g.command('train',key);
+  assert.equal(g.points,available-3);assert.equal(g.bonus,1);
+  assert.equal(p.max,max+8*(g.s.lv-3)+6);
+  const saved=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+  assert.deepEqual(saved.s.talents,g.s.talents);
+  const a=g.world.areas.find(a=>a.trap);
+  assert(a);g.s.ix=a.ix;Object.assign(g.p,a.trap);
+  g.rng=()=>.99;g.pressure(true);
+  assert(g.floor.traps[a.ix]);assert(!g.items.find(o=>o.ix===a.ix&&o.act==='trap'));
+}
+
+if(require.main===module){
+  explore();tactics();allRooms();const g=campaign();
+  console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
+}
+module.exports={campaign,explore};

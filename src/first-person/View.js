@@ -1,0 +1,529 @@
+/* Perspective camera, torch light, fog, opaque masonry and cutout miniatures. */
+(function (root) {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const atlas = new Map();
+  const sheets = {
+    kin:['macar pordoom fendur orbo talpor noz',[0,512,1024,1536],[0,501,1024]],
+    hands:['torch maul',[0,720,1440],[0,720]],
+    foes:['rat goblin spider thin guardian goblinKing spiderQueen orc matron',[0,411,834,1254],[0,384,804,1254]],
+    depths:['ember stone eye dragon king hound ogre duergar giant',[0,412,831,1254],[0,401,788,1254]],
+    objects:['rubble chest altar door lever lift anvil throne toy',[0,426,838,1254],[0,379,793,1254]],
+    denizens:['wolf pixie beetle centipede kobold shaman seer salamander elf hulk wraith skeleton',[0,360,723,1086,1448],[0,353,708,1086]],
+    relics:['hammer shield potion pack search camp map book tooth holyAnvil crown ruby ale bolts crystal coins',[0,200,400,600,800],[0,200,397,590,800]]
+  };
+  const faces=[[143,9,245],[655,19,250],[1142,0,271],[140,508,251],[638,506,239],[1153,522,265]];
+  const sprites=new Map();
+  const scene=$('scene'),{dist,offset,clamp}=MacarWorld;
+  const materials=['ashlar','flag','basalt','oak','lion','gold','cloth','iron'];
+  const textures=new Map(),{batches,build,point}=MacarStone;
+  let renderer,w,h,mesh,source,resolution=1,averaged=17,counted=0;
+  function prepare(){
+    for(const [key,[names,x,y]] of Object.entries(sheets)){
+      const image=$('sheet-'+key),n=x.length-1;
+      names.split(' ').forEach((name,i)=>{
+        const col=i%n,row=Math.floor(i/n);
+        atlas.set(name,[image,x[col],y[row],x[col+1]-x[col],y[row+1]-y[row]]);
+      });
+    }
+    const fabric=$('sheet-mantles');
+    atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
+    faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
+    for(const key of ['torch','maul']){
+      const canvas=$(key);canvas.width=canvas.height=720;
+      canvas.getContext('2d').drawImage(...atlas.get(key),0,0,720,720);
+    }
+    // The neighbouring capes share a narrow diagonal gutter in this sheet.
+    const champions=$('sheet-champions');
+    const bounds={warlord:[0,0,436,392],guard:[436,0,418,387],sergeant:[856,0,398,392],
+      chieftain:[0,394,412,413],undying:[348,388,507,411],warg:[855,394,399,409],
+      amethyst:[0,810,442,444],wizard:[428,800,414,454],revenant:[832,805,422,449]};
+    for(const [key,[x,y,width,height]] of Object.entries(bounds)){
+      const c=document.createElement('canvas');c.width=width;c.height=height;
+      const pen=c.getContext('2d');
+      pen.translate(-x,-y);
+      if(key==='chieftain'||key==='undying'){
+        pen.beginPath();
+        pen.moveTo(414,385);pen.lineTo(414,651);pen.lineTo(352,737);pen.lineTo(349,809);
+        const edge=key==='chieftain'?0:855;
+        pen.lineTo(edge,809);pen.lineTo(edge,385);pen.closePath();pen.clip();
+      }
+      if(key==='amethyst'||key==='wizard'){
+        pen.beginPath();
+        pen.moveTo(426,800);pen.lineTo(421,1015);pen.lineTo(439,1125);pen.lineTo(443,1254);
+        const edge=key==='amethyst'?0:832;
+        pen.lineTo(edge,1254);pen.lineTo(edge,800);pen.closePath();pen.clip();
+      }
+      pen.drawImage(champions,0,0);atlas.set(key,[c,0,0,width,height]);
+    }
+    for(const [i,name] of materials.entries()){
+      if(atlas.has(name))throw Error('Material shares a sprite name: '+name);
+      const im=$('sheet-'+(i<4?'stone':'forge')),s=(im.naturalWidth||im.width)/2;
+      atlas.set(name,[im,(i%2)*s+4,(i%4>=2?s:0)+4,s-8,s-8]);
+    }
+    atlas.set('flame',[$('sheet-hands'),285,0,365,265]);
+    renderer=gpu()||MacarSoftware(scene,texture);
+    resize();
+  }
+  function picture(key,cl=''){
+    if(!sprites.has(key)){
+      const cv=document.createElement('canvas'),box=atlas.get(key);
+      if(!box)throw Error('No art for '+key);
+      cv.width=box[3];cv.height=box[4];
+      cv.getContext('2d').drawImage(...box,0,0,cv.width,cv.height);
+      sprites.set(key,cv.toDataURL('image/webp',.92));
+    }
+    return '<img class="sprite '+cl+'" src="'+sprites.get(key)+'" alt="" draggable="false">';
+  }
+  function texture(key){
+    if(textures.has(key))return textures.get(key);
+    const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key)||key==='pelt';
+    c.width=c.height=material?512:v?Math.min(512,v[3]):96;
+    if(v&&!material)c.height=Math.min(512,v[4]);
+    if(key==='mantles')c.width=c.height=1024;
+    const ctx=c.getContext('2d');
+    if(v){
+      ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
+    }else if(key==='pelt'){
+      // One repeatable, mipmapped coat tile shared by all skinned actors.
+      // Layer dark locks with fine highlights, wrapping across tile edges.
+      let seed=268;
+      const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+      ctx.fillStyle='#9a938c';ctx.fillRect(0,0,512,512);
+      ctx.lineCap='round';
+      for(let i=0;i<3750;i++){
+        const x=random()*512,y=random()*512,dx=29+random()*63;
+        const dy=dx*(.32+.29*Math.sin(y*.049+x*.0245)),k=random();
+        for(let tx=x;tx>=-100;tx-=512)for(let ty=y;ty>=-100;ty-=512){
+          for(let j=0;j<3;j++){
+            ctx.lineWidth=[10,5,1.7][j];
+            ctx.strokeStyle=j===0?'rgba(36,30,37,.34)':j===1?'rgba(230,224,211,'+(.13+.52*k)+')':'rgba(255,252,234,'+(.15+.70*k)+')';
+            ctx.beginPath();ctx.moveTo(tx,ty+j);
+            ctx.quadraticCurveTo(tx+dx*.6,ty+dy*.84+j*1.6,tx+dx,ty+dy);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.fillStyle='rgba(176,163,151,.44)';ctx.fillRect(0,0,512,512);
+    }else if(key==='plain'){
+      ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
+    }else{
+      const color=key==='shade'?'0,0,4':key==='aura'?'52,240,255':key==='attack'?'255,42,7':'255,137,34';
+      const grad=ctx.createRadialGradient(48,48,0,48,48,48);
+      for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
+    }
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare'].includes(key)?4:2};
+    textures.set(key,res);return res;
+  }
+  const vertex=`
+    attribute vec3 pos, tint;
+    attribute vec2 uv;
+    uniform vec3 eye, right, up, forward;
+    uniform vec2 scale;
+    varying vec3 delta, rgb;
+    varying vec2 coord;
+    void main(){
+      vec3 d=pos-eye;
+      float z=dot(d,forward);
+      gl_Position=vec4(dot(d,right)*scale.x,dot(d,up)*scale.y,z*1.004-0.166,z);
+      coord=uv; rgb=tint; delta=d;
+    }`;
+  const fragment=`
+    precision highp float;
+    varying vec3 delta,rgb;
+    varying vec2 coord;
+    uniform sampler2D tex;
+    uniform vec3 mist;
+    uniform vec4 lamps[8];
+    uniform float flicker,spell;
+    uniform int mode;
+    void main(){
+      vec4 t=texture2D(tex,coord);
+      if(t.a<0.024||(mode==2&&t.a<.33)) discard;
+      float dd=dot(delta,delta);
+      vec3 light=vec3(.295,.355,.45)+mist*.47;
+      vec3 surface=vec3(0.);
+      vec3 viewRay=-normalize(delta);
+      float slope=1.;
+      #ifdef RELIEF
+        if(mode==0){
+          vec3 tangent=dFdx(delta),bitangent=dFdy(delta);
+          vec3 N=normalize(cross(tangent,bitangent));
+          float height=dot(t.rgb,vec3(.22,.68,.10));
+          vec3 bump=normalize(tangent)*dFdx(height)+normalize(bitangent)*dFdy(height);
+          surface=normalize(N-bump*.77);
+          slope=.73+.44*abs(dot(viewRay,surface));
+        }
+      #endif
+      vec3 hand=delta+vec3(.27,.0,.03);
+      light+= (vec3(1.17,.70,.32)*flicker*slope+vec3(.14,1.,1.46)*spell)/(1.+.16*dot(hand,hand));
+      for(int i=0;i<8;i++){
+        vec3 v=lamps[i].xyz-delta;
+        float k=lamps[i].w;
+        vec3 hue=k>0.?vec3(1.8,.82,.23):vec3(.07,.95,1.43);
+        float ndl=1.;
+        #ifdef RELIEF
+          if(mode==0){
+            vec3 L=normalize(v);
+            ndl=.43+.82*max(dot(surface,L),0.);
+            float glint=max(dot(normalize(L+viewRay),surface),0.);
+            ndl+=.72*glint*glint*pow(glint,12.);
+          }
+        #endif
+        light+=hue*abs(k)*ndl/(1.+.58*dot(v,v));
+      }
+      float fog=1.-exp(-.00175*dd);
+      if(mode==2)light=mix(light,vec3(1.06),.68);
+      vec3 c=t.rgb*rgb*light;
+      if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog));return;}
+      vec2 v=coord-floor(coord);
+      if(mode==0) c*=.98+.02*smoothstep(0.,.08,min(min(v.x,v.y),min(1.-v.x,1.-v.y)));
+      c=mix(c,mist,fog);
+      gl_FragColor=vec4(c,1.);
+    }`;
+  function gpu(){
+    let gl=null;
+    try{gl=scene.getContext('webgl',{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false});}catch{}
+    if(!gl)return null;
+    const relief=gl.getExtension('OES_standard_derivatives');
+    const frag=relief?'#extension GL_OES_standard_derivatives : enable\n#define RELIEF\n'+fragment:fragment;
+    const prog=gl.createProgram();
+    for(const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,frag]]){
+      const sh=gl.createShader(kind);gl.shaderSource(sh,src);gl.compileShader(sh);
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(prog,sh);
+    }
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const U={};
+    for(const k of ['eye','scale','forward','right','up','mode','mist','flicker','spell','lamps[0]'])U[k]=gl.getUniformLocation(prog,k);
+    const props=['pos','uv','tint'].map(name=>gl.getAttribLocation(prog,name));
+    for(const idx of props)gl.enableVertexAttribArray(idx);
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+    const cache=new Map();
+    const slots=new Map();
+    const dyn=gl.createBuffer();
+    function bind(key){
+      const tex=texture(key);
+      if(!cache.has(key)){
+        const id=gl.createTexture();cache.set(key,id);
+        gl.bindTexture(gl.TEXTURE_2D,id);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex.c);
+        const wrap=tex.tile?gl.REPEAT:gl.CLAMP_TO_EDGE;
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,tex.tile?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+        if(tex.tile)gl.generateMipmap(gl.TEXTURE_2D);
+      }else gl.bindTexture(gl.TEXTURE_2D,cache.get(key));
+      gl.uniform1i(U.mode,tex.kind);
+      if(tex.kind>=3){
+        gl.enable(gl.BLEND);gl.depthMask(false);
+        gl.blendFunc(gl.SRC_ALPHA,tex.kind===4?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
+      }else{gl.disable(gl.BLEND);gl.depthMask(true);}
+    }
+    function draw(o,stream){
+      if(!stream&&!slots.has(o)){
+        const id=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,id);gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.STATIC_DRAW);slots.set(o,id);
+      }else{
+        gl.bindBuffer(gl.ARRAY_BUFFER,stream?dyn:slots.get(o));
+        if(stream)gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.DYNAMIC_DRAW);
+      }
+      bind(o.key);
+      gl.vertexAttribPointer(props[0],3,gl.FLOAT,false,32,0);
+      gl.vertexAttribPointer(props[1],2,gl.FLOAT,false,32,12);
+      gl.vertexAttribPointer(props[2],3,gl.FLOAT,false,32,20);
+      gl.drawArrays(gl.TRIANGLES,0,o.data.length/8);
+    }
+    return {reset(){
+      for(const id of slots.values())gl.deleteBuffer(id);slots.clear();
+    },draw(cam,stat,dynamic){
+      gl.viewport(0,0,scene.width,scene.height);
+      gl.depthMask(true);gl.clearColor(...cam.mist,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      for(const k of ['eye','forward','right','up','mist'])gl.uniform3fv(U[k],cam[k]);
+      gl.uniform2fv(U.scale,cam.scale);gl.uniform4fv(U['lamps[0]'],cam.lamps);
+      gl.uniform1f(U.flicker,cam.flicker);gl.uniform1f(U.spell,cam.spell);
+      for(const o of stat)draw(o,false);
+      for(const o of dynamic)draw(o,!o.settled);
+    }};
+  }
+  function adapt(ms){
+    if(renderer.soft||!ms||ms>180)return;
+    averaged=.93*averaged+.07*ms;
+    if(++counted<105)return;
+    counted=0;
+    const old=resolution;
+    if(averaged>26)resolution=Math.max(.57,resolution-.13);
+    else if(averaged<17.9)resolution=Math.min(1,resolution+.055);
+    if(old!==resolution)resize();
+  }
+  function resize(){
+    w=$('game').clientWidth;h=$('game').clientHeight;
+    const scale=renderer.soft?Math.min(1,560/w,430/h):resolution*Math.min(devicePixelRatio||1,1.65,1940/w,1260/h);
+    scene.width=Math.max(1,Math.round(w*scale));scene.height=Math.max(1,Math.round(h*scale));
+  }
+  // Trace an angular fan through the actual portals. Expand the apertures
+  // slightly to retain the jambs and the last metre either side of a doorway.
+  function sight(g,aspect,fx){
+    const p=g.p,seen=new Set([g.area.ix]);
+    const spread=Math.min(Math.PI,Math.atan(1/fx)+.28+Math.abs(p.pitch)*.95);
+    for(let i=-44;i<=44;i++){
+      const yaw=p.yaw+spread*i/44,sn=Math.sin(yaw),cs=Math.cos(yaw);
+      for(let k=.12;k<36;k+=.57){
+        const x=p.x+k*sn,y=p.y-k*cs,c=g.world.cell(x,y);
+        if(!c)break;
+        seen.add(c.ix);
+        const u=x-c.x,v=y-c.y,U=Math.abs(u),V=Math.abs(v);
+        if(Math.max(U,V)<c.size-.14)continue;
+        const d=U>V?(u>0?1:3):(v>0?2:0);
+        if(c.exits[d]<0){
+          if(c.secret?.d===d&&g.floor.open[c.ix]&&Math.min(U,V)<1.45)continue;
+          break;
+        }
+        if(Math.min(U,V)>2.08)break;
+        seen.add(c.exits[d]);
+      }
+    }
+    return seen;
+  }
+  function render(g,quiet=false,style="Hybrid"){
+    if(source!==g.world){
+      source=g.world;renderer.reset();mesh=build(g);
+    }
+    const p=g.p,t=quiet?0:g.time,tm=g.timers;
+    const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+    const phase=g.pace*Math.PI/1.33;
+    const walk=quiet?0:Math.cos(phase*2)*g.bob,sway=quiet?0:Math.sin(phase)*g.bob;
+    const pitch=p.pitch+walk*.004+(quiet?0:tm.hurt*.062);
+    const sh=Math.sin(pitch),ch=Math.cos(pitch),Z=g.eyeZ+.04*walk;
+    const aspect=w/h,fy=Math.min(1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
+    const eye=[p.x,p.y,Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
+    const seen=sight(g,aspect,fx);
+    const geo=mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
+    geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
+    const {quad,finish,model}=batches(),lamps=new Float32Array(32);
+    const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
+    const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2&&seen.has(source.cell(a.x,a.y)?.ix);
+    const lights=mesh.lights.filter(a=>dist(p,a)<31);
+    const luminance=lights.map(l=>({l,d:dist(l,p)-clamp(ahead(l)*.47,-1,6)})).sort((a,b)=>a.d-b.d);
+    function light(i,o,z,amount){lamps.set([o.x-p.x,o.y-p.y,z-Z,amount],4*i);}
+    for(let i=0;i<Math.min(8,luminance.length);i++){
+      const a=luminance[i].l;light(i,a,a.z,a.h*(a.ice?-1:1)*(.94+Math.sin(12*t+a.x*6)*.07));
+    }
+    function card(key,o,z,height,width,tone=1,push=0){
+      const x=o.x-sn*push,y=o.y+cs*push;
+      const a=cs*width*.5,b=sn*width*.5;
+      quad(key,[x-a,y-b,z],[x+a,y+b,z],[x+a,y+b,z+height],[x-a,y-b,z+height],tone);
+    }
+    function shadow(o,z,r,s){
+      const x=o.x,y=o.y;
+      quad('shade',[x-r,y+s,z],[x+r,y+s,z],[x+r,y-s,z],[x-r,y-s,z]);
+    }
+    for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
+    for(const a of lights)if(visible(a)){
+      const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
+      card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
+      card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.61,.17);
+    }
+    for(const a of mesh.dressing)if(visible(a,24)){
+      card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
+    }
+    const figures=[];
+    function miniature(m,z,yaw){
+      if(renderer.soft||style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      const distance=dist(p,m);
+      if(distance>17)return false;
+      const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,distance>7.5&&m.fallenAt==null);
+      figures.push(...batch);return true;
+    }
+    for(const a of g.items)if(visible(a)){
+      const k=a.h;
+      if(a.act==='panel'){
+        const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);
+        quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.055),at(-1.21,3.055));
+        card('aura',a,a.z+1.79,1.43,1.43,.93,.03);
+      }else if(a.art==='chest'){
+        shadow(a,a.z+.023,.98,.74);
+        model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
+        card('glare',a,a.z+.24,1.33,1.49,.51,-.06);
+      }else if(a.act==='trap'){
+        const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
+        quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);
+      }else{
+        const unit=a.spirit?1+.031*Math.sin(t*2):1;
+        const float=a.spirit ? .12+Math.sin(t*2)*.052:0;
+        if(a.spirit){
+          card('aura',a,a.z-.36,2.86,2.8,.94,-.025);card('aura',a,a.z-.16,.5,1.8,1.42);
+          if(dist(a,p)<13)light(7,a,a.z+.83,-1.23);
+        }
+        if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
+        shadow(a,a.z+.025,k*.74,k*.32);
+        if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
+        card(a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+      }
+    }
+    const scout=g.scout;
+    if(scout&&!g.s.combat&&visible(scout,8)&&dist(p,scout)>1.15){
+      const z=source.floorAt(scout.x,scout.y)+.055;
+      const bob=quiet?0:.025*Math.sin(t*2.38);
+      shadow(scout,z,1,.52);
+      card('aura',scout,z-.31,2,1.9,.69,-.28);
+      if(!miniature(scout,z+bob,scout.yaw))card(scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
+      light(7,scout,z+.57,-.56);
+    }
+    // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
+    function pose(m,z,lean,stretch,width,shift,tone,fall=0){
+      const size=m.size, x=m.x+shift.x,y=m.y+shift.y;
+      const a=Math.cos(m.fallDir??p.yaw)*size*width*.5,b=Math.sin(m.fallDir??p.yaw)*size*width*.5;
+      const dx=Math.sin(m.fallDir??m.aim??0),dy=-Math.cos(m.fallDir??m.aim??0);
+      const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
+      const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
+      quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
+    }
+    // Animated animal meshes share lighting and depth with the room.
+    const animalBatches=[];
+    function animal(m,z){
+      if(renderer.soft||style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
+      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??Math.atan2(p.x-m.x,m.y-p.y));
+      animalBatches.push(batch);
+      return true;
+    }
+    const rigged=m=>style==='Prototype'&&!renderer.soft&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
+    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
+      const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??yaw;
+      const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
+      const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
+      const metal=[.83,.76,.64], leather=[.55,.34,.21];
+      function at(v){const [x,y,h]=v, d=y*Math.cos(fall)+h*Math.sin(fall);
+        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*Math.cos(fall)-y*Math.sin(fall)+.19*Math.sin(fall))];}
+      function part(A,B,rx,ry,key,col){
+        const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
+        const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
+        const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
+        const rings=[0,.18,.82,1], radii=[.55,1,1,.55], N=8;
+        const ring=(j,i)=>{const q=i*2*Math.PI/N;return at(A.map((x,k)=>x+d[k]*rings[j]+radii[j]*(u[k]*rx*Math.cos(q)+v[k]*ry*Math.sin(q))));};
+        const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
+        for(let j=0;j<3;j++)for(let i=0;i<N;i++)quad(key,ring(j,i),ring(j,i+1),ring(j+1,i+1),ring(j+1,i),tone);
+        for(let i=0;i<N;i++){quad(key,at(A),ring(0,i+1),ring(0,i),at(A),tone);quad(key,at(B),ring(3,i),ring(3,i+1),at(B),tone);}
+      }
+      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-.10*hit,.73], neck=[0,chest[1],.83];
+      part(hip,chest,.20,.12,'iron',metal);part([0,0,.40],[0,0,.52],.19,.13,'cloth',leather);
+      part(neck,[0,chest[1],1.01],.115,.105,'plain',skin);
+      part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
+      for(const side of [-1,1]){
+        const step=side*gait*.95, knee=[side*.105,step,.24],foot=[side*.12,-step*.7,.06+Math.max(0,step)*.35];
+        part([side*.10,0,.46],knee,.079,.077,'cloth',leather);
+        part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
+        const shoulder=[side*.22,chest[1],.75];
+        const elbow=[side*(.28+.18*wind),side===1?-.28*wind+.27*strike:.10,.57+.23*wind];
+        const hand=[side*(.30-.45*strike),side===1?-.38*wind+.52*strike:.19,.43+.49*wind+.10*strike];
+        part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
+        if(side===1){
+          const tip=[hand[0]+.15-.32*strike,hand[1]+.13+.28*strike,hand[2]+.46-.52*strike];
+          part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
+          part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
+        }
+      }
+    }
+    for(const m of g.corpses||[])if(visible(m)){
+      const u=Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
+      const fall=Math.PI*.5*u*u*(3-2*u);
+      const z=source.floorAt(m.x,m.y)+.045;
+      shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
+      if(animal(m,z)||miniature(m,z,m.yaw??0))continue;
+      if(rigged(m))fighter(m,z,fall);else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
+    }
+    for(const m of g.mobs)if(visible(m)){
+      const z=source.floorAt(m.x,m.y),size=m.size;
+      const phase=t*(m.mode==='chase'?10:3)+m.phase;
+      const wind=m.wind?Math.max(0,1-m.wind/(m.casting ? .84 : .58)):0;
+      const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
+      const follow=m.recovery?Math.pow(m.recovery/.46,2):0;
+      const hit=m.flash?Math.min(1,m.flash/.32):0;
+      const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
+      const motion=quiet?0:(follow*.62-anticipation*.18-hit*.24);
+      const shift={x:dx/d*motion,y:dy/d*motion};
+      const gait=quiet?0:Math.sin(phase)*(m.mode==='chase' ? .075 : .018);
+      const lean=quiet?0:gait+follow*.19-hit*.16;
+      const stretch=1;
+      shadow(m,z+.032,size*.57,size*.28);
+      if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
+        if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);
+        else pose(m,z+.018,lean,stretch,1,shift,hit?[1.6,.55,.43]:1.02);
+      }
+      if(m.wind&&!m.casting)card('attack',m,z+size*.12,size*.83,size*.95,anticipation*.68,.13);
+      if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
+      if(follow>.45&&!m.casting){
+        const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};
+        card('attack',impact,z+size*.25,size*.75,size*1.2,follow*.9,.05);
+      }
+      if(hit&&!quiet){
+        for(let i=0;i<5;i++){
+          const u=1-hit,angle=i*2.4+m.phase;
+          const pt={x:m.x+Math.cos(angle)*u*.55,y:m.y+Math.sin(angle)*u*.55};
+          card('attack',pt,z+size*(.48+u*.24),.09*(hit+.2),.09*(hit+.2),hit*2);
+        }
+      }
+    }
+    for(const b of g.shots){
+      card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
+      light(6,b,b.z,1.75);
+    }
+    if(!quiet&&!renderer.soft){
+      for(const a of lights)if(visible(a,12)){
+        for(let i=0;i<6;i++){
+          const u=(t*(.44+i*.047)+a.x*1.33+i*.193)%1;
+          const pt={x:a.x+Math.sin(4*u+2*i)*u*.29,y:a.y+Math.cos(8*u+i)*u*.23};
+          const size=.038*(1-u*.72);
+          card(a.ice?'aura':'glare',pt,a.z+.14+u*.98,size,size,2.7);
+        }
+      }
+    }
+    const palettes=[null,[.047,.116,.15],[.093,.149,.072],[.052,.119,.149],[.155,.109,.062],[.13,.066,.205],[.258,.078,.039],[.028,.176,.178],[.107,.049,.145],[.226,.102,.032],[.108,.041,.039]];
+    if(tm.spell&&g.bolt){
+      const end=g.bolt,life=tm.spell/.62;
+      const x=p.x+.33*cs,y=p.y+.33*sn;
+      for(let i=1;i<=23;i++){
+        const u=i/23;
+        const v={x:x+(end.x-x)*u,y:y+(end.y-y)*u};
+        const z=Z-.27+(end.z-Z+.27)*u+.14*Math.sin(u*6+t*17)*(1-u);
+        const rad=(i===23?1.5:.16+u*.37)*life;
+        card('aura',v,z-rad/2,rad,rad,1.65);
+      }
+    }
+    if(g.gate&&tm.gate&&!quiet){
+      const A=g.gate,h=3.07*(1-tm.gate/.82);
+      const at=(u,z)=>point(offset(A,A.secret.d,u,A.size-.021),A.z+z+h);
+      quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.05),at(-1.21,3.05));
+    }
+    const mist=({forge:[.23,.065,.022],throne:[.145,.063,.052],web:[.061,.099,.128],palace:[.104,.071,.168]})[g.room.scene]||palettes[g.s.n];
+    const flicker=.96+.047*Math.sin(11*t)+.026*Math.sin(t*19);
+    const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
+    dynamic.unshift(...animalBatches,...figures);
+    renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
+    const swing=quiet?0:Math.sin(Math.min(1,tm.swing/.57)*Math.PI);
+    const block=g.guarding||tm.shield>0;
+    $('torch').style.transform='translate('+sway*1.9+'%,'+(walk*1.33+Math.sin(t*1.5)*.54)+'%) rotate('+sway*2+'deg)';
+    $('maul').style.transform='translate('+(-sway*2-swing*35-(block?31:0))+'%,'+(walk*1.24+swing*13-(block?23:0))+'%) rotate('+(-swing*39+(block?26:0))+'deg)';
+    $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
+    $('flash').className=tm.hurt?'hurt':'magic';
+  }
+  // Copy the model view before repainting the paused world, using the
+  // existing GL context. The gallery does not advance time or change saves.
+  function gallery(canvas,art,degrees,g,quiet,style){
+    if(!canvas||renderer.soft||style==='Painted')return false;
+    const actor={x:0,y:0,art,size:1};
+    const lamps=new Float32Array(32);
+    lamps.set([-.8,.93,.7,1.12, 1.1,2.94,.2,-.73]);
+    const batches=root.MacarFigures.draw(actor,0,0,true,Math.PI+degrees*Math.PI/180);
+    const cam={eye:[0,3,.47],right:[1,0,0],up:[0,0,1],forward:[0,-1,0],
+      scale:[5.03,5.03],lamps,mist:[.052,.054,.075],flicker:.85,spell:0};
+    renderer.draw(cam,[],batches);
+    canvas.getContext('2d').drawImage(scene,0,0,canvas.width,canvas.height);
+    render(g,quiet,style);
+    return true;
+  }
+  root.MacarView={prepare,picture,resize,render,adapt,gallery};
+})(globalThis);

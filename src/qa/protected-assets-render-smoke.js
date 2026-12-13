@@ -14,13 +14,13 @@ const W=ms=>new Promise(r=>setTimeout(r,ms));
 const VP={laptop:{width:1280,height:800},phone:{width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true}};
 const MIN={altarCrown:150,altarCrownTouched:150,chapelFace:500,restCard:150,restCardCrown:150};
 const shotDir=process.env.SHOT_DIR||'';
-function serve(){ return new Promise(res=>{ const types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
+function serve(){ return new Promise(res=>{ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
   const s=http.createServer((q,r)=>{ let u=decodeURIComponent(q.url.split('?')[0]); if(u==='/')u='/index.html'; const f=path.join(root,u); if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();} r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
   s.listen(0,'127.0.0.1',()=>res(s)); }); }
 async function run(base,vp,browser){
   const ctx=await browser.createBrowserContext(); const p=await ctx.newPage(); await p.setViewport(VP[vp]);
   const errs=[]; p.on('pageerror',e=>errs.push(String(e.message||e)));
-  await p.goto(base+'/index.html',{waitUntil:'load',timeout:120000});
+  await p.goto(base+'/index.html?classic=1',{waitUntil:'load',timeout:120000});
   await p.waitForFunction(()=>typeof G!=='undefined'&&typeof startChapter==='function'&&typeof buildTeethCrownRoom==='function',{timeout:60000});
   await p.evaluate(()=>{ startChapter(1); G.scene='play'; G.talk=null; const L=G.lvl; const sec=(L.secrets||[]).find(s=>s.kind==='teeth');
     if(sec){ sec.open=1; if(typeof applyCrownEntranceFrame==='function') applyCrownEntranceFrame(L); }
@@ -71,6 +71,40 @@ async function run(base,vp,browser){
   if(shotDir) await p.screenshot({path:path.join(shotDir,'smoke-'+vp+'.png')});
   await ctx.close(); return {vp,r,errs};
 }
+// Exercise the default entry point separately from the preserved classic game.
+// Reuse the same Chrome process and viewports, with isolated saves for each.
+async function runExpedition(base,vp,browser){
+  const ctx=await browser.createBrowserContext();
+  try{
+    const p=await ctx.newPage();
+    await p.setViewport(VP[vp]);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(String(e.message||e)));
+    p.on('response',r=>{
+      if(r.status()>=400&&/first-person|campaign|crafting/.test(r.url()))errors.push(r.status()+' '+r.url());
+    });
+    await p.goto(base+'/index.html',{waitUntil:'load',timeout:120000});
+    await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+      document.querySelector('#quest')?.textContent.includes('Pordum'),{timeout:60000});
+    const state=await p.evaluate(()=>{
+      const scene=document.querySelector('#scene');
+      const gl=scene.getContext('webgl');
+      return {renderer:gl?'WebGL':'software',width:scene.width,height:scene.height,
+        art:Array.from(document.querySelectorAll('#art img')).every(im=>im.complete&&im.naturalWidth>0),
+        controls:document.querySelectorAll('#actions button').length};
+    });
+    if(!state.art||state.controls<5||!state.width||!state.height)throw Error('Missing dungeon assets or controls');
+    if(shotDir)await p.screenshot({path:path.join(shotDir,'expedition-'+vp+'.png')});
+    if(vp==='phone')await p.tap('#actions button[data-cmd="powers"]');
+    else await p.keyboard.press('r');
+    await p.waitForFunction(()=>document.querySelector('#modal')?.open&&
+      document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
+    await p.click('#modal button[data-cmd="close"]');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    if(errors.length)throw Error(errors.join(' | '));
+    console.log('PASS expedition '+vp+' '+JSON.stringify(state));
+  }finally{await ctx.close();}
+}
 (async()=>{
   let srv=null, base=process.argv[2];
   if(!base){ srv=await serve(); base='http://127.0.0.1:'+srv.address().port; }
@@ -78,6 +112,7 @@ async function run(base,vp,browser){
   let failed=0;
   try{
     for(const vp of ['laptop','phone']){
+      await runExpedition(base,vp,browser);
       const {r,errs}=await run(base,vp,browser);
       console.log(vp+' sprites '+r.sprites.join(' '));
       for(const k of Object.keys(MIN)){ const v=r[k]; const pass=v.props>0&&v.inSpot>=MIN[k];

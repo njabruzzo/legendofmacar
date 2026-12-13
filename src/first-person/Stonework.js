@@ -1,0 +1,335 @@
+/* Mesh builder. UVs repeat in metres on the rough surfaces. Cast metal,
+ * tapestries and reliefs have their own fitted UVs. Heights follow the plan. */
+(function(root){
+  'use strict';
+  const {axes,stride,gap,offset,dist}=root.MacarWorld;
+  function batches(){
+    const groups=new Map();
+    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0){
+      if(!groups.has(tex))groups.set(tex,[]);
+      const out=groups.get(tex);
+      const [r,g,b1]=typeof tone==='number'?[tone,tone,tone]:tone;
+      function add(p,x,y){out.push(p[0],p[1],p[2],x,y,r,g,b1);}
+      add(a,left,base+v);add(b,left+u,base+v);add(c,left+u,base);
+      add(a,left,base+v);add(c,left+u,base);add(d,left,base);
+    }
+    // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
+    function model(name,o,z,h,yaw=0){
+      const [materials,vertices,faces]=MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
+      const maps={Rock:'basalt',Wood:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
+      const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
+        Gold:[1.66,1.22,.72],Bones:[.88,.79,.56],Blue:[.02,.6,1.18],Candle:[1,.79,.6],Black:[.1,.08,.07],
+        Ink:[.24,.12,.05],Paper:[1,.89,.69],Cover:[.62,.21,.08],Cork:[.66,.59,.42]};
+      const pts=[];
+      for(let i=0;i<vertices.length;i+=3){
+        const k=h/4096,X=vertices[i],Y=vertices[i+1];
+        pts.push([o.x+(X*cs-Y*sn)*k,o.y+(Y*cs+X*sn)*k,z+vertices[i+2]*k]);
+      }
+      for(let i=0;i<faces.length;i+=4){
+        const a=pts[faces[i]],b=pts[faces[i+1]],c=pts[faces[i+2]],m=materials[faces[i+3]],key=maps[m]||'plain';
+        if(!groups.has(key))groups.set(key,[]);
+        const out=groups.get(key),col=palette[m]||[1,1,1];
+        const rx=b[0]-a[0],ry=b[1]-a[1],rz=b[2]-a[2],sx=c[0]-a[0],sy=c[1]-a[1],sz=c[2]-a[2];
+        const nx=ry*sz-rz*sy,ny=rz*sx-rx*sz,nz=rx*sy-ry*sx,l=Math.hypot(nx,ny,nz)||1;
+        const shade=.74+.39*(nz*.82+ny*.36-nx*.37)/l;
+        const i1=Math.abs(nx)>Math.abs(ny)?1:0,i2=Math.abs(nz)>.69*l?1-i1:2;
+        for(const v of [a,b,c]){
+          out.push(...v,v[i1]/h*.65,v[i2]/h*.65,shade*col[0],shade*col[1],shade*col[2]);
+        }
+      }
+    }
+    function finish(){
+      return [...groups].map(([key,buf])=>({key,data:new Float32Array(buf)}));
+    }
+    return {quad,finish,model};
+  }
+  const point=(p,z)=>[p.x,p.y,z];
+  function build(g){
+    let quad,finish,model;
+    const geometry=[],lights=[],dressing=[],shadows=[];
+    const fire=(p,z,ice=false,h=1)=>{
+      lights.push({...p,z,ice,h});
+    };
+    function panel(tex,p,q,z,t,tone=1,u=1,v=1,offset=0){
+      quad(tex,point(p,z),point(q,z),point(q,t),point(p,t),tone,u,v,offset);
+    }
+    function slab(tex,x,y,z,r,s,h,tone=1,stretch=false){
+      const a={x:x-r,y:y-s},b={x:x+r,y:y-s},c={x:x+r,y:y+s},d={x:x-r,y:y+s};
+      const u=stretch?1:r*.8,v=stretch?1:h*.4,w=stretch?1:s*.8;
+      panel(tex,a,b,z,z+h,tone*.82,u,v);
+      panel(tex,b,c,z,z+h,tone*.69,w,v);
+      panel(tex,c,d,z,z+h,tone,u,v);
+      panel(tex,d,a,z,z+h,tone*.88,w,v);
+      quad(tex,point(a,z+h),point(b,z+h),point(c,z+h),point(d,z+h),tone,u,w);
+      quad(tex,point(a,z),point(b,z),point(c,z),point(d,z),tone*.45,u,w);
+    }
+    function pier(p,z,r,h,tex='ashlar',fancy=true){
+      slab(tex,p.x,p.y,z,r*.78,r*.78,h,.93);
+      for(const [dz,k,th,key] of [[0,1,.33,'basalt'],[.33,.91,.14,'gold'],[.47,.85,.23,'ashlar'],[h-.6,1,.6,tex],[h-.77,.91,.17,'gold']]){
+        slab(key,p.x,p.y,z+dz,r*k,r*k,th,1,key==='gold');
+      }
+      if(fancy){
+        for(let d=0;d<4;d++){
+          const at=u=>offset(p,d,u,-r*.79);
+          panel('iron',at(-r*.76),at(r*.76),z+1.91,z+1.91+r*1.87,1.14);
+          panel('cloth',at(-r*.51),at(r*.51),z+.73,z+1.88,.81);
+        }
+      }
+      shadows.push({...p,z:z+.012,w:r*4.7,h:r*4.7});
+    }
+    function corridor(a,d,b){
+      const dir=(u,v)=>offset(a,d,u,v),start=a.size,end=stride-b.size;
+      const p=(x,y,h)=>point(dir(x,y),a.z+(b.z-a.z)*(y-start)/(end-start)+h);
+      const length=end-start,bridge=a.scene==='bridge'||b.scene==='bridge';
+      const floor=bridge?'oak':'flag',rock=a.cave||b.cave?'basalt':'ashlar';
+      quad(floor,p(-gap,start,0),p(gap,start,0),p(gap,end,0),p(-gap,end,0),.83,1,length/3.3);
+      quad(rock,p(-gap,start,3.76),p(gap,start,3.76),p(gap,end,3.76),p(-gap,end,3.76),.48,1,length/3.4);
+      for(const sign of [-1,1]){
+        const x=gap*sign;
+        if(bridge){
+          // A real, closed rock shaft outside the deck. Only the two
+          // ends of the bridge are traversable. The rails follow its grade.
+          const outer=sign*4.58,low=-5.1,high=3.76;
+          for(const n of [start,end]){
+            quad('basalt',p(x,n,low),p(outer,n,low),p(outer,n,high),p(x,n,high),.46,1,3);
+          }
+          for(const h of [low,high]){
+            quad('basalt',p(x,start,h),p(outer,start,h),p(outer,end,h),p(x,end,h),.35,1,length/3);
+          }
+          const profile=[[low,0,.29],[-2,.56,.43],[.52,.22,.66],[2.6,.68,.81],[high,0,.54]];
+          for(let i=1;i<profile.length;i++){
+            const [h0,r0]=profile[i-1],[h1,r1,tone]=profile[i];
+            const u=outer-sign*r0,v=outer-sign*r1;
+            quad('basalt',p(u,start,h0),p(u,end,h0),p(v,end,h1),p(v,start,h1),
+              [tone*.71,tone*.96,tone*1.25],length/3.2,(h1-h0)/3);
+          }
+          quad('basalt',p(x,start,low),p(x,end,low),p(x,end,.12),p(x,start,.12),.5,length/3,1.7);
+          for(const z of [.08,.87]){
+            const u=x-sign*.078,v=x+sign*.1;
+            for(const edge of [u,v]){
+              quad('oak',p(edge,start,z),p(edge,end,z),p(edge,end,z+.19),p(edge,start,z+.19),.88,length/2,.26);
+            }
+            quad('iron',p(u,start,z+.19),p(v,start,z+.19),p(v,end,z+.19),p(u,end,z+.19),1.16,.18,length/2.1);
+            quad('oak',p(u,start,z),p(v,start,z),p(v,end,z),p(u,end,z),.58,.18,length/2);
+          }
+          for(let n=1;n<length/.57;n++){
+            const k=start+n*.57,t=dir(x,k);
+            const h=a.z+(b.z-a.z)*(k-start)/length;
+            slab('iron',t.x,t.y,h+.19,.046,.046,.76,.97);
+          }
+        }else quad(rock,p(x,start,0),p(x,end,0),p(x,end,3.76),p(x,start,3.76),.84,length/3.2,1.24);
+        for(const dz of (bridge?[3.47]:[.04,3.46])){
+          const u=x*.985;
+          quad('gold',p(u,start,dz),p(u,end,dz),p(u,end,dz+.15),p(u,start,dz+.15),.68,length/1.85,.24);
+        }
+        for(let j=0;j<3;j++){
+          const k=start+length*(j+.5)/3;
+          const y=a.z+(b.z-a.z)*(k-start)/length;
+          const t=dir(x*.982,k);
+          slab('oak',t.x,t.y,y-.1,.117,.117,4,.94);
+          if(j===1){
+            const q=dir(sign*1.47,k);
+            slab('iron',q.x,q.y,y+1.4,.14,.14,.26,1,true);fire(q,y+1.92,sign===1&&a.seed%2===0,.77);
+          }
+          if(sign===1)continue;
+          const centre=dir(0,k);
+          slab('oak',centre.x,centre.y,y+3.51,d%2 ? .14:gap,d%2?gap:.14,.35,.86);
+        }
+      }
+      for(const side of [-1,1]){
+        const u=.89*side;
+        quad('iron',p(u-.036,start,.013),p(u+.036,start,.013),p(u+.036,end,.013),p(u-.036,end,.013),.7,.18,length);
+      }
+    }
+    for(const a of g.world.areas){
+      ({quad,finish,model}=batches());
+      const {x,y,z,size:k,roof:H,scene,seed}=a;
+      const ground=(u,v,h=0)=>[x+u,y+v,z+h];
+      const material=a.cave?'basalt':scene==='forge'||scene==='vault'?'iron':scene==='hold'?'oak':'ashlar';
+      const wood=a.cave||scene==='mine'||scene==='hold';
+      quad('flag',ground(-k,k),ground(k,k),ground(k,-k),ground(-k,-k),1,k*.64,k*.64);
+      quad(a.cave?'basalt':'ashlar',ground(-k,k,H),ground(k,k,H),ground(k,-k,H),ground(-k,-k,H),.48,k*.55,k*.55);
+      if(a.hall){
+        const r=2.64;
+        quad('iron',ground(-r,0,.009),ground(0,k*.5,.009),ground(r,0,.009),ground(0,-k*.5,.009),.78);
+        for(const s of [-1,1]){
+          const dz=H-.48;
+          slab(wood?'oak':'ashlar',x+(k-1.9)*s,y,z+dz,.44,k,.49,.65);
+          slab(wood?'oak':'ashlar',x,y+(k-1.9)*s,z+dz,k,.44,.49,.65);
+        }
+      }
+      // Faceted cave teeth and luminous seams share the same geometry but
+      // taper in opposite directions. Keep the middle of each portal clear.
+      function shard(x,y,z,h,r,gem,lean){
+        const edge=(i,k,t)=>[x+Math.cos(i*Math.PI/3)*r*k+lean*t,y+Math.sin(i*Math.PI/3)*r*k,z+h*t];
+        for(let i=0;i<6;i++){
+          const b=.77+.26*Math.cos(i);
+          const tint=gem?(scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b]):b;
+          const key=gem?'iron':'basalt';
+          quad(key,edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),tint,.23,.71);
+          quad(key,edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tint,.23,.24);
+        }
+      }
+      if(a.cave||scene==='mine'){
+        for(let i=0;i<25;i++){
+          const u=Math.sin(i*17+seed)*(k-.36),v=Math.cos(i*31+seed*3)*(k-.36);
+          const r=.24+.5*((seed+7*i)%17)/16;
+          shard(x+u,y+v,z+H,-1.98*r,r,false,.28*Math.sin(i));
+        }
+      }
+      if(a.cave||scene==='forge'||scene==='palace'||scene==='mine'){
+        for(const s of [-1,1]){
+          const X=x+s*(k-.49),Y=y+s*2.53;
+          for(let i=0;i<7;i++)shard(X+.19*Math.sin(i*3),Y+.14*(i-3),z,
+            .46+.26*((seed+3*i)%7),.16,true,-s*.14*(i%4));
+          fire({x:X-s*.25,y:Y},z+1.04,scene!=='forge',.61);
+        }
+      }
+      if(scene==='forge'||scene==='throne'||scene==='vault'){
+        for(const s of [-1,1]){
+          const X=x+2.16*s,Y=y+2.74;
+          slab('ashlar',X,Y,z,.44,.44,.32);
+          slab('iron',X,Y,z+.32,.3,.3,.78,1,true);
+          slab('gold',X,Y,z+1.1,.5,.5,.22,.95,true);
+          fire({x:X,y:Y},z+1.8,scene==='throne',1.34);
+        }
+      }
+      if(scene==='palace'||scene==='throne'||scene==='chapel'||a.boss){
+        for(const s of [-1,1]){
+          const at=(u,v)=>ground(u,v,.018);
+          quad('cloth',at(-1.06,1.2*s),at(1.06,1.2*s),at(1.06,k*s),at(-1.06,k*s),
+            scene==='palace'?[1.53,.51,1.28]:[1.28,.73,.53],1,1.55);
+          for(const j of [-1,1]){
+            const t1=j*1.06,t2=j*1.17;
+            quad('gold',at(t1,1.2*s),at(t2,1.2*s),at(t2,k*s),at(t1,k*s),.95,.15,3);
+          }
+        }
+      }
+      if(a.landing){
+        const {x,y,r,h}=a.landing;
+        slab('ashlar',x,y,z,r-.2,r,h-.09,.94);
+        slab('gold',x,y,z+h-.09,r-.18,r+.015,.09,.9,true);
+        fire({x:x+.24,y},z+h+.86,true,.58);
+      }
+      for(const item of a.props){
+        if(item.name)model(item.name,item,z,item.h,item.angle);
+        shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
+        if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
+        if(item.name==='Barrel'&&seed%2)model('Potion',item,z+item.h,.34);
+        if(item.name==='Barrel'&&seed%2===0)model('Book_Open',item,z+item.h,.081,.83);
+      }
+      for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);
+      for(let d=0;d<4;d++){
+        const b=g.world.areas[a.exits[d]],hidden=a.secret?.d===d;
+        const t=(u,v=k)=>offset(a,d,u,v), pos=(u,v,h)=>point(t(u,v),z+h);
+        const span=(mat,u,v,y0,y1,del=0,tone=1,tiled=false)=>{
+          panel(mat,t(u,k-del),t(v,k-del),z+y0,z+y1,tone,tiled?(v-u)/3.2:1,tiled?(y1-y0)/3.1:1);
+        };
+        const box=(tex,u,v,w,th,h,ht,tone=1,fitted=false)=>{
+          const p=t(u,v);slab(tex,p.x,p.y,z+h,d%2?th:w,d%2?w:th,ht,tone,fitted);
+        };
+        // Cut masonry only on a real map edge or the working vault seal.
+        const w=b?gap:hidden?1.19:0,th=b?3.76:hidden?3.04:0;
+        if(!w){
+          span(material,-k,k,0,H,0,.84,true);
+        }else{
+          span(material,-k,-w,0,H,0,.87,true);span(material,w,k,0,H,0,.87,true);
+          span(material,-w,w,th,H,0,.8,true);
+        }
+        if(b&&d<2){
+          const part={quad,finish,model};
+          ({quad,finish,model}=batches());
+          corridor(a,d,b);
+          for(const batch of finish())geometry.push({...batch,ix:a.ix,other:b.ix});
+          ({quad,finish,model}=part);
+        }
+        if(hidden){
+          const j=7.52,h=3.06;
+          quad('flag',pos(-w,k,0),pos(w,k,0),pos(w,j,0),pos(-w,j,0),.8);
+          quad('basalt',pos(-w,k,h),pos(w,k,h),pos(w,j,h),pos(-w,j,h),.65);
+          for(const s of [-1,1])panel('ashlar',t(s*w,k),t(s*w,j),z,z+h,.62);
+          panel('iron',t(-w,j),t(w,j),z,z+h,.74);
+          fire(t(.79,j-.18),z+2.14,true,.65);
+        }
+        if(!w){
+          if(a.cave){
+            // Uneven but shallow facets on solid cave faces. No door frames.
+            for(let i=0;i<7;i++){
+              const u=(2*i/7-1)*k,v=(2*(i+1)/7-1)*k;
+              const edge=(side,h)=>pos(side,k-.12-.105*Math.sin(side*5+seed+h),h);
+              for(const [bottom,top,c] of [[0,1.9,.84],[1.9,H,.72]]){
+                quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,.57,(top-bottom)/3);
+              }
+            }
+            dressing.push({...t(.2,k-.62),z,h:1.77,art:'rubble'});
+          }else{
+            // Offset the crest above eye level. The full-height glowing
+            // king relief is reserved for vaults that can actually open.
+            box('basalt',0,k-.04,k,.13,0,.42,.83);
+            box(wood?'oak':'basalt',0,k-.05,k,.14,3.03,.45,.84);
+            span('gold',-k,k,3.18,3.32,.205,.85,true);
+            if(a.hall||scene==='chapel'){
+              const center=3.25,r=1.06;
+              quad('iron',pos(-r,k-.22,center-r),pos(r,k-.22,center-r),
+                pos(r,k-.22,center+r),pos(-r,k-.22,center+r),1.06);
+            }
+          }
+        }else{
+          // Stepped lintels with corbels and a keystone over every aperture.
+          const h=th;
+          box(wood?'oak':'ashlar',0,k-.10,w+.67,.28,h-.17,.54,1.02);
+          box('gold',0,k-.21,w+.69,.24,h+.32,.17,1.14,true);
+          for(const sign of [-1,1]){
+            const u=sign*(w+.24);
+            box(wood?'oak':'ashlar',u,k-.09,.24,.32,0,h,.92);
+            for(const height of [0,.46,h-.74])box('iron',u,k-.095,.249,.35,height,.39,.94,true);
+            for(let i=0;i<3;i++){
+              const r=.25+.09*i;
+              box('ashlar',sign*(w-r+.19),k-.13,r,.31,h-.70+.205*i,.22,.88);
+            }
+          }
+          if(b){
+            const r=Math.min(.84,(H-h)*.45);
+            box('iron',0,k-.43,r,.16,h-.4,r*1.84,1,true);
+            span('lion',-r*.95,r*.95,h-.34,h-.42+r*1.84,.6,1.18);
+          }
+        }
+        for(const s of [-1,1]){
+          const lo=w+.45,hi=k-.23;
+          if(lo>=hi)continue;
+          const mid=(hi+lo)/2,u=mid*s;
+          box('basalt',u,k-.11,(hi-lo)/2,.16,0,.32,.66);
+          if(a.hall||!a.cave){
+            const banner=Math.min((hi-lo)*.29,.86);
+            span('cloth',u-banner,u+banner,1.49,H-.89,.14,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
+            box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
+          }
+          if(a.hall||d%2===(s>0?1:0)){
+            const at=s*(w?w+.49:1.6);
+            box('iron',at,k-.31,.19,.24,1.17,.55,1,true);
+            box('gold',at,k-.32,.22,.26,1.65,.14,1.16,true);
+            fire(t(at,k-.47),z+2.17,hidden||scene==='crystal'||scene==='palace'||scene==='web',.96);
+          }
+          if(b&&a.hall){
+            const spanW=Math.min(.79,(hi-lo)*.32);
+            span('gold',u-spanW*.82,u+spanW*.82,.63,1.38,.175,.77);
+            if(s===1||!a.ix)dressing.push({...t(s*(w+1.24),k-.54),z,h:1.22,art:'rubble'});
+          }
+          if(w){
+            for(let i=1;i<5;i++){
+              const side=w+.65+(k-w-.79)*((seed*i+19*d+7*i*i)%37)/37;
+              const r=.078+((i+seed+d)%4)*.045;
+              model(i%2?'Rock1':'Rock4',t(side*s,k-.41-.14*(i%3)),z-.017,r,i*seed);
+            }
+          }
+          if(a.cave||s<0){
+            const p=t(s*(k-.62),k-.73);dressing.push({...p,z,h:.76+seed%4*.3,art:a.cave?'crystal':'rubble'});
+          }
+        }
+      }
+      for(const batch of finish())geometry.push({...batch,ix:a.ix});
+    }
+    return {batches:geometry,lights,dressing,shadows};
+  }
+  root.MacarStone={batches,build,point};
+})(globalThis);
