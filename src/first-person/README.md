@@ -58,3 +58,20 @@ Run `node src/first-person/Adventure.test.js` for the original campaign rules an
 Run `node src/first-person/Creatures.test.js` for pose continuity, strike timing, tracking, occlusion, reduced motion, death poses and save migration. The 24 seeded spatial campaign runs passed. A separate offscreen GLES check rendered all three models in idle, attack and death poses. The standalone build passed the input, menu, recruitment and checkpoint smoke test in a scripted runtime.
 
 Before release, check a real WebGL browser with a mouse and a touch device. Confirm that Z tracks a rat while circling it, cover releases the lock, every style switch survives a reload, and a defeated spider stays down after saving. Measure frame time on target hardware with multiple creatures in view. Offscreen renders cannot establish browser frame rate. Humanoids still need finished rigged models and matching materials.
+
+## Release acceptance checklist
+
+Status at the creature-animation baseline (`7baa97e`):
+
+| Criterion | Evidence / remaining work |
+| --- | --- |
+| Licensed animated creatures | CC0 rat, spider and wolf integrated; finished humanoid rigs and coherent materials still required. |
+| Locomotion and attack contact | Creature regression covers walk and attack contact continuity; inspect transitions and contact visually in browser. |
+| Damage and death | Flinch/tint and saved remains implemented; verify each enemy family, including humanoids. |
+| Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
+| Audio | Synthesized audio exists; verify audible contact cues, spatial balance and mute behavior. |
+| Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
+| Regression | Run all three Node suites on every candidate; record commit and actual results. |
+| Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
+
+Release gate: all pending criteria must be verified before requesting approval to merge or deploy. Keep changes on the development branch. Do not treat implementation alone as visual acceptance.
