@@ -11,6 +11,7 @@ Walk north into the blue light. Get within a few steps of Pordum and press **E**
 | W A S D | Move forward, strafe left, back up and strafe right |
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
+| Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
 | Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
 | Left mouse or 1 | Strike in reach, hold to repeat |
 | Right mouse or 2 | Block from the front, time it to parry |
@@ -35,13 +36,25 @@ Enemies patrol in world space. Sprinting draws attention. Crouching reduces dete
 - `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
 - `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, distant views, characters and many quest objects are 2D paintings within the 3D scene.
 
+## Creature rendering
+
+Open the game menu with Escape to cycle creature styles. **Hybrid** uses skinned rats, spiders, giant spiders and wolves on WebGL. Dwarves and other foes keep the painted miniature artwork. **Painted** uses the illustrations throughout. **Prototype** adds experimental articulated humanoids with unfinished faces and materials. The software renderer stays in Painted mode. Reduced motion holds the idle pose and skips the fall animation.
+
+The exported animation clips drive four weighted bone influences per vertex. Travel distance controls the walk cycle. Attack contact lines up with damage resolution. Fallen creatures retain their heading and location on each floor, including after loading a save. The renderer reuses mesh buffers and uploads a settled pose once per active floor. Saves from previous builds start with an empty list of remains.
+
 ## Model credits
 
 Eleven models by [Quaternius](https://quaternius.com/packs/medievaldungeon.html) from the Modular Dungeon Pack, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The GLB conversions come from [the Quaternius showcase](https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/modular_dungeon_pack). See its [model credits](https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md).
 
 The included models are Barrel, Bones, Chest, Chest_gold, Candelabrum_tall, Rock1, Rock4, Column_Broken, Potion, Book_Open and Stairs. We normalized the geometry, quantized the positions and mapped the triangles to the painted dungeon materials. `Models.js` is already included. To rebuild it from a directory of the named GLBs, install NumPy and run `python3 tools/pack-dungeon.py path/to/glbs`. Playing and building the HTML do not require Python.
 
+The animated rat and spider come from the [Quaternius Easy Enemy Pack](https://quaternius.com/packs/easyenemy.html). The wolf comes from the [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html). Both packs are CC0. The [GLB mirror](https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb) has `easy_enemies_pack/{Rat,Spider}.glb` and `animals_pack/Wolf.glb`. Place the three files together and run `python3 tools/pack-creatures.py path/to/glbs` with NumPy and SciPy installed to regenerate the three Skin scripts. The converter samples animation curves, packs bone matrices and adds raised eye details. The game applies its own coat texture and colors.
+
 ## Verification
 
 Run `node src/first-person/Adventure.test.js` for the original campaign rules and `node src/first-person/Underworld.test.js` for movement, reach, sightlines, skill checks, exploration, saved encounters and campaign completion in the 3D world.
 
+
+Run `node src/first-person/Creatures.test.js` for pose continuity, strike timing, tracking, occlusion, reduced motion, death poses and save migration. The 24 seeded spatial campaign runs passed. A separate offscreen GLES check rendered all three models in idle, attack and death poses. The standalone build passed the input, menu, recruitment and checkpoint smoke test in a scripted runtime.
+
+Before release, check a real WebGL browser with a mouse and a touch device. Confirm that Z tracks a rat while circling it, cover releases the lock, every style switch survives a reload, and a defeated spider stays down after saving. Measure frame time on target hardware with multiple creatures in view. Offscreen renders cannot establish browser frame rate. Humanoids still need finished rigged models and matching materials.

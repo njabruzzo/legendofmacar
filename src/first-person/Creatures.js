@@ -1,0 +1,132 @@
+/* Skinned creatures from Quaternius. See README for source licenses.
+ * Geometry and pose matrices are indexed. Only visible animals are skinned.
+ * CPU skinning keeps this compatible with the WebGL 1 pipeline and lets
+ * animals share dungeon light sources and the depth buffer. */
+(function(root){
+  'use strict';
+  const clips={
+    rat:{model:'Rat',height:.99,contact:9/14,colors:[[.60,.44,.36],[.81,.34,.28],[.07,.04,.04],[2.9,.35,.06],[3,2,1.2]]},
+    spider:{model:'Spider',height:.53,contact:10/15,colors:[[.37,.31,.54],[2.18,.29,.05]]},
+    spiderHuge:{model:'Spider',height:.48,contact:10/15,colors:[[.53,.32,.22],[2.1,.65,.08]]},
+    wolf:{model:'Wolf',height:.98,contact:8/27,colors:[[.54,.54,.68],[.84,.73,.59],[2.1,.82,.09],[.065,.04,.03],[.05,.03,.035],[2.6,.65,.08],[3.,2.,1.]]}
+  };
+  const loaded=new Map(),buffers=new WeakMap();
+  function unpack(data,Type){
+    const keys='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const bytes=new Uint8Array(Math.floor(data.replace(/=+$/,'').length*.75));
+    let j=0;
+    for(let i=0;i<data.length;i+=4){
+      const a=keys.indexOf(data[i]),b=keys.indexOf(data[i+1]),c=keys.indexOf(data[i+2]),d=keys.indexOf(data[i+3]);
+      bytes[j++]=(a<<2)|(b>>4);
+      if(c>=0)bytes[j++]=(b<<4)|(c>>2);
+      if(d>=0)bytes[j++]=(c<<6)|d;
+    }
+    return new Type(bytes.buffer);
+  }
+  function read(name){
+    if(loaded.has(name))return loaded.get(name);
+    const src=root.MacarSkins[name],keys=unpack(src.matrices,Int16Array);
+    const mat=new Float32Array(keys.length);
+    for(let i=0;i<mat.length;i++)mat[i]=keys[i]*src.scale[i%4];
+    const data={mat,clips:src.clips,stride:12*src.count,rest:unpack(src.rest,Int16Array),xyz:unpack(src.xyz,Float32Array),
+      bone:unpack(src.joints,Uint8Array),weight:unpack(src.weights,Uint8Array),tri:unpack(src.faces,Uint16Array)};
+    loaded.set(name,data);return data;
+  }
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  // Coat coordinates are fixed to the idle pose. A second tint gives
+  // spiders banded legs and a dorsal stripe, and mammals a darker mantle.
+  function markings(model,spec){
+    const r=model.rest,paint=new Float32Array(r.length/3*5);
+    for(let i=0,j=0;i<r.length;i+=3){
+      const x=r[i]/16000,y=r[i+1]/16000,z=r[i+2]/16000,X=Math.abs(x);
+      let a=.61+.56*clamp(y*1.8),b=a,c=a;
+      if(spec.model==='Spider'){
+        const joint=X>.42&&y>.48&&y<.64;
+        const band=X<.29&&y>.64&&z<.03&&Math.abs(X-.13*Math.abs(Math.sin(10*z)))<.073;
+        if(joint||band){a=2.9;b=1.26;c=.42}
+        else{a*=.64;b*=.68;c*=.93}
+      }else{
+        const spine=clamp(1-X*(spec.model==='Rat'?4:7))*clamp((y-.5)*4);
+        const cream=clamp((.48-y)*6)*clamp((z+.2)*3);
+        a+=cream*.41-spine*.56;b+=cream*.43-spine*.52;c+=cream*.39-spine*.38;
+      }
+      const scale=spec.model==='Wolf'?1.85:1.34;
+      paint[j++]=(z+.85*X+.18*y)*scale;
+      paint[j++]=(y+.41*X-.23*z)*scale;
+      paint[j++]=a;paint[j++]=b;paint[j++]=c;
+    }
+    return paint;
+  }
+  function animation(m,time,quiet){
+    const spec=clips[m.key],model=read(spec.model);
+    if(m.fallenAt!=null)return ['Death',quiet?1:clamp((time-m.fallenAt)/model.clips.Death[2])];
+    if(quiet)return ['Idle',0];
+    if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/.58)];
+    if(m.recovery>0)return ['Attack',1-(1-spec.contact)*clamp(m.recovery/.46)];
+    if(m.flash>0&&model.clips.Flinch)return ['Flinch',clamp(1-m.flash/.32)];
+    if(!m.walking)return ['Idle',((time+(m.phase||0))/model.clips.Idle[2])%1];
+    const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
+    return [key,((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))%1];
+  }
+  function draw(m,z,time,quiet,yaw){
+    const spec=clips[m.key];
+    if(!spec)return;
+    const model=read(spec.model),{mat,stride,tri,xyz,bone,weight}=model;
+    const coat=model.coat??=markings(model,spec);
+    let buf=buffers.get(m);
+    if(!buf){
+      buf={points:new Float32Array(xyz.length),palette:new Float32Array(stride),
+        batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
+      buffers.set(m,buf);
+    }
+    const [key,u]=animation(m,time,quiet);
+    if(key==='Death'&&buf.finished)return buf.batch;
+    const [start,n]=model.clips[key],frame=start+(n-1)*u;
+    const k=Math.min(start+n-2,Math.floor(frame)),a=k*stride,alpha=frame-k;
+    const pts=buf.points,M=buf.palette,out=buf.batch.data;
+    for(let i=0;i<stride;i++)M[i]=mat[a+i]+(mat[a+stride+i]-mat[a+i])*alpha;
+    const sz=m.size*spec.height,sn=Math.sin(yaw),cs=Math.cos(yaw);
+    const hit=key==='Death'?0:clamp((m.flash||0)/.32);
+    const retreat=quiet?0:Math.sin(hit*Math.PI)*.17;
+    const center=spec.model==='Rat' ? .59:spec.model==='Spider' ? .13:0;
+    for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
+      const x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
+      let dx=0,dy=0,dz=0,total=0;
+      for(let j=q;j<q+4;j++){
+        const w=weight[j];
+        if(!w)continue;
+        const b=12*bone[j];total+=w;
+        dx+=w*(M[b]*x+M[b+1]*y+M[b+2]*z0+M[b+3]);
+        dy+=w*(M[b+4]*x+M[b+5]*y+M[b+6]*z0+M[b+7]);
+        dz+=w*(M[b+8]*x+M[b+9]*y+M[b+10]*z0+M[b+11]);
+      }
+      const side=sz*dx/total,fwd=sz*(dz/total-center-retreat);
+      pts[i]=m.x+cs*side+sn*fwd;
+      pts[i+1]=m.y+sn*side-cs*fwd;
+      pts[i+2]=z+sz*dy/total;
+    }
+    // Hand-painted highlights on the upward planes and warm rim on the flanks.
+    for(let i=0,j=0;i<tri.length;i+=4){
+      const v=3*tri[i],b=3*tri[i+1],c=3*tri[i+2],idx=tri[i+3];
+      const x=pts[b]-pts[v],y=pts[b+1]-pts[v+1],h=pts[b+2]-pts[v+2];
+      const X=pts[c]-pts[v],Y=pts[c+1]-pts[v+1],H=pts[c+2]-pts[v+2];
+      const nx=y*H-h*Y,ny=h*X-x*H,nz=x*Y-y*X;
+      const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+      const shine=spec.model==='Spider'?idx===1:idx>1;
+      const shade=shine?1.4:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      const color=spec.colors[idx];
+      const r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
+      for(let t=0;t<3;t++){
+        const p=3*tri[i+t],q=5*tri[i+t];
+        out[j++]=pts[p];out[j++]=pts[p+1];out[j++]=pts[p+2];
+        out[j++]=coat[q];out[j++]=coat[q+1];
+        out[j++]=r*(idx?1:coat[q+2]);
+        out[j++]=g*(idx?1:coat[q+3]);
+        out[j++]=blue*(idx?1:coat[q+4]);
+      }
+    }
+    buf.finished=buf.batch.settled=key==='Death'&&u===1;
+    return buf.batch;
+  }
+  root.MacarCreatures={draw,animation,clips};
+})(globalThis);

@@ -205,10 +205,12 @@
       html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
-    const e=g.aim(16,.28),interact=g.nearby(),check=g.approach();
+    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.nearby(),check=g.approach();
     const threatened=g.mobs.find(m=>m.wind>0&&dist(m,p)<(m.casting?11:3.3));
     const danger=threatened?(threatened.casting?'Incoming spell · Dodge':'Incoming strike · Block'):'';
-    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div></div>':'';
+    const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
+    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
+      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'" style="color:var(--ice);font-size:14px;padding:5px 22px">'+lock+'</button>':'')+'</div>':'';
     set('focus',enemy+(danger?'<div class="warn">'+danger+'</div>':''));
     const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
     set('prompt',check?prompt('approach','B',check.name):interact&&(!b||interact.act==='trap')?prompt('use','E',interact.label):'');
@@ -342,20 +344,20 @@
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint);
         t='<p class="sub">'+(storageOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this game open to retain progress.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
-          simple('reset','New expedition')+'<p class="sub">3D props by Quaternius · Modular Dungeon Pack · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
+          simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
         t='<p>Walk toward the blue light and call Pordum from the rubble. Find Fendur in the west cut, Orbo in the east and Talpor on Lantern Bridge. The diamond on the compass points to the next passage.</p>'+
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
-          line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
+          line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
           '<p>Red light warns of a strike. Time your block to parry or dodge sideways. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
-          '<p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          '<p>Hybrid mode uses animated rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition','','primary')+simple('close','Cancel');break;
       case 'load':
@@ -385,7 +387,7 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state);tickAt=0;
     if(!g.s.combat&&!g.s.dead){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
-    store(saveId,g.s);notify('');hud();V.render(g,opts.quiet);
+    store(saveId,g.s);notify('');hud();V.render(g,opts.quiet,opts.creatures);
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
@@ -415,6 +417,10 @@
   function dispatch(cmd,arg){
     if(!g)return;
     audioStart();
+    if(cmd==='style'){
+      opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
+      store(tools,opts);show('menu');return;
+    }
     if(cmd==='sound'||cmd==='motion'||cmd==='speed'){
       if(cmd==='sound'){
         opts.sound=!opts.sound;audioStart();
@@ -469,13 +475,13 @@
       if(!g.s.combat&&!g.s.dead&&!g.s.won){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
-    V.render(g,opts.quiet);
+    V.render(g,opts.quiet,opts.creatures);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     let {cmd,arg}=b.dataset;
-    if((cmd==='attack'||cmd==='guard')&&e.detail)return;
+    if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);
   });
@@ -489,7 +495,7 @@
     if(!g||e.altKey||e.ctrlKey||e.metaKey)return;
     const k=e.key.toLowerCase();audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
-      q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+      z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       if(e.repeat)return;
       if(panel===keys[k]&&k!=='escape')close();
@@ -509,6 +515,7 @@
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
+    if(g.locked){if(Math.hypot(dx,dy)*scale<.055)return;g.locked=null;}
     g.face(dx*scale,-dy*scale);
   }
   function freeLook(){manualLook=true;}
@@ -534,6 +541,7 @@
     if(panel||!g)return;
     audioStart();
     const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
+    if(cmd==='lock'){dispatch('lock');return;}
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
     if(cmd==='guard'||e.button===2){
       mouse.block=true;blockPointer=e.pointerId;return;
@@ -600,9 +608,9 @@
     if(!sound)return;
     if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
   });
-  window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet);}});
+  window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet,opts.creatures);}});
   $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();});
-  $('scene').addEventListener('webglcontextrestored',()=>{V.prepare();V.render(g,opts.quiet);});
+  $('scene').addEventListener('webglcontextrestored',()=>{V.prepare();V.render(g,opts.quiet,opts.creatures);});
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
@@ -610,7 +618,7 @@
     const saved=read(saveId),safe=read(saveId+'.safe');
     g=new Expedition(book,valid(saved)?saved:null);
     lastSafe=JSON.stringify(valid(safe)?safe:g.s.combat||g.s.dead?new Expedition(book).s:g.s);
-    hud();V.render(g,opts.quiet);$('loading').hidden=true;
+    hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     requestAnimationFrame(frame);

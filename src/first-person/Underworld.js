@@ -102,7 +102,10 @@
       s.look=undefined;
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
-      this.mobs=[];this.corpses=[];this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      this.mobs=[];this.locked=null;
+      // Store settled poses separately from live actors. Reloading never replays a kill.
+      f.remains??=[];
+      this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else this.mobs.push(...(f.foes[r.ix]||[]));
@@ -148,7 +151,27 @@
       this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
       this.s.dir=(4+Math.round(this.p.yaw*2/Math.PI))%4;
     }
-    aim(range,arc=.35){
+    toggleLock(){
+      if(this.locked){this.locked=null;this.message='Free look';return;}
+      // Include small enemies just below the reticle at melee distance.
+      const m=this.aim(14,.45,true);
+      this.locked=m;
+      this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
+    }
+    track(dt){
+      const m=this.locked;
+      if(!m)return;
+      const p=this.p,d=dist(p,m);
+      if(m.hp<=0||!this.mobs.includes(m)||d>16||!this.world.clear(p,m)){
+        this.locked=null;return;
+      }
+      const height=m.size*(m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
+      const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
+      const smooth=1-Math.exp(-14*dt);
+      this.face(clamp(angle(bearing(p,m)-p.yaw)*smooth,-dt*6,dt*6),
+        clamp((pitch-p.pitch)*smooth,-dt*3,dt*3));
+    }
+    aim(range,arc=.35,acquiring=false){
       const p=this.p;
       let best=null,score=Infinity;
       for(const m of this.mobs){
@@ -158,7 +181,10 @@
         const h=this.world.floorAt(m.x,m.y);
         const look=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
         const value=d*.045+side+Math.abs(p.pitch-look);
-        if(value<score&&side<arc+Math.atan2(.36,d)&&Math.abs(p.pitch-look)<.36&&this.world.clear(p,m)){
+        const tolerance=acquiring&&d<3 ? .97:.36;
+        if(side<arc+Math.atan2(.36,d)&&Math.abs(p.pitch-look)<tolerance&&this.world.clear(p,m)){
+          if(m===this.locked)return m;
+          if(value>=score)continue;
           best=m;score=value;
         }
       }
@@ -374,7 +400,12 @@
     }
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      m.walking=false;
       if(d>26&&m.mode==='idle')return;
+      if(m.mode==='chase'&&!m.wind&&!m.recovery){
+        const yaw=m.yaw??bearing(m,p);
+        m.yaw=angle(yaw+clamp(angle(bearing(m,p)-yaw),-dt*7,dt*7));
+      }
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
@@ -398,7 +429,7 @@
         }
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
           m.casting=ranged&&d>reach;m.wind=m.casting ? .84:.58;
-          m.aim=bearing(m,p);this.fx.wind=true;return;
+          m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=true;return;
         }
         if(m.recovery||sight&&d<reach-.24)return;
         goal=sight?p:m.last||p;
@@ -418,7 +449,17 @@
         }
       }
       const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
+      const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
+      const moved=Math.hypot(m.x-x,m.y-y);
+      if(moved>.0001){
+        m.walking=true;
+        m.travelled=(m.travelled||0)+moved;
+        if(m.mode!=='chase'){
+          const dir=Math.atan2(m.x-x,y-m.y);
+          m.yaw=angle((m.yaw??dir)+clamp(angle(dir-(m.yaw??dir)),-dt*4,dt*4));
+        }
+      }
     }
     launch(m){
       const t=m.aim;
@@ -437,7 +478,13 @@
     cleanup(){
       const dead=this.mobs.filter(m=>m.hp<=0);
       if(dead.length){
-        for(const m of dead)this.corpses.push({...m,fallenAt:this.time,fallDir:Math.atan2(m.x-this.p.x,this.p.y-m.y)});
+        for(const m of dead){
+          if(this.locked===m)this.locked=null;
+          const body={key:m.key,art:m.art,x:m.x,y:m.y,size:m.size,yaw:m.yaw??bearing(m,this.p),
+            fallDir:bearing(this.p,m),flash:0};
+          this.floor.remains.push(body);
+          this.corpses.push({...body,fallenAt:this.time});
+        }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
         for(const m of dead){
@@ -524,6 +571,8 @@
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
       this.walk(dt,input);
+      if(input.turn||input.tilt)this.locked=null;
+      this.track(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
       for(const m of this.mobs)this.think(m,dt);
       this.projectiles(dt);
@@ -534,6 +583,7 @@
       this.fx={};this.message='';
       if(s.won||s.dead)return;
       switch(cmd){
+        case 'lock':this.toggleLock();break;
         case 'train':this.train(arg);break;
         case 'use':this.interact();break;
         case 'attack':this.strike();break;

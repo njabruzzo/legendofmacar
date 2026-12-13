@@ -81,12 +81,33 @@
   }
   function texture(key){
     if(textures.has(key))return textures.get(key);
-    const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key);
+    const c=document.createElement('canvas'),v=atlas.get(key),material=materials.includes(key)||key==='pelt';
     c.width=c.height=material?512:key.startsWith('room-')?1024:v?Math.min(512,v[3]):96;
     if(v&&!material)c.height=key.startsWith('room-')?512:Math.min(512,v[4]);
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
+    }else if(key==='pelt'){
+      // One repeatable, mipmapped coat tile shared by all skinned actors.
+      // Layer dark locks with fine highlights, wrapping across tile edges.
+      let seed=268;
+      const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+      ctx.fillStyle='#9a938c';ctx.fillRect(0,0,512,512);
+      ctx.lineCap='round';
+      for(let i=0;i<3750;i++){
+        const x=random()*512,y=random()*512,dx=29+random()*63;
+        const dy=dx*(.32+.29*Math.sin(y*.049+x*.0245)),k=random();
+        for(let tx=x;tx>=-100;tx-=512)for(let ty=y;ty>=-100;ty-=512){
+          for(let j=0;j<3;j++){
+            ctx.lineWidth=[10,5,1.7][j];
+            ctx.strokeStyle=j===0?'rgba(36,30,37,.34)':j===1?'rgba(230,224,211,'+(.13+.52*k)+')':'rgba(255,252,234,'+(.15+.70*k)+')';
+            ctx.beginPath();ctx.moveTo(tx,ty+j);
+            ctx.quadraticCurveTo(tx+dx*.6,ty+dy*.84+j*1.6,tx+dx,ty+dy);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.fillStyle='rgba(176,163,151,.44)';ctx.fillRect(0,0,512,512);
     }else if(key==='plain'){
       ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
     }else{
@@ -228,7 +249,7 @@
       gl.uniform2fv(U.scale,cam.scale);gl.uniform4fv(U['lamps[0]'],cam.lamps);
       gl.uniform1f(U.flicker,cam.flicker);gl.uniform1f(U.spell,cam.spell);
       for(const o of stat)draw(o,false);
-      for(const o of dynamic)draw(o,true);
+      for(const o of dynamic)draw(o,!o.settled);
     }};
   }
   function adapt(ms){
@@ -270,7 +291,7 @@
     }
     return seen;
   }
-  function render(g,quiet=false){
+  function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
     }
@@ -340,14 +361,21 @@
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       const size=m.size, x=m.x+shift.x,y=m.y+shift.y;
-      const a=cs*size*width*.5,b=sn*size*width*.5;
+      const a=Math.cos(m.fallDir??p.yaw)*size*width*.5,b=Math.sin(m.fallDir??p.yaw)*size*width*.5;
       const dx=Math.sin(m.fallDir??m.aim??0),dy=-Math.cos(m.fallDir??m.aim??0);
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
     }
-    // First articulated mesh prototype: rigid joint hierarchy, shared dungeon materials.
-    const rigged=m=>!renderer.soft&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
+    // Animated animal meshes share lighting and depth with the room.
+    const animalBatches=[];
+    function animal(m,z){
+      if(renderer.soft||style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
+      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??Math.atan2(p.x-m.x,m.y-p.y));
+      animalBatches.push(batch);
+      return true;
+    }
+    const rigged=m=>style==='Prototype'&&!renderer.soft&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
     function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
@@ -390,6 +418,7 @@
       const fall=Math.PI*.5*u*u*(3-2*u);
       const z=source.floorAt(m.x,m.y)+.045;
       shadow(m,z,m.size*.66,m.size*.43);
+      if(animal(m,z))continue;
       if(rigged(m))fighter(m,z,fall);else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
@@ -404,9 +433,13 @@
       const shift={x:dx/d*motion,y:dy/d*motion};
       const gait=quiet?0:Math.sin(phase)*(m.mode==='chase' ? .075 : .018);
       const lean=quiet?0:gait+follow*.19-hit*.16;
-      const stretch=1+(quiet?0:Math.abs(gait)*.6-anticipation*.13+follow*.12-hit*.10);
+      const stretch=1;
       shadow(m,z+.032,size*.57,size*.28);
-      if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);else pose(m,z+.018,lean,stretch,1+anticipation*.09+hit*.06,shift,hit?[1.6,.55,.43]:1.02);
+      if(!animal(m,z+.015)){
+        if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);
+        else pose(m,z+.018,lean,stretch,1,shift,hit?[1.6,.55,.43]:1.02);
+      }
+      if(m.wind&&!m.casting)card('attack',m,z+size*.12,size*.83,size*.95,anticipation*.68,.13);
       if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       if(follow>.45&&!m.casting){
         const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};
@@ -454,6 +487,7 @@
     const mist=({forge:[.23,.065,.022],throne:[.145,.063,.052],web:[.061,.099,.128],palace:[.104,.071,.168]})[g.room.scene]||palettes[g.s.n];
     const flicker=.96+.047*Math.sin(11*t)+.026*Math.sin(t*19);
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
+    dynamic.unshift(...animalBatches);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
     const swing=quiet?0:Math.sin(Math.min(1,tm.swing/.57)*Math.PI);
     const block=g.guarding||tm.shield>0;
