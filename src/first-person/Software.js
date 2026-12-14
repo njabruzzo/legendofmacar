@@ -24,7 +24,7 @@
       }
       buffers.set(key,info);return info;
     }
-    function drawTriangle(a,b,c,tex,baked){
+    function drawTriangle(a,b,c,tex,baked,opacity){
       const x0=a[0],x1=b[0],x2=c[0],y0=a[1],y1=b[1],y2=c[1];
       const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),right=Math.min(width-1,Math.floor(Math.max(x0,x1,x2)));
       const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),bottom=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
@@ -55,12 +55,13 @@
           const fade=Math.min(1,z*z*.0021);
           if(kind===5){
             const l=(.28*data[id]*a[5]+.60*data[id+1]*a[6]+.12*data[id+2]*a[7]);
-            rgba[p]=.29*backdrop[p]+.71*(6+.69*l+.00086*l*l);
-            rgba[p+1]=.29*backdrop[p+1]+.71*(46+1.16*l+.0011*l*l);
-            rgba[p+2]=.29*backdrop[p+2]+.71*(61+1.32*l+.00086*l*l);
+            const alpha=.71*opacity;
+            rgba[p]=(1-alpha)*backdrop[p]+alpha*(6+.69*l+.00086*l*l);
+            rgba[p+1]=(1-alpha)*backdrop[p+1]+alpha*(46+1.16*l+.0011*l*l);
+            rgba[p+2]=(1-alpha)*backdrop[p+2]+alpha*(61+1.32*l+.00086*l*l);
             depth[i]=iz;
           }else if(kind>2){
-            const f=data[id+3]*(1-fade)/255;
+            const f=data[id+3]*(1-fade)*opacity/255;
             for(let k=0;k<3;k++)rgba[p+k]=rgba[p+k]*(kind===4?1:1-f)+data[id+k]*f*a[k+5];
           }else{
             depth[i]=iz;
@@ -75,7 +76,7 @@
       }
     }
     const near=.09,vertices=[[],[],[]],scratch=[[],[],[],[]];
-    function batch({key,data},baked=false){
+    function batch({key,data,opacity=1},baked=false){
       const tex=texels(key),eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
       const X=width*.5,Y=height*.5,sx=X*cam.scale[0],sy=Y*cam.scale[1];
       for(let n=0;n<data.length;n+=24){
@@ -97,7 +98,7 @@
           for(let i=0;i<3;i++){
             const v=vertices[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
           }
-          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked);
+          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked,opacity);
           continue;
         }
         let count=0;
@@ -115,8 +116,8 @@
         for(let i=0;i<count;i++){
           const v=scratch[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
         }
-        drawTriangle(scratch[0],scratch[1],scratch[2],tex,baked);
-        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked);
+        drawTriangle(scratch[0],scratch[1],scratch[2],tex,baked,opacity);
+        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked,opacity);
       }
     }
     return {soft:true,reset(){},draw(c,scene,animated){

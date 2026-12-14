@@ -104,11 +104,13 @@ Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 
 
 When Pordum wakes, press **1** to give him the ring and grant all four spirits +2 armor class, or **2** to keep it for +1 armor class on Macar. Press **E** to decide later in the journal. The choice is permanent for that expedition. Listen for the two short knocks and the long one, then make camp to hear what the brothers remember. The last recruit completes the musical phrase regardless of recruitment order.
 
+During a group fight, enemies can overlap their windups but space out melee hits. When a nearby spirit crosses the centre of your view, its body, shield and glow fade together. You can still see the spirit fighting. Away from combat, the whole party remains at normal strength.
+
 ## Comparing builds
 
 Run `node tools/gauntlet.js ../previous . ../round-01` from the game checkout with a second trusted game checkout, a new output path and the optional development dependency `@napi-rs/canvas` available to Node. The command runs each checkout’s scripts locally. Use only code you trust. The game ships without that dependency.
 
-The capture starts at the entrance and walks forward. It then stages five isolated encounters, samples six poses for each and raises guard before impact. Compare the world at the same 560 × 315 software resolution in both builds. These are discrete poses. They omit the DOM overlay and audio. Assess timing, the interface, WebGL and frame pacing separately in Chrome.
+The capture starts at the entrance and walks forward. It then stages five isolated encounters, samples six poses for each and raises guard before impact. It also records a full rally and two group fights with identical movement, guard and attack inputs. Compare the world at the same 560 × 315 software resolution in both builds. These are discrete poses. They omit the DOM overlay and audio. Assess timing, the interface, WebGL and frame pacing separately in Chrome.
 
 1. Give a fresh reviewer only the two randomly assigned directories under `review`. Keep `key.json` private until the reviewer commits to a ranking. For external comparisons, use relevant gameplay footage privately and keep external assets out of the build.
 2. Ask the reviewer to identify the route, windup, contact point and recovery. Record a specific regression and check the least successful pose from another angle. Use separate passes for dialogue, sound and controls.

@@ -1,0 +1,70 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const run=(name,context)=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),context);
+const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+  fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
+const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
+const area={ix:0,x:0,y:0,size:100},actor={x:0,y:-2,art:'orbo',spirit:true,size:1.54,yaw:0};
+let groups;
+const env={
+  document:{getElementById:()=>el,createElement:()=>el},
+  MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(t,a,b)=>Math.min(b,Math.max(a,t))},
+  MacarFigures:{catalog:{orbo:true},draw:()=>[{key:'iron'},{key:'gold'}]},
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;}})
+};
+run('Stonework',env);
+env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
+run('View',env);
+env.MacarView.prepare();
+const game={s:{n:1,ix:0},area,room:area,world:{cell:()=>area,areas:[area],floorAt:()=>0},
+  p:{x:0,y:0,yaw:0,pitch:0},time:1,bob:0,pace:0,eyeZ:1.5,timers:{spell:0,swing:0,hurt:0},
+  company:[actor],items:[],mobs:[],shots:[]};
+function sample(side,depth=2,style='Hybrid'){
+  actor.x=side;actor.y=-depth;
+  env.MacarView.render(game,true,style);
+  assert.equal(groups.length,style==='Painted'?2:3);
+  const opacity=groups[0].opacity??1;
+  for(const part of groups)assert.equal(part.opacity??1,opacity,'Body, shield and glow must fade together');
+  return opacity;
+}
+assert.equal(sample(0),1);
+game.s.combat={};
+const center=sample(.17);
+assert(center>.3&&center<.45);
+assert.equal(sample(-.17,2,'Painted'),center);
+assert.equal(sample(0,5),1);
+assert.equal(sample(1.5),1);
+let last=center;
+for(let i=0;i<=120;i++){
+  const v=sample(i/100);
+  assert(v>=last&&v-last<.025,'No abrupt opacity changes on a turn');
+  last=v;
+}
+game.s.combat=null;
+assert.equal(sample(0),1,'Return to the original appearance after combat');
+
+// The software pass must retain the opaque backdrop and apply alpha once,
+// even where two surfaces of the same ghost overlap.
+run('Software',env);
+let pixel;
+ctx.createImageData=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
+ctx.getImageData=()=>({data:new Uint8ClampedArray([100,100,100,255])});
+ctx.putImageData=frame=>{pixel=frame.data[4*(8*16+7)+2];};
+const renderer=env.MacarSoftware({width:16,height:16,getContext:()=>ctx},
+  key=>({kind:key==='aura'?4:5,c:{width:1,height:1,getContext:()=>ctx}}));
+function draw(key,opacity,count){
+  const q=env.MacarStone.batches();
+  q.quad(key,[-1,2,-1],[1,2,-1],[1,2,1],[-1,2,1]);
+  const part=q.finish()[0];
+  renderer.draw({eye:[0,0,0],forward:[0,1,0],right:[1,0,0],up:[0,0,1],scale:[1,1],mist:[0,0,0]},
+    [],Array(count).fill({...part,opacity}));
+  return pixel;
+}
+for(const key of ['soul-iron','aura']){
+  const full=draw(key,undefined,1),faded=draw(key,center,1);
+  assert(faded>0&&Math.abs(full*center-faded)<1);
+  if(key!=='aura')assert.equal(draw(key,center,2),faded);
+  assert.equal(draw(key,undefined,1),full);
+}
+console.log('Combat-only companion fade, shield, aura, painted fallback and depth blending passed.');

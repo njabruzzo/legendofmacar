@@ -37,6 +37,30 @@ for(const hz of [30,50,90]){
   assert(g.mobs.every(m=>m.hits>0),hz+'Hz blocked attacker');
 }
 
+// Three simultaneous threats should still produce three readable cues.
+// Keep attack identities and solo timings independent of simulation rate.
+for(const hz of [30,50,90]){
+  const g=encounter(3),seen=new Set();
+  g.mobs.forEach((m,i)=>{
+    const a=(i-1)*.98;
+    m.x=m.sx=g.p.x+1.44*Math.sin(a);
+    m.y=m.sy=g.p.y-1.44*Math.cos(a);
+  });
+  g.receive=()=> 'hit';
+  let last=-1;
+  for(let frame=0;frame<2.4*hz;frame++){
+    const hits=g.mobs.map(m=>m.hits);
+    g.tick(1/hz);
+    for(const [i,m] of g.mobs.entries()){
+      if(m.hits===hits[i])continue;
+      assert(g.time-last>=.32-2/hz,'Stacked melee impacts at '+hz+' Hz');
+      assert.equal(g.fx.impact,m);
+      last=g.time;seen.add(m);
+    }
+  }
+  assert.equal(seen.size,3,'A waiting enemy never got a turn');
+}
+
 for(const outcome of ['stand','sidestep','retreat','cover']){
   const g=encounter(),m=g.mobs[0];
   m.y=g.p.y-1.4;

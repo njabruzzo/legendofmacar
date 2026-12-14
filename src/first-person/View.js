@@ -156,7 +156,7 @@
     uniform sampler2D tex;
     uniform vec3 mist;
     uniform vec4 lamps[8];
-    uniform float flicker,spell,baked;
+    uniform float flicker,spell,baked,opacity;
     uniform int mode;
     void main(){
       vec4 t=texture2D(tex,coord);
@@ -199,7 +199,7 @@
       // Keep movable torches, relief glints and spells responsive on top.
       light=mix(light,vec3(.39,.41,.44)+.32*light,baked);
       vec3 c=t.rgb*rgb*light;
-      if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog));return;}
+      if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog)*opacity);return;}
       if(mode==5){
         float l=dot(t.rgb*rgb,vec3(.28,.6,.12));
         float edge=0.;
@@ -208,7 +208,7 @@
         #endif
         vec3 ice=vec3(.02,.18,.24)+vec3(.69,1.16,1.32)*l+
           vec3(.16,.50,.55)*edge+vec3(.22,.28,.22)*l*l;
-        gl_FragColor=vec4(mix(ice,mist,fog),.71+.16*edge);
+        gl_FragColor=vec4(mix(ice,mist,fog),(.71+.16*edge)*opacity);
         return;
       }
       vec2 v=coord-floor(coord);
@@ -232,7 +232,7 @@
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     const U={};
-    for(const k of ['eye','scale','forward','right','up','mode','mist','flicker','spell','baked','lamps[0]'])U[k]=gl.getUniformLocation(prog,k);
+    for(const k of ['eye','scale','forward','right','up','mode','mist','flicker','spell','baked','opacity','lamps[0]'])U[k]=gl.getUniformLocation(prog,k);
     const props=['pos','uv','tint'].map(name=>gl.getAttribLocation(prog,name));
     for(const idx of props)gl.enableVertexAttribArray(idx);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
@@ -240,7 +240,7 @@
     const slots=new Map();
     const dyn=gl.createBuffer();
     let mask=false;
-    function bind(key){
+    function bind(key,opacity=1){
       const tex=texture(key);
       if(!cache.has(key)){
         const id=gl.createTexture();cache.set(key,id);
@@ -252,6 +252,7 @@
         if(tex.tile)gl.generateMipmap(gl.TEXTURE_2D);
       }else gl.bindTexture(gl.TEXTURE_2D,cache.get(key));
       gl.uniform1i(U.mode,tex.kind);
+      if(tex.kind>=3)gl.uniform1f(U.opacity,opacity);
       if(tex.kind===5){
         if(mask){
           gl.disable(gl.BLEND);gl.depthMask(true);
@@ -272,7 +273,7 @@
         gl.bindBuffer(gl.ARRAY_BUFFER,stream?dyn:slots.get(o));
         if(stream)gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.DYNAMIC_DRAW);
       }
-      bind(o.key);
+      bind(o.key,o.opacity);
       gl.vertexAttribPointer(props[0],3,gl.FLOAT,false,32,0);
       gl.vertexAttribPointer(props[1],2,gl.FLOAT,false,32,12);
       gl.vertexAttribPointer(props[2],3,gl.FLOAT,false,32,20);
@@ -344,6 +345,13 @@
     }
     return seen;
   }
+  // Fade the whole companion at once, including the shield and aura.
+  // Smooth distance and bearing curves keep turns independent of frame rate.
+  function companionOpacity(depth,side){
+    if(depth<=0)return 1;
+    const t=clamp(Math.max((Math.abs(side)-.18*depth)/(.38+.18*depth),(depth-2.65)/1.65),0,1);
+    return .37+.63*t*t*(3-2*t);
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
@@ -368,10 +376,11 @@
     for(let i=0;i<Math.min(8,luminance.length);i++){
       const a=luminance[i].l;light(i,a,a.z,a.h*(a.ice?-1:1)*(.94+Math.sin(12*t+a.x*6)*.07));
     }
-    function card(key,o,z,height,width,tone=1,push=0){
+    const card=billboard.bind(null,quad);
+    function billboard(emit,key,o,z,height,width,tone=1,push=0){
       const x=o.x-sn*push,y=o.y+cs*push;
       const a=cs*width*.5,b=sn*width*.5;
-      quad(key,[x-a,y-b,z],[x+a,y+b,z],[x+a,y+b,z+height],[x-a,y-b,z+height],tone);
+      emit(key,[x-a,y-b,z],[x+a,y+b,z],[x+a,y+b,z+height],[x-a,y-b,z+height],tone);
     }
     function shadow(o,z,r,s){
       const x=o.x,y=o.y;
@@ -424,7 +433,7 @@
     }
     // A ribbon follows the committed attack angle rather than the camera.
     // Its brightest point crosses the target at the damage frame.
-    function swingArc(a,z,spirit=false){
+    function swingArc(a,z,spirit=false,paint=card){
       const life=a.wind?1-a.wind/(a.duration||.58):a.recovery?1+(.46-a.recovery)/.46:0;
       if(quiet||life<.68||life>1.64)return;
       const aim=a.aim??a.yaw??0,slam=a.attack==='Slam';
@@ -438,38 +447,38 @@
         const at={x:a.x+Math.sin(d)*r,y:a.y-Math.cos(d)*r};
         const h=slam?1.18-1.09*f:.76-.39*f;
         const radius=(.038+.088*(1-j/12))*glow;
-        card(spirit?'aura':'glare',at,z+a.size*h-radius*.5,radius,radius,glow*(1-j/12)*.71);
+        paint(spirit?'aura':'glare',at,z+a.size*h-radius*.5,radius,radius,glow*(1-j/12)*.71);
       }
       if(slam&&life>=1&&a.outcome!=='miss'&&a.outcome!=='dodge'){
         const center={x:a.x+Math.sin(aim)*.84,y:a.y-Math.cos(aim)*.84};
         for(let j=0;j<18;j++){
           const d=j*Math.PI/9,r=.2+1.9*(life-1);
-          card(spirit?'aura':'glare',{x:center.x+Math.sin(d)*r,y:center.y+Math.cos(d)*r},z-.065,.23,.24,.46*glow);
+          paint(spirit?'aura':'glare',{x:center.x+Math.sin(d)*r,y:center.y+Math.cos(d)*r},z-.065,.23,.24,.46*glow);
         }
       }
     }
-    function soul(a,z){
+    function soul(a,z,paint=card){
       const phase=a.phase||0,k=a.size||a.h;
-      card('aura',a,z-.19,.44,1.54,.85,.08);
+      paint('aura',a,z-.19,.44,1.54,.85,.08);
       if(!quiet)for(let i=0;i<8;i++){
         const u=(i*.313+t*.39+phase)%1,d=phase+i*2.4+t*.83;
         const pt={x:a.x+Math.sin(d)*(.62-.21*u),y:a.y+Math.cos(d)*.52};
         const size=.05+.115*Math.sin(Math.PI*u);
-        card('aura',pt,z+k*u,size*1.42,size,Math.sin(Math.PI*u)*1.66);
+        paint('aura',pt,z+k*u,size*1.42,size,Math.sin(Math.PI*u)*1.66);
       }
-      if(!a.casting){swingArc(a,z,true);return;}
+      if(!a.casting){swingArc(a,z,true,paint);return;}
       const e=a.enemy,life=a.wind?1-a.wind/a.duration:0;
       if(e){
         const end={x:e.x,y:e.y,z:source.floorAt(e.x,e.y)+e.size*.52};
         const u=a.restore?0:clamp((life-.52)/.48,0,1);
         const at={x:a.x+(end.x-a.x)*u,y:a.y+(end.y-a.y)*u};
         const h=z+k*.72+(end.z-z-k*.72)*u;
-        card('aura',at,h-.34,.68,.68,.5+life*1.35,.1);
+        paint('aura',at,h-.34,.68,.68,.5+life*1.35,.1);
       }
       if(a.recovery&&a.contact){
         const life=a.recovery/.46;
         if(a.restore){
-          card('aura',a,z-.25,2.6,2.3,life*1.48,.1);
+          paint('aura',a,z-.25,2.6,2.3,life*1.48,.1);
         }else{
           const b=a.contact;
           for(let i=0;i<17;i++){
@@ -477,19 +486,19 @@
             const pt={x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};
             const h=z+k*.72+(b.z-z-k*.72)*u;
             const size=(i===16?1.16:.18)*life;
-            card('aura',pt,h-size/2,size,size,1.42*life);
+            paint('aura',pt,h-size/2,size,size,1.42*life);
           }
         }
       }
     }
     const figures=[];
-    function miniature(m,z,yaw){
+    function miniature(m,z,yaw,opacity=1){
       if(style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
       if(m.spirit){
-        for(const part of batch)figures.push({key:'soul-'+part.key,data:part.data});
+        for(const part of batch)figures.push({key:'soul-'+part.key,data:part.data,opacity});
       }else figures.push(...batch);
       return true;
     }
@@ -524,9 +533,14 @@
       if(!visible(scout,8)||ahead(scout)<-.8||dist(p,scout)<.92)continue;
       const z=source.floorAt(scout.x,scout.y)+.13;
       const bob=quiet?0:.064*Math.sin(t*2.38+(scout.phase||0));
-      soul(scout,z+bob);
-      card('aura',scout,z-.31,2,1.9,.69,-.28);
-      if(!miniature(scout,z+bob,scout.yaw))card('soul-'+scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
+      const side=(scout.x-p.x)*cs+(scout.y-p.y)*sn;
+      const opacity=g.s.combat?companionOpacity(ahead(scout),side):1;
+      // Separate only faded cards so the room's lights and enemy effects stay at full strength.
+      const layer=opacity<1?batches():null,paint=layer?billboard.bind(null,layer.quad):card;
+      soul(scout,z+bob,paint);
+      paint('aura',scout,z-.31,2,1.9,.69,-.28);
+      if(!miniature(scout,z+bob,scout.yaw,opacity))paint('soul-'+scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
+      if(layer)for(const part of layer.finish())figures.push({...part,opacity});
       if(scout===g.scout)light(7,scout,z+.57,-.56);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.

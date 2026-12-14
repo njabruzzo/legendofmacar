@@ -54,6 +54,30 @@ async function capture(root,dest){
     }
     assert(m.hits===1,'Missing impact for '+foe);
   }
+  // A full company against a mixed pack. Match the player input and
+  // clock across builds even when hit rolls or AI decisions diverge.
+  for(const [label,pack] of [['hall',['goblin','orc','duergar']],['web',['wolf','spiderHuge','phasespider']]]){
+    seed=219;
+    const g=fresh();
+    for(const brother of g.s.party)brother.up=true;
+    g.floor.looted.push(1,2,3,4);g.s.scout=1;g.refresh();
+    Object.assign(g.p,{x:32,y:66.4,yaw:0,pitch:-.14});
+    g.rally();g.mobs=[];
+    if(label==='hall')frame(g,'03-rally');
+    g.spawn(0,pack,false);
+    for(const [i,m] of g.mobs.entries()){
+      m.x=m.sx=32+(i-1)*1.6;m.y=m.sy=i===1?60.1:59.1;
+      m.yaw=Math.PI;m.hp=m.max=i===1?26:14;
+    }
+    g.alert(0);
+    for(let i=0;i<=120;i++){
+      const t=i/24;
+      g.p.pitch=-.145-.095*Math.min(1,t/2)-(label==='web'?.19:0);
+      g.p.yaw=.09*Math.sin(1.37*t);
+      for(let k=0;k<3;k++)g.tick(1/72,{forward:t<.47?1:0,block:t>2.41&&t<2.98,attack:t>3.35&&t<4.12});
+      if([36,54,60,66,72,78,84,96,120].includes(i))frame(g,label+'-'+String(i).padStart(3,'0'));
+    }
+  }
 }
 
 async function main(){
