@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-13T04:41:37+00:00",
+  "checked_at": "2026-12-14T03:52:23+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-13T04:41:37+00:00",
-      "last_success_at": "2026-12-13T04:41:37+00:00",
+      "checked_at": "2026-12-14T03:52:23+00:00",
+      "last_success_at": "2026-12-14T03:52:23+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-13T04:41:37+00:00",
-      "last_success_at": "2026-12-13T04:41:37+00:00",
+      "checked_at": "2026-12-14T03:52:23+00:00",
+      "last_success_at": "2026-12-14T03:52:23+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -231,10 +231,18 @@
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-13T04:41:37+00:00",
-      "last_success_at": "2026-12-13T04:41:37+00:00",
+      "checked_at": "2026-12-14T03:52:23+00:00",
+      "last_success_at": "2026-12-14T03:52:23+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-093c3da50828677cb920",
+          "category": "natural",
+          "title": "Strong earthquake in northwest China kills at least 39",
+          "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUW9TYWhnLU5JSF9KVXZFY3c4VTJNUm1qY3M4b19tRnNrcThDQlI2ZHZ5NmFEM3Vid3hEaTNJdkFMcXB5a1NpdmRLbjR0Y3NheGIzLVV4TnBwdDIxM25lNldFdWw0Y3NjVG1mLTZtZ2djSXJDd085OTN4MHFzS3FOeXZOd1o3WGRxQlE?oc=5",
+          "indexed_date": "2026-12-14",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-19627cf93f88902652e9",
           "category": "natural",
@@ -621,7 +629,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 16,
+      "returned_this_check": 13,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
