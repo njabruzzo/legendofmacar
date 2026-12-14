@@ -37,7 +37,7 @@ Enemies patrol in world space. Sprinting draws attention. Crouching reduces dete
 - `Chambers.js` maps the first-floor story and the encounter records in `src/campaign/maps/campaign-levels.json` to a connected layout. Some related monster variants share artwork.
 - `Adventure.js` handles the campaign, dialogue, d20 checks, equipment, field recipes, relics and original rules tests. `Underworld.js` supplies continuous movement, a camera, attacks, detection, collision, party powers and persistence for this edition.
 - `Stonework.js` builds the 3D chambers and sloping connections. `View.js` uses WebGL, adaptive resolution, view-dependent room selection, eight local lights, weapon lighting, depth-tested hand-painted creature sprites, atmospheric fog and effects. `Software.js` draws the same mesh at reduced resolution when WebGL is unavailable.
-- `Play.js` and `screen.css` handle the interface, saves, sound and input. Audio is synthesized in the browser. The player’s hands, some characters and many quest objects are 2D paintings within the 3D scene.
+- `Play.js` and `screen.css` handle the interface, saves, sound and input. The orchestral score has a synthesized fallback. Web Audio supplies the ambient sounds and effects. The player’s hands, some characters and many quest objects are 2D paintings within the 3D scene.
 
 ## Finding a way through
 
@@ -100,6 +100,22 @@ Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next
 
 Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 90 simulation steps per second, cover, sidestepping, strike timing and the priority of projectile warnings. The first-person suites and 24 seeded playthroughs passed locally. Run `npm test` for the full repository. The Chrome smoke test in `src/qa/protected-assets-render-smoke.js` exercises the default game and classic mode at laptop and phone sizes.
 
+## Mam’s ring
+
+When Pordum wakes, press **1** to give him the ring and grant all four spirits +2 armor class, or **2** to keep it for +1 armor class on Macar. Press **E** to decide later in the journal. The choice is permanent for that expedition. Listen for the two short knocks and the long one, then make camp to hear what the brothers remember. The last recruit completes the musical phrase regardless of recruitment order.
+
+## Comparing builds
+
+Run `node tools/gauntlet.js ../previous . ../round-01` from the game checkout with a second trusted game checkout, a new output path and the optional development dependency `@napi-rs/canvas` available to Node. The command runs each checkout’s scripts locally. Use only code you trust. The game ships without that dependency.
+
+The capture starts at the entrance and walks forward. It then stages five isolated encounters, samples six poses for each and raises guard before impact. Compare the world at the same 560 × 315 software resolution in both builds. These are discrete poses. They omit the DOM overlay and audio. Assess timing, the interface, WebGL and frame pacing separately in Chrome.
+
+1. Give a fresh reviewer only the two randomly assigned directories under `review`. Keep `key.json` private until the reviewer commits to a ranking. For external comparisons, use relevant gameplay footage privately and keep external assets out of the build.
+2. Ask the reviewer to identify the route, windup, contact point and recovery. Record a specific regression and check the least successful pose from another angle. Use separate passes for dialogue, sound and controls.
+3. Reproduce that issue, change one thing, capture again and have a new reviewer compare. Run `node src/qa/run-tests.js`, rebuild the standalone edition, and check the exact revision in CI before merging.
+
+The first comparison against the Iron Host build favored the new route lighting and windups. The commercial reference was stronger on weight and depth. The second review found drifting parry sparks, so the burst now stays at the original contact point. The chosen reunion mix keeps the two-note answer and varies the cadence by brother. Next check the wolf materials, side views of melee contact, and the skeleton family. Keep testing full encounters with multiple spirits.
+
 ## Remaining quality checks
 
 | Criterion | Evidence / remaining work |
@@ -110,7 +126,7 @@ Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 
 | Player weapon and combat AI | Existing strike, block, dodge, patrol and chase mechanics; assess weapon anticipation, recovery and multi-enemy behavior in play. |
 | Audio | Check the score mix, transitions and spatial contact cues on speakers and headphones. |
 | Performance | Mesh reuse and adaptive resolution implemented; record frame-time percentiles on desktop and mobile with multiple visible enemies. |
-| Regression | Run all nine first-person suites and the existing classic tests. Record each revision and its results. |
+| Regression | Run all first-person suites and the existing classic tests. Record each revision and its results. |
 | Browser visual acceptance | Pending real-browser mouse/touch checks, screenshots and combat recordings; offscreen GLES and scripted runtime are not substitutes. |
 
 Test incremental changes on the development branch. Check the pull request against current main and merge the tested revision only after its checks pass. Track outstanding visual and performance checks separately until verified.

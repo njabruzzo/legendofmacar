@@ -294,3 +294,44 @@ dialog{touch-action:pan-y;cursor:auto}
 .mixer label{display:grid;grid-template-columns:5.2em 1fr 3em;align-items:center;gap:10px;font-size:16px;line-height:2}
 .mixer input{accent-color:#64d6d6;width:100%;min-width:0;min-height:24px;cursor:pointer}
 .mixer output{color:#addcd7;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Keep the exchange short enough to see both answers together. */
+dialog.speech{width:min(570px,94vw)}
+.speech .inner{padding:clamp(16px,3vh,28px) clamp(18px,3vw,34px)}
+.speech .sheet{margin:4px 0}
+.speech .sheet>.sprite{width:30%;max-height:23vh;object-fit:contain;filter:drop-shadow(0 0 12px #6cbfc454)}
+.speech blockquote{font-size:clamp(17px,1.5vw,21px);line-height:1.37;margin:0}
+.speech .inner h3{margin:8px auto 4px}
+.speech .sub{margin:12px auto 0;font-size:13px}
+.vow{padding:9px 14px;border-color:#b9975e99;background:linear-gradient(95deg,#2a241b,#1d2120)}
+.vow kbd{color:var(--ice);border:1px solid #7fcec885;border-radius:4px;padding:3px 8px}
+.vow:focus-visible,.vow:hover{background:#173739;border-color:var(--ice)}
+@media(max-height:580px) and (orientation:landscape){
+  dialog.speech{width:min(720px,95vw);max-height:95dvh}
+  .speech .inner{padding:10px 18px}
+  .speech .inner h1{font-size:23px}
+  .speech .inner>small,.speech .ornament,.speech .sub{display:none}
+  .speech .sheet>.sprite{width:17%;max-height:20vh}
+  .speech .sheet blockquote{font-size:16px}
+  .speech .inner h3{font-size:17px;margin:4px auto 0}
+  .speech .vow{margin-top:4px;padding:4px 9px;gap:8px}
+  .speech .choice{margin-top:6px;padding:6px;min-height:36px}
+}
+#hint .directions{position:relative;padding:8px 40px 8px 14px;max-width:90vw;white-space:normal;line-height:1.5;border-block:1px solid #daaa6480;background:linear-gradient(90deg,#0b1518cf,#0c1c20eb,#0b1518cf)}
+.directions b{color:var(--ice)}
+.directions span{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.battle #compass,.battle #place .crest,.battle #place small{display:none}
+.battle #focus{top:max(2vh,env(safe-area-inset-top))}
+.battle .enemy{padding-block:1px}
+.battle .enemy h2{margin:1px 0 4px}
+.battle .numbers{padding:3px 0 0}
+@media(min-aspect-ratio:1/1){
+  .battle:not(.touch) .hot>span:last-child{display:none}
+  .battle:not(.touch) #hint{bottom:calc(var(--tile) + 5vh)}
+  .battle #place h1{font-size:clamp(15px,1.5vw,24px)}
+}
+@media(max-aspect-ratio:1/1){
+  .battle #place{display:none}
+  .battle #focus{top:9.5vh}
+  .battle #notice{top:32vh}
+}

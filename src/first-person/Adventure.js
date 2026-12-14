@@ -21,11 +21,28 @@
     hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike the anvil'],return:['lift','Travel up'],summon:['altar','Recall the fallen']
   };
+  const opening='Two quick knocks. One slow. Pordum’s signal. You buried him yourself.';
   const voices=[
-    '', '“I was having a perfectly decent nap under that rock. Give me a pick, Macar. We’ll dig our way out yet.”',
-    '“I can still nock a quarrel. Being dead is a lighting problem. First watch is mine if you snore.”',
-    '“I checked my purse. Every coin came through with me. That ought to settle a few arguments at the temple.”',
-    '“The Stone let us up. It can put us down. Eat, Macar. Then we go deeper.”'
+    '', '“Took you long enough. I wore my pick down to the haft. Is that Mam’s ring? I thought you’d buried it with me.”',
+    '“I pinched the foreman’s keys on the way out. Went to pick the lock and my hand went straight through. Don’t you dare laugh.”',
+    '“Stand here. Behind my shield. When the roof came down I could only cover one of you. I chose you, Macar.”',
+    '“I said the names of the dead till I came to my own. Would you say it for me, little brother?”'
+  ];
+  const ring={
+    kin:{label:'Slip it onto Pordum’s hand',effect:'+2 armor class for all four spirits',
+      reply:'Pordum · “It fits. Macar, I can feel the weight of it.”',
+      camp:'Pordum holds his hand over a coal till the ring glows red. “Macar. I can feel the fire.”',
+      end:'The ring drops from Pordum’s finger into your palm. It’s still warm.'},
+    macar:{label:'Wear it home for Mam',effect:'+1 armor class for Macar',
+      reply:'Pordum · “Good. She’ll want to see it on a living hand.”',
+      camp:'Pordum tries to turn the ring on your finger. “See that nick? That was my first tooth.”',
+      end:'You knock on Mam’s door with the ring. Two quick knocks. One slow. The bolt slides back.'}
+  };
+  const fireside=[
+    [2,'Fendur · “Found the spare key. Under the mat. Five years I spent learning that lock.”'],
+    [3,'Orbo props his shield against your back. “Sleep. I’ve got the roof.”'],
+    [4,'You say Talpor’s name. He smiles. “I’d forgotten how it sounded in your mouth.”'],
+    [1,'Pordum taps his cup twice, then once. Your spoon answers before you think to move.']
   ];
   const recipeIds=['healing_potion','cave_ale','marrow_draught','hide_cloak','star_hammer'];
   // A failed approach starts the encounter with a free attack for the sentry.
@@ -52,7 +69,7 @@
       party:roster.map((r,i)=>({up:!i,hp:r.hp,max:r.hp,stats:r.stats||[rollStat(),rollStat(),Math.max(12,rollStat()+1),rollStat(),rollStat(),rollStat()]})),
       weapon:'iron',armor:'mail',gear:['iron','mail'],bag:{gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1},
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
-      log:['Four brothers died in the cave-in. Their voices carry through the stone. Call them back, Macar.']};
+      log:[opening]};
   }
   class Game {
     constructor(book,state=null,rng=Math.random){
@@ -72,7 +89,26 @@
     get stair(){return ExitRules.forLevel(this.s.n).stairsOpenOn==='lever'?this.floor.lever:this.floor.boss;}
     get teeth(){return L10.RITUAL.toothIds.filter(id=>this.s.found.includes(id)).length; }
     get bonus(){return gear[this.s.weapon][3];}
-    ac(i){return roster[i].ac+(i===0?gear[this.s.armor][3]:0);}
+    get ring(){return Object.hasOwn(ring,this.s.flags.ring)?ring[this.s.flags.ring]:null;}
+    get canChooseRing(){return this.s.party[1].up&&!this.ring&&!this.s.combat&&!this.s.dead&&!this.s.won;}
+    chooseRing(who){
+      if(!this.canChooseRing||!Object.hasOwn(ring,who))return false;
+      this.s.flags.ring=who;
+      this.fx={ring:who};
+      this.note('Mam’s ring · '+this.ring.effect);
+      this.say(this.ring.reply);
+      return true;
+    }
+    ac(i){
+      const who=this.s.flags.ring;
+      return roster[i].ac+(i===0?gear[this.s.armor][3]+(who==='macar'?1:0):who==='kin'?2:0);
+    }
+    get campTale(){
+      const s=this.s;
+      if(this.ring&&!s.flags.tales?.includes('ring'))return ['ring',this.ring.camp];
+      return fireside.find(([i])=>s.party[i].up&&!s.flags.tales?.includes(i));
+    }
+    get campStory(){return this.campTale?.[1];}
     roll(sides){return 1+Math.floor(this.rng()*sides);}
     dice(d){
       const match=String(d).match(/^(\d+)d(\d+)([+-]\d+)?$/i);
@@ -151,6 +187,11 @@
       }
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
       if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
+      if(s.n===1&&this.allies===4){
+        return s.found.includes(this.data.quest.id)||s.altar.includes(this.data.quest.id)
+          ?['The Ruby Door','Defeat the six Thin Ones at the Ruby Door']
+          :['The curse of Grond','Find the tooth beyond the Ruby Door',this.teeth+' / 7'];
+      }
       if(s.n<8&&!s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id))return ['The curse of Grond','Find the electrum tooth',this.teeth+' / 7'];
       return ['The descent',s.n===1?'Wake the six Thin Ones':'Find the ruby or defeat the floor boss'];
     }
@@ -212,6 +253,11 @@
     }
     camp(){
       const s=this.s;
+      const tale=this.campTale;
+      if(tale){
+        (s.flags.tales??=[]).push(tale[0]);
+        this.note(tale[1]);
+      }
       // Hunger cannot strand a party with no resources or viable foes left.
       s.days++;
       const fed=s.bag.rations>0;
@@ -250,7 +296,8 @@
         let tail=roster[i].power+' is now available in combat.';
         if(i===1&&this.allies===1)tail+=' Find the others on Lantern Bridge and in the east and west cuts. Open the map to see the passages.';
         if(this.allies===4)tail+=' All four spirits stand with you. Seek the Chapel of Teeth beyond the Ruby Door.';
-        this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail};
+        this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,brother:i};
+        this.note(roster[i].name+' · '+voices[i]);
         this.say(roster[i].name+'’s spirit joins the company.');this.xp(250);return;
       }
       switch(action){
@@ -491,6 +538,6 @@
       }
     }
   }
-  const api={Game,gear,actions,recipeIds};
+  const api={Game,gear,actions,recipeIds,opening,ring};
   if(typeof module==='object')module.exports=api;else root.MacarFirst=api;
 })(globalThis);

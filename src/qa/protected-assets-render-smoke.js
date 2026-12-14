@@ -115,6 +115,25 @@ async function checkCompany(p,vp){
   await W(1200);
   if(!await p.evaluate(()=>window.sampleSong()))throw Error('Silent battle arrangement');
   if(shotDir)await p.screenshot({path:path.join(shotDir,'company-'+vp+'.png')});
+  // A save from before the ring decision can still choose in the journal.
+  // Use a different input method and reward on each viewport.
+  await p.keyboard.press('j');
+  const who=vp==='phone'?'kin':'macar';
+  const option='#modal button[data-cmd="ring"][data-arg="'+who+'"]';
+  await p.waitForSelector(option,{visible:true,timeout:12000});
+  if(vp==='phone'){
+    await p.$eval(option,b=>b.scrollIntoView({block:'center'}));
+    await p.tap(option);
+  }else await p.keyboard.press('2');
+  await p.waitForFunction(who=>!document.querySelector('#modal').open&&
+    JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2')).flags.ring===who,
+    {timeout:12000},who);
+  await p.keyboard.press('t');
+  await p.waitForFunction(()=>document.querySelector('#modal').open&&
+    document.querySelector('#modal blockquote')?.textContent.includes('Pordum'),{timeout:12000});
+  await p.keyboard.press('t');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' deferred ring choice and camp memory '+who);
   await p.keyboard.press('Escape');
   await p.waitForSelector('input[data-level="music"]',{visible:true});
   const levels=await p.evaluate(()=>{

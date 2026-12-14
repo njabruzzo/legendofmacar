@@ -1,7 +1,7 @@
 /* Input, character sheets, audio and browser storage for Book I. */
 (function () {
   'use strict';
-  const {gear,recipeIds}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
+  const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
   const pic=V.picture;
@@ -23,7 +23,7 @@
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
   opts.levels={music:72,ambience:65,effects:85,...opts.levels};
-  let air,pan,grain,drip=4,score;
+  let air,pan,grain,drip=4,score,nextCall=0;
   function mix(){
     if(!master)return;
     master.gain.setTargetAtTime(opts.sound ? .22 : 0,sound.currentTime,.022);
@@ -76,6 +76,14 @@
     const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
     air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
     pan.pan.setTargetAtTime(side,sound.currentTime,.12);
+    if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
+      const spirit=g.items.find(o=>o.spirit&&o.ix===g.guide?.ix);
+      if(spirit&&dist(g.p,spirit)<20){
+        const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
+        MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
+        nextCall=g.time+12;
+      }
+    }
     if(g.time>drip&&!g.s.combat){
       noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
       drip=g.time+3+Math.random()*6;
@@ -112,7 +120,9 @@
     }
   }
   function chime(fx){
-    if(fx.victory||fx.speech||fx.loot)play([293.66,440,587.33,880],.65);
+    if(fx.speech?.brother){
+      if(sound&&opts.sound)MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);
+    }else if(fx.victory||fx.speech||fx.loot)play([293.66,440,587.33,880],.65);
     else if(fx.magic||fx.heal)play([440,659.25,880],.5);
     else if(fx.swing)play([112,fx.hit?63:160,54],.19,'triangle');
     else if(fx.battle)play([146,110,92],.45,'triangle');
@@ -215,9 +225,14 @@
     const el=$('notice');el.hidden=!t;
     if(!t)return;
     el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
-    noticeTimer=setTimeout(()=>{el.hidden=true;},g.s.combat?1350:3400);
+    noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let partyState='',gearState='';
+  let partyState='',gearState='',guideUntil=0;
+  function guidePrompt(){
+    const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
+    return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
+  }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     game.className=(b?'battle ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
@@ -263,7 +278,8 @@
     const hintLine=b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
-    set('hint',g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    if(b)guideUntil=0;
+    set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   function mapView(){
     const {s,p,world,floor}=g;
@@ -332,10 +348,17 @@
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
   }
+  function keepsake(){
+    if(g.ring)return line('Mam’s ring',g.ring.effect);
+    if(!g.canChooseRing)return '';
+    return '<h3>Mam’s ring</h3>'+Object.entries(ring).map(([id,r],i)=>
+      button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
+    ).join('');
+  }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
-      '<p>Four brothers died in the cave-in. Call their spirits back and lead them down to the throne of the Undying King.</p>'+
+      keepsake()+'<p>Four brothers died in the cave-in. Call their spirits back and lead them down to the throne of the Undying King.</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
       line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.teeth+' / '+s.altar.length)+line('Lift',g.floor.lever?'Ready':g.floor.guard?'Throw the lever':'Touch the ruby and defeat its guard')+
@@ -372,10 +395,18 @@
       case 'forge':title='Field crafting';t=forge();break;
       case 'camp':
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
-        t='<div class="talisman">'+pic('camp')+'</div><p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
+        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
       case 'speech':
         title=arg.name;eyebrow='From the Deep Seam';
-        t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
+        if(arg.brother){
+          const k=kin[arg.brother],choice=arg.brother===1&&g.canChooseRing;
+          eyebrow=k.job+' · '+k.power;
+          t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
+            (choice?keepsake():'')+
+            simple('close',choice?'Decide later in the journal · E':arg.brother===4?'“Talpor.” · E':'Continue · E','','primary')+
+            (g.allies===4?'<p class="sub">'+(g.floor.guard?g.objective()[1]:'Seek the Chapel of Teeth beyond the Ruby Door.')+'</p>':
+              choice?'':'<p class="sub">'+k.info+'</p>');
+        }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
         title='The Bone Crown';t='<div class="talisman">'+pic('crown')+'</div><p>The jaws of the altar are locked beneath a crown of bone. A voice promises you a servant if you wear it.</p>'+
           simple('chooseCrown','Wear it · 2 extra damage per attack','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
@@ -414,7 +445,7 @@
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+simple('retry','Retry from before the fight','','primary')+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
-        t='<div class="company">'+kin.map(k=>pic(k.key)).join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. Four voices answer Macar’s call, and somewhere above the Deep Seam a hammer strikes the first note of a new song.</p>'+
+        t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
           line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+simple('reset','Begin another expedition');break;
       default:return;
     }
@@ -450,14 +481,16 @@
   }
   function close(){
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
+    const teach=panel==='speech'&&detail?.brother===1;
     panel='';modal.close();tickAt=0;clearInput();
+    if(teach){guideUntil=g.time+12;hud();}
     if(relock){relock=false;capture();}
   }
   function replace(state){
     panel='';modal.close();clearInput();
-    g=new Expedition(book,state);tickAt=0;
+    g=new Expedition(book,state);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(!g.s.combat&&!g.s.dead){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
-    store(saveId,g.s);notify('');hud();V.render(g,opts.quiet,opts.creatures);
+    store(saveId,g.s);notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
@@ -490,15 +523,21 @@
     else if(fx.wind)play([123,139],.13,'triangle');
     else if(fx.dodge)play([155,110,66],.1,'triangle');
     else if(fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
-    if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
+    if(fx.speech?.brother)notify('');
+    else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
-    if(fx.speech)show('speech',fx.speech);
+    if(fx.speech){guideUntil=0;show('speech',fx.speech);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
   function dispatch(cmd,arg){
     if(!g)return;
     audioStart();
+    if(cmd==='dismissGuide'){guideUntil=0;hud();return;}
+    if(cmd==='ring'){
+      if(g.chooseRing(arg)){close();play(arg==='kin'?[196,294,392]:[294,220,147],.8);event(true);hud();}
+      return;
+    }
     if(cmd==='guide'){g.command('scout',arg);close();event(true);hud();return;}
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
     if(cmd==='style'){
@@ -582,13 +621,14 @@
       x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       if(e.repeat)return;
-      if(panel===keys[k]&&k!=='escape')close();
+      if((panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
+      else if(panel===keys[k]&&k!=='escape')close();
       else if(k==='e'&&panel==='speech')close();
       else if(panel==='powers'&&/^[1-5]$/.test(k))dispatch('power',+k-1);
-      if(k==='tab')e.preventDefault();
       return;
     }
-    if(['w','s','a','d','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown','shift','c','1','2'].includes(k)){
+    if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
+    if(['w','s','a','d','arrowleft','arrowright','arrowup','pagedown','pageup','arrowdown','shift','c','1','2'].includes(k)){
       e.preventDefault();held.add(k);
       if(k==='1'&&!e.repeat)dispatch('attack');
     }else if(keys[k]){
@@ -705,6 +745,7 @@
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
+    else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});
     requestAnimationFrame(frame);
   }
   boot().catch(e=>{

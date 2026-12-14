@@ -13,7 +13,7 @@
     relics:['hammer shield potion pack search camp map book tooth holyAnvil crown ruby ale bolts crystal coins',[0,200,400,600,800],[0,200,397,590,800]]
   };
   const faces=[[143,9,245],[655,19,250],[1142,0,271],[140,508,251],[638,506,239],[1153,522,265]];
-  const sprites=new Map();
+  const sprites=new Map(),contacts=new WeakMap();
   const scene=$('scene'),{dist,offset,clamp}=MacarWorld;
   const materials=['ashlar','flag','basalt','oak','lion','gold','cloth','iron'];
   const textures=new Map(),{batches,build,point}=MacarStone;
@@ -85,6 +85,8 @@
     c.width=c.height=material?512:v?Math.min(512,v[3]):96;
     if(v&&!material)c.height=Math.min(512,v[4]);
     if(key==='mantles')c.width=c.height=1024;
+    if(key==='shaft'){c.width=192;c.height=256;}
+    if(key==='sheen'){c.width=128;c.height=192;}
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
@@ -109,6 +111,20 @@
         }
       }
       ctx.fillStyle='rgba(176,163,151,.44)';ctx.fillRect(0,0,512,512);
+    }else if(key==='shaft'||key==='sheen'){
+      // Analytic falloff, with a repeatable amount of broken light across
+      // the polished floor and narrow streaks of dust under the clerestory.
+      const pixels=ctx.createImageData(c.width,c.height),v=pixels.data;
+      for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+        const u=2*x/c.width-1,t=y/c.height,i=4*(y*c.width+x);
+        const streak=Math.sin(31*u+.2*Math.sin(t*8))+.5*Math.cos(73*u);
+        const wave=Math.sin(y*.87+2*Math.sin(u*4+y*.05))*.5+Math.sin(y*2.73+u*2);
+        const shaft=key==='shaft';
+        const glow=shaft?Math.exp(-4*u*u)*Math.sin(t*Math.PI)**.7*(1.3-t)*(.82+.18*streak):
+          Math.exp(-5*u*u-14*(t-.5)**2)*(.68+.24*wave);
+        v[i]=v[i+1]=v[i+2]=255;v[i+3]=255*glow;
+      }
+      ctx.putImageData(pixels,0,0);
     }else if(key==='plain'){
       ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
     }else{
@@ -117,7 +133,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -140,7 +156,7 @@
     uniform sampler2D tex;
     uniform vec3 mist;
     uniform vec4 lamps[8];
-    uniform float flicker,spell;
+    uniform float flicker,spell,baked;
     uniform int mode;
     void main(){
       vec4 t=texture2D(tex,coord);
@@ -179,6 +195,9 @@
       }
       float fog=1.-exp(-.00175*dd);
       if(mode==2)light=mix(light,vec3(1.06),.68);
+      // Static masonry already carries diffuse bounce and contact shade.
+      // Keep movable torches, relief glints and spells responsive on top.
+      light=mix(light,vec3(.39,.41,.44)+.32*light,baked);
       vec3 c=t.rgb*rgb*light;
       if(mode==3||mode==4){ gl_FragColor=vec4(t.rgb*rgb,t.a*(1.-fog));return;}
       if(mode==5){
@@ -213,7 +232,7 @@
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     const U={};
-    for(const k of ['eye','scale','forward','right','up','mode','mist','flicker','spell','lamps[0]'])U[k]=gl.getUniformLocation(prog,k);
+    for(const k of ['eye','scale','forward','right','up','mode','mist','flicker','spell','baked','lamps[0]'])U[k]=gl.getUniformLocation(prog,k);
     const props=['pos','uv','tint'].map(name=>gl.getAttribLocation(prog,name));
     for(const idx of props)gl.enableVertexAttribArray(idx);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
@@ -267,7 +286,9 @@
       for(const k of ['eye','forward','right','up','mist'])gl.uniform3fv(U[k],cam[k]);
       gl.uniform2fv(U.scale,cam.scale);gl.uniform4fv(U['lamps[0]'],cam.lamps);
       gl.uniform1f(U.flicker,cam.flicker);gl.uniform1f(U.spell,cam.spell);
+      gl.uniform1f(U.baked,1);
       for(const o of stat)draw(o,false);
+      gl.uniform1f(U.baked,0);
       for(const o of dynamic)if(texture(o.key).kind<3)draw(o,!o.settled);
       // Depth prepass keeps only the nearest surface of a translucent body.
       const spirits=dynamic.filter(o=>texture(o.key).kind===5);
@@ -360,7 +381,43 @@
     for(const a of lights)if(visible(a)){
       const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
       card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
-      card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.61,.17);
+      card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17);
+    }
+    // The light reflected by a level floor lies between the eye and the
+    // virtual source below it. Keep each streak wholly within the room.
+    const room=g.area;
+    for(const a of lights)if(visible(a,12)&&a.h>.46){
+      const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy),z=room.z+.021;
+      if(d<1.6||a.z<=z||Z<=z)continue;
+      const u=(Z-z)/(Z+a.z-2*z),x=p.x+dx*u,y=p.y+dy*u;
+      const length=Math.min(1.66,d*.29,room.size-Math.max(Math.abs(x-room.x),Math.abs(y-room.y))-.15);
+      if(length<.38)continue;
+      const at=(s,t)=>[x+(dx*t-dy*s)/d,y+(dy*t+dx*s)/d,z];
+      const k=a.h*(.85+.08*Math.sin(t*13+a.x));
+      const w=.32+length*.19;
+      quad('sheen',at(-w,-length),at(w,-length),at(w,length),at(-w,length),
+        a.ice?[.018*k,.19*k,.24*k]:[.32*k,.139*k,.042*k]);
+    }
+    // Slanting light from the high vents in the great halls. Rendering these
+    // in world space lets piers, the arch and every actor occlude them.
+    for(const ix of seen){
+      const hall=source.areas[ix];
+      if(!hall.hall||dist(p,hall)>13)continue;
+      for(const d of hall.ports)for(const side of [-1,1]){
+        const lo=offset(hall,d,side*.91,3.48),hi=offset(hall,d,side*3.8,3.48);
+        const gain=clamp((dist(p,lo)-1.4)/2,0,1);
+        if(!gain||ahead(lo)<-1)continue;
+        const corner=(o,h,w)=>point(offset(o,d,w,0),hall.z+h);
+        quad('shaft',corner(lo,.01,-1.48),corner(lo,.01,1.48),corner(hi,hall.roof,.86),corner(hi,hall.roof,-.86),
+          hall.scene==='forge'?[.38*gain,.16*gain,.04*gain]:[.084*gain,.20*gain,.29*gain]);
+        if(!quiet)for(let j=0;j<18;j++){
+          const phase=hall.seed*.38+j*4.13+d*3.3+side;
+          const u=(phase+30+t*(.018+.00054*j))%1;
+          const pt=offset(hall,d,side*(.91+2.89*u)+Math.sin(phase*7+t*.39)*.84,3.48+.28*Math.sin(phase));
+          const radius=.021+.032*(.5+.5*Math.sin(phase*3));
+          card('aura',pt,hall.z+u*hall.roof,radius,radius,gain*Math.sin(u*Math.PI)*(.88+.67*Math.sin(phase+t)));
+        }
+      }
     }
     for(const a of mesh.dressing)if(visible(a,24)){
       card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
@@ -372,21 +429,22 @@
       if(quiet||life<.68||life>1.64)return;
       const aim=a.aim??a.yaw??0,slam=a.attack==='Slam';
       const u=clamp((life-.68)/.58,0,1),glow=clamp((1.64-life)*2,0,1);
+      if(a.recovery&&['parry','ward','block','interrupted'].includes(a.outcome))return;
       for(let j=0;j<12;j++){
         const f=u-j*.035;
         if(f<0)continue;
-        const d=aim+(slam ? .12:1.98)*(f-.52);
+        const d=aim+(slam ? .49-.20*f:1.98*(f-.52));
         const r=Math.min(1.35,a.size*.7)*(.76+.24*Math.sin(f*Math.PI));
         const at={x:a.x+Math.sin(d)*r,y:a.y-Math.cos(d)*r};
         const h=slam?1.18-1.09*f:.76-.39*f;
-        const radius=(.11+.19*(1-j/12))*glow;
-        card(spirit?'aura':'glare',at,z+a.size*h-radius*.5,radius,radius,glow*(1-j/12)*1.52);
+        const radius=(.038+.088*(1-j/12))*glow;
+        card(spirit?'aura':'glare',at,z+a.size*h-radius*.5,radius,radius,glow*(1-j/12)*.71);
       }
-      if(slam&&life>=1){
+      if(slam&&life>=1&&a.outcome!=='miss'&&a.outcome!=='dodge'){
         const center={x:a.x+Math.sin(aim)*.84,y:a.y-Math.cos(aim)*.84};
         for(let j=0;j<18;j++){
           const d=j*Math.PI/9,r=.2+1.9*(life-1);
-          card(spirit?'aura':'glare',{x:center.x+Math.sin(d)*r,y:center.y+Math.cos(d)*r},z-.12,.44,.41,.74*glow);
+          card(spirit?'aura':'glare',{x:center.x+Math.sin(d)*r,y:center.y+Math.cos(d)*r},z-.065,.23,.24,.46*glow);
         }
       }
     }
@@ -560,9 +618,38 @@
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
       if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
-      if(follow>.45&&!m.casting){
-        const impact={x:m.x+dx/d*.65,y:m.y+dy/d*.65};
-        card('attack',impact,z+size*.25,size*.75,size*1.2,follow*.9,.05);
+      if(m.recovery&&!m.casting&&!quiet){
+        // Freeze the burst at first contact. Following a bouncing limb
+        // pulls the sparks back through the attacker as it recoils.
+        let impact=contacts.get(m);
+        if(!impact||impact.hit!==m.hits){
+          const reach=Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
+          const pt=style!=='Painted'&&(m.muzzle||root.MacarFigures.contact(m));
+          // Pull the sprite just clear of thick metal along the sightline.
+          // Its projected position stays on the material at any camera pitch.
+          const inset=m.muzzle?.075:.16;
+          impact=pt?{x:pt.x+(p.x-pt.x)*inset,y:pt.y+(p.y-pt.y)*inset,z:pt.z+(Z-pt.z)*inset}:
+            {x:m.x+dx/d*reach-cs*offset,y:m.y+dy/d*reach-sn*offset,z:z+size*.53};
+          impact.hit=m.hits;
+          contacts.set(m,impact);
+        }
+        const h=impact.z;
+        if(m.outcome==='parry'){
+          const u=1-clamp(m.recovery/.46,0,1),k=clamp(1-u*2.25,0,1);
+          if(k>0){
+            card('aura',impact,h-.19,.38,.38,k*.9);
+            if(!m.muzzle)card('glare',impact,h-.07,.14,.14,k*1.8);
+            for(let i=0;i<11;i++){
+              const a=i*2.4,r=(.12+u*.86)*(.63+(i%3)*.24),w=.017*k;
+              const ray=(v,s)=>[impact.x+cs*v*Math.cos(a)-sn*s,impact.y+sn*v*Math.cos(a)+cs*s,h+v*Math.sin(a)-.24*u*u];
+              quad('glare',ray(r*.39,-w),ray(r,-w),ray(r,w),ray(r*.39,w),[1.8*k,3*k,8*k]);
+            }
+          }
+        }else if(follow>.45&&(!m.outcome||m.outcome==='hit')){
+          card('attack',impact,h-size*.14,size*.28,size*.35,follow*.43,.05);
+        }else if(follow>.48&&m.outcome==='block'){
+          card('glare',impact,h-.12,.24,.24,.65*follow);
+        }
       }
       if(hit&&!quiet){
         for(let i=0;i<5;i++){
@@ -576,7 +663,7 @@
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
     }
-    if(!quiet&&!renderer.soft){
+    if(!quiet){
       for(const a of lights)if(visible(a,12)){
         for(let i=0;i<6;i++){
           const u=(t*(.44+i*.047)+a.x*1.33+i*.193)%1;
