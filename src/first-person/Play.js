@@ -670,6 +670,7 @@
     if(cmd==='guard'||e.button===2){
       mouse.block=true;blockPointer=e.pointerId;return;
     }
+    if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
     }
@@ -684,7 +685,19 @@
     }
   });
   document.addEventListener('pointermove',e=>{
-    if(!g||panel||document.pointerLockElement===game)return;
+    if(!g||panel)return;
+    // Chorded mouse buttons send pointermove until the last button is up.
+    if(e.pointerType==='mouse'){
+      if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
+      if(e.pointerId===blockPointer&&!(e.buttons&2)){mouse.block=false;blockPointer=null;}
+      if(document.pointerLockElement===game){
+        if(e.button===2&&(e.buttons&2)){blockPointer=e.pointerId;mouse.block=true;}
+        if(e.button===0&&(e.buttons&1)&&!mouse.attack){
+          attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
+        }
+      }
+    }
+    if(document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
       const u=e.clientX-thumb.x,v=thumb.y-e.clientY,k=Math.max(38,Math.hypot(u,v));
       pad.side=u/k;pad.forward=v/k;
