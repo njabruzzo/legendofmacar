@@ -361,9 +361,9 @@
           const hp=m.hp;
           amount=this.blow(i,m,false);
           if(amount){
-            m.flash=.32;m.hitAt=this.time;m.damageTaken=Math.min(hp,amount);
+            this.recoil(m,a,Math.min(hp,amount));
             if(i===3&&m.wind&&!m.boss){
-              m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;
+              m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;m.outcome='interrupted';
             }
           }
           const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
@@ -640,14 +640,21 @@
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp)this.s.dead=true;
     }
+    recoil(m,source,amount){
+      m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
+      // Keep a hit direction in the actor's frame. Never store the attacker
+      // itself in the saved enemy (a companion can be targeting this actor).
+      const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
+      m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
+    }
     receive(m,ranged=false){
       const t=this.timers,s=this.s;
-      if(t.evade||t.shield){this.fx.block=true;return;}
+      if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
       const block=this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;
       if(block&&t.parry){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
-        this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return;
+        this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
       }
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
       let i=0;
@@ -666,7 +673,9 @@
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
         if(!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
+        return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
+      return block?'block':'miss';
     }
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
@@ -694,20 +703,40 @@
           m.wind=Math.max(0,m.wind-dt);
           if(!m.wind){
             if(!m.casting)this.fx.impact=m;
-            if(m.casting)this.launch(m);
-            else if(d<reach+(m.attack==='Slam' ? .22:.5)&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<1.05)this.receive(m);
-            else this.fx.miss=true;
+            // A lateral step beats a committed slam or pounce. A sweep
+            // covers a wider arc, so back away, dodge through or guard it.
+            const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
+            if(m.casting){this.launch(m);m.outcome='cast';}
+            else if(d<reach+(m.attack==='Slam' ? .22:.5)&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<arc)m.outcome=this.receive(m);
+            else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
+            // After a denied attack, change the angle of approach while the
+            // cooldown runs. Root motion stays locked through impact/recovery.
+            m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
             m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
           }
           return;
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
+          const step=Math.min(dt,m.resetStep),face=bearing(m,p);
+          const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
+          const x=m.x,y=m.y;
+          this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
+            (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
+          m.resetStep-=step;
+          const moved=Math.hypot(m.x-x,m.y-y);
+          m.walking=moved>.0001;m.travelled=(m.travelled||0)+moved;
+          m.strafe=m.walking?Math.sign(side):0;
+          return;
+        }
+        m.strafe=0;m.resetStep=0;
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
           m.casting=ranged&&d>reach;
           const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
           const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
           m.attack=m.casting?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
+          m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=m.casting ? .84 : m.attack==='Slam' ? .91 : beast ? .52 : .58;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
@@ -884,7 +913,7 @@
         s.combat.round++;
         if(s.flags.crownChoice==='wear')m.hp-=2;
       }
-      for(const [foe,hp] of before)if(foe.hp<hp){foe.flash=.32;foe.damageTaken=hp-Math.max(0,foe.hp);foe.hitAt=this.time;}
+      for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
       this.cleanup();
     }
     tick(dt,input={}){

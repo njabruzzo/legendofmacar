@@ -3,13 +3,31 @@
 (function(root){
   'use strict';
   const {axes,stride,gap,offset,dist}=root.MacarWorld;
-  function batches(){
+  function batches(masonry=false){
     const groups=new Map();
     function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0){
       if(!groups.has(tex))groups.set(tex,[]);
       const out=groups.get(tex);
       const [r,g,b1]=typeof tone==='number'?[tone,tone,tone]:tone;
       function add(p,x,y){out.push(p[0],p[1],p[2],x,y,r,g,b1);}
+      // Only split broad static surfaces. Shared world-space coordinates keep
+      // the baked light continuous over tile boundaries and along ramp edges.
+      if(masonry){
+        const steps=p=>Math.max(1,Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])/.86));
+        const w=steps(b),h=steps(d);
+        if(w*h>1){
+          function emit(i,j){
+            const s=i/w,t=j/h;
+            for(let k=0;k<3;k++)out.push(a[k]+s*(b[k]-a[k])+t*(d[k]-a[k])+s*t*(a[k]-b[k]+c[k]-d[k]));
+            out.push(left+u*s,base+v*(1-t),r,g,b1);
+          }
+          for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+            emit(i,j);emit(i+1,j);emit(i+1,j+1);
+            emit(i,j);emit(i+1,j+1);emit(i,j+1);
+          }
+          return;
+        }
+      }
       add(a,left,base+v);add(b,left+u,base+v);add(c,left+u,base);
       add(a,left,base+v);add(c,left+u,base);add(d,left,base);
     }
@@ -142,7 +160,7 @@
       }
     }
     for(const a of g.world.areas){
-      ({quad,finish,model}=batches());
+      ({quad,finish,model}=batches(true));
       const {x,y,z,size:k,roof:H,scene,seed}=a;
       const ground=(u,v,h=0)=>[x+u,y+v,z+h];
       const material=a.cave?'basalt':scene==='forge'||scene==='vault'?'iron':scene==='hold'?'oak':'ashlar';
@@ -238,7 +256,7 @@
         }
         if(b&&d<2){
           const part={quad,finish,model};
-          ({quad,finish,model}=batches());
+          ({quad,finish,model}=batches(true));
           corridor(a,d,b);
           for(const batch of finish())geometry.push({...batch,ix:a.ix,other:b.ix});
           ({quad,finish,model}=part);
@@ -328,6 +346,37 @@
         }
       }
       for(const batch of finish())geometry.push({...batch,ix:a.ix});
+    }
+    // Bake a local diffuse field once per room. Every surface samples the same
+    // flame positions, including lamps outside the eight live specular slots.
+    const zones=new Map();
+    for(const batch of geometry){
+      const a=g.world.areas[batch.ix],b=g.world.areas[batch.other];
+      const key=b?a.ix+'-'+b.ix:a.ix;
+      if(!zones.has(key)){
+        const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
+        zones.set(key,lights.filter(l=>(l.x-x)**2+(l.y-y)**2<(b?7:10)**2));
+      }
+      const local=zones.get(key),v=batch.data;
+      for(let i=0;i<v.length;i+=8){
+        const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
+        let amber=0,frost=0;
+        for(const l of local){
+          const d=(x-l.x)**2+(y-l.y)**2+(z-l.z)**2;
+          if(d>=22)continue;
+          const k=l.h*(1-d/22)/(1+.79*d);
+          if(l.ice)frost+=k;else amber+=k;
+        }
+        // Recesses at the foot and crown of a wall, cool overhead fill and
+        // a warmer indirect bounce on the stone around each torch bracket.
+        const edge=Math.max(Math.abs(x-a.x),Math.abs(y-a.y));
+        const corner=b?0:Math.max(0,1-Math.abs(edge-a.size)*.71);
+        const occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
+        const sky=b?.16:Math.max(0,1-edge/a.size)*.42;
+        v[i+5]*=(.52+sky*.52+amber*2.82+frost*.07)*occlusion;
+        v[i+6]*=(.70+sky*.87+amber*1.27+frost*1.37)*occlusion;
+        v[i+7]*=(.99+sky+amber*.30+frost*2.23)*occlusion;
+      }
     }
     return {batches:geometry,lights,dressing,shadows};
   }

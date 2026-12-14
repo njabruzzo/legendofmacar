@@ -14,7 +14,7 @@
     spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
     warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5]]},
     hellHound:{model:'Wolf',height:.94,contact:8/27,colors:[[.48,.16,.09],[1.28,.39,.11],[3.4,.64,.09],[.11,.03,.01],[.11,.04,.01],[2.89,.77,.08],[3,1.5,.3]]},
-    wolf:{model:'Wolf',height:.98,contact:8/27,colors:[[.54,.54,.68],[.84,.73,.59],[2.1,.82,.09],[.065,.04,.03],[.05,.03,.035],[2.6,.65,.08],[3.,2.,1.]]}
+    wolf:{model:'Wolf',height:.98,contact:8/27,colors:[[.409,.396,.377],[.65,.545,.4],[2.1,.82,.09],[.065,.04,.03],[.05,.03,.035],[2.6,.65,.08],[3.,2.,1.]]}
   };
   const loaded=new Map(),buffers=new WeakMap();
   function unpack(data,Type){
@@ -36,6 +36,12 @@
     for(let i=0;i<mat.length;i++)mat[i]=keys[i]*src.scale[i%4];
     const data={mat,clips:src.clips,stride:12*src.count,rest:unpack(src.rest,Int16Array),xyz:unpack(src.xyz,Float32Array),
       bone:unpack(src.joints,Uint8Array),weight:unpack(src.weights,Uint8Array),tri:unpack(src.faces,Uint16Array)};
+    // Nose tips on the wolf and the eyes on smaller creatures supply
+    // contact points. Cache unique vertex offsets, independent of the pose.
+    const face={Wolf:3,Spider:1,Rat:4}[name],indices=new Set();
+    for(let k=0;k<data.tri.length;k+=4)if(data.tri[k+3]===face)
+      for(let j=0;j<3;j++)indices.add(3*data.tri[k+j]);
+    data.face=Uint16Array.from(indices);
     loaded.set(name,data);return data;
   }
   const clamp=x=>Math.min(1,Math.max(0,x));
@@ -74,9 +80,21 @@
     const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
     return [key,((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))%1];
   }
-  function uAttack(m){
-    const q=m.wind?clamp(1-m.wind/(m.duration||.58)):clamp(m.recovery/.46);
-    return q*q*(3-2*q);
+  const smooth=x=>{const u=clamp(x);return u*u*(3-2*u)};
+  function wolfPose(M,dip,turn){
+    // Add a shoulder crouch to the source clip, keeping the paws planted.
+    // All nine bones of the head, jaw and ears rotate as a unit at the neck.
+    const sn=Math.sin(turn),cs=Math.cos(turn),pivot=.63;
+    for(let j=2;j<=21;j++){
+      const k=j*12;
+      M[k+7]-=dip*(j<5?(j-1)/4:j<=15?1:j===16||j===19?.63:j===18||j===21?0:.35);
+      if(j<7||j>15)continue;
+      for(let i=k;i<k+4;i++){
+        const x=M[i],z=M[i+8]-(i===k+3?pivot:0);
+        M[i]=x*cs+z*sn;
+        M[i+8]=z*cs-x*sn+(i===k+3?pivot:0);
+      }
+    }
   }
   function draw(m,z,time,quiet,yaw){
     const spec=clips[m.key];
@@ -88,6 +106,8 @@
       buf={points:new Float32Array(xyz.length),palette:new Float32Array(stride),
         batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
       buffers.set(m,buf);
+      // Render-only state must stay out of encounter saves.
+      Object.defineProperty(m,'muzzle',{value:{},configurable:true});
     }
     const [key,u]=animation(m,time,quiet);
     if(key==='Death'&&buf.finished)return buf.batch;
@@ -97,12 +117,28 @@
     for(let i=0;i<stride;i++)M[i]=mat[a+i]+(mat[a+stride+i]-mat[a+i])*alpha;
     const sz=m.size*spec.height,sn=Math.sin(yaw),cs=Math.cos(yaw);
     const hit=key==='Death'?0:clamp((m.flash||0)/.32);
-    const retreat=quiet?0:Math.sin(hit*Math.PI)*.17;
-    const drive=key==='Attack'?uAttack(m):0;
+    const flinch=quiet?0:smooth((1-hit)/.2)*smooth(hit/.8);
     const leap=key==='Attack'&&!m.casting;
-    const jump=leap ? .205*Math.sin(Math.PI*drive):0;
-    const thrust=leap ? .36*drive-.11*Math.sin(Math.PI*drive):0;
-    const center=spec.model==='Rat' ? .59:spec.model==='Spider' ? .13:0;
+    const wind=leap&&m.wind?clamp(1-m.wind/(m.duration||.58)):0;
+    const recovery=leap&&!m.wind?clamp(m.recovery/.46):0;
+    const stopped=m.outcome==='parry'||m.outcome==='block'||m.outcome==='ward';
+    const launch=smooth((wind-.48)/.52);
+    const drive=launch+(stopped?smooth((recovery-.47)/.53):smooth(recovery));
+    const coil=smooth(wind/.46)*(1-launch);
+    const bounce=stopped?smooth((1-recovery)/.29)*smooth(recovery/.71):0;
+    // Wolf snouts extend well past the rig origin. Centre each pack on
+    // its own body and keep the leap short enough to see the jaws close.
+    const wolf=spec.model==='Wolf',rat=spec.model==='Rat';
+    const center=rat?.59:wolf?.39:.13;
+    const reach=sz*(wolf?.74:rat?1.19:1.69);
+    const room=(m.strikeDistance??2.1)-reach-(wolf?.55:.38);
+    const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
+    const thrust=drive*Math.max(-.25,Math.min(.39,room))-.16*coil-.19*bounce;
+    const retreat=.17*flinch;
+    const sway=.09*flinch*(m.hitSide||.45)+.1*bounce;
+    if(wolf&&(coil||bounce||flinch)){
+      wolfPose(M,.15*coil+.055*bounce,.16*coil+.73*bounce+.61*flinch*(m.hitSide||.45));
+    }
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
       const x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
       let dx=0,dy=0,dz=0,total=0;
@@ -114,11 +150,15 @@
         dy+=w*(M[b+4]*x+M[b+5]*y+M[b+6]*z0+M[b+7]);
         dz+=w*(M[b+8]*x+M[b+9]*y+M[b+10]*z0+M[b+11]);
       }
-      const side=sz*dx/total,fwd=sz*(dz/total-center-retreat)+thrust;
+      const side=sz*(dx/total+sway),fwd=sz*(dz/total-center-retreat)+thrust;
       pts[i]=m.x+cs*side+sn*fwd;
       pts[i+1]=m.y+sn*side-cs*fwd;
       pts[i+2]=z+sz*dy/total+jump;
     }
+    let x=0,y=0,h=0;
+    for(const i of model.face){x+=pts[i];y+=pts[i+1];h+=pts[i+2];}
+    const faceCount=model.face.length;
+    m.muzzle.x=x/faceCount;m.muzzle.y=y/faceCount;m.muzzle.z=h/faceCount;
     // Hand-painted highlights on the upward planes and warm rim on the flanks.
     for(let i=0,j=0;i<tri.length;i+=4){
       const v=3*tri[i],b=3*tri[i+1],c=3*tri[i+2],idx=tri[i+3];

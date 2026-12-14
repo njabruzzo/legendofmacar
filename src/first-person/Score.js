@@ -152,6 +152,40 @@
       });
     return {update,ready};
   }
-  const api={create,theme,synth};
+  // A miner signals through stone with two close taps and a long third.
+  // Answer on the harp with a shared D–A figure. The final brother
+  // resolves the phrase regardless of the order the player found them.
+  function signal(ctx,bus,voice=0,x=0,volume=1,complete=false){
+    if(voice){
+      const answer=complete?[293.66,440,587.33,880]:[293.66,440,[0,587.33,698.46,349.23,523.25][voice]];
+      answer.forEach((pitch,i)=>{
+        const t=ctx.currentTime+.08*i,duration=complete&&i===3?1.55:.76;
+        const o=ctx.createOscillator(),env=ctx.createGain();
+        o.frequency.setValueAtTime(pitch,t);
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
+        env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.03);
+      });
+      return;
+    }
+    const pan=ctx.createStereoPanner?.();
+    if(pan){pan.pan.value=x;pan.connect(bus);}
+    const when=ctx.currentTime+.015;
+    for(const [i,offset] of [0,.165,.61].entries()){
+      const decay=i===2?.68:.26;
+      const pitch=147;
+      for(const [ratio,level,length] of [[1,.46,1],[2.73,.19,.32],[5.08,.105,.15]]){
+        const o=ctx.createOscillator(),env=ctx.createGain(),t=when+offset;
+        o.frequency.setValueAtTime(pitch*ratio*1.23,t);
+        o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.024);
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(level*volume,t+.004);
+        env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
+        o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
+      }
+    }
+  }
+  const api={create,theme,synth,signal};
   if(typeof module==='object')module.exports=api;else root.MacarScore=api;
 })(globalThis);

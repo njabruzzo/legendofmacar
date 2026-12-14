@@ -4,14 +4,27 @@
   'use strict';
   root.MacarSoftware=(canvas,texture)=>{
     const ctx=canvas.getContext('2d',{alpha:false}),buffers=new Map();
-    let frame,depth,backdrop,width,height,rgba,cam;
+    let frame,depth,backdrop,width,height,rgba,cam,packed;
     function texels(key){
       if(buffers.has(key))return buffers.get(key);
       const {c,kind,tile}=texture(key);
       const info={w:c.width,h:c.height,kind,tile,data:c.getContext('2d').getImageData(0,0,c.width,c.height).data};
+      if(tile){
+        let level=info;
+        // Pre-filter world surfaces just once. Nearest sampling of a full
+        // atlas in the distance otherwise turns the mortar into moving noise.
+        for(let size=info.w/2;size>=32;size/=2){
+          const data=new Uint8ClampedArray(size*size*4),src=level.data,row=level.w*4;
+          for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+            const i=2*(y*row+4*x),j=(y*size+x)*4;
+            for(let c=0;c<4;c++)data[j+c]=(src[i+c]+src[i+c+4]+src[i+c+row]+src[i+c+row+4])>>2;
+          }
+          level=level.next={w:size,h:size,kind,tile,data};
+        }
+      }
       buffers.set(key,info);return info;
     }
-    function drawTriangle(a,b,c,tex){
+    function drawTriangle(a,b,c,tex,baked){
       const x0=a[0],x1=b[0],x2=c[0],y0=a[1],y1=b[1],y2=c[1];
       const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),right=Math.min(width-1,Math.floor(Math.max(x0,x1,x2)));
       const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),bottom=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
@@ -19,6 +32,11 @@
       const det=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0);
       if(!det)return;
       const bx=(y2-y0)/det,by=(x0-x2)/det,cx=(y0-y1)/det,cy=(x1-x0)/det;
+      if(tex.next){
+        const uv=(b[3]-a[3])*(c[4]-a[4])-(b[4]-a[4])*(c[3]-a[3]);
+        let footprint=Math.abs(uv/det)*tex.w*tex.h;
+        while(footprint>4&&tex.next){tex=tex.next;footprint*=.25;}
+      }
       const {w,h,kind,tile,data}=tex,fog=cam.mist;
       const A=1/a[2],B=1/b[2],C=1/c[2];
       for(let y=top;y<=bottom;y++){
@@ -34,7 +52,7 @@
           ty=tile?ty-Math.floor(ty):Math.min(.99999,Math.max(0,ty));
           const id=4*((ty*h|0)*w+(tx*w|0)),p=i*4;
           if(data[id+3]<(kind===2||kind===5?84:6))continue;
-          const fade=Math.min(1,z*z*.00145);
+          const fade=Math.min(1,z*z*.0021);
           if(kind===5){
             const l=(.28*data[id]*a[5]+.60*data[id+1]*a[6]+.12*data[id+2]*a[7]);
             rgba[p]=.29*backdrop[p]+.71*(6+.69*l+.00086*l*l);
@@ -46,30 +64,42 @@
             for(let k=0;k<3;k++)rgba[p+k]=rgba[p+k]*(kind===4?1:1-f)+data[id+k]*f*a[k+5];
           }else{
             depth[i]=iz;
-            const lamp=(kind===2?1.04:.5+.87/(1+.18*z*z));
-            for(let k=0;k<3;k++)rgba[p+k]=data[id+k]*a[5+k]*lamp*(1-fade)+fog[k]*255*fade;
+            const lamp=kind===2?1.04:baked?.54+.62/(1+.23*z*z):.52+.89/(1+.18*z*z);
+            const gain=z*lamp*(1-fade),veil=255*fade;
+            rgba[p]=data[id]*(a[5]*aa+b[5]*bb+c[5]*cc)*gain+fog[0]*veil;
+            rgba[p+1]=data[id+1]*(a[6]*aa+b[6]*bb+c[6]*cc)*gain+fog[1]*veil;
+            rgba[p+2]=data[id+2]*(a[7]*aa+b[7]*bb+c[7]*cc)*gain+fog[2]*veil;
           }
           rgba[p+3]=255;
         }
       }
     }
     const near=.09,vertices=[[],[],[]],scratch=[[],[],[],[]];
-    function batch({key,data}){
+    function batch({key,data},baked=false){
       const tex=texels(key),eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
       const X=width*.5,Y=height*.5,sx=X*cam.scale[0],sy=Y*cam.scale[1];
       for(let n=0;n<data.length;n+=24){
-        let front=0;
+        let front=0,outside=31;
         for(let i=0;i<3;i++){
           const v=vertices[i],idx=n+8*i;
           const x=data[idx]-eye[0],y=data[idx+1]-eye[1],z=data[idx+2]-eye[2];
           v[0]=(x*r[0]+y*r[1])*sx;v[1]=-(x*u[0]+y*u[1]+z*u[2])*sy;
           v[2]=x*f[0]+y*f[1]+z*f[2];
           if(v[2]>=near)front++;
+          const side=X*v[2],top=Y*v[2];
+          outside&=(v[0]<-side?1:0)|(v[0]>side?2:0)|(v[1]<-top?4:0)|(v[1]>top?8:0)|(v[2]>28?16:0);
           for(let k=3;k<8;k++)v[k]=data[idx+k];
         }
-        if(!front)continue;
-        if(vertices.every(v=>v[2]>28)||vertices.every(v=>Math.abs(v[0])>X*v[2])&&
-          (vertices.every(v=>v[0]>0)||vertices.every(v=>v[0]<0)))continue;
+        if(!front||outside)continue;
+        // Most triangles are entirely in front. Project those directly
+        // instead of copying all eight attributes through the clip buffer.
+        if(front===3){
+          for(let i=0;i<3;i++){
+            const v=vertices[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
+          }
+          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked);
+          continue;
+        }
         let count=0;
         for(let i=0;i<3;i++){
           const a=vertices[i],b=vertices[(i+1)%3];
@@ -85,17 +115,21 @@
         for(let i=0;i<count;i++){
           const v=scratch[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
         }
-        drawTriangle(scratch[0],scratch[1],scratch[2],tex);
-        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex);
+        drawTriangle(scratch[0],scratch[1],scratch[2],tex,baked);
+        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked);
       }
     }
     return {soft:true,reset(){},draw(c,scene,animated){
       cam=c;
       if(width!==canvas.width||height!==canvas.height){
-        width=canvas.width;height=canvas.height;frame=ctx.createImageData(width,height);rgba=frame.data;depth=new Float32Array(width*height);backdrop=null;
+        width=canvas.width;height=canvas.height;frame=ctx.createImageData(width,height);rgba=frame.data;depth=new Float32Array(width*height);packed=new Uint32Array(rgba.buffer);backdrop=null;
       }
-      depth.fill(0);rgba.fill(0);
-      for(const group of scene)batch(group);
+      // Clear to the same far-plane colour as the GPU so that gaps beyond
+      // the visible cells recede into haze. Read back the native byte order.
+      depth.fill(0);
+      rgba[0]=cam.mist[0]*255;rgba[1]=cam.mist[1]*255;rgba[2]=cam.mist[2]*255;rgba[3]=255;
+      packed.fill(packed[0]);
+      for(const group of scene)batch(group,true);
       for(const group of animated)if(texels(group.key).kind<3)batch(group);
       let first=true;
       for(const group of animated)if(texels(group.key).kind===5){

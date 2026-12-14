@@ -232,7 +232,15 @@
       shape('tool',[[266,39,55,4,121],[294,28,88,17,122],[340,17,142,15,122],
         [357,12,177,12,122],[393,4,87,8,122],[406,23,36,3,122]]);
     }
-    return {vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
+    // Use the centre of the striking end, halfway down the outer
+    // section of the prop, so the contact light follows its animation.
+    let outer=0,marker=0;
+    for(let i=0;i<bones.length;i++)if(bones[i]===2){
+      const span=Math.abs(vertices[i*6+2]-pivots.tool[2]);
+      if(span>outer){outer=span;marker=i;}
+    }
+    const contact=pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
+    return {contact,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
       split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
@@ -241,51 +249,72 @@
     const dead=m.fallenAt!=null,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
     const fall=dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
-    const wind=clamp(1-(m.wind||0)/(m.duration||.58));
-    const ready=m.wind>0?smooth(wind/.72):0;
-    const chop=m.wind>0?smooth((wind-.72)/.28):m.recovery?smooth(m.recovery/.46):0;
-    const draw=ready*(1-chop);
-    const pace=quiet||dead||!m.walking?0:sin((m.travelled||0)*7.2)*(m.mode==='chase' ? .64:.38);
+    const still=quiet||dead;
+    const wind=!still&&m.wind>0?clamp(1-m.wind/(m.duration||.58)):0;
+    const recovery=!still&&m.recovery>0?clamp(m.recovery/.46):0;
+    const spent=1-recovery,slam=m.attack==='Slam',cast=m.attack==='Cast',sweep=m.attack==='Sweep';
+    const parried=m.outcome==='parry',stopped=parried||m.outcome==='block'||m.outcome==='ward';
+    const missed=m.outcome==='miss'||m.outcome==='dodge';
+    // Gather, hold for recognition, then release with the hips leading.
+    // Recovery starts on the same pose as contact. The blade rebounds from
+    // a guard or carries on past the target if the player stepped clear.
+    const load=smooth(wind/.54),release=smooth((wind-.67)/.33);
+    const w=load*(1-release);
+    const follow=missed?smooth(spent/.34)*smooth(recovery/.66):0;
+    const c=release+(stopped?smooth(1-spent/.48):smooth(recovery/.84));
+    const bounce=stopped?smooth(spent/.31)*smooth(recovery/.69)*(parried?1:.42):0;
+    const stagger=still?0:smooth((m.stagger||0)/.39)*(parried?smooth(spent/.24):1);
     const hit=dead?0:clamp((m.flash||0)/.32);
-    const still=quiet||dead,w=still?0:draw,c=still?0:chop;
+    const flinch=still?0:smooth((1-hit)/.22)*smooth(hit/.78);
+    const twist=flinch*(m.hitSide||.45);
+    const gait=still||!m.walking?0:(m.travelled||0)*6.2;
+    const pace=sin(gait)*(m.mode==='chase' ? .53:.36);
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
-    const stagger=still?0:sin(hit*PI);
-    const slam=m.attack==='Slam',cast=m.attack==='Cast',sweep=m.attack==='Sweep';
-    const config={fall,hit,lift:breath*.005+.034*pace*pace,
-      // Pitch, heading, roll, then local translation.
+    const plant=cast?0:smooth((wind-.51)/.42)+smooth(recovery/.8);
+    const stride=smooth((wind-.51)/.42);
+    const stepLift=.068*(sin(stride*PI)+sin(smooth(recovery/.8)*PI))*(cast?0:1);
+    const torso=(slam?.27:.15)*w-(slam?.26:.11)*c+.22*stagger+.2*flinch-.14*follow;
+    const turn=(sweep?.53:.22)*w-(sweep?.48:.19)*c+.13*pace+.34*twist+.23*bounce-.26*follow;
+    const config={fall,hit,lift:0,
+      // Pitch, heading, roll, then local translation. The chest leans
+      // forward on negative pitch, and a hanging arm lifts on positive.
       joints:[
-        [.038*sway,.135*sway,-.031*breath,0,0,0],
-        [.016*breath-.15*w+.29*c-.28*stagger,.22*w-.26*c+.15*pace,.03*pace,0,0,0],
-        [.035*sway+(m.art==='goblin'?2.03*c+.77*w:-.18*c),0,.04*breath,0,0,0],
-        [.056*sway,.045*sway,-.036*sway,0,0,0],
-        [-.058*breath-.18*c-.21*Math.abs(pace),.07*sway,0,0,0,0],
-        [-1.72*w-1.09*c+.55*pace+.049*sway,.67*c,-.39*w+.26*c,.074*c,.15*c,.12*w+.06*c],
-        [-.20*w+.21*c-.53*pace-.043*breath,-.14*c,.11*w,0,.04*w,0],
-        [pace,0,0,0,0,Math.max(0,-pace)*.09],[-pace,0,0,0,0,Math.max(0,pace)*.09],
-        [Math.max(0,-pace)*.62,0,0,0,0,0],[Math.max(0,pace)*.62,0,0,0,0,0]
+        [.038*sway-torso*.64+.09*flinch,.1*sway-turn*.66,-.031*breath-.17*twist,0,0,0],
+        [torso+.016*breath,turn,.035*pace-.1*w+.075*c+.16*twist,
+          -.048*w+.041*c+.065*twist,-.052*w+.104*plant-.074*flinch-.044*stagger,
+          breath*.007-.047*w-.052*c-.04*stagger-.026*follow],
+        [.035*sway,0,.04*breath,0,0,0],
+        [.056*sway-.21*c+.16*bounce,.045*sway,-.036*sway-.11*twist,0,0,0],
+        [-.058*breath+.19*plant+.18*Math.abs(pace),.07*sway-.19*turn,0,0,0,0],
+        [1.22*w+.81*c-.52*pace+.049*sway+.81*bounce+.17*flinch-.25*follow,
+          -.38*w+.55*c-.29*bounce+.51*follow,.57*w-.12*c+.64*bounce+.25*stagger,0,0,0],
+        [.68*w-.25*c+.52*pace-.043*breath+.26*bounce,-.18*w,-.16*w-.32*c-.32*stagger,0,0,0],
+        [pace+.39*plant,0,0,0,0,Math.max(0,-pace)*.08+stepLift],
+        [-pace-.12*w,0,0,0,0,Math.max(0,pace)*.08],
+        [-Math.max(0,-pace)*.55-.24*plant,0,0,0,0,0],
+        [-Math.max(0,pace)*.55+.09*w,0,0,0,0,0]
       ]};
     const joints=config.joints;
+    const upright=m.art==='goblin'||m.art==='pordoom'||m.art==='macar';
+    // Reverse the wrist for tools sculpted facing up at rest.
+    joints[2][0]+=upright?-1.61*w-2.05*c:.98*w+.33*c;
+    joints[2][2]+=upright?-.55*w+.46*c:.27*w-.36*c;
     if(slam){
-      // Pull the whole torso back, raise both arms and drive down.
-      joints[1][0]+=-.26*w+.38*c;
-      joints[5][0]+=-.86*w+.84*c;
-      joints[6][0]+=-1.64*w-.39*c;
-      joints[2][0]+=.49*w+.68*c;
-      joints[1][4]+=.19*c;
+      joints[5][0]+=.16*w;
+      joints[5][1]+=.29*c;
+      joints[6][0]+=-.51*w+.54*c;
+      joints[2][0]+=.27*w-.29*c;
+      joints[2][1]+=.95*w;
     }else if(cast){
-      joints[1][0]-=.15*w;
-      joints[5][0]=-2.12*w-1.34*c;
-      joints[6][0]=-2.17*w-1.52*c;
-      joints[6][2]=.52*w;
-      joints[5][4]+=.26*c;
-      joints[6][4]+=.27*c;
+      joints[5][0]=1.76*w+1.14*c;
+      joints[6][0]=1.85*w+1.22*c;
+      joints[6][2]=-.42*w;
+      joints[2][0]=-1.48*w-.75*c;
     }else if(sweep){
-      joints[1][1]+=.62*w-.59*c;
-      joints[5][1]+=-.85*w+.28*c;
-      joints[5][4]+=.13*c;
-      joints[6][2]+=.45*c;
+      joints[5][1]+=-.3*w+.39*c;
+      joints[5][2]+=.22*w-.27*c;
+      joints[6][2]-=.31*c;
     }
-    if(!still&&m.stagger)joints[1][0]-=.46*clamp(m.stagger/.4);
     return config;
   }
   function matrix([a,b,c,x,y,z],[px,py,pz],parent){
@@ -347,6 +376,12 @@
       floor=Math.min(floor,points[k+2]);
     }
     const raise=z-floor;
+    if(m.recovery&&!m.casting){
+      const b=transforms[2],[u,f,w]=model.contact;
+      const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
+      const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
+      buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
+    }
     const out=buf.stream,r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
     for(let i=0,k=0;i<tri.length;i++){
       const idx=tri[i],p=3*idx,q=6*idx,tone=v[q+5];
@@ -357,5 +392,5 @@
     rear.settled=batch.settled=fall===1;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,sculpt,pose,draw};
+  root.MacarFigures={catalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
 })(globalThis);
