@@ -732,12 +732,19 @@
         }
         m.strafe=0;m.resetStep=0;
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
-          m.casting=ranged&&d>reach;
+          const cast=ranged&&d>reach;
           const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
           const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
-          m.attack=m.casting?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
+          const attack=cast?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
+          const duration=cast ? .84 : attack==='Slam' ? .91 : beast ? .52 : .58;
+          // Give each melee impact its own response window. A faster
+          // strike can still land first if the heavy swing has time left.
+          // Check before locking aim, so a waiting actor can lose range.
+          if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
+              (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+          m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
-          m.wind=m.duration=m.casting ? .84 : m.attack==='Slam' ? .91 : beast ? .52 : .58;
+          m.wind=m.duration=duration;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&d<reach-.24)return;
