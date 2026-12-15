@@ -24,3 +24,12 @@ assert.ok(span(render('skeleton',Math.PI/2),2)<span(idle,2)*.5);
 assert.ok(span(render('skeleton',0,0,1),1)>span(idle,1));
 assert.ok(span(render('skeleton',0,1),2)>span(idle,2));
 assert.ok(Math.abs(span(render('skeleton',0,0,0,Math.PI/2),0)-span(idle,1))<1e-6);
+
+const gait=new Function(code+';return skeletonGait')();
+const walking={walking:true,travelled:Math.PI/12.4,moveForward:1};
+assert.ok(gait(walking,false)>.07,'Stride follows actual travel');
+assert.equal(gait({...walking,walking:false},false),0,'Idle skeleton plants feet');
+assert.equal(gait(walking,true),0,'Reduced motion plants feet');
+assert.ok(gait({...walking,moveForward:-1},false)<-.07,'Backstep reverses stride');
+assert.equal(gait({...walking,moveForward:0},false),0,'Strafe does not fake forward steps');
+assert.match(source,/m\.art==='skeleton'\?skeletonGait\(m,quiet\):gait/);
