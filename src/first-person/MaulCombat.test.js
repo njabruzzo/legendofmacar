@@ -49,9 +49,17 @@ for(const bonus of ['riposte','ambush','crown']){
   assert.equal(g.s.focus,Math.min(3,focus+1));
   if(bonus==='riposte')assert.equal(m.stagger,0);
 }
-{
-  const {g,hits}=duel();g.strike();g.p.yaw=Math.PI;
-  g.meleeStep(timing.contact);assert.equal(hits(),1,'Committed attack must not redirect when camera turns');
+for(const [turn,expected] of [[Math.PI,0],[.15,1]]){
+  const {g,m,hits}=duel();g.strike();g.p.yaw=turn;
+  const other=g.monster('orc');Object.assign(other,{x:g.p.x,y:g.p.y+1.8,hp:100,size:1.95});g.mobs.push(other);
+  g.meleeStep(timing.contact);
+  assert.equal(hits(),expected,'Contact requires continued view alignment');
+  assert.equal(other.hp,100,'Turning must not retarget the pending attack');
+  assert.equal(m.hp,100-6*expected);
+}
+for(const [pitch,expected] of [[1.05,0],[.05,1]]){
+  const {g,hits}=duel();g.strike();g.p.pitch=pitch;
+  g.meleeStep(timing.contact);assert.equal(hits(),expected,'Contact requires vertical view alignment');
 }
 for(const hz of [30,60,90]){
   const {g,hits}=duel();g.receive=()=>{};g.recoil=()=>{};

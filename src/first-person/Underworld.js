@@ -971,10 +971,13 @@
       this.fx.swing=true;
       const m=attack.target,p=this.p,s=this.s;
       if(!m||m.hp<=0||!this.mobs.includes(m))return;
-      const d=dist(p,m),side=Math.abs(angle(bearing(p,m)-attack.yaw));
+      const direction=bearing(p,m),d=dist(p,m);
+      const side=Math.abs(angle(direction-attack.yaw)),facing=Math.abs(angle(direction-p.yaw));
       const h=this.world.floorAt(m.x,m.y);
       const look=clamp(attack.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
-      if(d>2.78||side>=.63+Math.atan2(.36,d)||Math.abs(attack.pitch-look)>=.36||!this.world.clear(p,m)){
+      const viewLook=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+      const cone=.63+Math.atan2(.36,d);
+      if(d>2.78||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
       const hp=m.hp,dealt=this.blow(0,m,false);

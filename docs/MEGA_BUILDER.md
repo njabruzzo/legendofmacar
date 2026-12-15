@@ -18,10 +18,10 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
 
 | Priority | Work | Acceptance | Status |
 | --- | --- | --- | --- |
-| P0 | NPC direction and turning | Movement faces actual travel around collisions; intentional combat strafing/backsteps animate correctly; no angle-wrap snaps; committed attacks retain heading | Implementing on `codex/npc-locomotion` |
-| P0 | Fallen entrance dwarves | Solid fallen bodies before interaction; visible ghost rise; recruitment/dialogue exactly once; saved recruitment survives interruption; reduced motion works | Implementing on `codex/entrance-ghosts` |
-| P0 | Two-handed maul | Two hands stay attached to one shaft; windup/contact/recovery and guard; damage/audio align with contact; no torch in other hand; usable lighting | Implementing on `codex/two-handed-maul` |
-| P0 | Integrated regression and release | Full Node suite, standalone build, browser smoke, targeted playtest and independent review on integrated revision | Pending |
+| P0 | NPC direction and turning | Movement faces actual travel around collisions; intentional combat strafing/backsteps animate correctly; no angle-wrap snaps; committed attacks retain heading | Integrated; tests pass |
+| P0 | Fallen entrance dwarves | Solid fallen bodies before interaction; visible ghost rise; recruitment/dialogue exactly once; saved recruitment survives interruption; reduced motion works | Integrated; tests and browser reunion pass |
+| P0 | Two-handed maul | Two hands stay attached to one shaft; windup/contact/recovery and guard; damage/audio align with contact; no torch in other hand; usable lighting | Integrated; tests and browser presentation pass |
+| P0 | Integrated regression and release | Full Node suite, standalone build, browser smoke, targeted playtest and independent review on integrated revision | Local checks passed; PR #356 CI pending |
 
 ## Next playable increments
 
@@ -46,4 +46,25 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
 
 ## Release evidence
 
-In progress. Results will be recorded after checks complete.
+- Release PR: https://github.com/njabruzzo/legendofmacar/pull/356. Verify its latest
+  head and check results before merging; do not merge an earlier tested SHA.
+- Baseline `5125e7a`: 194/194 Node test files passed. Integrated `e039f6f`:
+  198/198 passed. Follow-up `33d8e52` prevents behind-camera melee hits; its full
+  suite passed 198/198.
+- Independent edge checks covered irregular time steps, range/elevation misses,
+  removed targets, no retargeting and revival interruption by party commands.
+- Blind world-image review compared 12 matched pairs, mapping withheld until
+  rating: new build preferred narrowly for entrance storytelling; no visual
+  blocker. Some crowded combat poses still hide enemy silhouettes. This review
+  excludes hands, HUD, sound and motion; it is not a professional-RPG comparison.
+- In-app browser user path: walk to Pordum, see fallen body, activate awakening,
+  observe spirit transition then dialogue, choose ring gift, gather companion.
+  Body remains in place and party updates to 1/4. Two-hand overlay visible and
+  handheld torch removed. Scene remains readable.
+- Offline single-file build succeeded. Local headless Chrome fails to launch;
+  automated WebGL/software, classic-art and audio smoke checks run in Linux CI.
+- Maul material style is a functional stylized rig, below the target art quality.
+  Improve its continuity with painted environments in a future measured increment.
+- Remaining: target-hardware frame-time measurements, touch-device playtest,
+  full moving/audio blind comparisons against professional references, and
+  longer multi-enemy play sessions. Do not describe these as completed.
