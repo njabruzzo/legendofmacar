@@ -246,9 +246,10 @@
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
   function pose(m,time,quiet){
-    const dead=m.fallenAt!=null,phase=(m.phase||0)+time*2.27;
+    const rising=m.risingAt!=null,dead=m.fallenAt!=null||rising,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
-    const fall=dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
+    const fall=rising?(quiet?0:1-smooth((time-m.risingAt)/(m.riseDuration||1.4))):
+      dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
     const still=quiet||dead;
     const wind=!still&&m.wind>0?clamp(1-m.wind/(m.duration||.58)):0;
     const recovery=!still&&m.recovery>0?clamp(m.recovery/.46):0;
@@ -268,7 +269,9 @@
     const flinch=still?0:smooth((1-hit)/.22)*smooth(hit/.78);
     const twist=flinch*(m.hitSide||.45);
     const gait=still||!m.walking?0:(m.travelled||0)*6.2;
-    const pace=sin(gait)*(m.mode==='chase' ? .53:.36);
+    const strideWave=sin(gait)*(m.mode==='chase' ? .53:.36);
+    const pace=strideWave*(m.moveForward??1);
+    const sidePace=strideWave*(m.moveSide||0);
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
     const plant=cast?0:smooth((wind-.51)/.42)+smooth(recovery/.8);
     const stride=smooth((wind-.51)/.42);
@@ -289,8 +292,8 @@
         [1.22*w+.81*c-.52*pace+.049*sway+.81*bounce+.17*flinch-.25*follow,
           -.38*w+.55*c-.29*bounce+.51*follow,.57*w-.12*c+.64*bounce+.25*stagger,0,0,0],
         [.68*w-.25*c+.52*pace-.043*breath+.26*bounce,-.18*w,-.16*w-.32*c-.32*stagger,0,0,0],
-        [pace+.39*plant,0,0,0,0,Math.max(0,-pace)*.08+stepLift],
-        [-pace-.12*w,0,0,0,0,Math.max(0,pace)*.08],
+        [pace+.39*plant,0,-sidePace,0,0,Math.max(0,-pace,-sidePace)*.08+stepLift],
+        [-pace-.12*w,0,sidePace,0,0,Math.max(0,pace,sidePace)*.08],
         [-Math.max(0,-pace)*.55-.24*plant,0,0,0,0,0],
         [-Math.max(0,pace)*.55+.09*w,0,0,0,0,0]
       ]};
@@ -389,7 +392,7 @@
       out[k++]=v[q+3];out[k++]=v[q+4];
       out[k++]=r*tone;out[k++]=g*tone;out[k++]=b*tone;
     }
-    rear.settled=batch.settled=fall===1;
+    rear.settled=batch.settled=fall===1&&m.risingAt==null;
     return [batch,rear];
   }
   root.MacarFigures={catalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};

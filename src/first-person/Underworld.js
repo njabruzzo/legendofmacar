@@ -4,11 +4,33 @@
   'use strict';
   const {Game,actions}=root.MacarFirst||require('./Adventure');
   const {kin}=root.Chambers;
+  const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  // Actor headings use the same north-zero, clockwise convention as the camera.
+  // Resolve the shortest arc once per simulation step, including across ±PI.
+  function turnTowards(yaw,target,dt,rate=6){
+    if(!Number.isFinite(target))return Number.isFinite(yaw)?angle(yaw):0;
+    if(!Number.isFinite(yaw))return angle(target);
+    return angle(yaw+clamp(angle(target-yaw),-Math.max(0,dt)*rate,Math.max(0,dt)*rate));
+  }
+  // Observe resolved motion, not the requested velocity: wall slides and pack
+  // avoidance change the direction an actor actually travels. Explicit facing
+  // is reserved for intentional combat strafes, backsteps and stationary looks.
+  function locomotion(actor,oldX,oldY,dt,facing,rate=6){
+    const dx=actor.x-oldX,dy=actor.y-oldY,moved=Math.hypot(dx,dy);
+    actor.walking=moved>.0001;
+    actor.travelled=(actor.travelled||0)+moved;
+    const direction=actor.walking?Math.atan2(dx,-dy):actor.yaw;
+    actor.yaw=turnTowards(actor.yaw,facing??direction,dt,rate);
+    const sn=Math.sin(actor.yaw),cs=Math.cos(actor.yaw);
+    actor.moveForward=actor.walking?(dx*sn-dy*cs)/moved:0;
+    actor.moveSide=actor.walking?(dx*cs+dy*sn)/moved:0;
+    return moved;
+  }
   const offset=(o,d,u,v)=>({x:o.x-axes[d][1]*u+axes[d][0]*v,y:o.y+axes[d][0]*u+axes[d][1]*v});
   function plan(g){
     const areas=g.rooms.map(r=>{
@@ -112,6 +134,7 @@
       if(!this.world.free(this.p.x,this.p.y,.28))Object.assign(this.p,{x:a.x,y:a.y,yaw:0,pitch:0});
       s.look=undefined;
       this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      this.pendingStrike=null;this.swingKind=null;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
@@ -122,6 +145,14 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else this.mobs.push(...(f.foes[r.ix]||[]));
       }
+      // Bodies belong to the place, while recruitment belongs to the saved roster.
+      // Derive remains on reload so old saves gain them without replaying a revival.
+      this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
+        const a=this.world.areas[r.ix];
+        return {...a.anchor,ix:r.ix,art:r.action,size:1.54,h:1.54,z:a.z,
+          yaw:(r.ix%2?1:-1)*.65,fallDir:(r.ix%2?1:-1)*.65,fallenAt:this.time-2};
+      });
+      this.revivals=[];
       this.refresh();this.scoutStep(0);
     }
     spawn(ix,keys,guard){
@@ -212,7 +243,7 @@
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
             lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
           out.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act,art,spirit,
-            h:a.landing?1.86:h,label:actions[act][1]});
+            h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':actions[act][1]});
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
@@ -426,9 +457,9 @@
           this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
-        a.walking=moved>.0001;a.travelled+=moved;
-        const facing=a.enemy?bearing(a,a.enemy):front?bearing(a,front):a.walking?dir:bearing(a,p);
-        a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-dt*6,dt*6));
+        const facing=a.wind||a.recovery?a.aim??a.yaw:
+          moved>.0001?undefined:front?bearing(a,front):bearing(a,p);
+        locomotion(a,oldX,oldY,dt,facing);
         members.push(a);
       }
       this.company=members;
@@ -469,19 +500,21 @@
       }
       const next=w.clear(a,a.destination)?a.destination:p;
       const d=dist(a,next),dir=bearing(a,next);
+      const oldX=a.x,oldY=a.y;
       a.walking=false;
       if(d>.22){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
         const moved=Math.hypot(x-a.x,y-a.y);
-        a.walking=moved>.0001;a.travelled+=moved;
+        a.walking=moved>.0001;
         if(!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
           a.x=p.x;a.y=p.y;a.next=0;
         }
       }
-      const facing=a.walking?dir:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
-      a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-5*dt,5*dt));
+      const facing=a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      // A catch-up teleport is not a stride and must not advance the gait.
+      locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,5);
     }
     nearby(){
       const p=this.p;
@@ -558,7 +591,21 @@
           if(this.allies===1)this.assembly.until=this.time+.45;
         }
         this.fx.speech.tail+=' Press X to gather the company in front of you.';
+        const body=this.kinRemains.find(a=>a.art===item.art);
+        if(body){
+          this.revivals.push({...body,fallenAt:undefined,risingAt:this.time,
+            riseDuration:1.4,spirit:true,speech:this.fx.speech});
+          this.fx.awaken=true;
+          this.message=kin.find(k=>k.key===body.art).name+'’s spirit rises from the fallen body.';
+        }
       }
+    }
+    revivalStep(){
+      // Simulation time makes the transition deterministic and pauses it with the game.
+      const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
+      if(!ready)return;
+      this.revivals=this.revivals.filter(a=>a!==ready);
+      this.fx.speech=ready.speech;
     }
     pressure(manual){
       const f=this.floor,s=this.s,ix=s.ix;
@@ -609,6 +656,7 @@
       const wasGuarding=this.guarding;
       this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
       if(this.guarding&&!wasGuarding)t.parry=.27;
+      this.guardPose=clamp(this.guardPose+(this.guarding?1:-1)*dt/.12,0,1);
       this.sneak=!!input.sneak;
       this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.evade&&this.spend(17*dt);
       if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
@@ -679,13 +727,9 @@
     }
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
-      m.walking=false;
+      m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       m.stagger=Math.max(0,(m.stagger||0)-dt);
       if(d>26&&m.mode==='idle')return;
-      if(m.mode==='chase'&&!m.wind&&!m.recovery){
-        const yaw=m.yaw??bearing(m,p);
-        m.yaw=angle(yaw+clamp(angle(bearing(m,p)-yaw),-dt*7,dt*7));
-      }
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
@@ -725,13 +769,17 @@
           this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
             (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
           m.resetStep-=step;
-          const moved=Math.hypot(m.x-x,m.y-y);
-          m.walking=moved>.0001;m.travelled=(m.travelled||0)+moved;
+          locomotion(m,x,y,dt,face,7);
           m.strafe=m.walking?Math.sign(side):0;
           return;
         }
         m.strafe=0;m.resetStep=0;
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
+          // Finish turning before committing a telegraph. An actor coming out
+          // of a flank must not snap instantly to face a new target bearing.
+          const targetYaw=bearing(m,p);
+          m.yaw=turnTowards(m.yaw,targetYaw,dt,7);
+          if(Math.abs(angle(targetYaw-m.yaw))>1e-7)return;
           const cast=ranged&&d>reach;
           const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
           const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
@@ -747,7 +795,9 @@
           m.wind=m.duration=duration;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
-        if(sight&&d<reach-.24)return;
+        if(sight&&d<reach-.24){
+          m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+        }
         goal=sight?p:m.last||p;
         velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
       }else{
@@ -794,15 +844,7 @@
       const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
-      const moved=Math.hypot(m.x-x,m.y-y);
-      if(moved>.0001){
-        m.walking=true;
-        m.travelled=(m.travelled||0)+moved;
-        if(m.mode!=='chase'){
-          const dir=Math.atan2(m.x-x,y-m.y);
-          m.yaw=angle((m.yaw??dir)+clamp(angle(dir-(m.yaw??dir)),-dt*4,dt*4));
-        }
-      }
+      locomotion(m,x,y,dt,undefined,m.mode==='chase'?7:4);
     }
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
@@ -883,37 +925,31 @@
       const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
       if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
       if(!cast&&!this.spend(9)){this.message='Catch your breath.';return;}
-      t.swing=cast ? .74:.57;this.guarding=false;
-      this.fx.swing=true;
-      if(!m&&!support){
-        if(this.aim(14))this.message='Close the distance or cast a rune.';
+      t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
+      this.swingKind=cast?'rune':'maul';
+      if(!cast){
+        // Commit one target and direction at windup; never retarget mid-swing.
+        this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
+          surprise:m&&this.sneak&&m.mode!=='chase',remaining:maulTiming.contact};
+        if(m)this.alert(m.ix);
+        else if(this.aim(14))this.message='Close the distance or cast a rune.';
         return;
       }
+      this.fx.swing=true;
       const before=new Map(this.mobs.map(e=>[e,e.hp]));
-      const surprise=m&&this.sneak&&m.mode!=='chase';
       if(m&&!support)this.alert(m.ix);
-      if(cast){
-        const victims=this.enemies;
-        if(!this.power(rune))return;
-        t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
-        if(rune===3)t.shield=4.5;
-        if(!support){
-          const hitList=rune===1?[m]:victims;
-          const extra=2*s.talents.lore;
-          if(extra)this.message+=' · +'+extra+' per target';
-          for(const foe of hitList){
-            foe.hp-=extra;
-            this.alert(foe.ix);foe.flash=.24;
-            if(rune===2){foe.wind=0;foe.cd=2.8;}
-          }
-        }
-      }else{
-        const dealt=this.blow(0,m,false);
-        if(dealt){
-          m.flash=.21;
-          if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
-          else if(surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
-          s.focus=Math.min(3,s.focus+1);
+      const victims=this.enemies;
+      if(!this.power(rune))return;
+      t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
+      if(rune===3)t.shield=4.5;
+      if(!support){
+        const hitList=rune===1?[m]:victims;
+        const extra=2*s.talents.lore;
+        if(extra)this.message+=' · +'+extra+' per target';
+        for(const foe of hitList){
+          foe.hp-=extra;
+          this.alert(foe.ix);foe.flash=.24;
+          if(rune===2){foe.wind=0;foe.cd=2.8;}
         }
       }
       if(m&&!support){
@@ -923,8 +959,41 @@
       for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
       this.cleanup();
     }
+    meleeStep(dt){
+      const attack=this.pendingStrike;
+      if(!attack)return;
+      if(this.s.dead||this.s.won||attack.world!==this.world||this.timers.stun){
+        this.pendingStrike=null;return;
+      }
+      attack.remaining-=dt;
+      if(attack.remaining>1e-9)return;
+      this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
+      this.fx.swing=true;
+      const m=attack.target,p=this.p,s=this.s;
+      if(!m||m.hp<=0||!this.mobs.includes(m))return;
+      const direction=bearing(p,m),d=dist(p,m);
+      const side=Math.abs(angle(direction-attack.yaw)),facing=Math.abs(angle(direction-p.yaw));
+      const h=this.world.floorAt(m.x,m.y);
+      const look=clamp(attack.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+      const viewLook=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+      const cone=.63+Math.atan2(.36,d);
+      if(d>2.78||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
+        this.message='The maul finds only air.';return;
+      }
+      const hp=m.hp,dealt=this.blow(0,m,false);
+      if(dealt){
+        m.flash=.21;
+        if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+        else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
+        s.focus=Math.min(3,s.focus+1);
+      }
+      if(s.combat)s.combat.round++;
+      if(s.flags.crownChoice==='wear')m.hp-=2;
+      if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
+      this.cleanup();
+    }
     tick(dt,input={}){
-      if(this.s.dead||this.s.won)return;
+      if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
@@ -935,11 +1004,13 @@
       this.walk(dt,input,dashDt);
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
+      this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
       for(const m of this.mobs)this.think(m,dt);
       this.projectiles(dt);
       this.scoutStep(dt);
       this.kinStep(dt);
+      this.revivalStep();
       if(this.s.combat)this.cleanup();
     }
     command(cmd,arg){
@@ -976,6 +1047,6 @@
       }
     }
   }
-  const api={Expedition,axes,gap,stride,offset,dist,angle,bearing,clamp};
+  const api={Expedition,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);

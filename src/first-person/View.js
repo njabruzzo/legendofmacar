@@ -29,10 +29,7 @@
     const fabric=$('sheet-mantles');
     atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
-    for(const key of ['torch','maul']){
-      const canvas=$(key);canvas.width=canvas.height=720;
-      canvas.getContext('2d').drawImage(...atlas.get(key),0,0,720,720);
-    }
+    const maul=$('maul');maul.width=1280;maul.height=720;
     // The neighbouring capes share a narrow diagonal gutter in this sheet.
     const champions=$('sheet-champions');
     const bounds={warlord:[0,0,436,392],guard:[436,0,418,387],sergeant:[856,0,398,392],
@@ -502,7 +499,14 @@
       }else figures.push(...batch);
       return true;
     }
+    for(const body of g.kinRemains||[])if(visible(body)){
+      shadow(body,body.z+.025,.78,.86);
+      if(!miniature(body,body.z,body.yaw)){
+        pose(body,body.z+.07,0,1,.76,{x:0,y:0},.71,Math.PI/2);
+      }
+    }
     for(const a of g.items)if(visible(a)){
+      if(a.dormant)continue;
       const k=a.h;
       if(a.act==='panel'){
         const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);
@@ -529,7 +533,18 @@
         card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
       }
     }
+    for(const ghost of g.revivals||[])if(visible(ghost)){
+      const progress=quiet?1:clamp((g.time-ghost.risingAt)/ghost.riseDuration,0,1);
+      const rise=progress*progress*(3-2*progress),z=ghost.z+.04+.22*rise;
+      soul(ghost,z);
+      card('aura',ghost,z-.2,.8+rise*1.8,1.3+rise,.55+.3*rise);
+      light(7,ghost,z+.65,-.85);
+      if(!miniature(ghost,z,ghost.yaw)){
+        pose({...ghost,art:'soul-'+ghost.art},z,0,1,.76,{x:0,y:0},[.84,1.1,1.2],(1-rise)*Math.PI/2);
+      }
+    }
     for(const scout of g.company){
+      if(g.revivals?.some(a=>a.art===scout.art))continue;
       if(!visible(scout,8)||ahead(scout)<-.8||dist(p,scout)<.92)continue;
       const z=source.floorAt(scout.x,scout.y)+.13;
       const bob=quiet?0:.064*Math.sin(t*2.38+(scout.phase||0));
@@ -756,10 +771,8 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    const swing=quiet?0:Math.sin(Math.min(1,tm.swing/.57)*Math.PI);
-    const block=g.guarding||tm.shield>0;
-    $('torch').style.transform='translate('+sway*1.9+'%,'+(walk*1.33+Math.sin(t*1.5)*.54)+'%) rotate('+sway*2+'deg)';
-    $('maul').style.transform='translate('+(-sway*2-swing*35-(block?31:0))+'%,'+(walk*1.24+swing*13-(block?23:0))+'%) rotate('+(-swing*39+(block?26:0))+'deg)';
+    root.MacarMaul.draw($('maul'),root.MacarMaul.pose({remaining:tm.swing,blocking:g.guardPose,
+      casting:g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }

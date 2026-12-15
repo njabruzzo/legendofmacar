@@ -8,6 +8,7 @@ const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'
 const area={ix:0,x:0,y:0,size:100},actor={x:0,y:-2,art:'orbo',spirit:true,size:1.54,yaw:0};
 let groups;
 const env={
+  MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(t,a,b)=>Math.min(b,Math.max(a,t))},
   MacarFigures:{catalog:{orbo:true},draw:()=>[{key:'iron'},{key:'gold'}]},

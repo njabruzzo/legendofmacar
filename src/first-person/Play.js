@@ -120,7 +120,8 @@
     }
   }
   function chime(fx){
-    if(fx.speech?.brother){
+    if(fx.awaken)play([146.83,220,293.66,440],1.1);
+    else if(fx.speech?.brother){
       if(sound&&opts.sound)MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);
     }else if(fx.victory||fx.speech||fx.loot)play([293.66,440,587.33,880],.65);
     else if(fx.magic||fx.heal)play([440,659.25,880],.5);
@@ -522,11 +523,11 @@
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');
     else if(fx.dodge)play([155,110,66],.1,'triangle');
-    else if(fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
+    else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
-    if(fx.speech){guideUntil=0;show('speech',fx.speech);}
+    if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
