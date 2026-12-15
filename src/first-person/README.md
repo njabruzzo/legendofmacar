@@ -4,7 +4,7 @@
 
 Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
-Walk north into the blue light. Get within a few steps of Pordum and press **E**. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
+Walk north into the blue light. The glow brightens as you approach each fallen brother. Press **E** when prompted to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
 | Control | Action |
 | --- | --- |
@@ -12,7 +12,7 @@ Walk north into the blue light. Get within a few steps of Pordum and press **E**
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
 | X | Gather the company in front of Macar. Move to set out again. |
-| G | Cycle through recruited guides and solo exploration |
+| G | Cycle through recruited guides and solo exploration. A nearby follower walks from his current spot to take the lead. |
 | L or a party portrait | Open a character sheet. In Hybrid mode with WebGL, drag the figure or use the rotation slider. |
 | Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
 | Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
@@ -96,7 +96,7 @@ Run `node src/first-person/SpiritCombat.test.js` for autonomous attacks, healing
 
 Run `node src/first-person/Company.test.js` for recruitment, formation, saves, guide changes and revival. Run `node src/first-person/Score.test.js` for music scheduling, resume and transitions. The Chrome smoke test checks a four-brother save, all five portraits, mesh draws, a non-silent music signal and independent music mute.
 
-Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next impact. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
+Vanguard follows Passages (`0c6f0cb`). The arrow points toward the earliest attack that can hit your current position. Step clear of a swing or spell path and the arrow shifts to the next threat or disappears. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
 
 Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 90 simulation steps per second, cover, sidestepping, strike timing and the priority of projectile warnings. The first-person suites and 24 seeded playthroughs passed locally. Run `npm test` for the full repository. The Chrome smoke test in `src/qa/protected-assets-render-smoke.js` exercises the default game and classic mode at laptop and phone sizes.
 
