@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('const rigged='),source.indexOf('for(const m of g.corpses',source.indexOf('const rigged=')));
-function render(key,fall=0,wind=0,strike=0,yaw=0){
+function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0){
   const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw};
   function quad(tex,a,b,c,d){points.push(...a,...b,...c,...d);}
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
@@ -10,7 +10,7 @@ function render(key,fall=0,wind=0,strike=0,yaw=0){
   assert.ok(api.rigged(m));
   assert.ok(!load(quad,{},'Painted',{}).rigged(m));
   assert.ok(!load(quad,{},'Hybrid',{soft:true}).rigged(m));
-  api.fighter(m,0,fall,wind,strike);
+  api.fighter(m,0,fall,wind,strike,0,gait,lateral);
   assert.ok(points.length>0&&points.every(Number.isFinite));
   return points;
 }
@@ -33,3 +33,18 @@ assert.equal(gait(walking,true),0,'Reduced motion plants feet');
 assert.ok(gait({...walking,moveForward:-1},false)<-.07,'Backstep reverses stride');
 assert.equal(gait({...walking,moveForward:0},false),0,'Strafe does not fake forward steps');
 assert.match(source,/m\.art==='skeleton'\?skeletonGait\(m,quiet\):gait/);
+
+// Side steps use the resolved lateral direction and articulate both legs.
+const strafing={...walking,moveForward:0,moveSide:1};
+assert.ok(gait(strafing,false,strafing.moveSide)>.07,'Right strafe has a lateral stride');
+assert.ok(gait(strafing,false,-1)<-.07,'Left strafe reverses the stride');
+assert.equal(gait(strafing,true,1),0,'Reduced motion suppresses side steps');
+assert.equal(gait({...strafing,walking:false},false,1),0,'Idle side steps stop');
+const low=points=>{const out=[];for(let i=0;i<points.length;i+=3)if(points[i+2]<.22)out.push(...points.slice(i,i+3));return out;};
+const wide=low(render('skeleton',0,0,0,0,0,.075));
+const narrow=low(render('skeleton',0,0,0,0,0,-.075));
+assert.ok(span(wide,0)>span(low(idle),0),'Lateral pose spreads the feet');
+assert.ok(span(narrow,0)<span(low(idle),0),'Recovery pose gathers the feet without crossing');
+const turned=low(render('skeleton',0,0,0,Math.PI/2,0,.075));
+assert.ok(Math.abs(span(turned,1)-span(wide,0))<1e-6,'Side steps follow the skeleton heading');
+assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\)/);
