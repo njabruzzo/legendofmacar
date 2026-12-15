@@ -181,3 +181,20 @@ for(const dt of [.02,1/60,1/144,.015]){
   for(let i=0;i<Math.ceil(.3/dt);i++)g.tick(dt,{});
   assert.ok(Math.abs(dist(start,g.p)-2.7)<1e-6,'Dodge distance at step '+dt);
 }
+
+
+function companionHeading(){
+  const a={x:0,y:0,art:globalThis.Chambers.kin[1].key,yaw:0,travelled:0,slot:{x:0,y:-3}};
+  const g={s:{scout:1},p:{x:0,y:2,yaw:0},world:{clear:()=>true},allies:1,company:[a],
+    time:1,livingKin:()=>[1],leadStep(){this.scout=null;},station:()=>a.slot,
+    slide(actor){actor.x+=.4;},kinTarget:()=>({x:0,y:-4})};
+  const step=dt=>Expedition.prototype.scoutStep.call(g,dt);
+  step(.3); // A blocked northward step slides east.
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Face displacement, not blocked destination');
+  g.slide=()=>{};g.p.yaw=Math.PI;step(.3);
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Idle follower holds heading when camera turns');
+  g.s.combat={};a.wind=.2;a.aim=-Math.PI/2;a.enemy={x:0,y:-4};
+  step(.3);step(.3);
+  assert.ok(Math.abs(a.yaw+Math.PI/2)<1e-8,'Face committed attack bearing');
+}
+companionHeading();
