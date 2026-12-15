@@ -414,7 +414,7 @@
         if(!q)continue;
         placed.push(q);
         if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
-          a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:bearing(q,p),travelled:0,phase:i*.9};
+          a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
         }
         a.ally=i;
         if(!s.combat){a.enemy=null;a.wind=0;a.recovery=0;a.contact=null;a.flash=0;}
@@ -427,7 +427,9 @@
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         a.walking=moved>.0001;a.travelled+=moved;
-        const facing=a.enemy?bearing(a,a.enemy):front?bearing(a,front):a.walking?dir:bearing(a,p);
+        // Face actual displacement (including wall slides), not the camera or slot.
+        const facing=(a.wind||a.recovery)&&Number.isFinite(a.aim)?a.aim:
+          a.walking?bearing({x:oldX,y:oldY},a):front?bearing(a,front):form?bearing(a,p):a.yaw;
         a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-dt*6,dt*6));
         members.push(a);
       }
@@ -469,6 +471,7 @@
       }
       const next=w.clear(a,a.destination)?a.destination:p;
       const d=dist(a,next),dir=bearing(a,next);
+      const oldX=a.x,oldY=a.y;
       a.walking=false;
       if(d>.22){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
@@ -480,7 +483,7 @@
           a.x=p.x;a.y=p.y;a.next=0;
         }
       }
-      const facing=a.walking?dir:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      const facing=a.walking?bearing({x:oldX,y:oldY},a):dist(p,goal)<3?bearing(a,p):bearing(a,goal);
       a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-5*dt,5*dt));
     }
     nearby(){
