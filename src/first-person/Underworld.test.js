@@ -48,8 +48,8 @@ function traverse(g,ix){
   }
   assert.fail('No route to '+ix);
 }
-function use(g){
-  const item=g.items.find(o=>o.ix===g.s.ix&&o.act===g.active());
+function use(g,action=g.active()){
+  const item=g.items.find(o=>o.ix===g.s.ix&&o.act===action);
   assert(item,'Missing '+g.active());
   if(dist(g.p,item)>2.5){
     const diff=dist(g.p,item);
@@ -61,7 +61,7 @@ function use(g){
 }
 function explore(){
   const g=fresh(),p=g.p;
-  g.command('use');assert.equal(g.allies,0);
+  g.face(Math.PI);g.command('use');assert.equal(g.allies,0,'Cannot awaken a brother behind Macar');g.face(-p.yaw);
   g.tick(.02,{forward:1});assert.equal(g.s.ix,0);assert(p.y<66.45&&p.y>66.3);
   g.tick(.02,{turn:1,side:1});assert(p.yaw>0&&p.yaw<.1);assert(p.x>32);
   g.tick(.02,{run:true,forward:1});assert(p.stamina<100);
@@ -100,7 +100,7 @@ function campaign(seed=482){
       }
     }
     if(n===1){
-      for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+      for(const ix of [1,4,2,3])use(g,g.rooms[ix].action);
       assert.equal(g.allies,4);
     }
     const item=g.rooms.find(r=>['crown','tooth','hammer','anvil','ritual'].includes(r.action));
@@ -133,7 +133,7 @@ function allRooms(){
   for(let n=1;n<=10;n++){
     // Exercise every branch independently of the separate campaign exit test.
     if(n>1){g.floor.lever=true;g.travel(n);}
-    if(n===1)for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+    if(n===1)for(const ix of [1,4,2,3])use(g,g.rooms[ix].action);
     for(const r of g.rooms){
       traverse(g,r.ix);
       assert.equal(g.s.ix,r.ix);rooms++;
