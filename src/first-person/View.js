@@ -629,9 +629,10 @@
             bone(edge,[0,d+.082,h-.023],.016);
           }
           const step=side*gait,sideStep=side*lateral;
-          const knee=[side*.09+sideStep*.32,.035+step*.5,.245];
           const lift=Math.abs(step)>=Math.abs(sideStep)?step:sideStep;
-          const foot=[side*.105+sideStep*.65,step,.042+Math.max(0,lift)*.56];
+          const footLift=Math.max(0,lift)*.56;
+          const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
+          const foot=[side*.105+sideStep*.65,step,.042+footLift];
           bone([side*.09,0,.45],knee,.033);
           bone(knee,foot,.026);
           bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
