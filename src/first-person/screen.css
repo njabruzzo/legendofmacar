@@ -335,3 +335,6 @@ dialog.speech{width:min(570px,94vw)}
   .battle #focus{top:9.5vh}
   .battle #notice{top:32vh}
 }
+
+/* A single camera-space rig keeps both hands registered at every aspect ratio. */
+#world #maul.hand{inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;object-position:center bottom;transform:none;filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}

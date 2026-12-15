@@ -71,7 +71,7 @@ for(const [key,kind] of [['orc','Slam'],['goblin','Sweep'],['spider','Pounce']])
   g.think(m,m.duration/12);
   assert.equal(m.hits,1);assert(m.stagger>0);
   g.blow=(i,foe)=>{assert.equal(i,0);foe.hp-=6;return 6;};
-  const hp=m.hp;g.strike();
+  const hp=m.hp;g.strike();g.meleeStep(.20);
   assert.equal(hp-m.hp,12);assert.equal(m.stagger,0);
 }
 const poses=['Slam','Sweep','Cast'].map(attack=>{
