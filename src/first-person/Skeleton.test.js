@@ -58,3 +58,21 @@ for(const key of ['skeleton','fangedSkeleton']){
     assert.ok(Math.abs(floorHeight(diagonal)-ground)<1e-6,'Diagonal stride keeps one foot grounded: '+key);
   }
 }
+
+// The lifted knee follows the foot during forward, side and diagonal steps.
+// Joint centers occur in the generated mesh's end caps, so test geometry itself.
+function hasJoint(points,x,y,z){
+  const H=1.8*.88;
+  for(let i=0;i<points.length;i+=3){
+    if(Math.abs(points[i]-H*x)<1e-8&&Math.abs(points[i+1]+H*y)<1e-8&&Math.abs(points[i+2]-H*z)<1e-8)return true;
+  }
+  return false;
+}
+for(const key of ['skeleton','fangedSkeleton'])for(const [forward,lateral] of [[.075,0],[-.075,0],[0,.075],[0,-.075],[.04,-.075],[-.04,.075]]){
+  const mesh=render(key,0,0,0,0,forward,lateral);
+  for(const side of [-1,1]){
+    const step=side*forward,sideStep=side*lateral;
+    const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.56;
+    assert.ok(hasJoint(mesh,side*.09+sideStep*.32,.035+step*.5,.245+lift*.5),'Knee follows foot lift: '+key+' '+forward+' '+lateral+' '+side);
+  }
+}
