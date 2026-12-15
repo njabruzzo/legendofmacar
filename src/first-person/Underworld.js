@@ -603,7 +603,7 @@
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
       this.timers.evade=.27;this.fx.dodge=true;
     }
-    walk(dt,input){
+    walk(dt,input,dashDt=Math.min(dt,this.timers.evade)){
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
@@ -614,7 +614,7 @@
       if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
       const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:this.running?6.55:3.62;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
-      if(t.evade)this.slide(p,this.dash.x*dt*10,this.dash.y*dt*10,.29);
+      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
       const moved=dist(p,{x,y});
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
@@ -927,11 +927,12 @@
       if(this.s.dead||this.s.won)return;
       this.fx={};this.message='';
       this.time+=dt;
+      const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2);
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
-      this.walk(dt,input);
+      this.walk(dt,input,dashDt);
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();

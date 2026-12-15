@@ -172,3 +172,12 @@ if(require.main===module){
   console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
 }
 module.exports={campaign,explore};
+
+// The final fraction of a dodge still moves, even on an exact timer boundary.
+for(const dt of [.02,1/60,1/144,.015]){
+  const g=fresh(),start={...g.p};
+  g.mobs=[];
+  g.dodge(1,0);
+  for(let i=0;i<Math.ceil(.3/dt);i++)g.tick(dt,{});
+  assert.ok(Math.abs(dist(start,g.p)-2.7)<1e-6,'Dodge distance at step '+dt);
+}
