@@ -45,6 +45,28 @@ for(let i=0;i<=120;i++){
 game.s.combat=null;
 assert.equal(sample(0),1,'Return to the original appearance after combat');
 
+// Dormant brothers show a low blue light, never a standing ghost.
+// The landmark disappears when the awakening takes over.
+game.company=[];
+const remains={...actor,z:0,dormant:true};
+game.items=[remains];
+function wisp(depth,quiet=true){
+  remains.y=-depth;
+  env.MacarView.render(game,quiet);
+  assert.deepEqual(Array.from(groups,b=>b.key),['aura']);
+  const data=groups[0].data;
+  assert(data.every(Number.isFinite));
+  return data;
+}
+const distant=wisp(14),near=wisp(2);
+assert(near[5]>distant[5],'The wisp brightens as Macar approaches');
+game.time+=.5;
+assert.deepEqual(wisp(2),near,'Reduced motion keeps the wisp steady');
+assert.notDeepEqual(wisp(2,false),near,'The wisp moves in normal mode');
+game.items=[];
+env.MacarView.render(game,true);
+assert.equal(groups.length,0,'No residual wisp after recruitment');
+
 // The software pass must retain the opaque backdrop and apply alpha once,
 // even where two surfaces of the same ghost overlap.
 run('Software',env);

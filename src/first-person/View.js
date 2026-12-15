@@ -506,7 +506,15 @@
       }
     }
     for(const a of g.items)if(visible(a)){
-      if(a.dormant)continue;
+      if(a.dormant){
+        // Mark the fallen body from the entrance without revealing the spirit yet.
+        const near=clamp((6-dist(p,a))/3.3,0,1);
+        const pulse=Math.sin(t*2.6),z=a.z+.94+.06*pulse;
+        card('aura',a,a.z+.06,.72,1.48,.48+.24*near);
+        card('aura',a,z-.57,1.14,.78,.78+.34*near+.10*pulse);
+        card('aura',a,z-.15,.30,.22,1.72+.42*near);
+        continue;
+      }
       const k=a.h;
       if(a.act==='panel'){
         const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);

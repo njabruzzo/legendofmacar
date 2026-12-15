@@ -10,6 +10,23 @@
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
+  // The warning and the impact use the same committed swing geometry.
+  function inSwing(m,p,d){
+    const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
+    return d<meleeReach(m)+(m.attack==='Slam' ? .22:.5)&&Math.abs(angle(bearing(m,p)-m.aim))<arc;
+  }
+  const boltRadius=.52,boltSpeed=5.5,boltLife=3;
+  const boltVelocity=aim=>({vx:Math.sin(aim)*boltSpeed,vy:-Math.cos(aim)*boltSpeed});
+  // Time to first contact at Macar's current position, before or after launch.
+  function boltContact(from,p,{vx,vy}){
+    const dx=p.x-from.x,dy=p.y-from.y,sq=vx*vx+vy*vy;
+    if(!sq)return Infinity;
+    const t=(dx*vx+dy*vy)/sq;
+    const miss2=(dx-vx*t)**2+(dy-vy*t)**2;
+    if(t<0||miss2>=boltRadius**2)return Infinity;
+    return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
+  }
   // Actor headings use the same north-zero, clockwise convention as the camera.
   // Resolve the shortest arc once per simulation step, including across ±PI.
   function turnTowards(yaw,target,dt,rate=6){
@@ -474,8 +491,13 @@
       let a=this.scout;
       const goal=guide.towards;
       if(!a||dist(a,p)>7){
-        this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:p.x,y:p.y,
-          travelled:0,yaw:bearing(p,goal),walking:false,next:0};
+        // Keep a visible brother's stride when he takes the lead, but leave
+        // combat timers, formation slots and old waypoints behind.
+        const brother=this.company.find(o=>o.art===kin[i].key);
+        const from=brother&&dist(brother,p)<=7&&w.clear(brother,p)?brother:null;
+        this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
+          travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,
+          walking:false,next:0};
       }
       if(a.guide!==guide||this.time>=a.next){
         a.next=this.time+.19;a.guide=guide;
@@ -508,7 +530,7 @@
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
         const moved=Math.hypot(x-a.x,y-a.y);
         a.walking=moved>.0001;
-        if(!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
+        if(pace>.0001&&!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
           a.x=p.x;a.y=p.y;a.next=0;
         }
       }
@@ -742,16 +764,15 @@
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=m.boss||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
         // Leave room for the complete silhouette and the player's response.
-        const reach=m.boss?2.52:m.size<1.3?1.65:2.22;
+        const reach=meleeReach(m);
         if(m.wind>0){
           m.wind=Math.max(0,m.wind-dt);
           if(!m.wind){
             if(!m.casting)this.fx.impact=m;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
-            const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
             if(m.casting){this.launch(m);m.outcome='cast';}
-            else if(d<reach+(m.attack==='Slam' ? .22:.5)&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<arc)m.outcome=this.receive(m);
+            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m);
             else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
@@ -858,32 +879,28 @@
         best={seconds,spell,sector,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
-        if(!m.wind||m.hp<=0||dist(m,p)>(m.casting?11:3.3)||!this.world.clear(m,p))continue;
-        if(m.casting)consider(m,true,m.wind+(dist(m,p)-.52)/5.5,2.8);
-        else consider(m,false,m.wind,m.duration||.58);
+        if(!m.wind||m.hp<=0)continue;
+        if(m.casting){
+          const flight=boltContact(m,p,boltVelocity(m.aim));
+          if(flight<boltLife&&this.world.clear(m,p))consider(m,true,m.wind+flight,2.8);
+        }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
-        const dx=p.x-b.x,dy=p.y-b.y,sq=b.vx*b.vx+b.vy*b.vy;
-        if(!sq)continue;
-        const t=(dx*b.vx+dy*b.vy)/sq;
-        const miss2=(dx-b.vx*t)**2+(dy-b.vy*t)**2;
-        if(t<0||miss2>.52**2||!this.world.clear(b,p))continue;
-        const seconds=Math.max(0,t-Math.sqrt((.52**2-miss2)/sq));
-        if(seconds<=b.life)consider(b,true,seconds,2.8);
+        const seconds=boltContact(b,p,b);
+        if(seconds<b.life&&this.world.clear(b,p))consider(b,true,seconds,2.8);
       }
       return best;
     }
     launch(m){
-      const t=m.aim;
       this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
-        vx:Math.sin(t)*5.5,vy:-Math.cos(t)*5.5,owner:m,life:3});
+        ...boltVelocity(m.aim),owner:m,life:boltLife});
     }
     projectiles(dt){
       this.shots=this.shots.filter(b=>{
         b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
         b.z+=(this.eyeZ-.2-b.z)*Math.min(1,dt*2.2);
         if(b.life<=0||!this.world.free(b.x,b.y,.02))return false;
-        if(dist(b,this.p)<.52){this.receive(b.owner,true);return false;}
+        if(dist(b,this.p)<boltRadius){this.receive(b.owner,true);return false;}
         return true;
       });
     }
