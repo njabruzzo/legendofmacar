@@ -21,7 +21,7 @@
     hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike the anvil'],return:['lift','Travel up'],summon:['altar','Recall the fallen']
   };
-  const opening='Two quick knocks. One slow. Pordum’s signal. You buried him yourself.';
+  const opening='Two quick knocks. One slow. Pordum’s signal. Four bodies lie before you. Call them back.';
   const voices=[
     '', '“Took you long enough. I wore my pick down to the haft. Is that Mam’s ring? I thought you’d buried it with me.”',
     '“I pinched the foreman’s keys on the way out. Went to pick the lock and my hand went straight through. Don’t you dare laugh.”',
@@ -282,8 +282,8 @@
       const check=Craft.craftItem(id,this.craftBridge());
       if(check.ok)this.say(check.message);else this.message=check.message;
     }
-    use(){
-      const s=this.s,f=this.floor,action=this.active(),item=this.data.quest;
+    use(body=null){
+      const s=this.s,f=this.floor,action=body?.act??this.active(),item=this.data.quest;
       if(!action){
         if(!this.next){this.turn(2);return;}
         this.move();
@@ -292,9 +292,10 @@
       }
       const i=roster.findIndex(k=>k.key===action);
       if(i>0){
-        s.party[i].up=true;f.looted.push(s.ix);
+        if(s.party[i].up)return;
+        s.party[i].up=true;f.looted.push(body?.origin??s.ix);
         let tail=roster[i].power+' is now available in combat.';
-        if(i===1&&this.allies===1)tail+=' Find the others on Lantern Bridge and in the east and west cuts. Open the map to see the passages.';
+        if(this.allies<4)tail+=' The others lie beside you in the entrance hall.';
         if(this.allies===4)tail+=' All four spirits stand with you. Seek the Chapel of Teeth beyond the Ruby Door.';
         this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,brother:i};
         this.note(roster[i].name+' · '+voices[i]);

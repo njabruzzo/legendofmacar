@@ -16,6 +16,7 @@ function awaken(g,key){
   return item;
 }
 const g=fresh();
+assert.equal(g.nearby()?.act,'pordoom','First awakening is in reach from spawn');
 assert.equal(g.kinRemains.length,4,'All four brothers have physical remains');
 assert(g.kinRemains.every(a=>a.fallenAt<g.time&&a.size>1&&g.world.free(a.x,a.y)));
 assert.equal(g.revivals.length,0);
@@ -55,3 +56,21 @@ for(const key of ['fendur','orbo','talpor'])awaken(g,key);
 assert.equal(g.allies,4);
 assert.equal(g.kinRemains.length,4,'Physical remains stay after recruitment');
 console.log('Revival: four dormant bodies, deterministic rise, single recruitment, reduced motion and save migration pass.');
+
+// Any brother may be first. Reload after every choice, including mid-animation.
+function verifyOrder(game,remaining){
+  assert.equal(game.s.ix,0);
+  assert.equal(game.allies,4-remaining.length);
+  assert.equal(game.items.filter(item=>item.dormant).length,remaining.length);
+  for(const key of remaining){
+    const branch=fresh(JSON.parse(JSON.stringify(game.s)));
+    const body=branch.kinRemains.find(actor=>actor.art===key);
+    assert.equal(body.ix,0);
+    const item=awaken(branch,key);
+    assert.deepEqual([item.x,item.y],[body.x,body.y]);
+    assert.equal(branch.revivals[0].art,key);
+    assert.equal(branch.s.xp,game.s.xp+250);
+    verifyOrder(branch,remaining.filter(other=>other!==key));
+  }
+}
+verifyOrder(fresh(),['pordoom','orbo','talpor','fendur']);
