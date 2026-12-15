@@ -17,6 +17,13 @@
     if(!Number.isFinite(yaw))return angle(target);
     return angle(yaw+clamp(angle(target-yaw),-Math.max(0,dt)*rate,Math.max(0,dt)*rate));
   }
+  // Plant the feet on a sharp reversal. Separate start and release angles
+  // keep a changing waypoint from toggling between turning and walking.
+  function pivotBeforeStride(actor,heading,moving){
+    const threshold=actor.pivoting?Math.PI/4:2*Math.PI/3;
+    actor.pivoting=moving&&Math.abs(angle(heading-actor.yaw))>threshold;
+    return actor.pivoting;
+  }
   // Observe resolved motion, not the requested velocity: wall slides and pack
   // avoidance change the direction an actor actually travels. Explicit facing
   // is reserved for intentional combat strafes, backsteps and stationary looks.
@@ -148,8 +155,9 @@
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
-        const a=this.world.areas[r.ix];
-        return {...a.anchor,ix:r.ix,art:r.action,size:1.54,h:1.54,z:a.z,
+        const entry=this.world.areas[0];
+        const [x,y]={pordoom:[-.85,-.65],fendur:[-2.48,-1.72],orbo:[.95,-.95],talpor:[2.56,-1.97]}[r.action];
+        return {x:entry.x+x,y:entry.y+y,ix:0,origin:r.ix,art:r.action,size:1.54,h:1.54,z:entry.z,
           yaw:(r.ix%2?1:-1)*.65,fallDir:(r.ix%2?1:-1)*.65,fallenAt:this.time-2};
       });
       this.revivals=[];
@@ -240,9 +248,11 @@
         if(act){
           const art=actions[act][0]||'lift';
           const spirit=kin.some(k=>k.key===act);
+          const body=this.kinRemains.find(o=>o.art===act);
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
             lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
-          out.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act,art,spirit,
+          const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
+          out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':actions[act][1]});
         }
         if(a.secret){
@@ -452,13 +462,15 @@
         a.slot=q;
         const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
-        if(d>.11&&!a.wind&&!a.recovery){
+        const moving=d>.11&&!a.wind&&!a.recovery;
+        const pivot=pivotBeforeStride(a,dir,moving&&!form&&!s.combat);
+        if(moving&&!pivot){
           const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
           this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
+          pivot?dir:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):moving?undefined:this.march.yaw;
         locomotion(a,oldX,oldY,dt,facing);
         members.push(a);
       }
@@ -502,7 +514,8 @@
       const d=dist(a,next),dir=bearing(a,next);
       const oldX=a.x,oldY=a.y;
       a.walking=false;
-      if(d>.22){
+      const pivot=pivotBeforeStride(a,dir,d>.22);
+      if(d>.22&&!pivot){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
@@ -512,7 +525,7 @@
           a.x=p.x;a.y=p.y;a.next=0;
         }
       }
-      const facing=a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      const facing=pivot?dir:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
       // A catch-up teleport is not a stride and must not advance the gait.
       locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,5);
     }
@@ -522,7 +535,8 @@
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        if(d>(item.act==='panel'?2.4:2.7))continue;
+        const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
+        if(d>reach)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw)),v=d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
@@ -577,8 +591,8 @@
       }else if(item.act==='vault'){
         f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
         this.message+=' Found starmetal.';this.xp(150);
-      }else if(this.active()===item.act){
-        this.use();
+      }else if(item.dormant||this.active()===item.act){
+        this.use(item.dormant?item:null);
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';

@@ -490,7 +490,7 @@
     }
     const figures=[];
     function miniature(m,z,yaw,opacity=1){
-      if(style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      if((style==='Painted'&&!m.spirit)||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
@@ -630,7 +630,8 @@
           }
           const step=side*gait,sideStep=side*lateral;
           const knee=[side*.09+sideStep*.32,.035+step*.5,.245];
-          const foot=[side*.105+sideStep*.65,step,.042+Math.max(0,step,sideStep)*.56];
+          const lift=Math.abs(step)>=Math.abs(sideStep)?step:sideStep;
+          const foot=[side*.105+sideStep*.65,step,.042+Math.max(0,lift)*.56];
           bone([side*.09,0,.45],knee,.033);
           bone(knee,foot,.026);
           bone(foot,[foot[0],step+.116,foot[2]],.045,.031);

@@ -48,3 +48,13 @@ assert.ok(span(narrow,0)<span(low(idle),0),'Recovery pose gathers the feet witho
 const turned=low(render('skeleton',0,0,0,Math.PI/2,0,.075));
 assert.ok(Math.abs(span(turned,1)-span(wide,0))<1e-6,'Side steps follow the skeleton heading');
 assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\)/);
+
+// Opposing diagonal components must not lift both feet at once.
+const floorHeight=points=>Math.min(...points.filter((_,i)=>i%3===2));
+for(const key of ['skeleton','fangedSkeleton']){
+  const ground=floorHeight(render(key));
+  for(const [forward,sideways] of [[.075,-.04],[-.075,.04],[.04,-.075],[-.04,.075]]){
+    const diagonal=render(key,0,0,0,0,forward,sideways);
+    assert.ok(Math.abs(floorHeight(diagonal)-ground)<1e-6,'Diagonal stride keeps one foot grounded: '+key);
+  }
+}

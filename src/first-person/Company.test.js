@@ -25,17 +25,15 @@ function gathered(g){
 for(const order of [[1,4,2,3],[3,2,4,1]]){
   let g=new Expedition(book);
   for(const ix of order){
-    const item=g.items.find(o=>o.ix===ix&&o.spirit);
-    const area=g.world.areas[ix];
-    g.s.ix=ix;
-    const dir=bearing(item,area);
-    Object.assign(g.p,{x:item.x+1.55*Math.sin(dir),y:item.y-1.55*Math.cos(dir)});
+    const item=g.items.find(o=>o.origin===ix&&o.spirit);
+    assert.equal(item.ix,0);
+    Object.assign(g.p,{x:item.x,y:item.y+1.3});
     g.p.yaw=bearing(g.p,item);
     assert(g.world.free(g.p.x,g.p.y));
     assert.equal(g.nearby().act,item.act);
     g.command('use');
     assert(g.fx.speech);
-    assert(!g.items.some(o=>o.spirit&&o.ix===ix));
+    assert(!g.items.some(o=>o.spirit&&o.origin===ix));
     gathered(g);
     for(let i=0;i<90;i++)g.tick(1/60);
     check(g);
