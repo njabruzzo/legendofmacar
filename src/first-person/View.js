@@ -560,9 +560,9 @@
       animalBatches.push(batch);
       return true;
     }
-    const rigged=m=>style==='Prototype'&&!renderer.soft&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
+    const rigged=m=>!renderer.soft&&((style==='Hybrid'&&m.art==='skeleton')||style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art));
     function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
-      const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??yaw;
+      const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
       const metal=[.83,.76,.64], leather=[.55,.34,.21];
@@ -573,13 +573,60 @@
         const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
         const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
         let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
-        const rings=[0,.18,.82,1], radii=[.55,1,1,.55], N=8;
-        const ring=(j,i)=>{const q=i*2*Math.PI/N;return at(A.map((x,k)=>x+d[k]*rings[j]+radii[j]*(u[k]*rx*Math.cos(q)+v[k]*ry*Math.sin(q))));};
+        const N=m.art==='skeleton'?6:8;
         const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
-        for(let j=0;j<3;j++)for(let i=0;i<N;i++)quad(key,ring(j,i),ring(j,i+1),ring(j+1,i+1),ring(j+1,i),tone);
-        for(let i=0;i<N;i++){quad(key,at(A),ring(0,i+1),ring(0,i),at(A),tone);quad(key,at(B),ring(3,i),ring(3,i+1),at(B),tone);}
+        // Share transformed ring points between adjacent faces.
+        const rings=[0,.18,.82,1].map((t,j)=>Array.from({length:N},(_,i)=>{
+          const q=i*2*Math.PI/N,r=j===0||j===3?.55:1;
+          return at(A.map((x,k)=>x+d[k]*t+r*(u[k]*rx*Math.cos(q)+v[k]*ry*Math.sin(q))));
+        }));
+        const start=at(A),end=at(B);
+        for(let i=0;i<N;i++){
+          const k=(i+1)%N;
+          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],tone);
+          quad(key,start,rings[0][k],rings[0][i],start,tone);
+          quad(key,end,rings[3][i],rings[3][k],end,tone);
+        }
       }
       const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-.10*hit,.73], neck=[0,chest[1],.83];
+      if(m.art==='skeleton'){
+        const bone=(a,b,r,w=r,c=skin)=>part(a,b,r,w,'plain',c);
+        const y=chest[1],jaw=.844-.026*wind,ash=[.09,.055,.04];
+        bone([0,0,.43],neck,.029);
+        bone([-.115,0,.45],[.115,0,.45],.056,.049);
+        bone([-.17,y,.742],[.17,y,.742],.029);
+        bone([0,y,.862],[0,y,1.025],.105,.096);
+        bone([0,y+.04,jaw],[0,y+.04,jaw+.046],.071,.065);
+        for(const side of [-1,1]){
+          const x=side*.043;
+          bone([x,y+.079,.903],[x,y+.079,.958],.037,.027,ash);
+          bone([x,y+.104,.919],[x,y+.104,.94],.012,.01,[2,.31,.045]);
+          if(m.key==='fangedSkeleton')bone([x,y+.102,.899],[x,y+.105,.852],.009);
+          for(let i=0;i<4;i++){
+            const h=.709-i*.046,d=y*(h-.45)/.28;
+            const edge=[side*(.146-i*.012),d,h-.013];
+            bone([0,d-.018,h],edge,.016);
+            bone(edge,[0,d+.082,h-.023],.016);
+          }
+          const step=side*gait,knee=[side*.09,.035+step*.5,.245];
+          const foot=[side*.105,step,.042+Math.max(0,step)*.56];
+          bone([side*.09,0,.45],knee,.033);
+          bone(knee,foot,.026);
+          bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
+          const arm=side===1,raise=arm?wind:.24*wind;
+          const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
+          const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+.215*strike];
+          bone([side*.16,y,.74],elbow,.027);
+          bone(elbow,hand,.022);
+          bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
+          if(arm){
+            const angle=.32-1.12*raise+1.48*strike;
+            part(hand,[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)],.032,.014,'iron',metal);
+            part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
+          }
+        }
+        return;
+      }
       part(hip,chest,.20,.12,'iron',metal);part([0,0,.40],[0,0,.52],.19,.13,'cloth',leather);
       part(neck,[0,chest[1],1.01],.115,.105,'plain',skin);
       part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
@@ -626,7 +673,7 @@
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
-        if(rigged(m))fighter(m,z+.018,0,anticipation,follow,hit,gait);
+        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,gait);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
