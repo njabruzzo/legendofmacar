@@ -576,6 +576,11 @@
       return true;
     }
     const rigged=m=>!renderer.soft&&((style==='Hybrid'&&m.art==='skeleton')||style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art));
+    // Skeleton footsteps follow resolved travel rather than a free-running clock.
+    function skeletonGait(m,quiet){
+      if(quiet||!m.walking)return 0;
+      return Math.sin((m.travelled||0)*6.2)*.075*(m.moveForward??1);
+    }
     function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
@@ -688,7 +693,7 @@
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
-        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,gait);
+        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,m.art==='skeleton'?skeletonGait(m,quiet):gait);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
