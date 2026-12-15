@@ -445,7 +445,7 @@
         if(!q)continue;
         placed.push(q);
         if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
-          a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:bearing(q,p),travelled:0,phase:i*.9};
+          a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
         }
         a.ally=i;
         if(!s.combat){a.enemy=null;a.wind=0;a.recovery=0;a.contact=null;a.flash=0;}
@@ -458,7 +458,7 @@
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          moved>.0001?undefined:front?bearing(a,front):bearing(a,p);
+          moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
         locomotion(a,oldX,oldY,dt,facing);
         members.push(a);
       }
