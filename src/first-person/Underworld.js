@@ -287,7 +287,8 @@
         const ix=path[path.length-1];
         if(ix===target.ix){
           const towards=path.length>1?this.world.areas[path[1]]:goal||target;
-          this.guide={towards,goal:goal||target,name:this.rooms[target.ix].name,ix:target.ix};return;
+          const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
+          this.guide={towards,goal:goal||target,name,ix:target.ix};return;
         }
         for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
           route.push([...path,j]);seen.add(j);

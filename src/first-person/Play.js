@@ -254,7 +254,7 @@
       html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
-    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.nearby(),check=g.approach();
+    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.revivals.length?null:g.nearby(),check=g.approach();
     const threat=g.incoming();
     let danger='';
     if(threat){
