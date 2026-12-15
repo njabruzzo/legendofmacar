@@ -240,7 +240,7 @@
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Find Pordum in the cave-in':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Raise the fallen at the entrance':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
     const status=s.party.map(a=>a.up?a.hp:0).join(' ')+'.'+s.focus+'.'+s.lv;
     if(status!==partyState){
       partyState=status;
@@ -429,7 +429,7 @@
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
-        t='<p>Walk toward the blue light and call Pordum from the rubble. Find Fendur in the west cut, Orbo in the east and Talpor on Lantern Bridge. The diamond on the compass points to the next passage.</p>'+
+        t='<p>Approach each body in the entrance hall. Face a fallen brother and interact to raise his spirit. The diamond on the compass points to the next passage.</p>'+
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
@@ -533,6 +533,7 @@
   }
   function dispatch(cmd,arg){
     if(!g)return;
+    if(cmd==='use'&&g.revivals.length)return;
     audioStart();
     if(cmd==='dismissGuide'){guideUntil=0;hud();return;}
     if(cmd==='ring'){

@@ -490,7 +490,7 @@
     }
     const figures=[];
     function miniature(m,z,yaw,opacity=1){
-      if(style==='Painted'||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      if((style==='Painted'&&!m.spirit)||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));

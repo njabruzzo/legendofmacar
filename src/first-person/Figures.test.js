@@ -52,8 +52,8 @@ const walk=(n,input={})=>{
   }
 };
 g.command('scout');assert(!g.s.scout);
-walk(206,{forward:1});assert.equal(g.nearby().act,'pordoom');
-g.command('use');walk(60);
+walk(15,{forward:1});assert.equal(g.nearby().act,'pordoom');
+g.command('use');walk(191,{forward:1});walk(60);
 assert.equal(g.s.scout,1);assert.equal(g.scout.art,'pordoom');
 assert(dist(g.scout,g.guide.towards)<dist(g.p,g.guide.towards));
 assert(dist(g.scout,g.p)<4.1);
@@ -61,13 +61,13 @@ const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
 restored.tick(.016);assert.equal(restored.scout.art,'pordoom');
 g.command('pin',0);walk(105);
 assert(g.scout.y>g.p.y,'Pinned room is behind Macar');
-g.command('pin',0);walk(110);assert(g.scout.y<g.p.y);
+g.command('pin',4);walk(110);assert(g.scout.y<g.p.y);
 walk(1,{sneak:true});assert.equal(g.scout,null);
 walk(1);assert(g.scout);
 g.command('scout');walk(3);assert.equal(g.s.scout,0);assert.equal(g.scout,null);
 g.command('scout',2);assert.equal(g.s.scout,0,'Cannot summon an unrecruited guide');
 g.command('scout');walk(280,{forward:1});
-assert.equal(g.s.ix,4);assert(g.scout.x<g.p.x);
+assert.equal(g.s.ix,4);assert(g.scout.y>g.p.y,'Guide points back to the entrance for the remaining kin');
 const hp=g.s.party[1].hp;g.s.party[1].hp=0;walk(1);assert.equal(g.scout,null);
 g.s.party[1].hp=hp;walk(1);assert(g.scout);
 g.s.combat={round:0};g.scoutStep(.01);assert.equal(g.scout,null);

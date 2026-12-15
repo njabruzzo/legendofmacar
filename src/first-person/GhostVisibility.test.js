@@ -6,12 +6,12 @@ const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},close
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100},actor={x:0,y:-2,art:'orbo',spirit:true,size:1.54,yaw:0};
-let groups;
+let groups,renderedYaw;
 const env={
   MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(t,a,b)=>Math.min(b,Math.max(a,t))},
-  MacarFigures:{catalog:{orbo:true},draw:()=>[{key:'iron'},{key:'gold'}]},
+  MacarFigures:{catalog:{orbo:true},draw:(actor,z,time,quiet,yaw)=>{renderedYaw=yaw;return [{key:'iron'},{key:'gold'}];}},
   MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;}})
 };
 run('Stonework',env);
@@ -24,7 +24,7 @@ const game={s:{n:1,ix:0},area,room:area,world:{cell:()=>area,areas:[area],floorA
 function sample(side,depth=2,style='Hybrid'){
   actor.x=side;actor.y=-depth;
   env.MacarView.render(game,true,style);
-  assert.equal(groups.length,style==='Painted'?2:3);
+  assert.equal(groups.length,env.MacarFigures.catalog.orbo?3:2);
   const opacity=groups[0].opacity??1;
   for(const part of groups)assert.equal(part.opacity??1,opacity,'Body, shield and glow must fade together');
   return opacity;
@@ -33,7 +33,12 @@ assert.equal(sample(0),1);
 game.s.combat={};
 const center=sample(.17);
 assert(center>.3&&center<.45);
+actor.yaw=Math.PI/2;
 assert.equal(sample(-.17,2,'Painted'),center);
+assert.equal(renderedYaw,actor.yaw,'Painted enemies must not lock companions to the camera');
+delete env.MacarFigures.catalog.orbo;
+assert.equal(sample(-.17,2,'Painted'),center,'Missing models retain the spectral fallback');
+env.MacarFigures.catalog.orbo=true;
 assert.equal(sample(0,5),1);
 assert.equal(sample(1.5),1);
 let last=center;
