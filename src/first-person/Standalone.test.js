@@ -11,14 +11,15 @@ try {
   const output = path.join(temp, 'Macar-Underworld.html');
   execFileSync(process.execPath, ['tools/build-first-person.js', output], { cwd: root });
   const html = fs.readFileSync(output, 'utf8');
+  const markup = html.replace(/<script>[\s\S]*?<\/script>/g, '');
   const entry = fs.readFileSync(path.join(root, 'first-person.html'), 'utf8');
   const images = entry.match(/src="assets\/first-person\/[^"]+\.webp"/g) || [];
   assert.ok(images.length > 0, 'Entry contains dungeon artwork');
-  assert.equal((html.match(/src="data:image\/webp;base64,/g) || []).length, images.length,
+  assert.equal((markup.match(/src="data:image\/webp;base64,/g) || []).length, images.length,
     'Every dungeon image is embedded');
   assert.match(html, /window\.MACAR_BOOK\s*=/);
   assert.match(html, /window\.MACAR_TRACKS\s*=/);
-  assert.doesNotMatch(html, /<script src="|<img[^>]*\bsrc="(?!data:)|<link rel="stylesheet"/,
+  assert.doesNotMatch(markup, /<script src="|<img[^>]*\bsrc="(?!data:)|<link rel="stylesheet"/,
     'Offline edition requires no external scripts, images or stylesheets');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
