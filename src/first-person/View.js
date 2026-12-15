@@ -577,11 +577,11 @@
     }
     const rigged=m=>!renderer.soft&&((style==='Hybrid'&&m.art==='skeleton')||style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art));
     // Skeleton footsteps follow resolved travel rather than a free-running clock.
-    function skeletonGait(m,quiet){
-      if(quiet||!m.walking)return 0;
-      return Math.sin((m.travelled||0)*6.2)*.075*(m.moveForward??1);
+    function skeletonGait(m,quiet,direction=m.moveForward??1){
+      if(quiet||!m.walking||!direction)return 0;
+      return Math.sin((m.travelled||0)*6.2)*.075*direction;
     }
-    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0){
+    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0,lateral=0){
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
@@ -628,8 +628,9 @@
             bone([0,d-.018,h],edge,.016);
             bone(edge,[0,d+.082,h-.023],.016);
           }
-          const step=side*gait,knee=[side*.09,.035+step*.5,.245];
-          const foot=[side*.105,step,.042+Math.max(0,step)*.56];
+          const step=side*gait,sideStep=side*lateral;
+          const knee=[side*.09+sideStep*.32,.035+step*.5,.245];
+          const foot=[side*.105+sideStep*.65,step,.042+Math.max(0,step,sideStep)*.56];
           bone([side*.09,0,.45],knee,.033);
           bone(knee,foot,.026);
           bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
@@ -693,7 +694,9 @@
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
-        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,m.art==='skeleton'?skeletonGait(m,quiet):gait);
+        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
+          m.art==='skeleton'?skeletonGait(m,quiet):gait,
+          m.art==='skeleton'?skeletonGait(m,quiet,m.moveSide??0):0);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
