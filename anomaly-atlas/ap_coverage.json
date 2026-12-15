@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-14T03:52:23+00:00",
+  "checked_at": "2026-12-15T10:10:58+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -9,21 +9,46 @@
   "integrity_note": "AP coverage is NOT a count of independent incidents. Link source publications to an underlying event ID only after review. GDELT is not an official AP API.",
   "feeds": {
     "uap": {
-      "status": "ok",
-      "checked_at": "2026-12-14T03:52:23+00:00",
+      "status": "error",
+      "checked_at": "2026-12-15T10:10:58+00:00",
       "last_success_at": "2026-12-14T03:52:23+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
       "returned_this_check": 0,
-      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
+      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts.",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-14T03:52:23+00:00",
-      "last_success_at": "2026-12-14T03:52:23+00:00",
+      "checked_at": "2026-12-15T10:10:58+00:00",
+      "last_success_at": "2026-12-15T10:10:58+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-f30ebd5d6b8c67a11a40",
+          "category": "cyber",
+          "title": "Cyberattack leaves shelves empty and halts online shopping at Australia's Woolworths grocery stores",
+          "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPaEJaS0EyX0UzNTlyUU1nc09KZHJ4akF6b0FuTFlPR3JQTkM2d3J2WkpHTkZEOTNMcjRzN19uUGp2MkJHMjZRM1AzSlljM05lSHRlSGVGVWt0MHQ0MjNya0FpalhOclhjSXNfSjJ4WkpzS3JkUkExLTlpWkRMd2pIamZjTk1QNS1rNk9QaWQyWFdYNy1QRWp5aDNuUmhveDJ4a0NlZ204M2ZobWRqa2VxNWp2bF9JUTlES2tjV1AtX24?oc=5",
+          "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-ff4963dc4d16263d10ae",
+          "category": "cyber",
+          "title": "Cybercrime",
+          "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5wTGtpcWw4MzhIT3B1N1BSV2k0eXJZZjctdW5OTHd2cm93SEZHNmR1ckZHbkc5YWhjMHFkN0t2WUpVaTlKbGxMQg?oc=5",
+          "indexed_date": "2026-12-14",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-076521f8974e8922c266",
+          "category": "cyber",
+          "title": "British leader says Russia was behind a cyberattack on the UK energy sector in June",
+          "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOZ29KTEJ0VVRGM3FySUdGTWczYzZaN1UwVjdUYUl3Z3RCNk1HLVR1ZzBkZ3JmdWlPMGhfNzJYLWJCZ3c4ZDE0R3pVZkd6SWZjTmpmZU9Xc0VfXzBTem52N0VvSWhOM1RxcWM4b2lDbDdNQ2kzbXMyMWJQNzJna0JfclRtamFfWkk4UTBvOFRRUQ?oc=5",
+          "indexed_date": "2026-12-14",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-39dab5174a126b63b403",
           "category": "cyber",
@@ -226,15 +251,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 9,
+      "returned_this_check": 10,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-14T03:52:23+00:00",
-      "last_success_at": "2026-12-14T03:52:23+00:00",
+      "checked_at": "2026-12-15T10:10:58+00:00",
+      "last_success_at": "2026-12-15T10:10:58+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-85fc8a0dec7b9c65617f",
+          "category": "natural",
+          "title": "Strong earthquake in northwest China kills at least 62 as rescuers largely complete their search",
+          "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUW9TYWhnLU5JSF9KVXZFY3c4VTJNUm1qY3M4b19tRnNrcThDQlI2ZHZ5NmFEM3Vid3hEaTNJdkFMcXB5a1NpdmRLbjR0Y3NheGIzLVV4TnBwdDIxM25lNldFdWw0Y3NjVG1mLTZtZ2djSXJDd085OTN4MHFzS3FOeXZOd1o3WGRxQlE?oc=5",
+          "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-093c3da50828677cb920",
           "category": "natural",
@@ -249,6 +282,14 @@
           "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
           "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
           "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-593b613fe1aca4f2ca0d",
+          "category": "natural",
+          "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
+          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
+          "indexed_date": "2026-12-10",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -629,7 +670,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 13,
+      "returned_this_check": 2,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
