@@ -62,6 +62,10 @@ function verifyOrder(game,remaining){
   assert.equal(game.s.ix,0);
   assert.equal(game.allies,4-remaining.length);
   assert.equal(game.items.filter(item=>item.dormant).length,remaining.length);
+  if(remaining.length){
+    assert(remaining.includes(game.guide.goal.act));
+    assert.equal(game.guide.name,globalThis.Chambers.kin.find(k=>k.key===game.guide.goal.act).name);
+  }else assert.equal(game.guide.name,game.rooms[game.guide.ix].name);
   for(const key of remaining){
     const branch=fresh(JSON.parse(JSON.stringify(game.s)));
     const body=branch.kinRemains.find(actor=>actor.art===key);
