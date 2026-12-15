@@ -240,7 +240,7 @@
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Raise the fallen at the entrance':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Raise Pordum and his brothers at the entrance':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
     const status=s.party.map(a=>a.up?a.hp:0).join(' ')+'.'+s.focus+'.'+s.lv;
     if(status!==partyState){
       partyState=status;
