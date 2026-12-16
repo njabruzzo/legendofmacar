@@ -249,7 +249,7 @@
       name,'hot',arg,disabled,hint);
   }
   const {Expedition,clamp,angle,bearing,dist,stride}=MacarWorld;
-  const pad={forward:0,side:0},held=new Set(),mouse={};
+  const pad={forward:0,side:0},held=new Map(),mouse={};
   const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
   const visible={};
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
@@ -717,14 +717,21 @@
     if(['w','s','a','d','arrowleft','arrowright','arrowup','pagedown','pageup','arrowdown','shift','c','1','2'].includes(k)){
       e.preventDefault();
       // A key held across pause or focus loss must be released before rearming.
-      if(e.repeat&&!held.has(k))return;
-      held.add(k);
-      if(k==='1'&&!e.repeat)dispatch('attack');
+      if(e.repeat)return;
+      if(!held.has(k))held.set(k,new Set());
+      held.get(k).add(e.code||k);
+      if(k==='1')dispatch('attack');
     }else if(keys[k]){
       e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
     }
   });
-  document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+  document.addEventListener('keyup',e=>{
+    // Shift can turn a held 1 into ! before release. Match the physical key.
+    const code=e.code||e.key.toLowerCase();
+    for(const [key,codes] of held){
+      if(codes.delete(code)&&!codes.size)held.delete(key);
+    }
+  });
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);

@@ -870,12 +870,13 @@
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
-          m.wind=Math.max(0,m.wind-dt);
+          const windRemaining=m.wind;
+          m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
             if(!m.casting)this.fx.impact=m;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
-            if(m.casting){this.launch(m);m.outcome='cast';}
+            if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
             else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m);
             else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
             // After a denied attack, change the angle of approach while the
@@ -1004,17 +1005,20 @@
       }
       return best;
     }
-    launch(m){
+    launch(m,firstStep){
       this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
-        ...boltVelocity(m.aim),owner:m,life:boltLife});
+        ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
     }
     projectiles(dt){
       this.shots=this.shots.filter(b=>{
         if(this.s.dead||this.s.won)return true;
         if(b.life<=0)return false;
+        // A new bolt only travels for the part of this tick after release.
+        const flight=b.firstStep??dt;
+        b.firstStep=undefined;
         const contact=boltContact(b,this.p,b);
-        const hit=contact<=dt&&contact<b.life;
-        const elapsed=hit?contact:Math.min(dt,b.life);
+        const hit=contact<=flight&&contact<b.life;
+        const elapsed=hit?contact:Math.min(flight,b.life);
         const end=boltEndpoint(b,b,elapsed);
         // Check the path only up to the first event (impact or expiry).
         // Cover beyond a valid impact must not swallow the hit.

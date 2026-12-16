@@ -49,6 +49,20 @@ for(const hz of [30,60,90]){
   room.think(caster,dt);
   assert.deepEqual([caster.x,caster.y,caster.aim],[x,y,aim]);
 
+  // A cast finishing partway through a tick only flies for its remainder.
+  // The warning must count down continuously across launch.
+  for(const wind of [dt,dt*.65]){
+    const cast=hunt('goblinShaman'),[shaman]=cast.mobs;
+    Object.assign(shaman,{wind,casting:true,aim:bearing(shaman,cast.p)});
+    const eta=cast.incoming().seconds;
+    for(let step=1;step<=2;step++){
+      cast.tick(dt);
+      assert.equal(cast.shots.length,1);
+      assert(Math.abs(cast.incoming().seconds-(eta-dt*step))<1e-8,
+        'Bolt must not gain travel time during windup');
+    }
+  }
+
   // First room, right wall. A tiny diagonal slide must not consume
   // the whole movement budget as the caster turns to track Macar.
   const wall=hunt('drowMage'),[mage]=wall.mobs;

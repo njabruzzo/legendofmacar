@@ -3,6 +3,7 @@
   'use strict';
   const {Chambers:C,CampaignTable:Table,ExitRules, L10, CraftingEngine:Craft}=root;
   const roster=C.kin;
+  const kinIndex=new Map(roster.map((k,i)=>[k.key,i]));
   const gear={
     iron:['Seam hammer','hammer','1d8 bludgeoning',0],
     star_hammer:['Star-Peen Hammer','hammer','+1 to hit and damage',1],
@@ -148,6 +149,10 @@
       if(c.action==='ritual'&&s.flags.set)return 'smash';
       if(c.action==='crown'&&s.flags.crownChoice)return f.looted.includes(c.ix)?null:'tooth';
       if(c.action==='forge'||c.action==='noz')return c.action;
+      // The saved roster decides who still lies at the entrance, even if a
+      // partial save has stale room loot markers.
+      const brother=kinIndex.get(c.action);
+      if(brother>0)return s.party[brother].up?null:c.action;
       if(f.looted.includes(c.ix))return null;
       return c.action;
     }
@@ -290,10 +295,12 @@
         if(!s.combat && !this.fx.bump && ['pordoom','orbo','fendur','talpor'].includes(this.active()))this.use();
         return;
       }
-      const i=roster.findIndex(k=>k.key===action);
+      const i=kinIndex.get(action);
       if(i>0){
         if(s.party[i].up)return;
-        s.party[i].up=true;f.looted.push(body?.origin??s.ix);
+        s.party[i].up=true;
+        const origin=body?.origin??s.ix;
+        if(!f.looted.includes(origin))f.looted.push(origin);
         let tail=roster[i].power+' is now available in combat.';
         if(this.allies<4)tail+=' The others lie beside you in the entrance hall.';
         if(this.allies===4)tail+=' All four spirits stand with you. Seek the Chapel of Teeth beyond the Ruby Door.';
