@@ -84,3 +84,29 @@ for(const key of ['skeleton','fangedSkeleton'])for(const yaw of [0,Math.PI/2,Mat
     assert.ok(floorHeight(mesh)>=-1e-8,'Collapsed blade penetrates floor: '+key+' step '+step);
   }
 }
+
+
+// Reduced motion settles both articulated and painted corpses immediately.
+// Exercise the actual render dispatch, including its ground-shadow dimensions.
+function corpseFrame(view,quiet,soft,elapsed){
+  const start=view.indexOf('for(const m of g.corpses||[])');
+  const end=view.indexOf('for(const m of g.mobs)',start);
+  assert.ok(start>=0&&end>start);
+  let angle,footprint;
+  const g={time:1+elapsed,corpses:[{x:0,y:0,size:1.8,fallenAt:1}]};
+  const render=new Function('g','quiet','visible','source','shadow','animal','miniature','rigged','fighter','pose',view.slice(start,end));
+  render(g,quiet,()=>true,{floorAt:()=>0},(m,z,w,h)=>{footprint=[w,h];},
+    ()=>false,()=>false,()=>!soft,(m,z,fall)=>{angle=fall;},
+    (m,z,lean,stretch,width,shift,tone,fall)=>{angle=fall;});
+  return {angle,footprint};
+}
+for(const soft of [false,true]){
+  const settled=corpseFrame(source,false,soft,1);
+  assert.equal(settled.angle,Math.PI/2);
+  assert.equal(corpseFrame(source,false,soft,0).angle,0);
+  assert.ok(Math.abs(corpseFrame(source,false,soft,.36).angle-Math.PI/4)<1e-8);
+  for(const elapsed of [0,.18,.36,.72,1]){
+    assert.deepEqual(corpseFrame(source,true,soft,elapsed),settled,
+      'Reduced motion corpse must immediately settle: '+(soft?'painted':'rigged'));
+  }
+}
