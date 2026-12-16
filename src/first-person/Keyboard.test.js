@@ -25,6 +25,15 @@ for(const [key,shifted,action] of [['1','!','attack'],['2','@','block']]){
   assert.ok(!env.inputs()[action],action+' must end on a shifted key release');
   assert.ok(env.inputs().run);
   up('Shift','ShiftLeft');
+
+  // Sprint first, then press the combat key and release Shift before it.
+  down('Shift','ShiftLeft');
+  down(shifted,'Digit'+key);
+  assert.ok(env.inputs()[action],action+' must start while sprinting');
+  up('Shift','ShiftLeft');
+  assert.ok(env.inputs()[action]);
+  up(key,'Digit'+key);
+  assert.ok(!env.inputs()[action]);
 }
 down('Shift','ShiftLeft');
 down('Shift','ShiftRight');

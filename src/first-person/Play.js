@@ -701,7 +701,10 @@
   });
   document.addEventListener('keydown',e=>{
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
-    const k=e.key.toLowerCase();audioStart();
+    // Physical combat keys stay usable while Shift is held for sprint.
+    // Dialogs keep their normal character-based shortcuts.
+    const k=!panel&&/^Digit[12]$/.test(e.code)?e.code.slice(-1):e.key.toLowerCase();
+    audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
       x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
