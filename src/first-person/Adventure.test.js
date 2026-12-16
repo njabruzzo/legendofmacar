@@ -114,7 +114,22 @@ function approachChecks(){
     }
   }
 }
+function savedRecruitment(){
+  const g=expedition(44);
+  g.act('use');
+  const saved=JSON.parse(JSON.stringify(g.s));
+  // Stale room bookkeeping says the wrong brother was awakened.
+  saved.floors[1].looted=[2];
+  const resumed=new Game(book,saved,g.rng);
+  assert.equal(resumed.active(resumed.rooms[1]),null,'Pordum already joined');
+  assert.equal(resumed.active(resumed.rooms[2]),'fendur','Fendur must remain recruitable');
+  resumed.use({act:'fendur',origin:2});
+  assert.equal(resumed.allies,2);
+  assert.equal(resumed.active(resumed.rooms[2]),null);
+  assert.equal(resumed.floor.looted.filter(ix=>ix===2).length,1);
+}
 function run(){
+  savedRecruitment();
   approachChecks();
   const g=expedition(44);
   g.act('craft','healing_potion');assert.equal(g.s.bag.potion,4);

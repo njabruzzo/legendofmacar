@@ -625,9 +625,19 @@
       return Math.sin((m.travelled||0)*6.2)*.075*direction;
     }
     function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0,lateral=0,quiet=false){
+      // Project the three supporting points of the collapsed humanoid mesh.
+      // Normalized (forward, height) pairs follow the boot sole, toe cap and
+      // outer elbow ring. Round the elbow outwards to avoid floor clipping.
+      function humanoidSupport(sin,cos){
+        const sole=.082*sin-.010*cos;
+        const toe=.100*sin-.0325*cos;
+        const elbow=.157*sin-.635*cos;
+        return Math.max(sole,toe,elbow);
+      }
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
       const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
+      const support=m.fallenAt!=null&&m.art!=='skeleton'?humanoidSupport(fallSin,fallCos):.19*fallSin;
       const N=m.art==='skeleton'?(renderer.soft?4:6):8;
       const directions=Array.from({length:N},(_,i)=>{
         const q=i*2*Math.PI/N;
@@ -636,7 +646,7 @@
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
       const metal=[.83,.76,.64], leather=[.55,.34,.21];
       function at(v){const [x,y,h]=v, d=y*fallCos+h*fallSin;
-        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*fallCos-y*fallSin+.19*fallSin)];}
+        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*fallCos-y*fallSin+support)];}
       function part(A,B,rx,ry,key,col){
         const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
         const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
@@ -700,7 +710,8 @@
         return;
       }
       part(hip,chest,.20,.12,'iron',metal);part([0,0,.40],[0,0,.52],.19,.13,'cloth',leather);
-      part(neck,[0,chest[1],1.01],.115,.105,'plain',skin);
+      // Extend the head's tapered lower ring to the chest without adding faces.
+      part(chest,[0,chest[1],1.01],.115,.105,'plain',skin);
       part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
       for(const side of [-1,1]){
         const step=side*gait*.95,sideStep=side*lateral;
@@ -723,10 +734,11 @@
     for(const m of g.corpses||[])if(visible(m)){
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
-      const z=source.floorAt(m.x,m.y)+.045;
+      const floor=source.floorAt(m.x,m.y),z=floor+.045;
       shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
       if(animal(m,z)||miniature(m,z,m.yaw??0))continue;
-      if(rigged(m))fighter(m,z,fall);else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
+      if(rigged(m))fighter(m,m.art==='skeleton'?z:floor,fall);
+      else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
       const z=source.floorAt(m.x,m.y),size=m.size;

@@ -209,6 +209,23 @@ function companionHeading(){
 }
 companionHeading();
 
+// The active guide follows a separate path from the rear rank. A wall
+// can redirect either diagonal approach into a purely lateral stride.
+for(const side of [-1,1]){
+  const guide={towards:{x:0,y:-6}};
+  const scout={x:0,y:0,yaw:0,travelled:1,guide,next:2,destination:{x:side,y:-3}};
+  const g={s:{scout:1,party:[null,{up:true,hp:1}]},p:{x:0,y:2},guide,scout,
+    time:1,world:{clear:()=>true},slide(actor,dx){actor.x+=dx;}};
+  for(let i=0;i<7;i++)Expedition.prototype.leadStep.call(g,.05);
+  assert.ok(Math.abs(scout.yaw-side*Math.PI/2)<1e-8,'Guide faces actual wall-slide direction');
+  assert.ok(Math.abs(scout.travelled-1-Math.abs(scout.x))<1e-8,'Guide gait tracks resolved steps');
+  const before=scout.travelled;
+  g.slide=()=>{};
+  Expedition.prototype.leadStep.call(g,.05);
+  assert.equal(dist(scout,g.p),0,'Stranded guide catches up');
+  assert.equal(scout.walking,false,'Catch-up does not animate a stride');
+  assert.equal(scout.travelled,before,'Catch-up preserves guide gait');
+}
 
 // A grazing spell can cross the hit circle between simulation samples.
 // Warnings and collision must agree even when the spell is already inside it.
