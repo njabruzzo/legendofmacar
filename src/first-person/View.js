@@ -616,8 +616,8 @@
       return true;
     }
     const rigged=m=>style!=='Painted'&&m.art==='skeleton'||!renderer.soft&&style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
-    // Skeleton footsteps follow resolved travel rather than a free-running clock.
-    function skeletonGait(m,quiet,direction=m.moveForward??1){
+    // Procedural fighter footsteps follow resolved travel rather than a free-running clock.
+    function fighterGait(m,quiet,direction=m.moveForward??1){
       if(quiet||!m.walking||!direction)return 0;
       return Math.sin((m.travelled||0)*6.2)*.075*direction;
     }
@@ -700,7 +700,9 @@
       part(neck,[0,chest[1],1.01],.115,.105,'plain',skin);
       part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
       for(const side of [-1,1]){
-        const step=side*gait*.95, knee=[side*.105,step,.24],foot=[side*.12,-step*.7,.06+Math.max(0,step)*.35];
+        const step=side*gait*.95,sideStep=side*lateral;
+        const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.35;
+        const knee=[side*.105+sideStep*.32,step,.24+lift*.5],foot=[side*.12+sideStep*.65,-step*.7,.06+lift];
         part([side*.10,0,.46],knee,.079,.077,'cloth',leather);
         part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
         const shoulder=[side*.22,chest[1],.75];
@@ -743,8 +745,7 @@
       shadow(m,z+.032,size*.57,size*.28);
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
         if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
-          m.art==='skeleton'?skeletonGait(m,quiet):gait,
-          m.art==='skeleton'?skeletonGait(m,quiet,m.moveSide??0):0,quiet);
+          fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
