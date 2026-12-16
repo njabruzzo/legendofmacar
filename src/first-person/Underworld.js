@@ -21,6 +21,7 @@
   // Time to first contact at Macar's current position, before or after launch.
   function boltContact(from,p,{vx,vy}){
     const dx=p.x-from.x,dy=p.y-from.y,sq=vx*vx+vy*vy;
+    if(dx*dx+dy*dy<boltRadius**2)return 0;
     if(!sq)return Infinity;
     const t=(dx*vx+dy*vy)/sq;
     const miss2=(dx-vx*t)**2+(dy-vy*t)**2;
@@ -912,10 +913,11 @@
     }
     projectiles(dt){
       this.shots=this.shots.filter(b=>{
+        const contact=boltContact(b,this.p,b);
         b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
         b.z+=(this.eyeZ-.2-b.z)*Math.min(1,dt*2.2);
         if(b.life<=0||!this.world.free(b.x,b.y,.02))return false;
-        if(dist(b,this.p)<boltRadius){this.receive(b.owner,true);return false;}
+        if(contact<dt||dist(b,this.p)<boltRadius){this.receive(b.owner,true);return false;}
         return true;
       });
     }
