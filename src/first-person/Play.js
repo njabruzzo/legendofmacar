@@ -679,7 +679,8 @@
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
       x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
-      if(e.repeat)return;
+      // Tab belongs to native dialog focus navigation, including Shift+Tab.
+      if(e.repeat||k==='tab')return;
       if((panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
       else if(panel===keys[k]&&k!=='escape')close();
       else if(k==='e'&&panel==='speech')close();
