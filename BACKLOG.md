@@ -14,6 +14,6 @@ Updated 2026-12-16 after merge `0b78cfc`. Status is evidence-based; an audit tas
 | PERF-01 | P4 | Target-hardware performance capture | Record frame-time p50/p95/p99, resolution, rendering mode, browser/device and scene; profile before optimization. |
 | ACCESS-01 | P4 | Input/accessibility and physical touch matrix | Keyboard-only, reduced motion, readable prompts, remapped/browser-reserved behavior and physical touch interactions; escalate inaccessible flows to P0. |
 | QA-01 | P4 | Broader independent comparison | Matched randomized moving captures with hands/HUD/audio; record reviewer and limitations. No claim of professional-RPG equivalence. |
-| INTEGRATE-01 | P4 | Reconcile divergent PR #355 | Inspect remaining differences against current main; preserve unrelated work and avoid re-shipping old fixes. |
+| INTEGRATE-01 | P4 | Reconcile divergent PR #355 | Complete: independent audit found all PR #355 behavior superseded in main; exact old regression and four current suites pass. Preserve PR/branch; no merge needed. |
 
 Review the optional environmental-memory proposal in [GAME_DESIGN.md](GAME_DESIGN.md) before scheduling it. Architectural extraction should follow demonstrated change pressure, not become a parallel rewrite. Historical task labels in MEGA_BUILDER predate the standing P0–P4 taxonomy above.

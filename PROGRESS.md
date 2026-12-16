@@ -11,11 +11,13 @@ Earlier settled-heading release: PR #376 / `3f25562`, 208 tests, CI `49835432933
 
 ## Current work
 
-Branch `codex/deployed-interception`: COMBAT-02/03 require deployed living companions for incoming damage interception and apply poison only to Macar when he receives the bite. Gameplay commit `32b00fe` passed 212/212 test files and built standalone (10,786,278 bytes). Independent QA verified eight real guide-to-combat transitions across four spirits and melee/projectile contacts; no blocker. Browser CI/release remain pending. Latest branch includes the verified recovery-fixture correction.
+[PR #378](https://github.com/njabruzzo/legendofmacar/pull/378), branch `codex/deployed-interception`: COMBAT-02/03 require deployed living companions for incoming damage interception and apply poison only to Macar when he receives the bite. Gameplay commit `32b00fe` passed 212/212 test files and built standalone (10,786,278 bytes). Independent QA verified eight real guide-to-combat transitions across four spirits and melee/projectile contacts; no blocker. Browser CI/release remain pending. Latest branch includes the verified recovery-fixture correction.
 
 FIGHT-01 audit: nine deterministic 18-second mixed goblin/orc/spider/shaman simulations (30/60/90 Hz × seeds 7/79/311) passed outgoing ally range/LOS, live HP and navigation invariants. Nine 30-second low-HP cleanup runs killed 3–4 foes each and passed corpse/navigation checks. Eight complete campaign seeds reached victory. These are simulation evidence, not a visual or balance evaluation. Spatial interception rules remain a separate review (FIGHT-02).
 
 ROUTE-01 audit: all four recruits survived mid-rise reloads without duplicate rewards; five dialogue save boundaries retained recruitment, deferred ring choice and one-time camp dialogue. A deterministic run skipped all seven teeth and both relics, returned from floor 10 to recover the relics on floors 8–9, and completed the ritual with reloads after each smash. No defect reproduced. Browser presentation/input during interrupted dialogue remains untested.
+
+INTEGRATE-01 complete: independent read-only audit of PR #355 (`9a52c3d`/`aa5014a`, base `5125e7a`) found its spawn/guide/follower heading behavior superseded by main. Its exact regression passes against the candidate, alongside Company, CompanionPivot, Underworld and Locomotion. Preserve the old PR/branch; no cherry-pick or merge is needed.
 
 Repository inventory covers first-person, classic, campaign/combat/saves/assets/tests, build/QA tooling and unrelated hosted applications. This is not a claim to have manually tested every source path.
 
