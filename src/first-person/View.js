@@ -678,7 +678,7 @@
       }
     }
     for(const m of g.corpses||[])if(visible(m)){
-      const u=Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
+      const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
       const z=source.floorAt(m.x,m.y)+.045;
       shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
