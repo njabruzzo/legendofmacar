@@ -155,10 +155,20 @@
       s.talents??={might:0,vigor:0,lore:0};
       f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
       this.world=plan(this);
-      const a=this.world.areas[0];
-      s.eye??={x:a.x,y:a.y+2.45,yaw:0,pitch:0,stamina:100};
-      this.p=s.eye;
-      if(!this.world.free(this.p.x,this.p.y,.28))Object.assign(this.p,{x:a.x,y:a.y,yaw:0,pitch:0});
+      // Older saves know their room but have no continuous camera. Resume in
+      // that room; spawning at the entrance would leave rules and space apart.
+      const a=this.world.areas[s.ix]||this.world.areas[0];
+      if(!s.eye||typeof s.eye!=='object'||Array.isArray(s.eye))
+        s.eye={x:a.x,y:a.y+(a.ix===0?2.45:0)};
+      const p=this.p=s.eye;
+      // Do not coerce null or strings: arithmetic can otherwise concatenate
+      // saved coordinates or poison movement and stamina with NaN on tick.
+      if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
+        Object.assign(p,{x:a.x,y:a.y});
+      p.yaw=Number.isFinite(p.yaw)?p.yaw:0;
+      p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
+      p.stamina=Number.isFinite(p.stamina)?clamp(p.stamina,0,100):100;
+      s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.pendingStrike=null;this.swingKind=null;this.guardPose=0;
@@ -750,7 +760,7 @@
       const actor=i&&this.company.find(a=>a.ally===i);
       if(actor)actor.flash=.32;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
-      if(!this.s.party[0].hp)this.s.dead=true;
+      if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
     recoil(m,source,amount){
       m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
@@ -989,6 +999,7 @@
     }
     projectiles(dt){
       this.shots=this.shots.filter(b=>{
+        if(this.s.dead||this.s.won)return true;
         if(b.life<=0)return false;
         const contact=boltContact(b,this.p,b);
         const hit=contact<=dt&&contact<b.life;
@@ -1034,7 +1045,7 @@
     }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
-      if(t.swing||t.evade||t.stun)return;
+      if(s.dead||s.won||t.swing||t.evade||t.stun)return;
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
       }
@@ -1116,14 +1127,20 @@
       const t=this.timers,oldPoison=Math.ceil(t.poison/2);
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
+      if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
       this.walk(dt,input,dashDt);
+      if(this.s.dead||this.s.won)return;
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
       this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
-      for(const m of this.mobs)this.think(m,dt);
+      for(const m of this.mobs){
+        this.think(m,dt);
+        if(this.s.dead||this.s.won)return;
+      }
       this.projectiles(dt);
+      if(this.s.dead||this.s.won)return;
       this.scoutStep(dt);
       this.kinStep(dt);
       this.revivalStep();

@@ -9,20 +9,69 @@
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
-  function read(key){
-    try{return JSON.parse(localStorage.getItem(key));}catch(e){storageOK=false;return null;}
+  let preserveSave=false;
+  const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  function rawRead(key){
+    try{return localStorage.getItem(key);}catch(e){storageOK=false;return null;}
   }
+  function decode(text){
+    try{return JSON.parse(text);}catch(e){return null;}
+  }
+  function read(key){return decode(rawRead(key));}
   function store(key,obj){
+    if(key===saveId&&preserveSave)return;
     try{localStorage.setItem(key,JSON.stringify(obj));}catch(e){storageOK=false;}
   }
   function valid(s){
-    return s&&s.version===1&&s.party?.length===kin.length&&s.floors?.[s.n]&&s.n>=1&&s.n<=10&&
-      Number.isInteger(s.ix)&&s.ix>=0&&s.ix<Chambers.layout(s.n,book).length&&s.bag&&Array.isArray(s.log);
+    if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
+      !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
+      !Array.isArray(s.party)||s.party.length!==kin.length||
+      !s.party.every(p=>record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.max)&&
+        Array.isArray(p.stats)&&p.stats.length===6&&p.stats.every(Number.isFinite))||
+      !record(s.floors)||!record(s.bag)||!record(s.flags)||
+      !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
+      !Object.hasOwn(gear,s.weapon)||!Object.hasOwn(gear,s.armor))return false;
+    return Object.values(s.floors).every(f=>record(f)&&
+      ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
+      record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(record)))&&
+      record(s.floors[s.n]);
   }
-  const opts=read(tools)||{sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  function loadState(state){
+    try{return valid(state)?new Expedition(book,state):null;}catch(e){return null;}
+  }
+  function resume(){
+    const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
+    let restored=loadState(saved),message='';
+    if(!restored){
+      restored=loadState(safe)||loadState(read(checkpoint));
+      if(raw!==null){
+        // Retain the exact rejected payload before autosave can replace it.
+        // If a previous backup exists or storage is full, leave primary intact.
+        preserveSave=true;
+        try{
+          if(localStorage.getItem(saveId+'.recovery')===null){
+            localStorage.setItem(saveId+'.recovery',raw);preserveSave=false;
+          }
+        }catch(e){storageOK=false;}
+        message=restored?'Recovered your saved expedition from a backup.':
+          'The saved expedition could not be loaded. Its original data has been retained; a new expedition is open.';
+        if(preserveSave)message+=' Autosave is paused to protect the original. Save a checkpoint to keep this session.';
+      }else if(restored)message='Recovered your saved expedition from a backup.';
+    }
+    g=restored||new Expedition(book);
+    const safeGame=loadState(safe);
+    lastSafe=JSON.stringify(safeGame&&!safeGame.s.combat&&!safeGame.s.dead?safeGame.s:
+      g.s.combat||g.s.dead?new Expedition(book).s:g.s);
+    return message;
+  }
+  const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const opts=record(savedOptions)?{...defaults,...savedOptions}:defaults;
+  for(const key of ['sound','quiet'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
-  opts.levels={music:72,ambience:65,effects:85,...opts.levels};
+  const levels=record(opts.levels)?opts.levels:{};
+  opts.levels={music:72,ambience:65,effects:85};
+  for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.max(0,Math.min(100,levels[key]));
   let air,pan,grain,drip=4,score,nextCall=0;
   function mix(){
     if(!master)return;
@@ -427,7 +476,7 @@
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint);
-        t='<p class="sub">'+(storageOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this game open to retain progress.')+'</p>'+simple('close','Resume','','primary')+
+        t='<p class="sub">'+(!storageOK?'Storage is unavailable. Keep this game open to retain progress.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
@@ -569,10 +618,10 @@
       close();return;
     }
     if(cmd==='close'){close();return;}
-    if(cmd==='fresh'){replace(null);return;}
+    if(cmd==='fresh'){preserveSave=false;replace(null);return;}
     if(cmd==='retry'){replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){store(checkpoint,g.s);close();notify(storageOK?'Checkpoint saved.':'Storage is unavailable.');return;}
-    if(cmd==='restore'){const c=read(checkpoint);if(valid(c))replace(c);return;}
+    if(cmd==='restore'){const c=read(checkpoint);if(loadState(c))replace(c);return;}
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
     if(['camp','forge'].includes(cmd)&&g.s.combat){notify('Lose your pursuers first.');return;}
@@ -763,12 +812,11 @@
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
     V.prepare();
-    const saved=read(saveId),safe=read(saveId+'.safe');
-    g=new Expedition(book,valid(saved)?saved:null);
-    lastSafe=JSON.stringify(valid(safe)?safe:g.s.combat||g.s.dead?new Expedition(book).s:g.s);
+    const recovery=resume();
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
-    if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
+    if(recovery)notify(recovery);
+    else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});
     requestAnimationFrame(frame);
   }

@@ -5,7 +5,7 @@ const {Expedition}=require('./Underworld');
 const projectileStep=Expedition.prototype.projectiles;
 function simulate({life=1,wall=Infinity,dt=.2,x=1,y=0}={}){
   const owner={},hits=[];
-  const g={p:{x,y},eyeZ:1.46,shots:[{x:0,y:0,z:1,vx:5.5,vy:0,life,owner}],
+  const g={s:{},p:{x,y},eyeZ:1.46,shots:[{x:0,y:0,z:1,vx:5.5,vy:0,life,owner}],
     world:{free:x=>x<wall,clear:(a,b)=>Math.max(a.x,b.x)<wall},
     receive:(...args)=>hits.push(args)};
   projectileStep.call(g,dt);

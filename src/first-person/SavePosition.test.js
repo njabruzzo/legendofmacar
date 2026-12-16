@@ -1,0 +1,66 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../campaign/CampaignTable');require('../campaign/ExitRules');
+for(let n=2;n<=10;n++)require('../campaign/L'+n);
+require('../crafting/CraftingEngine');global.Chambers=require('./Chambers');
+const book=require('../campaign/maps/campaign-levels.json');
+const {Expedition}=require('./Underworld');
+const copy=state=>JSON.parse(JSON.stringify(state));
+const g=new Expedition(book,null,()=>.5);
+for(let n=1;n<=10;n++){
+  if(n>1)g.travel(n);
+  for(const room of g.rooms){
+    const saved=copy(g.s);saved.ix=room.ix;delete saved.eye;
+    const restored=new Expedition(book,saved,()=>.5);
+    assert.equal(restored.s.ix,room.ix,'legacy room retained');
+    assert.equal(restored.world.cell(restored.p.x,restored.p.y).ix,room.ix,
+      `legacy camera resumes in saved room ${n}:${room.ix}, not the entrance`);
+    assert(restored.world.free(restored.p.x,restored.p.y,.28));
+    assert.equal(restored.p.stamina,100);
+  }
+}
+{
+  const original=new Expedition(book,null,()=>.5),room=original.world.areas[1];
+  original.s.ix=1;Object.assign(original.p,{x:room.x,y:room.y,yaw:.4,pitch:.2,stamina:37});
+  const saved=copy(original.s),restored=new Expedition(book,saved);
+  assert.deepEqual(restored.p,original.p,'valid camera survives unchanged');
+  const stale=copy(original.s);stale.ix=0;
+  const reconciled=new Expedition(book,stale);
+  assert.equal(reconciled.s.ix,1,'valid physical location determines active room');
+  const invalid=copy(original.s);invalid.eye.x=99999;
+  const repaired=new Expedition(book,invalid);
+  assert.equal(repaired.world.cell(repaired.p.x,repaired.p.y).ix,1,'invalid camera falls back to saved room');
+  assert.equal(repaired.s.ix,1);
+}
+// A structurally valid save may still have partial camera fields. Validate the
+// first moving tick, where undefined/string values previously propagated NaN.
+for(const field of ['yaw','pitch','stamina'])for(const value of [undefined,null,'7',NaN,Infinity]){
+  const saved=copy(new Expedition(book,null,()=>.5).s);
+  const {x,y}=saved.eye;
+  saved.eye[field]=value;
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.p[field],field==='stamina'?100:0,`${field} uses numeric fallback`);
+  assert.equal(restored.p.x,x);assert.equal(restored.p.y,y,'valid position survives partial-camera repair');
+  restored.tick(.025,{forward:1,run:true,turn:.1,tilt:.1});
+  for(const key of ['x','y','yaw','pitch','stamina'])assert(Number.isFinite(restored.p[key]),`${field} repair keeps ${key} finite after tick`);
+}
+for(const eye of [null,undefined,true,4,'camera',[],[1,2,3]]){
+  const saved=copy(new Expedition(book,null,()=>.5).s);saved.ix=1;saved.eye=eye;
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.s.ix,1);assert(!Array.isArray(restored.p));
+  assert.equal(restored.p.yaw,0);assert.equal(restored.p.pitch,0);assert.equal(restored.p.stamina,100);
+  restored.tick(.025,{forward:1});
+  for(const key of ['x','y','yaw','pitch','stamina'])assert(Number.isFinite(restored.p[key]));
+}
+for(const field of ['x','y'])for(const value of [undefined,null,'32',Infinity]){
+  const saved=copy(new Expedition(book,null,()=>.5).s);saved.ix=1;saved.eye[field]=value;
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.world.cell(restored.p.x,restored.p.y).ix,1,'invalid coordinates use saved room');
+  restored.tick(.025,{forward:1});assert(Number.isFinite(restored.p.x)&&Number.isFinite(restored.p.y));
+}
+for(const [pitch,stamina,expectedPitch,expectedStamina] of [[-5,-20,-1.08,0],[5,500,1.05,100],[0,0,0,0]]){
+  const saved=copy(new Expedition(book,null,()=>.5).s);Object.assign(saved.eye,{pitch,stamina});
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.p.pitch,expectedPitch);assert.equal(restored.p.stamina,expectedStamina);
+}
+console.log('Saved spatial continuity: all ten floors, legacy eye migration, invalid position fallback and room reconciliation passed');
