@@ -2,14 +2,15 @@
 const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('const rigged='),source.indexOf('for(const m of g.corpses',source.indexOf('const rigged=')));
-function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0){
+function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false){
   const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw};
   function quad(tex,a,b,c,d){points.push(...a,...b,...c,...d);}
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
-  const api=load(quad,{x:0,y:2},'Hybrid',{soft:false});
+  const api=load(quad,{x:0,y:2},'Hybrid',{soft});
   assert.ok(api.rigged(m));
   assert.ok(!load(quad,{},'Painted',{}).rigged(m));
-  assert.ok(!load(quad,{},'Hybrid',{soft:true}).rigged(m));
+  assert.ok(load(quad,{},'Hybrid',{soft:true}).rigged(m));
+  assert.ok(!load(quad,{},'Prototype',{soft:true}).rigged({...m,art:'orc'}));
   api.fighter(m,0,fall,wind,strike,0,gait,lateral);
   assert.ok(points.length>0&&points.every(Number.isFinite));
   return points;
@@ -127,3 +128,18 @@ assert.deepEqual(quietHit.points,neutral.points,'Reduced motion hit must not rec
 assert.deepEqual(quietHit.tones,normalHit.tones,'Reduced motion retains hit tint');
 assert.notDeepEqual(quietHit.tones,neutral.tones,'Hit tint remains distinct');
 assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\):0,quiet\)/);
+
+// Software mode retains the same animated joints and sword with fewer faces.
+for(const key of ['skeleton','fangedSkeleton']){
+  const low=render(key,0,0,0,0,0,0,true),full=render(key);
+  assert.equal(low.length*3,full.length*2,'Software mesh uses two thirds of the faces');
+  assert.ok(span(low,2)>span(full,2)*.95,'Keep standing height');
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+    const idle=render(key,0,0,0,yaw,0,0,true);
+    assert.notDeepEqual(render(key,0,1,0,yaw,0,0,true),idle,'Windup');
+    assert.notDeepEqual(render(key,0,0,1,yaw,0,0,true),idle,'Contact');
+    assert.notDeepEqual(render(key,0,0,.4,yaw,0,0,true),idle,'Recovery');
+    assert.notDeepEqual(render(key,0,0,0,yaw,.075,0,true),idle,'Stride');
+    for(let i=0;i<=40;i++)assert.ok(floorHeight(render(key,Math.PI/2*i/40,0,0,yaw,0,0,true))>=-1e-8,'Software fall stays above ground');
+  }
+}
