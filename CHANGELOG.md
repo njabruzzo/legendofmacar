@@ -50,3 +50,7 @@ Match spell threat cues to collision clearance up to first contact. Cover beyond
 ### Pending talent recovery
 
 Repair partial or malformed saved talent ranks before simulation so stamina, dodge and attack remain usable. Valid ranks and saved progress are preserved. Deterministic resume/combat coverage and browser recovery fixture added; final verification pending.
+
+### Grounded marker candidate — PR #383
+
+Keep unrecruited brothers’ interaction aura and glint at the fallen body rather than standing-spirit height; freeze pulse in reduced motion. Recruitment, artwork and save behavior unchanged. Browser entrance and Pordum awakening reviewed; final release checks pending. PRs #382 and #384 are deployed and live-source verified.
