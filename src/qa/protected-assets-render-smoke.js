@@ -205,6 +205,63 @@ async function checkModalKeyboard(p,vp){
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
 }
+// Observe inputs at the real simulation boundary while Chrome sends native
+// key repeats across a menu pause. Restore the prototype after the probe.
+async function checkPauseRepeat(p,vp){
+  await p.evaluate(()=>{
+    const proto=MacarWorld.Expedition.prototype;
+    window.pauseTick=proto.tick;window.pauseFrames=[];
+    proto.tick=function(dt,input){
+      window.pauseFrames.push({...input});
+      return window.pauseTick.call(this,dt,input);
+    };
+  });
+  const keys=['w','1','2'];
+  try{
+    for(const key of keys)await p.keyboard.down(key);
+    await p.waitForFunction(()=>window.pauseFrames.some(i=>i.forward&&i.attack&&i.block));
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#modal button[data-cmd="close"]',{visible:true});
+    await p.click('#modal button[data-cmd="close"]');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    await p.evaluate(()=>{window.pauseFrames=[];});
+    // A second down without up is an auto-repeat in Puppeteer/Chrome.
+    for(const key of keys)await p.keyboard.down(key);
+    await p.waitForFunction(()=>window.pauseFrames.length>=5);
+    if(await p.evaluate(()=>window.pauseFrames.some(i=>i.forward||i.attack||i.block)))
+      throw Error('Held key repeat rearmed gameplay after pause');
+    for(const key of keys)await p.keyboard.up(key);
+    await p.evaluate(()=>{window.pauseFrames=[];});
+    for(const key of keys)await p.keyboard.down(key);
+    await p.waitForFunction(()=>window.pauseFrames.some(i=>i.forward&&i.attack&&i.block));
+    console.log('PASS '+vp+' held movement/attack/guard remain cleared after pause until fresh press');
+  }finally{
+    for(const key of keys)await p.keyboard.up(key);
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;});
+  }
+}
+// Synthetic cover fixtures exercise the real threat calculation and HUD together.
+async function checkSpellCue(p,vp){
+  await p.evaluate(()=>{
+    const proto=MacarWorld.Expedition.prototype;
+    window.originalIncoming=proto.incoming;window.spellCover='beyond';
+    proto.incoming=function(){
+      const probe=Object.create(this);
+      probe.p={x:3,y:.4,yaw:0};probe.shots=[];
+      probe.mobs=[{x:0,y:0,aim:Math.PI/2,wind:.5,hp:5,casting:true,attack:'Cast'}];
+      probe.world={free:()=>true,clear:(a,b)=>window.spellCover==='beyond'?b.x<2.9:b.y>.1};
+      return window.originalIncoming.call(probe);
+    };
+  });
+  try{
+    await p.waitForFunction(()=>document.querySelector('#focus .warn.arcane')?.textContent.includes('Spell'));
+    await p.evaluate(()=>{window.spellCover='path';});
+    await p.waitForFunction(()=>!document.querySelector('#focus .warn.arcane'));
+    console.log('PASS '+vp+' spell HUD warns before contact-side cover and clears for blocked trajectory');
+  }finally{
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
+  }
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -242,6 +299,8 @@ async function runExpedition(base,vp,browser){
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
+    await checkPauseRepeat(p,vp);
+    await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());

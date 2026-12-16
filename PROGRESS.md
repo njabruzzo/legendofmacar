@@ -37,4 +37,12 @@ Desktop browser follow-up: reloaded during Pordum’s awakening dialogue, recove
 
 PR #380 (`codex/fighter-trig-reuse`) was pending on an older base. Combined with `e57ab2d` in isolated branch `codex/fighter-verify`. Fighter fall transforms and ring direction trigonometry are reused per draw. Independent exact serialization comparison: 560 cases, seven art variants and both detail modes, 416,000 quads identical in geometry/material/tone; sin/cos calls 3,791,520 → 11,680. This is an operation count, not an FPS measurement.
 
-Combined gameplay candidate `2fd4d33`: 214/214 tests pass, standalone 10,786,510 bytes. Real desktop browser synthetic skeleton/fanged-skeleton encounter rendered successfully. Independent QA found no blocker. Final combined-head CI and deployment remain pending; inspect PR #380 on resume.
+Combined gameplay candidate `2fd4d33`: 214/214 tests pass, standalone 10,786,510 bytes. Real desktop browser synthetic skeleton/fanged-skeleton encounter rendered successfully. Independent QA found no blocker. Shipped as `b30119d`: final-head CI `49854662721`, Pages `49855421069` and live View.js blob verified.
+
+## Held-key pause recovery
+
+PR #381 combined with `b30119d`. CTRL-03: after input is cleared by pause/focus loss, repeated keydown could rearm movement, attack or guard without a fresh press. Only already-held keys now accept repeat events. Independent review reproduced the failure on main and passed candidate KeyboardPause/ModalKeyboard/Mouse/GuardPointer checks. All 215 test files pass; standalone 10,786,638 bytes. Browser CI now holds W/attack/guard across Escape/resume, verifies repeated keydown stays inactive, then verifies release/fresh press works. Shipped as `ef306f2`: CI `49868083433`, Pages `49868808122` and live Play.js verified. Physical OS focus-return repeat delivery remains unverified.
+
+## Spell warning integration
+
+PR #382 merged with `ef306f2` in isolated verification branch. Incoming spell warnings now use the same first-contact endpoint and clearance predicate as projectile collision; damage and timing remain unchanged. BoltWarning regression passes four synthetic cover cases before/after launch and actual impact. Standalone builds at 10,786,884 bytes. Added browser HUD fixture for visible valid warning and absent blocked-path warning. All 216 test files pass. Independent review reproduced the baseline failure and found zero warning/impact mismatches in 1,666 stationary-player trials across actual geometry on all ten floors (1,405 hits). This finite simulation sample is not a visual encounter evaluation. Exact-head browser CI and release remain pending; consult PR #382. Physical-device and natural encounter visual review remain separate gaps.

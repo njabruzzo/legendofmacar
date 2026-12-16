@@ -38,3 +38,11 @@ This concise log starts with the persistent-development directive. Git history a
 ## Earlier Mega Builder releases
 
 Directional movement/turning, fallen dwarves and ghost awakening, two-handed maul/contact, encounter tactics, digging, audio/revival refinements and software skeleton animation shipped across successive revisions. Consult Git history, the [first-person guide](src/first-person/README.md) and [release record](docs/MEGA_BUILDER.md) for exact scope and evidence rather than assuming they landed together.
+
+### Pending PR #381 — held input after pause
+
+Movement, attack and guard cleared by pause/focus loss require a fresh press before rearming. Normal held-key repeats remain supported. Added deterministic regression and actual-browser pause/repeat/repress coverage; 215 local tests pass. Shipped as `ef306f2`; CI `49868083433`, Pages `49868808122` and live source verified. PR #380 previously shipped as `b30119d` with verified Pages deployment.
+
+### Pending PR #382 — spell warning contact path
+
+Match spell threat cues to collision clearance up to first contact. Cover beyond contact no longer hides a real threat; blocked trajectories no longer produce a false warning. Deterministic collision/cue regression and synthetic browser HUD coverage added. Release verification pending.
