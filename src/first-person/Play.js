@@ -179,7 +179,7 @@
   const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
   const visible={};
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
-  let manualLook=false,ignoreUnlock=false,relock=false;
+  let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
   function set(id,value){
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
@@ -673,7 +673,7 @@
     if(cmd==='lock'){dispatch('lock');return;}
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
     if(cmd==='guard'||e.button===2){
-      mouse.block=true;blockPointer=e.pointerId;return;
+      mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
@@ -694,9 +694,9 @@
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
-      if(e.pointerId===blockPointer&&!(e.buttons&2)){mouse.block=false;blockPointer=null;}
+      if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){mouse.block=false;blockPointer=null;}
       if(document.pointerLockElement===game){
-        if(e.button===2&&(e.buttons&2)){blockPointer=e.pointerId;mouse.block=true;}
+        if(e.button===2&&(e.buttons&2)){blockPointer=e.pointerId;blockButton=2;mouse.block=true;}
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
           attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
         }
@@ -719,8 +719,8 @@
       stick.querySelector('span')?.style.removeProperty('transform');
       stick.style.removeProperty('left');stick.style.removeProperty('top');
     }
-    if(e.pointerId===attackPointer)mouse.attack=false;
-    if(e.pointerId===blockPointer)mouse.block=false;
+    if(e.pointerId===attackPointer){mouse.attack=false;attackPointer=null;}
+    if(e.pointerId===blockPointer){mouse.block=false;blockPointer=null;}
     if(e.pointerId===turn?.id){
       if(turn.amount<6&&e.type==='pointerup'&&manualLook&&!panel)dispatch('attack');
       turn=null;
