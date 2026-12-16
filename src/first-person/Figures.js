@@ -272,6 +272,9 @@
     const strideWave=sin(gait)*(m.mode==='chase' ? .53:.36);
     const pace=strideWave*(m.moveForward??1);
     const sidePace=strideWave*(m.moveSide||0);
+    // A diagonal stride still transfers weight to one planted leg.
+    const step=Math.abs(pace)>=Math.abs(sidePace)?pace:sidePace;
+    const leftStep=Math.max(0,-step),rightStep=Math.max(0,step);
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
     const plant=cast?0:smooth((wind-.51)/.42)+smooth(recovery/.8);
     const stride=smooth((wind-.51)/.42);
@@ -292,10 +295,10 @@
         [1.22*w+.81*c-.52*pace+.049*sway+.81*bounce+.17*flinch-.25*follow,
           -.38*w+.55*c-.29*bounce+.51*follow,.57*w-.12*c+.64*bounce+.25*stagger,0,0,0],
         [.68*w-.25*c+.52*pace-.043*breath+.26*bounce,-.18*w,-.16*w-.32*c-.32*stagger,0,0,0],
-        [pace+.39*plant,0,-sidePace,0,0,Math.max(0,-pace,-sidePace)*.08+stepLift],
-        [-pace-.12*w,0,sidePace,0,0,Math.max(0,pace,sidePace)*.08],
-        [-Math.max(0,-pace)*.55-.24*plant,0,0,0,0,0],
-        [-Math.max(0,pace)*.55+.09*w,0,0,0,0,0]
+        [pace+.39*plant,0,-sidePace,0,0,leftStep*.08+stepLift],
+        [-pace-.12*w,0,sidePace,0,0,rightStep*.08],
+        [-leftStep*.55-.24*plant,0,0,0,0,0],
+        [-rightStep*.55+.09*w,0,0,0,0,0]
       ]};
     const joints=config.joints;
     const upright=m.art==='goblin'||m.art==='pordoom'||m.art==='macar';
