@@ -37,6 +37,19 @@ for(const key of Object.keys(clips)){
   assert.notDeepEqual(first,end);
   assert.deepEqual(pose(8).data,end);
   assert(batch.settled&&end.every(Number.isFinite));
+  // The same corpse object can be repositioned or rendered on a different
+  // floor. A cached settled mesh must match a fresh render at that transform.
+  m.x+=.75;m.y-=.5;
+  const shifted=draw(m,.4,8,false,1.2).data.slice();
+  assert.deepEqual(shifted,draw({...m},.4,8,false,1.2).data,key+' stale corpse transform');
+  assert.notDeepEqual(shifted,end);
+  m.size*=.8;
+  assert.deepEqual(draw(m,.4,8,false,1.2).data,draw({...m},.4,8,false,1.2).data,key+' stale corpse scale');
+  m.fallenAt=8;
+  const falling=draw(m,.4,8,false,1.2);
+  assert.equal(falling.settled,false,key+' new fall must not reuse settled mesh');
+  assert.deepEqual(falling.data,draw({...m},.4,8,false,1.2).data);
+  assert.equal(draw(m,.4,12,false,1.2).settled,true);
 }
 
 const g=fresh();
@@ -73,3 +86,4 @@ assert(!restored.mobs.some(m=>m.key==='rat'&&m.ix===0));
 delete saved.floors[1].remains;
 assert.equal(fresh(saved).corpses.length,0);
 console.log('Creature animation, strike timing, reduced motion, tracking, occlusion, remains and old saves passed');
+

@@ -55,3 +55,7 @@ The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes hist
 ## Checkpoint retry candidate
 
 **SAVE-06 (P1):** save during combat, win, restore that checkpoint, die and choose Retry. Actual tick-driven reproduction returns the later victory (XP 4127, room cleared) rather than the saved fight’s history (XP 4101). Bind retry history to checkpoint/primary/death payloads; preserve legacy midfight saves by retrying their checkpoint with an accurate label. Candidate passes 220 tests and independent review; exact-head Chrome CI/release pending. SAVE-05 shipped in PR #386 (`fb823e5`), exact-head CI/Pages/live source verified.
+
+## Settled mesh cache candidate
+
+**RENDER-01 (P3):** after a settled mesh actor changes transform, reused CPU geometry can remain stale; PR #387 corrected that layer but WebGL still reused the old static GPU buffer. Reproduced with changed CPU vertices and no second upload through actual View.draw. Track mesh revisions for creatures and both figure layers, refresh static GPU data once, preserve unchanged reuse and moving streaming. Synthetic transform/restarted-fall regression and independent review pass; 221 integrated tests and standalone build pass; exact-head browser/release pending. No ordinary-play corpse repositioning claim. SAVE-06 shipped in PR #388 (`e0b29cb`), exact-head CI/Pages/live source verified.

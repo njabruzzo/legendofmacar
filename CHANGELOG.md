@@ -66,3 +66,7 @@ Recover from a damaged inventory entry using a valid backup before the pack can 
 ### Combat checkpoint retry candidate
 
 Keep retry history with a combat checkpoint so restoring it cannot retry unrelated later progress. Legacy combat checkpoints retain a playable retry to the checkpoint, labeled accordingly. All 220 tests and independent review pass; final Chrome CI/release pending. Inventory recovery PR #386 shipped with 219 tests, Chrome CI and live deployment verified.
+
+### Settled mesh cache candidate — PR #387
+
+Refresh settled creature and dwarf geometry in WebGL when its transform or pose changes, retaining unchanged static-buffer reuse. Adds actual renderer upload/reset regression and real-WebGL fixture. Final verification pending. PR #388 checkpoint retry is deployed and live-source verified.

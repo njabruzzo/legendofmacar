@@ -263,12 +263,15 @@
       }else{gl.disable(gl.BLEND);gl.depthMask(true);}
     }
     function draw(o,stream){
-      if(!stream&&!slots.has(o)){
-        const id=gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER,id);gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.STATIC_DRAW);slots.set(o,id);
+      if(stream){
+        gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.DYNAMIC_DRAW);
       }else{
-        gl.bindBuffer(gl.ARRAY_BUFFER,stream?dyn:slots.get(o));
-        if(stream)gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.DYNAMIC_DRAW);
+        let slot=slots.get(o);
+        const changed=!slot||slot.revision!==o.revision;
+        if(!slot){slot={id:gl.createBuffer(),revision:o.revision};slots.set(o,slot);}
+        gl.bindBuffer(gl.ARRAY_BUFFER,slot.id);
+        // Settled actors keep their batch identity when their mesh is rebuilt.
+        if(changed){gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.STATIC_DRAW);slot.revision=o.revision;}
       }
       bind(o.key,o.opacity);
       gl.vertexAttribPointer(props[0],3,gl.FLOAT,false,32,0);
@@ -277,7 +280,7 @@
       gl.drawArrays(gl.TRIANGLES,0,o.data.length/8);
     }
     return {reset(){
-      for(const id of slots.values())gl.deleteBuffer(id);slots.clear();
+      for(const {id} of slots.values())gl.deleteBuffer(id);slots.clear();
     },draw(cam,stat,dynamic){
       gl.viewport(0,0,scene.width,scene.height);
       gl.depthMask(true);gl.clearColor(...cam.mist,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

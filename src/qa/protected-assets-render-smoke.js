@@ -310,6 +310,39 @@ async function checkCheckpointRetry(p,vp){
   },{timeout:10000});
   console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
 }
+// Observe real WebGL uploads for revised settled meshes; do not substitute GL.
+async function checkSettledUploads(p,vp){
+  if(vp!=='laptop')return;
+  const result=await p.evaluate(async()=>{
+    const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const gl=document.querySelector('#scene').getContext('webgl'),original=gl.bufferData;
+    const counts=[];g.time=5;
+    try{
+      for(const figure of [false,true]){
+        const m={key:figure?'pordoom':'rat',art:figure?'pordoom':'rat',x:g.p.x+.5,y:g.p.y-.5,
+          yaw:0,size:figure?1.8:1.1,fallenAt:0};
+        g.corpses=[m];
+        const z=g.world.floorAt(m.x,m.y)+.045;
+        const batches=figure?MacarFigures.draw(m,z,g.time,true,0):[MacarCreatures.draw(m,z,g.time,true,0)];
+        const uploads=batches.map(()=>0);
+        gl.bufferData=function(target,data,usage){
+          const i=batches.findIndex(b=>b.data===data);
+          if(i>=0){if(usage!==gl.STATIC_DRAW)throw Error('Settled mesh streamed unexpectedly');uploads[i]++;}
+          return original.call(this,target,data,usage);
+        };
+        const render=expected=>{
+          MacarView.render(g,true,'Hybrid');
+          if(uploads.some(n=>n!==expected))throw Error('Wrong settled uploads: '+JSON.stringify({figure,uploads,expected}));
+        };
+        render(1);render(1);m.x+=.25;render(2);render(2);
+        counts.push({figure,uploads});
+      }
+    }finally{gl.bufferData=original;}
+    return {counts,error:gl.getError()};
+  });
+  if(result.error)throw Error('WebGL error in settled upload fixture: '+result.error);
+  console.log('PASS '+vp+' real WebGL refreshes changed settled creature/dwarf buffers once: '+JSON.stringify(result.counts));
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -351,6 +384,7 @@ async function runExpedition(base,vp,browser){
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
+    await checkSettledUploads(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);

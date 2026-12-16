@@ -402,6 +402,7 @@
       out[k++]=v[q+3];out[k++]=v[q+4];
       out[k++]=r*tone;out[k++]=g*tone;out[k++]=b*tone;
     }
+    rear.revision=batch.revision=(batch.revision||0)+1;
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
