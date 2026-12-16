@@ -58,3 +58,7 @@ Keep unrecruited brothers’ interaction aura and glint at the fallen body rathe
 ### Pending PR #385 — procedural stride
 
 Prototype humanoids plant their feet while stationary and use resolved forward/lateral travel for steps. Skeleton behavior, combat rules, artwork and saves are preserved. PR #383 is deployed and live-source verified.
+
+### Inventory recovery candidate
+
+Recover from a damaged inventory entry using a valid backup before the pack can crash. Preserve rejected save bytes and valid inventory. All 219 tests and independent review pass; exact-head Chrome CI/release pending. PR #385 shipped as `85c91d2`; CI `49914186360`, Pages `49914901756` and live View.js verified.

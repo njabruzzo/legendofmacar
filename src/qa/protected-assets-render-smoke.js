@@ -157,32 +157,46 @@ async function checkRecovery(p,vp){
     game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
     return {save:game.s,room:game.rooms[1].name};
   });
-  // Seed after the outgoing page's pagehide autosave, before the new game boots.
-  const seed=await p.evaluateOnNewDocument(save=>{
-    const id='legendofmacar.underworld.book1.v2';
-    localStorage.setItem(id,'{bad json');
-    localStorage.setItem(id+'.safe',JSON.stringify(save));
-    localStorage.setItem(id+'.options','true');
-  },fixture.save);
-  await p.reload({waitUntil:'load',timeout:60000});
-  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
-  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
-    document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
-  await p.waitForFunction(()=>{
-    try{const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));return s.bag.gp===123&&s.party[1].up;}catch{return false;}
-  },{timeout:10000});
-  const result=await p.evaluate(()=>{
-    const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
-    return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
-      title:document.querySelector('#place h1')?.textContent,
-      talents:s.talents,
-      camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
-  });
-  if(result.original!=='{bad json'||result.room!==1||result.title!==fixture.room||!result.camera||
-    result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
-    throw Error('Save recovery failed: '+JSON.stringify(result));
+  const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
+  for(const rejected of ['{bad json',damagedInventory]){
+    // Seed after the outgoing page's pagehide autosave, before the new game boots.
+    const seed=await p.evaluateOnNewDocument(({save,rejected})=>{
+      const id='legendofmacar.underworld.book1.v2';
+      localStorage.removeItem(id+'.recovery'); // Synthetic test context only.
+      localStorage.setItem(id,rejected);
+      localStorage.setItem(id+'.safe',JSON.stringify(save));
+      localStorage.setItem(id+'.options','true');
+    },{save:fixture.save,rejected});
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+    await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+      document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
+    await p.waitForFunction(rejected=>{
+      try{
+        const raw=localStorage.getItem('legendofmacar.underworld.book1.v2');
+        if(raw===rejected)return false; // Wait for recovery autosave, not matching damaged progress.
+        const s=JSON.parse(raw);return s.bag.gp===123&&s.party[1].up;
+      }catch{return false;}
+    },{timeout:10000},rejected);
+    const result=await p.evaluate(()=>{
+      const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
+      return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
+        title:document.querySelector('#place h1')?.textContent,
+        talents:s.talents,
+        camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
+    });
+    if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
+      result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
+      throw Error('Save recovery failed: '+JSON.stringify(result));
+    // Both recovery paths must produce a usable pack, not an invisible paused panel.
+    await p.keyboard.press('i');
+    await p.waitForFunction(()=>document.querySelector('#modal').open&&
+      document.querySelector('#dialog-title').textContent==='Macar’s pack');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  }
   if(shotDir)await p.screenshot({path:path.join(shotDir,'recovery-'+vp+'.png')});
-  console.log('PASS '+vp+' corrupt-save recovery, exact backup preservation, malformed options, partial talents and legacy room');
+  console.log('PASS '+vp+' corrupt JSON/inventory recovery, usable pack, exact backup preservation, malformed options, partial talents and legacy room');
 }
 
 // Exercise the default entry point separately from the preserved classic game.
