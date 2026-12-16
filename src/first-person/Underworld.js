@@ -913,12 +913,18 @@
     }
     projectiles(dt){
       this.shots=this.shots.filter(b=>{
+        if(b.life<=0)return false;
         const contact=boltContact(b,this.p,b);
-        b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-        b.z+=(this.eyeZ-.2-b.z)*Math.min(1,dt*2.2);
-        if(b.life<=0||!this.world.free(b.x,b.y,.02))return false;
-        if(contact<dt||dist(b,this.p)<boltRadius){this.receive(b.owner,true);return false;}
-        return true;
+        const hit=contact<=dt&&contact<b.life;
+        const elapsed=hit?contact:Math.min(dt,b.life);
+        const end={x:b.x+b.vx*elapsed,y:b.y+b.vy*elapsed};
+        // Check the path only up to the first event (impact or expiry).
+        // Cover beyond a valid impact must not swallow the hit.
+        if(!this.world.free(end.x,end.y,.02)||!this.world.clear(b,end))return false;
+        if(hit){this.receive(b.owner,true);return false;}
+        b.x=end.x;b.y=end.y;b.life-=elapsed;
+        b.z+=(this.eyeZ-.2-b.z)*Math.min(1,elapsed*2.2);
+        return b.life>0;
       });
     }
     cleanup(){
