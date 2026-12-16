@@ -45,3 +45,5 @@ The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes hist
 ## Talent recovery candidate
 
 **SAVE-04 (P1):** primary or checkpoint saves with partial/non-object talents pass structural loading but the next tick makes stamina NaN, disabling dodge; missing might invalidates attack damage. Normalize only known ranks to integers 0–3 before simulation, retaining valid values and saved progress. No HP recalculation. Regression exercises real resume, first tick, dodge and melee across 24 primary/checkpoint malformed cases plus all 64 valid combinations. Shipped PR #384 as `2fd2df3`; 217 tests, independent review, Chrome recovery and live deployment verified.
+
+**ANIM-01 (P3):** Prototype fallback humanoids marched in place because their gait used time instead of resolved movement. PR #385 shares travel-driven gait with skeletons and articulates lateral steps. Baseline reproduction and 218 tests pass; independent comparison preserves skeleton geometry. Final CI/release pending.
