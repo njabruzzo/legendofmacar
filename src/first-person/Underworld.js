@@ -500,7 +500,7 @@
         }
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          pivot?dir:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):moving?undefined:this.march.yaw;
+          pivot?dir:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
         locomotion(a,oldX,oldY,dt,facing);
         members.push(a);
       }
