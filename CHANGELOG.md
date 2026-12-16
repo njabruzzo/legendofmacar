@@ -41,4 +41,12 @@ Directional movement/turning, fallen dwarves and ghost awakening, two-handed mau
 
 ### Pending PR #381 — held input after pause
 
-Movement, attack and guard cleared by pause/focus loss require a fresh press before rearming. Normal held-key repeats remain supported. Added deterministic regression and actual-browser pause/repeat/repress coverage; 215 local tests pass. Final-head CI/deployment pending. PR #380 previously shipped as `b30119d` with verified Pages deployment.
+Movement, attack and guard cleared by pause/focus loss require a fresh press before rearming. Normal held-key repeats remain supported. Added deterministic regression and actual-browser pause/repeat/repress coverage; 215 local tests pass. Shipped as `ef306f2`; CI `49868083433`, Pages `49868808122` and live source verified. PR #380 previously shipped as `b30119d` with verified Pages deployment.
+
+### Pending PR #382 — spell warning contact path
+
+Match spell threat cues to collision clearance up to first contact. Cover beyond contact no longer hides a real threat; blocked trajectories no longer produce a false warning. Deterministic collision/cue regression and synthetic browser HUD coverage added. Release verification pending.
+
+### Pending talent recovery
+
+Repair partial or malformed saved talent ranks before simulation so stamina, dodge and attack remain usable. Valid ranks and saved progress are preserved. Deterministic resume/combat coverage and browser recovery fixture added; final verification pending.

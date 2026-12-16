@@ -27,7 +27,7 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 | ID | Scope | Status / next evidence |
 | --- | --- | --- |
 | REL-01 | First-person save validation/recovery | SAVE-01/02/03 candidate fixes above cover startup structure, fallback, storage failure and camera migration. Arbitrary semantic reconstruction is out of scope. |
-| CTRL-01 | Input, focus and pause transitions | CTRL-03 reproduced: repeat keydown rearms cleared input after pause. PR #381 gates repeats on already-held keys; 215 tests and independent review pass, final browser CI/release pending. Physical input/device matrix remains; reproduce before changing behavior. |
+| CTRL-01 | Input, focus and pause transitions | CTRL-03 reproduced: repeat keydown rearms cleared input after pause. PR #381 gates repeats on already-held keys; 215 tests, independent review, exact-head CI and live release passed (`ef306f2`). Physical input/device matrix remains; reproduce before changing behavior. |
 
 ## Resolved reference
 
@@ -37,3 +37,11 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 | Original directional movement, upright pre-interaction spirits and one-handed torch/weapon presentation | Shipped initial Mega Builder batch and subsequent refinements | Historical [release evidence](docs/MEGA_BUILDER.md); do not treat old descriptions as current bugs |
 
 The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes historical classic bindings and intentional anchor restrictions. Revalidate current code before reopening its findings; do not restore intentionally excluded assets on inference. Missing target-hardware measurements and unfinished art are backlog items rather than invented crash reports.
+
+## Spell threat cue candidate
+
+**COMBAT-04 (P1):** spell warnings traced to Macar’s center while collision checks stop at the first trajectory contact. Cover beyond contact could hide a valid warning; cover on the trajectory could leave a false warning. PR #382 shares endpoint and clearance helpers with projectile collision. Synthetic clear/beyond-contact/path-blocked/endpoint-blocked fixtures compare windup cue, flight cue and actual impact. Damage, hit radius and timing unchanged. Final-head browser CI and release pending; consult PR #382 for outcome.
+
+## Talent recovery candidate
+
+**SAVE-04 (P1):** primary or checkpoint saves with partial/non-object talents pass structural loading but the next tick makes stamina NaN, disabling dodge; missing might invalidates attack damage. Normalize only known ranks to integers 0–3 before simulation, retaining valid values and saved progress. No HP recalculation. Regression exercises real resume, first tick, dodge and melee across 24 primary/checkpoint malformed cases plus all 64 valid combinations. Candidate branch `codex/talent-recovery`; final verification pending.
