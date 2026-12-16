@@ -353,7 +353,14 @@
       actors.set(m,buf);
     }
     const {batch,points,rear}=buf;
-    if(batch.settled)return [batch,rear];
+    // A settled corpse can be reused only at the same world transform.
+    // A revival or restored actor must never inherit a frozen corpse mesh.
+    const settled=buf.settledAt;
+    if(batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
+      settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
+      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
+      return [batch,rear];
+    const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet);
     if(fall){
       // Let the limbs settle independently as the torso rolls onto its side.
@@ -396,6 +403,8 @@
       out[k++]=r*tone;out[k++]=g*tone;out[k++]=b*tone;
     }
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
+    buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
+      spirit:m.spirit,fallenAt:m.fallenAt}:null;
     return [batch,rear];
   }
   root.MacarFigures={catalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
