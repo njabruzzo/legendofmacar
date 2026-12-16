@@ -615,7 +615,7 @@
       animalBatches.push(batch);
       return true;
     }
-    const rigged=m=>!renderer.soft&&((style==='Hybrid'&&m.art==='skeleton')||style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','skeleton','guard','sergeant','warlord','chieftain','kobold'].includes(m.art));
+    const rigged=m=>style!=='Painted'&&m.art==='skeleton'||!renderer.soft&&style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
     // Skeleton footsteps follow resolved travel rather than a free-running clock.
     function skeletonGait(m,quiet,direction=m.moveForward??1){
       if(quiet||!m.walking||!direction)return 0;
@@ -633,7 +633,7 @@
         const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
         const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
         let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
-        const N=m.art==='skeleton'?6:8;
+        const N=m.art==='skeleton'?(renderer.soft?4:6):8;
         const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
         // Share transformed ring points between adjacent faces.
         const rings=[0,.18,.82,1].map((t,j)=>Array.from({length:N},(_,i)=>{
