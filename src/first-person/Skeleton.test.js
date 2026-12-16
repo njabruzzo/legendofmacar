@@ -219,3 +219,26 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     }
   }
 }
+
+// A body rotating as a single rigid piece would keep these joint positions
+// constant in its own frame. Sample actual cap centers, removing the fall.
+{
+  const fighterPose=new Function('quad','p','style','renderer',code+';return fighter');
+  function joints(angle){
+    const caps=[];
+    const fighter=fighterPose((key,a,b,c,d)=>{
+      if(a===d&&caps.at(-1)!==a)caps.push(a);
+    },{x:0,y:2},'Prototype',{soft:false});
+    fighter({x:0,y:0,size:1/.88,art:'guard',yaw:0,fallenAt:0},0,angle);
+    // Each of the 16 parts emits alternating end caps for all eight sides.
+    const end=i=>caps[16*i+1];
+    const knee=end(4),ankle=end(5),elbow=end(12);
+    const kneeBend=(ankle[1]-knee[1])*Math.cos(angle)+(ankle[2]-knee[2])*Math.sin(angle);
+    return {kneeBend,reach:elbow[0]};
+  }
+  const start=joints(0),early=joints(.45),late=joints(1.13),settled=joints(Math.PI/2);
+  assert.ok(early.kneeBend>start.kneeBend+.075,'Knees buckle first');
+  assert.ok(late.kneeBend<early.kneeBend-.065,'Knees release before impact');
+  assert.ok(late.reach>early.reach+.06,'Arm follows after knees buckle');
+  assert.ok(settled.reach>start.reach+.075,'Arm rests away from the torso');
+}
