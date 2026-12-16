@@ -110,3 +110,20 @@ for(const soft of [false,true]){
       'Reduced motion corpse must immediately settle: '+(soft?'painted':'rigged'));
   }
 }
+
+
+// A hit may tint a rigged enemy in reduced motion, but must not displace its mesh.
+function hitFrame(view,quiet,hit){
+  const start=view.indexOf('const rigged='),end=view.indexOf('for(const m of g.corpses',start);
+  const points=[],tones=[];
+  const api=new Function('quad','p','style','renderer',view.slice(start,end)+';return fighter');
+  const fighter=api((key,a,b,c,d,tone)=>{points.push(...a,...b,...c,...d);tones.push(...tone);}, {x:0,y:2},'Hybrid',{soft:false});
+  fighter({x:0,y:0,art:'skeleton',key:'skeleton',size:1.8,yaw:0},0,0,0,0,hit,0,0,quiet);
+  return {points,tones};
+}
+const neutral=hitFrame(source,false,0),normalHit=hitFrame(source,false,1),quietHit=hitFrame(source,true,1);
+assert.notDeepEqual(normalHit.points,neutral.points,'Normal hit recoils');
+assert.deepEqual(quietHit.points,neutral.points,'Reduced motion hit must not recoil');
+assert.deepEqual(quietHit.tones,normalHit.tones,'Reduced motion retains hit tint');
+assert.notDeepEqual(quietHit.tones,neutral.tones,'Hit tint remains distinct');
+assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\):0,quiet\)/);

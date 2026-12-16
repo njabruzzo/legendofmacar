@@ -589,7 +589,7 @@
       if(quiet||!m.walking||!direction)return 0;
       return Math.sin((m.travelled||0)*6.2)*.075*direction;
     }
-    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0,lateral=0){
+    function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0,lateral=0,quiet=false){
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
@@ -616,7 +616,7 @@
           quad(key,end,rings[3][i],rings[3][k],end,tone);
         }
       }
-      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-.10*hit,.73], neck=[0,chest[1],.83];
+      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-(quiet?0:.10*hit),.73], neck=[0,chest[1],.83];
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r,c=skin)=>part(a,b,r,w,'plain',c);
         const y=chest[1],jaw=.844-.026*wind,ash=[.09,.055,.04];
@@ -707,7 +707,7 @@
       if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
         if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           m.art==='skeleton'?skeletonGait(m,quiet):gait,
-          m.art==='skeleton'?skeletonGait(m,quiet,m.moveSide??0):0);
+          m.art==='skeleton'?skeletonGait(m,quiet,m.moveSide??0):0,quiet);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
