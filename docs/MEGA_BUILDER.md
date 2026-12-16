@@ -21,7 +21,7 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
 | P0 | NPC direction and turning | Movement faces actual travel around collisions; intentional combat strafing/backsteps animate correctly; no angle-wrap snaps; committed attacks retain heading | Integrated; tests pass |
 | P0 | Fallen entrance dwarves | Solid fallen bodies before interaction; visible ghost rise; recruitment/dialogue exactly once; saved recruitment survives interruption; reduced motion works | Integrated; tests and browser reunion pass |
 | P0 | Two-handed maul | Two hands stay attached to one shaft; windup/contact/recovery and guard; damage/audio align with contact; no torch in other hand; usable lighting | Integrated; tests and browser presentation pass |
-| P0 | Integrated regression and release | Full Node suite, standalone build, browser smoke, targeted playtest and independent review on integrated revision | Local checks passed; PR #356 CI pending |
+| P0 | Integrated regression and release | Full Node suite, standalone build, browser smoke, targeted playtest and independent review on integrated revision | Released in PR #356; exact-head CI and live deployment verified |
 
 ## Next playable increments
 
@@ -46,8 +46,8 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
 
 ## Release evidence
 
-- Release PR: https://github.com/njabruzzo/legendofmacar/pull/356. Verify its latest
-  head and check results before merging; do not merge an earlier tested SHA.
+- Release PR #356 merged as `34b2f0c`; CI run `49574130752` and Pages run
+  `49574900443` succeeded. Live Maul.js and Underworld.js matched released blobs.
 - Baseline `5125e7a`: 194/194 Node test files passed. Integrated `e039f6f`:
   198/198 passed. Follow-up `33d8e52` prevents behind-camera melee hits; its full
   suite passed 198/198.
@@ -68,3 +68,28 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
 - Remaining: target-hardware frame-time measurements, touch-device playtest,
   full moving/audio blind comparisons against professional references, and
   longer multi-enemy play sessions. Do not describe these as completed.
+
+## Follow-up verification — 2026-12-16
+
+- Resumed on current main `454c6b1`, preserving intervening shipped work, including
+  PR #357 and later encounter, maul, audio, revival and software skeleton changes.
+- PR #376 fixes a remaining settled-follower turn: after a wall slide, a companion
+  reaching its slot retains its actual travel heading rather than rotating back
+  toward the old march direction. Explicit pivot, rally and combat aim remain.
+- Gameplay candidate `b3d091e`: 208/208 local test files pass; standalone HTML
+  builds (10,782,458 bytes). Exact-head CI run `49829446550` passed, including
+  desktop WebGL, phone-size software rendering, party meshes/portraits, audio
+  controls and protected classic assets.
+- Independent QA reproduced the settled-heading failure on base `454c6b1` and
+  confirmed the candidate passes. Company, CompanionPivot, SpiritCombat and
+  Locomotion checks also pass. No regression blocker found.
+- Real in-app browser: restored Pordum save, gathered company, moved forward,
+  turned back and inspected follower orientation. Rally and following work.
+  This is desktop input evidence, not physical touch-device validation.
+- Final metadata revision must pass exact-head CI before PR #376 merges. Verify
+  Pages deployment and live Underworld.js against the merged blob. The PR records
+  the final merge/deployment state; inspect it on resume rather than assuming.
+- Next: review full multi-enemy encounters and side-view contacts on latest main;
+  measure frame-time percentiles on actual desktop/touch hardware. Do not repeat
+  already-shipped fixes. PR #355 remains divergent; preserve it until remaining
+  differences have been reconciled deliberately.
