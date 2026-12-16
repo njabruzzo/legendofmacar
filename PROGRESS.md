@@ -1,33 +1,25 @@
 # Current development state
 
-## Last verified shipped checkpoint
+## Recovery release
 
-As of 2026-12-16: `3f25562`, merge of [PR #376](https://github.com/njabruzzo/legendofmacar/pull/376). The release fixes settled followers turning back toward a stale march heading after collision-sliding into formation, while preserving explicit pivots, rally and combat aim.
+[PR #377](https://github.com/njabruzzo/legendofmacar/pull/377) merged as `0b78cfc` on 2026-12-16.
+Exact head `0832a5a` passed [CI 49839099189](https://github.com/njabruzzo/legendofmacar/actions/runs/49839099189): 211/211 test files, desktop WebGL and phone-size software recovery, party/audio and protected classic assets. Pages deployment `49839743109` succeeded. Live Play.js and Underworld.js match the merged blobs (`15f6c6e` and `fcdf591`).
 
-Release evidence carried forward from the completed release session:
+The release establishes all nine root memory files, recovers safe/checkpoint progress after damaged primary saves while retaining rejected bytes, normalizes options and legacy/partial cameras, and stops later simulation stages after lethal damage. Independent review found no blocker. Real in-app browser recovery restored Pordum, 123 gold and room 1, retaining the exact damaged string. Standalone build: 10,786,046 bytes. The browser harness's original reload race was corrected before merging; assertions remain intact.
 
-- 208/208 local test files passed; the repository contains 208 test files at this baseline.
-- Standalone first-person build succeeded (10,782,458 bytes for gameplay candidate `b3d091e`).
-- Final [CI run 49835432933](https://github.com/njabruzzo/legendofmacar/actions/runs/49835432933) and [Pages run 49836032535](https://github.com/njabruzzo/legendofmacar/actions/runs/49836032535) succeeded; release session verified the live code.
-- Independent QA reproduced the base defect and verified the fix; desktop in-app browser exercised rally/follow/orientation.
-
-These are recorded release results, not newly rerun checks during the documentation audit. Earlier release evidence and limitations live in [MEGA_BUILDER](docs/MEGA_BUILDER.md). Its PR #376 “pending final checks” sentence is historical and superseded by this checkpoint.
+Earlier settled-heading release: PR #376 / `3f25562`, 208 tests, CI `49835432933`, Pages `49836032535`. Historical detail remains in [MEGA_BUILDER](docs/MEGA_BUILDER.md).
 
 ## Current work
 
-Persistent-development branch: `codex/persistent-development`, started from `3f25562`.
-Nine root memory files are established. Candidate fixes cover damaged options,
-primary-to-safe/checkpoint recovery with rejected data retention, legacy/partial
-camera migration and immediate stop after lethal damage. Integrated candidate `c3aca64` passed all 211 test files. Standalone build succeeded
-(10,786,046 bytes). Browser recovery restored Pordum,
-123 gold and room 1 and retained the exact damaged primary string. Independent QA
-reproduced and verified the partial-camera fix, checked nine missing/null/string
-field cases through resume plus tick, and reviewed death feedback/preservation.
-No blocker found. Release and deployment status are tracked in [PR #377](https://github.com/njabruzzo/legendofmacar/pull/377).
-Check that PR and current main on resume; this document records local evidence
-without predicting the outcome of external release checks.
+[PR #378](https://github.com/njabruzzo/legendofmacar/pull/378), branch `codex/deployed-interception`: COMBAT-02/03 require deployed living companions for incoming damage interception and apply poison only to Macar when he receives the bite. Gameplay commit `32b00fe` passed 212/212 test files and built standalone (10,786,278 bytes). Independent QA verified eight real guide-to-combat transitions across four spirits and melee/projectile contacts; no blocker. Browser CI/release remain pending. Latest branch includes the verified recovery-fixture correction.
 
-The repository inventory covers default first-person, classic, campaign/combat/saves/assets/test modules, build/QA tooling and unrelated hosted applications. This structural audit is not a claim to have manually tested every source path.
+FIGHT-01 audit: nine deterministic 18-second mixed goblin/orc/spider/shaman simulations (30/60/90 Hz × seeds 7/79/311) passed outgoing ally range/LOS, live HP and navigation invariants. Nine 30-second low-HP cleanup runs killed 3–4 foes each and passed corpse/navigation checks. Eight complete campaign seeds reached victory. These are simulation evidence, not a visual or balance evaluation. Spatial interception rules remain a separate review (FIGHT-02).
+
+ROUTE-01 audit: all four recruits survived mid-rise reloads without duplicate rewards; five dialogue save boundaries retained recruitment, deferred ring choice and one-time camp dialogue. A deterministic run skipped all seven teeth and both relics, returned from floor 10 to recover the relics on floors 8–9, and completed the ritual with reloads after each smash. No defect reproduced. Browser presentation/input during interrupted dialogue remains untested.
+
+INTEGRATE-01 complete: independent read-only audit of PR #355 (`9a52c3d`/`aa5014a`, base `5125e7a`) found its spawn/guide/follower heading behavior superseded by main. Its exact regression passes against the candidate, alongside Company, CompanionPivot, Underworld and Locomotion. Preserve the old PR/branch; no cherry-pick or merge is needed.
+
+Repository inventory covers first-person, classic, campaign/combat/saves/assets/tests, build/QA tooling and unrelated hosted applications. This is not a claim to have manually tested every source path.
 
 ## Remaining limits
 

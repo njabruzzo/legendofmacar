@@ -2,14 +2,21 @@
 
 This concise log starts with the persistent-development directive. Git history and [MEGA_BUILDER](docs/MEGA_BUILDER.md) retain earlier details.
 
-## Unreleased — persistent-development audit
+## Unreleased — deployed companion damage
+
+- Walk alone now excludes hidden companions from incoming damage interception.
+- Intercepted bites no longer poison Macar when a spirit received the hit.
+- Preserved deployed guide transition, living-party eligibility and existing interception probability.
+- 212 local test files and independent QA pass; browser CI and release pending.
+
+## 2026-12-16 — PR #377 (`0b78cfc`)
 
 - Added standing instructions, design constraints, roadmap, prioritized backlog, progress, defect tracking, architecture and next-session handoff.
 - Recorded verified release baseline and preserved unrelated repository applications.
 - Recover valid safe snapshots/checkpoints after a damaged primary save and retain exact rejected bytes before autosave.
 - Normalize malformed options and legacy/partial camera state; resume the saved room.
 - Stop later simulation actions immediately after lethal damage.
-- Add storage, camera, terminal-tick and real-browser recovery regressions. 211 local test files and independent review pass; exact-head CI/deployment pending.
+- Add storage, camera, terminal-tick and real-browser recovery regressions. 211 test files, independent review and exact-head CI `49839099189` pass; Pages `49839743109` and live source blobs verified.
 
 ## 2026-12-16 — PR #376 (`3f25562`)
 

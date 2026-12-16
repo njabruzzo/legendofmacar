@@ -789,7 +789,10 @@
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
       let i=0;
       if(!guarding&&this.rng()<.38){
-        const options=s.party.map((p,j)=>j&&p.up&&p.hp>0?j:0).filter(Boolean);
+        // Only deployed spirits can share incoming damage. A peaceful guide
+        // can become a combatant before the next formation update.
+        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&
+          this.company.some(a=>a.ally===j||a.art===kin[j].key)?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
       // Macar intercepted the blow even if he lacks the stamina to block it.
@@ -804,7 +807,7 @@
         const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
+        if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
