@@ -107,6 +107,9 @@ for(const outcome of ['stand','sidestep','retreat','cover']){
   a.casting=true;a.wind=.5;a.aim=bearing(a,p);
   assert(g.incoming().spell);
   p.x+=.7;
+  // The earlier outbound bolt now overlaps Macar after the sidestep.
+  assert.equal(g.incoming().seconds,0,'An overlapping live bolt is an immediate threat');
+  g.shots=[]; // Isolate the committed cast from the earlier bolt fixture.
   assert.equal(g.incoming(),null,'Sidestepped cast should clear before launch');
   p.x-=.4;
   const cue=g.incoming();
