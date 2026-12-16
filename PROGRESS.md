@@ -23,8 +23,9 @@ camera migration and immediate stop after lethal damage. Integrated candidate `c
 123 gold and room 1 and retained the exact damaged primary string. Independent QA
 reproduced and verified the partial-camera fix, checked nine missing/null/string
 field cases through resume plus tick, and reviewed death feedback/preservation.
-No blocker found. Exact-head CI and deployment remain pending; consult the release PR
-for final status before assuming this candidate is shipped.
+No blocker found. Release and deployment status are tracked in [PR #377](https://github.com/njabruzzo/legendofmacar/pull/377).
+Check that PR and current main on resume; this document records local evidence
+without predicting the outcome of external release checks.
 
 The repository inventory covers default first-person, classic, campaign/combat/saves/assets/test modules, build/QA tooling and unrelated hosted applications. This structural audit is not a claim to have manually tested every source path.
 
