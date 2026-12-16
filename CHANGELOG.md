@@ -2,12 +2,23 @@
 
 This concise log starts with the persistent-development directive. Git history and [MEGA_BUILDER](docs/MEGA_BUILDER.md) retain earlier details.
 
-## Unreleased — deployed companion damage
+## Unreleased — fighter rendering computation
+
+- Reuse identical fall/ring trigonometry per procedural fighter draw.
+- Combined with current main; 214 tests, independent 560-case exact geometry comparison and desktop skeleton rendering pass. Exact-head release pending.
+- No measured FPS gain claimed.
+
+## 2026-12-16 — PR #379 (`e57ab2d`)
+
+- Keep the pack open during Tab/Shift+Tab focus navigation; retain gameplay Tab and I/P shortcuts.
+- Added native-browser focus regression and deterministic key-handler coverage. 213 local test files and desktop browser pass; CI `49843113067`, Pages `49843808859` and live source/browser verified.
+
+## 2026-12-16 — PR #378 (`a354429`)
 
 - Walk alone now excludes hidden companions from incoming damage interception.
 - Intercepted bites no longer poison Macar when a spirit received the hit.
 - Preserved deployed guide transition, living-party eligibility and existing interception probability.
-- 212 local test files and independent QA pass; browser CI and release pending.
+- 212 local test files and independent QA pass; exact-head CI `49840618867`, Pages `49841338691` and live source verified.
 
 ## 2026-12-16 — PR #377 (`0b78cfc`)
 

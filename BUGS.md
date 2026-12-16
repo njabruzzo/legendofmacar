@@ -12,11 +12,15 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 | SAVE-03 | P1 | An older save has a room index but no camera; loading places Macar at the entrance while rules retain another room. Partial camera fields can also become NaN. | Resume in the saved room and normalize camera components; all-floor migration regression. |
 | COMBAT-01 | P1 | A lethal poison tick still moves Macar and queues a held attack; later actors/projectiles can continue within that frame. | Stop simulation stages after lethal damage, cancel queued melee, preserve death feedback; terminal-tick regression. |
 
-## Next encounter candidate
+## Shipped companion interception fixes
 
-- **COMBAT-02 (P1):** choosing Walk alone left recruited hidden spirits eligible to receive incoming melee/projectile damage. Candidate requires a deployed living actor, including the guide before formation update; explicit solo mode always excludes the party.
-- **COMBAT-03 (P1):** an intercepted spider bite poisoned Macar even when the spirit took the hit. Candidate applies the player poison timer only when Macar is the victim.
-- Regression: actual melee and projectile contact, absent/down/unrecruited spirits, stale solo actors, all four deployed choices and unchanged 38% branch. 212/212 test files pass at `32b00fe`; independent QA found no blocker and checked eight guide-to-combat transitions. Release pending.
+- **COMBAT-02 (P1):** choosing Walk alone left recruited hidden spirits eligible to receive incoming melee/projectile damage. PR #378 requires a deployed living actor, including the guide before formation update; explicit solo mode always excludes the party.
+- **COMBAT-03 (P1):** an intercepted spider bite poisoned Macar even when the spirit took the hit. PR #378 applies the player poison timer only when Macar is the victim.
+- Regression: actual melee and projectile contact, absent/down/unrecruited spirits, stale solo actors, all four deployed choices and unchanged 38% branch. 212/212 test files pass at `32b00fe`; independent QA found no blocker and checked eight guide-to-combat transitions. Shipped as `a354429`; CI `49840618867`, Pages `49841338691` and live source verified.
+
+## Shipped keyboard fix
+
+**CTRL-02 (P1):** Tab/Shift+Tab in the pack invoked its gameplay toggle, closing the modal and resuming simulation. Live browser reproduction confirmed; fixed by retaining native dialog focus navigation. 213 local tests and forward/reverse browser focus pass. PR #379 shipped as `e57ab2d`; CI `49843113067`, Pages `49843808859` and live source/browser verified.
 
 ## Active investigations
 

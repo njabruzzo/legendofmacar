@@ -9,9 +9,9 @@ The release establishes all nine root memory files, recovers safe/checkpoint pro
 
 Earlier settled-heading release: PR #376 / `3f25562`, 208 tests, CI `49835432933`, Pages `49836032535`. Historical detail remains in [MEGA_BUILDER](docs/MEGA_BUILDER.md).
 
-## Current work
+## Companion interception release
 
-[PR #378](https://github.com/njabruzzo/legendofmacar/pull/378), branch `codex/deployed-interception`: COMBAT-02/03 require deployed living companions for incoming damage interception and apply poison only to Macar when he receives the bite. Gameplay commit `32b00fe` passed 212/212 test files and built standalone (10,786,278 bytes). Independent QA verified eight real guide-to-combat transitions across four spirits and melee/projectile contacts; no blocker. Browser CI/release remain pending. Latest branch includes the verified recovery-fixture correction.
+[PR #378](https://github.com/njabruzzo/legendofmacar/pull/378), branch `codex/deployed-interception`: COMBAT-02/03 require deployed living companions for incoming damage interception and apply poison only to Macar when he receives the bite. Gameplay commit `32b00fe` passed 212/212 test files and built standalone (10,786,278 bytes). Independent QA verified eight real guide-to-combat transitions across four spirits and melee/projectile contacts; no blocker. Shipped as `a354429`: exact-head CI `49840618867` and Pages `49841338691` succeeded; live Underworld.js matches `ddc1d27`. Live desktop boot passed.
 
 FIGHT-01 audit: nine deterministic 18-second mixed goblin/orc/spider/shaman simulations (30/60/90 Hz × seeds 7/79/311) passed outgoing ally range/LOS, live HP and navigation invariants. Nine 30-second low-HP cleanup runs killed 3–4 foes each and passed corpse/navigation checks. Eight complete campaign seeds reached victory. These are simulation evidence, not a visual or balance evaluation. Spatial interception rules remain a separate review (FIGHT-02).
 
@@ -24,3 +24,17 @@ Repository inventory covers first-person, classic, campaign/combat/saves/assets/
 ## Remaining limits
 
 No representative physical touch-device performance numbers, full motion/audio blind comparison or complete long-session compatibility matrix is recorded here. More humanoid/material/animation polish remains. The game is playable and incrementally verified; production/AAA quality is not established.
+
+## Keyboard release
+
+CTRL-02 reproduced in live browser on `a354429`: pressing Tab in the pack closed the dialog and resumed gameplay. Branch `codex/modal-keyboard` leaves Tab/Shift+Tab to native dialog focus navigation; gameplay Tab still opens the pack and I/P still toggle it. Actual browser test with an injured synthetic character moved focus Close → Drink ale → Close without closing. All 213 test files pass; standalone build 10,786,366 bytes. Independent review found no blocker. PR #379 shipped as `e57ab2d`; final CI `49843113067`, Pages `49843808859` and live Play.js/browser verification passed. Initial CI found an unsupported Puppeteer Shift+Tab chord in the test harness; replaced it with Shift down/Tab/Shift up without changing assertions.
+
+Additional interruption audit executed actual show/close/pause with recruitment: dialogue clears held movement/guard/attack/touch input, blur retains speech and XP, close resets timing/relocks once. No additional defect reproduced; native browser interrupted-dialogue sequence remains a gap.
+
+Desktop browser follow-up: reloaded during Pordum’s awakening dialogue, recovered both ring choices in the journal, selected Macar’s reward and reloaded again. Recruitment stayed 1/4, XP stayed 4,251 and the reward appeared once. Other native blur/touch interruption cases remain unverified.
+
+## Current renderer integration
+
+PR #380 (`codex/fighter-trig-reuse`) was pending on an older base. Combined with `e57ab2d` in isolated branch `codex/fighter-verify`. Fighter fall transforms and ring direction trigonometry are reused per draw. Independent exact serialization comparison: 560 cases, seven art variants and both detail modes, 416,000 quads identical in geometry/material/tone; sin/cos calls 3,791,520 → 11,680. This is an operation count, not an FPS measurement.
+
+Combined gameplay candidate `2fd4d33`: 214/214 tests pass, standalone 10,786,510 bytes. Real desktop browser synthetic skeleton/fanged-skeleton encounter rendered successfully. Independent QA found no blocker. Final combined-head CI and deployment remain pending; inspect PR #380 on resume.
