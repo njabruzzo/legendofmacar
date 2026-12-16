@@ -10,7 +10,7 @@ const handlers={},calls=[];
 const style={removeProperty(){}};
 const context={document:{addEventListener(type,fn){handlers[type]=fn;}},
   g:{time:0,nearby:()=>null},panel:'',guideUntil:0,
-  held:new Set(),mouse:{},pad:{},stick:{style,querySelector:()=>({style})},
+  held:new Map(),mouse:{},pad:{},stick:{style,querySelector:()=>({style})},
   turn:null,thumb:null,attackPointer:null,blockPointer:null,
   audioStart(){},dispatch(...args){calls.push(args);}};
 vm.createContext(context);

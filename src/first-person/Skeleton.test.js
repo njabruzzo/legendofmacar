@@ -193,3 +193,29 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     }
   }
 }
+
+
+// Exercise the actual corpse dispatch on a raised tile. The shadow bias
+// must not lift the mesh, and the head must join the torso in every frame.
+{
+  const start=source.indexOf('const rigged='),end=source.indexOf('for(const m of g.mobs)',start);
+  const draw=new Function('g','quiet','visible','source','shadow','animal','miniature','style','renderer','quad','p',source.slice(start,end));
+  const floor=1.35;
+  for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
+    for(const size of [1.2,3.2]){
+      const m={x:0,y:0,size,art,key:art,yaw:.72,fallenAt:0};
+      for(let step=0;step<=80;step++){
+        let low=Infinity,shadowZ,neck=false;
+        draw({time:.72*step/80,corpses:[m]},false,()=>true,{floorAt:()=>floor},
+          (_,z)=>{shadowZ=z;},()=>false,()=>false,'Prototype',{soft:false},
+          (key,a,b,c,d)=>{
+            low=Math.min(low,a[2],b[2],c[2],d[2]);
+            if(step===0&&key==='plain'&&[a,b,c,d].some(v=>Math.abs((v[2]-floor)/(.88*size)-.77)<.04))neck=true;
+          },{x:0,y:2});
+        assert.equal(shadowZ,floor+.045);
+        assert.ok(low>=floor-1e-8&&low<=floor+.001*size,art+' corpse floor contact '+step+' gap '+(low-floor));
+        if(step===0)assert.ok(neck,art+' neck connects torso and head');
+      }
+    }
+  }
+}

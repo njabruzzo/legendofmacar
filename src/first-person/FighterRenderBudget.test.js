@@ -30,7 +30,7 @@ for(const soft of [false,true]){
           assert(typeof material==='string');
           for(const point of [a,b,c,d,tone])assert(point.every(Number.isFinite));
         });
-        fighter({art,key,yaw,size:1.8,x:1,y:2},...pose);
+        fighter({art,key,yaw,size:1.8,x:1,y:2,fallenAt:pose[1]?0:undefined},...pose);
         assert.equal(faces,soft?softFaces:fullFaces,key+' face count');
         assert(trigCalls<=budget,key+' redundant pose trigonometry: '+trigCalls);
       }

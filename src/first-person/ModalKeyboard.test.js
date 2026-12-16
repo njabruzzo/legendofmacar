@@ -7,7 +7,7 @@ let handler;
 const calls=[];
 const context={document:{addEventListener(type,fn){assert.equal(type,'keydown');handler=fn;}},
   g:{canChooseRing:false,time:0,nearby:()=>null},panel:'',detail:null,guideUntil:0,
-  held:new Set(),audioStart(){},dispatch(...args){calls.push(args);},close(){calls.push(['close']);}};
+  held:new Map(),audioStart(){},dispatch(...args){calls.push(args);},close(){calls.push(['close']);}};
 vm.runInNewContext(source.slice(start,end),context);
 function key(key,overrides={}){
   calls.length=0;let prevented=false;
