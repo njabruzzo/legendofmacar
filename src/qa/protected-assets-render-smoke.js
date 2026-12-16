@@ -153,6 +153,7 @@ async function checkRecovery(p,vp){
     const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
     game.s.party[1].up=true;game.floor.looted.push(1);
     game.s.bag.gp=123;game.s.steps=42;game.s.ix=1;delete game.s.eye;
+    game.s.talents={might:2,lore:1}; // Legacy partial talent data must remain playable.
     game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
     return {save:game.s,room:game.rooms[1].name};
   });
@@ -174,12 +175,14 @@ async function checkRecovery(p,vp){
     const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
     return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
       title:document.querySelector('#place h1')?.textContent,
+      talents:s.talents,
       camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
   });
-  if(result.original!=='{bad json'||result.room!==1||result.title!==fixture.room||!result.camera)
+  if(result.original!=='{bad json'||result.room!==1||result.title!==fixture.room||!result.camera||
+    result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
     throw Error('Save recovery failed: '+JSON.stringify(result));
   if(shotDir)await p.screenshot({path:path.join(shotDir,'recovery-'+vp+'.png')});
-  console.log('PASS '+vp+' corrupt-save recovery, exact backup preservation, malformed options and legacy room');
+  console.log('PASS '+vp+' corrupt-save recovery, exact backup preservation, malformed options, partial talents and legacy room');
 }
 
 // Exercise the default entry point separately from the preserved classic game.
