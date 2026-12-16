@@ -46,3 +46,7 @@ Movement, attack and guard cleared by pause/focus loss require a fresh press bef
 ### Pending PR #382 — spell warning contact path
 
 Match spell threat cues to collision clearance up to first contact. Cover beyond contact no longer hides a real threat; blocked trajectories no longer produce a false warning. Deterministic collision/cue regression and synthetic browser HUD coverage added. Release verification pending.
+
+### Pending talent recovery
+
+Repair partial or malformed saved talent ranks before simulation so stamina, dodge and attack remain usable. Valid ranks and saved progress are preserved. Deterministic resume/combat coverage and browser recovery fixture added; final verification pending.

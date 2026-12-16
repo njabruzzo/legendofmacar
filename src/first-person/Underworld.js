@@ -156,7 +156,11 @@
     }
     reload(){
       const s=this.s,f=this.floor;
-      s.talents??={might:0,vigor:0,lore:0};
+      // Ranks are whole numbers from zero to three. Keep valid training while
+      // repairing partial saves before stamina, damage and point arithmetic.
+      const talents=s.talents&&typeof s.talents==='object'&&!Array.isArray(s.talents)?s.talents:{};
+      s.talents=Object.fromEntries(['might','vigor','lore'].map(key=>
+        [key,Number.isFinite(talents[key])?clamp(Math.floor(talents[key]),0,3):0]));
       f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
       this.world=plan(this);
       // Older saves know their room but have no continuous camera. Resume in
