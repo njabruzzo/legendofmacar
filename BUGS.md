@@ -18,16 +18,16 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 - **COMBAT-03 (P1):** an intercepted spider bite poisoned Macar even when the spirit took the hit. PR #378 applies the player poison timer only when Macar is the victim.
 - Regression: actual melee and projectile contact, absent/down/unrecruited spirits, stale solo actors, all four deployed choices and unchanged 38% branch. 212/212 test files pass at `32b00fe`; independent QA found no blocker and checked eight guide-to-combat transitions. Shipped as `a354429`; CI `49840618867`, Pages `49841338691` and live source verified.
 
-## Current keyboard fix
+## Shipped keyboard fix
 
-**CTRL-02 (P1):** Tab/Shift+Tab in the pack invoked its gameplay toggle, closing the modal and resuming simulation. Live browser reproduction confirmed; fixed by retaining native dialog focus navigation. 213 local tests and forward/reverse browser focus pass. Release pending.
+**CTRL-02 (P1):** Tab/Shift+Tab in the pack invoked its gameplay toggle, closing the modal and resuming simulation. Live browser reproduction confirmed; fixed by retaining native dialog focus navigation. 213 local tests and forward/reverse browser focus pass. PR #379 shipped as `e57ab2d`; CI `49843113067`, Pages `49843808859` and live source/browser verified.
 
 ## Active investigations
 
 | ID | Scope | Status / next evidence |
 | --- | --- | --- |
 | REL-01 | First-person save validation/recovery | SAVE-01/02/03 candidate fixes above cover startup structure, fallback, storage failure and camera migration. Arbitrary semantic reconstruction is out of scope. |
-| CTRL-01 | Input, focus and pause transitions | Static keyboard/pointer/pause review found no new confirmed defect. Physical input/device matrix remains; reproduce before changing behavior. |
+| CTRL-01 | Input, focus and pause transitions | CTRL-03 reproduced: repeat keydown rearms cleared input after pause. PR #381 gates repeats on already-held keys; 215 tests and independent review pass, final browser CI/release pending. Physical input/device matrix remains; reproduce before changing behavior. |
 
 ## Resolved reference
 
