@@ -4,7 +4,7 @@
 
 Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
-Walk north into the blue light. The glow brightens as you approach each fallen brother. Press **E** when prompted to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
+Pordum is within reach as you enter. Step toward the blue lights and aim directly at a brother to choose him when several are close. Check the name in the prompt and press **E** to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
 | Control | Action |
 | --- | --- |
@@ -32,6 +32,18 @@ The game adapts the existing campaign across ten floors and 137 connected chambe
 
 Enemies patrol in world space. Sprinting draws attention. Crouching reduces detection range and doubles the damage of an opening hit. Some groups have an alternative d20 ability check before they notice you. Use cover, interrupt attacks, parry, dodge spells or break line of sight to escape. Companions assist automatically. Hits and blocks replenish runes. Each level after third grants a point for Hammer lore, Iron lungs or Rune carving. Blue seals hide vaults, pressure plates call for a Dexterity check and searching a room can reveal supplies.
 
+### Digging
+
+Walk north from the entrance into the Cave-In. Look down to the right for a low mound of loose earth with a warm glint. Face it and press **E** or tap the interaction prompt three times. Each pass clears more earth. The third gives one ironstone and gold equal to five plus the floor number. Progress survives reloading, and the empty excavation stays visible.
+
+There is one optional cache on each of floors 1, 2, 3, 4, 7 and 8. Clear any hostiles in the room before digging.
+
+### Reading an encounter
+
+- Wolves and other pouncing creatures split around you when they hunt together. A narrow passage limits their flanking room.
+- Spellcasters such as shamans back away while recharging and try a sidestep when cornered. Move off the line of a cast once they commit.
+- Heavy melee enemies close the gap after a hit. Holding a frontal guard invites a slam. Time a parry or step aside.
+
 ## Rendering and rules
 
 - `Chambers.js` maps the first-floor story and the encounter records in `src/campaign/maps/campaign-levels.json` to a connected layout. Some related monster variants share artwork.
@@ -53,7 +65,7 @@ Every awakened brother with health remaining has a separate actor. One leads tow
 
 Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
 
-Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking a slam costs 24 stamina. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
+Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking costs 10 stamina, or 24 for a slam. With too little stamina, a held guard breaks and leaves Macar exposed without restoring a rune. Watch for **Step clear** on the threat arrow. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
 
 ## Sound
 
@@ -91,6 +103,8 @@ Run `node src/first-person/Figures.test.js` for the new rigs, texture bounds, re
 Run `node src/first-person/Passages.test.js` to check eye-height openings in the rendered wall mesh, both directions of each route, and the interaction points for lifts and vaults. The Passages build passed all five suites and 24 seeded campaign runs. The route test walked 177 connections including 44 bridges in both directions, checked 142 solid walls and opened and entered 52 vaults with nearby encounters cleared. The in-engine comparisons use offscreen rendering.
 
 ## Combat and release testing
+
+Run the tests in `src/first-person` with Node. `Dig.test.js` covers discovery, rewards and persistence. `DigView.test.js` checks the mound and chest geometry. `Tactics.test.js` exercises pack movement, caster spacing and heavy attacks. `Maul.test.js` samples the two grips, forearms, swing and digging poses.
 
 Run `node src/first-person/SpiritCombat.test.js` for autonomous attacks, healing, stagger, contact timing, attack poses and counters.
 

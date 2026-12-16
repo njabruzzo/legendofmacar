@@ -10,6 +10,7 @@
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
@@ -143,6 +144,7 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  const dodgeCost=22;
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -158,7 +160,7 @@
       this.p=s.eye;
       if(!this.world.free(this.p.x,this.p.y,.28))Object.assign(this.p,{x:a.x,y:a.y,yaw:0,pitch:0});
       s.look=undefined;
-      this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.pendingStrike=null;this.swingKind=null;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
@@ -281,6 +283,15 @@
           }
         }
         if(a.trap&&!f.traps[a.ix])out.push({...a.trap,ix:a.ix,z:a.z,act:'trap',h:.15,label:'Disarm the pressure plate'});
+      }
+      // One optional cache per cave floor. Use static room data so looting a
+      // chest or awakening a brother can never move the site or replenish it.
+      const cave=this.world.areas.find(a=>a.cave&&!a.boss&&
+        (!this.rooms[a.ix].action||this.kinRemains.some(o=>o.origin===a.ix)));
+      if(cave){
+        const stage=f.dig??0;
+        const label=['Dig in the loose earth','Clear the rubble','Unearth the cache'][stage];
+        out.push({x:cave.x+1.35,y:cave.y+1.55,z:cave.z,ix:cave.ix,h:.16,act:stage<3?'dig':'dug',stage,label});
       }
       return out;
     }
@@ -510,7 +521,7 @@
         const brother=this.company.find(o=>o.art===kin[i].key);
         const from=brother&&dist(brother,p)<=7&&w.clear(brother,p)?brother:null;
         this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
-          travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,
+          travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
           walking:false,next:0};
       }
       if(a.guide!==guide||this.time>=a.next){
@@ -557,11 +568,14 @@
       const p=this.p;
       let best=null,score=Infinity;
       for(const item of this.items){
-        if(item.ix!==this.s.ix||item.act==='vault'&&this.timers.gate>.28)continue;
+        if(item.ix!==this.s.ix||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
         const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
         if(d>reach)continue;
-        const diff=Math.abs(angle(bearing(p,item)-p.yaw)),v=d+diff;
+        const diff=Math.abs(angle(bearing(p,item)-p.yaw));
+        // A deliberate aim at an outer brother should beat a closer body.
+        // Keep proximity selection when looking between the two rows.
+        const v=item.dormant&&diff<.15?diff:d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
       return best;
@@ -609,7 +623,17 @@
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
-      if(item.act==='panel'){
+      if(item.act==='dig'){
+        const stage=f.dig=item.stage+1;
+        this.timers.dig=maulTiming.dig;
+        this.fx.dig={x:item.x,y:item.y,z:item.z,stage};
+        if(stage===3){
+          const gold=5+this.s.n;
+          this.s.bag.gp+=gold;this.s.bag.ironstone++;
+          this.fx.loot=true;
+          this.say('Buried cache · '+gold+' gold and 1 ironstone.');
+        }else this.message=stage===1?'Loose stones shift beneath the dirt.':'A buried chest comes into view.';
+      }else if(item.act==='panel'){
         f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
@@ -682,8 +706,10 @@
       if(this.p.stamina<n)return false;
       this.p.stamina-=n;this.timers.regen=.67;return true;
     }
+    get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
     dodge(dx=0,dy=0){
-      if(this.timers.evade||!this.spend(22))return;
+      if(!this.canDodge)return;
+      this.spend(dodgeCost);
       const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
       this.timers.evade=.27;this.fx.dodge=true;
@@ -733,26 +759,36 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
+    defenseHint({attack,spell,sector,seconds}){
+      if(spell||sector>=2&&sector<=6)return this.canDodge?'Dodge':'Step clear';
+      if(this.guarding&&this.timers.parry>seconds)return 'Parry';
+      if(this.timers.stun||this.p.stamina<this.guardCost(attack))return 'Step clear';
+      return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
+    }
+    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;}
+    guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false){
       const t=this.timers,s=this.s;
       if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
-      const block=this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;
-      if(block&&t.parry){
+      const guarding=this.guardsAgainst(m);
+      if(guarding&&t.parry){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
         this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
       }
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
       let i=0;
-      if(!block&&this.rng()<.38){
+      if(!guarding&&this.rng()<.38){
         const options=s.party.map((p,j)=>j&&p.up&&p.hp>0?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
+      // Macar intercepted the blow even if he lacks the stamina to block it.
+      const block=guarding&&this.spend(this.guardCost(m.attack));
       if(block){
         this.fx.block=true;
-        const cost=m.attack==='Slam'?24:10;
-        if(!this.spend(cost)){t.stun=.56;this.guarding=false;this.message='Guard broken';}
         s.focus=Math.min(3,s.focus+1);
+      }else if(guarding){
+        t.stun=.56;this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
         const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
@@ -763,6 +799,37 @@
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
     }
+    // Fan out around Macar until each hunter has a clear approach.
+    // Sum both shoulders so the middle hunter in a line can run straight.
+    packAngle(m){
+      const from=bearing(this.p,m);
+      let turn=0;
+      for(const mate of this.mobs){
+        if(mate===m||mate.hp<=0||mate.mode!=='chase'||dist(m,mate)>4||!pounces(mate))continue;
+        const gap=angle(bearing(this.p,mate)-from);
+        if(Math.abs(gap)>=1.15||!this.world.clear(m,mate))continue;
+        const side=Math.sign(gap)||(this.mobs.indexOf(mate)>this.mobs.indexOf(m)?1:-1);
+        turn+=side*(1.15-Math.abs(gap));
+      }
+      return clamp(turn,-.8,.8);
+    }
+    // Keep facing Macar. When backed against a wall, try the open shoulder
+    // instead of turning away or walking into the stone until the next cast.
+    casterStep(m,d,dt){
+      const face=bearing(m,this.p),x=m.x,y=m.y;
+      const step=Math.min(1.65*dt,5-d);
+      if(step>0){
+        const side=m.hits%2?1:-1;
+        for(const offset of [Math.PI,side*Math.PI/2,-side*Math.PI/2]){
+          this.slide(m,Math.sin(face+offset)*step,-Math.cos(face+offset)*step,.35);
+          // An oblique retreat can slide a few millimetres along a wall.
+          // Reject that partial step and try a full sidestep instead.
+          if(Math.hypot(m.x-x,m.y-y)>=step*.5)break;
+          m.x=x;m.y=y;
+        }
+      }
+      locomotion(m,x,y,dt,face,7);
+    }
     think(m,dt){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
@@ -771,7 +838,7 @@
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
-      let goal,velocity;
+      let goal,velocity,flankAngle=0;
       if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
         if(m.lost>5||d>18||Math.hypot(m.sx-m.x,m.sy-m.y)>19){
@@ -811,6 +878,8 @@
           return;
         }
         m.strafe=0;m.resetStep=0;
+        const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
+        const beast=pounces(m);
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
           // Finish turning before committing a telegraph. An actor coming out
           // of a flank must not snap instantly to face a new target bearing.
@@ -818,9 +887,10 @@
           m.yaw=turnTowards(m.yaw,targetYaw,dt,7);
           if(Math.abs(angle(targetYaw-m.yaw))>1e-7)return;
           const cast=ranged&&d>reach;
-          const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
-          const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
-          const attack=cast?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
+          // Punish a raised guard with a slower, costlier blow. A timed
+          // parry or sidestep still counters it after the windup begins.
+          const slam=heavy&&(!(m.hits%2)||(!ranged&&this.guardsAgainst(m)));
+          const attack=cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
           const duration=cast ? .84 : attack==='Slam' ? .91 : beast ? .52 : .58;
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
@@ -832,17 +902,23 @@
           m.wind=m.duration=duration;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
+        if(sight&&ranged&&!m.boss&&m.cd&&d<8){
+          this.casterStep(m,d,dt);return;
+        }
         if(sight&&d<reach-.24){
           m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
         }
+        if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         goal=sight?p:m.last||p;
         velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
+        if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
       }else{
         goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;
         if(dist(m,goal)<.1){m.mode='idle';return;}
       }
-      const dir=bearing(m,goal);
+      let dir=bearing(m,goal);
+      if(flankAngle&&w.free(m.x+Math.sin(dir+flankAngle)*.65,m.y-Math.cos(dir+flankAngle)*.65,.35))dir+=flankAngle;
       let vx=Math.sin(dir),vy=-Math.cos(dir);
       // When another attacker occupies the direct line, steer around
       // its near shoulder instead of continually pushing into its back.
