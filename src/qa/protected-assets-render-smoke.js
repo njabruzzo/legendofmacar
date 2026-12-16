@@ -189,7 +189,9 @@ async function checkModalKeyboard(p,vp){
   await p.waitForFunction(()=>document.querySelector('#modal').open&&
     document.querySelector('#dialog-title').textContent==='Macar’s pack');
   for(const [key,focus] of [['Tab','ale'],['Shift+Tab','close']]){
-    await p.keyboard.press(key);
+    if(key==='Shift+Tab')await p.keyboard.down('Shift');
+    try{await p.keyboard.press('Tab');}
+    finally{if(key==='Shift+Tab')await p.keyboard.up('Shift');}
     if(!await p.evaluate(()=>document.querySelector('#modal').open))
       throw Error(key+' dismissed the pack instead of navigating focus');
     const command=await p.evaluate(()=>document.activeElement?.dataset.cmd);

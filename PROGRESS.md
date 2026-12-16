@@ -27,6 +27,8 @@ No representative physical touch-device performance numbers, full motion/audio b
 
 ## Current keyboard increment
 
-CTRL-02 reproduced in live browser on `a354429`: pressing Tab in the pack closed the dialog and resumed gameplay. Branch `codex/modal-keyboard` leaves Tab/Shift+Tab to native dialog focus navigation; gameplay Tab still opens the pack and I/P still toggle it. Actual browser test with an injured synthetic character moved focus Close → Drink ale → Close without closing. All 213 test files pass; standalone build 10,786,366 bytes. Independent review found no blocker. Exact-head browser CI/release pending.
+CTRL-02 reproduced in live browser on `a354429`: pressing Tab in the pack closed the dialog and resumed gameplay. Branch `codex/modal-keyboard` leaves Tab/Shift+Tab to native dialog focus navigation; gameplay Tab still opens the pack and I/P still toggle it. Actual browser test with an injured synthetic character moved focus Close → Drink ale → Close without closing. All 213 test files pass; standalone build 10,786,366 bytes. Independent review found no blocker. Exact-head browser CI/release pending. Initial CI found an unsupported Puppeteer Shift+Tab chord in the test harness; replaced it with Shift down/Tab/Shift up without changing assertions.
 
 Additional interruption audit executed actual show/close/pause with recruitment: dialogue clears held movement/guard/attack/touch input, blur retains speech and XP, close resets timing/relocks once. No additional defect reproduced; native browser interrupted-dialogue sequence remains a gap.
+
+Desktop browser follow-up: reloaded during Pordum’s awakening dialogue, recovered both ring choices in the journal, selected Macar’s reward and reloaded again. Recruitment stayed 1/4, XP stayed 4,251 and the reward appeared once. Other native blur/touch interruption cases remain unverified.
