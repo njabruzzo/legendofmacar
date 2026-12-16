@@ -76,3 +76,11 @@ for(const key of ['skeleton','fangedSkeleton'])for(const [forward,lateral] of [[
     assert.ok(hasJoint(mesh,side*.09+sideStep*.32,.035+step*.5,.245+lift*.5),'Knee follows foot lift: '+key+' '+forward+' '+lateral+' '+side);
   }
 }
+
+// A collapsing sword must stay above the dungeon floor throughout the fall.
+for(const key of ['skeleton','fangedSkeleton'])for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+  for(let step=0;step<=40;step++){
+    const mesh=render(key,Math.PI/2*step/40,0,0,yaw);
+    assert.ok(floorHeight(mesh)>=-1e-8,'Collapsed blade penetrates floor: '+key+' step '+step);
+  }
+}
