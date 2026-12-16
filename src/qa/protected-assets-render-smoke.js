@@ -171,9 +171,13 @@ async function checkRecovery(p,vp){
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
       document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
-    await p.waitForFunction(()=>{
-      try{const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));return s.bag.gp===123&&s.party[1].up;}catch{return false;}
-    },{timeout:10000});
+    await p.waitForFunction(rejected=>{
+      try{
+        const raw=localStorage.getItem('legendofmacar.underworld.book1.v2');
+        if(raw===rejected)return false; // Wait for recovery autosave, not matching damaged progress.
+        const s=JSON.parse(raw);return s.bag.gp===123&&s.party[1].up;
+      }catch{return false;}
+    },{timeout:10000},rejected);
     const result=await p.evaluate(()=>{
       const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
       return {original:localStorage.getItem(id+'.recovery'),room:s.ix,

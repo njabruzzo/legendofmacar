@@ -64,3 +64,5 @@ PR #385 integrated main `ce80425` without changing unrelated Observatory data. P
 ## Inventory save validation
 
 Independent audit on `85c91d2` reproduced SAVE-05 through actual resume and pack opening: unknown saved gear passes validation, then throws with `panel=pack` and no modal. Candidate branch `codex/inventory-release` uses existing recovery rather than silently removing items. Browser smoke now exercises both malformed JSON and inventory, exact rejected-byte retention, recovered progress and usable pack. All 219 test files pass; standalone 10,787,426 bytes. Independent review reproduced baseline failure, passed three recovery suites and found no blocker. Exact-head Chrome CI/release pending.
+
+PR #386 first Chrome run `49917662876` exposed a harness race: damaged inventory already matched gold/party predicates before recovery autosave. Wait now requires primary bytes to differ from the rejected payload before checking normalized camera/talents; assertions unchanged. Production fix unchanged. Final CI rerun pending.
