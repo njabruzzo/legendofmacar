@@ -30,6 +30,7 @@
         Array.isArray(p.stats)&&p.stats.length===6&&p.stats.every(Number.isFinite))||
       !record(s.floors)||!record(s.bag)||!record(s.flags)||
       !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
+      !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||
       !Object.hasOwn(gear,s.weapon)||!Object.hasOwn(gear,s.armor))return false;
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
