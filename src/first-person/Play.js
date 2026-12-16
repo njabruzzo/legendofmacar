@@ -9,7 +9,7 @@
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
-  let preserveSave=false;
+  let preserveSave=false,retryKind='beforeFight';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
     try{return localStorage.getItem(key);}catch(e){storageOK=false;return null;}
@@ -20,7 +20,12 @@
   function read(key){return decode(rawRead(key));}
   function store(key,obj){
     if(key===saveId&&preserveSave)return;
-    try{localStorage.setItem(key,JSON.stringify(obj));}catch(e){storageOK=false;}
+    try{
+      // Keep a fight and its retry history in the same atomic storage write.
+      const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
+        {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
+      localStorage.setItem(key,JSON.stringify(saved));
+    }catch(e){storageOK=false;}
   }
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
@@ -37,14 +42,35 @@
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(record)))&&
       record(s.floors[s.n]);
   }
+  function cleanState(state){
+    const copy={...state};delete copy._retry;return copy;
+  }
   function loadState(state){
-    try{return valid(state)?new Expedition(book,state):null;}catch(e){return null;}
+    try{return valid(state)?new Expedition(book,cleanState(state)):null;}catch(e){return null;}
+  }
+  function rememberSafe(state,kind='beforeFight'){
+    lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
+  }
+  function selectRetry(state,fromCheckpoint=false,safe=null){
+    if(!g.s.combat&&!g.s.dead){rememberSafe(g.s);return;}
+    const retry=state?._retry,kind=retry?.kind;
+    const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
+    if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
+      (kind==='checkpoint'||!target.s.combat)){
+      rememberSafe(target.s,kind);return;
+    }
+    // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
+    // rather than borrowing a safe state from a different playthrough.
+    if(fromCheckpoint&&g.s.combat&&!g.s.dead&&g.s.party[0].hp>0){rememberSafe(g.s,'checkpoint');return;}
+    const backup=loadState(safe);
+    rememberSafe(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won?backup.s:new Expedition(book).s);
   }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
-    let restored=loadState(saved),message='';
+    let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
     if(!restored){
-      restored=loadState(safe)||loadState(read(checkpoint));
+      selected=safe;restored=loadState(safe);
+      if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
       if(raw!==null){
         // Retain the exact rejected payload before autosave can replace it.
         // If a previous backup exists or storage is full, leave primary intact.
@@ -60,9 +86,7 @@
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
     g=restored||new Expedition(book);
-    const safeGame=loadState(safe);
-    lastSafe=JSON.stringify(safeGame&&!safeGame.s.combat&&!safeGame.s.dead?safeGame.s:
-      g.s.combat||g.s.dead?new Expedition(book).s:g.s);
+    selectRetry(selected,fromCheckpoint,safe);
     return message;
   }
   const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -497,7 +521,7 @@
       case 'load':
         title='Return to your checkpoint?';t='<p>Progress since your manual save will be replaced.</p>'+simple('restore','Load checkpoint','','primary')+simple('close','Cancel');break;
       case 'dead':
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+simple('retry','Retry from before the fight','','primary')+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary')+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
@@ -541,17 +565,18 @@
     if(teach){guideUntil=g.time+12;hud();}
     if(relock){relock=false;capture();}
   }
-  function replace(state){
+  function replace(state,fromCheckpoint=false){
     panel='';modal.close();clearInput();
-    g=new Expedition(book,state);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    if(!g.s.combat&&!g.s.dead){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
+    g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    if(fromCheckpoint)selectRetry(state,true);
+    if(!g.s.combat&&!g.s.dead){rememberSafe(g.s);store(saveId+'.safe',g.s);}
     store(saveId,g.s);notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
     if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
     if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
-    if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))lastSafe=JSON.stringify(s);
+    if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
       play([s.steps%2?73:63,43],.096,'triangle');
@@ -622,7 +647,7 @@
     if(cmd==='fresh'){preserveSave=false;replace(null);return;}
     if(cmd==='retry'){replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){store(checkpoint,g.s);close();notify(storageOK?'Checkpoint saved.':'Storage is unavailable.');return;}
-    if(cmd==='restore'){const c=read(checkpoint);if(loadState(c))replace(c);return;}
+    if(cmd==='restore'){const c=read(checkpoint);if(loadState(c))replace(c,true);return;}
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
     if(['camp','forge'].includes(cmd)&&g.s.combat){notify('Lose your pursuers first.');return;}
@@ -655,7 +680,7 @@
     }
     if(now-autosave>2250){
       autosave=now;store(saveId,g.s);
-      if(!g.s.combat&&!g.s.dead&&!g.s.won){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
+      if(!g.s.combat&&!g.s.dead&&!g.s.won){rememberSafe(g.s);store(saveId+'.safe',g.s);}
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     V.render(g,opts.quiet,opts.creatures);

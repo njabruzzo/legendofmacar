@@ -51,3 +51,7 @@ The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes hist
 ## Inventory recovery candidate
 
 **SAVE-05 (P1):** a structurally valid primary save with an unknown or non-string inventory entry bypasses a valid safe backup. Opening the pack throws after setting the pause panel, leaving no visible dialog. Reject malformed item IDs through the existing recovery path, retaining the exact primary bytes and preserving valid inventory entries and duplicates. No evidence that normal play generates this damage. All 219 test files pass; independent review reproduced baseline failure and approved the guard. Exact-head browser CI and deployment pending.
+
+## Checkpoint retry candidate
+
+**SAVE-06 (P1):** save during combat, win, restore that checkpoint, die and choose Retry. Actual tick-driven reproduction returns the later victory (XP 4127, room cleared) rather than the saved fight’s history (XP 4101). Bind retry history to checkpoint/primary/death payloads; preserve legacy midfight saves by retrying their checkpoint with an accurate label. Candidate passes 220 tests and independent review; exact-head Chrome CI/release pending. SAVE-05 shipped in PR #386 (`fb823e5`), exact-head CI/Pages/live source verified.
