@@ -202,3 +202,25 @@ function companionHeading(){
   assert.ok(Math.abs(Math.abs(a.yaw)-Math.PI)<1e-8,'Rallied follower faces player');
 }
 companionHeading();
+
+
+// A grazing spell can cross the hit circle between simulation samples.
+// Warnings and collision must agree even when the spell is already inside it.
+function spellSweep(){
+  const p={x:0,y:0,yaw:0},owner={attack:'Cast'};
+  function check(x,y,vx,vy,dt,hit){
+    let hits=0;
+    const g={p,eyeZ:1.6,mobs:[],shots:[{x,y,z:1,vx,vy,life:1,owner}],
+      world:{free:()=>true,clear:()=>true},receive(from,spell){assert.equal(from,owner);assert.equal(spell,true);hits++;}};
+    const warning=Expedition.prototype.incoming.call(g);
+    assert.equal(!!warning,hit);
+    if(hit)assert(warning.seconds<dt);
+    Expedition.prototype.projectiles.call(g,dt);
+    assert.equal(hits,hit?1:0);
+    assert.equal(g.shots.length,hit?0:1);
+  }
+  check(-.1375,.51,5.5,0,.05,true); // both endpoints outside, interior intersects
+  check(-.1375,.53,5.5,0,.05,false);
+  check(.49,0,5.5,0,.05,true); // overlapping and moving away
+}
+spellSweep();
