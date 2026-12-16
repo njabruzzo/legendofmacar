@@ -153,6 +153,7 @@ async function checkRecovery(p,vp){
     const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
     game.s.party[1].up=true;game.floor.looted.push(1);
     game.s.bag.gp=123;game.s.steps=42;game.s.ix=1;delete game.s.eye;
+    game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
     return {save:game.s,room:game.rooms[1].name};
   });
   // Seed after the outgoing page's pagehide autosave, before the new game boots.
@@ -182,6 +183,28 @@ async function checkRecovery(p,vp){
 }
 
 // Exercise the default entry point separately from the preserved classic game.
+// Tab opens the pack during play, but must never dismiss a paused dialog.
+async function checkModalKeyboard(p,vp){
+  await p.keyboard.press('Tab');
+  await p.waitForFunction(()=>document.querySelector('#modal').open&&
+    document.querySelector('#dialog-title').textContent==='Macar’s pack');
+  for(const [key,focus] of [['Tab','ale'],['Shift+Tab','close']]){
+    if(key==='Shift+Tab')await p.keyboard.down('Shift');
+    try{await p.keyboard.press('Tab');}
+    finally{if(key==='Shift+Tab')await p.keyboard.up('Shift');}
+    if(!await p.evaluate(()=>document.querySelector('#modal').open))
+      throw Error(key+' dismissed the pack instead of navigating focus');
+    const command=await p.evaluate(()=>document.activeElement?.dataset.cmd);
+    if(command!==focus)throw Error(key+' focused '+command+' instead of '+focus);
+  }
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  await p.keyboard.press('i');
+  await p.waitForFunction(()=>document.querySelector('#modal').open);
+  await p.keyboard.press('i');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -218,6 +241,7 @@ async function runExpedition(base,vp,browser){
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     await checkRecovery(p,vp);
+    await checkModalKeyboard(p,vp);
     await checkCompany(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());

@@ -1,11 +1,11 @@
 # Prioritized backlog
 
-Updated 2026-12-16 after merge `0b78cfc`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
+Updated 2026-12-16 against shipped `a354429`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
 
 | ID | Priority | Task | Acceptance / status |
 | --- | --- | --- | --- |
 | REL-01 | P0 audit | Save input validation and interruption recovery | Invalid/truncated/stale state cannot crash startup or overwrite recoverable progress; preserve valid saves and checkpoints. SAVE-01/02/03 merged in PR #377; 211 tests and exact-head browser CI pass. Pages deployment and live blobs verified. |
-| CTRL-01 | P1 audit | Controls across focus, pause, pointer and touch transitions | No stuck attack/guard/movement, lost interaction, unintended scroll or gameplay behind menus; deterministic checks plus browser reproduction. Static review found no new defect; physical device matrix remains. |
+| CTRL-01 | P1 audit | Controls across focus, pause, pointer and touch transitions | No stuck attack/guard/movement, lost interaction, unintended scroll or gameplay behind menus; deterministic checks plus browser reproduction. CTRL-02 reproduced/fixed: Tab closed the pack. Native focus regression and desktop browser pass; exact-head release pending. Physical device matrix remains. |
 | FIGHT-01 | P1 | Review complete multi-enemy encounters with spirits | COMBAT-02/03 fix hidden interception and wrong-victim poison. Nine deterministic mixed-pack runs passed contact/navigation checks; visual encounter review remains. |
 | FIGHT-02 | P1 audit | Spatial interception rules | Current 38% chance is party abstraction, not distance/arc/cover based. Review player expectations and balance before changing those rules. |
 | ROUTE-01 | P2 | First-floor reunion and return-route playtest | Simulation reloads passed all recruits, five dialogue boundaries and skipped-relic return/ritual route. Browser interruption and new-player route readability remain. |
