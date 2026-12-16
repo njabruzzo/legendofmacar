@@ -26,14 +26,14 @@ assert.ok(span(render('skeleton',0,0,1),1)>span(idle,1));
 assert.ok(span(render('skeleton',0,1),2)>span(idle,2));
 assert.ok(Math.abs(span(render('skeleton',0,0,0,Math.PI/2),0)-span(idle,1))<1e-6);
 
-const gait=new Function(code+';return skeletonGait')();
+const gait=new Function(code+';return fighterGait')();
 const walking={walking:true,travelled:Math.PI/12.4,moveForward:1};
 assert.ok(gait(walking,false)>.07,'Stride follows actual travel');
 assert.equal(gait({...walking,walking:false},false),0,'Idle skeleton plants feet');
 assert.equal(gait(walking,true),0,'Reduced motion plants feet');
 assert.ok(gait({...walking,moveForward:-1},false)<-.07,'Backstep reverses stride');
 assert.equal(gait({...walking,moveForward:0},false),0,'Strafe does not fake forward steps');
-assert.match(source,/m\.art==='skeleton'\?skeletonGait\(m,quiet\):gait/);
+assert.match(source,/fighterGait\(m,quiet\),fighterGait\(m,quiet,m\.moveSide\?\?0\)/);
 
 // Side steps use the resolved lateral direction and articulate both legs.
 const strafing={...walking,moveForward:0,moveSide:1};
@@ -48,7 +48,7 @@ assert.ok(span(wide,0)>span(low(idle),0),'Lateral pose spreads the feet');
 assert.ok(span(narrow,0)<span(low(idle),0),'Recovery pose gathers the feet without crossing');
 const turned=low(render('skeleton',0,0,0,Math.PI/2,0,.075));
 assert.ok(Math.abs(span(turned,1)-span(wide,0))<1e-6,'Side steps follow the skeleton heading');
-assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\)/);
+assert.match(source,/fighterGait\(m,quiet,m\.moveSide\?\?0\)/);
 
 // Opposing diagonal components must not lift both feet at once.
 const floorHeight=points=>Math.min(...points.filter((_,i)=>i%3===2));
@@ -127,7 +127,7 @@ assert.notDeepEqual(normalHit.points,neutral.points,'Normal hit recoils');
 assert.deepEqual(quietHit.points,neutral.points,'Reduced motion hit must not recoil');
 assert.deepEqual(quietHit.tones,normalHit.tones,'Reduced motion retains hit tint');
 assert.notDeepEqual(quietHit.tones,neutral.tones,'Hit tint remains distinct');
-assert.match(source,/skeletonGait\(m,quiet,m\.moveSide\?\?0\):0,quiet\)/);
+assert.match(source,/fighterGait\(m,quiet,m\.moveSide\?\?0\),quiet\)/);
 
 // Software mode retains the same animated joints and sword with fewer faces.
 for(const key of ['skeleton','fangedSkeleton']){
@@ -141,5 +141,37 @@ for(const key of ['skeleton','fangedSkeleton']){
     assert.notDeepEqual(render(key,0,0,.4,yaw,0,0,true),idle,'Recovery');
     assert.notDeepEqual(render(key,0,0,0,yaw,.075,0,true),idle,'Stride');
     for(let i=0;i<=40;i++)assert.ok(floorHeight(render(key,Math.PI/2*i/40,0,0,yaw,0,0,true))>=-1e-8,'Software fall stays above ground');
+  }
+}
+
+// Procedural humanoids must not march in place. Run the actual living-mob
+// dispatch and mesh generator, rather than merely checking the helper.
+function fighterFrame(view,m,time,quiet=false){
+  const a=view.indexOf('const rigged='),b=view.indexOf('for(const m of g.corpses',a);
+  const c=view.indexOf('for(const m of g.mobs)',b),d=view.indexOf('if(m.wind&&!m.casting)card',c);
+  assert.ok(a>=0&&b>a&&c>b&&d>c);
+  const render=new Function('g','t','quiet','p','source','visible','clamp','shadow','animal','miniature','swingArc','style','renderer','quad',
+    view.slice(a,b)+view.slice(c,d)+'}');
+  const points=[];
+  render({mobs:[m]},time,quiet,{x:0,y:2},{floorAt:()=>0},()=>true,
+    (x,a,b)=>Math.min(b,Math.max(a,x)),()=>{},()=>false,()=>false,()=>{},
+    'Prototype',{soft:false},(key,a,b,c,d)=>points.push(...a,...b,...c,...d));
+  assert.ok(points.length&&points.every(Number.isFinite));
+  return points;
+}
+for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+    const m={x:0,y:0,size:2.1,art,key:art,yaw,phase:.3,mode:'chase',walking:false,
+      travelled:Math.PI/12.4,moveForward:1,moveSide:0};
+    const idle=fighterFrame(source,m,0);
+    assert.deepEqual(fighterFrame(source,m,1),idle,art+' stationary geometry');
+    const moving={...m,walking:true};
+    assert.notDeepEqual(fighterFrame(source,moving,0),idle,art+' stride');
+    assert.deepEqual(fighterFrame(source,moving,1),fighterFrame(source,moving,0),art+' distance-driven pose');
+    assert.deepEqual(fighterFrame(source,moving,0,true),idle,art+' reduced motion');
+    for(const side of [-1,1]){
+      const lateral={...moving,moveForward:0,moveSide:side};
+      assert.notDeepEqual(fighterFrame(source,lateral,0),idle,art+' strafe '+side);
+    }
   }
 }

@@ -54,3 +54,7 @@ Repair partial or malformed saved talent ranks before simulation so stamina, dod
 ### Grounded marker candidate — PR #383
 
 Keep unrecruited brothers’ interaction aura and glint at the fallen body rather than standing-spirit height; freeze pulse in reduced motion. Recruitment, artwork and save behavior unchanged. Browser entrance and Pordum awakening reviewed; final release checks pending. PRs #382 and #384 are deployed and live-source verified.
+
+### Pending PR #385 — procedural stride
+
+Prototype humanoids plant their feet while stationary and use resolved forward/lateral travel for steps. Skeleton behavior, combat rules, artwork and saves are preserved. PR #383 is deployed and live-source verified.
