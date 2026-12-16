@@ -6,7 +6,7 @@
   const timing=Object.freeze({duration:.57,contact:.20});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const idle=[980,760,-.32],raised=[1000,680,.34],contact=[670,785,-.05],follow=[570,775,-.48],guard=[1100,710,-1.15];
+  const idle=[980,760,-.32],raised=[1000,680,.34],contact=[670,761,-.05],follow=[570,751,-.48],guard=[1100,710,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
   function pose({remaining=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
