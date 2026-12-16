@@ -63,7 +63,7 @@ Every awakened brother with health remaining has a separate actor. One leads tow
 
 ## Spirit combat
 
-Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
+Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks and prevents hidden companions from intercepting incoming damage. Only deployed, living spirits can share a hit; a bite intercepted by a spirit does not poison Macar. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
 
 Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking costs 10 stamina, or 24 for a slam. With too little stamina, a held guard breaks and leaves Macar exposed without restoring a rune. Watch for **Step clear** on the threat arrow. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
 

@@ -93,3 +93,15 @@ Baseline: `5125e7a701978cdce7ae14a698b991b9380e32b5`.
   measure frame-time percentiles on actual desktop/touch hardware. Do not repeat
   already-shipped fixes. PR #355 remains divergent; preserve it until remaining
   differences have been reconciled deliberately.
+
+## Persistent directive and recovery release — 2026-12-16
+
+The nine root memory documents now govern priorities and handoff. PR #377 merged
+as `0b78cfc`: damaged save/options recovery, legacy camera normalization and
+terminal simulation stop. All 211 tests and exact-head CI `49839099189` pass,
+including desktop WebGL and phone-size software recovery. Independent QA and
+in-app browser recovery passed. Pages `49839743109` succeeded; live Play.js and
+Underworld.js match the merge. See PROGRESS/BACKLOG for current encounter work.
+PR #376 also completed CI `49835432933` and Pages `49836032535`; its older pending
+sentence above is superseded. Physical touch/performance and motion/audio
+comparison gaps remain.

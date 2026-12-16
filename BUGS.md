@@ -1,16 +1,22 @@
 # Defects and investigations
 
-Record confirmed defects with reproduction, expected/actual behavior, scope, severity and regression evidence. Keep unverified concerns separate. The audit reproduced the defects below on baseline `3f25562`. Candidate fixes are integrated; independent review and all 211 local test files pass. Exact-head browser CI and deployment remain release gates.
+Record confirmed defects with reproduction, expected/actual behavior, scope, severity and regression evidence. Keep unverified concerns separate. The audit reproduced the defects below on baseline `3f25562`. SAVE-01/02/03 and COMBAT-01 merged in PR #377; independent review, all 211 test files and exact-head browser CI pass. Pages deployment and live blobs verified.
 
-## Candidate fixes awaiting release
+## Merged recovery and terminal-state fixes
 
 | ID | Priority | Reproduction / actual behavior | Expected / status |
 | --- | --- | --- | --- |
-| SAVE-01 | P0 | Store a truthy JSON primitive as the first-person `.options` value, then load the game: options initialization throws synchronously and startup fails. | Validate options shape and fall back to usable defaults. Implemented with deterministic recovery tests; integrated verification pending. |
-| SAVE-02 | P0 | Keep a valid first-person `.safe` snapshot but provide an invalid primary save: startup silently starts a fresh expedition. | Recover valid safe progress without silently replacing it. Implemented with deterministic recovery tests; integrated verification pending. |
+| SAVE-01 | P0 | Store a truthy JSON primitive as the first-person `.options` value, then load the game: options initialization throws synchronously and startup fails. | Validate options shape and fall back to usable defaults. Implemented with deterministic recovery tests; verified in PR #377. |
+| SAVE-02 | P0 | Keep a valid first-person `.safe` snapshot but provide an invalid primary save: startup silently starts a fresh expedition. | Recover valid safe progress without silently replacing it. Implemented with deterministic recovery tests; verified in PR #377. |
 
 | SAVE-03 | P1 | An older save has a room index but no camera; loading places Macar at the entrance while rules retain another room. Partial camera fields can also become NaN. | Resume in the saved room and normalize camera components; all-floor migration regression. |
 | COMBAT-01 | P1 | A lethal poison tick still moves Macar and queues a held attack; later actors/projectiles can continue within that frame. | Stop simulation stages after lethal damage, cancel queued melee, preserve death feedback; terminal-tick regression. |
+
+## Next encounter candidate
+
+- **COMBAT-02 (P1):** choosing Walk alone left recruited hidden spirits eligible to receive incoming melee/projectile damage. Candidate requires a deployed living actor, including the guide before formation update; explicit solo mode always excludes the party.
+- **COMBAT-03 (P1):** an intercepted spider bite poisoned Macar even when the spirit took the hit. Candidate applies the player poison timer only when Macar is the victim.
+- Regression: actual melee and projectile contact, absent/down/unrecruited spirits, stale solo actors, all four deployed choices and unchanged 38% branch. 212/212 test files pass at `32b00fe`; independent QA found no blocker and checked eight guide-to-combat transitions. Release pending.
 
 ## Active investigations
 
