@@ -23,3 +23,14 @@ assert.equal(pose({blocking:true}).phase,'guard');
 assert.equal(pose({remaining:.74,casting:true}).phase,'idle');
 assert.deepEqual(pose({quiet:true,time:0}),pose({quiet:true,time:400,walk:1,sway:1}));
 console.log('Maul rigid grip constraints, phase continuity, deterministic sampling and reduced motion passed');
+
+// The full fist silhouette must stay inside the camera-space canvas, even
+// at the bottom of a swing. The 44px margin encloses its rotated outline.
+for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0,.5,1]){
+  for(const walk of [-1,1])for(const sway of [-1,1]){
+    const p=pose({remaining:i/1000,blocking,quiet,walk,sway,time:i/17});
+    for(const {x,y} of p.grips){
+      assert(x>=44&&x<=1236&&y>=44&&y<=676,'Grip clipped during '+p.phase);
+    }
+  }
+}
