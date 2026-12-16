@@ -27,7 +27,7 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 | ID | Scope | Status / next evidence |
 | --- | --- | --- |
 | REL-01 | First-person save validation/recovery | SAVE-01/02/03 candidate fixes above cover startup structure, fallback, storage failure and camera migration. Arbitrary semantic reconstruction is out of scope. |
-| CTRL-01 | Input, focus and pause transitions | Static keyboard/pointer/pause review found no new confirmed defect. Physical input/device matrix remains; reproduce before changing behavior. |
+| CTRL-01 | Input, focus and pause transitions | CTRL-03 reproduced: repeat keydown rearms cleared input after pause. PR #381 gates repeats on already-held keys; 215 tests and independent review pass, final browser CI/release pending. Physical input/device matrix remains; reproduce before changing behavior. |
 
 ## Resolved reference
 

@@ -689,7 +689,10 @@
     }
     if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
     if(['w','s','a','d','arrowleft','arrowright','arrowup','pagedown','pageup','arrowdown','shift','c','1','2'].includes(k)){
-      e.preventDefault();held.add(k);
+      e.preventDefault();
+      // A key held across pause or focus loss must be released before rearming.
+      if(e.repeat&&!held.has(k))return;
+      held.add(k);
       if(k==='1'&&!e.repeat)dispatch('attack');
     }else if(keys[k]){
       e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
