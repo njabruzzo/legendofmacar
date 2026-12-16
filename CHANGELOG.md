@@ -62,3 +62,7 @@ Prototype humanoids plant their feet while stationary and use resolved forward/l
 ### Inventory recovery candidate
 
 Recover from a damaged inventory entry using a valid backup before the pack can crash. Preserve rejected save bytes and valid inventory. All 219 tests and independent review pass; exact-head Chrome CI/release pending. PR #385 shipped as `85c91d2`; CI `49914186360`, Pages `49914901756` and live View.js verified.
+
+### Combat checkpoint retry candidate
+
+Keep retry history with a combat checkpoint so restoring it cannot retry unrelated later progress. Legacy combat checkpoints retain a playable retry to the checkpoint, labeled accordingly. All 220 tests and independent review pass; final Chrome CI/release pending. Inventory recovery PR #386 shipped with 219 tests, Chrome CI and live deployment verified.

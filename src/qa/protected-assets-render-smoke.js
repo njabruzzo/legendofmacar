@@ -279,6 +279,37 @@ async function checkSpellCue(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
   }
 }
+// A restored encounter must keep its own retry history across a death reload.
+// Only synthetic saves are written in this isolated browser context.
+async function checkCheckpointRetry(p,vp){
+  const fixture=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const before=new MacarWorld.Expedition(book).s;
+    before.bag.gp=123;before.xp=4101;
+    const future=JSON.parse(JSON.stringify(before));future.bag.gp=999;future.xp=9999;
+    const dead=JSON.parse(JSON.stringify(before));dead.party[0].hp=0;dead.dead=true;
+    dead._retry={kind:'beforeFight',state:before};
+    return {dead,future};
+  });
+  const seed=await p.evaluateOnNewDocument(({dead,future})=>{
+    const id='legendofmacar.underworld.book1.v2';
+    localStorage.setItem(id,JSON.stringify(dead));
+    localStorage.setItem(id+'.safe',JSON.stringify(future));
+  },fixture);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+    document.querySelector('#modal')?.open&&document.querySelector('#modal [data-cmd="retry"]'));
+  const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
+  if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
+  await p.click('#modal [data-cmd="retry"]');
+  await p.waitForFunction(()=>{
+    const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+    return s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
+      !document.querySelector('#modal').open;
+  },{timeout:10000});
+  console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -319,6 +350,7 @@ async function runExpedition(base,vp,browser){
     await checkPauseRepeat(p,vp);
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
+    await checkCheckpointRetry(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);
