@@ -171,6 +171,7 @@
     }
     const pan=ctx.createStereoPanner?.();
     if(pan){pan.pan.value=x;pan.connect(bus);}
+    let pending=0;
     const when=ctx.currentTime+.015;
     for(const [i,offset] of [0,.165,.61].entries()){
       const decay=i===2?.68:.26;
@@ -182,6 +183,10 @@
         env.gain.setValueAtTime(0,t);
         env.gain.linearRampToValueAtTime(level*volume,t+.004);
         env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
+        if(pan){
+          pending++;
+          o.onended=()=>{if(--pending===0)pan.disconnect();};
+        }
         o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
       }
     }
