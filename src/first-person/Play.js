@@ -67,6 +67,7 @@
     gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
     gain.gain.exponentialRampToValueAtTime(.001,now+duration);
     src.connect(eq).connect(gain).connect(place).connect(bus);
+    src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place.disconnect();};
     src.start(now,Math.random());src.stop(now+duration+.02);
   }
   function soundscape(){
@@ -116,7 +117,9 @@
     for(const [i,f] of notes.entries()){
       const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
       osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
-      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);osc.start(t);osc.stop(t+duration+.05);
+      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+      osc.start(t);osc.stop(t+duration+.05);
     }
   }
   function chime(fx){
