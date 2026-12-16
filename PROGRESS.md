@@ -25,10 +25,16 @@ Repository inventory covers first-person, classic, campaign/combat/saves/assets/
 
 No representative physical touch-device performance numbers, full motion/audio blind comparison or complete long-session compatibility matrix is recorded here. More humanoid/material/animation polish remains. The game is playable and incrementally verified; production/AAA quality is not established.
 
-## Current keyboard increment
+## Keyboard release
 
-CTRL-02 reproduced in live browser on `a354429`: pressing Tab in the pack closed the dialog and resumed gameplay. Branch `codex/modal-keyboard` leaves Tab/Shift+Tab to native dialog focus navigation; gameplay Tab still opens the pack and I/P still toggle it. Actual browser test with an injured synthetic character moved focus Close → Drink ale → Close without closing. All 213 test files pass; standalone build 10,786,366 bytes. Independent review found no blocker. Exact-head browser CI/release pending. Initial CI found an unsupported Puppeteer Shift+Tab chord in the test harness; replaced it with Shift down/Tab/Shift up without changing assertions.
+CTRL-02 reproduced in live browser on `a354429`: pressing Tab in the pack closed the dialog and resumed gameplay. Branch `codex/modal-keyboard` leaves Tab/Shift+Tab to native dialog focus navigation; gameplay Tab still opens the pack and I/P still toggle it. Actual browser test with an injured synthetic character moved focus Close → Drink ale → Close without closing. All 213 test files pass; standalone build 10,786,366 bytes. Independent review found no blocker. PR #379 shipped as `e57ab2d`; final CI `49843113067`, Pages `49843808859` and live Play.js/browser verification passed. Initial CI found an unsupported Puppeteer Shift+Tab chord in the test harness; replaced it with Shift down/Tab/Shift up without changing assertions.
 
 Additional interruption audit executed actual show/close/pause with recruitment: dialogue clears held movement/guard/attack/touch input, blur retains speech and XP, close resets timing/relocks once. No additional defect reproduced; native browser interrupted-dialogue sequence remains a gap.
 
 Desktop browser follow-up: reloaded during Pordum’s awakening dialogue, recovered both ring choices in the journal, selected Macar’s reward and reloaded again. Recruitment stayed 1/4, XP stayed 4,251 and the reward appeared once. Other native blur/touch interruption cases remain unverified.
+
+## Current renderer integration
+
+PR #380 (`codex/fighter-trig-reuse`) was pending on an older base. Combined with `e57ab2d` in isolated branch `codex/fighter-verify`. Fighter fall transforms and ring direction trigonometry are reused per draw. Independent exact serialization comparison: 560 cases, seven art variants and both detail modes, 416,000 quads identical in geometry/material/tone; sin/cos calls 3,791,520 → 11,680. This is an operation count, not an FPS measurement.
+
+Combined gameplay candidate `2fd4d33`: 214/214 tests pass, standalone 10,786,510 bytes. Real desktop browser synthetic skeleton/fanged-skeleton encounter rendered successfully. Independent QA found no blocker. Final combined-head CI and deployment remain pending; inspect PR #380 on resume.

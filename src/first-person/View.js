@@ -624,21 +624,26 @@
     function fighter(m,z,fall=0,wind=0,strike=0,hit=0,gait=0,lateral=0,quiet=false){
       const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
+      const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
+      const N=m.art==='skeleton'?(renderer.soft?4:6):8;
+      const directions=Array.from({length:N},(_,i)=>{
+        const q=i*2*Math.PI/N;
+        return [Math.cos(q),Math.sin(q)];
+      });
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
       const metal=[.83,.76,.64], leather=[.55,.34,.21];
-      function at(v){const [x,y,h]=v, d=y*Math.cos(fall)+h*Math.sin(fall);
-        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*Math.cos(fall)-y*Math.sin(fall)+.19*Math.sin(fall))];}
+      function at(v){const [x,y,h]=v, d=y*fallCos+h*fallSin;
+        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*fallCos-y*fallSin+.19*fallSin)];}
       function part(A,B,rx,ry,key,col){
         const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
         const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
         const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
         let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
-        const N=m.art==='skeleton'?(renderer.soft?4:6):8;
         const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
         // Share transformed ring points between adjacent faces.
         const rings=[0,.18,.82,1].map((t,j)=>Array.from({length:N},(_,i)=>{
-          const q=i*2*Math.PI/N,r=j===0||j===3?.55:1;
-          return at(A.map((x,k)=>x+d[k]*t+r*(u[k]*rx*Math.cos(q)+v[k]*ry*Math.sin(q))));
+          const [cos,sin]=directions[i],r=j===0||j===3?.55:1;
+          return at(A.map((x,k)=>x+d[k]*t+r*(u[k]*rx*cos+v[k]*ry*sin)));
         }));
         const start=at(A),end=at(B);
         for(let i=0;i<N;i++){
@@ -684,7 +689,7 @@
           bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
           if(arm){
             // Fold the blade toward the fallen body so it cannot pierce the floor.
-            const angle=(.32-1.12*raise+1.48*strike)*Math.cos(fall);
+            const angle=(.32-1.12*raise+1.48*strike)*fallCos;
             part(hand,[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)],.032,.014,'iron',metal);
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }

@@ -18,9 +18,9 @@ Record confirmed defects with reproduction, expected/actual behavior, scope, sev
 - **COMBAT-03 (P1):** an intercepted spider bite poisoned Macar even when the spirit took the hit. PR #378 applies the player poison timer only when Macar is the victim.
 - Regression: actual melee and projectile contact, absent/down/unrecruited spirits, stale solo actors, all four deployed choices and unchanged 38% branch. 212/212 test files pass at `32b00fe`; independent QA found no blocker and checked eight guide-to-combat transitions. Shipped as `a354429`; CI `49840618867`, Pages `49841338691` and live source verified.
 
-## Current keyboard fix
+## Shipped keyboard fix
 
-**CTRL-02 (P1):** Tab/Shift+Tab in the pack invoked its gameplay toggle, closing the modal and resuming simulation. Live browser reproduction confirmed; fixed by retaining native dialog focus navigation. 213 local tests and forward/reverse browser focus pass. Release pending.
+**CTRL-02 (P1):** Tab/Shift+Tab in the pack invoked its gameplay toggle, closing the modal and resuming simulation. Live browser reproduction confirmed; fixed by retaining native dialog focus navigation. 213 local tests and forward/reverse browser focus pass. PR #379 shipped as `e57ab2d`; CI `49843113067`, Pages `49843808859` and live source/browser verified.
 
 ## Active investigations
 
