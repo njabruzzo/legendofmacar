@@ -175,3 +175,21 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     }
   }
 }
+
+
+// Prototype humanoids must not clip their forearms or weapons through
+// the floor during collapse. Sample the actual generated mesh at four headings.
+for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+    for(const size of [1.2,2.1,3.2]){
+      for(let step=0;step<=40;step++){
+        let minZ=Infinity;
+        const fighter=new Function('quad','p','style','renderer',code+';return fighter')(
+          (key,a,b,c,d)=>{minZ=Math.min(minZ,a[2],b[2],c[2],d[2]);},
+          {x:0,y:2},'Prototype',{soft:false});
+        fighter({x:0,y:0,art,key:art,size,yaw},0,Math.PI/2*step/40);
+        assert.ok(minZ>=-1e-8,art+' floor penetration at fall step '+step);
+      }
+    }
+  }
+}

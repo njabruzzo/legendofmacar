@@ -710,10 +710,11 @@
         part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
         const shoulder=[side*.22,chest[1],.75];
         const elbow=[side*(.28+.18*wind),side===1?-.28*wind+.27*strike:.10,.57+.23*wind];
-        const hand=[side*(.30-.45*strike),side===1?-.38*wind+.52*strike:.19,.43+.49*wind+.10*strike];
+        // Fold forearms toward the torso during a fall to clear the floor.
+        const hand=[side*(.30-.45*strike),(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike];
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
         if(side===1){
-          const tip=[hand[0]+.15-.32*strike,hand[1]+.13+.28*strike,hand[2]+.46-.52*strike];
+          const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
         }
