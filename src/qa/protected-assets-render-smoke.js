@@ -240,6 +240,28 @@ async function checkPauseRepeat(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;});
   }
 }
+// Synthetic cover fixtures exercise the real threat calculation and HUD together.
+async function checkSpellCue(p,vp){
+  await p.evaluate(()=>{
+    const proto=MacarWorld.Expedition.prototype;
+    window.originalIncoming=proto.incoming;window.spellCover='beyond';
+    proto.incoming=function(){
+      const probe=Object.create(this);
+      probe.p={x:3,y:.4,yaw:0};probe.shots=[];
+      probe.mobs=[{x:0,y:0,aim:Math.PI/2,wind:.5,hp:5,casting:true,attack:'Cast'}];
+      probe.world={free:()=>true,clear:(a,b)=>window.spellCover==='beyond'?b.x<2.9:b.y>.1};
+      return window.originalIncoming.call(probe);
+    };
+  });
+  try{
+    await p.waitForFunction(()=>document.querySelector('#focus .warn.arcane')?.textContent.includes('Spell'));
+    await p.evaluate(()=>{window.spellCover='path';});
+    await p.waitForFunction(()=>!document.querySelector('#focus .warn.arcane'));
+    console.log('PASS '+vp+' spell HUD warns before contact-side cover and clears for blocked trajectory');
+  }finally{
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
+  }
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -278,6 +300,7 @@ async function runExpedition(base,vp,browser){
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
+    await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());

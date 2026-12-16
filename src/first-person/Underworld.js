@@ -29,6 +29,10 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
+  function clearBoltPath(world,from,end){
+    return world.free(end.x,end.y,.02)&&world.clear(from,end);
+  }
   // Actor headings use the same north-zero, clockwise convention as the camera.
   // Resolve the shortest arc once per simulation step, including across ±PI.
   function turnTowards(yaw,target,dt,rate=6){
@@ -986,13 +990,13 @@
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0)continue;
         if(m.casting){
-          const flight=boltContact(m,p,boltVelocity(m.aim));
-          if(flight<boltLife&&this.world.clear(m,p))consider(m,true,m.wind+flight,2.8);
+          const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
+          if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(m,true,m.wind+flight,2.8);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         const seconds=boltContact(b,p,b);
-        if(seconds<b.life&&this.world.clear(b,p))consider(b,true,seconds,2.8);
+        if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(b,true,seconds,2.8);
       }
       return best;
     }
@@ -1007,10 +1011,10 @@
         const contact=boltContact(b,this.p,b);
         const hit=contact<=dt&&contact<b.life;
         const elapsed=hit?contact:Math.min(dt,b.life);
-        const end={x:b.x+b.vx*elapsed,y:b.y+b.vy*elapsed};
+        const end=boltEndpoint(b,b,elapsed);
         // Check the path only up to the first event (impact or expiry).
         // Cover beyond a valid impact must not swallow the hit.
-        if(!this.world.free(end.x,end.y,.02)||!this.world.clear(b,end))return false;
+        if(!clearBoltPath(this.world,b,end))return false;
         if(hit){this.receive(b.owner,true);return false;}
         b.x=end.x;b.y=end.y;b.life-=elapsed;
         b.z+=(this.eyeZ-.2-b.z)*Math.min(1,elapsed*2.2);

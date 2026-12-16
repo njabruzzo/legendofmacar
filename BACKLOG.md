@@ -1,12 +1,12 @@
 # Prioritized backlog
 
-Updated 2026-12-16 against shipped `b30119d`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
+Updated 2026-12-16 against shipped `ef306f2`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
 
 | ID | Priority | Task | Acceptance / status |
 | --- | --- | --- | --- |
 | REL-01 | P0 audit | Save input validation and interruption recovery | Invalid/truncated/stale state cannot crash startup or overwrite recoverable progress; preserve valid saves and checkpoints. SAVE-01/02/03 merged in PR #377; 211 tests and exact-head browser CI pass. Pages deployment and live blobs verified. |
-| CTRL-01 | P1 audit | Controls across focus, pause, pointer and touch transitions | No stuck attack/guard/movement, lost interaction, unintended scroll or gameplay behind menus; deterministic checks plus browser reproduction. CTRL-02 reproduced/fixed: Tab closed the pack. Shipped PR #379; native focus regression, desktop browser and exact-head release verified. CTRL-03 held-key repeat recovery is in PR #381; final browser CI/release pending. Physical device matrix remains. |
-| FIGHT-01 | P1 | Review complete multi-enemy encounters with spirits | COMBAT-02/03 fix hidden interception and wrong-victim poison. Nine deterministic mixed-pack runs passed contact/navigation checks; visual encounter review remains. |
+| CTRL-01 | P1 audit | Controls across focus, pause, pointer and touch transitions | No stuck attack/guard/movement, lost interaction, unintended scroll or gameplay behind menus; deterministic checks plus browser reproduction. CTRL-02 reproduced/fixed: Tab closed the pack. Shipped PR #379; native focus regression, desktop browser and exact-head release verified. CTRL-03 held-key repeat recovery shipped in PR #381; browser CI and live release verified. Physical device matrix remains. |
+| FIGHT-01 | P1 | Review complete multi-enemy encounters with spirits | COMBAT-02/03 fix hidden interception and wrong-victim poison. Nine deterministic mixed-pack runs passed contact/navigation checks; PR #382 aligns spell threat cues with contact clearance; final CI/release pending. Visual encounter review remains. |
 | FIGHT-02 | P1 audit | Spatial interception rules | Current 38% chance is party abstraction, not distance/arc/cover based. Review player expectations and balance before changing those rules. |
 | ROUTE-01 | P2 | First-floor reunion and return-route playtest | Simulation reloads passed all recruits, five dialogue boundaries and skipped-relic return/ritual route. Browser interruption and new-player route readability remain. |
 | ART-01 | P3 | Dwarf/maul silhouettes and material continuity | Compare side/back/close views to existing paintings; preserve grip/contact and protected assets. |
