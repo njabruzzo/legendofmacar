@@ -1,0 +1,22 @@
+# Changelog
+
+This concise log starts with the persistent-development directive. Git history and [MEGA_BUILDER](docs/MEGA_BUILDER.md) retain earlier details.
+
+## Unreleased — persistent-development audit
+
+- Added standing instructions, design constraints, roadmap, prioritized backlog, progress, defect tracking, architecture and next-session handoff.
+- Recorded verified release baseline and preserved unrelated repository applications.
+- Recover valid safe snapshots/checkpoints after a damaged primary save and retain exact rejected bytes before autosave.
+- Normalize malformed options and legacy/partial camera state; resume the saved room.
+- Stop later simulation actions immediately after lethal damage.
+- Add storage, camera, terminal-tick and real-browser recovery regressions. 211 local test files and independent review pass; exact-head CI/deployment pending.
+
+## 2026-12-16 — PR #376 (`3f25562`)
+
+- Settled followers retain actual travel heading after collision slides instead of turning toward stale march direction.
+- Preserved deliberate pivots, rally and combat aim; added regression coverage.
+- 208-test local suite, exact-head CI and Pages deployment verified in the release session.
+
+## Earlier Mega Builder releases
+
+Directional movement/turning, fallen dwarves and ghost awakening, two-handed maul/contact, encounter tactics, digging, audio/revival refinements and software skeleton animation shipped across successive revisions. Consult Git history, the [first-person guide](src/first-person/README.md) and [release record](docs/MEGA_BUILDER.md) for exact scope and evidence rather than assuming they landed together.

@@ -1,0 +1,30 @@
+# Architecture
+
+## Entry points and boundaries
+
+| Area | Responsibility |
+| --- | --- |
+| `index.html` | Default first-person entry; `?classic=1` preserves the top-down game and its integrated UI/runtime |
+| `first-person.html`, `src/first-person/` | Static browser application, ordered global scripts; modules commonly expose CommonJS exports for Node tests |
+| `src/campaign/`, `src/crafting/` | Shared campaign records, rules, progression and recipes; preserve established quest/exit identities |
+| Other `src/` domains | Classic combat, dungeon, loot, packs, props, audio, systems, saves, UI, assets and regression coverage; not obsolete merely because first-person is default |
+| `assets/`, `art/` | Existing illustrations, textures/audio and provenance/protection constraints |
+| `tools/` and `src/qa/` | Standalone packing, asset conversion/captures, recursive test runner and browser smoke |
+
+## First-person flow
+
+`Chambers.js` builds connected chamber layouts. `Adventure.js` owns campaign/rules/state; `Underworld.js` extends it with continuous simulation, world collision, actors, interaction and combat. Use injected/seeded randomness for deterministic tests. Coordinates are +X east, +Y south, +Z up; keep navigation, facing and rendering conventions consistent.
+
+`Play.js` translates browser input to commands/ticks, controls modal pause, HUD, storage and audio. `View.js` renders scene/presentation through WebGL or `Software.js`; `Stonework.js` builds geometry. `Figures.js`, `Creatures.js`, Skin scripts and Models supply actors/props; `Maul.js` supplies weapon presentation; `Score.js` handles musical behavior. Preserve this simulation/presentation separation when extracting modules.
+
+First-person state uses `legendofmacar.underworld.book1.v2`, with `.checkpoint`, `.safe`, `.recovery` and `.options` keys in Play. Rejected primary data is retained exactly in `.recovery`; if retention cannot succeed, primary autosave pauses and the menu directs the player to a checkpoint. Valid primary state has precedence, then safe state, then checkpoint. Camera migration preserves the saved room and finite orientation/stamina. Live animation/actor state must not silently become persistence authority. Classic `src/saves/GameSave.js` has separate v1/v2 keys and pending/good recovery handling; do not merge or reuse its slots implicitly. Validate old-save compatibility and interruption behavior when changing either path.
+
+## Build and checks
+
+`npm test` invokes `src/qa/run-tests.js`, discovering every `src/**/*.test.js` and executing it in a separate Node process. Node 20 is configured in `.github/workflows/qa.yml`. CI also installs Chrome and Puppeteer Core for `protected-assets-render-smoke.js`. Browser dependencies are development tooling, not game runtime dependencies.
+
+`node tools/build-first-person.js <output.html>` bundles the offline edition. Normal play serves static files. The repository uses GitHub Pages with `CNAME` set to `www.legendofmacar.com`; exact tested revision and deployed content must be checked during release. For commands, rendering modes, licensing and detailed tests, see the [first-person README](src/first-person/README.md).
+
+## Unrelated repository contents
+
+`anomaly-atlas/` is the Anomaly Observatory static dashboard with separately dated public-source datasets and Python refresh scripts. `observatory-refresh.yml` and `observatory-uap-probe.yml` are its workflows, not game release infrastructure. Preserve its provenance/data-integrity rules and scheduled updates. `local-ai-builder/` is a separate static hardware decision guide. Root SkillSystem JS/TS and older HTML editions also remain outside routine first-person edits. No dependency-removal or deletion is authorized by this audit.

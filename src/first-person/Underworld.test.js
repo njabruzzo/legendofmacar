@@ -216,7 +216,7 @@ function spellSweep(){
   const p={x:0,y:0,yaw:0},owner={attack:'Cast'};
   function check(x,y,vx,vy,dt,hit){
     let hits=0;
-    const g={p,eyeZ:1.6,mobs:[],shots:[{x,y,z:1,vx,vy,life:1,owner}],
+    const g={s:{},p,eyeZ:1.6,mobs:[],shots:[{x,y,z:1,vx,vy,life:1,owner}],
       world:{free:()=>true,clear:()=>true},receive(from,spell){assert.equal(from,owner);assert.equal(spell,true);hits++;}};
     const warning=Expedition.prototype.incoming.call(g);
     assert.equal(!!warning,hit);

@@ -146,6 +146,41 @@ async function checkCompany(p,vp){
   console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
 
+// Recover through the real boot path, including options initialization, camera
+// migration and the first autosave. This context contains only synthetic saves.
+async function checkRecovery(p,vp){
+  const fixture=await p.evaluate(async()=>{
+    const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    game.s.party[1].up=true;game.floor.looted.push(1);
+    game.s.bag.gp=123;game.s.steps=42;game.s.ix=1;delete game.s.eye;
+    return {save:game.s,room:game.rooms[1].name};
+  });
+  // Seed after the outgoing page's pagehide autosave, before the new game boots.
+  const seed=await p.evaluateOnNewDocument(save=>{
+    const id='legendofmacar.underworld.book1.v2';
+    localStorage.setItem(id,'{bad json');
+    localStorage.setItem(id+'.safe',JSON.stringify(save));
+    localStorage.setItem(id+'.options','true');
+  },fixture.save);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+    document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
+  await p.waitForFunction(()=>{
+    try{const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));return s.bag.gp===123&&s.party[1].up;}catch{return false;}
+  },{timeout:10000});
+  const result=await p.evaluate(()=>{
+    const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
+    return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
+      title:document.querySelector('#place h1')?.textContent,
+      camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
+  });
+  if(result.original!=='{bad json'||result.room!==1||result.title!==fixture.room||!result.camera)
+    throw Error('Save recovery failed: '+JSON.stringify(result));
+  if(shotDir)await p.screenshot({path:path.join(shotDir,'recovery-'+vp+'.png')});
+  console.log('PASS '+vp+' corrupt-save recovery, exact backup preservation, malformed options and legacy room');
+}
+
 // Exercise the default entry point separately from the preserved classic game.
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
@@ -182,6 +217,7 @@ async function runExpedition(base,vp,browser){
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    await checkRecovery(p,vp);
     await checkCompany(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
