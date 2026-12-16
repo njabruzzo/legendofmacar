@@ -78,3 +78,19 @@ function verifyOrder(game,remaining){
   }
 }
 verifyOrder(fresh(),['pordoom','orbo','talpor','fendur']);
+
+// Each pair overlaps in the interaction cone as Macar approaches from spawn.
+// Turning toward the outer brother must select him over the nearer body.
+for(const [side,outer,inner] of [[-1,'fendur','pordoom'],[1,'talpor','orbo']]){
+  const game=fresh();
+  for(let i=0;i<34;i++)game.tick(1/60,{forward:1});
+  for(let i=0;i<8;i++)game.tick(1/60,{side});
+  for(const key of [inner,outer]){
+    const item=game.items.find(a=>a.act===key);
+    game.p.yaw=bearing(game.p,item);
+    assert.equal(game.nearby()?.act,key,'Face '+key+' to select his body');
+  }
+  game.command('use');
+  assert.equal(game.revivals[0].art,outer);
+  assert(game.items.some(item=>item.act===inner),'The nearer brother stays dormant');
+}

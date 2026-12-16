@@ -3,13 +3,13 @@
  * in the renderer, so pause, reduced motion and replay are deterministic. */
 (function(root){
   'use strict';
-  const timing=Object.freeze({duration:.57,contact:.20});
+  const timing=Object.freeze({duration:.57,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const idle=[980,760,-.32],raised=[1000,680,.34],contact=[670,761,-.05],follow=[570,751,-.48],guard=[1100,710,-1.15];
+  const idle=[980,716,-.32],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
-  function pose({remaining=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
+  function pose({remaining=0,digging=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
     let p=idle,phase='idle';
     if(blocking&&remaining<=0){p=mix(idle,guard,Number(blocking));phase='guard';}
     else if(remaining>0&&!casting){
@@ -20,6 +20,12 @@
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
       if(quiet)p=mix(idle,contact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+    }else if(digging>0&&remaining<=0){
+      // A short downward scoop is separate from a combat swing.
+      const t=clamp(1-digging/timing.dig);
+      const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
+      p=mix(idle,[832,695,-.94],quiet?depth*.08:depth);
+      phase='dig';
     }
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     rig.grips=[point(rig,0,-215),point(rig,0,-100)];
@@ -30,55 +36,81 @@
     ctx.beginPath();vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
   }
-  function tone(hex,factor){
-    return '#'+hex.slice(1).match(/../g).map(n=>Math.min(255,Math.round(parseInt(n,16)*factor)).toString(16).padStart(2,'0')).join('');
+  // The elbows trail their respective grips toward opposite sides of the
+  // camera. Reach changes the apparent length of the bracer as the arms turn.
+  function forearm(hand,left){
+    const side=left?-1:1;
+    const dx=side*150+((left?270:1120)-hand.x)*.24;
+    const dy=172+(610-hand.y)*.32;
+    const elbow={x:hand.x+dx,y:hand.y+dy};
+    return {elbow,length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
   }
-  function segment(ctx,a,b,width,fill){
-    const d=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/d,ny=(b.x-a.x)/d;
-    const grad=ctx.createLinearGradient(a.x-nx*width,a.y-ny*width,a.x+nx*width,a.y+ny*width);
-    for(const [t,f] of [[0,.43],[.13,.7],[.32,1.32],[.58,1.06],[.84,.72],[1,.4]])grad.addColorStop(t,tone(fill,f));
-    ctx.save();
-    polygon(ctx,[[a.x+nx*width,a.y+ny*width],[b.x+nx*width*.65,b.y+ny*width*.65],
-      [b.x-nx*width*.65,b.y-ny*width*.65],[a.x-nx*width,a.y-ny*width]],grad);
-    ctx.clip();
-    for(let i=0;i<36;i++){
-      const t=((i*37)%101)/101,side=((i*53)%97)/97*2-1;
-      const x=a.x+(b.x-a.x)*t+nx*side*width,y=a.y+(b.y-a.y)*t+ny*side*width;
-      ctx.strokeStyle=i%3?'#e4d7b315':'#05080d40';ctx.lineWidth=i%4?.7:1.5;
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(b.x-a.x)*.035,y+(b.y-a.y)*.035);ctx.stroke();
-    }
-    ctx.restore();
+  function gradient(ctx,x0,y0,x1,y1,colors){
+    const g=ctx.createLinearGradient(x0,y0,x1,y1);
+    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+    return g;
   }
   function arm(ctx,hand,left){
-    const shoulder={x:left?450:1290,y:900},elbow={x:left?hand.x-150:hand.x+180,y:hand.y+135};
-    segment(ctx,shoulder,elbow,62,'#382c28');
-    segment(ctx,elbow,hand,46,'#59483b');
-    const cuff={x:hand.x+(left?-48:57),y:hand.y+40};
-    segment(ctx,elbow,cuff,44,'#363f48');
-    segment(ctx,{x:elbow.x-7,y:elbow.y-8},{x:cuff.x-7,y:cuff.y-8},12,'#7d8588');
-    segment(ctx,cuff,hand,32,'#ad774f');
-    ctx.fillStyle='#c5a260';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(cuff.x+(left?-1:1)*i*19,cuff.y+i*16,3,0,Math.PI*2);ctx.fill();}
+    const {elbow,length,angle}=forearm(hand,left);
+    // Keep the upper sleeve pointed down toward the shoulder as the
+    // forearm turns. A rounded elbow covers the joint from either side.
+    const shoulder=elbow.x+(left?-92:92);
+    const sleeve=gradient(ctx,elbow.x-62,0,elbow.x+62,0,['#251719','#75402d','#351f1b']);
+    polygon(ctx,[[elbow.x-59,elbow.y],[elbow.x+59,elbow.y],[shoulder+85,1080],[shoulder-85,1080]],sleeve);
+    ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
+    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    const shade=colors=>gradient(ctx,-48,0,48,0,left?colors:colors.slice().reverse());
+    const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
+    const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
+    const iron=shade(['#101724','#364657','#91a2ab','#455566','#192330']);
+    const end=length*.68;
+    // The padded sleeve continues below the camera even on tall phones.
+    polygon(ctx,[[-42,end-14],[42,end-14],[60,length],[44,length+30],[0,length+47],[-44,length+30],[-60,length]],hide);
+    for(let y=end+8;y<length-14;y+=26){
+      const w=48+(y-end)*.15;
+      polygon(ctx,[[-w,y],[1,y+12],[w,y],[w,y+17],[1,y+31],[-w,y+17]],hide,'#321c19');
+    }
+    // Continuous glove heel underneath the palm and the flared wrist band.
+    polygon(ctx,[[-18,-9],[18,-9],[30,37],[33,66],[-33,66],[-30,37]],hide);
+    polygon(ctx,[[-31,32],[31,32],[49,end],[0,end+17],[-49,end]],iron,'#10131b',3);
+    polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
+    polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
+    for(const [y,w,h] of [[34,35,12],[end-9,50,10]]){
+      polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
+      polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
+      for(const x of [-w+7,w-7]){
+        ctx.beginPath();ctx.arc(x,y+7,2.5,0,Math.PI*2);ctx.fillStyle='#54361b';ctx.fill();
+      }
+    }
+    const mid=(end+44)*.5;
+    polygon(ctx,[[0,52],[16,mid],[0,end-5],[-16,mid]],brass,'#422913');
+    polygon(ctx,[[0,61],[9,mid],[0,end-15],[-9,mid]],'#213442','#ffd98b',1);
+    polygon(ctx,[[0,mid-7],[4,mid],[0,mid+7],[-4,mid]],'#8ee4da',null);
+    ctx.restore();
   }
   function fist(ctx,y,left){
-    ctx.save();ctx.translate(0,y);
-    const skin=ctx.createLinearGradient(-30,-24,30,26);skin.addColorStop(0,'#d1a578');skin.addColorStop(.35,'#a47750');skin.addColorStop(1,'#493229');
-    polygon(ctx,[[-29,-19],[-14,-30],[21,-25],[31,-8],[26,24],[-22,25],[-32,10]],skin);
-    const leather=ctx.createLinearGradient(-25,0,28,0);leather.addColorStop(0,'#4b3429');leather.addColorStop(.5,'#a27850');leather.addColorStop(1,'#39281f');
-    // Four curved fingers cross the shaft; the thumb hooks back over them.
+    ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
+    const palm=gradient(ctx,-32,-23,24,25,['#d59658','#894931','#3b211d']);
+    polygon(ctx,[[-34,-12],[-26,-26],[4,-29],[24,-19],[27,14],[16,27],[-16,29],[-33,16]],palm);
+    // Stagger the knuckles and curl the fingertips around the far edge.
     for(let i=0;i<4;i++){
-      const h=-22+i*12;
-      polygon(ctx,[[-26,h],[-13,h-3],[20,h-2],[25,h+3],[20,h+9],[-22,h+8]],leather,'#402a22',1.6);
-      ctx.strokeStyle='#d1a275';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-16,h);ctx.lineTo(15,h);ctx.stroke();
+      const h=-26+i*13,x=[24,30,28,21][i];
+      const leather=gradient(ctx,0,h,0,h+14,['#f1bc7c','#ad6741','#733c27','#3d231e']);
+      polygon(ctx,[[-22,h+3],[-9,h],[x-7,h+1],[x,h+5],[x-1,h+11],[x-8,h+14],[-19,h+13]],leather,'#331d1a',1.6);
+      polygon(ctx,[[x-9,h+2],[x,h+5],[x-1,h+10],[x-10,h+12],[x-6,h+7]],'#41211c66',null);
+      polygon(ctx,[[-8,h+1],[8,h+2],[2,h+4],[-10,h+3]],'#f0be83',null);
     }
-    const side=left?-1:1;
-    polygon(ctx,[[side*29,-17],[side*13,-26],[side*5,-15],[side*13,7],[side*28,11]],skin);
-    ctx.strokeStyle='#e2ba86';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(side*23,-15);ctx.lineTo(side*15,-19);ctx.lineTo(side*10,-14);ctx.stroke();
+    const thumb=gradient(ctx,-24,-26,-11,14,['#f6c586','#ae6944','#623224']);
+    polygon(ctx,[[-32,15],[-36,-6],[-29,-22],[-15,-31],[-4,-28],[0,-20],[-4,-13],[-15,-7],[-18,6]],thumb,'#331b14');
+    polygon(ctx,[[-28,-20],[-15,-28],[-6,-26],[-17,-24]],'#ffdc9f',null);
+    polygon(ctx,[[-32,-4],[-21,-12],[-15,-9],[-23,-8]],'#603422',null);
     ctx.restore();
   }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.save();ctx.scale(canvas.width/1280,canvas.height/720);
+    ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
+    ctx.lineJoin='round';
     arm(ctx,rig.grips[0],true);arm(ctx,rig.grips[1],false);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
@@ -112,6 +144,6 @@
     fist(ctx,-215,true);fist(ctx,-100,false);
     ctx.restore();ctx.restore();
   }
-  const api={timing,pose,point,draw};
+  const api={timing,pose,point,forearm,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);

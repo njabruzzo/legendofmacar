@@ -29,7 +29,7 @@
     const fabric=$('sheet-mantles');
     atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
-    const maul=$('maul');maul.width=1280;maul.height=720;
+    const maul=$('maul');maul.width=1280;maul.height=960;
     // The neighbouring capes share a narrow diagonal gutter in this sheet.
     const champions=$('sheet-champions');
     const bounds={warlord:[0,0,436,392],guard:[436,0,418,387],sergeant:[856,0,398,392],
@@ -349,6 +349,32 @@
     const t=clamp(Math.max((Math.abs(side)-.18*depth)/(.38+.18*depth),(depth-2.65)/1.65),0,1);
     return .37+.63*t*t*(3-2*t);
   }
+  // Excavate the soil around a fixed coffer. The centre drops with each
+  // pass while loosened earth collects at the rim, above the intact floor.
+  function digSite(a,quad,model){
+    const stage=Math.min(2,a.stage),level=[.46,.275,.06][stage];
+    const centre=[a.x,a.y,a.z+level],segments=15;
+    const rings=[];
+    for(let i=0;i<segments;i++){
+      const theta=i*2*Math.PI/segments,dx=Math.cos(theta),dy=Math.sin(theta)*.83;
+      const at=(r,h)=>[a.x+r*dx,a.y+r*dy,a.z+h];
+      const rough=Math.sin(i*4.3),radius=.86+.075*rough;
+      rings.push([at(.34+.025*stage,level+.043*rough),at(.59+.04*rough,.205+.085*Math.cos(5*i)+.027*stage*rough),at(radius,.009)]);
+      if(i%3!==1||stage>0){
+        const r=radius-.055;
+        model(i%2?'Rock1':'Rock4',{x:a.x+r*dx,y:a.y+r*dy},a.z,.132+.053*rough,theta);
+      }
+    }
+    for(let i=0;i<segments;i++){
+      const [u,v,w]=rings[i],[x,y,z]=rings[(i+1)%segments];
+      if(i%4===1)model('Rock4',{x:v[0],y:v[1]},v[2]-.08,.17+.035*Math.sin(i),i);
+      const k=.98+.19*Math.cos(i*3.7);
+      quad('basalt',centre,u,x,centre,[1.58*k,.89*k,.43*k],.31,.29);
+      quad('basalt',u,v,y,x,[1.93*k,1.08*k,.55*k],.38,.44);
+      quad('basalt',v,w,z,y,[1.36*k,.73*k,.4*k],.39,.41);
+    }
+    if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
@@ -516,7 +542,13 @@
         continue;
       }
       const k=a.h;
-      if(a.act==='panel'){
+      if(a.act==='dig'||a.act==='dug'){
+        shadow(a,a.z+.018,1.09,.91);
+        digSite(a,quad,model);
+        if(a.act==='dug')continue;
+        const glint=(a.stage ? .28:.78)+.16*Math.sin(t*3.2);
+        card('glare',a,a.z+.26,.52,.66,glint);
+      }else if(a.act==='panel'){
         const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);
         quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.055),at(-1.21,3.055));
         card('aura',a,a.z+1.79,1.43,1.43,.93,.03);
@@ -790,7 +822,7 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    root.MacarMaul.draw($('maul'),root.MacarMaul.pose({remaining:tm.swing,blocking:g.guardPose,
+    root.MacarMaul.draw($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,blocking:g.guardPose,
       casting:g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';

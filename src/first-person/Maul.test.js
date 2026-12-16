@@ -34,3 +34,26 @@ for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0
     }
   }
 }
+
+// Each sleeve has to connect the wrist to the bottom of the camera while
+// the hands keep their spacing through a swing, a guard and a dig.
+const {forearm}=require('./Maul');
+for(const quiet of [false,true])for(let i=0;i<=100;i++){
+  const t=i/100;
+  for(const params of [{remaining:timing.duration*t},{blocking:t},{digging:timing.dig*t}]){
+    const rig=pose({...params,quiet});
+    rig.grips.forEach((hand,index)=>{
+      const {elbow,length,angle}=forearm(hand,index===0);
+      assert(index===0?elbow.x<hand.x:elbow.x>hand.x);
+      assert(elbow.y>hand.y&&elbow.y<960);
+      assert(Math.abs(hand.x-length*Math.sin(angle)-elbow.x)<1e-8);
+      assert(Math.abs(hand.y+length*Math.cos(angle)-elbow.y)<1e-8);
+      assert(hand.y<645,'Fingers must clear the bottom edge');
+    });
+  }
+}
+const dig=pose({digging:timing.dig*.64});
+assert.equal(dig.phase,'dig');
+assert(dig.head.y>pose().head.y+100);
+assert.deepEqual(pose({digging:timing.dig}).grips,pose().grips);
+assert(Math.abs(pose({digging:.25,quiet:true}).head.y-pose().head.y)<5);
