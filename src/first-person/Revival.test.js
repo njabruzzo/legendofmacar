@@ -58,14 +58,19 @@ assert.equal(g.kinRemains.length,4,'Physical remains stay after recruitment');
 console.log('Revival: four dormant bodies, deterministic rise, single recruitment, reduced motion and save migration pass.');
 
 // Any brother may be first. Reload after every choice, including mid-animation.
-function verifyOrder(game,remaining){
+function verifyRecruitment(game,remaining){
   assert.equal(game.s.ix,0);
   assert.equal(game.allies,4-remaining.length);
-  assert.equal(game.items.filter(item=>item.dormant).length,remaining.length);
+  const pending=game.items.filter(item=>item.dormant).map(item=>item.act);
+  assert.deepEqual(pending.sort(),remaining.slice().sort());
+  assert.equal(game.canChooseRing,!remaining.includes('pordoom'));
   if(remaining.length){
     assert(remaining.includes(game.guide.goal.act));
     assert.equal(game.guide.name,globalThis.Chambers.kin.find(k=>k.key===game.guide.goal.act).name);
   }else assert.equal(game.guide.name,game.rooms[game.guide.ix].name);
+}
+function verifyOrder(game,remaining){
+  verifyRecruitment(game,remaining);
   for(const key of remaining){
     const branch=fresh(JSON.parse(JSON.stringify(game.s)));
     const body=branch.kinRemains.find(actor=>actor.art===key);
@@ -74,7 +79,15 @@ function verifyOrder(game,remaining){
     assert.deepEqual([item.x,item.y],[body.x,body.y]);
     assert.equal(branch.revivals[0].art,key);
     assert.equal(branch.s.xp,game.s.xp+250);
-    verifyOrder(branch,remaining.filter(other=>other!==key));
+    const pending=remaining.filter(other=>other!==key);
+    verifyRecruitment(branch,pending);
+    // Even an interaction queued before the first use must not award XP twice.
+    branch.use(item);
+    assert.equal(branch.s.xp,game.s.xp+250);
+    const restored=fresh(JSON.parse(JSON.stringify(branch.s)));
+    assert.equal(restored.s.xp,branch.s.xp);
+    assert.equal(restored.revivals.length,0);
+    verifyOrder(restored,pending);
   }
 }
 verifyOrder(fresh(),['pordoom','orbo','talpor','fendur']);

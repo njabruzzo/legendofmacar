@@ -709,20 +709,32 @@
         }
         return;
       }
-      part(hip,chest,.20,.12,'iron',metal);part([0,0,.40],[0,0,.52],.19,.13,'cloth',leather);
+      // Buckle early, then release the knees before the elbow takes weight.
+      // Keep boot anchors fixed and lower the whole upper body as one unit.
+      const bend=Math.min(1,fall/.9);
+      const buckle=4*bend*(1-bend);
+      const drop=.05*buckle*buckle;
+      const reach=Math.max(0,Math.min(1,(fall-.4)/.94));
+      const splay=reach*reach*(3-2*reach);
+      hip[2]-=drop;
+      chest[2]-=drop;
+      part(hip,chest,.20,.12,'iron',metal);part([0,0,.40-drop],[0,0,.52-drop],.19,.13,'cloth',leather);
       // Extend the head's tapered lower ring to the chest without adding faces.
-      part(chest,[0,chest[1],1.01],.115,.105,'plain',skin);
-      part([0,chest[1],.94],[0,chest[1],1.04],.13,.12,'iron',metal);
+      part(chest,[0,chest[1],1.01-drop],.115,.105,'plain',skin);
+      part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
       for(const side of [-1,1]){
         const step=side*gait*.95,sideStep=side*lateral;
         const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.35;
-        const knee=[side*.105+sideStep*.32,step,.24+lift*.5],foot=[side*.12+sideStep*.65,-step*.7,.06+lift];
-        part([side*.10,0,.46],knee,.079,.077,'cloth',leather);
+        const knee=[side*(.105+.035*buckle)+sideStep*.32,step+.09*buckle,.24+lift*.5-.5*drop];
+        const foot=[side*.12+sideStep*.65,-step*.7,.06+lift];
+        part([side*.10,0,.46-drop],knee,.079,.077,'cloth',leather);
         part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
-        const shoulder=[side*.22,chest[1],.75];
-        const elbow=[side*(.28+.18*wind),side===1?-.28*wind+.27*strike:.10,.57+.23*wind];
+        // Let one arm trail out. The opposite elbow retains its support pose.
+        const spread=side===1?splay:0;
+        const shoulder=[side*.22,chest[1],.75-drop];
+        const elbow=[side*(.28+.18*wind)+.105*spread,side===1?-.28*wind+.27*strike:.10,.57+.23*wind-drop+.075*spread];
         // Fold forearms toward the torso during a fall to clear the floor.
-        const hand=[side*(.30-.45*strike),(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike];
+        const hand=[side*(.30-.45*strike)+.205*spread,(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike-drop+.115*spread];
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
         if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
