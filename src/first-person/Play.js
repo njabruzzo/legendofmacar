@@ -672,6 +672,7 @@
     const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
     if(cmd==='lock'){dispatch('lock');return;}
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
+    if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
       mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }

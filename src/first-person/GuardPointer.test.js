@@ -18,6 +18,8 @@ function exercise(source,assert){
  function event(type,{button=0,buttons=1,cmd='',id=1}={}){
    listeners[type]({type,pointerType:'mouse',pointerId:id,button,buttons,target:{closest:()=>cmd?{dataset:{cmd}}:null}});
  }
+ event('pointerdown',{cmd:'guard',button:1,buttons:4});
+ assert(!mouse.block,'middle mouse does not activate guard');
  event('pointerdown',{cmd:'guard'});
  assert(mouse.block,'left mouse guard starts');
  event('pointermove',{button:-1});
