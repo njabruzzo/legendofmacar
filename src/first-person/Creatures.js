@@ -110,7 +110,11 @@
       Object.defineProperty(m,'muzzle',{value:{},configurable:true});
     }
     const [key,u]=animation(m,time,quiet);
-    if(key==='Death'&&buf.finished)return buf.batch;
+    // A settled mesh is reusable only for the same corpse transform and death.
+    const settled=buf.settledAt;
+    if(key==='Death'&&u===1&&settled&&settled.x===m.x&&settled.y===m.y&&
+      settled.z===z&&settled.yaw===yaw&&settled.size===m.size&&
+      settled.fallenAt===m.fallenAt)return buf.batch;
     const [start,n]=model.clips[key],frame=start+(n-1)*u;
     const k=Math.min(start+n-2,Math.floor(frame)),a=k*stride,alpha=frame-k;
     const pts=buf.points,M=buf.palette,out=buf.batch.data;
@@ -179,7 +183,8 @@
         out[j++]=blue*(idx?1:coat[q+4]);
       }
     }
-    buf.finished=buf.batch.settled=key==='Death'&&u===1;
+    buf.batch.settled=key==='Death'&&u===1;
+    buf.settledAt=buf.batch.settled?{x:m.x,y:m.y,z,yaw,size:m.size,fallenAt:m.fallenAt}:null;
     return buf.batch;
   }
   root.MacarCreatures={draw,animation,clips};
