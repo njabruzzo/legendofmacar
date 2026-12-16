@@ -72,3 +72,22 @@ const hp=g.s.party[1].hp;g.s.party[1].hp=0;walk(1);assert.equal(g.scout,null);
 g.s.party[1].hp=hp;walk(1);assert(g.scout);
 g.s.combat={round:0};g.scoutStep(.01);assert.equal(g.scout,null);
 console.log('8 articulated figures, near/far mesh bounds, motion, attack timing, falls, recruitment, guide selection, pins, cover and save restoration passed');
+
+
+// Even a diagonal or lateral walk transfers weight to only one foot.
+// The raised leg bends its knee, the planted leg does not.
+for(const art of Object.keys(catalog)){
+  for(const [moveForward,moveSide] of [[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[.707,-.707],[-.707,.707],[-.707,-.707]]){
+    for(const travelled of [.12,.63]){
+      const actor={art,walking:true,mode:'chase',moveForward,moveSide,travelled};
+      const joints=globalThis.MacarFigures.pose(actor,0,false).joints;
+      const left=joints[7][5],right=joints[8][5];
+      assert(left>0||right>0,art+' moving foot');
+      assert(left===0||right===0,art+' both feet airborne');
+      assert.equal(joints[9][0]<0,left>0,art+' left knee');
+      assert.equal(joints[10][0]<0,right>0,art+' right knee');
+      const quiet=globalThis.MacarFigures.pose(actor,0,true).joints;
+      assert.equal(quiet[7][5]+quiet[8][5],0,art+' reduced motion');
+    }
+  }
+}
