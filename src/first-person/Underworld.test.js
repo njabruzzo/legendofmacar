@@ -194,6 +194,12 @@ function companionHeading(){
   assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Face resolved wall-slide displacement');
   g.slide=()=>{};g.p.yaw=Math.PI;step(.3);
   assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Idle follower holds travel heading');
+  const previousSlot=a.slot;
+  a.slot={x:a.x,y:a.y};
+  step(.3);step(.3);
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Settled follower retains its last travel heading');
+  assert.equal(a.walking,false,'Settled follower does not stride');
+  a.slot=previousSlot;
   g.s.combat={};a.wind=.2;a.aim=-Math.PI/2;a.enemy={x:0,y:-4};
   step(.3);step(.3);
   assert.ok(Math.abs(a.yaw+Math.PI/2)<1e-8,'Face committed attack bearing');
