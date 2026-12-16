@@ -651,7 +651,8 @@
           bone(elbow,hand,.022);
           bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
           if(arm){
-            const angle=.32-1.12*raise+1.48*strike;
+            // Fold the blade toward the fallen body so it cannot pierce the floor.
+            const angle=(.32-1.12*raise+1.48*strike)*Math.cos(fall);
             part(hand,[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)],.032,.014,'iron',metal);
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }
