@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-16T06:01:20+00:00",
+  "checked_at": "2026-12-16T21:14:52+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-16T06:01:20+00:00",
-      "last_success_at": "2026-12-16T06:01:20+00:00",
+      "checked_at": "2026-12-16T21:14:52+00:00",
+      "last_success_at": "2026-12-16T21:14:52+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-16T06:01:20+00:00",
-      "last_success_at": "2026-12-16T06:01:20+00:00",
+      "checked_at": "2026-12-16T21:14:52+00:00",
+      "last_success_at": "2026-12-16T21:14:52+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-0e99d01441ef4ff591c6",
+          "category": "cyber",
+          "title": "Cybercrime",
+          "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5wTGtpcWw4MzhIT3B1N1BSV2k0eXJZZjctdW5OTHd2cm93SEZHNmR1ckZHbkc5YWhjMHFkN0t2WUpVaTlKbGxMQg?oc=5",
+          "indexed_date": "2026-12-16",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-f30ebd5d6b8c67a11a40",
           "category": "cyber",
@@ -250,13 +258,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 5,
+      "returned_this_check": 10,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-16T06:01:20+00:00",
-      "last_success_at": "2026-12-16T06:01:20+00:00",
+      "checked_at": "2026-12-16T21:14:52+00:00",
+      "last_success_at": "2026-12-16T21:14:52+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -305,6 +313,14 @@
           "title": "Strong earthquake in northwest China kills at least 39",
           "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUW9TYWhnLU5JSF9KVXZFY3c4VTJNUm1qY3M4b19tRnNrcThDQlI2ZHZ5NmFEM3Vid3hEaTNJdkFMcXB5a1NpdmRLbjR0Y3NheGIzLVV4TnBwdDIxM25lNldFdWw0Y3NjVG1mLTZtZ2djSXJDd085OTN4MHFzS3FOeXZOd1o3WGRxQlE?oc=5",
           "indexed_date": "2026-12-14",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-5f6ce14a4edec0c0c717",
+          "category": "natural",
+          "title": "Watch as Cyclone Kaani makes rare landfall in Maldives",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQQVpnMlBNM01jWk9PTWRVcHlEb0hJUnFMUzNYajZ5ODlYOGs1WTFQcVY2QThHOVJkU3Z3X182TDBraDJvVDZvdkFGdC13UENJY01yenZZMWJvbkZ6UWttSnJEZi1ta0EycEdpblN2S0RoTzkyUk5VSmp4bW9Dd3gzbUdQMEVwNERkcmtGdFZ2aWZlcUp1SEN1UmZOS2hxRndQT0N5Rjc2V3B0VnFWME1LUm5B?oc=5",
+          "indexed_date": "2026-12-11",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -709,7 +725,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 11,
+      "returned_this_check": 13,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
