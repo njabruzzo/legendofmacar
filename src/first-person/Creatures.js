@@ -183,6 +183,7 @@
         out[j++]=blue*(idx?1:coat[q+4]);
       }
     }
+    buf.batch.revision=(buf.batch.revision||0)+1;
     buf.batch.settled=key==='Death'&&u===1;
     buf.settledAt=buf.batch.settled?{x:m.x,y:m.y,z,yaw,size:m.size,fallenAt:m.fallenAt}:null;
     return buf.batch;

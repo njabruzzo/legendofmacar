@@ -157,32 +157,46 @@ async function checkRecovery(p,vp){
     game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
     return {save:game.s,room:game.rooms[1].name};
   });
-  // Seed after the outgoing page's pagehide autosave, before the new game boots.
-  const seed=await p.evaluateOnNewDocument(save=>{
-    const id='legendofmacar.underworld.book1.v2';
-    localStorage.setItem(id,'{bad json');
-    localStorage.setItem(id+'.safe',JSON.stringify(save));
-    localStorage.setItem(id+'.options','true');
-  },fixture.save);
-  await p.reload({waitUntil:'load',timeout:60000});
-  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
-  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
-    document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
-  await p.waitForFunction(()=>{
-    try{const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));return s.bag.gp===123&&s.party[1].up;}catch{return false;}
-  },{timeout:10000});
-  const result=await p.evaluate(()=>{
-    const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
-    return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
-      title:document.querySelector('#place h1')?.textContent,
-      talents:s.talents,
-      camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
-  });
-  if(result.original!=='{bad json'||result.room!==1||result.title!==fixture.room||!result.camera||
-    result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
-    throw Error('Save recovery failed: '+JSON.stringify(result));
+  const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
+  for(const rejected of ['{bad json',damagedInventory]){
+    // Seed after the outgoing page's pagehide autosave, before the new game boots.
+    const seed=await p.evaluateOnNewDocument(({save,rejected})=>{
+      const id='legendofmacar.underworld.book1.v2';
+      localStorage.removeItem(id+'.recovery'); // Synthetic test context only.
+      localStorage.setItem(id,rejected);
+      localStorage.setItem(id+'.safe',JSON.stringify(save));
+      localStorage.setItem(id+'.options','true');
+    },{save:fixture.save,rejected});
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+    await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+      document.querySelector('#notice')?.textContent.includes('Recovered your saved expedition'),{timeout:20000});
+    await p.waitForFunction(rejected=>{
+      try{
+        const raw=localStorage.getItem('legendofmacar.underworld.book1.v2');
+        if(raw===rejected)return false; // Wait for recovery autosave, not matching damaged progress.
+        const s=JSON.parse(raw);return s.bag.gp===123&&s.party[1].up;
+      }catch{return false;}
+    },{timeout:10000},rejected);
+    const result=await p.evaluate(()=>{
+      const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
+      return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
+        title:document.querySelector('#place h1')?.textContent,
+        talents:s.talents,
+        camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
+    });
+    if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
+      result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
+      throw Error('Save recovery failed: '+JSON.stringify(result));
+    // Both recovery paths must produce a usable pack, not an invisible paused panel.
+    await p.keyboard.press('i');
+    await p.waitForFunction(()=>document.querySelector('#modal').open&&
+      document.querySelector('#dialog-title').textContent==='Macar’s pack');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  }
   if(shotDir)await p.screenshot({path:path.join(shotDir,'recovery-'+vp+'.png')});
-  console.log('PASS '+vp+' corrupt-save recovery, exact backup preservation, malformed options, partial talents and legacy room');
+  console.log('PASS '+vp+' corrupt JSON/inventory recovery, usable pack, exact backup preservation, malformed options, partial talents and legacy room');
 }
 
 // Exercise the default entry point separately from the preserved classic game.
@@ -265,6 +279,70 @@ async function checkSpellCue(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
   }
 }
+// A restored encounter must keep its own retry history across a death reload.
+// Only synthetic saves are written in this isolated browser context.
+async function checkCheckpointRetry(p,vp){
+  const fixture=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const before=new MacarWorld.Expedition(book).s;
+    before.bag.gp=123;before.xp=4101;
+    const future=JSON.parse(JSON.stringify(before));future.bag.gp=999;future.xp=9999;
+    const dead=JSON.parse(JSON.stringify(before));dead.party[0].hp=0;dead.dead=true;
+    dead._retry={kind:'beforeFight',state:before};
+    return {dead,future};
+  });
+  const seed=await p.evaluateOnNewDocument(({dead,future})=>{
+    const id='legendofmacar.underworld.book1.v2';
+    localStorage.setItem(id,JSON.stringify(dead));
+    localStorage.setItem(id+'.safe',JSON.stringify(future));
+  },fixture);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
+    document.querySelector('#modal')?.open&&document.querySelector('#modal [data-cmd="retry"]'));
+  const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
+  if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
+  await p.click('#modal [data-cmd="retry"]');
+  await p.waitForFunction(()=>{
+    const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+    return s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
+      !document.querySelector('#modal').open;
+  },{timeout:10000});
+  console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
+}
+// Observe real WebGL uploads for revised settled meshes; do not substitute GL.
+async function checkSettledUploads(p,vp){
+  if(vp!=='laptop')return;
+  const result=await p.evaluate(async()=>{
+    const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const gl=document.querySelector('#scene').getContext('webgl'),original=gl.bufferData;
+    const counts=[];g.time=5;
+    try{
+      for(const figure of [false,true]){
+        const m={key:figure?'pordoom':'rat',art:figure?'pordoom':'rat',x:g.p.x+.5,y:g.p.y-.5,
+          yaw:0,size:figure?1.8:1.1,fallenAt:0};
+        g.corpses=[m];
+        const z=g.world.floorAt(m.x,m.y)+.045;
+        const batches=figure?MacarFigures.draw(m,z,g.time,true,0):[MacarCreatures.draw(m,z,g.time,true,0)];
+        const uploads=batches.map(()=>0);
+        gl.bufferData=function(target,data,usage){
+          const i=batches.findIndex(b=>b.data===data);
+          if(i>=0){if(usage!==gl.STATIC_DRAW)throw Error('Settled mesh streamed unexpectedly');uploads[i]++;}
+          return original.call(this,target,data,usage);
+        };
+        const render=expected=>{
+          MacarView.render(g,true,'Hybrid');
+          if(uploads.some(n=>n!==expected))throw Error('Wrong settled uploads: '+JSON.stringify({figure,uploads,expected}));
+        };
+        render(1);render(1);m.x+=.25;render(2);render(2);
+        counts.push({figure,uploads});
+      }
+    }finally{gl.bufferData=original;}
+    return {counts,error:gl.getError()};
+  });
+  if(result.error)throw Error('WebGL error in settled upload fixture: '+result.error);
+  console.log('PASS '+vp+' real WebGL refreshes changed settled creature/dwarf buffers once: '+JSON.stringify(result.counts));
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -305,6 +383,8 @@ async function runExpedition(base,vp,browser){
     await checkPauseRepeat(p,vp);
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
+    await checkCheckpointRetry(p,vp);
+    await checkSettledUploads(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);

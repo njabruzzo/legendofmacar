@@ -86,3 +86,4 @@ assert(!restored.mobs.some(m=>m.key==='rat'&&m.ix===0));
 delete saved.floors[1].remains;
 assert.equal(fresh(saved).corpses.length,0);
 console.log('Creature animation, strike timing, reduced motion, tracking, occlusion, remains and old saves passed');
+

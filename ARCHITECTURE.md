@@ -28,3 +28,9 @@ First-person state uses `legendofmacar.underworld.book1.v2`, with `.checkpoint`,
 ## Unrelated repository contents
 
 `anomaly-atlas/` is the Anomaly Observatory static dashboard with separately dated public-source datasets and Python refresh scripts. `observatory-refresh.yml` and `observatory-uap-probe.yml` are its workflows, not game release infrastructure. Preserve its provenance/data-integrity rules and scheduled updates. `local-ai-builder/` is a separate static hardware decision guide. Root SkillSystem JS/TS and older HTML editions also remain outside routine first-person edits. No dependency-removal or deletion is authorized by this audit.
+
+## Checkpoint retry history candidate
+
+Optional `_retry: {kind, state}` metadata in combat/death save payloads binds retry history atomically to the saved expedition. Strip it before simulation and from nested snapshots; validate retry targets without rejecting an otherwise usable primary. `beforeFight` targets are peaceful living states; legacy combat checkpoints can use `checkpoint` targets and an accurate Retry checkpoint label. Preserve existing save version, `.safe` compatibility and exact `.recovery` retention. Shipped PR #388 with deterministic regression, independent review, Chrome CI and live deployment verified. See SAVE-06.
+
+Settled creature/figure batches expose a geometry revision (PR #387 candidate). WebGL static slots retain buffer ID and uploaded revision; a changed revision updates existing GPU storage once. Moving batches use the shared streaming buffer. Reset deletes cached static IDs and clears slots. Unversioned static dungeon batches retain existing identity-based reuse.

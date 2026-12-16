@@ -46,4 +46,16 @@ The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes hist
 
 **SAVE-04 (P1):** primary or checkpoint saves with partial/non-object talents pass structural loading but the next tick makes stamina NaN, disabling dodge; missing might invalidates attack damage. Normalize only known ranks to integers 0–3 before simulation, retaining valid values and saved progress. No HP recalculation. Regression exercises real resume, first tick, dodge and melee across 24 primary/checkpoint malformed cases plus all 64 valid combinations. Shipped PR #384 as `2fd2df3`; 217 tests, independent review, Chrome recovery and live deployment verified.
 
-**ANIM-01 (P3):** Prototype fallback humanoids marched in place because their gait used time instead of resolved movement. PR #385 shares travel-driven gait with skeletons and articulates lateral steps. Baseline reproduction and 218 tests pass; independent comparison preserves skeleton geometry. Final CI/release pending.
+**ANIM-01 (P3):** Prototype fallback humanoids marched in place because their gait used time instead of resolved movement. PR #385 shares travel-driven gait with skeletons and articulates lateral steps. Baseline reproduction and 218 tests pass; independent comparison preserves skeleton geometry. Shipped as `85c91d2`; CI `49914186360`, Pages `49914901756` and live source verified.
+
+## Inventory recovery candidate
+
+**SAVE-05 (P1):** a structurally valid primary save with an unknown or non-string inventory entry bypasses a valid safe backup. Opening the pack throws after setting the pause panel, leaving no visible dialog. Reject malformed item IDs through the existing recovery path, retaining the exact primary bytes and preserving valid inventory entries and duplicates. No evidence that normal play generates this damage. All 219 test files pass; independent review reproduced baseline failure and approved the guard. Exact-head browser CI and deployment pending.
+
+## Checkpoint retry candidate
+
+**SAVE-06 (P1):** save during combat, win, restore that checkpoint, die and choose Retry. Actual tick-driven reproduction returns the later victory (XP 4127, room cleared) rather than the saved fight’s history (XP 4101). Bind retry history to checkpoint/primary/death payloads; preserve legacy midfight saves by retrying their checkpoint with an accurate label. Candidate passes 220 tests and independent review; exact-head Chrome CI/release pending. SAVE-05 shipped in PR #386 (`fb823e5`), exact-head CI/Pages/live source verified.
+
+## Settled mesh cache candidate
+
+**RENDER-01 (P3):** after a settled mesh actor changes transform, reused CPU geometry can remain stale; PR #387 corrected that layer but WebGL still reused the old static GPU buffer. Reproduced with changed CPU vertices and no second upload through actual View.draw. Track mesh revisions for creatures and both figure layers, refresh static GPU data once, preserve unchanged reuse and moving streaming. Synthetic transform/restarted-fall regression and independent review pass; 221 integrated tests and standalone build pass; exact-head browser/release pending. No ordinary-play corpse repositioning claim. SAVE-06 shipped in PR #388 (`e0b29cb`), exact-head CI/Pages/live source verified.
