@@ -138,16 +138,30 @@
           }
         }
         const when=ctx.currentTime+.05;
-        parts=buffers.map(buffer=>{
-          const source=ctx.createBufferSource(),node=ctx.createGain();
-          node.gain.value=0;
-          source.buffer=buffer;source.loop=true;
-          source.loopEnd=loopEnd;
-          source.connect(node).connect(output);source.start(when);
-          return node;
-        });
-        update(mode);
-        return true;
+        const staged=[];
+        try{
+          parts=buffers.map(buffer=>{
+            const source=ctx.createBufferSource(),node=ctx.createGain();
+            staged.push({source,node});
+            node.gain.value=0;
+            source.buffer=buffer;source.loop=true;
+            source.loopEnd=loopEnd;
+            source.connect(node).connect(output);
+            return node;
+          });
+          for(const {source} of staged)source.start(when);
+          update(mode);
+          return true;
+        }catch(err){
+          // A partial start or failed crossfade must not leave an orchestra
+          // looping underneath the synthesized fallback.
+          for(const {source,node} of staged){
+            try{source.stop();}catch{} // A source may not have started.
+            source.disconnect();node.disconnect();
+          }
+          parts=null;
+          throw err;
+        }
       }).catch(err=>{
         console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
         backup=synth(ctx,output);backup.update(mode);
