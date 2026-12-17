@@ -752,6 +752,12 @@
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
+    // An opening hit can interrupt Bless in the same instant as the roar.
+    if((fx.roar||fx.blessBroken)&&g.chief?.hp>0){
+      const cry=fx.blessBroken?'Chief · “Where’s my blessing?”':'Chief · “Keep him off the shaman!”';
+      g.note(cry);
+      g.message=g.message?cry+' · '+g.message:cry;
+    }
     if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
     if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
     if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
