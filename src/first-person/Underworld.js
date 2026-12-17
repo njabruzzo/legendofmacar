@@ -86,8 +86,8 @@
       }
       a.props=[];
       if(['forge','throne','vault'].includes(scene)){
-        // Leave the King's approach and the bones beside it clear.
-        const spread=r.id==='king-hall'?3.2:2.16;
+        // Leave each boss and escort a clear approach past the bone pile.
+        const spread=boss?3.2:2.16;
         for(const s of [-1,1])a.props.push({brazier:true,x:a.x+spread*s,y:a.y+2.74,r:.44});
       }
       const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
@@ -234,7 +234,8 @@
       for(const r of this.rooms){
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
-          if(r.id==='king-hall'&&m.hp>0)restoreHallFoe(this.world,this.world.areas[r.ix],m);
+          const area=this.world.areas[r.ix];
+          if(area.boss&&m.hp>0)restoreHallFoe(this.world,area,m);
           this.mobs.push(m);
         }
       }

@@ -635,7 +635,7 @@
       return true;
     }
     const rigged=m=>style!=='Painted'&&m.art==='skeleton'||style==='Prototype'&&
-      ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar'].includes(m.art);
+      ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar','giant'].includes(m.art);
     // Procedural fighter footsteps follow resolved travel rather than a free-running clock.
     function fighterGait(m,quiet,direction=m.moveForward??1){
       if(quiet||!m.walking||!direction)return 0;
@@ -671,8 +671,9 @@
         const q=i*2*Math.PI/N;
         return [Math.cos(q),Math.sin(q)];
       });
-      const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
-      const metal=[.83,.76,.64], leather=[.55,.34,.21];
+      const giant=m.art==='giant';
+      const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:[.36,.49,.24];
+      const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
       function project(x,y,h){
         const d=y*fallCos+h*fallSin;
         return [m.x+H*(yawCos*x+yawSin*d),m.y+H*(yawSin*x-yawCos*d),z+H*(h*fallCos-y*fallSin+support)];
@@ -764,7 +765,39 @@
       part(hip,chest,.20,.12,'iron',metal);part([0,0,.40-drop],[0,0,.52-drop],.19,.13,'cloth',leather);
       // Extend the head's tapered lower ring to the chest without adding faces.
       part(chest,[0,chest[1],1.01-drop],.115,.105,'plain',skin);
-      part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
+      if(giant){
+        // The atlas depicts a flame-haired warrior in blackened gold armor.
+        const flame=[1.55,.46,.08],hair=[1.22,.27,.055];
+        part([0,chest[1],.94-drop],[0,chest[1],1.06-drop],.14,.10,'plain',hair);
+        part([0,chest[1]+.075,.86-drop],[0,chest[1]+.092,.77-drop],.073,.035,'plain',flame);
+        // Keep the scowl, fangs and flicks of fire in the head's local frame.
+        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const ash=[.15,.052,.025],ember=[1.7,1.21,.42],ivory=[1.15,.94,.62];
+        const jaw=.826-.026*wind;
+        quad('plain',face(-.039,.129,jaw),face(-.029,.126,.863),face(.029,.126,.863),face(.039,.129,jaw),ash);
+        const nose=face(0,.14,.872);
+        for(const side of [-1,1]){
+          part([side*.105,chest[1],1.01-drop],[side*.16,chest[1]-.018,.90-drop],.055,.05,'plain',hair);
+          const f=(x,y,h)=>face(side*x,y,h);
+          quad('plain',f(.006,.114,.89),f(.009,.114,.919),f(.081,.085,.944),f(.067,.094,.887),ash);
+          quad('plain',f(.022,.117,.894),f(.022,.117,.908),f(.061,.106,.919),f(.054,.108,.894),ember);
+          quad('plain',f(0,.111,.92),f(.027,.109,.873),nose,nose,side>0?skin:[.53,.2,.1]);
+          quad('plain',f(.011,.13,.858),f(.028,.13,.858),f(.025,.132,.841),f(.025,.132,.841),ivory);
+          quad('plain',f(.029,.126,.863),f(.039,.129,jaw),f(.088,.075,.8),f(.074,.085,.874),hair);
+          quad('plain',f(.029,.126,.863),f(.074,.085,.874),f(.044,.086,.894),f(.014,.115,.874),flame);
+          for(let i=0;i<3;i++){
+            const x=i*.027,tip=f(x+.016,.145,.694+i*.034+.018*wind);
+            quad('plain',f(x,.133,jaw),f(x+.028,.133,jaw),tip,tip,i%2?hair:flame);
+          }
+          for(let i=0;i<4;i++){
+            const x=.047+i*.034,h=1.01-i*.029;
+            const tip=f(x+.076,.014,h+.102-.018*i+.045*wind);
+            quad('plain',f(x,.087,h),f(x+.058,.074,h-.042),tip,tip,flame);
+            quad('plain',f(x+.058,.074,h-.042),f(x,-.07,h),tip,tip,hair);
+            quad('plain',f(x,-.07,h),f(x,.087,h),tip,tip,hair);
+          }
+        }
+      }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
       if(m.art==='goblinKing'){
         // Facial details follow the same animated head transform as the crown.
         // Keep them in front of the tapered head rings, within collapse support.
@@ -802,6 +835,16 @@
         const elbow=[side*(.28+.18*wind)+.105*spread,side===1?-.28*wind+.27*strike:.10,.57+.23*wind-drop+.075*spread];
         // Fold forearms toward the torso during a fall to clear the floor.
         const hand=[side*(.30-.45*strike)+.205*spread,(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike-drop+.115*spread];
+        // The off hand braces outside the cuirass. Limit the sword's
+        // forward travel when the player closes inside a full-length slam.
+        const reachScale=giant&&side===1&&strike?Math.min(1,Math.hypot(p.x-m.x,p.y-m.y)/(1.5*H)):1;
+        if(giant&&strike){
+          hand[0]=side*(.30-(side===1?.18:.03)*strike);
+          if(side===1){
+            hand[1]=(-.38*wind+(.24+.18*reachScale)*strike)*fallCos;
+            elbow[1]=-.28*wind+.22*strike;
+          }
+        }
         const scepter=side===1&&m.art==='goblinKing';
         if(scepter){
           // Carry the grip wide until the haft clears the coat. A sweep
@@ -816,6 +859,7 @@
           hand[2]-=.18*wind;
         }
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
+        if(giant)part(shoulder,[side*.32,chest[1],.72-drop],.10,.085,'gold',[.95,.62,.23]);
         if(scepter){
           // Match the painted king's gold scepter and red stone. Both ends
           // rotate about the hand. The whole assembly falls with the arm.
@@ -865,8 +909,8 @@
             quad('plain',reverse,rear[i],rear[k],reverse,facet);
           }
         }else if(side===1){
-          const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
-          part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
+          const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike*reachScale)*fallCos,hand[2]+(giant?.60:.46)-.52*strike];
+          part(hand,tip,giant?.060:.035,giant?.026:.018,'iron',giant?[1.18,.69,.43]:[1.5,1.4,1.2]);
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
         }
       }
