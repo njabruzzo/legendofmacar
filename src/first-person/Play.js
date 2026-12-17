@@ -1160,6 +1160,8 @@
   });
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
+    // An inverted stylus reports eraser contact as button 5.
+    if(e.pointerType==='pen'&&e.button===5)return;
     audioStart();
     // Only the very next contact can complete a tap-and-hold. A second
     // finger may look or attack without stealing an active sneak.
@@ -1177,7 +1179,7 @@
     if(cmd==='lock'){
       // Only primary pointer activation toggles tracking; secondary buttons
       // on the HUD must not unexpectedly change the camera target.
-      if(e.pointerType!=='mouse'||e.button===0)dispatch('lock');
+      if(e.pointerType==='touch'||e.button===0)dispatch('lock');
       return;
     }
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
