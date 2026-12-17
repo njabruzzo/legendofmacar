@@ -16,6 +16,9 @@
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
   const itemClearance=.51;
+  // slide resolves X before Y. Leave room for the intermediate position
+  // on diagonal steps without changing the physical collision radius.
+  const guidanceClearance=itemClearance+.075;
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
   // A clear corridor can still have a chest or quest item across its
   // approach. Check the same footprints as slide before signalling a turn.
@@ -25,7 +28,7 @@
       if(!solidItem(item,g.s.ix))continue;
       const x=item.x-p.x,y=item.y-p.y;
       const t=(x*dx+y*dy)/(dx*dx+dy*dy);
-      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<itemClearance)return true;
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<guidanceClearance)return true;
     }
     return false;
   }
