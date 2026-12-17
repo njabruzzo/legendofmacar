@@ -277,6 +277,11 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          // Both combat and peaceful encounters sum saved rewards. Repair
+          // malformed values without rerolling a foe or losing a variant.
+          if(!Number.isSafeInteger(m.xp)||m.xp<0){
+            m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
+          }
           if(m.key==='king'&&m.runeGuard!=null){
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
