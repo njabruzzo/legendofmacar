@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Enemy encounter ownership · P0 · 17 December
+
+A saved goblin with room index 999 crashed the first alert while reading the room name. A stale valid index could also credit the wrong encounter. Restore the index from the owning floor group, independent of current chase position. FoeRoom tests missing, malformed and stale indices, a second reload and correct removal after a kill.
+
 ## Cover and touch controls · 17 December 2026
 
 - Floor I entrance pier allowed a strike through solid stone between ray samples. PillarCover tests both directions and a legal near miss.
