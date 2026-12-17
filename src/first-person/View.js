@@ -784,13 +784,13 @@
           bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
           const arm=side===1,raise=arm?wind:.24*wind;
           const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
-          const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+.215*strike];
+          const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+(arm?.30:.215)*strike];
           bone([side*.16,y,.74],elbow,.027);
           bone(elbow,hand,.022);
           bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
           if(arm){
             // Fold the blade toward the fallen body so it cannot pierce the floor.
-            const angle=(.32-1.12*raise+1.48*strike)*fallCos;
+            const angle=(.32-1.12*raise+1.10*strike)*fallCos;
             const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
             part(hand,tip,.032,.014,'iron',metal);
             // Use the striking section of the blade, as for textured rigs.

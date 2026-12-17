@@ -23,3 +23,15 @@ for(const [wind,strike] of [[0,0],[.8,0],[0,1],[0,.3]]){
       key+' contact stays on the blade through its animation');
 }
 console.log('64 skeleton blade contact poses passed.');
+
+// Chapel of Teeth, Macar standing level at 1.8 m. Keep the contact
+// above the bottom fifth of the frame at the narrowest vertical FOV.
+for(const soft of [true,false]){
+  const draw=load(()=>{},{x:0,y:-1.8},{soft});
+  const m={art:'skeleton',key:'fangedSkeleton',size:1.95,x:0,y:0,yaw:0};
+  const contact=draw(m,.018,0,0,1);
+  const depth=contact.y+1.8;
+  assert.ok(depth>0);
+  const screenY=.5+.5*1.74*(1.46-contact.z)/depth;
+  assert.ok(screenY>.1&&screenY<.8,'Blade contact visible at standing eye height: '+screenY);
+}
