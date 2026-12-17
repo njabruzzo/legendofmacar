@@ -1093,7 +1093,12 @@
     if(panel||!g)return;
     audioStart();
     const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
-    if(cmd==='lock'){dispatch('lock');return;}
+    if(cmd==='lock'){
+      // Only primary pointer activation toggles tracking; secondary buttons
+      // on the HUD must not unexpectedly change the camera target.
+      if(e.pointerType!=='mouse'||e.button===0)dispatch('lock');
+      return;
+    }
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
     if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
