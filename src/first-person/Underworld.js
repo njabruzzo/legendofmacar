@@ -1217,7 +1217,8 @@
       const f=this.floor,s=this.s,ix=s.ix;
       if(!this.area.trap||f.traps[ix])return;
       f.traps[ix]=true;
-      const die=this.roll(20),bonus=manual?(s.party[2].up?8:4):1;
+      const fendur=s.party[2];
+      const die=this.roll(20),bonus=manual?(fendur.up&&fendur.hp>0?8:4):1;
       this.fx.die=die;
       if(die+bonus>=12){this.say('Dexterity '+die+' + '+bonus+' · The trap clicks harmlessly.');this.xp(90);}
       else {const damage=this.dice('1d6')+s.n;this.wound(0,damage);this.say('A burst of scalding steam!');}
