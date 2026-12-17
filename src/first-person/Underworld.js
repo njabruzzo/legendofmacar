@@ -367,9 +367,13 @@
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
           if(m.hp>0){
+            // Resolve legacy prop overlaps before reconstructing a missing
+            // patrol point, so a trapped foe can step onto nearby ground.
+            if(Number.isFinite(m.x)&&Number.isFinite(m.y)){
+              clearSavedCask(this.world,m,.35);
+              if(area.boss)restoreHallFoe(this.world,area,m);
+            }
             this.restoreFoePosition(area,m,f.foes[r.ix]);
-            clearSavedCask(this.world,m,.35);
-            if(area.boss)restoreHallFoe(this.world,area,m);
           }
           this.mobs.push(m);
         }
