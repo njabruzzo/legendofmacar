@@ -33,3 +33,22 @@ test('Text solo choice keeps the party out of a saved fight',async()=>{
   assert.equal(g.s.scout,1);
   assert.equal(g.company.length,4);
 });
+
+test('Pause remains accessible with an invalid guide in a combat save',async()=>{
+  const {game}=await boot();
+  game.s.combat={round:1};
+  for(const recruited of [false,true]){
+    game.s.party[1].up=recruited;
+    for(const bad of [99,-1,2,1.5,'broken',{},[1]]){
+      game.s.scout=bad;
+      const data=new Map([[id,JSON.stringify(game.s)]]);
+      const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+      const h=await boot({localStorage});
+      h.listeners.keydown({key:'Escape',preventDefault(){}});
+      assert(h.elements.modal.open);
+      assert.equal(h.game.s.scout,recruited?1:null);
+      h.listeners.pagehide({});
+      assert.equal(JSON.parse(data.get(id)).scout,recruited?1:null);
+    }
+  }
+});
