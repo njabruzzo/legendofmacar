@@ -51,6 +51,32 @@ test('Recover level from XP without granting level rewards again or losing legac
       assert.equal(restored.s.party[0].max,party[0].max);
     }
   }
+});
+
+test('All four brothers preserve earned levels when both experience fields are lost',async()=>{
+  const {game}=await bootPlay();
+  const thresholds=[4001,8001,18001,35001,70001,125001,250001,500001];
+  for(const [index,xp] of thresholds.entries()){
+    game.xp(xp-game.s.xp);
+    if(index===1)game.train('vigor');
+    const damaged={...game.s,xp:null,lv:undefined};
+    for(const slot of [saveId,checkpoint]){
+      const restored=await resume(damaged,slot);
+      assert.equal(restored.s.lv,index+3);
+      assert.equal(restored.s.xp,xp);
+      const award=index===7?10000:thresholds[index+1]-xp;
+      restored.xp(award-1);
+      assert.equal(restored.s.lv,index+3);
+      restored.xp(1);
+      assert.equal(restored.s.lv,Math.min(10,index+4));
+      restored.s.party.forEach((member,i)=>{
+        const gain=index===7?0:i?5:8;
+        assert.equal(member.max,game.s.party[i].max+gain);
+      });
+    }
+  }
+  // A single altered brother cannot establish a reliable level.
+  game.s.party[4].max-=5;
   const repaired=await resume({...game.s,xp:null,lv:null});
   assert.equal(repaired.s.xp,4001);
   assert.equal(repaired.s.lv,3);

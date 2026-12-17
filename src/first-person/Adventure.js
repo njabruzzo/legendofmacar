@@ -64,17 +64,26 @@
   };
   const mod=(n,m)=>((n%m)+m)%m;
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
-  const startingXP=4001;
+  const startingXP=4001,brotherHPGain=5;
+  function levelFromBrothers(party){
+    // Vigor changes Macar's maximum HP. Only the brothers have a fixed
+    // gain, including spirits who have not yet been raised.
+    const gain=party[1].max-roster[1].hp;
+    const level=3+gain/brotherHPGain;
+    if(!Number.isInteger(level)||level<3||level>10)return 3;
+    return roster.every((kin,i)=>i===0||party[i].max===kin.hp+gain)?level:3;
+  }
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
+    const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
     if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
-      state.lv=3;
-      if(Number.isFinite(state.xp)){
+      state.lv=hasXP?3:levelFromBrothers(state.party);
+      if(hasXP){
         while(state.lv<10&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
       }
     }
-    if(!Number.isFinite(state.xp)||state.xp<0){
+    if(!hasXP){
       state.xp=Table.FIGHTER_XP['F'+state.lv]??startingXP;
     }
   }
@@ -158,7 +167,7 @@
       s.xp+=amount;
       while(s.lv<10 && s.xp>=Table.FIGHTER_XP['F'+(s.lv+1)]){
         s.lv++;
-        s.party.forEach((p,i)=>{const gain=i?5:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
+        s.party.forEach((p,i)=>{const gain=i?brotherHPGain:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
         this.note('Level '+s.lv+' · The company grows stronger.');this.fx.level=s.lv;
       }
     }
