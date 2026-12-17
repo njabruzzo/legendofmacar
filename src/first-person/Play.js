@@ -864,7 +864,8 @@
       // Use net motion within this drag or pointer-lock sweep. A mouse
       // reporting many small deltas must work just like one large delta.
       const owner=turn||mouse;
-      if(!owner.track||g.time-owner.track.at>.2)owner.track={x:0,y:0};
+      // Only captured mouse sweeps lack an explicit gesture boundary.
+      if(!owner.track||(!turn&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
       const drift=owner.track;
       drift.x+=dx;drift.y+=dy;drift.at=g.time;
       if(Math.hypot(drift.x,drift.y)*scale<.055)return;
