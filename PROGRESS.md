@@ -148,3 +148,5 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 
 - d3793e0 passed 297 test files, independent review and a 10,842,614-byte standalone build. Scripted Chromium walks reached Queen Hall and the Throne Room within 1.16 m of the tooth and altar. All 2,002 ordered chamber-center pin routes completed with enemies suppressed in simulation.
 - An extended-health orc kept combat active through a blind retreat. Orbo previously jumped about nine metres. At 30, 60 and 120 Hz all four now walked back within 3.2 m after three seconds in scripted software Chromium.
+- #439 merged at c36488f after CI 50109155214. Pages 50110215085 succeeded and the three deployed game modules matched the merged blobs.
+- codex/dungeon-turns gameplay e0f0e64. All 97 barrel groups could be searched in cleared rooms. A single 16-triangle lattice marks the fresh cluster. The seal disappears after the shared room roll via E or F. Removed fixed books and potion props from casks. Standalone build 10,844,571 bytes. See branch PR for final integrated results.
