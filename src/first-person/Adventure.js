@@ -107,12 +107,33 @@
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
+  function recoverRoomHistory(floors,maps){
+    // Compare room ids consistently across search, loot, map and encounter checks.
+    // Leave unknown entries intact so loading cannot erase future room records.
+    for(let n=1;n<maps.length;n++){
+      const floor=floors[n];
+      if(!floor)continue;
+      for(const field of ['visited','searched','cleared','looted']){
+        const ids=floor[field];
+        if(!Array.isArray(ids))continue;
+        const seen=new Set();
+        floor[field]=ids.flatMap(value=>{
+          const id=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+          if(!Number.isInteger(id)||id<0||id>=maps[n].length)return [value];
+          if(seen.has(id))return [];
+          seen.add(id);
+          return [id];
+        });
+      }
+    }
+  }
   class Game {
     constructor(book,state=null,rng=Math.random){
       this.rng=rng;
       this.maps=[null,...Table.LEVELS.map(l=>C.layout(l.level,book))];
       this.s=state||fresh(rng);
       if(state){
+        recoverRoomHistory(state.floors,this.maps);
         recoverExperience(state);
         state.bag=recoverBag(state.bag);
         // HUD, spells and fire bowls share the same three integer slots.

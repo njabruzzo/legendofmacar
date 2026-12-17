@@ -28,3 +28,7 @@ A diagonal attack line crossed the western jamb of the starting hall between ter
 ### WORLD-01 · 17 December
 
 Movement and prompt audit on 997ea70 reached 349 props across ten floors from cleared room centers. Of these, 327 responded along the straight approach and 22 needed a sidestep in this script. Tested 147 barrels, 51 stands, 45 bone piles, 40 tool piles and 66 braziers with one rune available. This does not cover travel between rooms, live combat, visual legibility or reward outcomes. Check the most obstructed approaches from actual entrances next.
+
+### REL-01 · Room history after reload
+
+At 6e7e0e3 a saved search recorded as the string "0" allowed the entrance cache to pay out again, raising gold from 18 to 24. Normalize recognized decimal room IDs and deduplicate recognized entries on load. Preserve unknown values. Two PlayHarness reloads verified stable inventory. Integrated local subset passed 156 tests including the pending shield and pen changes. Encounter matrix output matched baseline. Verify exact-head CI and Pages.
