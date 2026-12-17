@@ -11,7 +11,8 @@
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight';
   const unread=new Set();
-  let pausedRead=false;
+  let pausedRead=false,expectedSave,saveConflict=false;
+  const conflictWarning='Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.';
   const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
@@ -29,10 +30,21 @@
     if(unread.has(key)||key===saveId&&preserveSave||
       pausedRead&&(key===saveId||key===saveId+'.safe'))return false;
     try{
+      // Compare before either write, including pagehide before a storage event arrives.
+      if((key===saveId||key===saveId+'.safe')&&expectedSave!==undefined&&
+        (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
+        if(!saveConflict){
+          saveConflict=true;
+          notify(conflictWarning);
+        }
+        return false;
+      }
       // Keep a fight and its retry history in the same atomic storage write.
       const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
-      localStorage.setItem(key,JSON.stringify(saved));
+      const encoded=JSON.stringify(saved);
+      localStorage.setItem(key,encoded);
+      if(key===saveId)expectedSave=encoded;
       return true;
     }catch(e){
       // Manual saves and preferences report their failures independently.
@@ -93,6 +105,7 @@
   }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
+    expectedSave=raw;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
     if(!restored){
       selected=safe;restored=loadState(safe);
@@ -727,7 +740,7 @@
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         detail=rawRead(checkpoint);
         const saved=decode(detail),blocked=pausedRead||unread.has(checkpoint);
-        t='<p class="sub">'+(pausedRead?readWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
+        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
@@ -971,7 +984,12 @@
     if(cmd==='fresh'){
       // Only this confirmed action authorizes replacing unread autosaves.
       unread.delete(saveId);unread.delete(saveId+'.safe');
-      preserveSave=pausedRead=false;storageOK=true;replace(null);return;
+      const previous=expectedSave;
+      expectedSave=undefined;saveConflict=false;
+      preserveSave=pausedRead=false;storageOK=true;
+      try{replace(null);}
+      finally{if(expectedSave===undefined)expectedSave=previous;}
+      return;
     }
     if(cmd==='checkCheckpoint'){
       if(panel==='dead'&&g.s.dead)show('dead');
