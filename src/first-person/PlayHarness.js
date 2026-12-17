@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
 
-module.exports=async function bootPlay({coarse=false,localStorage={getItem(){return null;},setItem(){}}}={}){
+module.exports=async function bootPlay({coarse=false,audio={},localStorage={getItem(){return null;},setItem(){}}}={}){
   const listeners={},elements={};
   const getElementById=id=>elements[id]??={
     addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];},
@@ -15,7 +15,7 @@ module.exports=async function bootPlay({coarse=false,localStorage={getItem(){ret
   let game,step,now=100;
   const ctx=vm.createContext({
     console,document,addEventListener(name,fn){listeners[name]=fn;},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
-    setTimeout(){},clearTimeout(){},localStorage,
+    setTimeout(){},clearTimeout(){},localStorage,...audio,
     requestAnimationFrame(fn){step=fn;},
     MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
     MacarView:{adapt(){},picture:()=>'',prepare(){},render(g){game=g;}}
@@ -26,6 +26,7 @@ module.exports=async function bootPlay({coarse=false,localStorage={getItem(){ret
     run(file);
     if(file.endsWith('/Underworld.js'))break;
   }
+  run('src/first-person/Score.js');
   run('src/first-person/Play.js');
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(elements.loading.hidden&&game&&step,'game booted');
