@@ -99,6 +99,16 @@
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
+    }else if(key==='focusRune'){
+      // Echo the faceted stone in the centre of the brazier's iron plinth.
+      // Cut its brass setting from the existing atlas once, at texture creation.
+      const [sheet,x,y,w,h]=atlas.get('iron');
+      ctx.beginPath();ctx.moveTo(48,0);ctx.lineTo(96,48);ctx.lineTo(48,96);ctx.lineTo(0,48);
+      ctx.closePath();ctx.clip();
+      ctx.fillStyle='#041922';ctx.fillRect(0,0,96,96);
+      ctx.beginPath();ctx.moveTo(48,8);ctx.lineTo(88,48);ctx.lineTo(48,88);ctx.lineTo(8,48);
+      ctx.closePath();ctx.clip();
+      ctx.drawImage(sheet,x+.259*w,y+.259*h,.482*w,.482*h,8,8,80,80);
     }else if(key==='pelt'){
       // One repeatable, mipmapped coat tile shared by all skinned actors.
       // Layer dark locks with fine highlights, wrapping across tile edges.
@@ -444,6 +454,11 @@
       const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
       card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17);
+      // The pair share one charge. Spending it leaves the fire and its light intact.
+      if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
+        card('focusRune',a,a.z-.42,.42,.33,[.65,.93,1.35],.053);
+        card('aura',a,a.z-.45,.37,.27,.27,.081);
+      }
     }
     // The light reflected by a level floor lies between the eye and the
     // virtual source below it. Keep each streak wholly within the room.
@@ -704,7 +719,7 @@
         return [Math.cos(q),Math.sin(q)];
       });
       const giant=m.art==='giant';
-      const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:[.36,.49,.24];
+      const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:[.36,.49,.24];
       const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
       function project(x,y,h){
         const d=y*fallCos+h*fallSin;
@@ -713,6 +728,8 @@
       const at=v=>project(v[0],v[1],v[2]);
       const stations=[0,.18,.82,1];
       const tint=color=>hit?color.map((c,i)=>c*(i===0?1+.6*hit:1-.48*hit)):color;
+      // The bone facets retain their relative tones during recoil.
+      const boneShades=m.art==='skeleton'?directions.map(([c,s])=>tint(skin.map(v=>v*(.85+.24*c-.16*s)))):null;
       function part(A,B,rx,ry,key,col,kingHead=false){
         const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2];
         const len=Math.hypot(dx,dy,dz)||1,nx=dx/len,ny=dy/len,nz=dz/len;
@@ -737,10 +754,10 @@
             rings[j][i]=project(A[0]+dx*t+r*x,A[1]+dy*t+r*y,A[2]+dz*t+r*h);
           }
         }
-        const start=at(A),end=at(B);
+        const start=at(A),end=at(B),shading=facets||(col===skin&&boneShades);
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
-          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],facets?facets[i]:tone);
+          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],shading?shading[i]:tone);
           // Pack pairs of cap triangles into quads on the king's head
           // and helmet underside. Keep both ends sealed during collapse.
           if(kingHead){
@@ -754,21 +771,15 @@
           quad(key,end,rings[3][i],rings[3][k],end,tone);
         }
       }
-      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-(quiet?0:.10*hit),.73], neck=[0,chest[1],.83];
+      const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-(quiet?0:.10*hit),.73], neck=[0,chest[1],.883];
       if(m.art==='skeleton'){
-        const bone=(a,b,r,w=r,c=skin)=>part(a,b,r,w,'plain',c);
-        const y=chest[1],jaw=.844-.026*wind,ash=[.09,.055,.04];
+        const bone=(a,b,r,w=r)=>part(a,b,r,w,'plain',skin);
+        const y=chest[1],jaw=.844-.026*wind;
         let weaponContact;
         bone([0,0,.43],neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
         bone([-.17,y,.742],[.17,y,.742],.029);
-        bone([0,y,.862],[0,y,1.025],.105,.096);
-        bone([0,y+.04,jaw],[0,y+.04,jaw+.046],.071,.065);
         for(const side of [-1,1]){
-          const x=side*.043;
-          bone([x,y+.079,.903],[x,y+.079,.958],.037,.027,ash);
-          bone([x,y+.104,.919],[x,y+.104,.94],.012,.01,[2,.31,.045]);
-          if(m.key==='fangedSkeleton')bone([x,y+.102,.899],[x,y+.105,.852],.009);
           for(let i=0;i<4;i++){
             const h=.709-i*.046,d=y*(h-.45)/.28;
             const edge=[side*(.146-i*.012),d,h-.013];
@@ -800,7 +811,103 @@
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }
         }
+        skull(y,jaw);
         return weaponContact;
+      }
+      function skull(y,jaw){
+        // The vault, recessed orbits and hinged jaw share the neck's frame.
+        // Reuse the rear support point from the old tapered skull on both meshes.
+        const soft=renderer.soft,rear=soft?.096:.08314;
+        const ivory=tint([.62,.57,.49]),boneLight=tint([.50,.46,.41]),ochre=tint([.36,.30,.24]);
+        const shade=tint([.21,.18,.16]),umber=tint([.105,.075,.064]),hollow=[.022,.012,.012];
+        const enamel=tint([.76,.69,.54]),ember=[1.6,.14,.022],fire=[2,.86,.19];
+        for(const side of [-1,1]){
+          const at=(x,d,h)=>project(side*x,y+d,h);
+          const facet=(color,a,b,c,d=c)=>quad('plain',a,b,c,d,color);
+          const lit=side<0?ivory:boneLight;
+          const arc=(width,depth,h)=>[at(0,-rear*depth,h),at(.071*width,-.070*depth,h),
+            at(.098*width,0,h),at(.079*width,.050*depth,h),at(0,.074*depth,h)];
+          const ear=arc(.93,1,.89134),temple=arc(1,.99,.954),dome=arc(.78,.77,1.007);
+          const sides=[ochre,lit,ochre,shade],crown=[lit,boneLight,lit,ivory];
+          for(let j=0;j<4;j++){
+            facet(sides[j],ear[j],ear[j+1],temple[j+1],temple[j]);
+            facet(crown[j],temple[j],temple[j+1],dome[j+1],dome[j]);
+          }
+          if(soft){
+            // Pair neighbouring triangles over the crown and skull base.
+            for(let j=0;j<4;j+=2){
+              facet(shade,ear[j],ear[j+1],ear[j+2],at(0,0,.850));
+              facet(lit,dome[j],dome[j+1],dome[j+2],at(0,-.009,1.027));
+            }
+          }else{
+            const base=arc(.55,.53,.852),top=at(0,-.009,1.027);
+            for(let j=0;j<4;j++){
+              facet(shade,base[j],base[j+1],at(0,0,.844));
+              facet(j<2?ochre:shade,base[j],base[j+1],ear[j+1],ear[j]);
+              facet(lit,dome[j],dome[j+1],top);
+            }
+          }
+          // Cast a brow over the eye socket. The ember sits behind its lip.
+          const brow=at(.012,.115,.942),arch=at(.072,.092,.965),rim=at(.082,.079,.923);
+          const cheek=at(.066,.094,.899),inner=at(.022,.110,.907),bridge=at(0,.123,.918);
+          const browTop=at(0,.087,.980);
+          facet(lit,dome[4],dome[3],arch,browTop);
+          facet(ochre,dome[3],temple[2],rim,arch);
+          facet(ivory,browTop,arch,brow,at(0,.117,.945));
+          facet(ochre,at(0,.117,.945),brow,inner,bridge);
+          if(soft){
+            facet(hollow,brow,arch,rim,inner);
+            facet(umber,rim,cheek,inner);
+            facet(ember,at(.026,.109,.930),at(.059,.099,.942),at(.052,.101,.920),at(.034,.108,.919));
+          }else{
+            const pit=at(.045,.080,.930);
+            facet(hollow,brow,arch,pit);
+            facet(hollow,arch,rim,pit);
+            facet(umber,rim,cheek,pit);
+            facet(hollow,cheek,inner,pit);
+            facet(hollow,inner,brow,pit);
+            facet(ember,at(.026,.098,.930),at(.059,.090,.942),at(.052,.091,.920),at(.034,.096,.919));
+            facet(fire,at(.039,.099,.930),at(.049,.097,.934),at(.046,.098,.922),at(.041,.099,.923));
+          }
+          // Cheek arch, nasal cavity and upper palate.
+          const ridge=at(.092,.054,.904),nose=at(.018,.116,.887),lip=at(.042,.103,.883);
+          facet(ochre,temple[2],ear[2],ridge,rim);
+          facet(lit,rim,ridge,cheek);
+          facet(ochre,ridge,ear[2],lip,cheek);
+          facet(lit,cheek,lip,nose,inner);
+          facet(boneLight,inner,nose,bridge);
+          facet(hollow,bridge,nose,at(0,.118,.891));
+          facet(ivory,nose,at(0,.118,.891),at(0,.118,.881),lip);
+          const hinge=at(.071,.012,.887),angle=at(.065,.035,jaw+.003),chin=at(.038,.089,jaw-.009);
+          const gum=at(.042,.102,jaw+.015),centre=at(0,.108,jaw+.014);
+          facet(umber,hinge,ear[2],ridge,lip);
+          facet(hollow,lip,at(0,.118,.881),centre,gum);
+          if(soft)facet(ochre,hinge,lip,gum,angle);
+          else{
+            const notch=at(.061,.048,.883);
+            facet(hollow,notch,lip,gum);
+            facet(ochre,hinge,notch,gum,angle);
+          }
+          facet(shade,angle,gum,chin,at(.046,.016,jaw));
+          facet(lit,chin,gum,centre,at(0,.097,jaw-.012));
+          facet(ochre,at(0,.097,jaw-.012),chin,angle,at(0,.014,jaw));
+          if(soft){
+            facet(enamel,at(.002,.121,.883),at(.017,.118,.883),at(.016,.118,.866),at(.003,.121,.866));
+            facet(ivory,at(.020,.116,.883),at(.036,.112,.883),at(.035,.112,.868),at(.021,.116,.868));
+          }else for(let i=0;i<3;i++){
+            const x=.002+i*.013,d=.121-i*.005;
+            facet(i===2?boneLight:enamel,at(x,d,.883),at(x+.011,d-.003,.883),
+              at(x+.010,d-.004,.867+i*.002),at(x+.001,d,.867+i*.002));
+            facet(lit,at(x,.112-i*.003,jaw+.013),at(x+.011,.110-i*.003,jaw+.013),
+              at(x+.010,.110-i*.003,jaw+.022),at(x+.001,.112-i*.003,jaw+.022));
+          }
+          if(m.key==='fangedSkeleton'){
+            const apex=at(.042,.127,.839),root=at(.041,.117,.886);
+            facet(enamel,at(.032,.104,.886),root,apex);
+            facet(ochre,root,at(.051,.094,.886),apex);
+            if(!soft)facet(shade,at(.051,.094,.886),at(.032,.104,.886),apex);
+          }
+        }
       }
       // Buckle early, then release the knees before the elbow takes weight.
       // Keep boot anchors fixed and lower the whole upper body as one unit.

@@ -384,6 +384,35 @@ async function checkRemainingKin(p,vp){
   console.log('PASS '+vp+' four entrance interactions, saved roster and rally after reload');
 }
 
+// Exercise actual hit testing. Events dispatched directly onto #game
+// would miss a character button intercepting the left thumb.
+async function checkTabletStick(p,vp){
+  if(vp!=='phone')return;
+  try{
+    for(const [width,height] of [[800,600],[1024,768]]){
+      await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+      const {x,y}=await p.evaluate(()=>{
+        const stick=document.querySelector('#stick').getBoundingClientRect();
+        if(!stick.width||stick.right>innerWidth*.41)throw Error('Stick outside the movement zone');
+        const x=stick.left+stick.width/2,y=stick.top+stick.height/2;
+        // Button shadows can intercept touches beyond the button bounds.
+        for(let i=0;i<16;i++){
+          const angle=i*Math.PI/8,r=stick.width/2-2;
+          const hit=document.elementFromPoint(x+r*Math.cos(angle),y+r*Math.sin(angle));
+          if(hit.closest('button'))throw Error('Button overlaps joystick at '+innerWidth);
+        }
+        return {x,y};
+      });
+      const touch=await p.touchscreen.touchStart(x,y);
+      try{
+        await touch.move(x,y-42);
+        await p.waitForFunction(()=>document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+      }finally{await touch.end();}
+    }
+    console.log('PASS tablet joystick clears full party and accepts a native touch drag');
+  }finally{await p.setViewport(VP.phone);}
+}
+
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
 async function checkRecovery(p,vp){
@@ -915,6 +944,7 @@ async function runExpedition(base,vp,browser){
     await checkKinCall(p,vp);
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
+    await checkTabletStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);

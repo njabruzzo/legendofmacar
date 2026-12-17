@@ -15,6 +15,26 @@
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
+  const itemClearance=.51;
+  const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
+  // A clear corridor can still have a chest or quest item across its
+  // approach. Check the same footprints as slide before signalling a turn.
+  function itemInPath(g,towards){
+    const p=g.p,dx=towards.x-p.x,dy=towards.y-p.y;
+    const length2=dx*dx+dy*dy;
+    if(!length2)return false;
+    // slide resolves X before Y. The intermediate step can stray from
+    // the bearing by step length × |sin θ cos θ|. Reserve up to a
+    // 30 Hz sprint step, but keep straight routes past chests open.
+    const clearance=itemClearance+(6.55/30)*Math.abs(dx*dy)/length2;
+    for(const item of g.items){
+      if(!solidItem(item,g.s.ix))continue;
+      const x=item.x-p.x,y=item.y-p.y;
+      const t=(x*dx+y*dy)/length2;
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return true;
+    }
+    return false;
+  }
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
@@ -427,7 +447,7 @@
           // approach before pointing across a corner through posts or stone.
           const area=this.world.areas[this.s.ix];
           const across=towards.x===area.x?'x':'y';
-          if(path.length>1&&this.p&&Math.abs(this.p[across]-area[across])>gap-.29){
+          if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
             this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
               afterTurn:next,across};
           }else this.guide=next;
@@ -732,6 +752,17 @@
       // A catch-up teleport is not a stride and must not advance the gait.
       locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
     }
+    canReachProp(prop){
+      const p=this.p,d=dist(p,prop);
+      if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
+      // Test the near rim, since the centre lies inside a solid prop.
+      const t=(prop.r+.03)/d;
+      return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
+    }
+    brazierInReach(){
+      if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
+      return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
+    }
     nearby(){
       const p=this.p;
       let beyondAngle=Infinity;
@@ -758,26 +789,29 @@
       // approach cue when aiming at a brother just beyond reach.
       if(best||beyondAngle<Infinity)return best;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(this.s.combat)return null;
-      if(!this.floor.searched.includes(this.s.ix))for(const prop of this.area.props){
-        if(prop.name!=='Barrel')continue;
-        const d=dist(p,prop);
-        if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)continue;
-        // The centre lies inside the solid barrel. Test the near rim so
-        // posts and walls still block interaction, but the barrel doesn't.
-        const t=(prop.r+.03)/d;
-        const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
-        if(this.world.clear(p,rim)){
-          if(this.approach())return null; // The prompt offers an ability check.
-          return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b));
+        if(cask){
+          if(this.approach())return null;
+          return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(this.hostile(this.room))return null;
-      const pile=this.area.props.find(prop=>prop.name==='Bones');
+      const {focus,ix}=this.s;
+      const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      if(fire&&this.approach())return null;
+      const pile=!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
-        return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
+        // The left bowl and bones can line up. Keep level controls usable
+        // by yaw alone, but let a deliberate tilt pick the lower target.
+        const aimError=(o,height)=>{
+          const pitch=Math.atan2(this.area.z+height-this.eyeZ,dist(p,o));
+          return Math.hypot(angle(bearing(p,o)-p.yaw),Math.min(Math.abs(p.pitch),Math.abs(p.pitch-pitch)));
+        };
+        if(!fire||aimError(pile,pile.h/2)<=aimError(fire,1.2)){
+          return {...pile,ix,act:'remains',label:'Examine bones'};
+        }
       }
-      return null;
+      return fire?{...fire,ix,act:'brazier',label:'Draw one rune'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
@@ -844,6 +878,15 @@
       if(!item){this.message='Move closer and face the object.';return;}
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'){this.search();return;}
+      if(item.act==='brazier'){
+        // Both bowls draw from one chamber charge, independent of combat.
+        if(!f.spentBraziers||typeof f.spentBraziers!=='object'||Array.isArray(f.spentBraziers))f.spentBraziers={};
+        f.spentBraziers[ix]=true;
+        this.s.focus++;
+        this.fx.magic=this.fx.brazier=true;
+        this.say('The marks fade from both flames. One rune restored.');
+        return;
+      }
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
@@ -918,7 +961,7 @@
             const after=Math.hypot(m.x-x,m.y-y);
             if(after<clearance&&after<dist(m,o))return false;
           }
-          for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
+          for(const a of this.items)if(solidItem(a,this.s.ix)&&Math.hypot(a.x-x,a.y-y)<itemClearance&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
         }else if(o.mode){
           if(o.key==='firegiant'&&!this.timers.evade){
             const after=Math.hypot(this.p.x-x,this.p.y-y);
@@ -982,7 +1025,8 @@
         // Allow an early turn into the clear lane without sending the
         // player back to the centre if they cut the corner themselves.
         const lateral=Math.abs(p[guide.across]-a[guide.across]);
-        if(lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride))this.guide=guide.afterTurn;
+        const aligned=lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride);
+        if(aligned&&!itemInPath(this,guide.afterTurn.towards))this.guide=guide.afterTurn;
       }
       if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
     }

@@ -28,6 +28,8 @@ A brass and teal band marks unsearched supplies. Outside combat, face either bar
 
 Face a pile of bones in a cleared chamber and press **E** to inspect it. The clue names the nearest chamber with an unclaimed vault. Pordum or Fendur can read the wall markings. Choose **Mark on compass** to follow the trail, or leave to keep your current destination.
 
+When a rune is missing, face a glowing brazier and press **E** to restore one rune, even during combat. Both braziers in a room share a single charge. The rune vanishes when spent. The fire still burns.
+
 On a touchscreen, move with the left thumb and drag on the right to look. Use the painted buttons for attacks, blocks, spells and dodging. The menu includes crafting, resting, talents, searching and look sensitivity.
 
 ## Campaign

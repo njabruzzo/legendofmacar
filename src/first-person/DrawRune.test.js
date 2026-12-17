@@ -1,0 +1,67 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true]){
+  test('A flame offers a single rune through the combat HUD, coarse='+coarse,async()=>{
+    const data=new Map(),localStorage={getItem:key=>data.get(key)??null,setItem:(key,val)=>data.set(key,val)};
+    const {game:g,elements,frame,listeners}=await boot({coarse,localStorage});
+    g.s.ix=6;
+    const fire=g.area.props.find(p=>p.brazier);
+    Object.assign(g.p,{x:fire.x,y:fire.y-1.6,yaw:Math.PI});
+    assert.ok(g.world.free(g.p.x,g.p.y));
+    frame(100);
+    assert.match(elements.hint.innerHTML,/Runes full/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
+    g.s.focus=1;
+    g.s.combat={round:1};
+    // Refresh through a command without advancing the simulated fight.
+    const key=key=>listeners.keydown({key,preventDefault(){}});
+    key('z');
+    assert.match(elements.prompt.innerHTML,/Draw one rune/);
+    if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:0});
+    else key('e');
+    assert.equal(g.s.focus,2);
+    assert.match(elements.notice.innerHTML,/rune restored/i);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
+    const {game:restored}=await boot({localStorage});
+    assert.equal(restored.s.focus,2);
+    assert.equal(restored.brazierInReach(),null);
+    restored.command('use');
+    assert.equal(restored.s.focus,2);
+  });
+}
+
+test('Damaged saves restore a usable rune count without refilling spent power',async()=>{
+  const id='legendofmacar.underworld.book1.v2';
+  const {game:g}=await boot();
+  g.s.ix=6;
+  const fire=g.area.props.find(p=>p.brazier);
+  Object.assign(g.p,{x:fire.x,y:fire.y-1.6,yaw:Math.PI});
+  for(const [focus,expected] of [[undefined,0],[null,0],['2',2],['lost',0],[-1,0],[2.9,2],[9,3],[{},0],[true,0],[0,0],[1,1],[2,2],[3,3]]){
+    for(const slot of [id,id+'.checkpoint']){
+      const bytes=JSON.stringify({...g.s,focus});
+      const localStorage={getItem:k=>k===slot?bytes:null,setItem(){}};
+      const {game:loaded}=await boot({localStorage});
+      assert.equal(loaded.s.focus,expected);
+      loaded.command('use');
+      assert.equal(loaded.s.focus,Math.min(3,expected+1));
+      assert.equal(!!loaded.fx.brazier,expected<3);
+    }
+  }
+});
+
+test('A cached world without brazier support still renders a full-rune HUD',async()=>{
+  const {game:g,elements,frame}=await boot();
+  // Pages can cache the world and HUD scripts independently across releases.
+  g.brazierInReach=undefined;
+  g.p.yaw=Math.PI;
+  assert.equal(g.s.focus,3);
+  assert.equal(g.nearby(),null);
+  frame(100);
+  assert.doesNotMatch(elements.hint.innerHTML,/Runes full/);
+  g.p.yaw=0;
+  frame(100);
+  assert.match(elements.prompt.innerHTML,/Pordum/);
+});

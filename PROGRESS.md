@@ -161,3 +161,10 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - #440 merged at fb22805. Main QA 50113878873, Pages 50113875789 and deployed View.js verified. The existing 10-minute schedule is enabled. Its history did not show an independent run at the last check.
 - codex/vault-traces gameplay 37d0a27. The 45 bone piles across Book I point toward 52 vaults by connected passages. Browser checks on 7739cf8 accepted the optional marker on laptop and simulated touch, then reloaded with the same pin. Review added solo behavior and directions for duplicate room names. Guarded supply searches now offer the same roll while undetected. Clearance checks covered 147 barrels and 76 legacy player and enemy positions.
 - Crossing the Fire Giant left Macar about a metre from its centre after three seconds. The giant now steps back during cooldown. Scripted Chromium at 30, 60 and 120 Hz restored 1.7 m by 0.65 s after landing. See the PR for integrated checks.
+
+## Ember runes and combat readability • 17 December 2026
+
+- #442 merged as 89e9239 following QA 50116955129 and 304 local test files. Bone piles provide optional vault trails on all ten floors. Walking from the actual piles exposed tight turns near solid objects.
+- codex/fire-runes, gameplay 8727f05. A fixed clearance allowance led to a repeat turn at the Strongroom chest during RelicReturn. Directional clearance now passes that return as well as 40 route cases across five rates. Full retest and deployment evidence belong to the PR.
+- Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
+- Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
