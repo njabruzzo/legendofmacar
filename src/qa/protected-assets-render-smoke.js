@@ -71,6 +71,49 @@ async function run(base,vp,browser){
   if(shotDir) await p.screenshot({path:path.join(shotDir,'smoke-'+vp+'.png')});
   await ctx.close(); return {vp,r,errs};
 }
+// Observe the real soundscape signal boundary; this is routing evidence,
+// not a speaker/headphone listening test. The next recovery fixture reloads.
+async function checkKinCall(p,vp){
+  await p.evaluate(()=>{
+    window.kinTick=MacarWorld.Expedition.prototype.tick;
+    window.kinSignal=MacarScore.signal;window.kinSignals=[];
+    MacarWorld.Expedition.prototype.tick=function(...args){
+      window.kinGame=this;return window.kinTick.apply(this,args);
+    };
+    MacarScore.signal=function(...args){
+      window.kinSignals.push({pan:args[3],volume:args[4]});
+      return window.kinSignal.apply(this,args);
+    };
+  });
+  try{
+    await p.waitForFunction(()=>window.kinGame);
+    await p.evaluate(()=>{
+      const g=window.kinGame;window.kinPin=g.floor.pin;
+      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];window.kinStart=g.time;
+    });
+    await p.waitForFunction(()=>window.kinGame.time-window.kinStart>.3);
+    if(await p.evaluate(()=>window.kinSignals.length))throw Error('Pinned room emitted a brother call');
+    const expected=await p.evaluate(()=>{
+      const g=window.kinGame;delete g.floor.pin;g.guidance();g.time+=13;
+      const goal=g.guide.goal;
+      if(!goal.dormant)throw Error('Missing dormant compass goal');
+      return Math.sin(Math.atan2(goal.x-g.p.x,g.p.y-goal.y)-g.p.yaw);
+    });
+    await p.waitForFunction(()=>window.kinSignals.length>0);
+    const calls=await p.evaluate(()=>window.kinSignals);
+    if(calls.length!==1||Math.abs(calls[0].pan-expected)>1e-8)throw Error('Brother call disagrees with compass target');
+    console.log('PASS '+vp+' brother audio follows dormant compass goal and ignores pinned room');
+  }finally{
+    await p.evaluate(()=>{
+      MacarWorld.Expedition.prototype.tick=window.kinTick;MacarScore.signal=window.kinSignal;
+      if(window.kinGame){
+        if(window.kinPin===undefined)delete window.kinGame.floor.pin;else window.kinGame.floor.pin=window.kinPin;
+        window.kinGame.guidance();
+      }
+      for(const key of ['kinTick','kinSignal','kinSignals','kinGame','kinPin','kinStart'])delete window[key];
+    });
+  }
+}
 // Exercise a restored full party in an isolated browser context. Capture
 // actual mesh submissions and sample only the music bus, excluding UI sounds.
 async function checkCompany(p,vp){
@@ -227,7 +270,9 @@ async function checkModalKeyboard(p,vp){
 async function checkPauseRepeat(p,vp){
   await p.evaluate(()=>{
     const proto=MacarWorld.Expedition.prototype;
-    window.pauseTick=proto.tick;window.pauseFrames=[];
+    window.pauseTick=proto.tick;window.pauseFrames=[];window.pauseReleases=[];
+    window.pauseKeyup=e=>window.pauseReleases.push({key:e.key,code:e.code});
+    document.addEventListener('keyup',window.pauseKeyup);
     proto.tick=function(dt,input){
       window.pauseFrames.push({...input});
       return window.pauseTick.call(this,dt,input);
@@ -251,10 +296,30 @@ async function checkPauseRepeat(p,vp){
     await p.evaluate(()=>{window.pauseFrames=[];});
     for(const key of keys)await p.keyboard.down(key);
     await p.waitForFunction(()=>window.pauseFrames.some(i=>i.forward&&i.attack&&i.block));
-    console.log('PASS '+vp+' held movement/attack/guard remain cleared after pause until fresh press');
-  }finally{
     for(const key of keys)await p.keyboard.up(key);
-    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;});
+    for(const [key,label,action] of [['Digit1','!','attack'],['Digit2','@','block']]){
+      await p.evaluate(()=>{window.pauseReleases=[];});
+      await p.keyboard.down(key);
+      await p.keyboard.down('ShiftLeft');
+      await p.keyboard.up(key);
+      if(!await p.evaluate((code,label)=>window.pauseReleases.some(e=>e.code===code&&e.key===label),key,label))
+        throw Error('Missing shifted keyup '+key+' '+label);
+      await p.evaluate(()=>{window.pauseFrames=[];});
+      await p.waitForFunction(()=>window.pauseFrames.length>=5);
+      if(await p.evaluate(action=>window.pauseFrames.some(i=>i[action]||!i.run),action))
+        throw Error('Shifted '+action+' release left stale input');
+      await p.keyboard.up('ShiftLeft');
+    }
+    await p.keyboard.down('ShiftLeft');await p.keyboard.down('ShiftRight');
+    await p.keyboard.up('ShiftRight');
+    await p.evaluate(()=>{window.pauseFrames=[];});
+    await p.waitForFunction(()=>window.pauseFrames.length>=5);
+    if(await p.evaluate(()=>window.pauseFrames.some(i=>!i.run)))throw Error('Releasing one Shift stopped the other');
+    await p.keyboard.up('ShiftLeft');
+    console.log('PASS '+vp+' pause repeat, shifted attack/guard release and dual-Shift controls');
+  }finally{
+    for(const key of [...keys,'ShiftLeft','ShiftRight'])await p.keyboard.up(key);
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;document.removeEventListener('keyup',window.pauseKeyup);delete window.pauseKeyup;delete window.pauseReleases;});
   }
 }
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
@@ -378,6 +443,7 @@ async function runExpedition(base,vp,browser){
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    await checkKinCall(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
