@@ -142,8 +142,12 @@
         const d=exits[2]!==-1?2:a.ports[0];
         a.trap=offset(a,d,0,size-1.1);
       }
+      // The web spans a blind west wall. The seam fits between the south
+      // lintel and east corner, leaving all four Vein Cut approaches open.
+      if(r.action==='pixie')a.anchor={...offset(a,3,0,size-.25),d:3};
+      else if(r.action==='ore')a.anchor={...offset(a,2,-(gap+.48+size)/2,size-.27),d:2};
       // In a room with a southern vault, keep the return lift off its seal.
-      a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
+      else a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
@@ -451,6 +455,10 @@
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':actions[act][1]});
+        }else if(a.anchor.d!=null&&f.looted.includes(a.ix)){
+          // Retain only the scar. Older saves already record the room loot.
+          const web=r.action==='pixie';
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:web?1.25:1.4,act:web?'cutWeb':'mined',spent:true});
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
@@ -836,7 +844,7 @@
       let beyondAngle=Infinity;
       let best=null,score=Infinity;
       for(const item of this.items){
-        if(item.ix!==this.s.ix||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
+        if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
         const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
         if(d>reach&&!item.dormant)continue;
@@ -1001,6 +1009,7 @@
         this.message+=' Found starmetal.';this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
+        if(item.act==='ore')this.timers.dig=maulTiming.dig;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
