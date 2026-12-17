@@ -590,7 +590,7 @@
         // combat range. Replacing him here would cut off his attack and
         // snap his heading to the new rank in a single frame.
         const visible=a&&w.clear(a,p);
-        const canReturn=distant&&front&&q&&separation<=11&&visible&&w.clear(a,q);
+        const canReturn=distant&&!a.returnBlocked&&front&&q&&separation<=11&&visible&&w.clear(a,q);
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
@@ -609,13 +609,14 @@
         const goal=canReturn||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
-        if(moving){
-          const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
-          this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
-        }
+        const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
+        if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,followerTurn*dt):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
+        // Sight can clear a post too narrow for the body. Retry with the
+        // normal regroup next frame only after an actual failed stride.
+        a.returnBlocked=!!(canReturn&&step>.0001&&moved<=.0001);
         // Follow the threat while strafing or backing into a combat slot.
         // A short rank adjustment must not turn a brother away from the fight.
         const facing=a.wind||a.recovery?a.aim??a.yaw:
@@ -863,6 +864,9 @@
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
       const moved=dist(p,{x,y});
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      // Settle the last four micrometres of head motion so a stationary
+      // camera has an identical projection on the next software frame.
+      if(!moved&&this.bob<.0001)this.bob=0;
       if(!moved)return;
       const step=Math.floor(this.pace/1.33);
       this.pace+=moved;
