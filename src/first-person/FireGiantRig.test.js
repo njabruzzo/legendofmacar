@@ -10,17 +10,18 @@ for(const soft of [false,true]){
   for(const style of ['Prototype','Hybrid','Painted'])
     assert.equal(load(()=>{},{},style,{soft}).rigged(actor),style==='Prototype','Keep other render modes unchanged');
   function capture(m,fall=0,wind=0,strike=0,gait=0,lateral=0,distance=3){
-    const mesh=[],colors=new Set(),eyes=[],blade=[],arms=[];
+    const mesh=[],colors=new Set(),eyes=[],blade=[],arms=[],guard=[];
     const api=load((key,a,b,c,d,color)=>{
       const tone=color.join(',');
       mesh.push(a,b,c,d);
       colors.add(tone);
       if(tone==='1.7,1.21,0.42')eyes.push(a,b,c,d);
       if(tone==='1.18,0.69,0.43')blade.push(a,b,c,d);
+      if(tone==='1.02,0.64,0.29')guard.push(a,b,c,d);
       if(tone==='0.76,0.35,0.21')arms.push(...[a,b,c,d].filter(v=>v[2]<1.2+.70*.88*m.size));
     },{x:0,y:-distance},'Prototype',{soft});
     api.fighter(m,1.2,fall,wind,strike,0,gait,lateral);
-    return {mesh,colors,eyes,blade,arms,faces:mesh.length/4};
+    return {mesh,colors,eyes,blade,arms,guard,faces:mesh.length/4};
   }
   const idle=capture(actor);
   assert(idle.colors.has('1.55,0.46,0.08'),'Distinct flame beard');
@@ -38,6 +39,18 @@ for(const soft of [false,true]){
       assert(forward>-.10*wind+.14*strike+.105,'Eyes stay in front of the animated head');
       assert(z>1.2+.89*H&&z<1.2+.92*H,'Eyes stay below the hairline');
     }
+  }
+  assert(idle.colors.has('0.31,0.11,0.067'),'Fingers curl around the grip');
+  // Last gold end cap is the guard face. The final steel quad ends at the point.
+  for(const yaw of [0,.8,3.7])for(const distance of [1.8,3,5])for(let i=0;i<=10;i++){
+    const strike=i/10;
+    const {blade,guard}=capture({...actor,yaw},0,1-strike,strike,0,0,distance);
+    assert(guard.length>=4&&blade.length,'Sword has guard and blade');
+    const center=[0,1,2].map(axis=>guard.slice(-4).reduce((sum,p)=>sum+p[axis]/4,0));
+    const delta=blade.at(-1).map((coordinate,k)=>coordinate-center[k]);
+    assert(Math.abs(Math.hypot(...delta)-.472*H)<1e-8,'Fixed guard-to-tip length while swinging');
+    if(i===0)assert(delta[2]>.3*H,'Blade rises during windup');
+    if(i===10)assert(delta[2]<-.15*H,'Slam finishes with the blade pointed down');
   }
   const near=capture(actor,0,0,1,0,0,1.8),far=capture(actor,0,0,1,0,0,5);
   assert(near.arms.length&&near.arms.every(([x])=>Math.abs(x)>.05*H),'Forearms stay on opposite sides of the chest during a slam');

@@ -30,6 +30,20 @@ function boot(primary,backup,checkpoint=false,existingRecovery){
 }
 const safe=state();safe.bag.gp=123;safe.steps=42;
 safe.gear=['iron','mail','star_hammer','plate','iron'];safe.weapon='star_hammer';safe.armor='plate';
+// Object.hasOwn alone coerces arrays to keys and accepts the wrong slot.
+// A suit of plate must never supply a hammer bonus, or vice versa.
+for(const [slot,id] of [['weapon','plate'],['armor','holy_hammer'],['weapon',['iron']],['armor',['mail']]]){
+  const primary=state();
+  primary.gear.push('plate','holy_hammer');
+  primary[slot]=id;
+  const {api,data,raw}=boot(primary,safe);
+  assert.match(api.message,/Recovered your saved expedition/);
+  assert.equal(data.get('save.recovery'),raw);
+  assert.equal(api.g.s.weapon,safe.weapon);
+  assert.equal(api.g.s.armor,safe.armor);
+  assert.equal(api.g.bonus,1);
+  assert.equal(api.g.ac(0),new Expedition(book).ac(0)+2);
+}
 for(const item of ['unknown_saved_item','constructor','__proto__',null,12,true,{},['iron']]){
   for(const checkpoint of [false,true]){
     const primary=state();primary.gear.push(item);

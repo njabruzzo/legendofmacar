@@ -692,11 +692,13 @@
         // All four rings share a radial offset at each angle. Project directly
         // into world space without allocating an intermediate vector per point.
         const rings=[[],[],[],[]];
+        const facets=giant&&col===skin?[]:null;
         for(let i=0;i<N;i++){
           const [cos,sin]=directions[i];
           const x=ux*rx*cos+vx*ry*sin;
           const y=uy*rx*cos+vy*ry*sin;
           const h=uz*rx*cos+vz*ry*sin;
+          if(facets)facets.push(tone.map(c=>c*(.85+(.19*h+.13*y-.12*x)/rx)));
           for(let j=0;j<4;j++){
             const t=stations[j],r=j===0||j===3?.55:1;
             rings[j][i]=project(A[0]+dx*t+r*x,A[1]+dy*t+r*y,A[2]+dz*t+r*h);
@@ -705,7 +707,7 @@
         const start=at(A),end=at(B);
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
-          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],tone);
+          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],facets?facets[i]:tone);
           quad(key,start,rings[0][k],rings[0][i],start,tone);
           quad(key,end,rings[3][i],rings[3][k],end,tone);
         }
@@ -838,10 +840,12 @@
         // The off hand braces outside the cuirass. Limit the sword's
         // forward travel when the player closes inside a full-length slam.
         const reachScale=giant&&side===1&&strike?Math.min(1,Math.hypot(p.x-m.x,p.y-m.y)/(1.5*H)):1;
-        if(giant&&strike){
+        if(giant&&(strike||wind)){
           hand[0]=side*(.30-(side===1?.18:.03)*strike);
           if(side===1){
-            hand[1]=(-.38*wind+(.24+.18*reachScale)*strike)*fallCos;
+            hand[0]+=.14*wind+.09*strike;
+            hand[1]=(-.09*wind+(.15+.27*reachScale)*strike)*fallCos;
+            hand[2]+=.12*strike-.11*wind;
             elbow[1]=-.28*wind+.22*strike;
           }
         }
@@ -860,7 +864,67 @@
         }
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
         if(giant)part(shoulder,[side*.32,chest[1],.72-drop],.10,.085,'gold',[.95,.62,.23]);
-        if(scepter){
+        if(giant){
+          // Rotate knuckles, guard and cutting edge around the same wrist.
+          // The overhead stroke finishes below the hand, point toward the floor.
+          const pitch=side===1?.2+.53*wind+1.78*strike:0;
+          const turn=side===1?.42+1.67*wind-(2.17-.99*reachScale)*strike:0;
+          const sp=Math.sin(pitch),cp=Math.cos(pitch),st=Math.sin(turn),ct=Math.cos(turn);
+          function grip(along,x=0,d=0){
+            const reach=along*sp+d*cp;
+            return project(hand[0]+x*ct+reach*st,hand[1]+reach*ct-x*st,hand[2]+along*cp-d*sp);
+          }
+          const crease=[.31,.11,.067],light=[.86,.43,.24],shade=[.59,.25,.14];
+          for(let i=0;i<4;i++){
+            const base=-.059+.028*i,r=.047-.003*Math.abs(i-2);
+            const a=grip(base,-r,.015),b=grip(base,-r*.68,.056),c=grip(base,r*.68,.056),d=grip(base,r,.015);
+            const top=base+.026;
+            const e=grip(top,-r,.015),f=grip(top,-r*.68,.056),h=grip(top,r*.68,.056),j=grip(top,r,.015);
+            quad('plain',a,b,f,e,shade);
+            quad('plain',b,c,h,f,light);
+            quad('plain',c,d,j,h,shade);
+            quad('plain',a,d,c,b,crease);
+            quad('plain',e,f,h,j,i===3?light:crease);
+          }
+          const thumb=grip(.019,-side*.052,.044),joint=grip(.027,-side*.026,.074);
+          const end=grip(-.005,side*.012,.068),root=grip(-.026,-side*.044,.037);
+          quad('plain',thumb,joint,end,root,shade);
+          quad('plain',thumb,grip(.053,-side*.02,.052),joint,thumb,light);
+          quad('plain',joint,grip(.053,-side*.02,.052),grip(.018,side*.018,.062),end,skin);
+          if(side===1){
+            const gilt=[1.02,.64,.29],bronze=[.67,.37,.14],wrap=[.32,.16,.08];
+            function block(lo,hi,w,d,tone){
+              const ring=z=>[grip(z,-w,-d),grip(z,w,-d),grip(z,w,d),grip(z,-w,d)];
+              const a=ring(lo),b=ring(hi);
+              for(let i=0;i<4;i++){
+                const j=(i+1)%4;
+                quad('plain',a[i],a[j],b[j],b[i],i===2?tone:bronze);
+              }
+              quad('plain',a[0],a[3],a[2],a[1],bronze);
+              quad('plain',...b,tone);
+            }
+            block(-.15,.105,.019,.019,wrap);
+            block(-.162,-.122,.031,.032,gilt);
+            block(.081,.118,.108,.028,gilt);
+            const section=(h,w,d)=>[grip(h,-w),grip(h,0,d),grip(h,w),grip(h,0,-d)];
+            const rings=[section(.118,.044,.021),section(.21,.069,.025),section(.47,.053,.021),section(.59,0,0)];
+            const steel=[1.18,.69,.43],iron=[.86,.54,.39],fire=[1.62,.57,.08];
+            for(let i=0;i<4;i++){
+              const j=(i+1)%4;
+              for(let k=0;k<3;k++){
+                const a=rings[k],b=rings[k+1];
+                quad('iron',a[i],a[j],b[j],b[i],i%2?steel:iron);
+              }
+              if(i%2===0){
+                const sign=i===0?-1:1;
+                const a=grip(.21,sign*.076,.002),b=grip(.47,sign*.06,.002);
+                quad('plain',rings[0][i],a,rings[1][i],rings[0][i],fire);
+                quad('plain',rings[1][i],a,b,rings[2][i],fire);
+                quad('plain',rings[2][i],b,rings[3][i],rings[3][i],fire);
+              }
+            }
+          }
+        }else if(scepter){
           // Match the painted king's gold scepter and red stone. Both ends
           // rotate about the hand. The whole assembly falls with the arm.
           const pitch=(m.attack==='Sweep'?-1.46:2.01)*strike+.72*wind;
@@ -909,8 +973,8 @@
             quad('plain',reverse,rear[i],rear[k],reverse,facet);
           }
         }else if(side===1){
-          const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike*reachScale)*fallCos,hand[2]+(giant?.60:.46)-.52*strike];
-          part(hand,tip,giant?.060:.035,giant?.026:.018,'iron',giant?[1.18,.69,.43]:[1.5,1.4,1.2]);
+          const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
+          part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
         }
       }

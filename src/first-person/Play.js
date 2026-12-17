@@ -27,6 +27,9 @@
       localStorage.setItem(key,JSON.stringify(saved));
     }catch(e){storageOK=false;}
   }
+  function equipped(id,kind){
+    return typeof id==='string'&&Object.hasOwn(gear,id)&&gear[id][1]===kind;
+  }
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
@@ -36,7 +39,7 @@
       !record(s.floors)||!record(s.bag)||!record(s.flags)||
       !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
       !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||
-      !Object.hasOwn(gear,s.weapon)||!Object.hasOwn(gear,s.armor))return false;
+      !equipped(s.weapon,'hammer')||!equipped(s.armor,'shield'))return false;
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(record)))&&
@@ -617,6 +620,7 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31);
     if(fx.block)play([550,820,215],.18,'triangle');
     else if(fx.hurt)play([89,71],.18,'sawtooth');

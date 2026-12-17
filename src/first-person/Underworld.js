@@ -480,7 +480,7 @@
           if(clocks[i])continue;
           const m=this.kinTarget(a,ranged?11:2.42);
           if(!m)continue;
-          a.enemy=m;
+          a.enemy=m;a.contact=null;
           a.restore=i===4&&s.party.some(h=>h.up&&h.hp>0&&h.hp<h.max*.55)&&!combat.prayer;
           a.casting=ranged;
           a.attack=ranged?'Cast':i===3?'Slam':'Sweep';
@@ -530,7 +530,12 @@
         this.company=[];this.assembly=null;this.scout=null;return;
       }
       const ids=this.livingKin();
-      if(s.scout==null&&ids.length)s.scout=ids[0];
+      // After combat a fallen leader cannot guide. Hand the route to a
+      // living brother using his existing pose, never the old guide's actor.
+      if(!s.combat&&!ids.includes(s.scout)){
+        s.scout=ids[0]??null;
+        this.scout=null;
+      }
       if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
       const form=this.assembly;
       if(form)this.scout=null;
@@ -850,6 +855,8 @@
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m,parry=this.timers.parry){
       const t=this.timers,s=this.s;
+      // One arrival cue per tick, from the first bolt's path rather than its caster.
+      if(ranged)this.fx.boltImpact??=source;
       if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
       const guarding=this.guardsAgainst(source);
       if(guarding&&parry){
