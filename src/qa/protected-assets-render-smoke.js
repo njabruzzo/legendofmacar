@@ -1020,6 +1020,44 @@ async function checkCheckpointRetry(p,vp){
 }
 // Exercise the entrance jamb in both renderers. Use an isolated expedition
 // so the staged retreat cannot leak into the browser's saved campaign.
+async function checkSprintReturn(p,vp){
+  const result=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const {Expedition,dist}=MacarWorld;
+    let seed=22;
+    const g=new Expedition(book,null,()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
+    g.s.ix=12;
+    Object.assign(g.p,{x:34,y:16,yaw:Math.PI/2});
+    for(const member of g.s.party)member.up=true;
+    g.floor.looted.push(1,2,3,4);
+    g.s.scout=1;
+    g.reload();
+    const previous=new Map();
+    let fought=false,maxStep=0;
+    for(let frame=0;frame<300;frame++){
+      if(frame===60)g.p.yaw=-Math.PI/2;
+      g.tick(1/30,frame<180?{forward:1,run:frame>=60}:{});
+      if(g.s.combat)fought=true;
+      for(const a of g.company){
+        if(previous.has(a.art))maxStep=Math.max(maxStep,dist(a,previous.get(a.art)));
+        previous.set(a.art,{x:a.x,y:a.y});
+      }
+      // Look back at the party without changing the simulation's next input.
+      if([93,123,125,179,299].includes(frame)){
+        const yaw=g.p.yaw;
+        g.p.yaw=Math.PI/2;
+        MacarView.render(g,false,'Hybrid');
+        g.p.yaw=yaw;
+      }
+    }
+    return {maxStep,escaped:fought&&!g.s.combat,
+      regrouped:g.company.length===4&&g.company.every(a=>dist(a,g.p)<4)};
+  });
+  if(!result.escaped||!result.regrouped||!(result.maxStep<=8.2/30+1e-6))
+    throw Error('Companion sprint '+JSON.stringify(result));
+  console.log('ok    '+vp+' companion sprint '+JSON.stringify(result));
+}
+
 async function checkDoorwayStrike(p,vp){
   const cases=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -1214,6 +1252,7 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
+    await checkSprintReturn(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
     await checkSoftwareRigs(p,vp);
