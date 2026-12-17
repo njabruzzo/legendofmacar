@@ -654,13 +654,27 @@
         const elbow=.157*sin-.635*cos;
         return Math.max(sole,toe,elbow);
       }
-      const H=m.size*.88, a=m.fallDir??m.yaw??Math.atan2(p.x-m.x,-(p.y-m.y));
+      // A frontal kill sends the fall vector away from the player.
+      // Keep the skeleton's facing through the fall, including after reload.
+      const skeletonFacing=m.art==='skeleton'&&Number.isFinite(m.yaw);
+      const H=m.size*.88, a=skeletonFacing?m.yaw:
+        m.fallDir??m.yaw??Math.atan2(p.x-m.x,-(p.y-m.y));
       const yawSin=Math.sin(a),yawCos=Math.cos(a);
-      const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
+      const backward=skeletonFacing&&fall>0&&m.fallDir!=null&&Math.cos(m.fallDir-a)<0;
+      const fallSin=backward?-Math.sin(fall):Math.sin(fall),fallCos=Math.cos(fall);
       // The skeleton's boot, toe and forward hand form its support hull.
       // Use the same mesh density as part() and round outward. A constant
       // lift leaves the bones hovering as the body rotates onto the floor.
       function skeletonSupport(sin,cos){
+        if(sin<0){
+          // The rear hull rolls from the sole and heel to the shin,
+          // pelvis and skull. The two mesh densities sample different rings.
+          const soft=renderer.soft;
+          return Math.max(.02088*sin-(soft?.011:.01515)*cos,-(soft?.02495:.02723)*cos,
+            -(soft?.01410:.01221)*sin-(soft?.04441:.04356)*cos,
+            soft?-.01933*sin-.08293*cos:-Infinity,
+            -.056*sin-.45*cos,-(soft?.096:.08314)*sin-.89134*cos);
+        }
         const sole=.09512*sin-(renderer.soft?.011:.01515)*cos;
         const toe=.116*sin-(renderer.soft?.02495:.02723)*cos;
         const hand=(renderer.soft?.170:.16518)*sin-.44936*cos;
