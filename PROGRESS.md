@@ -169,6 +169,20 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Red Hoard • 17 December 2026
+
+- #445 passed main QA 50123048672 and Pages 50123045566. Live hashes and Chromium confirmed the food trade and reload with keyboard and emulated touch. #447 merged at 1061ab5 after 324 local files and CI 50123371022. #444’s historical push check timed out twice during recruitment. #445 subsequently passed the same smoke on main. Parallel #446 owns diagnostics.
+- Floor IX’s dragon now telegraphs a fixed opening cone. Fire uses its HP at impact and allows a breath save. Damage can be prevented with cover, movement, a timed dodge, Shield Wall or interruption. Deployed kin save separately. Giants ignore fire. This implements the opener, leaving the campaign’s takeoff phase for future work.
+- At aeb450b, 329 local test files passed. In the standalone browser, touch sidestep and keyboard strafe cleared a saved cone and retained 90/90 HP. A late save with Macar safe but his kin exposed uncovered lost shield time. AreaShield covers restoring valid remaining protection against both breath and Gallery lightning.
+- The desktop software GPU took seconds per frame in a contended cloud run. The WebGL scaler now reduces world resolution after three consecutive frames at 90 ms or more. HUD and software-canvas resolution remain unchanged. SlowFrames tests isolated stalls, sustained load and recovery. Hardware timing and listening tests remain open.
+
+## The Gallery mage and the Matron • 17 December 2026
+
+- #444 merged at a664231. Pages 50121786533, live file hashes, desktop WebGL and mobile-size software ward checks passed. Main QA 50121789951 timed out after Pordum and was retried. Leave the separate #446 diagnostics work intact. #445 merged as ffb0110 after CI 50121838578.
+- Floor V’s living Gallery mage now intervenes once when the Matron falls below 30% health. To keep one actor and one reward, she channels from her gallery instead of walking across the floor. The ring targets the original spot. Walk clear, take cover or defend at contact. Clearing the Gallery prevents the rescue. Returning inside a late mark grants at least 0.65 s to move.
+- In 96 seeded 50 Hz trials, all 48 moving characters escaped the bolt and all 48 stationary characters took damage. The contact tests compare 30–120 Hz and earlier maul kills. A staged saved warning in Chromium changed to Stay clear after forward movement in software and WebGL.
+- Wargs open their jaws on windup and snap shut on contact. 22 triangles added to the existing batch, followed by a material adjustment for enamel glare. The Matron and Priestess cast from their hands without painting over their faces. The 324-file local suite passed before the enamel adjustment. Recheck final CI and the live build.
+
 ## Throne Room • 17 December 2026
 
 - #442 main QA 50118113242 and Pages 50118110625 passed. #443 merged at cf27f9d after 310 local files and CI 50119268805. The last interaction pass exercised keyboard and emulated touch in cleared Throne Room and on the Widow’s Walk plate, with stealth held before the first simulation step.
