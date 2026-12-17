@@ -433,6 +433,34 @@ async function checkTabletStick(p,vp){
 
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
+async function checkManualRecovery(p){
+  const id='legendofmacar.underworld.book1.v2';
+  await p.evaluate(key=>{
+    const write=Storage.prototype.setItem;
+    let rejected=false;
+    try{
+      Storage.prototype.setItem=function(k,value){
+        if(k===key){
+          rejected=true;
+          throw new DOMException('Test quota','QuotaExceededError');
+        }
+        return write.call(this,k,value);
+      };
+      window.dispatchEvent(new Event('blur'));
+    }finally{Storage.prototype.setItem=write;}
+    if(!rejected)throw Error('Pause did not attempt an automatic save');
+    const menu=document.querySelector('#modal[open]');
+    if(!menu?.innerText.includes('Automatic saving failed')||!menu.querySelector('[data-cmd="save"]:enabled'))
+      throw Error('Automatic write failure blocked the checkpoint or hid the warning');
+  },id);
+  await p.click('#modal [data-cmd="save"]');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open&&
+    document.querySelector('#notice').textContent.includes('Checkpoint saved'));
+  const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key+'.checkpoint')),id);
+  if(saved?.n!==1)throw Error('Expected a Floor I checkpoint after the lift trip');
+  console.log('PASS manual checkpoint after rejected automatic write');
+}
+
 async function checkGraphicsRecovery(p){
   await p.click('#modal button[data-cmd="close"]');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
@@ -1077,6 +1105,7 @@ async function runExpedition(base,vp,browser){
     if(vp==='laptop'){
       await checkLiftReturn(p);
       await checkGraphicsRecovery(p);
+      await checkManualRecovery(p);
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));

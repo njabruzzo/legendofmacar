@@ -133,11 +133,13 @@ test('A rejected manual write can be retried without discarding the session',asy
 for(const slot of [id,safe])test('A failed automatic write still permits a manual checkpoint after recovery of '+slot,async()=>{
   const data=await saves(),h=await launch(data);
   const write=data.set.bind(data);
+  let failures=0;
   data.set=(key,value)=>{
-    if(key===slot)throw Error('Temporary quota error');
+    if(key===slot){failures++;throw Error('Temporary quota error');}
     return write(key,value);
   };
   h.frame(3000);
+  assert.ok(failures>0,'Expected an automatic write to '+slot);
   data.set=write;
   h.game.s.bag.gp+=17;
   h.click('menu');
