@@ -24,6 +24,35 @@ for(const {data:v} of opening){
 }
 assert(warm>100&&cold>100,'Both warm bounce and cold fill must reach the opening hall');
 
+// A legal save may be .28 m from a wall. The software camera clips at
+// .09 m, so leave at least .10 m of air between the eye and the fittings.
+// Read the shared level geometry to cover both rendering paths.
+{
+  const room=opening;
+  const start=mesh.lights.find(l=>l.h===.96&&Math.abs(l.y-62.4)<.001&&Math.abs(l.x-37.85)<1);
+  assert(start&&start.x>=37.85-.191);
+  for(const [key,h] of [['iron',1.17],['gold',1.65]]){
+    const {data}=room.find(b=>b.key===key);
+    const front=[];
+    for(let i=0;i<data.length;i+=8){
+      if(Math.abs(data[i]-start.x)<.25&&Math.abs(data[i+2]-h)<.001&&Math.abs(data[i+1]-start.y)<.23)front.push(data[i]);
+    }
+    assert(front.length&&Math.min(...front)>=37.85-.181,key+' mounting clears the camera');
+  }
+  const corridors=mesh.batches.filter(b=>b.other!=null&&b.key==='iron');
+  assert(corridors.length);
+  for(const {ix,other,data} of corridors){
+    const a=game.world.areas[ix],b=game.world.areas[other];
+    const alongX=a.y===b.y;
+    for(let i=0;i<data.length;i+=8){
+      const height=data[i+2]-(a.z+b.z)/2;
+      if(height<1.39||height>1.67)continue;
+      const side=alongX?data[i+1]-a.y:data[i]-a.x;
+      assert(Math.abs(side)>MacarWorld.gap-.181,'Passage fittings clear the camera');
+    }
+  }
+}
+
 // A two-colour surface spans the screen. Interpolation must survive the
 // CPU path and every pixel outside it must match the clearing colour.
 let image;

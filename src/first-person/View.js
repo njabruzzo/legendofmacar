@@ -484,7 +484,7 @@
     function knot(i,r){
       const angle=i*2*Math.PI/spokes+.13;
       const radius=r*(1+.095*Math.sin(i*2.7));
-      return [1.1*radius*Math.cos(angle),1.29+1.15*radius*Math.sin(angle),.22-.36*r*r*r];
+      return [1.1*radius*Math.cos(angle),1.29+1.15*radius*Math.sin(angle),.22-.48*r*r*r];
     }
     for(let i=0;i<spokes;i++){
       const next=(i+1)%spokes,tip=knot(i,a.spent ? .61+.1*Math.sin(i*4) : .17);
@@ -531,7 +531,7 @@
       for(let i=0;i<8;i++){
         const j=(i+1)%8,k=.93+.17*Math.sin(i*2.3+z*8);
         const rim=n=>ring(n,.59,.19+.048*Math.cos(n*Math.PI+z*16));
-        quad('basalt',ring(i,1,-.14),ring(j,1,-.14),rim(j),rim(i),[1.29*k,1.13*k,1.01*k],.52,.4);
+        quad('basalt',ring(i,1,-.28),ring(j,1,-.28),rim(j),rim(i),[1.29*k,1.13*k,1.01*k],.52,.4);
         quad('basalt',rim(i),rim(j),at(x,z,.02),at(x,z,.02),.43*k,.43,.42);
       }
     }
