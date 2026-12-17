@@ -611,7 +611,12 @@ async function checkRecovery(p,vp){
     game.s.bag.gp=123;game.s.steps=42;game.s.ix=1;delete game.s.eye;
     game.s.talents={might:2,lore:1}; // Legacy partial talent data must remain playable.
     game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
-    return {save:game.s,room:game.rooms[1].name};
+    // The backup can contain damaged encounter metadata too. Both goblins
+    // are outside the active room so they won't patrol during the autosave.
+    const goblin=game.mobs.find(m=>m.key==='goblin');
+    const home=goblin.ix;
+    Object.assign(goblin,{ix:999,x:55,y:23,hp:3});
+    return {save:game.s,room:game.rooms[1].name,home,formation:game.floor.foes[home].map(m=>[m.sx,m.sy])};
   });
   const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
   for(const [rejected,options] of [['{bad json','true'],
@@ -635,16 +640,24 @@ async function checkRecovery(p,vp){
         const s=JSON.parse(raw);return s.bag.gp===123&&s.party[1].up;
       }catch{return false;}
     },{timeout:10000},rejected);
-    const result=await p.evaluate(()=>{
+    const result=await p.evaluate(home=>{
       const id='legendofmacar.underworld.book1.v2',s=JSON.parse(localStorage.getItem(id));
       return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
         title:document.querySelector('#place h1')?.textContent,
         talents:s.talents,
+        goblins:s.floors[1].foes[home].map(({ix,x,y,hp})=>({ix,x,y,hp})),
         camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
-    });
+    },fixture.home);
     if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
       result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
       throw Error('Save recovery failed: '+JSON.stringify(result));
+    const [foe,mate]=result.goblins;
+    const inPlace=result.goblins.length===fixture.formation.length&&result.goblins.every((m,i)=>
+      m.ix===fixture.home&&m.x===fixture.formation[i][0]&&m.y===fixture.formation[i][1]);
+    if(!inPlace||foe.hp!==3||
+       !(Math.hypot(foe.x-mate.x,foe.y-mate.y)>.9))
+      throw Error('Recovered encounter lost its formation or health '+JSON.stringify(result.goblins));
+    console.log('PASS '+vp+' recovered goblin position, room and health persisted');
     // Both option-recovery paths must restore usable mode selectors.
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="style"]')?.textContent==='Creatures · Hybrid'&&
@@ -1010,7 +1023,8 @@ async function checkCheckpointRetry(p,vp){
 async function checkDoorwayStrike(p,vp){
   const cases=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
-    return [[22,false],[2,false],[2,true]].map(([initial,covered])=>{
+    // Retreat no longer consumes extra initiative rolls. Seed 2 now misses.
+    return [[22,false],[2,false],[1,false],[1,true]].map(([initial,covered])=>{
       let seed=initial;
       const {Expedition,bearing,gap}=MacarWorld;
       const g=new Expedition(book,null,()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
@@ -1030,7 +1044,7 @@ async function checkDoorwayStrike(p,vp){
       if(g.pendingStrike)throw Error('Unresolved maul strike');
       if(covered)return m.hp===hp&&g.fx.die==null&&/only air/.test(g.message);
       if(!Number.isInteger(g.fx.die))throw Error('Open swing did not roll');
-      return initial===2?m.hp<hp&&g.fx.hit===true:m.hp===hp&&g.fx.hit===false;
+      return initial===1?m.hp<hp&&g.fx.hit===true:m.hp===hp&&g.fx.hit===false;
     });
   });
   if(!cases.every(Boolean))throw Error('Expected a miss, a hit and a blocked swing');
