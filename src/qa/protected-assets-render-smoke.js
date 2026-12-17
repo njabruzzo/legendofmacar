@@ -164,9 +164,10 @@ async function checkCompany(p,vp){
     game.floor.looted.push(1,2,3,4);game.s.scout=1;
     return game.s;
   });
-  await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
+  const companySeed=await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
   if(vp==='phone')await p.setViewport({width:844,height:390,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(companySeed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   if(vp==='phone'){
     // Use actual CSS layout after rotation, including labels and bottom insets.
@@ -432,6 +433,42 @@ async function checkTabletStick(p,vp){
 
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
+async function checkLiftReturn(p){
+  const fixture=await p.evaluate(async()=>{
+    const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    g.floor.lever=true;
+    g.travel(2);
+    const lift=g.items.find(i=>i.act==='return');
+    g.face(MacarWorld.bearing(g.p,lift)-g.p.yaw);
+    if(g.nearby()!==lift)throw Error('Expected the arrival lift behind Macar');
+    return {save:g.s,tooth:g.data.quest.id};
+  });
+  const id='legendofmacar.underworld.book1.v2';
+  const seed=await p.evaluateOnNewDocument((key,state)=>localStorage.setItem(key,JSON.stringify(state)),id,fixture.save);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  for(const action of ['close','go']){
+    await p.keyboard.press('e');
+    await p.waitForSelector('#modal.travel[open]');
+    const panel=await p.evaluate(()=>document.querySelector('#modal').textContent);
+    if(!panel.includes('The tooth left here will return to Grond’s altar'))throw Error('Missing lift warning');
+    await p.click(action==='go'?'#modal [data-cmd="go"][data-arg="1"]':'#modal [data-cmd="close"]');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  }
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),id);
+  if(saved.n!==1||saved.altar.filter(t=>t===fixture.tooth).length!==1||saved.found.includes(fixture.tooth))
+    throw Error('Lift return failed to preserve one unclaimed tooth at the altar');
+  await p.keyboard.press('j');
+  await p.waitForSelector('#modal.journal[open] .history p');
+  const entries=await p.evaluate(()=>Array.from(document.querySelectorAll('#modal .history p'),row=>row.textContent));
+  if(!entries[0]?.startsWith('Floor 1 ·')||!entries[1]?.includes('unclaimed tooth')||
+      !entries[2]?.startsWith('Floor 2 ·'))
+    throw Error('Restored journal lost the lift journey: '+JSON.stringify(entries.slice(0,3)));
+  console.log('PASS lift warning, cancellation, return, altar persistence and restored journal');
+}
 async function checkRecovery(p,vp){
   const fixture=await p.evaluate(async()=>{
     const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
@@ -979,6 +1016,7 @@ async function runExpedition(base,vp,browser){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);
     }
+    if(vp==='laptop')await checkLiftReturn(p);
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
   }finally{await ctx.close();}
