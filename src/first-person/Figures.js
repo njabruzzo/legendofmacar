@@ -397,13 +397,21 @@
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
-    const out=buf.stream,r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
-    for(let i=0,k=0;i<tri.length;i++){
-      const idx=tri[i],p=3*idx,q=6*idx,tone=v[q+5];
-      out[k++]=points[p];out[k++]=points[p+1];out[k++]=points[p+2]+raise;
-      out[k++]=v[q+3];out[k++]=v[q+4];
-      out[k++]=r*tone;out[k++]=g*tone;out[k++]=b*tone;
+    const out=buf.stream;
+    // The model fixes UVs and tone. A moving actor only needs positions
+    // refreshed unless its hit flash or spirit tint changed.
+    const shade=buf.hit!==hit||buf.spirit!==m.spirit;
+    const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
+    for(let i=0,k=0;i<tri.length;i++,k+=8){
+      const idx=tri[i],p=3*idx;
+      out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
+      if(shade){
+        const q=6*idx,tone=v[q+5];
+        out[k+3]=v[q+3];out[k+4]=v[q+4];
+        out[k+5]=r*tone;out[k+6]=g*tone;out[k+7]=b*tone;
+      }
     }
+    buf.hit=hit;buf.spirit=m.spirit;
     rear.revision=batch.revision=(batch.revision||0)+1;
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
