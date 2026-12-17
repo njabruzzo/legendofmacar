@@ -235,6 +235,7 @@
     return actors;
   }
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
   // The central eye holds its aim for two cycles, then blinks for two.
@@ -315,6 +316,13 @@
           }
           this.mobs.push(m);
         }
+      }
+      this.goblinKing=s.n===2?this.mobs.find(m=>m.key==='goblinKing'&&m.hp>0):null;
+      if(this.goblinKing?.flee){
+        const m=this.goblinKing,{delay,remaining}=m.flee;
+        if(m.mode==='chase'&&Number.isFinite(delay)&&Number.isFinite(remaining)&&remaining>0){
+          this.startFlight(m,clamp(delay,0,fleeDelay),Math.min(remaining,fleeLimit));
+        }else delete m.flee;
       }
       this.chief=s.n===4?this.mobs.find(m=>m.key==='orcChief'&&m.hp>0):null;
       this.shaman=s.n===4?this.mobs.find(m=>m.key==='orcShaman'&&m.hp>0):null;
@@ -1325,7 +1333,66 @@
       this.fx.galleryImpact=true;
       if(hit)this.wound(0,this.dice(root.L5.MAGE.level+'d6'));
     }
+    checkKingMorale(m){
+      // Resolve once after the entire hit. A second real-time rune can land
+      // before a tabletop round has elapsed. A lethal hit never starts flight.
+      const {morale,call}=root.L2.KING;
+      if(m.hp<=0||m.hp>=m.max*morale.belowHpFraction||m.moraleChecked)return;
+      m.moraleChecked=true;
+      const roll=this.roll(100),held=roll<=morale.holdOnOrUnder;
+      this.fx.morale={roll,held,escort:false};
+      if(held)return;
+      // The room already owns its guard. Never summon a replacement.
+      const guards=this.floor.foes[m.ix].filter(a=>a.key==='goblinBoss'&&a.hp>0);
+      for(const guard of guards.slice(0,this.dice(call))){
+        guard.mode='chase';guard.lost=0;
+        this.fx.morale.escort=true;
+      }
+      this.startFlight(m,fleeDelay,fleeLimit);
+    }
+    startFlight(m,delay,remaining){
+      // Stop inside the north throat, before the Hourglass Vault boundary.
+      const hall=this.world.areas[m.ix];
+      m.flee={x:hall.x,y:hall.y-7,delay,remaining};
+      m.moraleChecked=true;m.mode='chase';m.lost=0;
+      m.wind=0;m.casting=false;m.recovery=0;m.resetStep=0;
+    }
+    flightWaypoint(m){
+      // Turn through the hall centre from a side passage, keeping the
+      // visible escape trail on the same route as the King.
+      const hall=this.world.areas[m.ix];
+      // Test body clearance, not just line of sight past a pillar.
+      const clear=to=>{
+        const steps=Math.ceil(dist(m,to)*5);
+        for(let i=1;i<=steps;i++){
+          if(!this.world.free(m.x+(to.x-m.x)*i/steps,m.y+(to.y-m.y)*i/steps,.35))return false;
+        }
+        return true;
+      };
+      if(clear(m.flee))return m.flee;
+      if(clear(hall))return hall;
+      const edge=hall.x+Math.sign(m.x-hall.x)*(hall.size-.55);
+      const aisle={x:edge,y:hall.y};
+      if(clear(aisle))return aisle;
+      const sidestep={x:edge,y:m.y};
+      return clear(sidestep)?sidestep:{x:hall.x,y:m.y};
+    }
+    flightGoal(m,dt){
+      const f=m.flee;
+      const pause=Math.min(dt,f.delay);
+      f.delay-=pause;
+      if(dt<=pause){m.yaw=turnTowards(m.yaw,bearing(m,f),dt,7);return null;}
+      f.remaining-=dt-pause;
+      const goal=this.flightWaypoint(m);
+      const blocking=dist(m,this.p)<1.2&&this.world.clear(m,this.p)&&Math.cos(bearing(m,this.p)-bearing(m,goal))>0;
+      if(blocking||f.remaining<=0||dist(m,f)<.16||m.y<=f.y){
+        delete m.flee;m.cornered=true;m.cd=Math.max(.4,m.cd);
+        this.fx.cornered=true;return null;
+      }
+      return {goal,speed:3.25*(dt-pause)/dt};
+    }
     recoil(m,source,amount){
+      if(m===this.goblinKing)this.checkKingMorale(m);
       if(m.key==='drowMatron')this.callGallery(m);
       m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
       // Keep a hit direction in the actor's frame. Never store the attacker
@@ -1441,7 +1508,11 @@
         m.yaw=turnTowards(m.yaw,m.breath.yaw,dt,7);return;
       }
       let goal,velocity,flankAngle=0;
-      if(m.mode==='chase'){
+      if(m===this.goblinKing&&m.flee){
+        const flight=this.flightGoal(m,dt);
+        if(!flight)return;
+        goal=flight.goal;velocity=flight.speed;
+      }else if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
         if(m.lost>5||d>18||Math.hypot(m.sx-m.x,m.sy-m.y)>19){
           m.mode='return';m.wind=0;return;
@@ -1534,6 +1605,7 @@
         goal=sight?p:m.last||p;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
+        if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
       }else{
         goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;
@@ -1674,6 +1746,7 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.goblinKing&&this.goblinKing.hp<=0){delete this.goblinKing.flee;this.goblinKing=null;}
         if(this.chiefRally&&(this.chief.hp<=0||this.shaman.hp<=0))this.breakRally();
         if(this.chief&&this.chief.hp<=0)this.chief=null;
         if(this.shaman&&this.shaman.hp<=0)this.shaman=null;
