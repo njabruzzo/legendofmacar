@@ -123,7 +123,8 @@
         add('Barrel',Math.min(2.73,edge-radius),-size+.9,1.24*(radius/.56),radius,.38);
         if(ix===0||seed%2)add('Barrel',hall?Math.min(3.08,edge-.39):3.08,-size+2.05,.93,.39,2);
       }
-      if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
+      if(n===6&&boss)a.pool={x:a.x-2.1,y:a.y-2.1,half:1};
+      else if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
       if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
       if(seed%3===2)add('Column_Broken',-size+1.17,-2.66,1.11,.61,.21);
       // Keep the stair landing and lift together, off both axes of travel.
@@ -142,8 +143,12 @@
         const d=exits[2]!==-1?2:a.ports[0];
         a.trap=offset(a,d,0,size-1.1);
       }
+      // The web spans a blind west wall. The seam fits between the south
+      // lintel and east corner, leaving all four Vein Cut approaches open.
+      if(r.action==='pixie')a.anchor={...offset(a,3,0,size-.25),d:3};
+      else if(r.action==='ore')a.anchor={...offset(a,2,-(gap+.48+size)/2,size-.27),d:2};
       // In a room with a southern vault, keep the return lift off its seal.
-      a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
+      else a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
@@ -237,6 +242,7 @@
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
+  const flareDuration=1.3,flareRadius=2; // L6: one tabletop inch.
   const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
   // The central eye holds its aim for two cycles, then blinks for two.
   // Rebuild geometry from the campaign even when restoring an active fight.
@@ -274,6 +280,7 @@
         [key,Number.isFinite(talents[key])?clamp(Math.floor(talents[key]),0,3):0]));
       f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
       this.world=plan(this);
+      this.pool=s.n===6?this.world.areas.find(a=>a.pool)?.pool:null;
       // Older saves know their room but have no continuous camera. Resume in
       // that room; spawning at the entrance would leave rules and space apart.
       const a=this.world.areas[s.ix]||this.world.areas[0];
@@ -317,6 +324,9 @@
           this.mobs.push(m);
         }
       }
+      this.flareImpact=null;
+      this.emberLord=this.pool&&this.mobs.find(m=>m.key==='emberLord'&&m.hp>0)||null;
+      if(this.emberLord)this.restoreEmberLord(this.emberLord);
       this.goblinKing=s.n===2?this.mobs.find(m=>m.key==='goblinKing'&&m.hp>0):null;
       if(this.goblinKing?.flee){
         const m=this.goblinKing,{delay,remaining}=m.flee;
@@ -365,6 +375,8 @@
       this.floor.foes[ix]=keys.map((k,i)=>{
         const m=this.monster(k),t=2*Math.PI*i/keys.length;
         let x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+        // Leave a view of the water from Ember Hall’s southern entrance.
+        if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
         // Opposite flanks keep the opening rune from hitting both leaders.
         if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
         if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
@@ -459,6 +471,10 @@
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':actions[act][1]});
+        }else if(a.anchor.d!=null&&f.looted.includes(a.ix)){
+          // Retain only the scar. Older saves already record the room loot.
+          const web=r.action==='pixie';
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:web?1.25:1.4,act:web?'cutWeb':'mined',spent:true});
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
@@ -844,7 +860,7 @@
       let beyondAngle=Infinity;
       let best=null,score=Infinity;
       for(const item of this.items){
-        if(item.ix!==this.s.ix||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
+        if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
         const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
         if(d>reach&&!item.dormant)continue;
@@ -1009,6 +1025,7 @@
         this.message+=' Found starmetal.';this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
+        if(item.act==='ore')this.timers.dig=maulTiming.dig;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
@@ -1063,6 +1080,7 @@
           }
           for(const a of this.items)if(solidItem(a,this.s.ix)&&Math.hypot(a.x-x,a.y-y)<itemClearance&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
         }else if(o.mode){
+          if(o===this.emberLord&&this.crossesPool(o,x,y,r))return false;
           if(o.key==='firegiant'&&!this.timers.evade){
             const after=Math.hypot(this.p.x-x,this.p.y-y);
             if(after<giantClearance&&after<dist(this.p,o))return false;
@@ -1224,7 +1242,76 @@
       const width=cone.mouth+(cone.width-cone.mouth)*along/cone.length;
       return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
     }
+    inPool(point){
+      const pool=this.pool;
+      return !!pool&&Math.abs(point.x-pool.x)<=pool.half&&Math.abs(point.y-pool.y)<=pool.half;
+    }
+    get quenched(){return this.inPool(this.p);}
+    // slide() attempts one axis at a time. Check the whole step so even
+    // a large stride cannot tunnel through the water.
+    crossesPool(m,x,y,r){
+      const pool=this.pool,k=pool.half+r;
+      return Math.min(m.x,x)<pool.x+k&&Math.max(m.x,x)>pool.x-k&&
+        Math.min(m.y,y)<pool.y+k&&Math.max(m.y,y)>pool.y-k;
+    }
+    restoreEmberLord(m){
+      if(this.crossesPool(m,m.x,m.y,.35)){
+        // Pre-pool saves may put the Lord on a wet tile. Prefer the
+        // nearest dry edge that also clears the hall's other occupants.
+        const p=this.pool,k=p.half+.36;
+        const edges=[{x:p.x+k,y:m.y},{x:m.x,y:p.y+k},{x:p.x-k,y:m.y},{x:m.x,y:p.y-k}];
+        const dry=edges.sort((a,b)=>dist(a,m)-dist(b,m)).find(q=>
+          this.world.free(q.x,q.y,.35)&&dist(q,this.p)>.61&&
+          this.mobs.every(o=>o===m||dist(o,q)>=this.bodyRadius(o)+this.bodyRadius(m)));
+        m.x=dry?.x??m.sx;m.y=dry?.y??m.sy;
+      }
+      const saved=m.flare;
+      if(!saved)return;
+      m.flareSpent=true;
+      if(m.mode!=='chase'||!Number.isFinite(saved.remaining)||saved.remaining<=0){
+        delete m.flare;return;
+      }
+      this.prepareFlare(m,Math.min(saved.remaining,flareDuration));
+      this.restoreAreaDefense(saved,m.flare,this.flareDanger ? .8 : 0);
+    }
+    get emberFlare(){return this.emberLord?.flare||null;}
+    flareContains(point,mark){
+      return !!mark&&mark.radius-dist(mark,point)>1e-9&&!this.inPool(point)&&this.world.clear(mark,point);
+    }
+    get flareDanger(){return this.flareContains(this.p,this.emberFlare);}
+    prepareFlare(m,remaining){
+      m.flare={x:m.x,y:m.y,radius:flareRadius,duration:flareDuration,remaining};
+      m.attack='Flare';m.outcome=null;m.wind=0;m.recovery=0;m.casting=false;m.walking=false;
+    }
+    kindle(m){
+      if(m.flareSpent||m.hp<=0||m.hp>=m.max*root.L6.LORD.flare.belowHpFraction)return;
+      m.flareSpent=true;
+      this.prepareFlare(m,flareDuration);
+      m.flare.shield=this.timers.shield;
+      this.fx.flareCast=true;
+    }
+    flareStep(dt,defense){
+      if(this.flareImpact){
+        this.flareImpact.remaining-=dt;
+        if(this.flareImpact.remaining<=0)this.flareImpact=null;
+      }
+      const m=this.emberLord,mark=this.emberFlare;
+      if(!mark)return;
+      if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
+      delete m.flare;
+      m.outcome='flare';m.recovery=.46;m.cd=Math.max(m.cd,1.4);
+      this.flareImpact={...mark,duration:.32,remaining:.32};
+      this.fx.flareImpact=true;
+      this.fx.partyFlare=this.company.some(a=>a.ally);
+      if(this.quenched&&dist(mark,this.p)<mark.radius)this.fx.quench=true;
+      if(beforeExpiry(mark.remaining,defense.shield))return;
+      const damage=this.dice(root.L6.LORD.flare.damage);
+      if(!beforeExpiry(mark.remaining,defense.evade)&&this.flareContains(this.p,mark))this.breathHit(0,damage);
+      if(this.s.dead)return;
+      for(const a of this.company)if(a.ally&&this.flareContains(a,mark))this.breathHit(a.ally,damage);
+    }
     get pendingAreaAttack(){
+      if(this.s.n===6)return this.emberFlare;
       if(this.s.n===8)return this.eyeGaze;
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
@@ -1265,6 +1352,13 @@
       m.attack='Breath';m.outcome=null;m.recovery=0;
       m.breath=cone;m.wind=0;m.casting=false;m.walking=false;
     }
+    breathHit(i,damage){
+      if(!this.s.party[i].hp)return;
+      const roll=this.roll(20),dc=breathSave(this.s.lv,i);
+      const hit=Math.min(this.s.party[i].hp,roll>=dc?Math.ceil(damage/2):damage);
+      this.wound(i,hit);
+      this.note(kin[i].name+' · Breath save '+roll+' vs '+dc+' · −'+hit+' HP');
+    }
     breathStep(dt,defense){
       if(this.dragonImpact){
         this.dragonImpact.remaining-=dt;
@@ -1281,11 +1375,7 @@
       this.fx.partyBreath=this.company.some(a=>a.ally);
       const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
       const burn=(i,point)=>{
-        if(shield||!this.inBreath(point,cone)||!this.s.party[i].hp)return;
-        const roll=this.roll(20),dc=breathSave(this.s.lv,i);
-        const hit=Math.min(this.s.party[i].hp,roll>=dc?Math.ceil(damage/2):damage);
-        this.wound(i,hit);
-        this.note(kin[i].name+' · Breath save '+roll+' vs '+dc+' · −'+hit+' HP');
+        if(!shield&&this.inBreath(point,cone))this.breathHit(i,damage);
       };
       if(!beforeExpiry(cone.remaining,defense.evade))burn(0,this.p);
       if(this.s.dead)return;
@@ -1392,6 +1482,7 @@
       return {goal,speed:3.25*(dt-pause)/dt};
     }
     recoil(m,source,amount){
+      if(m===this.emberLord)this.kindle(m);
       if(m===this.goblinKing)this.checkKingMorale(m);
       if(m.key==='drowMatron')this.callGallery(m);
       m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
@@ -1419,7 +1510,9 @@
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m,contact=0,defense=this.timers){
       const t=this.timers,s=this.s;
-      // One arrival cue per tick, from the first bolt's path rather than its caster.
+      // A bolt may still reach the pool after its owner falls.
+      if(m.key==='emberLord'&&this.quenched){this.fx.quench=true;return 'ward';}
+      // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
       if(dodged||beforeExpiry(contact,defense.shield)&&!this.suppressed){
@@ -1498,7 +1591,7 @@
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=Math.max(0,m.breathCooldown-dt);
       if(d>26&&m.mode==='idle')return;
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
-      if(this.suspended(m))return;
+      if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
       if((m===this.chief&&m.roar>0)||(m===this.shaman&&this.chiefRally)){
@@ -1675,13 +1768,14 @@
         best={seconds,spell,sector,guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
-        if(!m.wind||m.hp<=0)continue;
+        if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
           if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
+        if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
         if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
       }
@@ -1746,6 +1840,9 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.emberLord&&this.emberLord.hp<=0){
+          delete this.emberLord.flare;delete this.fx.flareCast;this.emberLord=null;
+        }
         if(this.goblinKing&&this.goblinKing.hp<=0){delete this.goblinKing.flee;this.goblinKing=null;}
         if(this.chiefRally&&(this.chief.hp<=0||this.shaman.hp<=0))this.breakRally();
         if(this.chief&&this.chief.hp<=0)this.chief=null;
@@ -1907,6 +2004,7 @@
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
+      const flare=this.emberFlare||this.flareImpact;
       const rally=this.chiefRally;
       const gaze=this.eyeGaze;
       const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
@@ -1961,6 +2059,7 @@
       if(this.s.combat)this.cleanup();
       // A kill through this instant cancels the mark. A new cast made
       // during this interval must still receive its full warning time.
+      if(flare)this.flareStep(dt,defense);
       if(gallery)this.galleryStep(dt,defense);
       if(breath)this.breathStep(dt,defense);
       if(gaze)this.gazeStep(dt,gaze);

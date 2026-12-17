@@ -395,6 +395,13 @@
       const cast=gaze.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
       return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
     }
+    if(g.emberFlare){
+      const danger=g.flareDanger;
+      const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
+      return bar(g.emberFlare,label,danger);
+    }
+    if(g.quenched&&g.emberLord?.hp>0)
+      return '<div class="warn arcane">Water blocks the Ember Lord</div>';
     if(g.dragonBreath){
       const danger=g.breathDanger;
       return bar(g.dragonBreath,danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear',danger);
@@ -612,10 +619,18 @@
       return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
     return '<blockquote>A miner’s warning · “Strike the King with a rune and he raises a ward. Let it fade or break it with your maul.”</blockquote>';
   }
+  function poolAdvice(){
+    const lord=g.emberLord;
+    if(!lord)return '';
+    const escort=g.mobs.some(m=>m.ix===lord.ix&&m.key==='salamander'&&m.hp>0);
+    return '<p>In Ember Hall, stand in the northwest quenching pool to escape the Ember Lord’s attacks, even his flare.'+
+      (escort?' The salamander can still strike you in the water.':'')+'</p>';
+  }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      poolAdvice()+
       (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
@@ -811,6 +826,15 @@
     if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
     if(fx.gazeBlink)play([329.63,493.88],.22);
     if(fx.suppressed)noise(.16,280,.35);
+    if(fx.flareCast){
+      noise(.54,370,.5);
+      play([110,146.83,220],.33,'triangle');
+    }
+    if(fx.flareImpact)noise(.4,130,.62);
+    if(fx.quench){
+      noise(.48,3200,.37);
+      play([659.25,523.25,392],.22);
+    }
     if(fx.breathCast){
       noise(.86,420,.46);
       play([73.42,87.31,110],.62,'triangle');
@@ -833,7 +857,7 @@
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level){
-      const damage=fx.hurt?(fx.partyBreath?'Party total −':'−')+fx.hurt+' HP':'';
+      const damage=fx.hurt?((fx.partyBreath||fx.partyFlare)?'Party total −':'−')+fx.hurt+' HP':'';
       const level=fx.level?'Level '+fx.level:'';
       notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
     }
