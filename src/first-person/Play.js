@@ -427,7 +427,7 @@
       guideUntil=0;
       const danger=breath?g.breathDanger:g.galleryDanger;
       const label=breath
-        ?(danger?'Dragon fire · Sidestep':'Dragon fire · Stay clear')
+        ?(danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear')
         :(danger?'Lightning · Step out of the circle':'Lightning · Stay clear');
       const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
       set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+

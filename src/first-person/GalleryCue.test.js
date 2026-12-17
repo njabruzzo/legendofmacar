@@ -5,7 +5,7 @@ const boot=require('./PlayHarness');
 
 for(const [effect,risk,warning] of [
   ['galleryStrike','galleryDanger',/Step out of the circle.*width:50%/],
-  ['dragonBreath','breathDanger',/Dragon fire · Sidestep.*width:50%/]
+  ['dragonBreath','breathDanger',/Dragon fire · Sidestep or dodge.*width:50%/]
 ])for(const coarse of [false,true])test(effect+' survives a turn and a second threat, coarse='+coarse,async()=>{
   const {game:g,elements,frame}=await boot({coarse});
   // Isolate the HUD from enemy timers and stage an overlapping strike.
