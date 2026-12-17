@@ -838,18 +838,34 @@
     approach(){
       const m=this.aim(13);
       if(!m||this.s.combat||m.guard||this.floor.awake[m.ix])return null;
-      const check=this.checkFor(this.rooms[m.ix]);
-      return check?{...check,ix:m.ix}:null;
+      const room=this.rooms[m.ix],check=this.checkFor(room);
+      if(!check||!this.hostile(room))return null;
+      const bait=this.s.n===4&&room.id.startsWith('moved-wargs-')&&m.key==='warg';
+      return {...check,ix:m.ix,bait};
+    }
+    // Both peaceful routes use the encounter's XP without kill rewards.
+    passUnseen(ix){
+      const f=this.floor;
+      const xp=f.foes[ix].reduce((sum,m)=>sum+m.xp,0);
+      f.foes[ix]=[];f.cleared.push(ix);
+      this.mobs=this.mobs.filter(m=>m.ix!==ix);
+      if(this.locked?.ix===ix)this.locked=null;
+      this.xp(xp);this.fx.loot=true;
+      return xp;
+    }
+    baitPack(ix){
+      const a=this.approach();
+      if(!a?.bait||ix!==a.ix||!Number.isInteger(this.s.bag.rations)||this.s.bag.rations<1)return;
+      this.s.bag.rations--;
+      const xp=this.passUnseen(ix);
+      this.say('The pack tears into your ration. You slip past. · +'+xp+' XP');
     }
     tryApproach(){
       const a=this.approach();if(!a)return;
       const d=this.roll(20),success=d===20||d!==1&&d+a.bonus>=a.dc,ix=a.ix;
       this.fx.die=d;
-      if(success){
-        this.xp(this.floor.foes[ix].reduce((s,m)=>s+m.xp,0));this.fx.loot=true;
-        this.floor.foes[ix]=[];this.floor.cleared.push(ix);
-        this.mobs=this.mobs.filter(m=>m.ix!==ix);
-      }else this.alert(ix);
+      if(success)this.passUnseen(ix);
+      else this.alert(ix);
       this.say(a.actor+' · '+a.ability+' '+d+' '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus)+' vs '+a.dc+(success?' · Passed unseen.':' · The sentries give chase!'));
     }
     alert(ix){
@@ -1546,6 +1562,7 @@
         case 'power':this.strike(+arg);break;
         case 'dodge':this.dodge(arg.side,arg.forward);break;
         case 'check':this.tryApproach();break;
+        case 'bait':this.baitPack(arg);break;
         case 'pin':
           if(arg===s.ix||this.floor.pin===arg)delete this.floor.pin;
           else this.floor.pin=arg;
