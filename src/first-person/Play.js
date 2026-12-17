@@ -616,10 +616,18 @@
       return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
     return '<blockquote>A miner’s warning · “Strike the King with a rune and he raises a ward. Let it fade or break it with your maul.”</blockquote>';
   }
+  function poolAdvice(){
+    const lord=g.emberLord;
+    if(!lord)return '';
+    const escort=g.mobs.some(m=>m.ix===lord.ix&&m.key==='salamander'&&m.hp>0);
+    return '<p>In Ember Hall, stand in the northwest quenching pool to escape the Ember Lord’s attacks, even his flare.'+
+      (escort?' The salamander can still strike you in the water.':'')+'</p>';
+  }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      poolAdvice()+
       (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
