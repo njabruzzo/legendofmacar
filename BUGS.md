@@ -190,3 +190,7 @@ Text "false" and "0" counted as recruited, removing a fallen brother before the 
 ### Checkpoint replacement during load confirmation
 
 A second tab could replace the checkpoint while confirmation was open and silently load that expedition instead. Missing, unreadable and interrupted reads gave no response. Compare the stored text with the confirmation snapshot and leave the active expedition unchanged on failure. Death-screen failures return to retry options. Five PlayHarness cases cover interruptions, external replacement and successful retries. Local integrated subset passed 214 checks. Browser verification pending.
+
+### Rune selection during recovery
+
+Opening the rune picker during a maul swing, dodge or stun showed enabled abilities that closed the dialog without casting. Use the same recovery timer as combat, explain how to resume and keep unavailable keyboard choices in the picker. Four new cases cover desktop shortcuts, touch portraits and casting once recovery ends. Integrated local subset passed 224 checks with the pending checkpoint changes. Encounter matrix unchanged.
