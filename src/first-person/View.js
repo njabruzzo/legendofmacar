@@ -341,8 +341,20 @@
       }
     }};
   }
+  let slowFrames=0;
   function adapt(ms){
-    if(renderer.soft||!ms||ms>180)return;
+    if(renderer.soft)return;
+    // At single-digit frame rates, the normal 105-frame window takes
+    // many seconds. Require sustained load so a single pause costs nothing.
+    slowFrames=ms>=90?slowFrames+1:0;
+    if(slowFrames>=3&&resolution>.57){
+      slowFrames=0;
+      averaged=17;counted=0;
+      resolution=Math.max(.57,resolution-.22);
+      resize();
+      return;
+    }
+    if(!ms||ms>180)return;
     averaged=.93*averaged+.07*ms;
     if(++counted<105)return;
     counted=0;
