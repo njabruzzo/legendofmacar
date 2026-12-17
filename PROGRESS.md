@@ -298,3 +298,7 @@ Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome 
 - The five lit wicks on each tall stand share one light. Read the flames in a clear hall for the nearest charged brazier by passage count. Marking the compass is optional. The clue respects spent rooms and existing pins.
 - Replaced repeated decorative tool piles with 40 searchable bundles across I–X. Room search spends the bundle in either renderer. No extra reward rolls, collision changes or save fields.
 - Candle and SearchTools check every floor. Independent Chromium checks covered the entry stand, marking Froren’s Workshop, saving the pin, searching the Supply Niche and reloading without a second award. Simulated touch and software graphics remain distinct from physical-device testing.
+
+### Cave scenery · 17 December
+
+The ten-floor mesh audit found 288 decorative copies of the Rune icon in 36 cave rooms, alongside existing three-dimensional crystals. Removed those scenery cards and their shadow calls. The local mesh test found zero remaining cards and raised blue facets on both sides of all 36 rooms. Mining interactions, wall seams and protected sheets are unchanged. No frame rate measurement or physical device review.
