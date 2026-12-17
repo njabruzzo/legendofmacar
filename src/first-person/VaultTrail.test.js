@@ -44,3 +44,13 @@ for(const coarse of [false,true])test('Vault trail preserves or replaces a pin b
   assert.match(modal.innerHTML,/every vault/);
   assert.doesNotMatch(modal.innerHTML,/data-cmd="pin"/);
 });
+
+test('The two Outer Guard vaults on IX have distinct map labels',async()=>{
+  const {game:g,elements,listeners}=await boot();
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  const guards=g.rooms.filter(r=>r.name==='The Outer Guard');
+  assert.equal(guards.length,2);
+  g.floor.visited.push(...guards.map(r=>r.ix));
+  listeners.keydown({key:'m',preventDefault(){}});
+  for(const side of ['West','East'])assert.ok(elements.modal.innerHTML.includes('The Outer Guard · '+side));
+});

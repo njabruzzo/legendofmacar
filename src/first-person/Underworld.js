@@ -787,7 +787,7 @@
       for(const ix of queue){
         const {secret,exits}=world.areas[ix];
         if(secret&&!floor.vaults[ix]){
-          const helper=[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
+          const helper=s.scout!==0&&[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
           return {ix,wall:root.Chambers.cardinal[secret.d].toLowerCase(),
             open:!!floor.open[ix],reader:helper?kin[helper].name:null};
         }

@@ -431,11 +431,18 @@
     'A goldsmith’s ledger names the room where the last chest went.',
     'A pilgrim drew a tiny door beside one name in the temple register.'
   ];
+  // The pens and guard posts share names but occupy different columns.
+  function mapName(ix){
+    const room=g.rooms[ix],matches=g.rooms.filter(r=>r.name===room.name);
+    if(matches.length===1)return room.name;
+    const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
+    return room.name+' · '+(west?'West':east?'East':'Central');
+  }
   function vaultClue({ix,wall,open,reader}){
     const leave=simple('close',coarse?'Leave':'Leave · E');
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
     const here=ix===g.s.ix,pinned=g.floor.pin===ix;
-    const name=attr(g.rooms[ix].name);
+    const name=attr(mapName(ix));
     const hint=open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
       reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
@@ -464,7 +471,7 @@
         if(floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
       const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
-      const name=known||a.ix===g.guide?.ix?r.name:'?';
+      const name=known||a.ix===g.guide?.ix?mapName(a.ix):'?';
       labels+=button('pin',marker+name,'Mark '+name,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+y/rows+'%;left:'+x/cols+'%;width:'+92/cols+'%;" ');
     }
