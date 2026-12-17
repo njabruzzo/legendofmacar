@@ -169,6 +169,12 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Repeatable Book I playtests • 17 December 2026
+
+- #454 Pages 50130384773 served matching scripts at 500acea. Live Chromium on keyboard and emulated touch verified the cut web and mined seam through reload and the isolated flare with 74 HP before and after entering water.
+- #456 passed 351 local files and the standalone build. Rechecked its balance with [the encounter runner](src/qa/ENCOUNTERS.md). Six campaigns finished with 47 kills, 612–614 paces and all seven teeth and strikes. All 480 solo arenas cleared. Quick output matched the corresponding full cases.
+- The first draft counted only targets in the current rune radius. The runner now tracks the full room roster, with a regression for outlying enemies. Trained sub-two-second results match the original independent scripts at 19, 2 and 1 on II, III and IX. These figures count entire encounters, including escorts.
+
 ## Flanking guards and boss animation • 17 December 2026
 
 - #453 passed CI 50129012512, merged at 3116bc6 and deployed in 50129927889. The live retreat cue appeared and cleared through reload on both Chromium paths. #454 passed 347 local files and CI 50129207200, merged at 500acea. Parallel room flag recovery from #452 is present in both.

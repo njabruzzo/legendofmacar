@@ -85,7 +85,7 @@ function explore(){
   approach.rng=()=>.99;approach.command('check');assert(approach.floor.cleared.includes(7));
   assert.equal(approach.s.kills,0);
 }
-function campaign(seed=482){
+function campaign(seed=482,onArrival){
   let g=fresh(seed),count=0;
   for(let n=1;n<=10;n++){
     assert.equal(g.s.n,n);
@@ -123,6 +123,7 @@ function campaign(seed=482){
     }
     use(g);assert.equal(g.fx.travel,n+1);
     g.command('travel',g.fx.travel);
+    onArrival?.(g);
   }
   assert.equal(g.teeth,7);assert.equal(count,137);assert.equal(g.s.smashes,7);
   return g;
@@ -214,7 +215,7 @@ if(require.main===module){
   explore();tactics();allRooms();const g=campaign();
   console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
 }
-module.exports={campaign,explore};
+module.exports={campaign,explore,fresh};
 
 // The final fraction of a dodge still moves, even on an exact timer boundary.
 for(const dt of [.02,1/60,1/144,.015]){
