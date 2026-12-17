@@ -242,3 +242,41 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
   assert.ok(late.reach>early.reach+.06,'Arm follows after knees buckle');
   assert.ok(settled.reach>start.reach+.075,'Arm rests away from the torso');
 }
+
+// Six extra humanoid families get a lower-detail volumetric mesh in
+// Prototype software mode. Hybrid and Painted keep their existing art.
+{
+  const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
+  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold'];
+  for(const art of arts){
+    for(const style of ['Prototype','Hybrid','Painted']){
+      const {rigged}=load(()=>{},{},style,{soft:true});
+      assert.equal(rigged({art}),style==='Prototype',art+' software style selection');
+    }
+    function sample(m,soft,fall=0,wind=0,impact=0,gait=0,lateral=0){
+      let faces=0,min=Infinity,max=-Infinity;
+      const points=[];
+      const {fighter}=load((key,a,b,c,d)=>{
+        faces++;for(const p of [a,b,c,d]){
+          min=Math.min(min,p[2]);max=Math.max(max,p[2]);points.push(...p);
+        }
+      },{x:0,y:2},'Prototype',{soft});
+      fighter(m,0,fall,wind,impact,0,gait,lateral);
+      assert.ok(points.every(Number.isFinite));
+      return {faces,min,max,points};
+    }
+    for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+      const m={art,key:art,x:0,y:0,size:2.1,yaw};
+      const high=sample(m,false),low=sample(m,true);
+      assert.equal(low.faces*4,high.faces*3,'Software uses three quarters of faces');
+      assert.ok(Math.abs(high.max-low.max)<.03*m.size,'Keep standing silhouette height');
+      for(const args of [[0,1],[0,0,1],[0,0,0,.075],[0,0,0,0,.075]]){
+        assert.notDeepEqual(sample(m,true,...args).points,low.points,'Retain attack and gait articulation');
+      }
+      for(const size of [1.2,3.2])for(let i=0;i<=40;i++){
+        const fall=sample({...m,size,fallenAt:0},true,Math.PI/2*i/40);
+        assert.ok(fall.min>=-1e-8&&fall.min<=.006*size,'Low-detail corpse floor contact '+art+' '+i);
+      }
+    }
+  }
+}

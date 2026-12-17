@@ -12,7 +12,7 @@ for(const soft of [false,true]){
   for(const [art,key,fullFaces,softFaces,budget] of [
     ['skeleton','skeleton',1170,780,soft?16:20],
     ['skeleton','fangedSkeleton',1230,820,soft?16:20],
-    ['ogre','ogress',640,640,22]
+    ['ogre','ogress',640,480,soft?18:22]
   ]){
     for(const yaw of [0,1.2,3.2,-.7]){
       for(const pose of [
@@ -37,4 +37,4 @@ for(const soft of [false,true]){
     }
   }
 }
-console.log('96 fighter poses: finite geometry, unchanged face counts and bounded trigonometry');
+console.log('96 fighter poses: finite geometry, expected face counts and bounded trigonometry');
