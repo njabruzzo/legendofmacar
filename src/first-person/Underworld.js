@@ -332,6 +332,12 @@
     }
     reload(){
       const s=this.s,f=this.floor;
+      // Zero means Walk alone. Restore the choice before building any actors.
+      if(typeof s.scout==='string'&&/^[0-4]$/.test(s.scout))s.scout=Number(s.scout);
+      // Combat defers automatic guide changes, but the pause menu reads the
+      // selection immediately. Never expose an invalid roster index to it.
+      if(s.scout!=null&&s.scout!==0&&(!Number.isInteger(s.scout)||!s.party[s.scout]?.up))
+        s.scout=this.livingKin()[0]??null;
       // Preserve each valid companion cooldown when a save has partial timers.
       if(s.combat&&typeof s.combat==='object'){
         const saved=s.combat.kin;
