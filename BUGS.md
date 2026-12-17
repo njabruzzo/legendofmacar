@@ -76,3 +76,9 @@ Release update: PR #390 and follow-ups #391–396 merged through `b54e63b`; main
 CTRL-05 (P1): stale manual mouse drag can continue rotating after a missed pointerup. Candidate reconciles left-button state on mouse movement; deterministic regression proves baseline failure. Native synthetic-loss Chrome check pending.
 
 Release reconciliation: AUDIO-02 and CTRL-05 shipped in #397/#400 with exact-head Chrome checks and live-source verification. #401/#404 subsequently fix gesture/combat pointer ownership; #403 tightens guard hints. Main `119ea56` QA and Pages passed. Earlier candidate labels are historical. No new P0/P1 defect established by crown review.
+
+## December 17 recovery
+
+A reached pin could override directions after lift travel. Repeated Enter could act on a newly focused confirmation. A distant lock could keep allies from attacking reachable enemies. See #424 for reproductions and integration checks. The first Chrome run exposed an obsolete test pin in the current room. The fixture now uses the real map command and verifies the pending destination before checking silence.
+
+Follow-up regressions cover an incapacitated guide, a stale spell target, malformed equipment slots and stale quest loot flags. Extreme close-ups still crop the giant and the face and materials need further work.

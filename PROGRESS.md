@@ -112,3 +112,12 @@ Concurrent release reconciliation: #405 merged as `4cda4c7` during review; QA `4
 ## Software rig integration
 
 #407 shipped `211fd9e`, CI `49958120877`, Pages `49958728178`, live View blob `e1c49cca988dca7eb0ee383561ff76000c0ec176` verified. #406 candidate reconstructed from connector patch on exact released main because shell Git DNS failed. Adds software Prototype selection for existing goblin/orc/duergar geometry; preserves Hybrid/Painted and crown budgets. Added actual software canvas pixel-visibility fixture with synthetic actors. No frame-time/physical-device or natural encounter quality claim. Final tests/review/CI pending.
+
+## Recovery, 17 December 2026 UTC
+
+The primary run finished at 05:12 UTC with the campaign unfinished. The recovery lead found no live owner and resumed the three open candidates. The superseded #355 branch is preserved. Later PR timelines contain exact integration and deployment records.
+
+- Guide invalidation #422 landed at 3257dd70 and pose traversal #423 at aa753528. QA runs 49981380107 and 49985293652 passed. Pages runs 49985249908 and 49985819940 succeeded.
+- Fire Giant #421 landed at c77a9666. QA 49985848657 passed 244 test files and Chrome on both viewports. Pages 49986406561 succeeded. The rig is in Prototype. Moving braziers cleared three boss rooms. Independent blind review favored the new layout in six of six views.
+- Companion targeting, reached map pins and safe confirmation shortcuts #424 merged at 8e3c94a5. QA 49986839532 passed on cb6e1206, including Chrome. All 51 matched software frame pairs were identical. Workflow 49986446380 initially found an obsolete audio fixture. The fix exercises the map command with an unreached destination.
+- Follow-up owners covered gear recovery, quest loot, canceled casts, leader handoff, incoming spell audio and giant grip. Independent QA passed 74 first-person files, 120 valid gear saves, 370 invalid pairings, 960 leader cases and 256 listener angles. Blind review preferred the revised grip in six views. See the integration PR for full CI and Pages status. Software frame comparisons do not establish physical-device timing or listening quality.

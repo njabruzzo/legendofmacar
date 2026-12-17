@@ -1,7 +1,7 @@
 # Resume development
 
 1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant design/architecture records. Inspect status, remote main, open PRs and exact-head checks; preserve concurrent work.
-2. Latest released main is `211fd9e` (#407): 225 tests, Chrome CI `49958120877`, Pages `49958728178`, live View blob verified. PRs #397–407 releases described in PROGRESS are complete; do not repeat them.
-3. Active #406 integration is in local `codex/software-rig-release`: existing goblin/orc/duergar rigs enabled in software Prototype, preserving latest crown budgets. Full native tests, independent review and actual software pixel-visibility fixture precede exact-head CI/release. Shell Git DNS failed this session; GitHub connector remains available. Reconcile remote before publishing. Old #355 remains superseded and preserved.
+2. Read the December 17 recovery entry in PROGRESS. Reconcile #424 and later handoffs against live main, active owners and PRs before claiming work. Preserve superseded #355.
+3. Software Prototype already includes goblins, orcs, duergar and the Fire Giant. Check the latest combat timing, shift shortcuts, relic return, close-range sword and brazier changes against their PRs. Confirm fresh entrance recruitment in Chrome.
 4. Next: highest-value evidenced P0/P1 issue, then natural encounter readability. Procedural king still has a blank face and repeated material; crown is only a silhouette improvement. Physical touch, representative frame-time percentiles and full moving/audio blind comparisons remain unverified. Do not turn these gaps into quality claims.
 5. Targeted tests, full npm test, standalone build, real-browser checks and independent review precede exact-head CI and authorized Pages release. Preserve assets, lore, saves and unrelated projects. Update affected memory with evidence and actionable next work.
