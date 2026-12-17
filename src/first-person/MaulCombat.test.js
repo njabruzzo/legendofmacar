@@ -4,10 +4,10 @@ require('./Adventure.test');
 const {Expedition}=require('./Underworld');
 const {timing}=require('./Maul');
 const book=require('../campaign/maps/campaign-levels.json');
-function duel(){
+function duel(alerted=true){
   const g=new Expedition(book,null,()=>.91);g.mobs=[];g.spawn(0,['orc'],false);g.s.scout=0;
   const m=g.mobs[0];Object.assign(m,{x:g.p.x,y:g.p.y-1.8,sx:g.p.x,sy:g.p.y-1.8,cd:100,hp:100,max:100});
-  g.alert(0);m.cd=100;
+  if(alerted)g.alert(0);
   let hits=0;g.blow=(i,foe)=>{assert.equal(i,0);hits++;foe.hp-=6;g.fx.hit=6;return 6;};
   return {g,m,hits:()=>hits};
 }
@@ -40,9 +40,9 @@ for(const outcome of ['range','cover','side','dead-target','removed','death','wo
   saved.tick(.3);assert.equal(hits(),0,'Loading must not replay an in-flight strike');
 }
 for(const bonus of ['riposte','ambush','crown']){
-  const {g,m,hits}=duel();
+  const {g,m,hits}=duel(bonus!=='ambush');
   if(bonus==='riposte')m.stagger=1;
-  if(bonus==='ambush'){g.sneak=true;m.mode='idle';}
+  if(bonus==='ambush')g.sneak=true;
   if(bonus==='crown')g.s.flags.crownChoice='wear';
   const focus=g.s.focus;g.strike();g.meleeStep(timing.contact);
   assert.equal(hits(),1);assert.equal(m.hp,bonus==='crown'?92:88);
