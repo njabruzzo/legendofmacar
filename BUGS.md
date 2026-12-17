@@ -154,3 +154,7 @@ On 71a15b6 a transient failure writing either automatic slot disabled Save check
 ### Missing enemy coordinates · P1 · 17 December
 
 Deleting a saved goblin’s x coordinate left it unplaced after reload and twenty combat ticks. Reuse the encounter’s formation when a home position is damaged. Recover an invalid current position without moving a valid pursuer back to its room. Independent review caught stacked goblins in the first fallback. The revised paired test and all 122 living enemies in a ten-floor fixture recovered their original positions. Local campaign passed. No save format changes.
+
+### Maul contact after combat ends · P0 · 17 December
+
+A goblin beyond its pursuit limit turned back during the 0.2 second swing. Combat cleared before contact and a low roll tried to read pixie dust from null. Reproduced twice independently with seed 22. Only check the reroll when combat still exists. The regression checks an open miss and a sidestep into doorway cover. Local integrated subset passed 52 checks. The encounter matrix matched a1710fb.
