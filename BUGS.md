@@ -137,3 +137,7 @@ Independent review identified finite timers too large to decrement. Use the actu
 
 - ART-QUEEN, P3. Lock onto the Floor III Queen from either approach and step within pouncing distance. The previous aiming point sat above her eyes, hiding the bite. QueenTracking and QueenBite cover near and far tracking, attack poses and the fall.
 - CTRL-TOUCH, P1. Coarse-pointer combat displayed keyboard hints. TouchHints covers the corrected hints. Before the touch ambush fix the only active Sneak modifier was C. Ordinary foes also detected sneaking players at 3.1 m, before the maul could reach them at 2.78 m. TouchSneak, SneakHelp and SneakAmbush now exercise the gesture, interruption, actual approach, surprise damage and alarm rules.
+
+### WebGL loss during play · 17 December · P1
+
+On 1a984aa1, dispatching context loss and dismissing the pause dialog advanced the simulation from 0.05 to 0.10 seconds before restoration. Keep play paused and block commands until the scene has rendered again. Leave the dialog open for deliberate resume. Deterministic listener regression failed before and passed after. This simulates the events without inducing a hardware reset.

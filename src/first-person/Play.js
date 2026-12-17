@@ -778,7 +778,9 @@
     modal.scrollTop=0;
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
+  let sceneLost=false;
   function close(){
+    if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
     const teach=panel==='speech'&&detail?.brother===1;
     panel='';modal.close();tickAt=0;clearInput();
@@ -884,7 +886,7 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   function dispatch(cmd,arg){
-    if(!g)return;
+    if(!g||sceneLost)return;
     if(cmd==='use'&&g.revivals.length)return;
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button
@@ -978,7 +980,7 @@
   }
   function frame(now){
     requestAnimationFrame(frame);
-    if(document.hidden||!g||panel){tickAt=0;return;}
+    if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
     V.adapt(elapsed*1000);tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
@@ -1223,8 +1225,19 @@
     if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
   });
   window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet,opts.creatures);}});
-  $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();});
-  $('scene').addEventListener('webglcontextrestored',()=>{V.prepare();V.render(g,opts.quiet,opts.creatures);});
+  $('scene').addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    sceneLost=true;
+    pause();
+    modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+      '<small data-recovery>Graphics paused. Waiting for the scene to return.</small>');
+  });
+  $('scene').addEventListener('webglcontextrestored',()=>{
+    V.prepare();
+    if(g)V.render(g,opts.quiet,opts.creatures);
+    sceneLost=false;
+    modal.querySelector('[data-recovery]')?.remove();
+  });
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
