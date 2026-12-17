@@ -4,14 +4,14 @@
 
 Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
-Pordum is within reach as you enter. Step toward the blue lights and aim directly at a brother to choose him when several are close. Check the name in the prompt and press **E** to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
+Pordum is within reach as you enter. Step toward the blue lights and aim directly at a brother to choose him when several are close. If a body is out of reach, move closer until the prompt appears. Check the name in the prompt and press **E** to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
 | Control | Action |
 | --- | --- |
 | W A S D | Move forward, strafe left, back up and strafe right |
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
-| X | Gather the company in front of Macar. Move to set out again. |
+| X | Gather the company. In a tight corner, look to the sides for brothers who had to spread out. Move to set out again. |
 | G | Cycle through recruited guides and solo exploration. A nearby follower walks from his current spot to take the lead. |
 | L or a party portrait | Open a character sheet. In Hybrid mode with WebGL, drag the figure or use the rotation slider. |
 | Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
@@ -131,6 +131,12 @@ The capture starts at the entrance and walks forward. It then stages five isolat
 3. Reproduce that issue, change one thing, capture again and have a new reviewer compare. Run `node src/qa/run-tests.js`, rebuild the standalone edition, and check the exact revision in CI before merging.
 
 The first comparison against the Iron Host build favored the new route lighting and windups. The commercial reference was stronger on weight and depth. The second review found drifting parry sparks, so the burst now stays at the original contact point. The chosen reunion mix keeps the two-note answer and varies the cadence by brother. Next check the wolf materials, side views of melee contact, and the skeleton family. Keep testing full encounters with multiple spirits.
+
+## Recruitment and counter checks
+
+Walk up to each body, press **E** and watch it rise. Reload after the fourth awakening. Press **X** in open ground and again in the northeast entrance corner. Turn in place to inspect all four spirits. Expect five party portraits including Macar. The Chrome smoke test uses scripted walking, keyboard interaction, reload and rally. The placement tests cover the corner separately.
+
+After a melee parry, start a maul swing early enough to hit before the stagger ends. The double damage prompt closes when a new swing would land too late. Damage still depends on hitting the target. Check a short and late response with the same foe.
 
 ## Remaining quality checks
 

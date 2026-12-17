@@ -82,3 +82,11 @@ Release reconciliation: AUDIO-02 and CTRL-05 shipped in #397/#400 with exact-hea
 A reached pin could override directions after lift travel. Repeated Enter could act on a newly focused confirmation. A distant lock could keep allies from attacking reachable enemies. See #424 for reproductions and integration checks. The first Chrome run exposed an obsolete test pin in the current room. The fixture now uses the real map command and verifies the pending destination before checking silence.
 
 Follow-up regressions cover an incapacitated guide, a stale spell target, malformed equipment slots and stale quest loot flags. Extreme close-ups still crop the giant and the face and materials need further work.
+
+## Entrance, timing and recovery • 17 December 2026
+
+- P1. From spawn, aiming at Fendur or Orbo used to let E awaken Pordum. The action now waits for an approach. EntranceAim covers each recruitment order with reloads.
+- P1. The pillar and barrel at (36,59) could hide all but one actor after X. Keep the full roster even when no standard slot fits. TightRally checks four clear stations at the corner. Scenery can still obscure a turn and forced slot failure can temporarily stack spirits.
+- P1. A late counter in the Chapel of Teeth killed the skeleton at 50 Hz but left it alive at 120 Hz. RiposteExpiry checks both sides of the contact deadline and RiposteHint checks that the double damage prompt closes in time.
+- P1. A sweep delivered as small deltas could leave tracking locked. TrackingInput exercises mouse lock, manual drag, touch and jitter.
+- P0 recovery. A damaged save with seven strikes and no victory could never finish the rite. RitualRecovery covers invalid and valid primary and checkpoint counts, victory reload and one XP award. Reproduced with constructed damage only.
