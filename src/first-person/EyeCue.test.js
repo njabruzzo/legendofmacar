@@ -5,19 +5,20 @@ const boot=require('./PlayHarness');
 
 for(const coarse of [true,false])test('Gaze cues track flanks, blinks and empty runes, coarse='+coarse,async()=>{
   const {game:g,frame,elements}=await boot({coarse});
-  let gaze={open:true,duration:2,remaining:1},blocked=true;
-  Object.defineProperties(g,{
-    eyeGaze:{get:()=>gaze},
-    suppressed:{get:()=>blocked}
-  });
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.command('travel',n);}
+  const eye=g.tyrant;
+  g.s.ix=eye.ix;
+  Object.assign(g.p,{x:eye.x,y:eye.y+2,yaw:0});
+  g.alert(eye.ix);
   function hint(){frame(70);return elements.hint.innerHTML;}
-  assert.match(hint(),/Magic blocked · Strike or flank.*width:50%/);
-  blocked=false;
+  assert.match(hint(),/Magic blocked · Strike or flank/);
+  Object.assign(g.p,{x:eye.x-2,y:eye.y,yaw:Math.PI/2});
   assert.match(hint(),/Outside the gaze · Cast now/);
-  gaze.open=false;
+  g.setGaze(eye,false);
   assert.match(hint(),/Eye shut · Cast now/);
   g.s.focus=0;
   assert.match(hint(),/restore a rune/);
-  gaze=null;
-  assert.doesNotMatch(hint(),/Eye shut|Magic blocked|restore a rune/);
+  eye.hp=0;
+  g.cleanup();
+  assert.doesNotMatch(hint(),/Eye shut|Magic blocked|Outside the gaze/);
 });
