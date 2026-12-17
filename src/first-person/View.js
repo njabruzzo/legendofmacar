@@ -651,8 +651,9 @@
         const hand=(renderer.soft?.170:.16518)*sin-.44936*cos;
         return Math.max(sole,toe,hand);
       }
-      const support=m.fallenAt==null?0:m.art==='skeleton'?
-        skeletonSupport(fallSin,fallCos):humanoidSupport(fallSin,fallCos);
+      const support=m.art==='skeleton'?
+        (m.fallenAt!=null||fall>0?skeletonSupport(fallSin,fallCos):0):
+        (m.fallenAt!=null?humanoidSupport(fallSin,fallCos):.19*fallSin);
       const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
       const directions=Array.from({length:N},(_,i)=>{
         const q=i*2*Math.PI/N;
