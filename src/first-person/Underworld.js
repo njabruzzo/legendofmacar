@@ -733,7 +733,22 @@
         const v=item.dormant&&diff<.15?diff:d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
-      return best?.dormant&&beyondAngle+1e-9<score?null:best;
+      if(best?.dormant&&beyondAngle+1e-9<score)return null;
+      // Supplies are a fallback. Never displace an interaction or the
+      // approach cue when aiming at a brother just beyond reach.
+      if(best||beyondAngle<Infinity)return best;
+      if(this.s.combat||this.hostile(this.room)||this.floor.searched.includes(this.s.ix))return null;
+      for(const prop of this.area.props){
+        if(prop.name!=='Barrel')continue;
+        const d=dist(p,prop);
+        if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)continue;
+        // The centre lies inside the solid barrel. Test the near rim so
+        // posts and walls still block interaction, but the barrel doesn't.
+        const t=(prop.r+.03)/d;
+        const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
+        if(this.world.clear(p,rim))return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+      }
+      return null;
     }
     approach(){
       const m=this.aim(13);
@@ -771,10 +786,17 @@
       if(!this.floor.foes[from]?.length)this.spawn(from,keys,guard);
       this.alert(from);
     }
+    search(){
+      if(this.s.combat){this.message='Lose your pursuers first.';return;}
+      super.search();
+      const secret=this.area.secret;
+      if(secret&&!this.floor.open[this.s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[secret.d].toLowerCase()+' wall.';
+    }
     interact(){
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
       if(!item){this.message='Move closer and face the object.';return;}
       if(item.act==='trap'){this.pressure(true);return;}
+      if(item.act==='barrel'){this.search();return;}
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
@@ -1416,11 +1438,7 @@
         case 'potion':case 'ale':
           if(!this.timers.brew&&this.drink(cmd))this.timers.brew=1.45;
           break;
-        case 'search':
-          if(s.combat){this.message='Lose your pursuers first.';break;}
-          this.search();
-          if(this.area.secret&&!this.floor.open[s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[this.area.secret.d].toLowerCase()+' wall.';
-          break;
+        case 'search':this.search();break;
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
           if(s.combat)break;
           super.act(cmd,arg);
