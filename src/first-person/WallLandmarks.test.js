@@ -24,7 +24,22 @@ for(const [level,room,act,spent,d] of [[3,'north-web','pixie','cutWeb',3],[7,'ve
     assert(!mesh.dressing.some(p=>g.world.cell(p.x,p.y)===a),'No overlapping loot lookalikes');
     assert(!mesh.lights.some(p=>dist(p,item)<1.28),'No bracket in the interaction');
     assert(!mesh.lights.some(p=>g.world.cell(p.x,p.y)===a&&p.h===.61),'No decorative crystal cluster');
-    if(act==='ore')assert(!mesh.lights.some(p=>dist(p,item)<2.3),'Both sides of the seam stay clear');
+    if(act==='ore'){
+      assert(!mesh.lights.some(p=>dist(p,item)<2.3),'Both sides of the seam stay clear');
+      // Looking south through the vein, the finished stone must sit
+      // strictly in front of the closed end of the adjoining bridge pit.
+      const wall=[],cap=[];
+      for(const b of mesh.batches){
+        if(b.key!=='basalt')continue;
+        const depths=b.ix===ix&&b.other==null?wall:b.other===ix&&b.ix===a.exits[d]?cap:null;
+        if(!depths)continue;
+        const v=b.data;
+        for(let i=0;i<v.length;i+=8){
+          if(Math.abs(v[i]-item.x)<.8&&v[i+2]>a.z+.5&&v[i+2]<a.z+2)depths.push(v[i+1]);
+        }
+      }
+      assert(wall.length&&cap.length&&Math.max(...wall)<Math.min(...cap)-.005,'No coplanar surfaces behind ore');
+    }
     g.s.ix=ix;
     // A save from before the wall relief can be inside its new item radius.
     Object.assign(g.p,offset(item,d,0,-.16),{yaw:d*Math.PI/2});

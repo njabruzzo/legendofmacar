@@ -349,7 +349,10 @@
         if(!w){
           span(material,-k,k,0,H,0,.84,true);
         }else{
-          span(material,-k,-w,0,H,0,.87,true);span(material,w,k,0,H,0,.87,true);
+          // Bridge shafts have a closed end behind each jamb. Bring the
+          // finished wall forward so it never shares the cap's depth.
+          const face=b&&(scene==='bridge'||b.scene==='bridge') ? .016 : 0;
+          span(material,-k,-w,0,H,face,.87,true);span(material,w,k,0,H,face,.87,true);
           span(material,-w,w,th,H,0,.8,true);
         }
         if(b&&d<2){
