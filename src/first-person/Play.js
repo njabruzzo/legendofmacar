@@ -263,16 +263,18 @@
   const simple=(cmd,t,arg='',cl='',disabled=false)=>button(cmd,t,t,'choice '+cl,arg,disabled);
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>';
   const badge=(art,t)=>'<div class="badge">'+pic(art)+'<span>'+t+'</span></div>';
-  const runes=()=>'<span class="pips" aria-label="'+g.s.focus+' of 3 runes">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
+  const runeCount=()=>g.s.focus+' of 3 runes';
+  const runes=()=>'<span class="pips" aria-label="'+runeCount()+'">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
   const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
   function party(){
     return kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
-      const title=k.name+' · '+(fallen?'Fallen':down?'Rest to revive':k.job);
-      const label=fallen?'Fallen':down?'Dispersed':p.hp+' / '+p.max;
+      const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · Rest to revive':k.job);
+      const label=down?'Dispersed':p.hp+' / '+p.max;
+      const name=title+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
       return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio"><strong>'+k.name+'</strong>'+
         (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes())+'</span>',
-        title,'member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':''),i,false,title+' · View character');
+        name,'member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':''),i,false,title+' · View character');
     }).join('');
   }
   function tool(cmd,art,label,k){
@@ -357,7 +359,7 @@
     set('compass',compass());
     const [,hint,pro]=g.objective();
     set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
-    const status=s.party.map(a=>a.up?a.hp:0).join(' ')+'.'+s.focus+'.'+s.lv;
+    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv;
     if(status!==partyState){
       partyState=status;
       html('party',party()+'<div class="breath"><i id="energy"></i></div>');
@@ -464,7 +466,9 @@
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
-        return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+(wear?'Equipped':'Equip')+'</strong>',name,'row',id,wear||!!s.combat);
+        const action=wear?'Equipped':'Equip';
+        return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
+          name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
       }).join('')+'<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||s.party[0].hp===s.party[0].max)+
       simple('potion','Drink potion','','',!b.potion||s.party[0].hp===s.party[0].max)+'</div>'+
       line('Rations',b.rations)+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
@@ -527,7 +531,7 @@
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
             (choice?keepsake():'')+
             simple('close',choice?'Decide later in the journal · E':arg.brother===4?'“Talpor.” · E':'Continue · E','','primary')+
-            (g.allies===4?'<p class="sub">'+(g.floor.guard?g.objective()[1]:'Seek the Chapel of Teeth beyond the Ruby Door.')+'</p>':
+            (g.allies===4?'<p class="sub">'+g.objective()[1]+'</p>':
               choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
