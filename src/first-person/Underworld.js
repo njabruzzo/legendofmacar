@@ -1761,7 +1761,7 @@
       }else if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
         if(m.lost>5||d>18||beyondPursuit(m,m)){
-          m.mode='return';m.wind=0;return;
+          m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=(m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
@@ -1854,6 +1854,15 @@
         if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
       }else{
         goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
+        if(m.mode==='return'){
+          const home=w.areas[m.ix];
+          // Cross the open centre once before turning toward a flank.
+          // Re-evaluating the route on the way out can reverse every step.
+          if(home.hall&&!m.crossedHall){
+            if(dist(m,home)<=home.size*.53||dist(m,goal)<=2)m.crossedHall=true;
+            else goal=home;
+          }
+        }
         velocity=m.mode==='return'?1.55:.44;
         if(dist(m,goal)<.1){m.mode='idle';return;}
       }
@@ -1878,7 +1887,7 @@
         const repel=Math.max(0,space+.14-len)*1.7/len;
         vx-=x*repel;vy-=y*repel;
         const across=dx*y-dy*x;
-        if(m.mode!=='chase'||x*dx+y*dy<.1||Math.abs(across)>space)continue;
+        if((m.mode!=='chase'&&m.mode!=='return')||x*dx+y*dy<.1||Math.abs(across)>space)continue;
         if(obstructed)continue;
         let side=m.flank||(across>0?-1:1);
         if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35))side=-side;
