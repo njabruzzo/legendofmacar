@@ -129,26 +129,28 @@
     mix();store(tools,opts);
   });
   function ambience(){
-    if(!sound.createStereoPanner)return;
+    // Keep the wind, footsteps and combat cues on devices without stereo panning.
     const n=sound.sampleRate*2;
     grain=sound.createBuffer(1,n,sound.sampleRate);
     const data=grain.getChannelData(0);
     for(let i=0;i<n;i++)data[i]=Math.random()*2-1;
     const noise=sound.createBufferSource(),filter=sound.createBiquadFilter();
-    air=sound.createGain();pan=sound.createStereoPanner();
+    air=sound.createGain();pan=sound.createStereoPanner?.();
     noise.buffer=grain;noise.loop=true;
     filter.type='lowpass';filter.frequency.value=390;air.gain.value=.07;
-    noise.connect(filter).connect(air).connect(pan).connect(buses.ambience);noise.start();
+    pan?.connect(buses.ambience);
+    noise.connect(filter).connect(air).connect(pan||buses.ambience);noise.start();
   }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(!grain||!opts.sound||!sound)return;
-    const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner();
-    src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;place.pan.value=clamp(x,-1,1);
+    const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
+    src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
+    if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
     const now=sound.currentTime;
     gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
     gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-    src.connect(eq).connect(gain).connect(place).connect(bus);
-    src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place.disconnect();};
+    src.connect(eq).connect(gain).connect(place||bus);
+    src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place?.disconnect();};
     src.start(now,Math.random());src.stop(now+duration+.02);
   }
   function soundscape(){
@@ -157,7 +159,7 @@
     const distance=secret?dist(g.p,secret):10;
     const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
     air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
-    pan.pan.setTargetAtTime(side,sound.currentTime,.12);
+    pan?.pan.setTargetAtTime(side,sound.currentTime,.12);
     if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
       // Four fallen brothers share the entrance room. Follow the exact
       // compass goal, not the first spirit in that room.
@@ -436,13 +438,13 @@
   }
   function pack(){
     const s=g.s,b=s.bag;
-    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.teeth+' teeth')+'</div>'+
+    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+(wear?'Equipped':'Equip')+'</strong>',name,'row',id,wear||!!s.combat);
       }).join('')+'<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||s.party[0].hp===s.party[0].max)+
       simple('potion','Drink potion','','',!b.potion||s.party[0].hp===s.party[0].max)+'</div>'+
-      line('Rations',b.rations)+line('Holy Anvil',s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
+      line('Rations',b.rations)+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
   }
@@ -459,7 +461,7 @@
       keepsake()+'<p>Four brothers died in the cave-in. Call their spirits back and lead them down to the throne of the Undying King.</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
-      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.teeth+' / '+s.altar.length)+line('Lift',g.floor.lever?'Ready':g.floor.guard?'Throw the lever':'Touch the ruby and defeat its guard')+
+      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+line('Lift',g.floor.lever?'Ready':g.floor.guard?'Throw the lever':'Touch the ruby and defeat its guard')+
       line('Stair',g.stair?'Open':s.n===1?'Throw the lever':'Defeat the '+g.data.boss.name)+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>'<p>'+attr(t)+'</p>').join('')+'</div>';
   }
