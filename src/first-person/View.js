@@ -788,7 +788,12 @@
       const buckle=4*bend*(1-bend);
       // Load the sword-side leg, then sink across planted boots on impact.
       const load=giant?wind-strike:0;
-      const drop=.05*buckle*buckle+(giant?.018*wind+.071*strike:0);
+      // Brace lower as Macar closes inside melee reach. Release into the
+      // normal collapse before the elbow starts supporting the body.
+      const distance=giant?Math.hypot(p.x-m.x,p.y-m.y):Infinity;
+      const close=Math.min(1,Math.max(0,(2*H-2.8-distance)/1.25));
+      const brace=.16*close*close*(3-2*close)*Math.max(0,1-fall/.6);
+      const drop=.05*buckle*buckle+(giant?.018*wind+.071*strike+brace:0);
       if(giant){
         hip[0]=.033*load;
         chest[0]=.067*load;
@@ -874,8 +879,8 @@
         const knee=[side*(.105+.035*buckle)+sideStep*.32,step+.09*buckle,.24+lift*.5-.5*drop];
         const foot=[side*(giant?.15:.12)+sideStep*.65,-step*.7,.06+lift];
         if(giant){
-          knee[0]+=side*.024+hip[0];
-          knee[1]+=(.052+.025*side)*wind+(.106-.035*side)*strike;
+          knee[0]+=side*(.024+.25*brace)+hip[0];
+          knee[1]+=.55*brace+(.052+.025*side)*wind+(.106-.035*side)*strike;
         }
         part([hip[0]+side*.10,0,.46-drop],knee,.079,.077,'cloth',leather);
         part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
@@ -887,16 +892,19 @@
         const hand=[side*(.30-.45*strike)+.205*spread,(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike-drop+.115*spread];
         // The off hand braces outside the cuirass. Limit the sword's
         // forward travel when the player closes inside a full-length slam.
-        const playerRange=giant&&side===1&&strike?Math.hypot(p.x-m.x,p.y-m.y)/H:Infinity;
+        const playerRange=giant&&side===1&&strike?distance/H:Infinity;
         const reachScale=Math.min(1,playerRange/1.5);
-        const pitch=giant&&side===1?.2+.53*wind+1.78*strike:0;
-        const turn=giant&&side===1?.42+1.67*wind-(2.17-.99*reachScale)*strike:0;
+        const pitch=giant&&side===1?.2+.53*wind+(1.78-.75*brace)*strike:0;
+        const turn=giant&&side===1?.42+1.67*wind-(2.17-.99*reachScale+.9*brace)*strike:0;
         if(giant&&(strike||wind)){
           hand[0]=side*(.30-(side===1?.18:.03)*strike);
           if(side===1){
-            hand[0]+=.20*wind+.09*strike;
+            hand[0]+=.20*wind+(.09+.35*brace)*strike;
             hand[1]=(-.09*wind+(.15+.27*reachScale)*strike)*fallCos;
-            hand[2]+=.175*strike-.095*wind;
+            // Bring the wrist up through the tighter arc so the point stays
+            // in view instead of following the knees down below the camera.
+            hand[2]+=(.175+brace)*strike-.095*wind;
+            elbow[2]+=.65*brace*strike;
             elbow[1]=-.28*wind+.26*strike;
             // The sword points straight forward midway through the arc.
             // Draw the wrist back while keeping guard-to-tip length fixed.
