@@ -369,7 +369,8 @@
       const s=this.s,r=this.room,b=s.bag;
       if(this.floor.searched.includes(r.ix)){this.message='You’ve searched this room.';return;}
       this.floor.searched.push(r.ix);
-      const d=this.roll(20),bonus=s.party[2].up?5:2;
+      const fendur=s.party[2];
+      const d=this.roll(20),bonus=fendur.up&&fendur.hp>0?5:2;
       this.fx.die=d;
       if(d+bonus>=11){
         b.potion++;b.rations++;b.gp+=5+s.n;b.resin++;b.barley++;
