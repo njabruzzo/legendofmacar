@@ -169,6 +169,11 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## The return lift • 17 December 2026
+
+- Pages 50128958052 published #451. Three live scripts matched 4f3f1ce. Interrupting the shaman worked with emulated touch and keyboard in live Chromium. #453 passed 342 local test files. #454 passed repeated web, ore and water interactions on the standalone build. An isolated flare left 74 of 74 HP on both renderers. The nearby salamander can still attack in the pool.
+- 4775d26 explains closed stairs on I–IX and warns before a lift sends a missed tooth to the altar. Only accepting a new destination moves the tooth. Verified cancellation, travel and revisiting the floor with and without the tooth. Existing save format and final ritual rules remain intact.
+
 ## Web, water and stone • 17 December 2026
 
 - #451 merged at 4f3f1ce after CI 50127838825. #453 adds the King Hall retreat. Independent QA restored six older hall saves and checked the passage on 535 valid half-metre starts.
