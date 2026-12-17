@@ -152,6 +152,11 @@
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
+      // One searchable bundle against the east wall, clear of the passage.
+      // Casks and wall objectives already have their own visual landmarks.
+      if(a.anchor.d==null&&!a.props.some(p=>p.name==='Barrel')){
+        a.tools={ix,x:a.x+size-.68,y:a.y-2.36,r:0};
+      }
       return a;
     });
     const grid=new Map(areas.map(a=>[Math.round(a.x/stride)+100*Math.round(a.y/stride),a]));
@@ -936,6 +941,11 @@
       if(best||beyondAngle<Infinity)return best;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        const tools=this.area.tools;
+        if(tools&&this.canReachProp(tools)){
+          if(this.approach())return null;
+          return {...tools,act:'tools',label:'Search tools'};
+        }
         const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b));
         if(cask){
           if(this.approach())return null;
@@ -957,25 +967,35 @@
           return {...pile,ix,act:'remains',label:'Examine bones'};
         }
       }
-      return fire?{...fire,ix,act:'brazier',label:'Draw one rune'}:null;
+      if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
+      if(this.s.combat||this.hostile(this.room))return null;
+      const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop));
+      return stand&&!this.approach()?{...stand,ix,act:'candle',label:'Read the flames'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
-    remainsClue(){
-      const {s,floor,world}=this;
-      const queue=[s.ix],seen=new Set(queue);
+    nearestChamber(matches){
+      const queue=[this.s.ix],seen=new Set(queue);
       for(const ix of queue){
-        const {secret,exits}=world.areas[ix];
-        if(secret&&!floor.vaults[ix]){
-          const helper=s.scout!==0&&[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
-          return {ix,wall:root.Chambers.cardinal[secret.d].toLowerCase(),
-            open:!!floor.open[ix],reader:helper?kin[helper].name:null};
-        }
-        for(const next of exits)if(next>=0&&!seen.has(next)){
+        const room=this.world.areas[ix];
+        if(matches(room))return ix;
+        for(const next of room.exits)if(next>=0&&!seen.has(next)){
           queue.push(next);seen.add(next);
         }
       }
-      return {ix:null};
+      return null;
+    }
+    candleClue(){
+      const spent=this.floor.spentBraziers;
+      return {ix:this.nearestChamber(a=>spent?.[a.ix]!==true&&a.props.some(p=>p.brazier))};
+    }
+    remainsClue(){
+      const {s,floor,world}=this;
+      const ix=this.nearestChamber(a=>a.secret&&!floor.vaults[a.ix]);
+      if(ix===null)return {ix};
+      const helper=s.scout!==0&&[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
+      return {ix,wall:root.Chambers.cardinal[world.areas[ix].secret.d].toLowerCase(),
+        open:!!floor.open[ix],reader:helper?kin[helper].name:null};
     }
     approach(){
       const m=this.aim(13);
@@ -1047,7 +1067,7 @@
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
       if(!item){this.message='Move closer and face the object.';return;}
       if(item.act==='trap'){this.pressure(true);return;}
-      if(item.act==='barrel'){this.search();return;}
+      if(item.act==='barrel'||item.act==='tools'){this.search();return;}
       if(item.act==='brazier'){
         // Both bowls draw from one chamber charge, independent of combat.
         if(!f.spentBraziers||typeof f.spentBraziers!=='object'||Array.isArray(f.spentBraziers))f.spentBraziers={};
@@ -1060,6 +1080,7 @@
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
+      if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
       if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){
         const stage=f.dig=item.stage+1;

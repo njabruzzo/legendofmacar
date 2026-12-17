@@ -509,17 +509,20 @@
     const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
     return room.name+' · '+(west?'West':east?'East':'Central');
   }
-  function vaultClue({ix,wall,open,reader}){
+  function trailClue({ix,wall,open,reader},candle=false){
     const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
     const here=ix===g.s.ix,pinned=g.floor.pin===ix;
     const name=attr(mapName(ix));
-    const hint=open?'The passage in the '+wall+' wall is open. The chest is still inside.':
+    const hint=candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
+      open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
       reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
     const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
-    return '<p>'+traces[g.s.n]+'</p><h2>'+name+'</h2><p>'+hint+'</p>'+
+    const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns in the halls ahead.'):traces[g.s.n];
+    return '<p>'+clue+'</p><h2>'+name+'</h2><p>'+hint+'</p>'+
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
       '<div class="choices">'+mark+leave+'</div>';
   }
@@ -686,7 +689,8 @@
       case 'camp':
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
         t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
-      case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=vaultClue(arg);break;
+      case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
+      case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
         title=arg.name;eyebrow='From the Deep Seam';
         if(arg.brother){
@@ -735,7 +739,7 @@
           '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
-          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'load':
@@ -881,6 +885,7 @@
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
+    else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
@@ -1044,7 +1049,7 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
-      else if(k==='e'&&(panel==='speech'||panel==='remains'))close();
+      else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'))close();
       return;
     }
     if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}

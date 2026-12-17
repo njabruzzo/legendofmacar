@@ -291,3 +291,10 @@ Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome 
 
 - #467 merged as a2008f2. QA 50149034126 and Pages 50149031247 passed. Live Play and Underworld matched Git. Chromium verified blocked and clear strikes (0 and 10 damage), sealed and open stairs plus Bluff using direct taps and held sneak, and single-use supplies through E and F after reload.
 - #468 initially failed InterruptedRead when pagehide was called without an event. Require an explicit persisted flag to pause. All other exits preserve the save-only path. The combined candidate passed 362 local test files and independent input and save review. Chromium restored a real cached page with the menu open after navigating away with W held. Standalone builds matched. Physical devices remain unverified.
+
+## Candlelight and discarded tools · 17 December 2026
+
+- #468 reached main f6aef0c. QA 50151277917 and Pages 50151274826 passed. Live Play and Underworld matched. Chromium restored a cached game with its menu open.
+- The five lit wicks on each tall stand share one light. Read the flames in a clear hall for the nearest charged brazier by passage count. Marking the compass is optional. The clue respects spent rooms and existing pins.
+- Replaced repeated decorative tool piles with 40 searchable bundles across I–X. Room search spends the bundle in either renderer. No extra reward rolls, collision changes or save fields.
+- Candle and SearchTools check every floor. Independent Chromium checks covered the entry stand, marking Froren’s Workshop, saving the pin, searching the Supply Niche and reloading without a second award. Simulated touch and software graphics remain distinct from physical-device testing.

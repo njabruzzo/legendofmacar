@@ -24,9 +24,11 @@ Pordum is within reach as you enter. Step toward the blue lights and aim directl
 | T, K, V | Camp, craft, toggle sound |
 | H, Escape | Show controls, pause or release the mouse |
 
-A brass and teal band marks unsearched supplies. Outside combat, face either barrel and press **E** to search the group, or press **F** to search the room. Both share one roll. The band disappears after you search.
+A brass and teal band marks unsearched supplies. Outside combat, face either barrel and press **E** to search the group, or press **F** to search the room. Both share one roll. The band disappears after you search. In rooms with discarded tools, face the pile and choose **Search tools**. The pile disappears after the same room search, including when you use **F**.
 
 Face a pile of bones in a cleared chamber and press **E** to inspect it. The clue names the nearest chamber with an unclaimed vault. Pordum or Fendur can read the wall markings. Choose **Mark on compass** to follow the trail, or leave to keep your current destination.
+
+In a clear hall, face a tall candle stand and press **E** or tap **Read the flames**. The candles reveal the nearest chamber with a charged brazier. Choose **Mark on compass** to follow the trail. Reading the flames leaves your existing marker and runes alone.
 
 When a rune is missing, face a glowing brazier and press **E** to restore one rune, even during combat. Both braziers in a room share a single charge. The rune vanishes when spent. The fire still burns.
 
