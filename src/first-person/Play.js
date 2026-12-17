@@ -377,7 +377,7 @@
       return '<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>';
     };
-    const exit=g.goblinKing?.flee;
+    const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
     if(exit){
       const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
       const action=dist(g.p,exit)<1?'Hold the north passage':
