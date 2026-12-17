@@ -17,8 +17,10 @@ function duel(key='orc'){
 // Advice must account for the cost of the suggested defense.
 {
   const [g]=duel();
-  const front={sector:0,attack:'Sweep',seconds:.1};
-  for(const threat of [{...front,spell:true},{...front,sector:4}]){
+  const front={sector:0,guardable:true,attack:'Sweep',seconds:.1};
+  // Non-guardable attacks still require a paid dodge; frontal spell blocks
+  // now have their own exact-arc coverage in BoltGuard.test.js.
+  for(const threat of [{...front,spell:true,sector:4,guardable:false},{...front,sector:4,guardable:false}]){
     g.p.stamina=21;
     assert.equal(g.defenseHint(threat),'Step clear');
     g.dodge();
