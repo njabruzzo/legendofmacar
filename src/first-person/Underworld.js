@@ -692,7 +692,8 @@
       if(!this.allies){this.message="Find a brother to guide you.";return;}
       const s=this.s;
       if(index==null){
-        const ids=[0,...kin.map((_,i)=>i).filter(i=>i&&s.party[i].up&&s.party[i].hp>0)];
+        const ids=[0,...this.livingKin()];
+        if(ids.length===1){this.message='Rest to restore your kin.';return;}
         index=ids[(ids.indexOf(s.scout||0)+1)%ids.length];
       }
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
