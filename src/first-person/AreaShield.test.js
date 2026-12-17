@@ -49,6 +49,11 @@ test('A late breath checkpoint protects exposed kin when Macar already stepped c
     loaded.tick(.02);
     assert(loaded.fx.breathImpact);
     assert.deepEqual(Array.from(loaded.s.party,h=>h.hp),Array.from(hp));
+    const resumed=await restore(loaded);
+    assert.equal(resumed.dragonBreath,null,'Never replay a resolved attack');
+    assert.equal(resumed.timers.shield,loaded.timers.shield,'Keep only the paid time left after impact');
+    // A legacy save without explicit combat protection has no warning to restore.
+    delete loaded.s.combat.orboSeconds;
     assert.equal((await restore(loaded)).timers.shield,0,'No pending attack to restore');
   }
 });
