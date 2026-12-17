@@ -89,12 +89,16 @@ async function checkKinCall(p,vp){
     await p.waitForFunction(()=>window.kinGame);
     await p.evaluate(()=>{
       const g=window.kinGame;window.kinPin=g.floor.pin;
-      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];window.kinStart=g.time;
+      // An arrival fulfills the current room. Use the actual map command
+      // and require a live, unreached pin before testing silence.
+      g.command('pin',1);
+      if(g.floor.pin!==1||g.guide?.ix!==1)throw Error('Missing remote pin');
+      g.time+=13;window.kinSignals=[];window.kinStart=g.time;
     });
     await p.waitForFunction(()=>window.kinGame.time-window.kinStart>.3);
     if(await p.evaluate(()=>window.kinSignals.length))throw Error('Pinned room emitted a brother call');
     const expected=await p.evaluate(()=>{
-      const g=window.kinGame;delete g.floor.pin;g.guidance();g.time+=13;
+      const g=window.kinGame;g.command('pin',1);g.time+=13;
       const goal=g.guide.goal;
       if(!goal.dormant)throw Error('Missing dormant compass goal');
       return Math.sin(Math.atan2(goal.x-g.p.x,g.p.y-goal.y)-g.p.yaw);
@@ -300,6 +304,24 @@ async function checkModalKeyboard(p,vp){
   await p.keyboard.press('i');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
+}
+// A repeated native Enter must not activate the newly focused button.
+async function checkResetKeyboard(p,vp){
+  await p.keyboard.press('Escape');
+  const reset='#modal.menu [data-cmd="reset"]';
+  await p.waitForSelector(reset,{visible:true});
+  await p.focus(reset);
+  try{
+    await p.keyboard.down('Enter');
+    await p.waitForSelector('#modal.reset [data-cmd="fresh"]',{visible:true});
+    await p.keyboard.down('Enter');
+    if(!await p.evaluate(()=>document.querySelector('#modal.reset')?.open&&
+        document.activeElement?.matches('.choice.primary[data-cmd="close"]')))
+      throw Error('Held Enter activated a command or failed to focus Cancel');
+  }finally{await p.keyboard.up('Enter');}
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' held Enter keeps reset pending and fresh Enter cancels');
 }
 // Observe inputs at the real simulation boundary while Chrome sends native
 // key repeats across a menu pause. Restore the prototype after the probe.
@@ -687,6 +709,7 @@ async function runExpedition(base,vp,browser){
     await checkKinCall(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
+    await checkResetKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
