@@ -642,7 +642,11 @@
     guidance(){
       const f=this.floor,n=this.s.n;
       // Arriving by lift or loading a restored room can also reach a pin.
-      if(f.pin===this.s.ix)delete f.pin;
+      if(f.pin!==undefined){
+        // Map labels and arrival checks need the same numeric room id.
+        if(typeof f.pin==='string'&&/^\d+$/.test(f.pin))f.pin=Number(f.pin);
+        if(!Number.isInteger(f.pin)||!this.world.areas[f.pin]||f.pin===this.s.ix)delete f.pin;
+      }
       let target=this.world.areas[f.pin],goal;
       if(!target){
         const find=(...keys)=>this.items.find(o=>keys.includes(o.act));

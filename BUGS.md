@@ -202,3 +202,7 @@ Q and the Rune button silently ignored a cast during a swing, dodge or stun. Rep
 ### Damaged camp story history
 
 Non-array tale history could throw during camp preview or rest. Reset only malformed history on load. Four damaged saves and one valid history passed camp checks, including no duplicate Fendur tale. Local subset passed 276 checks and encounter matrix matched baseline.
+
+### Saved compass markers
+
+A damaged marker could cause a day 27 expedition to load as day 1. Text markers could disappear from the map while still controlling the compass. Validate the room before lookup, clear reached or invalid markers and retain valid numeric strings as room numbers. Seven regressions cover progress, map visibility, one-click removal and automatic guidance.
