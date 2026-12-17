@@ -369,6 +369,7 @@
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
+      const displaced=[];
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
@@ -383,17 +384,26 @@
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
           if(m.hp>0){
+            const {x,y}=m;
             // Resolve legacy prop overlaps before reconstructing a missing
             // patrol point, so a trapped foe can step onto nearby ground.
             if(Number.isFinite(m.x)&&Number.isFinite(m.y)){
               clearSavedCask(this.world,m,.35);
               if(area.boss)restoreHallFoe(this.world,area,m);
             }
-            this.restoreFoePosition(area,m,f.foes[r.ix]);
+            this.restoreFoeHome(area,m,f.foes[r.ix]);
+            // A valid chase can cross rooms. A grid lookup alone also accepts
+            // solid walls and some corrupt coordinates far outside the map.
+            if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,.35)){
+              m.x=m.sx;m.y=m.sy;
+            }
+            if(x!==m.x||y!==m.y)displaced.push({area,m});
           }
           this.mobs.push(m);
         }
       }
+      // Keep valid occupants in place regardless of save order.
+      for(const {area,m} of displaced)this.separateRestoredFoe(area,m);
       this.flareImpact=null;
       this.emberLord=this.pool&&this.mobs.find(m=>m.key==='emberLord'&&m.hp>0)||null;
       if(this.emberLord)this.restoreEmberLord(this.emberLord);
@@ -457,8 +467,7 @@
       if(this.s.n===4&&k==='orcShaman'){x=a.x-2.8;y=a.y-2.35;}
       return {x,y};
     }
-    restoreFoePosition(area,m,group){
-      const placed=Number.isFinite(m.x)&&Number.isFinite(m.y)&&this.world.cell(m.x,m.y);
+    restoreFoeHome(area,m,group){
       const home=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&
         this.world.cell(x,y)===area&&this.world.free(x,y,.35);
       if(!home(m.sx,m.sy)){
@@ -467,7 +476,24 @@
         else if(home(m.x,m.y)){m.sx=m.x;m.sy=m.y;}
         else{m.sx=area.x;m.sy=area.y;}
       }
-      if(!placed){m.x=m.sx;m.y=m.sy;}
+    }
+    separateRestoredFoe(area,m){
+      const radius=this.bodyRadius(m);
+      const clearance=m.key==='firegiant'?giantClearance:.7;
+      const clear=point=>dist(point,this.p)>=clearance&&!this.mobs.some(other=>
+        other!==m&&other.hp>0&&dist(point,other)<radius+this.bodyRadius(other));
+      if(clear(m))return;
+      // Try nearby ground first. Keep the original patrol point and never
+      // consume combat rolls or relocate a healthy pursuer to make space.
+      for(let ring=1;ring<=6;ring++){
+        for(let i=0;i<ring*8;i++){
+          const angle=i*Math.PI/(ring*4);
+          const x=m.x+ring*Math.cos(angle),y=m.y+ring*Math.sin(angle);
+          if(this.world.cell(x,y)===area&&this.world.free(x,y,.35)&&clear({x,y})){
+            m.x=x;m.y=y;return;
+          }
+        }
+      }
     }
     spawn(ix,keys,guard){
       const a=this.world.areas[ix];
