@@ -10,8 +10,8 @@ const build=new Function('Math','p','renderer','quad',source.slice(start,end)+'\
 
 for(const soft of [false,true]){
   for(const [art,key,fullFaces,softFaces,budget] of [
-    ['skeleton','skeleton',1170,780,soft?14:18],
-    ['skeleton','fangedSkeleton',1230,820,soft?14:18],
+    ['skeleton','skeleton',1092,728,soft?14:18],
+    ['skeleton','fangedSkeleton',1098,732,soft?14:18],
     ['ogre','ogress',640,480,soft?16:20]
   ]){
     for(const yaw of [0,1.2,3.2,-.7]){
@@ -30,7 +30,11 @@ for(const soft of [false,true]){
         const fighter=build(math,{x:4,y:8},{soft},(material,a,b,c,d,tone)=>{
           // Three side quads followed by two caps at each angle. Recover the
           // same offset from both tapered ends and each full-width station.
-          switch(faces%5){
+          // Skeletons emit 33 tube segments followed by the sculpted skull.
+          // The skull shares the geometry budget but has no tapered rings.
+          const skull=art==='skeleton'&&faces>=33*5*(soft?4:6);
+          if(skull)assert.equal(material,'plain');
+          else switch(faces%5){
             case 0: ring[0]=a; break;
             case 1: ring[1]=a; break;
             case 2: ring[2]=a; ring[3]=d; break;
