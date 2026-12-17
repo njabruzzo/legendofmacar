@@ -206,9 +206,24 @@
       for(const item of a.props)if(item.brazier){
         const {x:X,y:Y,r}=item;
         slab('ashlar',X,Y,z,r,r,.32);
-        slab('iron',X,Y,z+.32,.3,.3,.78,1,true);
-        slab('gold',X,Y,z+1.1,.5,.5,.22,.95,true);
-        fire(item,z+1.8,scene==='throne',1.34);
+        slab('iron',X,Y,z+.32,.3,.3,.69,.72,true);
+        // Flare the iron bowl into four raised points. A thin band of
+        // hammered gold traces the lip above a recessed bed of coals.
+        const ice=scene==='throne',coals=ice?[.24,.62,1.28]:[1.41,.44,.19];
+        for(let d=0;d<4;d++){
+          const at=(u,v,h)=>point(offset(item,d,u,v),z+h);
+          const floor=at(0,.3,1.01),neck=at(0,.4,1.19),lip=at(0,.42,1.23);
+          const coal=at(0,.29,1.18);
+          quad('iron',at(0,0,1.18),at(-.29,0,1.18),at(-.29,.29,1.18),coal,coals);
+          for(const sign of [-1,1]){
+            const foot=at(sign*.3,.3,1.01),edge=at(sign*.48,.48,1.28);
+            const tip=at(sign*.5,.5,1.32),inside=at(sign*.29,.29,1.18);
+            quad('iron',floor,foot,edge,neck,sign===1?.43:.56);
+            quad('gold',neck,edge,tip,lip,.59,.7,.14);
+            quad('iron',lip,tip,inside,coal,.36);
+          }
+        }
+        fire(item,z+1.8,ice,1.34);
       }
       if(scene==='palace'||scene==='throne'||scene==='chapel'||a.boss){
         for(const s of [-1,1]){

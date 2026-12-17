@@ -212,6 +212,49 @@ async function checkCompany(p,vp){
   console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
 
+// Use the starting camera and real interaction key. Observe the meshes
+// submitted by the game, without altering recruitment, position or time.
+async function checkFirstAwakening(p,vp){
+  await p.evaluate(()=>{
+    if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
+    const draw=MacarFigures.draw;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const probe=window.firstRise={draw,body:false,early:false,late:false,reduced,upright:false};
+    MacarFigures.draw=(...args)=>{
+      const mesh=draw(...args);
+      const [actor,,time,quiet]=args;
+      if(actor.art==='pordoom'&&mesh[0]?.data.length>24){
+        const {fall}=MacarFigures.pose(actor,time,quiet);
+        if(!actor.spirit&&fall===1)probe.body=true;
+        if(actor.spirit&&actor.risingAt!=null){
+          if(quiet&&fall===0)probe.upright=true;
+          if(!quiet&&fall>.65)probe.early=true;
+          if(fall<.35&&probe.early)probe.late=true;
+        }
+      }
+      return mesh;
+    };
+  });
+  try{
+    await p.waitForFunction(()=>window.firstRise.body,{timeout:15000});
+    await p.keyboard.press('e');
+    await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+    const result=await p.evaluate(()=>{
+      const {early,late,reduced,upright}=window.firstRise;
+      const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+      return {early,late,reduced,upright,roster:saved.party.map(h=>h.up),fallen:document.querySelectorAll('#party .member.fallen').length};
+    });
+    const appeared=result.reduced?result.upright&&!result.early:result.early&&result.late;
+    if(!appeared||result.fallen!==3||result.roster.join()!=='true,true,false,false,false')
+      throw Error('Unexpected first awakening '+JSON.stringify(result));
+    await p.keyboard.press('e');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS '+vp+' four fallen portraits, grounded Pordum, rising spirit and saved recruitment');
+  }finally{
+    await p.evaluate(()=>{MacarFigures.draw=window.firstRise.draw;delete window.firstRise;});
+  }
+}
+
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
 async function checkRecovery(p,vp){
@@ -707,6 +750,7 @@ async function runExpedition(base,vp,browser){
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     await checkKinCall(p,vp);
+    await checkFirstAwakening(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);

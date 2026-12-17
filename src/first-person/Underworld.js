@@ -175,7 +175,7 @@
     }
   }
   // A bolt distance converted to seconds can round just below exact expiry.
-  const withinParry=(contact,remaining)=>remaining-contact>1e-9;
+  const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
     // sorting, and a cast may release a bolt before a later melee hit.
@@ -373,10 +373,9 @@
       if(!target){
         const find=(...keys)=>this.items.find(o=>keys.includes(o.act));
         if(n===1&&!f.guard&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
-        else if(n===10){
-          const ready=this.s.found.includes('holy_hammer')&&this.s.found.includes('holy_anvil');
-          goal=!f.boss||ready?find('ritual','smash'):find('return');
-        }else if(n===8||n===9)goal=find('hammer','anvil');
+        else if(this.riteLift)goal=find('return');
+        else if(n===10)goal=find('ritual','smash');
+        else if(n===8||n===9)goal=find('hammer','anvil');
         if(!goal)goal=find('lever','lift')||(this.stair&&find('stair'))||find('crown','tooth')||find('door');
         target=this.world.areas[goal?.ix];
       }
@@ -846,20 +845,21 @@
     }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable)return this.canDodge?'Dodge':'Step clear';
-      if(this.guarding&&withinParry(seconds,this.timers.parry))return 'Parry';
+      if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
       if(this.timers.stun||this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
       if(spell&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
     guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
-    receive(m,ranged=false,source=m,parry=this.timers.parry){
+    receive(m,ranged=false,source=m,contact=0,defense=this.timers){
       const t=this.timers,s=this.s;
       // One arrival cue per tick, from the first bolt's path rather than its caster.
       if(ranged)this.fx.boltImpact??=source;
-      if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
+      const dodged=beforeExpiry(contact,defense.evade);
+      if(dodged||beforeExpiry(contact,defense.shield)){this.fx.block=true;return dodged?'dodge':'ward';}
       const guarding=this.guardsAgainst(source);
-      if(guarding&&parry){
+      if(guarding&&beforeExpiry(contact,defense.parry)){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
         this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
@@ -921,7 +921,7 @@
       }
       locomotion(m,x,y,dt,face,7);
     }
-    think(m,dt,parryWindow=this.timers.parry){
+    think(m,dt,defense=this.timers){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       m.stagger=Math.max(0,(m.stagger||0)-dt);
@@ -947,8 +947,8 @@
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
-            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,withinParry(windRemaining,parryWindow));
-            else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
+            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,windRemaining,defense);
+            else {this.fx.miss=true;m.outcome=beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';}
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
@@ -1082,7 +1082,7 @@
       this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
         ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
     }
-    projectiles(dt,parryWindow=this.timers?.parry,before=Infinity){
+    projectiles(dt,defense=this.timers,before=Infinity){
       if(!this.shots.length||this.s.dead||this.s.won)return;
       // Plan without moving any bolt. A lethal impact freezes all remaining shots.
       const impacts=[],moves=before===Infinity?new Map():null;
@@ -1107,7 +1107,7 @@
       impacts.sort((a,b)=>a.at-b.at);
       let resolved=0;
       for(const {b,at} of impacts){
-        this.receive(b.owner,true,boltSource(this.p,b),withinParry(at,parryWindow));
+        this.receive(b.owner,true,boltSource(this.p,b),at,defense);
         resolved++;
         if(this.s.dead||this.s.won)break;
       }
@@ -1236,6 +1236,8 @@
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
+      // A hit may land before a defense expires in the same tick.
+      const defense={evade:t.evade,shield:t.shield,parry:heldParry};
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
@@ -1246,20 +1248,20 @@
       this.track(dt);
       this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
-      // The HUD compares contact time to the parry window. A held guard
-      // can still parry early in a frame where the timer expires.
-      const parryWindow=heldParry??t.parry;
       // A new guard began at the start of this step, after the timer loop.
-      if(heldParry===null&&this.guarding)t.parry=Math.max(0,parryWindow-dt);
+      if(heldParry===null&&this.guarding){
+        defense.parry=t.parry;
+        t.parry=Math.max(0,t.parry-dt);
+      }
       for(const m of attackOrder(this.mobs,dt)){
         if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
-          this.projectiles(dt,parryWindow,m.wind);
+          this.projectiles(dt,defense,m.wind);
           if(this.s.dead||this.s.won)return;
         }
-        this.think(m,dt,parryWindow);
+        this.think(m,dt,defense);
         if(this.s.dead||this.s.won)return;
       }
-      this.projectiles(dt,parryWindow);
+      this.projectiles(dt,defense);
       if(this.s.dead||this.s.won)return;
       this.scoutStep(dt);
       this.kinStep(dt);
