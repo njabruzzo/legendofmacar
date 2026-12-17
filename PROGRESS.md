@@ -169,6 +169,13 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Web, water and stone • 17 December 2026
+
+- #451 merged at 4f3f1ce after CI 50127838825. #453 adds the King Hall retreat. Independent QA restored six older hall saves and checked the passage on 535 valid half-metre starts.
+- III’s pixie now hangs in the web you cut. VII’s seam yields three ironstone and three starmetal on a maul strike. Spent marks survive reload and the separate digging cache remains intact. Both interactions passed Chromium keyboard and emulated touch with a second attempt after reload. Torch brackets sit closer to walls and posts, and bridge ends no longer flicker against the stone at Vein Cut.
+- VI’s pool bars the Ember Lord and stops the 1.3-second flare below a quarter of his health. Back away, sidestep into water, shield, evade or finish him first. The salamander can still reach the pool. In 72 solo simulations, 68 charges began and 23 erupted. Independent review covered 165 pre-pool saves and crossings from four sides.
+- 4fa630d passed six simulated campaigns through seven strikes, 611–614 paces apiece, and 480 solo arena victories. These scripts measure reachability and risk. They leave player enjoyment, hardware frame pacing, speakers and physical touch open. Trained rune users finished II, III and IX in under two seconds in 23, 15 and 21 of 24 trials respectively. Test flanking positions before changing damage.
+
 ## King Hall • 17 December 2026
 
 - #450 merged at d1cdc59 with parallel fixes from #446 and #448 preserved. Pages 50127306090 served the expected scripts and stylesheet. A live blocked cast followed by a blink spent one rune overall on both keyboard and emulated touch. #451’s additional malformed-key fix at b8aa0c8 passed the eleven rally checks.
