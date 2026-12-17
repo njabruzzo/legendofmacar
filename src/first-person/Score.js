@@ -124,6 +124,14 @@
         // Decoders can trim unequal amounts of MP3 padding. Use one loop
         // boundary for both arrangements so repeated crossfades stay in phase.
         const loopEnd=Math.min(64,...buffers.map(buffer=>buffer.duration));
+        // A decoder can resolve with an unusable clip. Do not start a silent
+        // or one-sample loop in place of the fallback score.
+        if(!Number.isFinite(loopEnd)||loopEnd<=0||buffers.some(buffer=>
+          !Number.isFinite(buffer.sampleRate)||buffer.sampleRate<=0||
+          !Number.isInteger(buffer.length)||buffer.length<2||
+          Math.round(buffer.sampleRate*loopEnd)<2)){
+          throw Error('Invalid orchestral loop');
+        }
         for(const buffer of buffers){
           const n=Math.min(buffer.length,Math.round(buffer.sampleRate*loopEnd));
           const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
