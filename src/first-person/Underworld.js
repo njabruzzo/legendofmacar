@@ -876,7 +876,7 @@
         f.spentBraziers[ix]=true;
         this.s.focus++;
         this.fx.magic=this.fx.brazier=true;
-        this.say('The braziers dim. One rune restored.');
+        this.say('The marks fade from both flames. One rune restored.');
         return;
       }
       if(this.s.combat||this.hostile(this.room)){
