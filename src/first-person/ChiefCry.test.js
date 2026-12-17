@@ -11,7 +11,6 @@ async function approach(){
   g.s.ix=shaman.ix;
   Object.assign(g.p,{x:shaman.x+2.2,y:shaman.y,yaw:-Math.PI/2});
   assert.ok(g.world.free(g.p.x,g.p.y));
-  assert.ok(g.world.free(g.p.x,g.p.y));
   assert.equal(g.aim(14),shaman);
   g.rng=()=>.45;
   const cast=()=>listeners.keydown({key:'q',preventDefault(){}});
