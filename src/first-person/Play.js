@@ -311,6 +311,7 @@
   }
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=mouse.sneak=false;
+    mouse.track=null;
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
   }
@@ -350,7 +351,7 @@
     el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
     noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let partyState='',gearState='',guideUntil=0;
+  let partyState='',gearState='',guideUntil=0,riposteTarget=null;
   function guidePrompt(){
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
@@ -378,6 +379,7 @@
     }
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.revivals.length?null:g.nearby(),check=g.approach();
     const threat=g.incoming();
+    riposteTarget=null;
     let danger='';
     if(threat){
       const {sector,progress,spell}=threat;
@@ -386,9 +388,10 @@
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&e.stagger>0&&dist(p,e)<2.78){
+    }else if(e&&g.canRiposte(e)){
+      riposteTarget=e;
       danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&dist(p,e)<2.78){
+    }else if(e&&e.recovery>0&&g.canCounter(e)){
       danger='<div class="warn opening">Opening · Strike</div>';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -727,6 +730,7 @@
     if(cmd==='chooseCrown')cmd='crown';
     const keep=['trade','craft','equip','train'].includes(cmd);
     if(panel&&!keep)close();
+    if(cmd==='lock')(turn||mouse).track=null;
     g.command(cmd,arg);
     event(true);hud();
     if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
@@ -749,6 +753,7 @@
       if(!g.s.combat&&!g.s.dead&&!g.s.won){rememberSafe(g.s);store(saveId+'.safe',g.s);}
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     V.render(g,opts.quiet,opts.creatures);
   }
   document.addEventListener('click',e=>{
@@ -817,7 +822,17 @@
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
-    if(g.locked){if(Math.hypot(dx,dy)*scale<.055)return;g.locked=null;}
+    if(g.locked){
+      // Use net motion within this drag or pointer-lock sweep. A mouse
+      // reporting many small deltas must work just like one large delta.
+      const owner=turn||mouse;
+      if(!owner.track||g.time-owner.track.at>.2)owner.track={x:0,y:0};
+      const drift=owner.track;
+      drift.x+=dx;drift.y+=dy;drift.at=g.time;
+      if(Math.hypot(drift.x,drift.y)*scale<.055)return;
+      dx=drift.x;dy=drift.y;
+      owner.track=null;g.locked=null;
+    }
     g.face(dx*scale,-dy*scale);
   }
   function freeLook(){manualLook=true;}

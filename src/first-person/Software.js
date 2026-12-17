@@ -137,18 +137,48 @@
         if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked,opacity);
       }
     }
-    return {soft:true,reset(){},draw(c,scene,animated){
+    // Stonework batches are immutable until reset. Their vertex tints bake
+    // the room lighting. Only projection and fog affect the software pass.
+    const previous=[],projection=['eye','right','up','forward','scale','mist'];
+    let groups=null,wallColor,wallDepth,ready=false;
+    function stationary(scene){
+      let same=groups!==null,index=0;
+      for(const key of projection)for(const value of cam[key]){
+        if(previous[index]!==value)same=false;
+        previous[index++]=value;
+      }
+      if(!groups||groups.length!==scene.length||scene.some((group,i)=>group!==groups[i])){
+        groups=scene.slice();
+        return false;
+      }
+      return same&&scene.length>0;
+    }
+    function masonry(scene){
+      const still=stationary(scene);
+      if(still&&ready){
+        packed.set(wallColor);depth.set(wallDepth);
+        return;
+      }
+      depth.fill(0);
+      rgba[0]=cam.mist[0]*255;rgba[1]=cam.mist[1]*255;rgba[2]=cam.mist[2]*255;rgba[3]=255;
+      packed.fill(packed[0]);
+      for(const group of scene)batch(group,true);
+      // Only pay for a snapshot after a repeated view. Keep all moving
+      // actors and effects outside it, including the spirit backdrop.
+      ready=still;
+      if(still){
+        wallColor??=new Uint32Array(packed.length);
+        wallDepth??=new Float32Array(depth.length);
+        wallColor.set(packed);wallDepth.set(depth);
+      }
+    }
+    return {soft:true,reset(){groups=null;},draw(c,scene,animated){
       cam=c;
       if(width!==canvas.width||height!==canvas.height){
         width=canvas.width;height=canvas.height;frame=ctx.createImageData(width,height);rgba=frame.data;depth=new Float32Array(width*height);packed=new Uint32Array(rgba.buffer);backdrop=null;
+        groups=wallColor=wallDepth=null;
       }
-      // Clear to the same far-plane colour as the GPU so that gaps beyond
-      // the visible cells recede into haze. Read back the native byte order.
-      depth.fill(0);
-      rgba[0]=cam.mist[0]*255;rgba[1]=cam.mist[1]*255;rgba[2]=cam.mist[2]*255;rgba[3]=255;
-      // The clear sets alpha to opaque for every pixel. Shading changes RGB only.
-      packed.fill(packed[0]);
-      for(const group of scene)batch(group,true);
+      masonry(scene);
       for(const group of animated)if(texels(group.key).kind<3)batch(group);
       let first=true;
       for(const group of animated)if(texels(group.key).kind===5){

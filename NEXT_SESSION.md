@@ -2,6 +2,6 @@
 
 1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant design/architecture records. Inspect status, remote main, open PRs and exact-head checks; preserve concurrent work.
 2. Read the latest recovery entries in PROGRESS and the company-turns PR. Verify live owners, main, pending PRs, QA and deployments before writing. Preserve superseded #355.
-3. Software Prototype now includes the Fire Giant. Verify any pending P0 save or ritual work first. Check the current drow candidate and its review before starting new model work. Revisit victory feedback, guard timing and physical-device input.
-4. Next: highest-value evidenced P0/P1 issue, then natural encounter readability. Procedural king still has a blank face and repeated material; crown is only a silhouette improvement. Physical touch, representative frame-time percentiles and full moving/audio blind comparisons remain unverified. Do not turn these gaps into quality claims.
+3. Resume any unfinished integration after #433. Verify the final rite on both primary and checkpoint reloads. Exercise a real counterattack and disengage tracking with a slow mouse sweep or touch drag.
+4. Verify companion continuity around a corner after retreating from combat. Assess the Fire Giant near the camera, King materials and weapon contacts in natural encounters. The King now has a modeled face in Prototype. Physical touch, representative frame-time percentiles and full moving/audio blind comparisons remain open.
 5. Targeted tests, full npm test, standalone build, real-browser checks and independent review precede exact-head CI and authorized Pages release. Preserve assets, lore, saves and unrelated projects. Update affected memory with evidence and actionable next work.

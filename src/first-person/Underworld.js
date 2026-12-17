@@ -194,7 +194,7 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
-  const dodgeCost=22,guardArc=1.37;
+  const strikeCost=9,dodgeCost=22,guardArc=1.37;
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -573,7 +573,8 @@
       if(update)this.ranks={form,front,march:this.march,ids:rest.join(),next:this.time+.22};
       for(const [j,i] of rest.entries()){
         let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
-        const distant=a&&dist(a,p)>6.8;
+        const separation=a?dist(a,p):0;
+        const distant=separation>6.8;
         let q=a?.slot;
         if(update||!q||distant){
           const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
@@ -585,14 +586,19 @@
             q=this.station(yaw,side*span,depth,placed);
           }else q=this.station(yaw,x,y,placed);
         }
+        // A visible fighter can still walk back to his station inside
+        // combat range. Replacing him here would cut off his attack and
+        // snap his heading to the new rank in a single frame.
+        const visible=a&&w.clear(a,p);
+        const canReturn=distant&&!a.returnBlocked&&front&&q&&separation<=11&&visible&&w.clear(a,q);
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
         if(!q){
-          const wait=a&&!distant&&w.clear(a,p)?a:p;
+          const wait=visible&&!distant?a:p;
           q={x:wait.x,y:wait.y};
         }
-        if(!a||distant||(!w.clear(a,p)&&!w.clear(a,q))){
+        if(!a||(distant&&!canReturn)||(!visible&&!w.clear(a,q))){
           // A previously valid slot can lose sight of Macar between rank updates.
           if(!w.clear(q,p))q={x:p.x,y:p.y};
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
@@ -600,16 +606,17 @@
         placed.push(q);
         a.ally=i;
         a.slot=q;
-        const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
+        const goal=canReturn||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
-        if(moving){
-          const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
-          this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
-        }
+        const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
+        if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,followerTurn*dt):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
+        // Sight can clear a post too narrow for the body. Retry with the
+        // normal regroup next frame only after an actual failed stride.
+        a.returnBlocked=!!(canReturn&&step>.0001&&moved<=.0001);
         // Follow the threat while strafing or backing into a combat slot.
         // A short rank adjustment must not turn a brother away from the fight.
         const facing=a.wind||a.recovery?a.aim??a.yaw:
@@ -857,6 +864,9 @@
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
       const moved=dist(p,{x,y});
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      // Settle the last four micrometres of head motion so a stationary
+      // camera has an identical projection on the next software frame.
+      if(!moved&&this.bob<.0001)this.bob=0;
       if(!moved)return;
       const step=Math.floor(this.pace/1.33);
       this.pace+=moved;
@@ -884,6 +894,14 @@
       // itself in the saved enemy (a companion can be targeting this actor).
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
+    }
+    canCounter(m){
+      const t=this.timers;
+      return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
+        this.p.stamina>=strikeCost&&this.aim(2.78,.63)===m;
+    }
+    canRiposte(m){
+      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m);
     }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
@@ -991,6 +1009,8 @@
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
             else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,windRemaining,defense);
             else {this.fx.miss=true;m.outcome=beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';}
+            // The riposte window opens on contact, not at the end of this step.
+            if(m.outcome==='parry')m.stagger=Math.max(0,m.stagger-(dt-windRemaining));
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
@@ -1206,7 +1226,7 @@
       }
       const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
       if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
-      if(!cast&&!this.spend(9)){this.message='Catch your breath.';return;}
+      if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
       if(!cast){
@@ -1247,6 +1267,7 @@
       if(this.s.dead||this.s.won||attack.world!==this.world||this.timers.stun){
         this.pendingStrike=null;return;
       }
+      const contact=attack.remaining;
       attack.remaining-=dt;
       if(attack.remaining>1e-9)return;
       this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
@@ -1265,7 +1286,8 @@
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         m.flash=.21;
-        if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+        // Enemy timers still reflect the start of the step at maul contact.
+        if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
         else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
         s.focus=Math.min(3,s.focus+1);
       }
@@ -1311,7 +1333,7 @@
         if(this.s.dead||this.s.won)return;
       }
       this.meleeStep(dt);
-      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
+      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){
         defense.parry=defense.guardFrom+t.parry;

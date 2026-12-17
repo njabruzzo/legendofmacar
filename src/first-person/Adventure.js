@@ -77,6 +77,14 @@
       this.rng=rng;
       this.maps=[null,...Table.LEVELS.map(l=>C.layout(l.level,book))];
       this.s=state||fresh(rng);
+      // Victory and its XP belong to the last strike. A damaged counter
+      // must leave that strike playable without replaying a completed rite.
+      if(state){
+        const total=L10.RITUAL.teeth;
+        // Strikes only count once the altar has been prepared.
+        const strikes=state.flags.set&&Number.isFinite(state.smashes)?Math.floor(state.smashes):0;
+        state.smashes=state.won?total:Math.max(0,Math.min(total-1,strikes));
+      }
       this.fx={}; this.message='';
     }
     get floor(){ return this.s.floors[this.s.n]; }
