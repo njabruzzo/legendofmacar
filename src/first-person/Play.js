@@ -351,8 +351,8 @@
     return str;
   }
   function toolbar(){
-    return hot('attack','hammer','Strike','1','Hold left click to strike')+
-      hot('guard','shield','Block','2','Hold right click to block. Time the block for a parry.')+
+    return hot('attack','hammer','Strike','1',coarse?'Hold Strike to keep swinging':'Hold left click to strike')+
+      hot('guard','shield','Block','2',coarse?'Hold Block. Time it for a parry.':'Hold right click to block. Time the block for a parry.')+
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
       hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
@@ -472,14 +472,17 @@
       return;
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
+    const atRange=e&&dist(p,e)>2.78;
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       !s.focus?'Land a hit or block to restore a rune':
-      e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+      coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
+      atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
+      coarse?(s.steps<21?'Tap a prompt to interact':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
     set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);

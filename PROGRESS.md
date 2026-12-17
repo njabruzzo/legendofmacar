@@ -255,3 +255,10 @@ Revised #446 head 784274f passed 318 files and both Chrome recruitment orders in
 #455 and #456 deployed through 7ce81bd. Against that game code the #457 runner cleared 480 solo arenas and six scripted campaigns. A staged full-party variant cleared 480 arenas with four deployed in every encounter. Six additional campaign trials using scout 0 after recruitment reached victory with seven strikes. These are simulations. Floor II averaged 2.29 seconds solo and 2.16 with companions in staged fights. Human difficulty remains open.
 
 The permanent regression chooses Walk alone via the scout command, checks the selection after combat reloads and checks the empty company at each floor objective through victory. Local Underworld suite passed with seed 482. Verify integrated browser CI.
+
+## Queen Hall framing • 17 December 2026
+
+- #457 passed post-merge CI 50132134566 at 55f8210. #458’s Walk alone campaign passed 50133483111 at 6f5d17a. #459 added the arrival lift and restored journal to laptop Chrome smoke. Head 49ff8a4 passed 50133454940 and Pages deployed e92ec68 in 50134989963.
+- The existing ten-minute automation independently woke this thread at 19:09 UTC. Its recorded last run was 19:09:45 UTC. No second schedule was created.
+- The old lock aimed at 1.904 m while the Queen’s eyes dropped to 0.925 m at impact. Across 140 pounces, contact followed a 0.52–0.533 s windup. The revised camera tracks a stable eye line, and the Queen raises her front legs at close range. Shadow and threat cues follow the pose through recoil. No change to hit timing, range, collision or saves.
+- An 844×390 Chromium capture showed keyboard combat hints under touch controls. Touch players now get instructions for Block, Dodge and Rune. Keyboard controls and higher-priority status cues remain available. Independent projection checks covered 902 frames with neutral and tracked views. The 216 comparison renders of other creatures were byte-identical.

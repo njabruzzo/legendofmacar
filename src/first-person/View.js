@@ -1068,9 +1068,10 @@
     const animalBatches=[];
     function animal(m,z){
       if(style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
-      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??Math.atan2(p.x-m.x,m.y-p.y));
+      const bearing=Math.atan2(p.x-m.x,m.y-p.y);
+      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing);
       animalBatches.push(batch);
-      return true;
+      return batch;
     }
     const rigged=m=>style!=='Painted'&&m.art==='skeleton'||style==='Prototype'&&
       ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar','giant'].includes(m.art);
@@ -1587,8 +1588,9 @@
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
       const floor=source.floorAt(m.x,m.y),z=floor+.045;
-      shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
-      if(animal(m,z)||miniature(m,z,m.yaw??0))continue;
+      const beast=animal(m,z);
+      shadow(beast?.stance||m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
+      if(beast||miniature(m,z,m.yaw??0))continue;
       if(rigged(m))fighter(m,floor,fall);
       else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
@@ -1610,8 +1612,9 @@
       const lean=quiet?0:gait+(sweep ? .32:.11)*(impact-coil)-hit*.16;
       const stretch=quiet?1:1+coil*(slam||m.casting ? .13:-.11)-impact*(slam ? .22:.04);
       if(sweep||slam)swingArc(m,z);
-      shadow(m,z+.032,size*.57,size*.28);
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
+      const stance=modeled?.stance||m;
+      shadow(stance,z+.032,size*.57,size*.28);
       let proceduralContact,castingHand;
       if(!modeled){
         if(rigged(m)){
@@ -1630,8 +1633,8 @@
         }
       }
       if(m.flee&&m.art==='goblinKing')flightTrail(m);
-      if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
-      if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
+      if(m.wind&&!m.casting)card('attack',stance,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
+      if(m.stagger)card('glare',stance,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
