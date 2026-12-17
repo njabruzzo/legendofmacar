@@ -86,7 +86,9 @@
       }
       a.props=[];
       if(['forge','throne','vault'].includes(scene)){
-        for(const s of [-1,1])a.props.push({x:a.x+2.16*s,y:a.y+2.74,r:.44});
+        // Leave the King's approach and the bones beside it clear.
+        const spread=r.id==='king-hall'?3.2:2.16;
+        for(const s of [-1,1])a.props.push({brazier:true,x:a.x+spread*s,y:a.y+2.74,r:.44});
       }
       const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
       if(a.hall||ix%2===0){
@@ -156,6 +158,22 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // Saves from before the braziers moved can trap a living foe.
+  // Keep its combat state and rewards without respawning the encounter.
+  function restoreHallFoe(world,hall,m){
+    const fire=hall.props.find(b=>b.brazier&&dist(m,b)<b.r+.35);
+    if(!fire)return;
+    const valid=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&
+      world.cell(x,y)===hall&&world.free(x,y,.35);
+    if(valid(m.sx,m.sy)){m.x=m.sx;m.y=m.sy;return;}
+    // Missing spawn: project onto the closest clear edge, avoiding the corner post.
+    const start=bearing(fire,m),radius=fire.r+.35+.01;
+    for(const step of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]){
+      const a=start+step*Math.PI/8;
+      const x=fire.x+Math.sin(a)*radius,y=fire.y-Math.cos(a)*radius;
+      if(valid(x,y)){m.x=m.sx=x;m.y=m.sy=y;return;}
+    }
+  }
   // A bolt distance converted to seconds can round just below exact expiry.
   const withinParry=(contact,remaining)=>remaining-contact>1e-9;
   const dodgeCost=22,guardArc=1.37;
@@ -198,7 +216,10 @@
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
-        else this.mobs.push(...(f.foes[r.ix]||[]));
+        else for(const m of f.foes[r.ix]||[]){
+          if(r.id==='king-hall'&&m.hp>0)restoreHallFoe(this.world,this.world.areas[r.ix],m);
+          this.mobs.push(m);
+        }
       }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
