@@ -804,7 +804,9 @@
         clocks[i]=kinCooldowns[i];
         let amount=0,caption;
         if(a.restore){
-          const low=s.party.filter(h=>h.up&&h.hp>0).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+          // A potion or another heal may have landed during the cast.
+          const low=s.party.filter(h=>h.up&&h.hp>0&&h.hp<h.max).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+          if(!low){a.restore=false;clocks[i]=.35;continue;}
           const j=s.party.indexOf(low),hp=low.hp;
           this.heal(j,4+Math.floor(s.lv/2));
           combat.prayer=prayerCooldown;

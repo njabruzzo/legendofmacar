@@ -351,3 +351,7 @@ A search that uncovers a draught now leaves a directional arrow beside the room 
 ### Saved ending flags
 
 Text false and zero could show defeat or victory on load, or count unearned ritual strikes. Decode the same values as companion recruitment before health and altar recovery. Six cases now survive two save cycles. Genuine endings and five legitimate strikes on a prepared altar remain intact. Thirteen focused checks passed with camp recovery.
+
+### Talpor’s prayer
+
+Healing the last injury during Talpor’s cast consumed a 12-second cooldown for zero healing. Recheck the party at contact and preserve the prayer if everyone has recovered. Tests cover another wounded target and a new injury after cancellation. Integrated subset passed 304 checks with unchanged encounter matrix.
