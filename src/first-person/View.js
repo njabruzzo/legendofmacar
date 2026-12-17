@@ -18,6 +18,17 @@
   const materials=['ashlar','flag','basalt','oak','lion','gold','cloth','iron'];
   const textures=new Map(),{batches,build,point}=MacarStone;
   let renderer,w,h,mesh,source,resolution=1,averaged=17,counted=0;
+  // The maul canvas is a retained layer. An identical pose need not repaint
+  // hundreds of paths, especially during reduced-motion exploration.
+  let lastMaulPaint=null;
+  function paintMaul(canvas,rig){
+    const previous=lastMaulPaint;
+    if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
+      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
+    root.MacarMaul.draw(canvas,rig);
+    // Both grip positions are derived from the rigid shaft's transform.
+    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+  }
   function prepare(){
     for(const [key,[names,x,y]] of Object.entries(sheets)){
       const image=$('sheet-'+key),n=x.length-1;
@@ -29,7 +40,8 @@
     const fabric=$('sheet-mantles');
     atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
-    const maul=$('maul');maul.width=1280;maul.height=960;
+    const maul=$('maul');maul.width=1280;maul.height=960;lastMaulPaint=null;
+    maul.oncontextrestored=()=>{lastMaulPaint=null;};
     // The neighbouring capes share a narrow diagonal gutter in this sheet.
     const champions=$('sheet-champions');
     const bounds={warlord:[0,0,436,392],guard:[436,0,418,387],sergeant:[856,0,398,392],
@@ -969,7 +981,7 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    root.MacarMaul.draw($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,blocking:g.guardPose,
+    paintMaul($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,blocking:g.guardPose,
       casting:g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
