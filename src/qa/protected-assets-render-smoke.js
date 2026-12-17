@@ -164,9 +164,10 @@ async function checkCompany(p,vp){
     game.floor.looted.push(1,2,3,4);game.s.scout=1;
     return game.s;
   });
-  await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
+  const companySeed=await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
   if(vp==='phone')await p.setViewport({width:844,height:390,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(companySeed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   if(vp==='phone'){
     // Use actual CSS layout after rotation, including labels and bottom insets.
