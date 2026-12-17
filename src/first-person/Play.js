@@ -777,7 +777,12 @@
     else if(fx.dodge)play([155,110,66],.1,'triangle');
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
-    else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
+    else if(g.message||fx.hurt||fx.level){
+      const partyHit=fx.breathImpact&&g.company.some(a=>a.ally);
+      const damage=fx.hurt?(partyHit?'Party total −':'−')+fx.hurt+' HP':'';
+      const level=fx.level?'Level '+fx.level:'';
+      notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
+    }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
