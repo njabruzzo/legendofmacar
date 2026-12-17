@@ -87,11 +87,23 @@
       state.xp=Table.FIGHTER_XP['F'+state.lv]??startingXP;
     }
   }
+  const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
+  function recoverBag(bag){
+    // Keep unknown items. Missing counts start empty so a reload never
+    // replenishes the party or loses a later reward to undefined arithmetic.
+    const restored={...bag};
+    for(const key of Object.keys(startingBag)){
+      let count=restored[key];
+      if(typeof count==='string'&&/^\d+$/.test(count))count=Number(count);
+      restored[key]=Number.isSafeInteger(count)&&count>=0?count:0;
+    }
+    return restored;
+  }
   function fresh(rng){
     const rollStat=()=>Array.from({length:4},()=>Math.floor(rng()*6)+1).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b);
     return {version:1,n:1,ix:0,dir:0,days:1,steps:0,kills:0,xp:startingXP,lv:3,focus:3,
       party:roster.map((r,i)=>({up:!i,hp:r.hp,max:r.hp,stats:r.stats||[rollStat(),rollStat(),Math.max(12,rollStat()+1),rollStat(),rollStat(),rollStat()]})),
-      weapon:'iron',armor:'mail',gear:['iron','mail'],bag:{gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1},
+      weapon:'iron',armor:'mail',gear:['iron','mail'],bag:{...startingBag},
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
@@ -102,6 +114,7 @@
       this.s=state||fresh(rng);
       if(state){
         recoverExperience(state);
+        state.bag=recoverBag(state.bag);
         // HUD, spells and fire bowls share the same three integer slots.
         // Preserve legacy digit strings but never refill unreadable charges.
         const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
