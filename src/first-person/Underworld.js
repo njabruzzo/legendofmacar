@@ -732,6 +732,17 @@
       // A catch-up teleport is not a stride and must not advance the gait.
       locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
     }
+    canReachProp(prop){
+      const p=this.p,d=dist(p,prop);
+      if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
+      // Test the near rim, since the centre lies inside a solid prop.
+      const t=(prop.r+.03)/d;
+      return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
+    }
+    brazierInReach(){
+      if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
+      return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
+    }
     nearby(){
       const p=this.p;
       let beyondAngle=Infinity;
@@ -758,21 +769,22 @@
       // approach cue when aiming at a brother just beyond reach.
       if(best||beyondAngle<Infinity)return best;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(this.s.combat)return null;
-      if(!this.floor.searched.includes(this.s.ix))for(const prop of this.area.props){
-        if(prop.name!=='Barrel')continue;
-        const d=dist(p,prop);
-        if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)continue;
-        // The centre lies inside the solid barrel. Test the near rim so
-        // posts and walls still block interaction, but the barrel doesn't.
-        const t=(prop.r+.03)/d;
-        const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
-        if(this.world.clear(p,rim)){
-          if(this.approach())return null; // The prompt offers an ability check.
-          return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b));
+        if(cask){
+          if(this.approach())return null;
+          return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(this.hostile(this.room))return null;
+      const {focus,ix}=this.s;
+      if(Number.isInteger(focus)&&focus>=0&&focus<3){
+        const fire=this.brazierInReach();
+        if(fire){
+          if(this.approach())return null;
+          return {...fire,ix,act:'brazier',label:'Draw one rune'};
+        }
+      }
+      if(this.s.combat||this.hostile(this.room))return null;
       const pile=this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
@@ -844,6 +856,15 @@
       if(!item){this.message='Move closer and face the object.';return;}
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'){this.search();return;}
+      if(item.act==='brazier'){
+        // Both bowls draw from one chamber charge, independent of combat.
+        if(!f.spentBraziers||typeof f.spentBraziers!=='object'||Array.isArray(f.spentBraziers))f.spentBraziers={};
+        f.spentBraziers[ix]=true;
+        this.s.focus++;
+        this.fx.magic=this.fx.brazier=true;
+        this.say('The braziers dim. One rune restored.');
+        return;
+      }
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
