@@ -1263,7 +1263,10 @@
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
     dodge(dx=0,dy=0){
-      if(!this.canDodge)return;
+      if(!this.canDodge){
+        if(!this.timers.evade)this.message='Dodge requires '+dodgeCost+' stamina.';
+        return;
+      }
       this.spend(dodgeCost);
       const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
