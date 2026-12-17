@@ -529,6 +529,14 @@
       if(!this.allies||s.scout===0){
         this.company=[];this.assembly=null;this.scout=null;return;
       }
+      // Cancel unfinished windups, but let the last impact fade in place.
+      // Count down here only in peace. During combat kinStep owns recovery.
+      if(!s.combat)for(const a of this.company){
+        if(!a.ally)continue;
+        a.enemy=null;a.wind=0;a.flash=0;
+        a.recovery=a.contact?Math.max(0,a.recovery-dt):0;
+        if(!a.recovery)a.contact=null;
+      }
       const ids=this.livingKin();
       // After combat a fallen leader cannot guide. Hand the route to a
       // living brother using his existing pose, never the old guide's actor.
@@ -572,7 +580,6 @@
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
         }
         a.ally=i;
-        if(!s.combat){a.enemy=null;a.wind=0;a.recovery=0;a.contact=null;a.flash=0;}
         a.slot=q;
         const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
@@ -602,11 +609,17 @@
       }
       let a=this.scout;
       const goal=guide.towards;
-      if(!a||dist(a,p)>7){
+      if(!a||a.ally||dist(a,p)>7){
         // Keep a visible brother's stride when he takes the lead, but leave
         // combat timers, formation slots and old waypoints behind.
         const brother=this.company.find(o=>o.art===kin[i].key);
         const from=brother&&dist(brother,p)<=7&&w.clear(brother,p)?brother:null;
+        // Keep the finishing actor visible as the guide until recovery ends.
+        if(from?.recovery){
+          this.scout=from;
+          locomotion(from,from.x,from.y,dt,from.aim,guideTurn);
+          return;
+        }
         this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
           travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
           walking:false,next:0};
