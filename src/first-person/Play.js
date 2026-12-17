@@ -420,15 +420,24 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    // Ground hazards stay visible alongside the next incoming attack,
-    // even when Macar turns away from the caster to find cover.
-    const breath=g.dragonBreath,mark=breath||g.galleryStrike;
+    // A field remains relevant even if Macar looks away. Keep incoming
+    // attack cues separate so the party can still respond to an escort.
+    const mark=g.dragonBreath||g.galleryStrike||g.eyeGaze;
     if(mark){
       guideUntil=0;
-      const danger=breath?g.breathDanger:g.galleryDanger;
-      const label=breath
-        ?(danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear')
-        :(danger?'Lightning · Step out of the circle':'Lightning · Stay clear');
+      let danger,label;
+      if(g.eyeGaze){
+        danger=g.suppressed;
+        if(danger)label='Magic blocked · Strike or flank';
+        else if(!s.focus)label='Land a hit or block to restore a rune';
+        else label=mark.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
+      }else if(g.dragonBreath){
+        danger=g.breathDanger;
+        label=danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear';
+      }else{
+        danger=g.galleryDanger;
+        label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      }
       const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
       set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>');
@@ -756,6 +765,9 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
+    if(fx.gazeBlink)play([329.63,493.88],.22);
+    if(fx.suppressed)noise(.16,280,.35);
     if(fx.breathCast){
       noise(.86,420,.46);
       play([73.42,87.31,110],.62,'triangle');
