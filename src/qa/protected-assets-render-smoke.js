@@ -89,9 +89,9 @@ async function checkKinCall(p,vp){
     await p.waitForFunction(()=>window.kinGame);
     await p.evaluate(()=>{
       const g=window.kinGame;window.kinPin=g.floor.pin;
-      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];
+      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];window.kinStart=g.time;
     });
-    await W(500);
+    await p.waitForFunction(()=>window.kinGame.time-window.kinStart>.3);
     if(await p.evaluate(()=>window.kinSignals.length))throw Error('Pinned room emitted a brother call');
     const expected=await p.evaluate(()=>{
       const g=window.kinGame;delete g.floor.pin;g.guidance();g.time+=13;
@@ -110,7 +110,7 @@ async function checkKinCall(p,vp){
         if(window.kinPin===undefined)delete window.kinGame.floor.pin;else window.kinGame.floor.pin=window.kinPin;
         window.kinGame.guidance();
       }
-      for(const key of ['kinTick','kinSignal','kinSignals','kinGame','kinPin'])delete window[key];
+      for(const key of ['kinTick','kinSignal','kinSignals','kinGame','kinPin','kinStart'])delete window[key];
     });
   }
 }
