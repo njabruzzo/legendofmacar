@@ -306,3 +306,7 @@ The ten-floor mesh audit found 288 decorative copies of the Rune icon in 36 cave
 ### Moving touch controls · 17 December
 
 The secondary pointer path handled prompts and held attacks but dropped Dodge, Rune, Drink and Spells while steering. Require release over the matching action and preserve the direction held by the movement thumb. Two input tests failed before the change. Seven touch checks passed afterward including cancellation and toolbar replacement. Chrome emulation pending, physical hardware untested.
+
+### Retreat and doorway verification · 17 December
+
+#476 merged at 721ee68 after CI 50159951032. Local scripted retreat trials with seeds 1–120 gave 73 open hits, 47 misses and no damage in 120 covered swings. Added a Chrome regression for both renderer paths with a rolled miss, a hit and that same hit blocked by a sidestep. The simulation passed locally with stubbed rendering. Verify both browser logs before merging.
