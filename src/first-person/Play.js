@@ -499,14 +499,24 @@
       button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
     ).join('');
   }
+  function journalRoutes(){
+    const s=g.s,f=g.floor;
+    const lifts=(s.n>1?line('Arrival lift','Return to earlier floors'):'')+
+      line('Ruby lift',f.lever?'Ready':f.guard?'Throw the lever':'Touch the ruby and defeat its guard');
+    if(s.n<10)return lifts+line('Stair',g.stair?'Open':s.n===1?'Throw the lever':'Defeat the '+g.data.boss.name);
+    const altar=!f.boss?'Defeat the Undying King':g.riteLift?'Relics incomplete':
+      s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
+    return lifts+line('Grond’s altar',altar);
+  }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
-      keepsake()+'<p>Four brothers died in the cave-in. Call their spirits back and lead them down to the throne of the Undying King.</p>'+
+      keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
+        'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
-      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+line('Lift',g.floor.lever?'Ready':g.floor.guard?'Throw the lever':'Touch the ruby and defeat its guard')+
-      line('Stair',g.stair?'Open':s.n===1?'Throw the lever':'Defeat the '+g.data.boss.name)+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
+      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
+      journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>'<p>'+attr(t)+'</p>').join('')+'</div>';
   }
   function forge(){
