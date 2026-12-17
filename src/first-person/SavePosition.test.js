@@ -64,3 +64,35 @@ for(const [pitch,stamina,expectedPitch,expectedStamina] of [[-5,-20,-1.08,0],[5,
   assert.equal(restored.p.pitch,expectedPitch);assert.equal(restored.p.stamina,expectedStamina);
 }
 console.log('Saved spatial continuity: all ten floors, legacy eye migration, invalid position fallback and room reconciliation passed');
+
+// A pre-move King Hall save can put either living foe inside a new brazier.
+{
+  const old=new Expedition(book,null,()=>.5);
+  old.floor.lever=true;old.travel(2);
+  const king=old.mobs.find(m=>m.art==='goblinKing');
+  old.s.ix=king.ix;
+  const hall=old.area;
+  Object.assign(old.p,{x:hall.x,y:hall.y});
+  const foes=old.floor.foes[hall.ix];
+  for(const m of foes){
+    const side=Math.sign(m.sx-hall.x);
+    Object.assign(m,{x:hall.x+side*3.2,y:hall.y+2.74,mode:'chase',hp:m.hp-1});
+  }
+  const restored=new Expedition(book,copy(old.s),()=>.5);
+  const moved=restored.floor.foes[hall.ix];
+  assert.deepEqual(moved,foes.map(m=>({...m,x:m.sx,y:m.sy})),'Only the trapped foes’ positions change');
+  assert.deepEqual(restored.floor.cleared,old.floor.cleared);
+  for(const m of moved){
+    assert(restored.world.free(m.x,m.y,.35)&&restored.world.clear(m,restored.p));
+  }
+  for(const m of foes)m.y-=.8;
+  assert.deepEqual(new Expedition(book,copy(old.s),()=>.5).floor.foes[hall.ix],foes,'Clear foes retain their position');
+  const [stranded]=foes;
+  stranded.y+=.8;
+  delete stranded.sx;delete stranded.sy;
+  const repaired=new Expedition(book,copy(old.s),()=>.5);
+  const [resumed]=repaired.floor.foes[hall.ix];
+  assert(repaired.world.free(resumed.x,resumed.y,.35));
+  assert(Math.hypot(resumed.x-stranded.x,resumed.y-stranded.y)<.81,'Missing spawn returns to the nearest clear ground');
+  assert.deepEqual(repaired.floor.foes[hall.ix][1],foes[1]);
+}

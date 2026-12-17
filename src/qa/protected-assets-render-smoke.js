@@ -127,6 +127,25 @@ async function checkCompany(p,vp){
   if(vp==='phone')await p.setViewport({width:844,height:390,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await p.reload({waitUntil:'load',timeout:60000});
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  if(vp==='phone'){
+    // Use actual CSS layout after rotation, including labels and bottom insets.
+    const clearance=await p.evaluate(()=>{
+      const canvas=document.querySelector('#maul'),rig=canvas.getBoundingClientRect();
+      const bar=document.querySelector('#actions').getBoundingClientRect();
+      if(!rig.width||!bar.height||innerWidth<=innerHeight)throw Error('Missing landscape controls');
+      let gap=Infinity;
+      for(let ms=0;ms<=570;ms+=5){
+        const pose=MacarMaul.pose({remaining:ms/1000});
+        for(const hand of pose.grips){
+          const bottom=rig.top+(hand.y+51)*rig.height/canvas.height;
+          gap=Math.min(gap,bar.top-bottom);
+        }
+      }
+      return gap;
+    });
+    if(!(clearance>0))throw Error('Maul intersects action bar: '+clearance);
+    console.log('PASS phone landscape maul clearance',clearance);
+  }
   const portraits=await p.evaluate(()=>{
     const draw=MacarFigures.draw,create=MacarScore.create;
     const mode=MacarScore.theme;
@@ -595,12 +614,18 @@ async function checkSoftwareRigs(p,vp){
     const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
     if(!ctx)throw Error('Software fixture requires 2D scene');
     g.p.yaw=0;g.p.pitch=0;g.time=5;g.items=[];g.corpses=[];
-    const capture=()=>{MacarView.render(g,true,'Prototype');return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
+    const capture=(quiet=true)=>{MacarView.render(g,quiet,'Prototype');return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
+    function changedPixels(pixels,background){
+      let changed=0;
+      for(let i=0;i<pixels.length;i+=4){
+        if(Math.abs(pixels[i]-background[i])+Math.abs(pixels[i+1]-background[i+1])+Math.abs(pixels[i+2]-background[i+2])>24)changed++;
+      }
+      return changed;
+    }
     g.mobs=[];const empty=capture(),counts={};
     for(const art of ['goblin','orc','duergar']){
       g.mobs=[{key:art,art,x:g.p.x,y:g.p.y-2.8,yaw:Math.PI,size:1.8,phase:0,mode:'idle',wind:0,recovery:0}];
-      const pixels=capture();let changed=0;
-      for(let i=0;i<pixels.length;i+=4)if(Math.abs(pixels[i]-empty[i])+Math.abs(pixels[i+1]-empty[i+1])+Math.abs(pixels[i+2]-empty[i+2])>24)changed++;
+      const changed=changedPixels(capture(),empty);
       if(changed<30)throw Error('Invisible software Prototype '+art+': '+changed);
       counts[art]=changed;
     }
@@ -608,7 +633,19 @@ async function checkSoftwareRigs(p,vp){
     const frames=[];
     for(let i=0;i<25;i++){const start=performance.now();MacarView.render(g,true,'Prototype');if(i>=5)frames.push(performance.now()-start);}
     frames.sort((a,b)=>a-b);
-    return {counts,width:canvas.width,height:canvas.height,renderMs:{p50:frames[9],p95:frames[18],max:frames[19]},actors:3,samples:20};
+    // A strike can pass through the camera even with every joint still attached.
+    // Reproduce the King's close slam after timing the unrelated three-actor scene.
+    g.floor.lever=true;g.travel(2);g.reload();
+    const king=g.mobs.find(m=>m.art==='goblinKing');
+    g.s.ix=king.ix;
+    Object.assign(g.p,{x:king.x,y:king.y+2.5,yaw:0,pitch:.15});
+    g.mobs=[];
+    const hall=capture(false);
+    Object.assign(king,{yaw:Math.PI,attack:'Slam',wind:0,recovery:.46});
+    g.mobs=[king];
+    const kingCoverage=changedPixels(capture(false),hall)/(canvas.width*canvas.height);
+    if(kingCoverage<.05||kingCoverage>.65)throw Error('King slam outside visibility bounds: '+kingCoverage);
+    return {counts,kingCoverage,width:canvas.width,height:canvas.height,renderMs:{p50:frames[9],p95:frames[18],max:frames[19]},actors:3,samples:20};
   });
   console.log('PASS '+vp+' software Prototype rig visibility '+JSON.stringify(result));
 }

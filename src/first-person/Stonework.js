@@ -203,14 +203,12 @@
           fire({x:X-s*.25,y:Y},z+1.04,scene!=='forge',.61);
         }
       }
-      if(scene==='forge'||scene==='throne'||scene==='vault'){
-        for(const s of [-1,1]){
-          const X=x+2.16*s,Y=y+2.74;
-          slab('ashlar',X,Y,z,.44,.44,.32);
-          slab('iron',X,Y,z+.32,.3,.3,.78,1,true);
-          slab('gold',X,Y,z+1.1,.5,.5,.22,.95,true);
-          fire({x:X,y:Y},z+1.8,scene==='throne',1.34);
-        }
+      for(const item of a.props)if(item.brazier){
+        const {x:X,y:Y,r}=item;
+        slab('ashlar',X,Y,z,r,r,.32);
+        slab('iron',X,Y,z+.32,.3,.3,.78,1,true);
+        slab('gold',X,Y,z+1.1,.5,.5,.22,.95,true);
+        fire(item,z+1.8,scene==='throne',1.34);
       }
       if(scene==='palace'||scene==='throne'||scene==='chapel'||a.boss){
         for(const s of [-1,1]){

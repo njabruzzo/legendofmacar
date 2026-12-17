@@ -776,8 +776,69 @@
         const elbow=[side*(.28+.18*wind)+.105*spread,side===1?-.28*wind+.27*strike:.10,.57+.23*wind-drop+.075*spread];
         // Fold forearms toward the torso during a fall to clear the floor.
         const hand=[side*(.30-.45*strike)+.205*spread,(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike-drop+.115*spread];
+        const scepter=side===1&&m.art==='goblinKing';
+        if(scepter){
+          // Carry the grip wide until the haft clears the coat. A sweep
+          // crosses the body while an overhead slam finishes near center.
+          // Tuck the elbow as Macar closes inside the swing.
+          const extension=strike?Math.min(1,Math.hypot(p.x-m.x,p.y-m.y)/(.72*H)):1;
+          const across=m.attack==='Sweep'?.42:.23;
+          elbow[1]-=.27*strike*(1-extension);
+          elbow[0]-=across*.40*strike;
+          hand[0]=.30+.205*spread+.115*wind-across*strike*strike;
+          hand[1]=(.16-.08*wind+(.32*extension-.16)*strike)*fallCos;
+          hand[2]-=.18*wind;
+        }
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
-        if(side===1){
+        if(scepter){
+          // Match the painted king's gold scepter and red stone. Both ends
+          // rotate about the hand. The whole assembly falls with the arm.
+          const pitch=(m.attack==='Sweep'?-1.46:2.01)*strike+.72*wind;
+          const sin=Math.sin(pitch),cos=Math.cos(pitch);
+          const grip=(along,across=0,depth=0)=>[hand[0]+along*sin+across*cos,
+            hand[1]+depth,hand[2]+along*cos-across*sin];
+          const gilt=[1.18,.85,.39],ruby=[1.54,.12,.08],glint=[2,.43,.32],shade=[.89,.06,.09];
+          // A straight shaft saves 2N quads for the king's curled fingers.
+          // Both rings, the knuckles and the jewel share the wrist's basis.
+          const shaft=h=>directions.map(([x,y])=>at(grip(h,.022*x,.022*y)));
+          const tint=color=>hit?color.map((c,i)=>c*(i===0?1+.6*hit:1-.48*hit)):color;
+          const shaftTone=tint(gilt);
+          const lower=shaft(-.28),upper=shaft(.32);
+          const butt=at(grip(-.28)),tip=at(grip(.32));
+          for(let i=0;i<N;i++){
+            const k=(i+1)%N;
+            quad('gold',lower[i],lower[k],upper[k],upper[i],shaftTone);
+            quad('gold',butt,lower[k],lower[i],butt,shaftTone);
+            quad('gold',tip,upper[i],upper[k],tip,shaftTone);
+          }
+          const curl=renderer.soft?[[-.05,-.012],[-.033,.056],[.022,.062],[.048,-.008]]:
+            [[-.05,-.012],[-.043,.042],[-.018,.064],[.022,.062],[.048,-.008]];
+          const shadow=tint([.28,.38,.16]),knuckle=tint([.45,.56,.27]),palm=tint(skin);
+          const sizes=[.79,.95,1,.93];
+          for(let finger=0;finger<4;finger++){
+            const h=(finger-1.5)*.025;
+            const size=sizes[finger];
+            const edge=t=>curl.map(([x,y])=>at(grip(h+t*size+x*.10,x*size,y*size)));
+            const left=edge(-.012),right=edge(.012);
+            for(let i=1;i<curl.length;i++){
+              const color=i===1?palm:i===curl.length-1?shadow:knuckle;
+              quad('plain',left[i-1],right[i-1],right[i],left[i],color);
+            }
+          }
+          const ring=(radius,depth)=>directions.map(([x,h])=>at(grip(.35+radius*h,radius*x,depth)));
+          const front=ring(.080,.027),back=ring(.080,-.027);
+          const inset=ring(.059,.035),rear=ring(.059,-.035);
+          const gem=at(grip(.35,0,.062)),reverse=at(grip(.35,0,-.062));
+          for(let i=0;i<N;i++){
+            const k=(i+1)%N;
+            const facet=i===1?glint:i>=N/2?shade:ruby;
+            quad('gold',back[i],front[i],front[k],back[k],gilt);
+            quad('gold',front[i],inset[i],inset[k],front[k],gilt);
+            quad('gold',rear[i],back[i],back[k],rear[k],gilt);
+            quad('plain',gem,inset[k],inset[i],gem,facet);
+            quad('plain',reverse,rear[i],rear[k],reverse,facet);
+          }
+        }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
