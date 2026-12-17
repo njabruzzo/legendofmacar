@@ -395,11 +395,16 @@
       '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
   }
 
+  function runeAvailable(i){
+    const p=g.s.party[i];
+    return p?.up&&p.hp>0&&g.s.focus>0;
+  }
   function powers(){
     return '<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>'+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
-      return button('power',pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+k.info+'</span>',k.power,'row',i,!p.hp||!g.s.focus);
+      const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
+      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+k.info+'</span>',k.power,'row',i,!runeAvailable(i));
     }).join('');
   }
   function talents(){
@@ -717,9 +722,11 @@
       // Tab belongs to native dialog focus navigation, including Shift+Tab.
       if(e.repeat||k==='tab')return;
       if((panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
-      else if(panel===keys[k]&&k!=='escape')close();
+      // In the rune picker, 3 selects Deadeye before the general panel toggle.
+      else if(panel==='powers'&&/^[1-5]$/.test(k)){
+        if(runeAvailable(+k-1))dispatch('power',+k-1);
+      }else if(panel===keys[k]&&k!=='escape')close();
       else if(k==='e'&&panel==='speech')close();
-      else if(panel==='powers'&&/^[1-5]$/.test(k))dispatch('power',+k-1);
       return;
     }
     if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
