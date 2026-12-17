@@ -332,6 +332,8 @@
     }
     reload(){
       const s=this.s,f=this.floor;
+      // Zero means Walk alone. Restore the choice before building any actors.
+      if(typeof s.scout==='string'&&/^[0-4]$/.test(s.scout))s.scout=Number(s.scout);
       // Preserve each valid companion cooldown when a save has partial timers.
       if(s.combat&&typeof s.combat==='object'){
         const saved=s.combat.kin;
