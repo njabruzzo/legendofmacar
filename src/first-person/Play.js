@@ -420,13 +420,15 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    // The gallery targets the ground. Keep ordinary attack warnings visible
-    // even while Macar looks away from the Matron to escape the circle.
-    const mark=g.galleryStrike;
+    // Ground hazards stay visible alongside the next incoming attack,
+    // even when Macar turns away from the caster to find cover.
+    const breath=g.dragonBreath,mark=breath||g.galleryStrike;
     if(mark){
       guideUntil=0;
-      const danger=g.galleryDanger;
-      const label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      const danger=breath?g.breathDanger:g.galleryDanger;
+      const label=breath
+        ?(danger?'Dragon fire · Sidestep':'Dragon fire · Stay clear')
+        :(danger?'Lightning · Step out of the circle':'Lightning · Stay clear');
       const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
       set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>');
@@ -753,6 +755,14 @@
       const m=fx.impact,side=Math.sin(bearing(g.p,m)-g.p.yaw);
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
+    }
+    if(fx.breathCast){
+      noise(.86,420,.46);
+      play([73.42,87.31,110],.62,'triangle');
+    }
+    if(fx.breathImpact){
+      noise(.74,165,.84);
+      noise(.36,930,.58);
     }
     if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
     if(fx.galleryImpact){
