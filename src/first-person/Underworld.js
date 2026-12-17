@@ -15,6 +15,20 @@
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
+  const itemClearance=.51;
+  const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
+  // A clear corridor can still have a chest or quest item across its
+  // approach. Check the same footprints as slide before signalling a turn.
+  function itemInPath(g,towards){
+    const p=g.p,dx=towards.x-p.x,dy=towards.y-p.y;
+    for(const item of g.items){
+      if(!solidItem(item,g.s.ix))continue;
+      const x=item.x-p.x,y=item.y-p.y;
+      const t=(x*dx+y*dy)/(dx*dx+dy*dy);
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<itemClearance)return true;
+    }
+    return false;
+  }
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
@@ -427,7 +441,7 @@
           // approach before pointing across a corner through posts or stone.
           const area=this.world.areas[this.s.ix];
           const across=towards.x===area.x?'x':'y';
-          if(path.length>1&&this.p&&Math.abs(this.p[across]-area[across])>gap-.29){
+          if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
             this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
               afterTurn:next,across};
           }else this.guide=next;
@@ -939,7 +953,7 @@
             const after=Math.hypot(m.x-x,m.y-y);
             if(after<clearance&&after<dist(m,o))return false;
           }
-          for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
+          for(const a of this.items)if(solidItem(a,this.s.ix)&&Math.hypot(a.x-x,a.y-y)<itemClearance&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
         }else if(o.mode){
           if(o.key==='firegiant'&&!this.timers.evade){
             const after=Math.hypot(this.p.x-x,this.p.y-y);
@@ -1003,7 +1017,8 @@
         // Allow an early turn into the clear lane without sending the
         // player back to the centre if they cut the corner themselves.
         const lateral=Math.abs(p[guide.across]-a[guide.across]);
-        if(lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride))this.guide=guide.afterTurn;
+        const aligned=lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride);
+        if(aligned&&!itemInPath(this,guide.afterTurn.towards))this.guide=guide.afterTurn;
       }
       if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
     }
