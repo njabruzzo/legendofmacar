@@ -680,22 +680,25 @@
       const at=v=>project(v[0],v[1],v[2]);
       const stations=[0,.18,.82,1];
       function part(A,B,rx,ry,key,col){
-        const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
-        const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
-        const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-        let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
+        const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2];
+        const len=Math.hypot(dx,dy,dz)||1,nx=dx/len,ny=dy/len,nz=dz/len;
+        // Scalar cross products avoid temporary vectors for every mesh segment.
+        const ry0=Math.abs(nz)>.9?1:0,rz0=1-ry0;
+        const ux0=ny*rz0-nz*ry0,uy0=nz*0-nx*rz0,uz0=nx*ry0-ny*0;
+        const l=Math.hypot(ux0,uy0,uz0)||1,ux=ux0/l,uy=uy0/l,uz=uz0/l;
+        const vx=ny*uz-nz*uy,vy=nz*ux-nx*uz,vz=nx*uy-ny*ux;
         const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
         // All four rings share a radial offset at each angle. Project directly
         // into world space without allocating an intermediate vector per point.
         const rings=[[],[],[],[]];
         for(let i=0;i<N;i++){
           const [cos,sin]=directions[i];
-          const x=u[0]*rx*cos+v[0]*ry*sin;
-          const y=u[1]*rx*cos+v[1]*ry*sin;
-          const h=u[2]*rx*cos+v[2]*ry*sin;
+          const x=ux*rx*cos+vx*ry*sin;
+          const y=uy*rx*cos+vy*ry*sin;
+          const h=uz*rx*cos+vz*ry*sin;
           for(let j=0;j<4;j++){
             const t=stations[j],r=j===0||j===3?.55:1;
-            rings[j][i]=project(A[0]+d[0]*t+r*x,A[1]+d[1]*t+r*y,A[2]+d[2]*t+r*h);
+            rings[j][i]=project(A[0]+dx*t+r*x,A[1]+dy*t+r*y,A[2]+dz*t+r*h);
           }
         }
         const start=at(A),end=at(B);
