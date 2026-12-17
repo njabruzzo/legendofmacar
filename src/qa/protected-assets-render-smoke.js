@@ -118,6 +118,43 @@ async function checkKinCall(p,vp){
     });
   }
 }
+// Replay exact simulation poses through the live renderer. A visible shaft
+// by itself must not satisfy either hand or the two ends of the steel head.
+async function checkMaul(p,vp){
+  const phases=await p.evaluate(async()=>{
+    const g=new MacarWorld.Expedition(await(await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const canvas=document.querySelector('#maul'),ctx=canvas.getContext('2d');
+    const box=canvas.getBoundingClientRect();
+    if(!box.width||!box.height||!canvas.checkVisibility({opacityProperty:true,visibilityProperty:true}))
+      throw Error('Hidden maul layer');
+    const {duration,contact}=MacarMaul.timing;
+    const poses=[{blocking:true},{remaining:duration-contact},{remaining:duration/4}];
+    return poses.map(input=>{
+      g.guardPose=Number(!!input.blocking);
+      g.timers.swing=input.remaining||0;
+      MacarView.render(g,false);
+      const rig=MacarMaul.pose(input);
+      function check(center,span,label){
+        for(const side of [-1,1]){
+          const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
+          const screenX=box.left+x*box.width/canvas.width,screenY=box.top+y*box.height/canvas.height;
+          if(screenX<0||screenX>=innerWidth||screenY<0||screenY>=innerHeight)
+            throw Error(label+' outside viewport during '+rig.phase);
+          const pixels=ctx.getImageData(Math.round(x)-2,Math.round(y)-2,5,5).data;
+          let opaque=0;
+          for(let i=3;i<pixels.length;i+=4)if(pixels[i]>200)opaque++;
+          if(opaque<20)throw Error('Missing '+label+' during '+rig.phase);
+        }
+      }
+      check(rig.grips[0],20,'upper hand');
+      check(rig.grips[1],20,'lower hand');
+      check(rig.head,54,'maul head');
+      return rig.phase;
+    });
+  });
+  console.log('PASS '+vp+' both hands and maul head visible through '+phases.join(', '));
+}
+
 // Exercise a restored full party in an isolated browser context. Capture
 // actual mesh submissions and sample only the music bus, excluding UI sounds.
 async function checkCompany(p,vp){
@@ -253,6 +290,62 @@ async function checkFirstAwakening(p,vp){
   }finally{
     await p.evaluate(()=>{MacarFigures.draw=window.firstRise.draw;delete window.firstRise;});
   }
+}
+
+// Finish recruiting from Pordum's actual save. Use deterministic movement
+// and aim, but send E and X through Chrome's keyboard input.
+async function checkRemainingKin(p,vp){
+  await p.evaluate(()=>{
+    const tick=MacarWorld.Expedition.prototype.tick;
+    const draw=MacarFigures.draw;
+    const probe=window.recruitment={tick,draw,rising:new Set()};
+    MacarWorld.Expedition.prototype.tick=function(...args){
+      probe.game=this;return tick.apply(this,args);
+    };
+    MacarFigures.draw=(actor,...args)=>{
+      const mesh=draw(actor,...args);
+      if(actor.risingAt!=null&&actor.spirit&&mesh[0]?.data.length)probe.rising.add(actor.art);
+      return mesh;
+    };
+  });
+  try{
+    await p.waitForFunction(()=>window.recruitment.game);
+    const order=vp==='phone'?['talpor','orbo','fendur']:['fendur','talpor','orbo'];
+    for(const [index,key] of order.entries()){
+      await p.evaluate(key=>{
+        const g=window.recruitment.game,target=g.items.find(a=>a.dormant&&a.act===key);
+        if(!target)throw Error('No remains for '+key);
+        for(let i=0;i<120;i++){
+          g.face(MacarWorld.bearing(g.p,target)-g.p.yaw);
+          if(g.nearby()===target)return;
+          g.tick(1/60,{forward:1});
+        }
+        throw Error('Could not approach '+key);
+      },key);
+      await p.keyboard.press('e');
+      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      await p.evaluate((key,count)=>{
+        const {game,rising}=window.recruitment;
+        if(!rising.has(key)||game.allies!==count||game.items.some(a=>a.act===key))
+          throw Error('Wrong spirit or roster after '+key);
+      },key,index+2);
+      await p.keyboard.press('e');
+      await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    }
+  }finally{
+    await p.evaluate(()=>{
+      MacarWorld.Expedition.prototype.tick=window.recruitment.tick;
+      MacarFigures.draw=window.recruitment.draw;
+      delete window.recruitment;
+    });
+  }
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  const portraits=await p.evaluate(()=>document.querySelectorAll('#party .member:not(.fallen)').length);
+  if(portraits!==5)throw Error('Restored party has '+portraits+' portraits');
+  await p.keyboard.press('x');
+  await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Company gathered'));
+  console.log('PASS '+vp+' four entrance interactions, saved roster and rally after reload');
 }
 
 // Recover through the real boot path, including options initialization, camera
@@ -785,6 +878,7 @@ async function runExpedition(base,vp,browser){
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     await checkKinCall(p,vp);
     await checkFirstAwakening(p,vp);
+    await checkRemainingKin(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
@@ -793,6 +887,7 @@ async function runExpedition(base,vp,browser){
     await checkTouchOwnership(p,vp);
     await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
+    await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSettledUploads(p,vp);
