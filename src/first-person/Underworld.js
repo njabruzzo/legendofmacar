@@ -156,7 +156,7 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
-  const dodgeCost=22;
+  const dodgeCost=22,guardArc=1.37;
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -787,13 +787,14 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
-    defenseHint({attack,spell,sector,seconds}){
-      if(spell||sector>=2&&sector<=6)return this.canDodge?'Dodge':'Step clear';
+    defenseHint({attack,spell,guardable,seconds}){
+      if(!guardable)return this.canDodge?'Dodge':'Step clear';
       if(this.guarding&&this.timers.parry>seconds)return 'Parry';
-      if(this.timers.stun||this.p.stamina<this.guardCost(attack))return 'Step clear';
+      if(this.timers.stun||this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
+      if(spell&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
-    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;}
+    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m){
       const t=this.timers,s=this.s;
@@ -1000,7 +1001,7 @@
         if(best&&best.seconds<=seconds)return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={seconds,spell,sector,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        best={seconds,spell,sector,guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0)continue;
