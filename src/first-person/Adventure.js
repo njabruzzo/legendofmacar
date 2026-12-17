@@ -495,7 +495,7 @@
       const s=this.s,b=s.combat;
       let die=this.roll(20);
       const bonus=2+Math.ceil(s.lv/2)+(i===0?this.bonus+2:i===2?2:0);
-      if(i===0 && die+bonus<foe.ac && b.dust){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
+      if(i===0 && die+bonus<foe.ac && b?.dust){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
       const crit=die===20,hit=crit||(die!==1&&die+bonus>=foe.ac);
       const roll=crit?'Critical':hit?'Hit':'Miss';
       if(i===0){this.fx.die=die;this.fx.hit=hit;this.fx.swing=true;}
