@@ -461,7 +461,13 @@ async function checkLiftReturn(p){
   const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),id);
   if(saved.n!==1||saved.altar.filter(t=>t===fixture.tooth).length!==1||saved.found.includes(fixture.tooth))
     throw Error('Lift return failed to preserve one unclaimed tooth at the altar');
-  console.log('PASS lift warning, cancellation, return and altar persistence');
+  await p.keyboard.press('j');
+  await p.waitForSelector('#modal.journal[open] .history p');
+  const entries=await p.$eval('#modal .history p',rows=>rows.map(row=>row.textContent));
+  if(!entries[0]?.startsWith('Floor 1 ·')||!entries[1]?.includes('unclaimed tooth')||
+      !entries[2]?.startsWith('Floor 2 ·'))
+    throw Error('Restored journal lost the lift journey: '+JSON.stringify(entries.slice(0,3)));
+  console.log('PASS lift warning, cancellation, return, altar persistence and restored journal');
 }
 async function checkRecovery(p,vp){
   const fixture=await p.evaluate(async()=>{
