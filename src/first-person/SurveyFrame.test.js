@@ -39,6 +39,7 @@ test('Survey centres visible rooms and keeps pins and labels aligned as the floo
 
 test('Current room label stays on the opposite side from the player',async()=>{
   const {game:g,listeners,elements}=await boot();
+  g.floor.visited=g.rooms.map(r=>r.ix);
   const press=key=>{listeners.keydown({key,preventDefault(){}});listeners.keyup({key});};
   for(const side of [-1,1]){
     g.p.y=g.area.y+side;
@@ -46,6 +47,9 @@ test('Current room label stays on the opposite side from the player',async()=>{
     const label=elements.modal.innerHTML.match(/<button style="([^"]+)"[^>]+class="maplabel current"/);
     assert.ok(label);
     assert.equal(label[1].includes('margin-top:-'),side>0);
+    for(const [,style,id] of elements.modal.innerHTML.matchAll(/<button style="([^"]+)"[^>]+data-cmd="pin" data-arg="([0-9]+)"/g)){
+      if(g.rooms[id].x===g.room.x)assert.equal(style.split('margin-top:')[1],label[1].split('margin-top:')[1]);
+    }
     press('m');
   }
 });

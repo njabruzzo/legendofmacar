@@ -549,6 +549,10 @@
     const rows=Math.max(2.5,1+(bottom-top)/100);
     const cols=Math.max(2.5,rows*.8,1+(right-left)/100);
     const x0=(left+right-cols*100)/2,y0=(top+bottom-rows*100)/2;
+    // Shift the whole column together so the player and neighbouring labels stay clear.
+    // Percentage margins scale with atlas width, just like the cells.
+    const above=p.y>g.area.y;
+    const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',wallHere='',hasDraught=false;
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
@@ -572,9 +576,7 @@
         if(a.ix===s.ix)wallHere=wall;
       }
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
-      // Vertical percentage margins scale with atlas width, just like the cells.
-      const above=p.y>a.y;
-      const offset=a.ix!==s.ix?'':'margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
+      const offset=a.x===g.area.x?columnStyle:'';
       labels+=button('pin',marker+name+arrow,'Mark '+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
