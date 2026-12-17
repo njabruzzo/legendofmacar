@@ -26,3 +26,20 @@ test('Malformed room flags recover the backup before combat or exploration write
     }
   }
 });
+
+test('A broken corpse list on a different floor cannot crash a return journey',async()=>{
+  const {game}=await boot();
+  game.floor.lever=true;
+  game.travel(2);
+  assert.equal(game.s.n,2);
+  const backup=JSON.stringify(game.s);
+  game.s.floors[1].remains={};
+  const raw=JSON.stringify(game.s);
+  const data=new Map([[id,raw],[id+'.safe',backup]]);
+  const {game:g}=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  assert.equal(data.get(id+'.recovery'),raw);
+  assert.equal(g.s.n,2);
+  g.travel(1);
+  assert.equal(g.s.n,1);
+  assert.ok(Array.isArray(g.corpses));
+});
