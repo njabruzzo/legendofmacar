@@ -345,12 +345,13 @@ async function checkDragRelease(p,vp){
     window.addEventListener('pointermove',probe.move,true);
     return {x:innerWidth*.55,y:innerHeight*.48};
   });
+  let pressed=false;
   try{
     await p.mouse.move(point.x,point.y);
-    await p.mouse.down();
+    await p.mouse.down();pressed=true;
     await p.mouse.move(point.x+30,point.y+10);
     await p.waitForFunction(()=>window.dragProbe.calls>0);
-    await p.mouse.up();
+    await p.mouse.up();pressed=false;
     const before=await p.evaluate(()=>{
       if(window.dragProbe.suppressed!==1)throw Error('Missing synthetic pointerup suppression');
       if(document.pointerLockElement)throw Error('Drag probe unexpectedly acquired pointer lock');
@@ -362,16 +363,16 @@ async function checkDragRelease(p,vp){
     if(released.moves.length<2||released.moves.some(buttons=>buttons!==0))
       throw Error('Missing native buttons=0 movement after synthetic release loss');
     if(released.calls!==before)throw Error('Released manual drag still rotates the camera');
-    await p.mouse.down();
+    await p.mouse.down();pressed=true;
     await p.mouse.move(point.x+40,point.y+20);
     await p.waitForFunction(count=>window.dragProbe.calls>count,{},before);
-    await p.mouse.up();
+    await p.mouse.up();pressed=false;
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
   }finally{
     // Remove suppression before releasing any button left down by a failure.
     try{await p.evaluate(()=>window.removeEventListener('pointerup',window.dragProbe.up,true));}
     finally{
-      try{await p.mouse.up();}
+      try{if(pressed)await p.mouse.up();}
       finally{await p.evaluate(()=>{
         const probe=window.dragProbe,game=document.querySelector('#game');
         window.removeEventListener('pointermove',probe.move,true);
