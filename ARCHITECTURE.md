@@ -54,3 +54,7 @@ Ignore pen eraser contact before clearing gestures or routing combat input. Only
 ### Blocked sprint movement
 
 Determine sprint speed from available stamina before sliding. Spend stamina and delay recovery only if the player moved. This preserves diagonal wall slides and prevents a stationary drain of 17 stamina per second. Solid entrance wall tests cover 30, 60 and 120 Hz.
+
+### Chronicle recovery
+
+Render only text entries in the journal and escape them as usual. Keep unrecognized entries intact in storage. Keyboard and simulated touch tests verify that valid entries remain visible in order and the history survives saving.

@@ -691,7 +691,7 @@
       '<h3>'+g.data.name+'</h3>'+
       line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
-      '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>'<p>'+attr(t)+'</p>').join('')+'</div>';
+      '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
   function forge(){
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
