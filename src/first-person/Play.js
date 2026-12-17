@@ -485,6 +485,11 @@
       set('hint',cue);
       return;
     }
+    // Poison keeps ticking after pursuit ends, even without a visible enemy.
+    if(!b&&t.poison>0){
+      set('hint',coarse?'Poisoned · Menu → Make camp':'Poisoned · T  Make camp');
+      return;
+    }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const atRange=e&&dist(p,e)>2.78;
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
@@ -728,7 +733,7 @@
       case 'forge':title='Field crafting';t=forge();break;
       case 'camp':
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
-        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
+        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
       case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
