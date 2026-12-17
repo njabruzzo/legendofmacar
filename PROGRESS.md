@@ -210,3 +210,11 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - #444 at 5c4ce62 passed 315 local files. The first attempt placed new portrait styles after the maul section, which disrupted Maul.test’s last-query lookup. Grouped the styles with the other HUD rules, preserving the test. Follow-up 3b17947 separates the boss cue and party at narrow widths. The active ward, spell cue, Track and Release were checked on 13 touch viewports.
 - Floor IV now has three recognizable pens. A ration buys a peaceful bypass with the usual XP and no hides. The Strength check remains available. Seven places on IV, VIII and IX have names tied to nearby landmarks. Chromium keyboard and touch exercised the first offer, confirmed 252 XP and one ration spent, and reloaded. The three pens in sequence have deterministic coverage.
 - Render checks for the pens used Chromium WebGL and software. Added fewer than 15% static triangles in each affected room with no extra draw batches. In the first pen, 64 software frames per build at 560×315 measured 15.6/50.4 ms median/p95 before and 12.6/45.0 ms after. Shared cloud CPU load varied widely. Treat this as a smoke test, not a hardware benchmark.
+
+## Entrance dialogue check
+
+Main QA 50121789951 attempt 1 timed out waiting for dialogue during laptop recruitment after Pordum. #445 passed QA 50121838578 and merged at ffb0110. The smoke test now reports the intended brother, current interaction, party size, revival timing, focus and modal state on timeout. Keep the 20-second deadline and inspect these details on recurrence. No confirmed gameplay defect or root cause yet.
+
+QA 50123167605 captured Orbo with four allies, the speech panel open and no pending revivals immediately after the wall timeout. This establishes completion by diagnostic capture only. Check the 1.4-second rise plus one simulation tick from native keydown, retaining a 45-second wall watchdog for slow CI. No gameplay timing change. Verify both recruitment orders on the revised head.
+
+Revised #446 head 784274f passed 318 files and both Chrome recruitment orders in 50124035627. Main 1061ab5 passed 324 files but timed out in the previous laptop check (50124485812). Verify the combined revision before release.

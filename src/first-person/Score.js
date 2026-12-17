@@ -22,6 +22,13 @@
     if(game.room.scene==='camp')return 'rest';
     return game.mobs.some(m=>m.hp>0&&Math.hypot(m.x-game.p.x,m.y-game.p.y)<8&&game.world.clear(game.p,m))?'danger':'halls';
   }
+  // Retire one-shot voices without disconnecting the shared mix buses.
+  function retireVoice(oscillator,envelope,after){
+    oscillator.onended=()=>{
+      oscillator.disconnect();envelope.disconnect();
+      if(after)after();
+    };
+  }
   function synth(ctx,output){
     const mix=ctx.createGain(),rhythm=ctx.createGain(),horn=ctx.createGain();
     const body=ctx.createBiquadFilter();
@@ -52,6 +59,7 @@
       gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(level,t+attack);
       if(attack>.09)gain.linearRampToValueAtTime(.7*level,t+duration*.64);
       gain.exponentialRampToValueAtTime(.0001,t+duration);
+      retireVoice(o,env);
       o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
     }
     function beat(index,t){
@@ -191,6 +199,7 @@
         env.gain.setValueAtTime(0,t);
         env.gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
         env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        retireVoice(o,env);
         o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.03);
       });
       return;
@@ -209,10 +218,8 @@
         env.gain.setValueAtTime(0,t);
         env.gain.linearRampToValueAtTime(level*volume,t+.004);
         env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
-        if(pan){
-          pending++;
-          o.onended=()=>{if(--pending===0)pan.disconnect();};
-        }
+        if(pan)pending++;
+        retireVoice(o,env,pan?()=>{if(--pending===0)pan.disconnect();}:null);
         o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
       }
     }
