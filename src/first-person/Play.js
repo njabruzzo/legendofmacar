@@ -92,6 +92,10 @@
   const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const opts=record(savedOptions)?{...defaults,...savedOptions}:defaults;
   for(const key of ['sound','quiet'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
+  // Options are persisted independently of saves; only known display values
+  // may enter the menu markup or the renderer/input mode selectors.
+  if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
+  if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
   const levels=record(opts.levels)?opts.levels:{};
