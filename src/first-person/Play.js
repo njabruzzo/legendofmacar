@@ -718,7 +718,8 @@
           '<p>'+toothWarning()+'Look behind you for the arrival lift. It serves every floor you’ve visited.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
-        const saved=read(checkpoint),blocked=pausedRead||unread.has(checkpoint);
+        detail=rawRead(checkpoint);
+        const saved=decode(detail),blocked=pausedRead||unread.has(checkpoint);
         t='<p class="sub">'+(pausedRead?readWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
@@ -951,6 +952,14 @@
     }
     if(cmd==='retry'){if(lastSafe)replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){
+      // A second tab may have saved progress while this menu was open.
+      if(panel==='menu'&&!pausedRead&&!unread.has(checkpoint)){
+        const current=rawRead(checkpoint);
+        if(!unread.has(checkpoint)&&current!==detail){
+          close();notify('Checkpoint not saved. It changed while the menu was open. Reopen the menu to retry.');
+          return;
+        }
+      }
       const saved=!pausedRead&&store(checkpoint,g.s);
       close();notify(saved?'Checkpoint saved.':'Checkpoint not saved. Storage is unavailable.');return;
     }
