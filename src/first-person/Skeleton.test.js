@@ -274,8 +274,8 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
         assert.equal(low.faces,480,'Humanoid software budget');
       }
       if(art==='goblinKing'){
-        assert.equal(high.faces,656,'King full-detail face budget');
-        assert.equal(low.faces,492,'King software face budget');
+        assert.equal(high.faces,660,'King full-detail face budget');
+        assert.equal(low.faces,495,'King software face budget');
         for(let i=0;i<=40;i++){
           const fall=sample({...m,fallenAt:0},false,Math.PI/2*i/40);
           assert.ok(fall.min>=-1e-8&&fall.min<=.006*m.size,'King full-detail floor contact');
@@ -313,3 +313,28 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     assert.ok(capture('goblinKing',1).length>0&&capture('goblinKing',0,1).length>0,'Crown persists through attack');
   }
 }
+
+ // Distinct face geometry is attached to the king's local forward axis.
+ {
+   const load=new Function('quad','p','style','renderer',code+';return fighter');
+   for(const soft of [false,true])for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+     for(const [wind,strike] of [[0,0],[1,0],[0,1]]){
+       const capture=art=>{
+         const faces=[];
+         const fighter=load((key,a,b,c,d,tone)=>{
+           if(key==='plain'&&tone[0]===.075&&tone[1]===.045&&tone[2]===.035)faces.push([a,b,c,d]);
+         },{x:0,y:2},'Prototype',{soft});
+         fighter({art,key:art,x:0,y:0,size:1,yaw},0,0,wind,strike);
+         return faces;
+       };
+       assert.equal(capture('guard').length,0,'Only the king has these facial markings');
+       const faces=capture('goblinKing');
+       assert.equal(faces.length,3,'Two eyes and mouth remain visible in both detail modes');
+       for(const face of faces)for(const [x,y,z] of face){
+         const forward=(x*Math.sin(yaw)-y*Math.cos(yaw))/.88;
+         assert.ok(forward-(-.10*wind+.14*strike)>=.101-1e-8,'Face stays on head front');
+         assert.ok(z>=.828*.88-1e-8&&z<=.908*.88+1e-8,'Face follows head height');
+       }
+     }
+   }
+ }
