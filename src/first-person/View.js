@@ -859,10 +859,10 @@
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
       const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon',eye=m.art==='eye';
-      const chief=m.key==='orcChief';
-      const close=king||matron||dragon||eye||chief?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const chief=m.key==='orcChief',goblin=m.art==='goblinKing';
+      const close=king||matron||dragon||eye||chief||goblin?clamp((4.9-dist(m,p))/3.1,0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-(matron||dragon||eye||chief ? .31 : .24)*brace),stride=1-.78*brace;
+      const size=m.size*(1-(matron||dragon||eye||chief||goblin ? .31 : .24)*brace),stride=1-.78*brace;
       if(matron&&m.hp>0&&m.fallenAt==null&&
           (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
         card('aura',m,z+.017,.45,size*.64,.94,-.08);
@@ -884,6 +884,22 @@
         return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
       }
       if(m.fallenAt==null){
+        if(goblin){
+          if(m.flee){
+            // The crown flares as his nerve breaks. Sparks peel away from
+            // each point while the centre of his face remains unobstructed.
+            const panic=quiet ? .5 : clamp(1-m.flee.delay/.55,0,1);
+            for(const [u,v] of [[164,24],[201,11],[240,22]]){
+              const jewel=anchor(u,v,420,420),w=size*(.08+.095*(1-panic));
+              card('glare',jewel,jewel.z-w*.5,w,w,1.65,.035);
+              if(!quiet&&panic<1){
+                const r=size*.022*(1-panic);
+                const pt={x:jewel.x+cs*(u-201)*panic*.004,y:jewel.y+sn*(u-201)*panic*.004};
+                card('glare',pt,jewel.z+.37*panic,r*2,r,2,.041);
+              }
+            }
+          }else if(m.wind&&m.casting)return anchor(365,49,420,420);
+        }
         if(chief&&m.roar>0)warCry(anchor(240,92,436,392),size,m.roar);
         if(m.blessed>0){
           const jewel=chief?anchor(251,187,436,392):m.key==='orcGuard'?anchor(325,192,418,387):
@@ -943,6 +959,29 @@
           card('glare',gem,gem.z-size*.145,size*.29,size*.29,1.55,.08);
         }
         if(m.wind&&m.casting)return king?anchor(176,185,507,411):anchor(319,212,420,450);
+      }
+      // Keep generic spells on the moving portrait, clear of its face and
+      // slightly forward of the cutout to avoid coplanar depth artifacts.
+      if(m.fallenAt==null&&m.wind&&m.casting)return anchor(1,1,2,2);
+    }
+    function flightTrail(m){
+      // Short, paired gold chevrons point to the actual escape destination.
+      const target=g.flightWaypoint(m),dx=target.x-m.x,dy=target.y-m.y,d=Math.hypot(dx,dy);
+      if(d<.7)return;
+      const at=(u,v)=>{
+        const x=m.x+(u*dx-v*dy)/d,y=m.y+(u*dy+v*dx)/d;
+        return [x,y,source.floorAt(x,y)+.076];
+      };
+      const phase=quiet ? 0 : (t*1.85)%1;
+      for(let i=0;i<9;i++){
+        const u=(i+phase)*.94+.45;
+        if(u>d)break;
+        const [x,y,h]=at(u,0);
+        const gain=.77+.23*Math.sin(3*i-t*8);
+        for(const v of [-.25,.25]){
+          quad('plain',at(u-.073,0),at(u-.26,v),at(u-.19,v),at(u,0),[1.84*gain,1.03*gain,.14]);
+        }
+        card('glare',{x,y},h-.21,.48,.58,.6*gain);
       }
     }
     function warCry(mouth,size,remaining){
@@ -1466,6 +1505,7 @@
             quad('plain',gem,inset[k],inset[i],gem,facet);
             quad('plain',reverse,rear[i],rear[k],reverse,facet);
           }
+          if(m.casting&&m.wind)return {x:gem[0],y:gem[1],z:gem[2]};
         }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
@@ -1507,6 +1547,7 @@
         if(rigged(m)){
           proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
+          if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;
           if(m.roar>0||m.blessed>0){
             // Clear the prototype mesh's solid breastplate.
             const x=m.x-sn*size*.17,y=m.y+cs*size*.17;
@@ -1514,16 +1555,20 @@
             if(m.blessed>0)blessing({x,y,z:z+size*.51},size,m.blessed);
           }
         }else{
-          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye' ? .17*coil : 0;
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye'&&m.art!=='goblinKing' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
       }
+      if(m.flee&&m.art==='goblinKing')flightTrail(m);
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
       if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
-        if(castingHand&&m.art==='eye')card('aura',castingHand,castingHand.z-size*.085,size*.17,size*.17,.79+anticipation*1.14,.06);
+        if(castingHand&&m.art==='goblinKing'){
+          const r=size*(.076+.038*anticipation);
+          card('glare',castingHand,castingHand.z-r,r*2,r*2,.93+anticipation*1.23,.048);
+        }else if(castingHand&&m.art==='eye')card('aura',castingHand,castingHand.z-size*.085,size*.17,size*.17,.79+anticipation*1.14,.06);
         else if(castingHand&&m.art==='dragon')card('attack',castingHand,castingHand.z-size*.083,size*.166,size*.166,.97+anticipation*1.44,.065);
         else if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
