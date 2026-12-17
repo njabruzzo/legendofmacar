@@ -327,3 +327,7 @@ At 6e7e0e3, hovering after a missed pen release could continue rotating the came
 ### Save recovery · Campaign counters
 
 Missing counters produced Day NaN after camping. A decimal string day could bypass the dragon's daily breath limit. Both PlayHarness regressions failed before recovery and passed after it. Preserve nonnegative integer counts and decimal strings, default an invalid day to one and invalid kills or steps to zero. The integrated local suite passed 159 checks with the pending room history and initiative shield patches. Encounter matrix output matched baseline.
+
+### Entrance dialogue · Touch controls
+
+Touch players saw a keyboard E hint when replying to an awakened brother. Keep the reply itself on touch and preserve desktop shortcuts. PlayHarness covered both control modes across all four awakenings. 200 integrated local checks passed. Chrome smoke now taps the primary reply on phone and uses E on laptop. Physical touch verification remains open.
