@@ -679,7 +679,7 @@ async function checkSoftwareRigs(p,vp){
     const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
     if(!ctx)throw Error('Software fixture requires 2D scene');
     g.p.yaw=0;g.p.pitch=0;g.time=5;g.items=[];g.corpses=[];
-    const capture=(quiet=true)=>{MacarView.render(g,quiet,'Prototype');return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
+    const capture=(quiet=true,style='Prototype')=>{MacarView.render(g,quiet,style);return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
     function changedPixels(pixels,background){
       let changed=0;
       for(let i=0;i<pixels.length;i+=4){
@@ -693,6 +693,40 @@ async function checkSoftwareRigs(p,vp){
       const changed=changedPixels(capture(),empty);
       if(changed<30)throw Error('Invisible software Prototype '+art+': '+changed);
       counts[art]=changed;
+    }
+    // A painted card also changes pixels. Start with a fresh caster so only
+    // a jointed draw can supply its hand, then isolate that light's pixels.
+    const drow={key:'drow',art:'elf',x:g.p.x,y:g.p.y-2.8,yaw:Math.PI,size:1.95,
+      phase:0,mode:'chase',attack:'Cast',casting:true,duration:.84,wind:.42,recovery:0};
+    g.mobs=[drow];
+    const cast=capture(false),contact=MacarFigures.contact;
+    const palm=contact(drow);
+    if(!palm||![palm.x,palm.y,palm.z].every(Number.isFinite))throw Error('Missing drow hand contact');
+    try{
+      // Keep the pose unchanged and move just the hand glow outside the view.
+      MacarFigures.contact=m=>m===drow?{...palm,z:palm.z+20}:contact(m);
+      const unlit=capture(false);
+      counts.drow=changedPixels(unlit,empty);
+      counts.drowGlow=changedPixels(cast,unlit);
+      if(counts.drow<30||counts.drowGlow<30)throw Error('Invisible drow or casting glow: '+JSON.stringify(counts));
+    }finally{MacarFigures.contact=contact;}
+    // On a new parry after switching renderers, the old mouth or weapon
+    // anchor must not move (or suppress) the fallback's impact sparks.
+    for(const [key,art,style] of [['drow','elf','Hybrid'],['wolf','wolf','Painted']]){
+      const actor={key,art,x:g.p.x-1.3,y:g.p.y-2.6,yaw:Math.PI,size:1.8,phase:0,
+        mode:'chase',attack:'Sweep',wind:0,recovery:.46,hits:1,outcome:'parry'};
+      g.mobs=[actor];capture(false);
+      if(!actor.muzzle&&!MacarFigures.contact(actor))throw Error('Missing modeled contact for '+key);
+      actor.x+=1.55;actor.hits++;
+      const switched=capture(false,style);
+      g.mobs=[{...actor}];
+      delete g.mobs[0].muzzle; // Compare against a fallback with no cached mouth position.
+      const clean=capture(false,style);
+      if(changedPixels(switched,clean))throw Error('Stale '+key+' contact after switching to '+style);
+      g.mobs[0].outcome='miss';
+      const sparks=changedPixels(clean,capture(false,style));
+      if(sparks<30)throw Error('Missing '+key+' parry after switching to '+style);
+      counts[key+'Parry']=sparks;
     }
     g.mobs=['goblin','orc','duergar'].map((art,i)=>({key:art,art,x:g.p.x+(i-1)*1.1,y:g.p.y-3.2,yaw:Math.PI,size:1.8,phase:0,mode:'idle',wind:0,recovery:0}));
     const frames=[];

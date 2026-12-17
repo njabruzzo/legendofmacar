@@ -218,7 +218,7 @@
       if(s.n===1&&this.allies===4){
         return s.found.includes(this.data.quest.id)||s.altar.includes(this.data.quest.id)
           ?['The Ruby Door','Defeat the six Thin Ones at the Ruby Door']
-          :['The curse of Grond','Find the tooth beyond the Ruby Door',this.teeth+' / 7'];
+          :['The curse of Grond','Find the tooth in the Chapel of Teeth beyond the Ruby Door',this.teeth+' / 7'];
       }
       if(s.n<8&&!s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id))return ['The curse of Grond','Find the electrum tooth',this.teeth+' / 7'];
       return ['The descent',s.n===1?'Wake the six Thin Ones':'Find the ruby or defeat the floor boss'];
@@ -326,7 +326,7 @@
         if(!f.looted.includes(origin))f.looted.push(origin);
         let tail=roster[i].power+' is now available in combat.';
         if(this.allies<4)tail+=' The others lie beside you in the entrance hall.';
-        if(this.allies===4)tail+=' All four spirits stand with you. Seek the Chapel of Teeth beyond the Ruby Door.';
+        if(this.allies===4)tail+=' All four spirits stand with you. '+this.objective()[1]+'.';
         this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,brother:i};
         this.note(roster[i].name+' · '+voices[i]);
         this.say(roster[i].name+'’s spirit joins the company.');this.xp(250);return;

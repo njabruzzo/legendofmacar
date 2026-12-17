@@ -676,19 +676,26 @@
     }
     nearby(){
       const p=this.p;
+      let beyondAngle=Infinity;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
         const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
-        if(d>reach)continue;
+        if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
+        if(d>reach){
+          // Aiming at another fallen brother should prompt an approach,
+          // never summon a different one just inside the wider use cone.
+          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item))beyondAngle=diff;
+          continue;
+        }
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
-      return best;
+      return best?.dormant&&beyondAngle+1e-9<score?null:best;
     }
     approach(){
       const m=this.aim(13);
@@ -1257,6 +1264,13 @@
       if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
       this.cleanup();
     }
+    enemyStep(m,dt,defense){
+      if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
+        this.projectiles(dt,defense,m.wind);
+        if(this.s.dead||this.s.won)return;
+      }
+      this.think(m,dt,defense);
+    }
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
@@ -1273,6 +1287,19 @@
       if(this.s.dead||this.s.won)return;
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
+      // Resolve earlier blows and releases before the maul removes its
+      // target. Macar still wins exact ties. Only advance each hunter once.
+      const contact=this.pendingStrike?.remaining;
+      let early;
+      if(contact<=dt+1e-9){
+        early=this.mobs.filter(m=>m.wind>0&&beforeExpiry(m.wind,contact)).sort((a,b)=>a.wind-b.wind);
+        for(const m of early){
+          this.enemyStep(m,dt,defense);
+          if(this.s.dead||this.s.won)return;
+        }
+        if(this.shots.length)this.projectiles(dt,defense,contact);
+        if(this.s.dead||this.s.won)return;
+      }
       this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
@@ -1281,11 +1308,8 @@
         t.parry=Math.max(0,defense.parry-dt);
       }
       for(const m of attackOrder(this.mobs,dt)){
-        if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
-          this.projectiles(dt,defense,m.wind);
-          if(this.s.dead||this.s.won)return;
-        }
-        this.think(m,dt,defense);
+        if(early?.includes(m))continue;
+        this.enemyStep(m,dt,defense);
         if(this.s.dead||this.s.won)return;
       }
       this.projectiles(dt,defense);
