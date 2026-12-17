@@ -623,7 +623,7 @@ async function checkSoftwareRigs(p,vp){
       return changed;
     }
     g.mobs=[];const empty=capture(),counts={};
-    for(const art of ['goblin','orc','duergar']){
+    for(const art of ['goblin','orc','duergar','giant']){
       g.mobs=[{key:art,art,x:g.p.x,y:g.p.y-2.8,yaw:Math.PI,size:1.8,phase:0,mode:'idle',wind:0,recovery:0}];
       const changed=changedPixels(capture(),empty);
       if(changed<30)throw Error('Invisible software Prototype '+art+': '+changed);
