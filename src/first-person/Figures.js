@@ -424,6 +424,14 @@
       actors.set(m,buf);
     }
     const {batch,points,rear}=buf;
+    // Static living figures in reduced motion need no joint transforms
+    // until their position, scale, direction or tint changes. Leave casts,
+    // contact poses, falls and recruit awakenings on the full update path.
+    const fixed=quiet&&m.fallenAt==null&&m.risingAt==null&&!m.wind&&!m.recovery;
+    const cached=buf.quietAt;
+    if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
+      cached.yaw===yaw&&cached.size===(m.size||m.h)&&cached.spirit===m.spirit&&
+      cached.hit===clamp((m.flash||0)/.32))return [batch,rear];
     // A settled corpse can be reused only at the same world transform.
     // A revival or restored actor must never inherit a frozen corpse mesh.
     const settled=buf.settledAt;
@@ -484,6 +492,7 @@
       }
     }
     buf.hit=hit;buf.spirit=m.spirit;
+    buf.quietAt=fixed?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,spirit:m.spirit,hit}:null;
     rear.revision=batch.revision=(batch.revision||0)+1;
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
