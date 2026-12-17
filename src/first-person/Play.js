@@ -1164,6 +1164,13 @@
   });
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
+    // Hover after an off-window pen release can arrive without pointerup.
+    // Cancel only this stylus, without turning the hover into a tap.
+    if(e.pointerType==='pen'&&e.buttons===0){
+      pendingGuard.delete(e.pointerId);
+      up(e);
+      return;
+    }
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
