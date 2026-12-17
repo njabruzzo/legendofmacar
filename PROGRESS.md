@@ -262,3 +262,10 @@ The permanent regression chooses Walk alone via the scout command, checks the se
 - The existing ten-minute automation independently woke this thread at 19:09 UTC. Its recorded last run was 19:09:45 UTC. No second schedule was created.
 - The old lock aimed at 1.904 m while the Queen’s eyes dropped to 0.925 m at impact. Across 140 pounces, contact followed a 0.52–0.533 s windup. The revised camera tracks a stable eye line, and the Queen raises her front legs at close range. Shadow and threat cues follow the pose through recoil. No change to hit timing, range, collision or saves.
 - An 844×390 Chromium capture showed keyboard combat hints under touch controls. Touch players now get instructions for Block, Dodge and Rune. Keyboard controls and higher-priority status cues remain available. Independent projection checks covered 902 frames with neutral and tracked views. The 216 comparison renders of other creatures were byte-identical.
+
+## First ambush • 17 December 2026
+
+- #459 main QA passed. #460 merged at dc73188 after CI 50135934662 and 355 local files. Lock, release and reload worked in Chromium with keyboard and emulated touch. The Queen’s outer legs can briefly leave the frame as she flips onto her back.
+- Tap the movement stick, then touch it again within 300 ms and drag. The rim turns teal. Keep holding while tapping Strike. Release to stand. A normal drag uses the previous walk and sprint rules. On keyboard, hold C.
+- Fresh ordinary sentries spot a sneaking player at 1.9 m. The maul still reaches 2.78 m. Walking in from East Cut now gives roughly half a second for the opening attack. Alarmed rooms, guards, bosses and their escorts retain their detection range. A failed attack roll can still miss.
+- Real approaches at 30, 60 and 120 Hz reached the Bluff choice and a double-damage blow. Chromium at 844×390 showed the touch hint and landed a 16-damage ambush with a second finger. An earlier trial rolled a natural one and missed. Physical timing remains unverified.

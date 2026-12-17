@@ -136,4 +136,4 @@ Independent review identified finite timers too large to decrement. Use the actu
 ## Queen Hall and touch inputs • 17 December 2026
 
 - ART-QUEEN, P3. Lock onto the Floor III Queen from either approach and step within pouncing distance. The previous aiming point sat above her eyes, hiding the bite. QueenTracking and QueenBite cover near and far tracking, attack poses and the fall.
-- CTRL-TOUCH, P1. Coarse-pointer combat displayed keyboard hints. TouchHints covers the corrected hints. A separate control gap remains open. The Sneak modifier reads C or mouse.sneak in Play.js. The latter only resets, so touch-only players cannot activate it. Provide a deliberate gesture or control and verify unmodified stick travel, interrupted gestures and surprise attacks.
+- CTRL-TOUCH, P1. Coarse-pointer combat displayed keyboard hints. TouchHints covers the corrected hints. Before the touch ambush fix the only active Sneak modifier was C. Ordinary foes also detected sneaking players at 3.1 m, before the maul could reach them at 2.78 m. TouchSneak, SneakHelp and SneakAmbush now exercise the gesture, interruption, actual approach, surprise damage and alarm rules.
