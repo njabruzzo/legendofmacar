@@ -508,6 +508,26 @@ async function checkTabletStick(p,vp){
 
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
+async function checkStaleTab(p,ctx,base){
+  // Last check in a disposable browser context. Use a second same-origin
+  // document to write progress without racing another game loop.
+  const peer=await ctx.newPage();
+  try{
+    await peer.goto(base+'/src/campaign/maps/campaign-levels.json',{waitUntil:'load'});
+    const id='legendofmacar.underworld.book1.v2';
+    const latest=await peer.evaluate(key=>{
+      const state=JSON.parse(localStorage.getItem(key+'.checkpoint'));
+      state.days+=7;
+      const raw=JSON.stringify(state);
+      localStorage.setItem(key,raw);
+      return raw;
+    },id);
+    await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    const retained=await peer.evaluate(key=>localStorage.getItem(key),id);
+    if(retained!==latest)throw Error('Closing an older tab replaced newer progress');
+    console.log('PASS shared storage retains another tab’s newer expedition');
+  }finally{await peer.close();}
+}
 async function checkManualRecovery(p){
   const id='legendofmacar.underworld.book1.v2';
   await p.evaluate(key=>{
@@ -1340,6 +1360,7 @@ async function runExpedition(base,vp,browser){
       await checkLiftReturn(p);
       await checkGraphicsRecovery(p);
       await checkManualRecovery(p);
+      await checkStaleTab(p,ctx,base);
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
