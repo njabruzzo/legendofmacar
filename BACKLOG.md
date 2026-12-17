@@ -40,3 +40,7 @@ A dormant brother with zero saved HP was recruited before the game attempted to 
 ### CTRL-01 · Potion and ale recovery
 
 During the shared 1.45 second delay, the pack still offered both drinks. Choosing one closed the pack without feedback. Disable both during recovery, explain that simulation resumes outside the pack and show remaining time on a premature shortcut. Both potion-first and ale-first regressions passed. Integrated subset passed 226 checks and encounter matrix output was unchanged.
+
+### Guide recovery after a party wipe
+
+Calling a guide with every recruited brother down silently selected Walk alone. Preserve automatic leadership and explicit solo play through recovery. Both G-key regressions passed locally. Next verify camp restoration from a saved retreat with multiple fallen brothers.
