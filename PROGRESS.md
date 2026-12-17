@@ -347,3 +347,7 @@ An older tab could erase three days of newer progress on blur or pagehide. Compa
 ### Remembering vault walls on the map
 
 A search that uncovers a draught now leaves a directional arrow beside the room name. The map identifies the wall in the current room until its seal opens. Previously searched rooms are marked in the pause menu. Existing search, visit and seal records supply all state. No new save fields. DraughtMap covers both input modes across all ten floors. Independent checks covered 52 secret chambers and mixed-format saves. Recheck live mobile and desktop after deployment.
+
+### Saved ending flags
+
+Text false and zero could show defeat or victory on load, or count unearned ritual strikes. Decode the same values as companion recruitment before health and altar recovery. Six cases now survive two save cycles. Genuine endings and five legitimate strikes on a prepared altar remain intact. Thirteen focused checks passed with camp recovery.
