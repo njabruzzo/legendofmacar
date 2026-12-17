@@ -339,3 +339,7 @@ A failed checkpoint read on the death screen previously left a disabled button w
 ### Sprint stamina during recovery
 
 Holding sprint after a guard break consumed stamina at stunned walking speed. The final dodge frame also charged sprint despite using dash movement. Gate sprint on both conditions and resume automatically on the next eligible frame. Six guard break and dodge regressions at 30/60/120 Hz passed, with 235 integrated checks and unchanged encounter matrix output.
+
+### Concurrent browser sessions
+
+An older tab could erase three days of newer progress on blur or pagehide. Compare the primary save before writing either automatic slot. On conflict, pause autosaves and offer checkpoint guidance. Four deterministic cases cover both events, manual checkpoint preservation and a failed reset. Integrated subset passed 254 checks. Simultaneous writes between comparison and storage can still race. Next verify two browser tabs with real shared storage.
