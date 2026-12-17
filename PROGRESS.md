@@ -269,3 +269,13 @@ The permanent regression chooses Walk alone via the scout command, checks the se
 - Tap the movement stick, then touch it again within 300 ms and drag. The rim turns teal. Keep holding while tapping Strike. Release to stand. A normal drag uses the previous walk and sprint rules. On keyboard, hold C.
 - Fresh ordinary sentries spot a sneaking player at 1.9 m. The maul still reaches 2.78 m. Walking in from East Cut now gives roughly half a second for the opening attack. Alarmed rooms, guards, bosses and their escorts retain their detection range. A failed attack roll can still miss.
 - Real approaches at 30, 60 and 120 Hz reached the Bluff choice and a double-damage blow. Chromium at 844×390 showed the touch hint and landed a 16-damage ambush with a second finger. An earlier trial rolled a natural one and missed. Physical timing remains unverified.
+
+### Portrait guide regression · 17 December
+
+Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome check for Menu → How to play, touch sneak and solo instructions, horizontal overflow, initial scroll position and tapping the bottom return action. Script syntax checked locally. Await exact revision browser CI. Physical touch and live file hashes remain separate checks.
+
+## Repeated graphics recovery • 17 December 2026
+
+- Confirmed #460–462 shipped through 1a984aa. The deployed scripts matched and Chromium verified Queen tracking, a 12-damage touch ambush, and primary versus secondary mouse input. All 358 local files and both final main checks passed.
+- Testing the #465 pause candidate in Chromium with WEBGL_lose_context revealed a separate renderer failure. The second preparation threw “Material shares a sprite name: ashlar” and left the player paused. Rebuild the atlas registry on each preparation. Keep collision checks within that pass and retain the decoded CPU textures.
+- DigView reproduced the error before the fix and now draws identical wall batches after two preparations. With the pause candidate, Chromium SwiftShader recovered twice, once in play and once in the journal. Escape and resize could not advance the game while the context was lost. Both cycles waited for deliberate resume and then rendered without WebGL errors. A physical GPU reset remains untested.
