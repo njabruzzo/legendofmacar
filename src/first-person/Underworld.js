@@ -449,7 +449,10 @@
       if(m.hp<=0||!this.mobs.includes(m)||d>16||!this.world.clear(p,m)){
         this.locked=null;return;
       }
-      const height=m.size*(m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
+      // Follow the Queen’s eyes as she rises at close range. Keep the
+      // camera independent of the animated jaw and each frame's recoil.
+      const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
+        m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
       const smooth=1-Math.exp(-14*dt);
       this.face(clamp(angle(bearing(p,m)-p.yaw)*smooth,-dt*6,dt*6),
