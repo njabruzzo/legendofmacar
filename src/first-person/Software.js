@@ -48,7 +48,12 @@
         let v=(left-x0)*bx+(y-y0)*by,u=(left-x0)*cx+(y-y0)*cy;
         for(let x=left;x<=right;x++,v+=bx,u+=cx){
           const l=1-v-u;
-          if(v<-.00001||u<-.00001||l<-.00001)continue;
+          if(v<-.00001||u<-.00001||l<-.00001){
+            // Stop when an outside edge weight can only decrease to the right.
+            // Leave a rounding margin for l, derived from two running sums.
+            if((v<-.00001&&bx<=0)||(u<-.00001&&cx<=0)||(l<-.000011&&bx+cx>=0))break;
+            continue;
+          }
           const i=y*width+x,aa=l*A,bb=v*B,cc=u*C,iz=aa+bb+cc;
           if(iz<depth[i])continue;
           const z=1/iz;
