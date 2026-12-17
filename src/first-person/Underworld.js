@@ -176,6 +176,7 @@
   }
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
     // sorting, and a cast may release a bolt before a later melee hit.
@@ -583,8 +584,10 @@
         const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,followerTurn*dt):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
+        // Follow the threat while strafing or backing into a combat slot.
+        // A short rank adjustment must not turn a brother away from the fight.
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          pivot!==undefined?pivot:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
+          front?bearing(a,front):pivot!==undefined?pivot:moved>.0001?undefined:form?bearing(a,p):undefined;
         locomotion(a,oldX,oldY,dt,facing,followerTurn);
         members.push(a);
       }
@@ -844,9 +847,9 @@
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
     defenseHint({attack,spell,guardable,seconds}){
-      if(!guardable)return this.canDodge?'Dodge':'Step clear';
+      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
-      if(this.timers.stun||this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
+      if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
       if(spell&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
@@ -858,7 +861,7 @@
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
       if(dodged||beforeExpiry(contact,defense.shield)){this.fx.block=true;return dodged?'dodge':'ward';}
-      const guarding=this.guardsAgainst(source);
+      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
       if(guarding&&beforeExpiry(contact,defense.parry)){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
@@ -1054,9 +1057,11 @@
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
     incoming(){
-      const p=this.p;
+      const p=this.p,protectedUntil=Math.max(this.timers?.evade||0,this.timers?.shield||0);
       let best=null;
       const consider=(from,spell,seconds,span)=>{
+        // An absorbed hit must not hide the next attack after protection ends.
+        if(beforeExpiry(seconds,protectedUntil))return;
         if(best){
           const delta=seconds-best.seconds;
           if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
@@ -1237,7 +1242,7 @@
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       // A hit may land before a defense expires in the same tick.
-      const defense={evade:t.evade,shield:t.shield,parry:heldParry};
+      const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
@@ -1248,10 +1253,10 @@
       this.track(dt);
       this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
-      // A new guard began at the start of this step, after the timer loop.
+      // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){
-        defense.parry=t.parry;
-        t.parry=Math.max(0,t.parry-dt);
+        defense.parry=defense.guardFrom+t.parry;
+        t.parry=Math.max(0,defense.parry-dt);
       }
       for(const m of attackOrder(this.mobs,dt)){
         if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
