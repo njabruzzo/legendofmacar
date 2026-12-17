@@ -29,6 +29,8 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // A flying spell keeps its approach direction even when its caster moves.
+  const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
   const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
   function clearBoltPath(world,from,end){
     return world.free(end.x,end.y,.02)&&world.clear(from,end);
@@ -793,10 +795,10 @@
     }
     guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;}
     guardCost(attack){return attack==='Slam'?24:10;}
-    receive(m,ranged=false){
+    receive(m,ranged=false,source=m){
       const t=this.timers,s=this.s;
       if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
-      const guarding=this.guardsAgainst(m);
+      const guarding=this.guardsAgainst(source);
       if(guarding&&t.parry){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
@@ -812,7 +814,7 @@
         if(options.length)i=options[this.roll(options.length)-1];
       }
       // Macar intercepted the blow even if he lacks the stamina to block it.
-      const block=guarding&&this.spend(this.guardCost(m.attack));
+      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
       if(block){
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
@@ -1004,12 +1006,12 @@
         if(!m.wind||m.hp<=0)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
-          if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(m,true,m.wind+flight,2.8);
+          if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         const seconds=boltContact(b,p,b);
-        if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(b,true,seconds,2.8);
+        if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
       }
       return best;
     }
@@ -1031,7 +1033,7 @@
         // Check the path only up to the first event (impact or expiry).
         // Cover beyond a valid impact must not swallow the hit.
         if(!clearBoltPath(this.world,b,end))return false;
-        if(hit){this.receive(b.owner,true);return false;}
+        if(hit){this.receive(b.owner,true,boltSource(this.p,b));return false;}
         b.x=end.x;b.y=end.y;b.life-=elapsed;
         b.z+=(this.eyeZ-.2-b.z)*Math.min(1,elapsed*2.2);
         return b.life>0;
