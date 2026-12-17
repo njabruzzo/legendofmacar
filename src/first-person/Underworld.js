@@ -1187,7 +1187,7 @@
       if(item.spirit&&this.fx.speech){
         if(this.s.scout!==0){
           const notice=this.message;this.rally();this.message=notice;
-          if(this.allies===1)this.assembly.until=this.time+.45;
+          if(this.assembly&&this.allies===1)this.assembly.until=this.time+.45;
         }
         this.fx.speech.tail+=' Press X to gather the company in front of you.';
         const body=this.kinRemains.find(a=>a.art===item.art);

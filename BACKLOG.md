@@ -32,3 +32,7 @@ Movement and prompt audit on 997ea70 reached 349 props across ten floors from cl
 ### REL-01 · Room history after reload
 
 At 6e7e0e3 a saved search recorded as the string "0" allowed the entrance cache to pay out again, raising gold from 18 to 24. Normalize recognized decimal room IDs and deduplicate recognized entries on load. Preserve unknown values. Two PlayHarness reloads verified stable inventory. Integrated local subset passed 156 tests including the pending shield and pen changes. Encounter matrix output matched baseline. Verify exact-head CI and Pages.
+
+### REL-01 · First awakening crash
+
+A dormant brother with zero saved HP was recruited before the game attempted to time a missing rally. All four brothers reproduced the exception. Only the first awakening repairs a dormant spirit's missing health. Existing casualties remain down. PlayHarness verified the rise, speech, guide, single XP award and reload for each brother. Independent review passed, as did 198 integrated local checks and the unchanged encounter matrix. Verify exact-head CI and Pages.

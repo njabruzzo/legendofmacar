@@ -405,6 +405,9 @@
       const i=kinIndex.get(action);
       if(i>0){
         if(s.party[i].up)return;
+        // Only a first awakening can repair a dormant spirit with no HP.
+        // Already recruited casualties still require healing or camp.
+        if(s.party[i].hp<=0)s.party[i].hp=Math.max(1,s.party[i].max);
         s.party[i].up=true;
         const origin=body?.origin??s.ix;
         if(!f.looted.includes(origin))f.looted.push(origin);
