@@ -16,19 +16,22 @@
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
   const itemClearance=.51;
-  // slide resolves X before Y. Leave room for the intermediate position
-  // on diagonal steps without changing the physical collision radius.
-  const guidanceClearance=itemClearance+.075;
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
   // A clear corridor can still have a chest or quest item across its
   // approach. Check the same footprints as slide before signalling a turn.
   function itemInPath(g,towards){
     const p=g.p,dx=towards.x-p.x,dy=towards.y-p.y;
+    const length2=dx*dx+dy*dy;
+    if(!length2)return false;
+    // slide resolves X before Y. The intermediate step can stray from
+    // the bearing by step length × |sin θ cos θ|. Reserve up to a
+    // 30 Hz sprint step, but keep straight routes past chests open.
+    const clearance=itemClearance+(6.55/30)*Math.abs(dx*dy)/length2;
     for(const item of g.items){
       if(!solidItem(item,g.s.ix))continue;
       const x=item.x-p.x,y=item.y-p.y;
-      const t=(x*dx+y*dy)/(dx*dx+dy*dy);
-      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<guidanceClearance)return true;
+      const t=(x*dx+y*dy)/length2;
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return true;
     }
     return false;
   }
