@@ -1035,6 +1035,23 @@ async function checkCheckpointRetry(p,vp){
     return s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
       !document.querySelector('#modal').open;
   },{timeout:10000});
+  const key='legendofmacar.underworld.book1.v2.checkpoint';
+  const prior=await p.evaluate(k=>localStorage.getItem(k),key);
+  try{
+    await p.evaluate(k=>localStorage.setItem(k,localStorage.getItem(k.slice(0,-'.checkpoint'.length))),key);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#modal.menu[open] [data-cmd="load"]:enabled',{timeout:5000});
+    await p.click('#modal [data-cmd="load"]');
+    await p.evaluate((k,state)=>localStorage.setItem(k,JSON.stringify(state)),key,fixture.future);
+    await p.click('#modal [data-cmd="restore"]');
+    await p.waitForSelector('#modal.checkpointChanged[open]',{timeout:5000});
+    const kept=await p.evaluate(k=>JSON.parse(localStorage.getItem(k.slice(0,-'.checkpoint'.length))).bag.gp,key);
+    if(kept!==123)throw Error('Changed checkpoint overwrote current expedition');
+    await p.click('#modal [data-cmd="close"].primary');
+    console.log('PASS '+vp+' changed checkpoint kept current expedition');
+  }finally{
+    await p.evaluate((k,raw)=>raw===null?localStorage.removeItem(k):localStorage.setItem(k,raw),key,prior);
+  }
   console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
 }
 // Exercise the entrance jamb in both renderers. Use an isolated expedition

@@ -743,10 +743,17 @@
           (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
+      case 'checkpointChanged':
+        title='Checkpoint not loaded';
+        t='<p>'+arg+' Your current expedition is unchanged.</p>'+
+          (s.dead?simple('close','Return to retry options','','primary'):
+            simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':
+        detail=rawRead(checkpoint);
         title='Return to your checkpoint?';t='<p>Progress since your manual save will be replaced.</p>'+simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       case 'dead':
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
+        detail=rawRead(checkpoint);
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+simple('restore','Load checkpoint','','',!valid(decode(detail)))+simple('reset','New expedition');break;
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
@@ -954,7 +961,15 @@
       const saved=!pausedRead&&store(checkpoint,g.s);
       close();notify(saved?'Checkpoint saved.':'Checkpoint not saved. Storage is unavailable.');return;
     }
-    if(cmd==='restore'){const c=read(checkpoint);if(loadState(c))replace(c,true);return;}
+    if(cmd==='restore'){
+      const raw=rawRead(checkpoint);
+      if(unread.has(checkpoint))return show('checkpointChanged','Storage is unavailable.');
+      if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
+      if((panel==='load'||panel==='dead')&&raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
+      const c=decode(raw);
+      if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
+      replace(c,true);return;
+    }
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
     if(['camp','forge'].includes(cmd)&&g.s.combat){notify('Lose your pursuers first.');return;}

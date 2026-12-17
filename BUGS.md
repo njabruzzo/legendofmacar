@@ -186,3 +186,7 @@ Cast Orbo’s shield at the Ruby Door before walking into Goblin Watch. Saving a
 ### Entrance recruitment flags on resume
 
 Text "false" and "0" counted as recruited, removing a fallen brother before the player could awaken him. Normalize explicit boolean strings and binary flags when loading. PlayHarness checks all four brothers, stale loot markers, the rising animation trigger, one XP award and a second load. Local integrated subset passed 194 checks and the encounter matrix matched baseline.
+
+### Checkpoint replacement during load confirmation
+
+A second tab could replace the checkpoint while confirmation was open and silently load that expedition instead. Missing, unreadable and interrupted reads gave no response. Compare the stored text with the confirmation snapshot and leave the active expedition unchanged on failure. Death-screen failures return to retry options. Five PlayHarness cases cover interruptions, external replacement and successful retries. Local integrated subset passed 214 checks. Browser verification pending.
