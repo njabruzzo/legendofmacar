@@ -749,12 +749,21 @@
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
           (s.dead?simple('close','Return to retry options','','primary'):
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
-      case 'load':
+      case 'load':{
         detail=rawRead(checkpoint);
-        title='Return to your checkpoint?';t='<p>Progress since your manual save will be replaced.</p>'+simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
+        const preview=loadState(decode(detail)),saved=preview?.s;
+        const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
+          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
+        title='Return to your checkpoint?';
+        t=summary+'<p>Progress since your manual save will be replaced.</p>'+
+          simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
+      }
       case 'dead':
         detail=rawRead(checkpoint);
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+simple('restore','Load checkpoint','','',!valid(decode(detail)))+simple('reset','New expedition');break;
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
+          (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
+            simple('restore','Load checkpoint','','',!valid(decode(detail))))+
+          simple('reset','New expedition');break;
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
@@ -956,6 +965,10 @@
       // Only this confirmed action authorizes replacing unread autosaves.
       unread.delete(saveId);unread.delete(saveId+'.safe');
       preserveSave=pausedRead=false;storageOK=true;replace(null);return;
+    }
+    if(cmd==='checkCheckpoint'){
+      if(panel==='dead'&&g.s.dead)show('dead');
+      return;
     }
     if(cmd==='retry'){if(lastSafe)replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){
