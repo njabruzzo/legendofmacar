@@ -683,7 +683,8 @@
       }
       const at=v=>project(v[0],v[1],v[2]);
       const stations=[0,.18,.82,1];
-      function part(A,B,rx,ry,key,col){
+      const tint=color=>hit?color.map((c,i)=>c*(i===0?1+.6*hit:1-.48*hit)):color;
+      function part(A,B,rx,ry,key,col,kingHead=false){
         const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2];
         const len=Math.hypot(dx,dy,dz)||1,nx=dx/len,ny=dy/len,nz=dz/len;
         // Scalar cross products avoid temporary vectors for every mesh segment.
@@ -691,11 +692,11 @@
         const ux0=ny*rz0-nz*ry0,uy0=nz*0-nx*rz0,uz0=nx*ry0-ny*0;
         const l=Math.hypot(ux0,uy0,uz0)||1,ux=ux0/l,uy=uy0/l,uz=uz0/l;
         const vx=ny*uz-nz*uy,vy=nz*ux-nx*uz,vz=nx*uy-ny*ux;
-        const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
+        const tone=tint(col);
         // All four rings share a radial offset at each angle. Project directly
         // into world space without allocating an intermediate vector per point.
         const rings=[[],[],[],[]];
-        const facets=giant&&col===skin?[]:null;
+        const facets=(kingHead||giant)&&col===skin?[]:null;
         for(let i=0;i<N;i++){
           const [cos,sin]=directions[i];
           const x=ux*rx*cos+vx*ry*sin;
@@ -711,7 +712,16 @@
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
           for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],facets?facets[i]:tone);
-          quad(key,start,rings[0][k],rings[0][i],start,tone);
+          // Pack pairs of cap triangles into quads on the king's head
+          // and helmet underside. Keep both ends sealed during collapse.
+          if(kingHead){
+            if(i%2&&i<N-1){
+              const [base,,,top]=rings;
+              quad(key,base[0],base[i+2],base[i+1],base[i],tone);
+              if(col===skin)quad(key,top[0],top[i],top[i+1],top[i+2],tone);
+            }
+            if(col===skin)continue;
+          }else quad(key,start,rings[0][k],rings[0][i],start,tone);
           quad(key,end,rings[3][i],rings[3][k],end,tone);
         }
       }
@@ -775,7 +785,7 @@
       chest[2]-=drop;
       part(hip,chest,.20,.12,'iron',metal);part([hip[0],0,.40-drop],[hip[0],0,.52-drop],.19,.13,'cloth',leather);
       // Extend the head's tapered lower ring to the chest without adding faces.
-      part(chest,[chest[0],chest[1],1.01-drop],.115,.105,'plain',skin);
+      part(chest,[chest[0],chest[1],1.01-drop],.115,.105,'plain',skin,m.art==='goblinKing');
       if(giant){
         // The atlas depicts a flame-haired warrior in blackened gold armor.
         const flame=[1.55,.46,.08],hair=[1.22,.27,.055];
@@ -808,18 +818,28 @@
             quad('plain',f(x,-.07,h),f(x,.087,h),tip,tip,hair);
           }
         }
-      }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
+      }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal,m.art==='goblinKing');
       if(m.art==='goblinKing'){
-        // Facial details follow the same animated head transform as the crown.
-        // Keep them in front of the tapered head rings, within collapse support.
-        function faceRect(x,y,w,bottom,top,color){
-          const point=(u,h)=>at([u,chest[1]+y,h-drop]);
-          quad('plain',point(x-w,bottom),point(x-w,top),point(x+w,top),point(x+w,bottom),color);
+        // Attach the entire scowl to the head so it follows hits and falls.
+        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const shadow=[.075,.045,.035],olive=tint([.26,.32,.12]),lime=tint([.56,.63,.29]);
+        const nose=face(0,.149,.861),lip=.835-.007*wind;
+        quad('plain',face(-.055,.112,.846),face(-.035,.122,lip),face(.035,.122,lip),face(.055,.112,.846),shadow);
+        for(const side of [-1,1]){
+          const f=(x,y,h)=>face(side*x,y,h);
+          const tip=f(.217,-.058,.966),fold=f(.148,.027,.899);
+          quad('plain',f(.098,.01,.847),fold,tip,f(.091,.038,.932),olive);
+          quad('plain',f(.091,.038,.932),fold,tip,f(.119,-.036,.943),lime);
+          quad('plain',f(.008,.107,.895),f(.077,.101,.908),f(.064,.102,.878),f(.018,.106,.881),shadow);
+          quad('plain',f(.024,.109,.892),f(.061,.109,.9),f(.054,.109,.888),f(.029,.109,.886),[1.88,1.08,.17]);
+          quad('plain',f(0,.11,.922),f(.03,.109,.867),f(.011,.13,.85),nose,side>0?lime:olive);
+          quad('plain',f(.034,.127,.811),f(.054,.122,.819),f(.059,.13,.865),f(.047,.135,.843),[.8,.77,.62]);
+          quad('plain',f(.017,.109,.874),f(.094,.075,.886),f(.071,.085,.792),f(.027,.107,.805),olive);
+          if(!renderer.soft){
+            quad('plain',f(.003,.111,.896),f(.086,.088,.914),f(.076,.071,.946),f(.012,.107,.922),lime);
+            quad('plain',f(.116,.031,.874),f(.134,.027,.877),f(.128,.034,.839),f(.116,.035,.839),[1.41,.83,.21]);
+          }
         }
-        const shadow=[.075,.045,.035];
-        for(const side of [-1,1])faceRect(side*.044,.102,.026,.886,.908,shadow);
-        faceRect(0,.107,.035,.828,.842,shadow);
-        if(!renderer.soft)faceRect(0,.116,.018,.85,.891,[.45,.53,.27]);
         // The source painting has a gold crown. Keep its full silhouette
         // on the low-detail mesh without adding another set of tubular joints.
         const crown=(i,h)=>at([.136*directions[i][0],chest[1]+.122*directions[i][1],h-drop]);
@@ -965,7 +985,6 @@
           // A straight shaft saves 2N quads for the king's curled fingers.
           // Both rings, the knuckles and the jewel share the wrist's basis.
           const shaft=h=>directions.map(([x,y])=>at(grip(h,.022*x,.022*y)));
-          const tint=color=>hit?color.map((c,i)=>c*(i===0?1+.6*hit:1-.48*hit)):color;
           const shaftTone=tint(gilt);
           const lower=shaft(-.28),upper=shaft(.32);
           const butt=at(grip(-.28)),tip=at(grip(.32));
