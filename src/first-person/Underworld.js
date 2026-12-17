@@ -40,12 +40,18 @@
     if(!Number.isFinite(yaw))return angle(target);
     return angle(yaw+clamp(angle(target-yaw),-Math.max(0,dt)*rate,Math.max(0,dt)*rate));
   }
-  // Plant the feet on a sharp reversal. Separate start and release angles
-  // keep a changing waypoint from toggling between turning and walking.
-  function pivotBeforeStride(actor,heading,moving){
-    const threshold=actor.pivoting?Math.PI/4:2*Math.PI/3;
-    actor.pivoting=moving&&Math.abs(angle(heading-actor.yaw))>threshold;
-    return actor.pivoting;
+  const followerTurn=6,guideTurn=5;
+  // Slide first so a wall can redirect a stride. Plant the feet if even
+  // the next turn would leave the step behind the actor, then turn toward
+  // the reachable direction. A narrower release angle prevents jitter.
+  function plantForTurn(actor,x,y,turnStep){
+    const dx=actor.x-x,dy=actor.y-y;
+    const heading=Math.atan2(dx,-dy);
+    const threshold=actor.pivoting?Math.PI/4:Math.min(2*Math.PI/3,Math.PI/2+turnStep);
+    actor.pivoting=Math.hypot(dx,dy)>.0001&&Math.abs(angle(heading-actor.yaw))>threshold;
+    if(!actor.pivoting)return;
+    actor.x=x;actor.y=y;
+    return heading;
   }
   // Observe resolved motion, not the requested velocity: wall slides and pack
   // avoidance change the direction an actor actually travels. Explicit facing
@@ -511,15 +517,16 @@
         const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
-        const pivot=pivotBeforeStride(a,dir,moving&&!form&&!s.combat);
-        if(moving&&!pivot){
+        if(moving){
           const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
           this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
         }
+        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,followerTurn*dt):undefined;
+        if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          pivot?dir:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
-        locomotion(a,oldX,oldY,dt,facing);
+          pivot!==undefined?pivot:moved>.0001?undefined:front?bearing(a,front):form?bearing(a,p):undefined;
+        locomotion(a,oldX,oldY,dt,facing,followerTurn);
         members.push(a);
       }
       this.company=members;
@@ -567,20 +574,21 @@
       const d=dist(a,next),dir=bearing(a,next);
       const oldX=a.x,oldY=a.y;
       a.walking=false;
-      const pivot=pivotBeforeStride(a,dir,d>.22);
-      if(d>.22&&!pivot){
+      let pivot;
+      if(d>.22){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
         const moved=Math.hypot(x-a.x,y-a.y);
-        a.walking=moved>.0001;
-        if(pace>.0001&&!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
+        pivot=plantForTurn(a,x,y,guideTurn*dt);
+        a.walking=moved>.0001&&pivot===undefined;
+        if(pace>.0001&&moved<=.0001&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
           a.x=p.x;a.y=p.y;a.next=0;
         }
-      }
-      const facing=pivot?dir:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      }else a.pivoting=false;
+      const facing=pivot!==undefined?pivot:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
       // A catch-up teleport is not a stride and must not advance the gait.
-      locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,5);
+      locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
     }
     nearby(){
       const p=this.p;
