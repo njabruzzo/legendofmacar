@@ -240,10 +240,10 @@
   // Rebuild geometry from the campaign even when restoring an active fight.
   function gazeCone(m,p,saved){
     const {cone,cycleEverySec}=root.L8.BEHOLDER,duration=2*cycleEverySec;
-    const valid=typeof saved?.open==='boolean'&&Number.isFinite(saved.yaw)&&
+    const valid=typeof saved?.open==='boolean'&&Number.isFinite(saved.yaw)&&Math.abs(saved.yaw)<=Math.PI&&
       Number.isFinite(saved.remaining)&&saved.remaining>0&&saved.remaining<=duration;
     return {x:m.x,y:m.y,angle:cone.angle*Math.PI/180,length:cone.lengthTiles,
-      yaw:valid?angle(saved.yaw):bearing(m,p),open:valid?saved.open:true,
+      yaw:valid?saved.yaw:bearing(m,p),open:valid?saved.open:true,
       duration,remaining:valid?saved.remaining:duration};
   }
   const breathDuration=1.4,breathInterval=6; // Skip the next three-second combat window.
@@ -317,8 +317,9 @@
       }
       this.tyrant=s.n===8?this.mobs.find(m=>m.key==='beholder'&&m.hp>0):null;
       if(this.tyrant?.mode==='chase'){
-        const m=this.tyrant;
-        m.gaze=gazeCone(m,this.p,m.gaze);
+        const m=this.tyrant,saved=m.gaze;
+        m.gaze=gazeCone(m,this.p,saved);
+        if(saved)this.restoreAreaDefense(saved,m.gaze,0);
         if(m.gaze.open&&m.casting)m.wind=0;
       }
       this.dragonImpact=null;
@@ -1126,6 +1127,7 @@
     setGaze(m,open){
       m.gaze=gazeCone(m,this.p);
       m.gaze.open=open;
+      m.gaze.shield=this.timers.shield;
       if(open)this.fx.gazeOpen=true;
       else this.fx.gazeBlink=true;
     }
@@ -1152,6 +1154,7 @@
       return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
     }
     get pendingAreaAttack(){
+      if(this.s.n===8)return this.eyeGaze;
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
     restoreAreaDefense(saved,mark,grace){
@@ -1514,7 +1517,12 @@
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
     incoming(){
-      const p=this.p,protectedUntil=Math.max(this.timers?.evade||0,this.suppressed?0:this.timers?.shield||0);
+      const p=this.p,gaze=this.eyeGaze;
+      // A blink can end while a strike is winding up or a ray is in flight.
+      // Only the dodge is certain to protect Macar past the next opening.
+      const shield=this.suppressed?0:this.timers?.shield||0;
+      const protectedUntil=Math.max(this.timers?.evade||0,
+        gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
       const consider=(from,spell,seconds,span)=>{
         // An absorbed hit must not hide the next attack after protection ends.
@@ -1744,7 +1752,7 @@
       this.fx={};this.message='';
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
-      const impact=this.pendingAreaAttack?.remaining||this.eyeGaze?.remaining;
+      const impact=this.pendingAreaAttack?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
         this.advanceStep(impact,input,false);
         if(this.s.dead||this.s.won)return;
