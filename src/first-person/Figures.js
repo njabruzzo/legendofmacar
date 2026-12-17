@@ -20,6 +20,7 @@
   // Optional models use the original atlas and stay out of the Hybrid roster.
   const prototypeCatalog={elf:[360,378,206,11,369,93,169,124,186]};
   const cache=new Map(),actors=new WeakMap();
+  const fallDuration=.76;
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
@@ -292,7 +293,7 @@
     const rising=m.risingAt!=null,dead=m.fallenAt!=null||rising,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
     const fall=rising?(quiet?0:1-smooth((time-m.risingAt)/(m.riseDuration||1.4))):
-      dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
+      dead?(quiet?1:smooth((time-m.fallenAt)/fallDuration)):0;
     const still=quiet||dead;
     const wind=!still&&m.wind>0?clamp(1-m.wind/(m.duration||.58)):0;
     const recovery=!still&&m.recovery>0?clamp(m.recovery/.46):0;
@@ -426,7 +427,9 @@
     // A settled corpse can be reused only at the same world transform.
     // A revival or restored actor must never inherit a frozen corpse mesh.
     const settled=buf.settledAt;
+    // Reduced motion settles immediately; normal motion may still be mid-fall.
     if(batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
+      (quiet||time-m.fallenAt>=fallDuration)&&
       settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
       settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
       return [batch,rear];
