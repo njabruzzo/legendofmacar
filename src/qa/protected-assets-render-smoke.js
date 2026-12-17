@@ -859,7 +859,19 @@ async function checkDragRelease(p,vp){
       if(held<=before)throw Error('Stylus drag failed to turn');
       stylus('pointermove',260,0);
       if(window.dragProbe.calls!==held)throw Error('Stylus hover continued turning');
+      for(const pointerType of ['mouse','touch','pen']){
+        const count=window.dragProbe.calls;
+        for(const type of ['pointerdown','pointerup']){
+          const down=type==='pointerdown';
+          game.dispatchEvent(new PointerEvent(type,{
+            bubbles:true,pointerType,pointerId:78,button:0,buttons:down?1:0,
+            clientX:innerWidth*.55+(down?0:32),clientY:innerHeight*.48
+          }));
+        }
+        if(window.dragProbe.calls!==count+1)throw Error(pointerType+' missed release displacement');
+      }
     });
+    console.log('PASS '+vp+' release displacement turns without a move event');
     console.log('PASS '+vp+' synthetic pen hover stops drag');
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
   }finally{

@@ -42,3 +42,7 @@ Optional combat.orboSeconds stores remaining simulation seconds, bounded to (0, 
 ### Manual checkpoint writes
 
 The menu captures the checkpoint text on open. Save checks the slot again before writing. A changed or unreadable checkpoint stays untouched until the player reopens the menu and selects Save again. This detects changes during the menu session. The storage API does not make the final comparison and write atomic across tabs. Automatic saves retain their existing behavior.
+
+### Manual drag release
+
+When pointer lock is unavailable, count the final displacement between the last delivered position and pointerup toward the six-pixel tap threshold. Apply that remaining look delta once on a drag. Cancellation never synthesizes a tap. A missing pointermove previously turned a 140-pixel drag into a maul swing costing nine stamina. Mouse, pen and touch regressions passed locally.
