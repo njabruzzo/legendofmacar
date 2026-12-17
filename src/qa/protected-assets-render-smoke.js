@@ -433,6 +433,42 @@ async function checkTabletStick(p,vp){
 
 // Recover through the real boot path, including options initialization, camera
 // migration and the first autosave. This context contains only synthetic saves.
+async function checkGraphicsRecovery(p){
+  await p.click('#modal button[data-cmd="close"]');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  const supported=await p.evaluate(()=>{
+    const gl=document.querySelector('#scene').getContext('webgl');
+    const ext=gl?.getExtension('WEBGL_lose_context');
+    if(!ext)return false;
+    window.restoreTestScene=()=>ext.restoreContext();
+    ext.loseContext();
+    return true;
+  });
+  if(!supported){
+    console.log('SKIP WebGL context loss extension unavailable');
+    return;
+  }
+  await p.waitForSelector('#modal[open] [data-recovery]');
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>window.dispatchEvent(new Event('resize')));
+  await p.click('#modal button[data-cmd="close"]');
+  await p.evaluate(()=>{
+    if(!document.querySelector('#modal[open] [data-recovery]'))
+      throw Error('Dismissed pause while the scene was unavailable');
+    window.restoreTestScene();
+    delete window.restoreTestScene;
+  });
+  await p.waitForFunction(()=>!document.querySelector('[data-recovery]'));
+  if(!await p.$('#modal[open]'))throw Error('Graphics recovery resumed without player input');
+  await p.click('#modal button[data-cmd="close"]');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  await p.evaluate(async()=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const gl=document.querySelector('#scene').getContext('webgl');
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Scene failed after graphics recovery');
+  });
+  console.log('PASS Chrome WebGL loss, protected pause, restore and deliberate resume');
+}
 async function checkLiftReturn(p){
   const fixture=await p.evaluate(async()=>{
     const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
@@ -1038,7 +1074,10 @@ async function runExpedition(base,vp,browser){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);
     }
-    if(vp==='laptop')await checkLiftReturn(p);
+    if(vp==='laptop'){
+      await checkLiftReturn(p);
+      await checkGraphicsRecovery(p);
+    }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
   }finally{await ctx.close();}

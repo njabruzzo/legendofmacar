@@ -8,7 +8,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
 module.exports=async function bootPlay({coarse=false,audio={},localStorage={getItem(){return null;},setItem(){}}}={}){
   const listeners={},elements={};
   const getElementById=id=>elements[id]??={
-    addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];},
+    events:{},addEventListener(name,fn){this.events[name]=fn;},querySelector(){return null;},querySelectorAll(){return [];},
     style:{removeProperty(){}},showModal(){this.open=true;},close(){this.open=false;}
   };
   const document={getElementById,addEventListener(name,fn){listeners[name]=fn;}};
