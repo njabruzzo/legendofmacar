@@ -21,3 +21,9 @@ Hybrid meshes, Painted creatures and software rendering are supported paths. Kee
 - Improve existing encounters from reproducible playtest evidence before adding more enemies or systems.
 - **Proposal for review, not approved scope:** a short optional environmental memory at each brother’s resting place, using existing lore and no new progression gate. First establish whether playtests show a narrative/onboarding gap; write a concrete treatment before implementation.
 - No multiplayer, monetization, engine migration or new campaign direction is committed by this roadmap.
+
+## Book I release direction • 17 December 2026
+
+Keep all ten floors. Give each floor a memorable encounter, a readable route and a reason to explore. Judge creature silhouettes, contact, material detail and lighting in motion at normal playing distances and close range. Capture real encounters with the correct HUD in both browser renderers.
+
+Useful-looking objects should respond. Let Macar take or use visible tools and supplies, or remove misleading clutter. Group related objects under one action and show when a group has been searched. Keep shortcuts for quick play. Favor decisions and discoveries over repeated clicks. Verify interaction range, obstacles, combat priority, persistence and reward balance before release.

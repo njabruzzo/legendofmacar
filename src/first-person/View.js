@@ -417,7 +417,8 @@
     const aspect=w/h,fy=Math.min(1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
     const eye=[p.x,p.y,Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
     const seen=sight(g,aspect,fx);
-    const geo=mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
+    const geo=mesh.batches.filter(b=>(seen.has(b.ix)||seen.has(b.other))&&
+      (!b.seal||!g.floor.searched.includes(b.ix)));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
     const {quad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
