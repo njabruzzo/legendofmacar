@@ -1027,10 +1027,10 @@
       return clamp(turn,-.8,.8);
     }
     // Keep facing Macar. When backed against a wall, try the open shoulder
-    // instead of turning away or walking into the stone until the next cast.
-    casterStep(m,d,dt){
+    // instead of turning away or walking into the stone.
+    retreatStep(m,d,dt,clearance){
       const face=bearing(m,this.p),x=m.x,y=m.y;
-      const step=Math.min(1.65*dt,5-d);
+      const step=Math.min(1.65*dt,clearance-d);
       if(step>0){
         const side=m.hits%2?1:-1;
         for(const offset of [Math.PI,side*Math.PI/2,-side*Math.PI/2]){
@@ -1086,6 +1086,11 @@
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // A dodge may end inside the giant's stance. Give ground during
+        // cooldown without interrupting a crossing or delaying the next hit.
+        if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
+          this.retreatStep(m,d,dt,giantClearance);return;
+        }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
           const step=Math.min(dt,m.resetStep),face=bearing(m,p);
           const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
@@ -1123,7 +1128,7 @@
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&ranged&&!m.boss&&m.cd&&d<8){
-          this.casterStep(m,d,dt);return;
+          this.retreatStep(m,d,dt,5);return;
         }
         if(sight&&d<reach-.24){
           m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
