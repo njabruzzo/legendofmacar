@@ -2075,9 +2075,10 @@
       const m=this.aim(maulReach,maulArc);
       return m&&this.ambushable(m)?m:null;
     }
+    get strikeDelay(){return guardDelay(this.timers);}
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
-      if(s.dead||s.won||t.swing||t.evade||t.stun)return;
+      if(s.dead||s.won||this.strikeDelay)return;
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
       }
