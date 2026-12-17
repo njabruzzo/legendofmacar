@@ -345,7 +345,8 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:portrait){
   /* Keep the damage roll away from the target and the guard cue. */
   .battle.giant #notice{top:61vh}
-  .battle.giant #party{top:max(25vh,182px)}
+  /* Reserve the ward row and incoming spell cue below the target. */
+  .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
 /* A single camera-space rig keeps both hands registered at every aspect ratio. */
@@ -379,7 +380,7 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #focus{
     left:max(env(safe-area-inset-left),var(--edge));
     top:calc(max(env(safe-area-inset-top),3.2vh) + clamp(28px,2.5vw,40px));
-    transform:none;width:clamp(192px,29vw,350px)
+    transform:none;width:clamp(216px,29vw,350px)
   }
   .giant #focus .enemy{
     display:grid;grid-template-columns:1fr auto;align-items:center;
@@ -398,7 +399,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 @media (orientation:landscape) and (min-width:540px) and (max-height:350px){
-  .battle.giant.touch #stick{top:78%}
+  .battle.giant.touch #stick{top:82%}
   .battle.giant:not(.touch) #party{display:grid;grid-template-columns:auto auto;gap:4px;bottom:10vh}
   .battle.giant:not(.touch) .captain{grid-column:1/-1;grid-row:3;justify-self:start}
 }

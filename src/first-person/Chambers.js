@@ -42,6 +42,12 @@
     ['bridge','firegiant','hellHound','forge','chest'],['wraith','bridge','forge','chest']];
   const themes = ['','mine','warren','web','hold','palace','forge','crystal','palace','vault','throne'];
   const floors = ['','The Deep Seam','Goblin Warrens','The Webbed Deep','Orc Hold','The Drow Deep','The Burning Halls','The Deep Stone','The Eye Tyrant','The Red Hoard','Temple of Grond'];
+  // Keep the campaign IDs for encounters and saves. Name the guard posts
+  // for the adjacent halls or broken ground so vault clues give away no foes.
+  const landmarks = {
+    'moved-wargs-deep':'Scarred Worg Pens','moved-wargs-mid':'Worg Crossroads','moved-wargs-east':'Rusted Worg Pens',
+    duergar:'Ruby Watch',umberhulk:'The Broken Watch',firegiant:'Hoard Watch',hellHound:'Forge Watch'
+  };
   const specials = {
     'hourglass-vault':'bronze',camp:'noz','north-web':'pixie','ogre-cave':'eggs','vein-cut':'ore',
     'bronze-hall':'chest','stair-chamber':'stair','ruby-den':'door','ruby-court':'door',
@@ -101,7 +107,7 @@
         if(action==='noz') scene='camp';
         if(id==='king-hall') scene='throne';
         if(id==='orc-den-now-goblins') name='The Sacked Den';
-        if(id.startsWith('moved-wargs')) name='Worg Pens';
+        if(Object.hasOwn(landmarks,id))name=landmarks[id];
       }
       cells[ix]={ix,id,x,y,name,scene,action,foes};
     });

@@ -113,3 +113,7 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 - #443 at cf27f9d. Mixed cached versions could hide Pordum’s prompt with a script exception. The hint tolerates an older world module. PropPriority covers selecting bones without spending a flame in four halls and using the pressure plate beside the stealth check in Widow’s Walk.
 - BagRecovery covers a partial inventory that credited missing counters as NaN and persisted null after spending a search. Only known counters are normalized. Missing supplies start at zero.
 - RoyalGuard covers a maul contact in the same simulation tick as an earlier boss strike. Compare contact against the ward at tick start so the enemy update cannot subtract the elapsed time twice.
+
+## Worg Pens • 17 December 2026
+
+- A saved warg with XP “126” could concatenate a reward onto Macar’s experience and take him from level 7 to 10 in one action. Missing XP could spend food and save null experience. FoeXPRecovery restores malformed values from the campaign monster table for peaceful and combat rewards. Valid custom amounts survive.

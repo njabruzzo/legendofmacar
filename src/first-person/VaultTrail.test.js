@@ -45,12 +45,29 @@ for(const coarse of [false,true])test('Vault trail preserves or replaces a pin b
   assert.doesNotMatch(modal.innerHTML,/data-cmd="pin"/);
 });
 
-test('The two Outer Guard vaults on IX have distinct map labels',async()=>{
+test('The pens and guard posts have distinct landmarks on the map and compass',async()=>{
   const {game:g,elements,listeners}=await boot();
-  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
-  const guards=g.rooms.filter(r=>r.name==='The Outer Guard');
-  assert.equal(guards.length,2);
-  g.floor.visited.push(...guards.map(r=>r.ix));
-  listeners.keydown({key:'m',preventDefault(){}});
-  for(const side of ['West','East'])assert.ok(elements.modal.innerHTML.includes('The Outer Guard · '+side));
+  const landmarks={
+    4:{'moved-wargs-deep':'Scarred Worg Pens','moved-wargs-mid':'Worg Crossroads','moved-wargs-east':'Rusted Worg Pens'},
+    8:{duergar:'Ruby Watch',umberhulk:'The Broken Watch'},
+    9:{firegiant:'Hoard Watch',hellHound:'Forge Watch'},
+    10:{wraith:'The Outer Guard'}
+  };
+  const key=key=>listeners.keydown({key,preventDefault(){}});
+  for(let n=1;n<=10;n++){
+    if(n>1){g.floor.lever=true;g.travel(n);}
+    assert.equal(new Set(g.rooms.map(r=>r.name)).size,g.rooms.length,'Unique names on floor '+n);
+    if(!landmarks[n])continue;
+    for(const [id,name] of Object.entries(landmarks[n])){
+      const room=g.rooms.find(r=>r.id===id);
+      assert.equal(room.name,name);
+      if(n===9)assert.ok(g.world.areas[room.ix].secret,'Both guard posts retain their vaults');
+      g.floor.visited.push(room.ix);
+      g.command('pin',room.ix);
+      assert.equal(g.guide.name,name);
+      key('m');
+      assert.ok(elements.modal.innerHTML.includes('◆ '+name));
+      key('m');
+    }
+  }
 });

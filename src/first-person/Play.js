@@ -596,9 +596,14 @@
       case 'powers':title='Rune abilities';t=powers();eyebrow=s.focus+' of 3 runes';break;
       case 'approach':{
         const a=g.approach();
-        title=a.name;eyebrow='Ability check · '+a.ability;
+        title=a.name;eyebrow=(a.bait?g.rooms[a.ix].name:'Ability check')+' · '+a.ability;
         t='<p>'+a.text+'</p>'+line('Best chance',a.actor)+line('Roll','1d20 '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus))+line('Difficulty',a.dc)+
-          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die','','primary')+simple('close','Reconsider');
+          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die','','primary');
+        if(a.bait){
+          t+='<p>Spend 1 ration to slip past without a roll. You earn the same XP but no hides.</p>'+
+            simple('bait','Toss 1 ration · '+s.bag.rations+' in pack',a.ix,'',!s.bag.rations);
+        }
+        t+=simple('close','Reconsider');
         break;}
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
