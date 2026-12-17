@@ -703,14 +703,28 @@
     }
     if(cmd==='guide'){g.command('scout',arg);close();event(true);hud();return;}
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
-    if(cmd==='style'){
-      opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
-      saveOptions();show('menu');return;
-    }
-    if(cmd==='motion'||cmd==='speed'){
-      if(cmd==='motion')opts.quiet=!opts.quiet;
-      else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
-      saveOptions();hud();if(panel==='menu')show('menu');return;
+    if(cmd==='style'||cmd==='motion'||cmd==='speed'){
+      let label;
+      if(cmd==='style'){
+        opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
+        label='Creatures · '+opts.creatures;
+      }else if(cmd==='motion'){
+        opts.quiet=!opts.quiet;
+        label='Motion '+(opts.quiet?'reduced':'full');
+      }else{
+        opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
+        label='Look speed · '+opts.speed;
+      }
+      saveOptions();
+      if(cmd!=='style')hud();
+      // The setting button is already mounted. Updating its label avoids
+      // rebuilding the dialog and moving keyboard focus to Resume.
+      const control=panel==='menu'&&modal.querySelector('[data-cmd="'+cmd+'"]');
+      if(control){
+        control.textContent=label;
+        control.setAttribute('aria-label',label);
+      }else if(panel==='menu'||cmd==='style')show('menu');
+      return;
     }
     if(cmd==='full'){
       if(document.fullscreenElement)document.exitFullscreen?.();
