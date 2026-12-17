@@ -24,3 +24,7 @@ Current release: PRs #397–404 are merged through `119ea56`; latest QA and Page
 ### Doorway cover · P1 · 17 December
 
 A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Verify integrated CI and playtest fighting across a doorway.
+
+### WORLD-01 · 17 December
+
+Movement and prompt audit on 997ea70 reached 349 props across ten floors from cleared room centers. Of these, 327 responded along the straight approach and 22 needed a sidestep in this script. Tested 147 barrels, 51 stands, 45 bone piles, 40 tool piles and 66 braziers with one rune available. This does not cover travel between rooms, live combat, visual legibility or reward outcomes. Check the most obstructed approaches from actual entrances next.
