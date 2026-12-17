@@ -757,6 +757,7 @@
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r,c=skin)=>part(a,b,r,w,'plain',c);
         const y=chest[1],jaw=.844-.026*wind,ash=[.09,.055,.04];
+        let weaponContact;
         bone([0,0,.43],neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
         bone([-.17,y,.742],[.17,y,.742],.029);
@@ -790,11 +791,15 @@
           if(arm){
             // Fold the blade toward the fallen body so it cannot pierce the floor.
             const angle=(.32-1.12*raise+1.48*strike)*fallCos;
-            part(hand,[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)],.032,.014,'iron',metal);
+            const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
+            part(hand,tip,.032,.014,'iron',metal);
+            // Use the striking section of the blade, as for textured rigs.
+            const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
+            weaponContact={x,y,z};
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }
         }
-        return;
+        return weaponContact;
       }
       // Buckle early, then release the knees before the elbow takes weight.
       // Keep boot anchors fixed and lower the whole upper body as one unit.
@@ -1093,8 +1098,9 @@
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
+      let proceduralContact;
       if(!modeled){
-        if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
+        if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
@@ -1114,7 +1120,7 @@
           const reach=Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
-          const pt=modeled&&(m.muzzle||root.MacarFigures.contact(m));
+          const pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
           const inset=m.muzzle?.075:.16;
