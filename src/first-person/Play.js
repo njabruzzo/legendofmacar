@@ -590,15 +590,17 @@
       (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
   }
   function pack(){
-    const s=g.s,b=s.bag;
+    const s=g.s,b=s.bag,waiting=g.timers.brew>0;
+    const unavailable=waiting||s.party[0].hp===s.party[0].max;
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
           name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
-      }).join('')+'<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||s.party[0].hp===s.party[0].max)+
-      simple('potion','Drink potion','','',!b.potion||s.party[0].hp===s.party[0].max)+'</div>'+
+      }).join('')+(waiting?'<p class="sub">Resume play before drinking again.</p>':'')+
+      '<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||unavailable)+
+      simple('potion','Drink potion','','',!b.potion||unavailable)+'</div>'+
       line('Rations',b.rations)+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');

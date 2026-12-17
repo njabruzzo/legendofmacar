@@ -36,3 +36,7 @@ At 6e7e0e3 a saved search recorded as the string "0" allowed the entrance cache 
 ### REL-01 · First awakening crash
 
 A dormant brother with zero saved HP was recruited before the game attempted to time a missing rally. All four brothers reproduced the exception. Only the first awakening repairs a dormant spirit's missing health. Existing casualties remain down. PlayHarness verified the rise, speech, guide, single XP award and reload for each brother. Independent review passed, as did 198 integrated local checks and the unchanged encounter matrix. Verify exact-head CI and Pages.
+
+### CTRL-01 · Potion and ale recovery
+
+During the shared 1.45 second delay, the pack still offered both drinks. Choosing one closed the pack without feedback. Disable both during recovery, explain that simulation resumes outside the pack and show remaining time on a premature shortcut. Both potion-first and ale-first regressions passed. Integrated subset passed 226 checks and encounter matrix output was unchanged.

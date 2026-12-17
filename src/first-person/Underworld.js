@@ -2280,7 +2280,8 @@
           else this.floor.pin=arg;
           this.guidance();break;
         case 'potion':case 'ale':
-          if(!this.timers.brew&&this.drink(cmd))this.timers.brew=1.45;
+          if(this.timers.brew)this.message='Wait '+(Math.ceil(this.timers.brew*10)/10).toFixed(1)+' s before drinking again.';
+          else if(this.drink(cmd))this.timers.brew=1.45;
           break;
         case 'search':this.search();break;
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
