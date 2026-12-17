@@ -325,7 +325,7 @@
   }
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
-    mouse.padTap=null;stick.className='';
+    mouse.promptTap=null;mouse.padTap=null;stick.className='';
     mouse.track=null;
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -460,10 +460,10 @@
     set('focus',enemy+danger);
     const prompt=(cmd,key,label,text=label)=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,'interact');
     const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
-    // A trap can be disarmed while sneaking up on a sentry. Keep both
-    // actions available to touch players with the full accessible names.
-    const both=check&&interact?.act==='trap';
-    set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
+    // A sentry in sight must not hide a usable stair or trap on touch.
+    // Keep the full accessible names on the compact pair of buttons.
+    const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':null;
+    set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
@@ -1111,7 +1111,13 @@
     const tap=mouse.padTap;
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
-    const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
+    const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
+    // Only the primary touch gets a native click. Keep a second finger
+    // free to use a prompt while the first steers or holds sneak.
+    if(e.pointerType==='touch'&&e.isPrimary===false&&(cmd==='use'||cmd==='approach')){
+      mouse.promptTap={id:e.pointerId,button};
+      return;
+    }
     if(cmd==='lock'){
       // Only primary pointer activation toggles tracking; secondary buttons
       // on the HUD must not unexpectedly change the camera target.
@@ -1180,6 +1186,15 @@
     }
   });
   function up(e){
+    const tap=mouse.promptTap;
+    if(tap&&tap.id===e.pointerId){
+      mouse.promptTap=null;
+      if(e.type==='pointerup'&&!panel&&
+         document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cmd]')===tap.button){
+        dispatch(tap.button.dataset.cmd);
+      }
+      return;
+    }
     if(e.pointerId===thumb?.id){
       // Track the complete drag, including a return to the starting point.
       if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&

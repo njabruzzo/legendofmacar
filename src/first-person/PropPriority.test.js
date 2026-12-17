@@ -58,3 +58,43 @@ for(const coarse of [false,true]){
     assert.match(elements.prompt.innerHTML,/Slip through the web/);
   });
 }
+
+for(const coarse of [false,true]){
+  test('The stair remains usable beside a bluff on '+(coarse?'touch':'keyboard'),async()=>{
+    const {game:g,frame,elements,listeners}=await bootPlay({coarse});
+    g.s.ix=13;
+    Object.assign(g.p,{x:61.60908,y:17.60824,yaw:-1.43712});
+    listeners.keydown({key:'c',preventDefault(){}});
+    for(const open of [false,true]){
+      g.floor.lever=open;
+      g.refresh();
+      frame(80);frame(80);
+      assert.equal(g.nearby()?.act,'stair');
+      assert.match(elements.prompt.innerHTML,open?/aria-label="Take the stairs"/:/aria-label="Stair sealed · Throw the ruby lever"/);
+      assert.match(elements.prompt.innerHTML,/data-cmd="use".*<\/kbd>Stair<\/button>/);
+      assert.match(elements.prompt.innerHTML,/data-cmd="approach".*aria-label="Bluff the sentry"/);
+      if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+      else listeners.keydown({key:'e',preventDefault(){}});
+      if(open)assert.match(elements.modal.innerHTML,/Descending to floor II/);
+      else assert.match(g.message,/Throw the ruby lever to open the stair/);
+    }
+  });
+}
+
+test('Second-finger interaction requires release on the original prompt',async()=>{
+  const {game:g,document,listeners:l,frame}=await bootPlay({coarse:true});
+  g.s.ix=13;
+  Object.assign(g.p,{x:61.60908,y:17.60824,yaw:-1.43712});
+  frame(80);
+  const button={dataset:{cmd:'use'},closest:()=>button};
+  const send=type=>l[type]({type,pointerType:'touch',isPrimary:false,pointerId:4,target:button});
+  document.elementFromPoint=()=>button;
+  send('pointerdown');send('pointercancel');send('pointerup');
+  assert.doesNotMatch(g.message||'',/ruby lever/);
+  document.elementFromPoint=()=>null;
+  send('pointerdown');send('pointerup');
+  assert.doesNotMatch(g.message||'',/ruby lever/);
+  document.elementFromPoint=()=>button;
+  send('pointerdown');send('pointerup');
+  assert.match(g.message,/Throw the ruby lever/);
+});
