@@ -71,6 +71,49 @@ async function run(base,vp,browser){
   if(shotDir) await p.screenshot({path:path.join(shotDir,'smoke-'+vp+'.png')});
   await ctx.close(); return {vp,r,errs};
 }
+// Observe the real soundscape signal boundary; this is routing evidence,
+// not a speaker/headphone listening test. The next recovery fixture reloads.
+async function checkKinCall(p,vp){
+  await p.evaluate(()=>{
+    window.kinTick=MacarWorld.Expedition.prototype.tick;
+    window.kinSignal=MacarScore.signal;window.kinSignals=[];
+    MacarWorld.Expedition.prototype.tick=function(...args){
+      window.kinGame=this;return window.kinTick.apply(this,args);
+    };
+    MacarScore.signal=function(...args){
+      window.kinSignals.push({pan:args[3],volume:args[4]});
+      return window.kinSignal.apply(this,args);
+    };
+  });
+  try{
+    await p.waitForFunction(()=>window.kinGame);
+    await p.evaluate(()=>{
+      const g=window.kinGame;window.kinPin=g.floor.pin;
+      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];window.kinStart=g.time;
+    });
+    await p.waitForFunction(()=>window.kinGame.time-window.kinStart>.3);
+    if(await p.evaluate(()=>window.kinSignals.length))throw Error('Pinned room emitted a brother call');
+    const expected=await p.evaluate(()=>{
+      const g=window.kinGame;delete g.floor.pin;g.guidance();g.time+=13;
+      const goal=g.guide.goal;
+      if(!goal.dormant)throw Error('Missing dormant compass goal');
+      return Math.sin(Math.atan2(goal.x-g.p.x,g.p.y-goal.y)-g.p.yaw);
+    });
+    await p.waitForFunction(()=>window.kinSignals.length>0);
+    const calls=await p.evaluate(()=>window.kinSignals);
+    if(calls.length!==1||Math.abs(calls[0].pan-expected)>1e-8)throw Error('Brother call disagrees with compass target');
+    console.log('PASS '+vp+' brother audio follows dormant compass goal and ignores pinned room');
+  }finally{
+    await p.evaluate(()=>{
+      MacarWorld.Expedition.prototype.tick=window.kinTick;MacarScore.signal=window.kinSignal;
+      if(window.kinGame){
+        if(window.kinPin===undefined)delete window.kinGame.floor.pin;else window.kinGame.floor.pin=window.kinPin;
+        window.kinGame.guidance();
+      }
+      for(const key of ['kinTick','kinSignal','kinSignals','kinGame','kinPin','kinStart'])delete window[key];
+    });
+  }
+}
 // Exercise a restored full party in an isolated browser context. Capture
 // actual mesh submissions and sample only the music bus, excluding UI sounds.
 async function checkCompany(p,vp){
@@ -400,6 +443,7 @@ async function runExpedition(base,vp,browser){
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    await checkKinCall(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkPauseRepeat(p,vp);

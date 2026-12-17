@@ -21,3 +21,5 @@ Review the optional environmental-memory proposal in [GAME_DESIGN.md](GAME_DESIG
 Current integration: PR #390 also addresses CTRL-04 (shifted release/dual-Shift), COMBAT-05 (post-cast travel only) and ROUTE-02 (stale recruitment markers). 222 tests and independent review pass; final Chrome CI/release pending.
 
 PRs #389–396 have now merged through `b54e63b`; main QA and Pages succeeded. Reconcile current remote before new work. This verification branch adds native Chrome shifted-release/dual-Shift coverage. Physical keyboard/touch, natural combat appearance and measured frame-time gaps remain.
+
+Current follow-up: PR #399 shipped with exact-head Chrome checks and Pages/live verification. PR #397 audio guidance integration is active; PR #398 campaign route coverage remains pending. CTRL-05 audit: missed manual-look pointerup followed by mouse moves with buttons=0 still rotates view in actual-handler reproduction; confirm native reachability and reconcile released drag state.

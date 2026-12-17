@@ -152,8 +152,10 @@
     air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
     pan.pan.setTargetAtTime(side,sound.currentTime,.12);
     if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
-      const spirit=g.items.find(o=>o.spirit&&o.ix===g.guide?.ix);
-      if(spirit&&dist(g.p,spirit)<20){
+      // Four fallen brothers share the entrance room. Follow the exact
+      // compass goal, not the first spirit in that room.
+      const spirit=g.guide?.goal;
+      if(spirit?.dormant&&dist(g.p,spirit)<20){
         const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
         MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
         nextCall=g.time+12;

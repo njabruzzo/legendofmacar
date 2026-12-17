@@ -76,3 +76,6 @@ Refresh settled creature and dwarf geometry in WebGL when its transform or pose 
 Release attack/guard correctly when Shift changes key labels, retain sprint while either Shift remains held, move new spells only for elapsed post-cast time, recover stale recruitment markers and ground Prototype humanoid collapse. 222 tests and independent review pass; browser/release pending. PR #387 is deployed and live-source verified.
 
 PR #390 and follow-ups through #396 are merged on `b54e63b`, with successful main QA and Pages deployment. Added browser regression for shifted combat-key release and dual-Shift sprint; verification pending.
+
+- PR #399 shipped: Chrome assertions for shifted combat-key release and dual-Shift sprint.
+- Candidate PR #397: fallen-brother cues follow the exact dormant compass target; room pins no longer produce misleading calls.
