@@ -868,7 +868,12 @@
     const keep=['trade','craft','equip','train'].includes(cmd);
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
+    const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     g.command(cmd,arg);
+    if(firstHoardVisit&&g.s.n===9){
+      g.say('You remember Pordum’s advice. “When a dragon draws breath, run sideways. Fire wins a straight race.”');
+      g.fx.story=true;
+    }
     event(true);hud();
     if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
   }
