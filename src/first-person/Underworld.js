@@ -734,11 +734,11 @@
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
       if(best?.dormant&&beyondAngle+1e-9<score)return null;
-      // Supplies are a fallback. Never displace an interaction or the
+      // Scenery interactions are a fallback. Never displace an interaction or the
       // approach cue when aiming at a brother just beyond reach.
       if(best||beyondAngle<Infinity)return best;
-      if(this.s.combat||this.hostile(this.room)||this.floor.searched.includes(this.s.ix))return null;
-      for(const prop of this.area.props){
+      if(this.s.combat||this.hostile(this.room))return null;
+      if(!this.floor.searched.includes(this.s.ix))for(const prop of this.area.props){
         if(prop.name!=='Barrel')continue;
         const d=dist(p,prop);
         if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)continue;
@@ -748,7 +748,29 @@
         const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
         if(this.world.clear(p,rim))return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
       }
+      const pile=this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+        return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
+      }
       return null;
+    }
+    // Count connected passages, including unexplored rooms. Equal distances
+    // resolve in compass order. Reading a clue never reveals or opens a room.
+    remainsClue(){
+      const {s,floor,world}=this;
+      const queue=[s.ix],seen=new Set(queue);
+      for(const ix of queue){
+        const {secret,exits}=world.areas[ix];
+        if(secret&&!floor.vaults[ix]){
+          const helper=[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
+          return {ix,wall:root.Chambers.cardinal[secret.d].toLowerCase(),
+            open:!!floor.open[ix],reader:helper?kin[helper].name:null};
+        }
+        for(const next of exits)if(next>=0&&!seen.has(next)){
+          queue.push(next);seen.add(next);
+        }
+      }
+      return {ix:null};
     }
     approach(){
       const m=this.aim(13);
@@ -800,6 +822,7 @@
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
+      if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){
         const stage=f.dig=item.stage+1;
         this.timers.dig=maulTiming.dig;
