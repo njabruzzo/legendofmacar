@@ -1233,7 +1233,11 @@
     clearInput();store(saveId,g.s);if(!panel)show('menu');
   }
   window.addEventListener('blur',pause);
-  window.addEventListener('pagehide',()=>{if(g)store(saveId,g.s);});
+  window.addEventListener('pagehide',e=>{
+    // A back/forward-cache entry keeps the same game and input state alive.
+    // Require deliberate resume even if blur or visibilitychange did not run.
+    if(e?.persisted)pause();else if(g)store(saveId,g.s);
+  });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();
     if(!sound)return;
