@@ -1277,13 +1277,16 @@
       if(this.guarding&&!wasGuarding)t.parry=.27;
       this.guardPose=clamp(this.guardPose+(this.guarding?1:-1)*dt/.12,0,1);
       this.sneak=!!input.sneak;
-      this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&this.spend(17*dt);
-      if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
-      const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:this.running?6.55:3.62;
+      const sprintCost=17*dt;
+      const sprint=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&p.stamina>=sprintCost;
+      const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
       const moved=dist(p,{x,y});
+      // A completely blocked stride costs nothing and must not delay recovery.
+      this.running=sprint&&moved>0&&this.spend(sprintCost);
+      if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
