@@ -35,9 +35,9 @@
       localStorage.setItem(key,JSON.stringify(saved));
       return true;
     }catch(e){
-      // Manual saves report failure directly. A temporary refusal must not
-      // disable a later explicit retry or mark unrelated autosaves unavailable.
-      if(key!==checkpoint)storageOK=false;
+      // Manual saves and preferences report their failures independently.
+      // Refusing one of those writes does not imply autosaves are unavailable.
+      if(key===saveId||key===saveId+'.safe')storageOK=false;
       return false;
     }
   }
@@ -139,8 +139,17 @@
     if(!score||!opts.sound||document.hidden||!g)return;
     score.update(MacarScore.theme(g));
   }
+  let settingsWarning='',showingSettingsWarning=false;
+  function saveOptions(){
+    settingsWarning=store(tools,opts)?'':'Settings not saved. Changes last until reload.';
+    const status=panel==='menu'&&modal.querySelector('[data-settings-status]');
+    if(status&&status.textContent!==settingsWarning)status.textContent=settingsWarning;
+    if(!panel&&settingsWarning)notify(settingsWarning,{settings:true});
+    else if(!settingsWarning&&showingSettingsWarning)notify('');
+  }
   function mixer(){
-    return '<fieldset class="mixer"><legend>Sound levels</legend>'+Object.entries(channels).map(([key,title])=>
+    return '<fieldset class="mixer"><legend>Sound levels</legend>'+
+      '<span role="status" data-settings-status>'+settingsWarning+'</span>'+Object.entries(channels).map(([key,title])=>
       '<label>'+title+'<input type="range" data-level="'+key+'" min="0" max="100" value="'+opts.levels[key]+'" aria-label="'+title+' volume"><output>'+opts.levels[key]+'%</output></label>'
     ).join('')+'</fieldset>';
   }
@@ -149,7 +158,7 @@
     if(!Object.hasOwn(channels,key))return;
     opts.levels[key]=+e.target.value;
     e.target.nextElementSibling.textContent=e.target.value+'%';
-    mix();store(tools,opts);
+    mix();saveOptions();
   });
   function ambience(){
     // Keep the wind, footsteps and combat cues on devices without stereo panning.
@@ -345,6 +354,7 @@
       hot('dodge','bolts','Dodge','␣','Dodge while moving');
   }
   function notify(t,fx={}){
+    showingSettingsWarning=!!fx.settings;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     if(!t)return;
@@ -677,7 +687,7 @@
       // Apply a first mute before unlocking audio. Keep the focused button
       // or slider in place so the next Enter cannot activate Resume.
       opts.sound=!opts.sound;
-      audioStart();mix();music();store(tools,opts);
+      audioStart();mix();music();saveOptions();
       const control=panel==='menu'&&modal.querySelector('[data-cmd="sound"]');
       if(control){
         control.textContent='Sound '+(opts.sound?'on':'off');
@@ -695,12 +705,12 @@
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
     if(cmd==='style'){
       opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
-      store(tools,opts);show('menu');return;
+      saveOptions();show('menu');return;
     }
     if(cmd==='motion'||cmd==='speed'){
       if(cmd==='motion')opts.quiet=!opts.quiet;
       else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
-      store(tools,opts);hud();if(panel==='menu')show('menu');return;
+      saveOptions();hud();if(panel==='menu')show('menu');return;
     }
     if(cmd==='full'){
       if(document.fullscreenElement)document.exitFullscreen?.();
