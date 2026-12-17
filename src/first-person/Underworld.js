@@ -95,8 +95,13 @@
       }
       const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
       if(a.hall||ix%2===0){
-        add('Barrel',2.73,-size+.9,1.24,.56,.38);
-        if(ix===0||seed%2)add('Barrel',3.08,-size+2.05,.93,.39,2);
+        // Fit the casks between the north passage and the nearest pier.
+        // Scale the tall one only when shifting it would narrow the route.
+        const pier=a.posts.find(p=>p.x>a.x&&p.y<a.y);
+        const edge=pier?pier.x-a.x-pier.r-.05:Infinity;
+        const radius=Math.min(.56,(edge-gap)/2);
+        add('Barrel',Math.min(2.73,edge-radius),-size+.9,1.24*(radius/.56),radius,.38);
+        if(ix===0||seed%2)add('Barrel',hall?Math.min(3.08,edge-.39):3.08,-size+2.05,.93,.39,2);
       }
       if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
       if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
@@ -161,6 +166,17 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // Casks shifted west away from the piers. Slide a trapped actor just
+  // past the new west edge, preserving its room and combat position.
+  function clearSavedCask(world,actor,r){
+    const room=world.cell(actor.x,actor.y);
+    if(!room)return;
+    for(const b of room.props){
+      if(b.name!=='Barrel'||dist(actor,b)>=b.r+r)continue;
+      const x=b.x-Math.sqrt((b.r+r)**2-(actor.y-b.y)**2)-.01;
+      if(world.free(x,actor.y,r))actor.x=x;
+    }
+  }
   // Saves from before the braziers moved can trap a living foe.
   // Keep its combat state and rewards without respawning the encounter.
   function restoreHallFoe(world,hall,m){
@@ -218,6 +234,7 @@
       if(!s.eye||typeof s.eye!=='object'||Array.isArray(s.eye))
         s.eye={x:a.x,y:a.y+(a.ix===0?2.45:0)};
       const p=this.p=s.eye;
+      if(Number.isFinite(p.x)&&Number.isFinite(p.y))clearSavedCask(this.world,p,.29);
       // Do not coerce null or strings: arithmetic can otherwise concatenate
       // saved coordinates or poison movement and stamina with NaN on tick.
       if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
@@ -239,7 +256,10 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
-          if(area.boss&&m.hp>0)restoreHallFoe(this.world,area,m);
+          if(m.hp>0){
+            clearSavedCask(this.world,m,.35);
+            if(area.boss)restoreHallFoe(this.world,area,m);
+          }
           this.mobs.push(m);
         }
       }
