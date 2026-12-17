@@ -671,7 +671,12 @@
       show(cmd,arg);return;
     }
     if(g.s.won||g.s.dead)return;
-    if(cmd==='guard')return;
+    // A zero-detail native click can come from a keyboard or assistive
+    // technology. Pointer presses already have their own guard owner.
+    if(cmd==='guard'){
+      if(!panel&&!g.s.dead&&!g.s.won)pendingGuard.add('assistive');
+      return;
+    }
     if(cmd==='dodge')arg=inputs();
     if(cmd==='rest')cmd='camp';
     if(cmd==='go')cmd='travel';
@@ -721,6 +726,12 @@
     // Physical combat keys stay usable while Shift is held for sprint.
     // Dialogs keep their normal character-based shortcuts.
     const k=!panel&&/^Digit[12]$/.test(e.code)?e.code.slice(-1):e.key.toLowerCase();
+    // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
+    // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
+    if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
+      if(e.repeat)e.preventDefault();
+      return;
+    }
     audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
       x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
