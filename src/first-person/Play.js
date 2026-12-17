@@ -351,7 +351,7 @@
     el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
     noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let partyState='',gearState='',guideUntil=0;
+  let partyState='',gearState='',guideUntil=0,riposteTarget=null;
   function guidePrompt(){
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
@@ -379,6 +379,7 @@
     }
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.revivals.length?null:g.nearby(),check=g.approach();
     const threat=g.incoming();
+    riposteTarget=null;
     let danger='';
     if(threat){
       const {sector,progress,spell}=threat;
@@ -387,9 +388,10 @@
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&e.stagger>0&&dist(p,e)<2.78){
+    }else if(e&&g.canRiposte(e)){
+      riposteTarget=e;
       danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&dist(p,e)<2.78){
+    }else if(e&&e.recovery>0&&g.canCounter(e)){
       danger='<div class="warn opening">Opening · Strike</div>';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -751,6 +753,7 @@
       if(!g.s.combat&&!g.s.dead&&!g.s.won){rememberSafe(g.s);store(saveId+'.safe',g.s);}
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     V.render(g,opts.quiet,opts.creatures);
   }
   document.addEventListener('click',e=>{

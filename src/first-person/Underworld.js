@@ -194,7 +194,7 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
-  const dodgeCost=22,guardArc=1.37;
+  const strikeCost=9,dodgeCost=22,guardArc=1.37;
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -885,6 +885,14 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
+    canCounter(m){
+      const t=this.timers;
+      return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
+        this.p.stamina>=strikeCost&&this.aim(2.78,.63)===m;
+    }
+    canRiposte(m){
+      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m);
+    }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
@@ -1208,7 +1216,7 @@
       }
       const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
       if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
-      if(!cast&&!this.spend(9)){this.message='Catch your breath.';return;}
+      if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
       if(!cast){
@@ -1315,7 +1323,7 @@
         if(this.s.dead||this.s.won)return;
       }
       this.meleeStep(dt);
-      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
+      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){
         defense.parry=defense.guardFrom+t.parry;
