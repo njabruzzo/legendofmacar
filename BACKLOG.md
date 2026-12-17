@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-Updated 2026-12-16 against shipped `e0b29cb`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
+Updated 2026-12-16 against shipped `b54e63b`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
 
 | ID | Priority | Task | Acceptance / status |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ Updated 2026-12-16 against shipped `e0b29cb`. Status is evidence-based; an audit
 | FIGHT-01 | P1 | Review complete multi-enemy encounters with spirits | COMBAT-02/03 fix hidden interception and wrong-victim poison. Nine deterministic mixed-pack runs passed contact/navigation checks; PR #382 aligns spell threat cues with contact clearance; merged `495d622` after CI `49880201406`, live deployment verified. Visual encounter review remains. |
 | FIGHT-02 | P1 audit | Spatial interception rules | Current 38% chance is party abstraction, not distance/arc/cover based. Review player expectations and balance before changing those rules. |
 | ROUTE-01 | P2 | First-floor reunion and return-route playtest | Simulation reloads passed all recruits, five dialogue boundaries and skipped-relic return/ritual route. All 24 recruitment orders/both ring choices and 1,008 save/reloads passed. PR #383 grounds dormant markers; browser entrance/awakening, exact-head CI and live release verified. New-player route readability remains. |
-| ART-01 | P3 | Dwarf/maul silhouettes and material continuity | RENDER-01 in PR #387: synthetic settled-transform changes need both CPU and GPU invalidation; integrated correction awaiting final browser/CI/release. PR #385 fixes Prototype idle marching and directional stride; shipped as `85c91d2` with exact-head CI, Pages and live source verified. Compare side/back/close views to existing paintings; preserve grip/contact and protected assets. |
+| ART-01 | P3 | Dwarf/maul silhouettes and material continuity | RENDER-01 in PR #387: synthetic settled-transform changes need both CPU and GPU invalidation; shipped `ccc99f7` with native WebGL and live deployment verified. PR #390 grounded collapse integration pending. PR #385 fixes Prototype idle marching and directional stride; shipped as `85c91d2` with exact-head CI, Pages and live source verified. Compare side/back/close views to existing paintings; preserve grip/contact and protected assets. |
 | AUDIO-01 | P3 | Speaker/headphone listening pass | Verify awakening, contact, independent volumes, paused/resumed music and transitions; record device/browser/settings. |
 | PERF-01 | P4 | Target-hardware performance capture | PR #380 removes measured redundant fighter trig with identical geometry; shipped as `b30119d`, exact-head CI and live deployment verified. Still record target-hardware p50/p95/p99, resolution, mode and scene; operation counts are not frame times. |
 | ACCESS-01 | P4 | Input/accessibility and physical touch matrix | Keyboard-only, reduced motion, readable prompts, remapped/browser-reserved behavior and physical touch interactions; escalate inaccessible flows to P0. |
@@ -17,3 +17,9 @@ Updated 2026-12-16 against shipped `e0b29cb`. Status is evidence-based; an audit
 | INTEGRATE-01 | P4 | Reconcile divergent PR #355 | Complete: independent audit found all PR #355 behavior superseded in main; exact old regression and four current suites pass. Preserve PR/branch; no merge needed. |
 
 Review the optional environmental-memory proposal in [GAME_DESIGN.md](GAME_DESIGN.md) before scheduling it. Architectural extraction should follow demonstrated change pressure, not become a parallel rewrite. Historical task labels in MEGA_BUILDER predate the standing P0–P4 taxonomy above.
+
+Current integration: PR #390 also addresses CTRL-04 (shifted release/dual-Shift), COMBAT-05 (post-cast travel only) and ROUTE-02 (stale recruitment markers). 222 tests and independent review pass; final Chrome CI/release pending.
+
+PRs #389–396 have now merged through `b54e63b`; main QA and Pages succeeded. Reconcile current remote before new work. This verification branch adds native Chrome shifted-release/dual-Shift coverage. Physical keyboard/touch, natural combat appearance and measured frame-time gaps remain.
+
+Current follow-up: PR #399 shipped with exact-head Chrome checks and Pages/live verification. PR #397 audio guidance integration is active; PR #398 campaign route coverage remains pending. CTRL-05 audit: missed manual-look pointerup followed by mouse moves with buttons=0 still rotates view in actual-handler reproduction; confirm native reachability and reconcile released drag state.
