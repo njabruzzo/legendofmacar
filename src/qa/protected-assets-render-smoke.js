@@ -227,7 +227,9 @@ async function checkModalKeyboard(p,vp){
 async function checkPauseRepeat(p,vp){
   await p.evaluate(()=>{
     const proto=MacarWorld.Expedition.prototype;
-    window.pauseTick=proto.tick;window.pauseFrames=[];
+    window.pauseTick=proto.tick;window.pauseFrames=[];window.pauseReleases=[];
+    window.pauseKeyup=e=>window.pauseReleases.push({key:e.key,code:e.code});
+    document.addEventListener('keyup',window.pauseKeyup);
     proto.tick=function(dt,input){
       window.pauseFrames.push({...input});
       return window.pauseTick.call(this,dt,input);
@@ -252,10 +254,13 @@ async function checkPauseRepeat(p,vp){
     for(const key of keys)await p.keyboard.down(key);
     await p.waitForFunction(()=>window.pauseFrames.some(i=>i.forward&&i.attack&&i.block));
     for(const key of keys)await p.keyboard.up(key);
-    for(const [key,action] of [['1','attack'],['2','block']]){
+    for(const [key,label,action] of [['Digit1','!','attack'],['Digit2','@','block']]){
+      await p.evaluate(()=>{window.pauseReleases=[];});
       await p.keyboard.down(key);
       await p.keyboard.down('ShiftLeft');
       await p.keyboard.up(key);
+      if(!await p.evaluate((code,label)=>window.pauseReleases.some(e=>e.code===code&&e.key===label),key,label))
+        throw Error('Missing shifted keyup '+key+' '+label);
       await p.evaluate(()=>{window.pauseFrames=[];});
       await p.waitForFunction(()=>window.pauseFrames.length>=5);
       if(await p.evaluate(action=>window.pauseFrames.some(i=>i[action]||!i.run),action))
@@ -271,7 +276,7 @@ async function checkPauseRepeat(p,vp){
     console.log('PASS '+vp+' pause repeat, shifted attack/guard release and dual-Shift controls');
   }finally{
     for(const key of [...keys,'ShiftLeft','ShiftRight'])await p.keyboard.up(key);
-    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;});
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;document.removeEventListener('keyup',window.pauseKeyup);delete window.pauseKeyup;delete window.pauseReleases;});
   }
 }
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
