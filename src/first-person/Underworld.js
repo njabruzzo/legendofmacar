@@ -598,11 +598,11 @@
             q=this.station(yaw,side*span,depth,placed);
           }else q=this.station(yaw,x,y,placed);
         }
-        // A visible fighter can still walk back to his station inside
-        // combat range. Replacing him here would cut off his attack and
-        // snap his heading to the new rank in a single frame.
+        // At a corner Macar can lose sight of the enemy or a brother
+        // before the route back to that brother’s station closes. Keep
+        // walking the clear route instead of snapping into the new rank.
         const visible=a&&w.clear(a,p);
-        const canReturn=distant&&!a.returnBlocked&&front&&q&&separation<=11&&visible&&w.clear(a,q);
+        const canReturn=distant&&!a.returnBlocked&&s.combat&&q&&separation<=11&&w.clear(a,q);
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
