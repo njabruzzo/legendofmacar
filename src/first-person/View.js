@@ -30,6 +30,9 @@
     lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
   }
   function prepare(){
+    // Context restoration reuses this module. Check for collisions only
+    // among the sprite and material names registered in this pass.
+    atlas.clear();
     for(const [key,[names,x,y]] of Object.entries(sheets)){
       const image=$('sheet-'+key),n=x.length-1;
       names.split(' ').forEach((name,i)=>{

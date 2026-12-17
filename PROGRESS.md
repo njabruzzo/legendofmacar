@@ -273,3 +273,9 @@ The permanent regression chooses Walk alone via the scout command, checks the se
 ### Portrait guide regression · 17 December
 
 Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome check for Menu → How to play, touch sneak and solo instructions, horizontal overflow, initial scroll position and tapping the bottom return action. Script syntax checked locally. Await exact revision browser CI. Physical touch and live file hashes remain separate checks.
+
+## Repeated graphics recovery • 17 December 2026
+
+- Confirmed #460–462 shipped through 1a984aa. The deployed scripts matched and Chromium verified Queen tracking, a 12-damage touch ambush, and primary versus secondary mouse input. All 358 local files and both final main checks passed.
+- Testing the #465 pause candidate in Chromium with WEBGL_lose_context revealed a separate renderer failure. The second preparation threw “Material shares a sprite name: ashlar” and left the player paused. Rebuild the atlas registry on each preparation. Keep collision checks within that pass and retain the decoded CPU textures.
+- DigView reproduced the error before the fix and now draws identical wall batches after two preparations. With the pause candidate, Chromium SwiftShader recovered twice, once in play and once in the journal. Escape and resize could not advance the game while the context was lost. Both cycles waited for deliberate resume and then rendered without WebGL errors. A physical GPU reset remains untested.

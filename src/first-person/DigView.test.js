@@ -73,3 +73,11 @@ for(const [d,act,art,spent] of [[3,'pixie','pixie','cutWeb'],[2,'ore','crystal',
     assert(n<=1200,'At most 200 quads per visible landmark');
   }
 }
+
+// Context restoration prepares another renderer for the existing expedition.
+// Repeated restores must still draw the same mined wall and its materials.
+const beforeRestore=sample(0);
+for(let i=0;i<2;i++){
+  env.MacarView.prepare();
+  assert.deepEqual(sample(0),beforeRestore);
+}
