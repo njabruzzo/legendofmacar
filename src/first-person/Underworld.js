@@ -573,7 +573,8 @@
       if(update)this.ranks={form,front,march:this.march,ids:rest.join(),next:this.time+.22};
       for(const [j,i] of rest.entries()){
         let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
-        const distant=a&&dist(a,p)>6.8;
+        const separation=a?dist(a,p):0;
+        const distant=separation>6.8;
         let q=a?.slot;
         if(update||!q||distant){
           const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
@@ -585,14 +586,19 @@
             q=this.station(yaw,side*span,depth,placed);
           }else q=this.station(yaw,x,y,placed);
         }
+        // A visible fighter can still walk back to his station inside
+        // combat range. Replacing him here would cut off his attack and
+        // snap his heading to the new rank in a single frame.
+        const visible=a&&w.clear(a,p);
+        const canReturn=distant&&front&&q&&separation<=11&&visible&&w.clear(a,q);
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
         if(!q){
-          const wait=a&&!distant&&w.clear(a,p)?a:p;
+          const wait=visible&&!distant?a:p;
           q={x:wait.x,y:wait.y};
         }
-        if(!a||distant||(!w.clear(a,p)&&!w.clear(a,q))){
+        if(!a||(distant&&!canReturn)||(!visible&&!w.clear(a,q))){
           // A previously valid slot can lose sight of Macar between rank updates.
           if(!w.clear(q,p))q={x:p.x,y:p.y};
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
@@ -600,7 +606,7 @@
         placed.push(q);
         a.ally=i;
         a.slot=q;
-        const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
+        const goal=canReturn||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
         if(moving){
