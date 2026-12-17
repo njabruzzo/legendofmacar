@@ -377,7 +377,7 @@
         '<i style="width:'+elapsed+'%"></i></div>';
     };
     const rally=g.chiefRally;
-    if(rally)return bar(rally,'Hit the shaman to stop Bless');
+    if(rally)return bar(rally,'Target the shaman to stop Bless');
     const gaze=g.eyeGaze;
     if(gaze){
       if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
