@@ -424,6 +424,51 @@ async function checkTouchOwnership(p,vp){
     throw Error('Extra touch stole camera ownership: '+JSON.stringify(result));
   console.log('PASS '+vp+' synthetic multi-contact touch retains look owner, ignores extra movement contact and rearms');
 }
+// Verify held attack/guard ownership at the live simulation input boundary.
+// The contacts are synthetic; a physical phone remains a separate QA gate.
+async function checkTouchCombatOwnership(p,vp){
+  if(vp!=='phone')return;
+  await p.evaluate(()=>{
+    const proto=MacarWorld.Expedition.prototype;
+    window.touchCombatTick=proto.tick;window.touchCombatFrames=[];
+    proto.tick=function(dt,input){
+      window.touchCombatFrames.push({...input});
+      return window.touchCombatTick.call(this,dt,input);
+    };
+    window.touchCombatEmit=(type,id,cmd)=>{
+      const target=cmd?document.querySelector('#game [data-cmd="'+cmd+'"]'):document.querySelector('#game');
+      if(!target)throw Error('Missing touch combat control '+cmd);
+      target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,
+        button:type==='pointerdown'?0:-1,buttons:type==='pointerdown'?1:0}));
+    };
+  });
+  try{
+    for(const [cmd,action,id] of [['attack','attack',201],['guard','block',203]]){
+      await p.evaluate((cmd,id)=>{
+        window.touchCombatFrames=[];
+        window.touchCombatEmit('pointerdown',id,cmd);
+        window.touchCombatEmit('pointerdown',id+1,cmd);
+        window.touchCombatEmit('pointerup',id+1);
+      },cmd,id);
+      await p.waitForFunction(()=>window.touchCombatFrames.length>=3);
+      if(!await p.evaluate(action=>window.touchCombatFrames.every(i=>i[action]),action))
+        throw Error('Duplicate touch release interrupted held '+action);
+      await p.evaluate(id=>{
+        window.touchCombatFrames=[];window.touchCombatEmit('pointercancel',id);
+      },id);
+      await p.waitForFunction(()=>window.touchCombatFrames.length>=3);
+      if(await p.evaluate(action=>window.touchCombatFrames.some(i=>i[action]),action))
+        throw Error('Owner cancellation left held '+action);
+    }
+    console.log('PASS '+vp+' duplicate touch combat contacts preserve initiating owner; cancellation releases');
+  }finally{
+    await p.evaluate(()=>{
+      for(const id of [201,202,203,204])window.touchCombatEmit('pointercancel',id);
+      MacarWorld.Expedition.prototype.tick=window.touchCombatTick;
+      delete window.touchCombatTick;delete window.touchCombatFrames;delete window.touchCombatEmit;
+    });
+  }
+}
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
 async function checkSpellCue(p,vp){
   await p.evaluate(()=>{
@@ -551,6 +596,7 @@ async function runExpedition(base,vp,browser){
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
+    await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
