@@ -30,7 +30,7 @@ function arena(floor,seed,build){
 
 function fight(floor,seed,build){
   const g=arena(floor,seed,build), foes=g.floor.foes[g.s.ix].slice();
-  const hero=g.s.party[0], hp=hero.hp, xp=g.s.xp, kills=g.s.kills;
+  const hero=g.s.party[0], hp=hero.hp, initialDeficit=hero.max-hp, xp=g.s.xp, kills=g.s.kills;
   const lore=build==='lore';
   assert(foes.length>0,'Empty arena on '+floor);
   let last=-1,casts=0,swings=0;
@@ -64,7 +64,7 @@ function fight(floor,seed,build){
   }
   const remaining=foes.filter(m=>m.hp>0).map(m=>m.key);
   const result=g.s.dead?'dead':remaining.length||g.shots.length?'timeout':'clear';
-  return {floor,seed,build,enemy:foes[0].key,lore:g.s.talents.lore,hp,hpLost:hp-hero.hp,
+  return {floor,seed,build,enemy:foes[0].key,lore:g.s.talents.lore,hp,hpLost:hero.max-hero.hp-initialDeficit,
     seconds:+g.time.toFixed(2),casts,swings,kills:g.s.kills-kills,xp:g.s.xp-xp,
     remaining,shots:g.shots.length,result};
 }
