@@ -46,3 +46,7 @@ The menu captures the checkpoint text on open. Save checks the slot again before
 ### Manual drag release
 
 When pointer lock is unavailable, count the final displacement between the last delivered position and pointerup toward the six-pixel tap threshold. Apply that remaining look delta once on a drag. Cancellation never synthesizes a tap. A missing pointermove previously turned a 140-pixel drag into a maul swing costing nine stamina. Mouse, pen and touch regressions passed locally.
+
+### Stylus controls
+
+Ignore pen eraser contact before clearing gestures or routing combat input. Only a pen tip can toggle tracking. Preserve barrel guard and hover recovery. Four synthetic pointer regressions cover attack, guard, turn and tracking. Physical stylus verification remains open.
