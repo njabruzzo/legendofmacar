@@ -182,3 +182,7 @@ On 59edae8, hiding the page half a second after casting in Goblin Watch spent on
 ## Shield on the first combat frame · 17 December 2026
 
 Cast Orbo’s shield at the Ruby Door before walking into Goblin Watch. Saving as initiative began lost about three seconds of protection because the timer update ran before combat existed. Record the remaining duration when initiative creates combat. ShieldEntry exercises pagehide and startup at 30, 60 and 120 Hz and checks that the rune is paid for once.
+
+### Entrance recruitment flags on resume
+
+Text "false" and "0" counted as recruited, removing a fallen brother before the player could awaken him. Normalize explicit boolean strings and binary flags when loading. PlayHarness checks all four brothers, stale loot markers, the rising animation trigger, one XP award and a second load. Local integrated subset passed 194 checks and the encounter matrix matched baseline.
