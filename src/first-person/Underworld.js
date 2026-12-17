@@ -1644,7 +1644,7 @@
         if(!support&&m?.ix===this.tyrant.ix&&this.tyrant.mode!=='chase')this.alert(m.ix);
         if(this.suppressed){
           this.fx.suppressed=true;
-          this.message='Gaze blocks runes · Flank the eye or wait for a blink.';
+          this.message='Gaze blocked the spell · No rune spent';
           return;
         }
       }

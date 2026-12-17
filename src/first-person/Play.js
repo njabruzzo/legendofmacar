@@ -371,7 +371,7 @@
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();

@@ -12,8 +12,10 @@ for(const coarse of [true,false])test('Gaze cues track flanks, blinks and empty 
   g.alert(eye.ix);
   function hint(){frame(70);return elements.hint.innerHTML;}
   assert.match(hint(),/Magic blocked · Strike or flank/);
+  assert.match(elements.game.className,/suppressed/);
   Object.assign(g.p,{x:eye.x-2,y:eye.y,yaw:Math.PI/2});
   assert.match(hint(),/Outside the gaze · Cast now/);
+  assert.doesNotMatch(elements.game.className,/suppressed/);
   g.setGaze(eye,false);
   assert.match(hint(),/Eye shut · Cast now/);
   g.s.focus=0;
