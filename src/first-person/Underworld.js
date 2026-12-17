@@ -1438,7 +1438,7 @@
       for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
       this.cleanup();
     }
-    meleeStep(dt){
+    meleeStep(dt,wardAtStart=this.pendingStrike?.target?.runeGuard){
       const attack=this.pendingStrike;
       if(!attack)return;
       if(this.s.dead||this.s.won||attack.world!==this.world||this.timers.stun){
@@ -1463,7 +1463,7 @@
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         m.flash=.21;
-        if(beforeExpiry(contact,m.runeGuard)){
+        if(beforeExpiry(contact,wardAtStart)){
           m.runeGuard=0;
           this.message+=' · Ward broken';
         }
@@ -1503,6 +1503,9 @@
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;
+      // A King who swings first advances his timers before meleeStep.
+      // Compare contact and ward expiry from the same instant.
+      const wardAtStart=this.pendingStrike?.target?.runeGuard;
       let early;
       if(contact<=dt+1e-9){
         early=this.mobs.filter(m=>m.wind>0&&beforeExpiry(m.wind,contact)).sort((a,b)=>a.wind-b.wind);
@@ -1513,7 +1516,7 @@
         if(this.shots.length)this.projectiles(dt,defense,contact);
         if(this.s.dead||this.s.won)return;
       }
-      this.meleeStep(dt);
+      this.meleeStep(dt,wardAtStart);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){

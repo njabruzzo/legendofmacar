@@ -91,3 +91,22 @@ test('Ember Lord and Goblin King take normal damage on successive casts',()=>{
     assert.equal(boss.runeGuard,undefined);
   }
 });
+
+test('An earlier King swing in the contact frame cannot age the ward twice',()=>{
+  for(const wind of [.003,.016])for(const remaining of [.010,.015,.025]){
+    const g=hall(),king=g.floor.foes[g.s.ix][0];
+    Object.assign(g.p,{x:king.x,y:king.y+2,yaw:0});
+    g.rng=()=>.8;
+    g.command('attack');
+    assert.equal(g.pendingStrike.target,king);
+    // The King misses before or after the maul makes contact at 10 ms.
+    // Include a ward expiring after contact but inside this 20 ms frame.
+    Object.assign(king,{wind,attack:'Slam',aim:0,casting:false,duration:.91,runeGuard:remaining});
+    g.pendingStrike.remaining=.010;
+    const hp=king.hp;
+    g.tick(.020);
+    assert(king.hp<hp);
+    assert.equal(king.runeGuard,0);
+    assert.equal(g.message.includes('Ward broken'),remaining>.010);
+  }
+});
