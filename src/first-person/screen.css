@@ -210,11 +210,12 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 #stick.sneak span{border-color:#c8fff3;background:#286b68df}
 .touch kbd{display:none}
 dialog{touch-action:pan-y;cursor:auto}
-.atlas{position:relative;margin:16px auto;min-width:205px}
+.atlas{position:relative;margin:28px auto;min-width:205px}
 .atlas>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #000)}
 .atlas button{position:absolute;transform:translate(-50%,0);font-size:clamp(10px,1.15vw,14px);color:#efcf9f;line-height:1.06;background:#0d0c0bcc;padding:4px 2px;border-radius:2px}
 .atlas button.current{color:var(--ice);top:0;background:transparent;text-shadow:0 0 4px #000;transform:translate(-50%,10px)}
 .atlas button:hover{color:#fff}
+@media(max-width:359px){dialog.map .inner{padding-inline:6px}}
 @media(max-width:960px){
   #quest{font-size:11px} #place small{font-size:9px}
   #tools{gap:6px}

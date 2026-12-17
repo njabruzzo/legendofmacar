@@ -541,12 +541,21 @@
   }
   function mapView(){
     const {s,p,world,floor}=g;
-    const cols=Math.max(...g.rooms.map(r=>r.x))+1,rows=Math.max(...g.rooms.map(r=>r.y))+1;
     const locate=v=>100*(v/stride+.5),here=v=>floor.visited.includes(v);
+    const visible=world.areas.filter(a=>a.ix===s.ix||here(a.ix)||floor.pin===a.ix||a.exits.some(here));
+    // Keep the same coordinate frame for the map, player and clickable labels.
+    const xs=visible.map(a=>locate(a.x)),ys=visible.map(a=>locate(a.y));
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const rows=Math.max(2.5,1+(bottom-top)/100);
+    const cols=Math.max(2.5,rows*.8,1+(right-left)/100);
+    const x0=(left+right-cols*100)/2,y0=(top+bottom-rows*100)/2;
+    // Shift the whole column together so the player and neighbouring labels stay clear.
+    // Percentage margins scale with atlas width, just like the cells.
+    const above=p.y>g.area.y;
+    const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',wallHere='',hasDraught=false;
-    for(const a of world.areas){
+    for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
-      if(!known&&floor.pin!==a.ix&&!a.exits.some(here))continue;
       if(known)for(const j of a.exits){
         const b=world.areas[j];if(!b)continue;
         halls+='<path d="M'+x+' '+y+' L'+locate(b.x)+' '+locate(b.y)+'" stroke="'+(here(j)?'#79603c':'#41372b')+'" stroke-width="17"/>';
@@ -567,14 +576,15 @@
         if(a.ix===s.ix)wallHere=wall;
       }
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
+      const offset=a.x===g.area.x?columnStyle:'';
       labels+=button('pin',marker+name+arrow,'Mark '+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
-        .replace('<button ','<button style="top:'+y/rows+'%;left:'+x/cols+'%;width:'+92/cols+'%;" ');
+        .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+floor.visited.length+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
-      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="0 0 '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
   }
 
