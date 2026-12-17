@@ -1203,6 +1203,8 @@
       m.outcome='breath';m.breathCooldown=breathInterval;m.recovery=.46;m.cd=1.4;
       this.dragonImpact={...cone,duration:.35,remaining:.35};
       this.fx.breathImpact=true;
+      // A split step can remove the last fallen ally before the HUD runs.
+      this.fx.partyBreath=this.company.some(a=>a.ally);
       const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
       const burn=(i,point)=>{
         if(shield||!this.inBreath(point,cone)||!this.s.party[i].hp)return;

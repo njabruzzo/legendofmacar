@@ -794,8 +794,7 @@
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level){
-      const partyHit=fx.breathImpact&&g.company.some(a=>a.ally);
-      const damage=fx.hurt?(partyHit?'Party total −':'−')+fx.hurt+' HP':'';
+      const damage=fx.hurt?(fx.partyBreath?'Party total −':'−')+fx.hurt+' HP':'';
       const level=fx.level?'Level '+fx.level:'';
       notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
     }
