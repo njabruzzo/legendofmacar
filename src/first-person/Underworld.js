@@ -402,7 +402,16 @@
             remaining+=dist(area,waypoint);
             waypoint=area;
           }
-          this.guide={towards,goal:destination,name,ix:target.ix,waypoint,remaining};return;
+          const next={towards,goal:destination,name,ix:target.ix,waypoint,remaining};
+          // Room ownership changes halfway down a corridor. Finish the
+          // approach before pointing across a corner through posts or stone.
+          const area=this.world.areas[this.s.ix];
+          const across=towards.x===area.x?'x':'y';
+          if(path.length>1&&this.p&&Math.abs(this.p[across]-area[across])>gap-.29){
+            this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
+              afterTurn:next,across};
+          }else this.guide=next;
+          return;
         }
         for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
           route.push([...path,j]);seen.add(j);
@@ -897,6 +906,13 @@
         s.ix=a.ix;
         if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
         this.guidance();
+      }
+      const guide=this.guide;
+      if(guide?.afterTurn){
+        // Allow an early turn into the clear lane without sending the
+        // player back to the centre if they cut the corner themselves.
+        const lateral=Math.abs(p[guide.across]-a[guide.across]);
+        if(lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride))this.guide=guide.afterTurn;
       }
       if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
     }
