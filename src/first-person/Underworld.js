@@ -1275,7 +1275,7 @@
       if(this.guarding&&!wasGuarding)t.parry=.27;
       this.guardPose=clamp(this.guardPose+(this.guarding?1:-1)*dt/.12,0,1);
       this.sneak=!!input.sneak;
-      this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.evade&&this.spend(17*dt);
+      this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&this.spend(17*dt);
       if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
       const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:this.running?6.55:3.62;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);

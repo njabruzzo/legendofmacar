@@ -335,3 +335,7 @@ Touch players saw a keyboard E hint when replying to an awakened brother. Keep t
 ### Checkpoint recovery after defeat
 
 A failed checkpoint read on the death screen previously left a disabled button without an explanation. Check again retries the read without replacing the current expedition. Load confirmation now previews the saved room, HP and combat state. Local integrated subset passed 220 checks. Independent review prompted a stronger Chrome check for an enabled load action after retry.
+
+### Sprint stamina during recovery
+
+Holding sprint after a guard break consumed stamina at stunned walking speed. The final dodge frame also charged sprint despite using dash movement. Gate sprint on both conditions and resume automatically on the next eligible frame. Six guard break and dodge regressions at 30/60/120 Hz passed, with 235 integrated checks and unchanged encounter matrix output.
