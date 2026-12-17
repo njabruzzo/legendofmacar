@@ -156,6 +156,8 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // A bolt distance converted to seconds can round just below exact expiry.
+  const withinParry=(contact,remaining)=>remaining-contact>1e-9;
   const dodgeCost=22,guardArc=1.37;
   class Expedition extends Game{
     constructor(book,state,rng){
@@ -789,18 +791,18 @@
     }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable)return this.canDodge?'Dodge':'Step clear';
-      if(this.guarding&&this.timers.parry>seconds)return 'Parry';
+      if(this.guarding&&withinParry(seconds,this.timers.parry))return 'Parry';
       if(this.timers.stun||this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
       if(spell&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
     guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
-    receive(m,ranged=false,source=m){
+    receive(m,ranged=false,source=m,parry=this.timers.parry){
       const t=this.timers,s=this.s;
       if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
       const guarding=this.guardsAgainst(source);
-      if(guarding&&t.parry){
+      if(guarding&&parry){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
         this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
@@ -862,7 +864,7 @@
       }
       locomotion(m,x,y,dt,face,7);
     }
-    think(m,dt){
+    think(m,dt,parryWindow=this.timers.parry){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       m.stagger=Math.max(0,(m.stagger||0)-dt);
@@ -888,7 +890,7 @@
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
-            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m);
+            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,withinParry(windRemaining,parryWindow));
             else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
@@ -1020,7 +1022,7 @@
       this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
         ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
     }
-    projectiles(dt){
+    projectiles(dt,parryWindow=this.timers?.parry){
       if(!this.shots.length||this.s.dead||this.s.won)return;
       // Plan without moving any bolt. A lethal impact freezes all remaining shots.
       const impacts=[],moves=new Map();
@@ -1040,8 +1042,8 @@
       // Include release delays in the impact order. Keep launch order on ties.
       impacts.sort((a,b)=>a.at-b.at);
       for(let i=0;i<impacts.length;i++){
-        const {b}=impacts[i];
-        this.receive(b.owner,true,boltSource(this.p,b));
+        const {b,at}=impacts[i];
+        this.receive(b.owner,true,boltSource(this.p,b),withinParry(at,parryWindow));
         if(this.s.dead||this.s.won){
           const resolved=new Set(impacts.slice(0,i+1).map(hit=>hit.b));
           this.shots=this.shots.filter(shot=>!resolved.has(shot));
@@ -1165,7 +1167,7 @@
       this.fx={};this.message='';
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
-      const t=this.timers,oldPoison=Math.ceil(t.poison/2);
+      const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
@@ -1176,11 +1178,16 @@
       this.track(dt);
       this.meleeStep(dt);
       if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
+      // The HUD compares contact time to the parry window. A held guard
+      // can still parry early in a frame where the timer expires.
+      const parryWindow=heldParry??t.parry;
+      // A new guard began at the start of this step, after the timer loop.
+      if(heldParry===null&&this.guarding)t.parry=Math.max(0,parryWindow-dt);
       for(const m of this.mobs){
-        this.think(m,dt);
+        this.think(m,dt,parryWindow);
         if(this.s.dead||this.s.won)return;
       }
-      this.projectiles(dt);
+      this.projectiles(dt,parryWindow);
       if(this.s.dead||this.s.won)return;
       this.scoutStep(dt);
       this.kinStep(dt);

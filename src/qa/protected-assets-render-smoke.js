@@ -291,7 +291,7 @@ async function checkPauseRepeat(p,vp){
     window.pauseKeyup=e=>window.pauseReleases.push({key:e.key,code:e.code});
     document.addEventListener('keyup',window.pauseKeyup);
     proto.tick=function(dt,input){
-      window.pauseFrames.push({...input});
+      window.pauseFrames.push({...input,frame:input});
       return window.pauseTick.call(this,dt,input);
     };
   });
@@ -315,8 +315,11 @@ async function checkPauseRepeat(p,vp){
     await p.waitForFunction(()=>window.pauseFrames.some(i=>i.forward&&i.attack&&i.block));
     for(const key of keys)await p.keyboard.up(key);
     for(const [key,label,action] of [['Digit1','!','attack'],['Digit2','@','block']]){
-      await p.evaluate(()=>{window.pauseReleases=[];});
+      // Verify a held input reached the game before testing its release.
+      // A down/up pair wholly between frames is a separate buffered tap.
+      await p.evaluate(()=>{window.pauseReleases=[];window.pauseFrames=[];});
       await p.keyboard.down(key);
+      await p.waitForFunction(action=>window.pauseFrames.some(i=>i[action]),{},action);
       await p.keyboard.down('ShiftLeft');
       await p.keyboard.up(key);
       if(!await p.evaluate((code,label)=>window.pauseReleases.some(e=>e.code===code&&e.key===label),key,label))
@@ -327,6 +330,17 @@ async function checkPauseRepeat(p,vp){
         throw Error('Shifted '+action+' release left stale input');
       await p.keyboard.up('ShiftLeft');
     }
+    // Deliver both transitions synchronously. Several simulation substeps
+    // can share one input sample, but only the first frame may guard.
+    await p.evaluate(()=>{
+      window.pauseFrames=[];
+      for(const type of ['keydown','keyup']){
+        document.dispatchEvent(new KeyboardEvent(type,{key:'2',code:'Digit2',bubbles:true}));
+      }
+    });
+    await p.waitForFunction(()=>new Set(window.pauseFrames.map(i=>i.frame)).size>=3);
+    if(!await p.evaluate(()=>window.pauseFrames.every(i=>!!i.block===(i.frame===window.pauseFrames[0].frame))))
+      throw Error('Quick guard tap lost or persisted across frames');
     await p.keyboard.down('ShiftLeft');await p.keyboard.down('ShiftRight');
     await p.keyboard.up('ShiftRight');
     await p.evaluate(()=>{window.pauseFrames=[];});

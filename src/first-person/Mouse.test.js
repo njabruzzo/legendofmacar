@@ -7,7 +7,7 @@ const start=source.indexOf("document.addEventListener('pointerdown'");
 const end=source.indexOf("document.addEventListener('pointerover'",start);
 require('node:vm').runInNewContext(source.slice(start,end),{
   document,game,mouse,g:{},panel:'',audioStart(){},dispatch(action){actions.push(action);},
-  thumb:null,turn:null,attackPointer:null,blockPointer:null
+  pendingGuard:new Set(),thumb:null,turn:null,attackPointer:null,blockPointer:null
 });
 function fire(type,button,buttons){
   handlers[type]({pointerType:'mouse',pointerId:1,target:{closest(){return null;}},button,buttons});

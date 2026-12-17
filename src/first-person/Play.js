@@ -256,6 +256,9 @@
   }
   const {Expedition,clamp,angle,bearing,dist,stride}=MacarWorld;
   const pad={forward:0,side:0},held=new Map(),mouse={};
+  // A fast Block press and release can both land between two frames.
+  // Track its source so cancelling a touch cannot drop a keyboard tap.
+  const pendingGuard=new Set();
   const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
   const visible={};
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
@@ -263,15 +266,17 @@
   function set(id,value){
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
-  function inputs(){
+  function inputs(consumeTaps=false){
+    const guardTap=consumeTaps&&pendingGuard.size>0;
+    if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
       run:k('shift')||pad.forward>.9,sneak:k('c')||mouse.sneak,
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
-      attack:mouse.attack||k('1'),block:mouse.block||k('2')};
+      attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
   function clearInput(){
-    held.clear();mouse.attack=mouse.block=mouse.sneak=false;
+    pendingGuard.clear();held.clear();mouse.attack=mouse.block=mouse.sneak=false;
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
   }
@@ -682,7 +687,8 @@
     if(document.hidden||!g||panel){tickAt=0;return;}
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
     V.adapt(elapsed*1000);tickAt=now;
-    const input=inputs();
+    // Ignore zero-time frames and other input reads, such as dodge direction.
+    const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
       const dt=Math.min(elapsed,1/50);
       g.tick(dt,input);
@@ -736,6 +742,7 @@
       if(e.repeat)return;
       if(!held.has(k))held.set(k,new Set());
       held.get(k).add(e.code||k);
+      if(k==='2')pendingGuard.add('key');
       if(k==='1')dispatch('attack');
     }else if(keys[k]){
       e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
@@ -782,7 +789,7 @@
     if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
       if(blockPointer!=null&&blockPointer!==e.pointerId)return;
-      mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
+      pendingGuard.add(e.pointerId);mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
@@ -810,9 +817,16 @@
       // A release outside the document can omit pointerup during drag-look.
       if(e.pointerId===turn?.id&&!(e.buttons&1))turn=null;
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
-      if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){mouse.block=false;blockPointer=null;}
+      if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
+        // An explicit chord release completes a tap. A missing release seen
+        // on a later movement should only clear the stale button state.
+        if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
+        mouse.block=false;blockPointer=null;
+      }
       if(document.pointerLockElement===game){
-        if(e.button===2&&(e.buttons&2)){blockPointer=e.pointerId;blockButton=2;mouse.block=true;}
+        if(e.button===2&&(e.buttons&2)&&blockPointer==null){
+          pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
+        }
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
           attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
         }
@@ -836,7 +850,10 @@
       stick.style.removeProperty('left');stick.style.removeProperty('top');
     }
     if(e.pointerId===attackPointer){mouse.attack=false;attackPointer=null;}
-    if(e.pointerId===blockPointer){mouse.block=false;blockPointer=null;}
+    if(e.pointerId===blockPointer){
+      if(e.type==='pointercancel')pendingGuard.delete(e.pointerId);
+      mouse.block=false;blockPointer=null;
+    }
     if(e.pointerId===turn?.id){
       if(turn.amount<6&&e.type==='pointerup'&&manualLook&&!panel)dispatch('attack');
       turn=null;

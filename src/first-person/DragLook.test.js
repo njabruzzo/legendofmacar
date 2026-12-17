@@ -9,6 +9,7 @@ function harness(){
   const mouse={},pad={};
   new Function('document','game','mouse','pad','looks','commands',`
     let g={},panel='',manualLook=true,turn=null,thumb=null,attackPointer,blockPointer,blockButton=2;
+    const pendingGuard=new Set();
     const innerWidth=1000,innerHeight=600;
     const stick={style:{removeProperty(){}},querySelector:()=>null};
     function audioStart(){}function dispatch(cmd){commands.push(cmd)}function look(...args){looks.push(args)}
