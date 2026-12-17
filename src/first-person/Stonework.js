@@ -178,9 +178,45 @@
         quad('iron',p(u-.036,start,.013),p(u+.036,start,.013),p(u+.036,end,.013),p(u-.036,end,.013),.7,.18,length);
       }
     }
+    // Fitted kennels stay inside the wall plinth. Use the rim of the cast
+    // iron tile for staves, leaving its central boss to the door hardware.
+    function grille(pos,k,left,right,pen){
+      const at=(u,h,depth)=>pos(u,k-depth,h);
+      const plate=(tex,x,y,b,t,depth,tone,du=1,dv=1)=>
+        quad(tex,at(x,b,depth),at(y,b,depth),at(y,t,depth),at(x,t,depth),tone,du,dv);
+      const width=right-left,n=Math.round(width/.34);
+      plate('basalt',left,right,1.28,2.94,.03,.22);
+      plate('oak',left,right,.32,1.32,.08,.66,width/1.8,.55);
+      const iron=pen==='rust'?[2.5,1.02,.54]:[1.45,1.53,1.64];
+      for(let i=0;i<=n;i++){
+        const x=left+i*width/n;
+        for(const side of [-1,1]){
+          const a=x+.056*side;
+          quad('iron',at(a,1.29,.05),at(x,1.29,.145),at(x,2.94,.145),at(a,2.94,.05),
+            side===1?.59:iron,.08,.72,.12,.14);
+        }
+      }
+      for(const h of [1.22,2.84])plate('iron',left-.08,right+.08,h,h+.17,.16,iron,width*.7,.17);
+      const mid=(left+right)/2;
+      if(pen==='cross'){
+        for(const s of [-1,1]){
+          const p=(u,h)=>at(mid+u*s,h,.19+s*.014),r=width*.47;
+          quad('iron',p(-r-.09,1.29),p(-r+.09,1.29),p(r+.09,2.93),p(r-.09,2.93),1.83,.16,1.4);
+        }
+      }else if(pen==='claw'){
+        for(const i of [-1,0,1]){
+          const p=(u,h,d)=>at(mid+i*.18+u,h,d);
+          const low=.44+.1*i*i,high=1.19-.05*i;
+          quad('oak',p(-.37,low,.09),p(-.33,low,.09),p(.33,high,.09),p(.19,high-.04,.09),.14);
+          quad('oak',p(-.37,low,.10),p(.19,high-.04,.10),p(.32,high,.10),p(.14,high-.07,.10),2.5);
+        }
+      }
+    }
+    const pens={'moved-wargs-deep':'claw','moved-wargs-mid':'cross','moved-wargs-east':'rust'};
     for(const a of g.world.areas){
       ({quad,finish,model}=batches(true));
       const {x,y,z,size:k,roof:H,scene,seed}=a;
+      const pen=g.s.n===4&&pens[g.rooms[a.ix].id];
       const ground=(u,v,h=0)=>[x+u,y+v,z+h];
       const material=a.cave?'basalt':scene==='forge'||scene==='vault'?'iron':scene==='hold'?'oak':'ashlar';
       const wood=a.cave||scene==='mine'||scene==='hold';
@@ -347,7 +383,10 @@
           if(lo>=hi)continue;
           const mid=(hi+lo)/2,u=mid*s;
           box('basalt',u,k-.11,(hi-lo)/2,.16,0,.32,.66);
-          if(a.hall||!a.cave){
+          if(pen){
+            const r=(hi-lo)/2-.16;
+            grille(pos,k,u-r,u+r,pen);
+          }else if(a.hall||!a.cave){
             const banner=Math.min((hi-lo)*.29,.86);
             span('cloth',u-banner,u+banner,1.49,H-.89,.14,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
             box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
