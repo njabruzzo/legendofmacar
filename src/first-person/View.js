@@ -1057,7 +1057,9 @@
         let impact=contacts.get(m);
         if(!impact||impact.hit!==m.hits){
           const reach=Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
-          const pt=style!=='Painted'&&(m.muzzle||root.MacarFigures.contact(m));
+          // A previous renderer may have cached a muzzle or weapon contact.
+          // Only reuse it when this frame actually drew the articulated model.
+          const pt=modeled&&(m.muzzle||root.MacarFigures.contact(m));
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
           const inset=m.muzzle?.075:.16;
@@ -1071,7 +1073,7 @@
           const u=1-clamp(m.recovery/.46,0,1),k=clamp(1-u*2.25,0,1);
           if(k>0){
             card('aura',impact,h-.19,.38,.38,k*.9);
-            if(!m.muzzle)card('glare',impact,h-.07,.14,.14,k*1.8);
+            if(!modeled||!m.muzzle)card('glare',impact,h-.07,.14,.14,k*1.8);
             for(let i=0;i<11;i++){
               const a=i*2.4,r=(.12+u*.86)*(.63+(i%3)*.24),w=.017*k;
               const ray=(v,s)=>[impact.x+cs*v*Math.cos(a)-sn*s,impact.y+sn*v*Math.cos(a)+cs*s,h+v*Math.sin(a)-.24*u*u];
