@@ -20,7 +20,7 @@
     bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
     pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
     hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
-    smash:['anvil','Strike the anvil'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
+    smash:['anvil','Strike with the Holy Hammer'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
   const opening='Two quick knocks. One slow. Pordum’s signal. Four bodies lie before you. Call them back.';
   const voices=[
@@ -89,6 +89,10 @@
     get target(){return this.enemies[this.s.combat?.target||0];}
     get stair(){return ExitRules.forLevel(this.s.n).stairsOpenOn==='lever'?this.floor.lever:this.floor.boss;}
     get teeth(){return L10.RITUAL.toothIds.filter(id=>this.s.found.includes(id)).length; }
+    // Keep both acquisition lists intact for revisits and older saves.
+    // Preparing the altar places all seven teeth there, including missed ones.
+    get carriedTeeth(){return this.s.flags.set?0:this.teeth;}
+    get altarTeeth(){return this.s.flags.set?Math.max(0,L10.RITUAL.teeth-this.s.smashes):this.s.altar.length;}
     get bonus(){return gear[this.s.weapon][3];}
     get ring(){return Object.hasOwn(ring,this.s.flags.ring)?ring[this.s.flags.ring]:null;}
     get canChooseRing(){return this.s.party[1].up&&!this.ring&&!this.s.combat&&!this.s.dead&&!this.s.won;}
@@ -356,12 +360,17 @@
           }
           s.flags.set=true;s.weapon='holy_hammer';
           this.say('Seven teeth lie on the anvil. Seven fires burn.');return;
-        case 'smash':
+        case 'smash':{
+          // Macar may have changed weapons or left the hall between strikes.
+          const draw=s.weapon!=='holy_hammer';
+          s.weapon='holy_hammer';
           s.smashes++;this.fx.swing=true;
           if(s.smashes===L10.RITUAL.teeth){
             this.xp(L10.RITUAL.xpOnce);s.won=true;this.say('The seventh tooth shatters. The curse of Grond is broken.');
-          }else this.say('A brazier goes dark. '+(7-s.smashes)+' teeth remain.');
+          }else this.say((draw?'You draw the Holy Hammer. ':'')+'A brazier goes dark. '+
+            (this.altarTeeth===1?'One tooth remains.':this.altarTeeth+' teeth remain.'));
           return;
+        }
       }
       if(!f.looted.includes(s.ix))f.looted.push(s.ix);
       this.fx.loot=true;

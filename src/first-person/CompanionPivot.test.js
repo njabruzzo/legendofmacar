@@ -63,3 +63,35 @@ for(const side of [-1,1]){
   for(let i=0;i<30;i++)step();
   assert(scout.x*side>0&&scout.moveForward>.7,'Turn and resume the resolved stride');
 }
+
+// When a rally breaks into combat, all four bodies should turn toward the
+// approaching orc even while the new formation pulls them out to the sides.
+for(const hz of [30,60,120]){
+  const g=new Expedition(book,null,()=>.5);
+  Object.assign(g.p,{x:32,y:66.4,yaw:0});
+  for(const member of g.s.party)member.up=true;
+  g.s.scout=1;g.floor.looted.push(1,2,3,4);
+  g.refresh();g.rally();
+  g.mobs=[];g.spawn(0,['orc'],false);
+  const enemy=g.mobs[0];
+  Object.assign(enemy,{x:g.p.x,y:g.p.y-5,sx:g.p.x,sy:g.p.y-5,hp:250,max:250,cd:2,mode:'chase',yaw:Math.PI});
+  g.s.combat={round:0};
+  const moving=new Set();
+  for(let frame=0;frame<hz*.68;frame++){
+    const prev=new Map(g.company.map(a=>[a.art,{yaw:a.yaw,aim:a.wind||a.recovery?a.aim:null}]));
+    g.tick(1/hz,{turn:frame<hz/3?1:-1});
+    for(const a of g.company){
+      const before=prev.get(a.art);
+      const facing=before.aim??Math.atan2(enemy.x-a.x,a.y-enemy.y);
+      const gap=Math.abs(angle(facing-before.yaw));
+      assert(Math.abs(angle(a.yaw-before.yaw))<=6/hz+1e-8,'Combat turn stays bounded');
+      assert(Math.abs(angle(facing-a.yaw))<=Math.max(0,gap-6/hz)+1e-8,
+        a.art+' turned away from the fight during a rank change at '+hz+' Hz');
+      if(a.walking){
+        moving.add(a.art);
+        assert(Math.abs(Math.hypot(a.moveForward,a.moveSide)-1)<1e-8,'Stride keeps its resolved direction');
+      }
+    }
+  }
+  assert.equal(moving.size,4,'All four brothers moved into combat');
+}
