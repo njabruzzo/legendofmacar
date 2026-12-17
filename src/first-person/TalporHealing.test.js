@@ -14,6 +14,8 @@ function play(restore,condition){
     p:{x:0,y:0},company:[actor],mobs:[target,other],fx:{},time:1,
     heal(i,n){party[i].hp=Math.min(party[i].max,party[i].hp+n);},
     blow(i,m){m.hp-=3;return 3;},recoil(){},note(){}};
+  g.suspended=Expedition.prototype.suspended;
+  if(condition==='levitating'){target.key='drowMatron';g.galleryStrike={remaining:1};}
   if(condition==='dead'){target.hp=0;g.mobs=[other];}
   if(condition==='far')target.x=20;
   if(condition==='missing'){actor.enemy=null;g.mobs=[other];}
@@ -21,7 +23,7 @@ function play(restore,condition){
   return {hp:party[0].hp,prayer:combat.prayer||0,enemyHp:target.hp,cooldown:combat.kin[4],
     contact:actor.contact,healing:g.fx.kin?.restore};
 }
-for(const condition of ['live','dead','cover','far','missing']){
+for(const condition of ['live','dead','cover','far','missing','levitating']){
   const healed=play(true,condition);
   assert.equal(healed.hp,15,'Healing must complete independently of enemy: '+condition);
   assert.equal(healed.prayer,12);assert.equal(healed.cooldown,3.35);
