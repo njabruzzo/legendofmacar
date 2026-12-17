@@ -242,7 +242,7 @@
             quad('iron',lip,tip,inside,coal,.36);
           }
         }
-        fire(item,z+1.8,ice,1.34);
+        fire({...item,ix:a.ix},z+1.8,ice,1.34);
       }
       if(scene==='palace'||scene==='throne'||scene==='chapel'||a.boss){
         for(const s of [-1,1]){

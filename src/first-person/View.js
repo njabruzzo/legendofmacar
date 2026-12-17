@@ -99,6 +99,16 @@
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
+    }else if(key==='focusRune'){
+      // Echo the faceted stone in the centre of the brazier's iron plinth.
+      // Cut its brass setting from the existing atlas once, at texture creation.
+      const [sheet,x,y,w,h]=atlas.get('iron');
+      ctx.beginPath();ctx.moveTo(48,0);ctx.lineTo(96,48);ctx.lineTo(48,96);ctx.lineTo(0,48);
+      ctx.closePath();ctx.clip();
+      ctx.fillStyle='#041922';ctx.fillRect(0,0,96,96);
+      ctx.beginPath();ctx.moveTo(48,8);ctx.lineTo(88,48);ctx.lineTo(48,88);ctx.lineTo(8,48);
+      ctx.closePath();ctx.clip();
+      ctx.drawImage(sheet,x+.259*w,y+.259*h,.482*w,.482*h,8,8,80,80);
     }else if(key==='pelt'){
       // One repeatable, mipmapped coat tile shared by all skinned actors.
       // Layer dark locks with fine highlights, wrapping across tile edges.
@@ -444,6 +454,11 @@
       const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
       card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17);
+      // The pair share one charge. Spending it leaves the fire and its light intact.
+      if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
+        card('focusRune',a,a.z-.42,.42,.33,[.65,.93,1.35],.053);
+        card('aura',a,a.z-.45,.37,.27,.27,.081);
+      }
     }
     // The light reflected by a level floor lies between the eye and the
     // virtual source below it. Keep each streak wholly within the room.
