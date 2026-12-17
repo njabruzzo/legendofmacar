@@ -374,6 +374,9 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          // The encounter owns its pursuers even after they cross a doorway.
+          // Restore the redundant room index before alert and kill attribution.
+          m.ix=r.ix;
           // Both combat and peaceful encounters sum saved rewards. Repair
           // malformed values without rerolling a foe or losing a variant.
           if(!Number.isSafeInteger(m.xp)||m.xp<0){
