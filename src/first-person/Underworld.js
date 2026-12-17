@@ -991,6 +991,8 @@
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
             else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,windRemaining,defense);
             else {this.fx.miss=true;m.outcome=beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';}
+            // The riposte window opens on contact, not at the end of this step.
+            if(m.outcome==='parry')m.stagger=Math.max(0,m.stagger-(dt-windRemaining));
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
@@ -1247,6 +1249,7 @@
       if(this.s.dead||this.s.won||attack.world!==this.world||this.timers.stun){
         this.pendingStrike=null;return;
       }
+      const contact=attack.remaining;
       attack.remaining-=dt;
       if(attack.remaining>1e-9)return;
       this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
@@ -1265,7 +1268,8 @@
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         m.flash=.21;
-        if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+        // Enemy timers still reflect the start of the step at maul contact.
+        if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
         else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
         s.focus=Math.min(3,s.focus+1);
       }
