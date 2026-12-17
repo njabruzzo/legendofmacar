@@ -255,3 +255,7 @@ Revised #446 head 784274f passed 318 files and both Chrome recruitment orders in
 #455 and #456 deployed through 7ce81bd. Against that game code the #457 runner cleared 480 solo arenas and six scripted campaigns. A staged full-party variant cleared 480 arenas with four deployed in every encounter. Six additional campaign trials using scout 0 after recruitment reached victory with seven strikes. These are simulations. Floor II averaged 2.29 seconds solo and 2.16 with companions in staged fights. Human difficulty remains open.
 
 The permanent regression chooses Walk alone via the scout command, checks the selection after combat reloads and checks the empty company at each floor objective through victory. Local Underworld suite passed with seed 482. Verify integrated browser CI.
+
+### Quiet approaches · 17 December
+
+A Floor I goblin alerted at 3.1 m before a sneaking player could reach the maul’s 2.78 m limit. Quiet detection now starts inside 2.1 m. Two focused tests cover approach, strike commitment, ordinary walking and getting too close. Local campaign and adventure checks passed. Verify integrated CI and touch controls separately.

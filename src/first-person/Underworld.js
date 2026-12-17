@@ -1610,7 +1610,7 @@
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
-      if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
+      if(m.mode!=='chase'&&sight&&d<(this.sneak?2.1:this.running?11:7.1))this.alert(m.ix);
       if((m===this.chief&&m.roar>0)||(m===this.shaman&&this.chiefRally)){
         m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
       }
