@@ -1,0 +1,87 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+const id='legendofmacar.underworld.book1.v2';
+const warning=g=>g.dragonBreath||g.galleryStrike;
+
+async function restore(g,slot=id){
+  const raw=JSON.stringify(g.s);
+  const {game}=await boot({localStorage:{getItem:key=>key===slot?raw:null,setItem(){}}});
+  game.rng=()=>.5;
+  return game;
+}
+
+async function encounter(floor){
+  const {game:g}=await boot();
+  g.rng=()=>.5;
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+  for(const h of g.s.party)h.up=true;
+  g.s.scout=1;
+  g.s.ix=3;
+  if(floor===9){
+    Object.assign(g.p,{x:32,y:5,yaw:0});
+    g.guidance();
+    g.alert(3);
+  }else{
+    g.xp(g.data.pacing.cumulativeXp-g.s.xp);
+    for(let i=0;i<3;i++)g.command('train','lore');
+    const m=g.mobs.find(foe=>foe.key==='drowMatron');
+    Object.assign(g.p,{x:g.area.x,y:g.area.y+7.8,yaw:Math.atan2(m.x-g.area.x,7.8)});
+    g.command('power',0);
+    for(let i=0;i<40;i++)g.tick(.02);
+  }
+  assert(warning(g));
+  g.command('power',3);
+  assert.equal(g.timers.shield,4.5);
+  return g;
+}
+
+test('A late breath checkpoint protects exposed kin when Macar already stepped clear',async()=>{
+  const g=await encounter(9);
+  for(let i=0;i<69;i++)g.tick(.02,{side:i>=29?1:0});
+  assert(!g.breathDanger);
+  const hp=g.s.party.map(h=>h.hp);
+  for(const slot of [id,id+'.checkpoint']){
+    const loaded=await restore(g,slot);
+    assert(loaded.company.some(a=>loaded.inBreath(a,loaded.dragonBreath)));
+    assert.equal(loaded.timers.shield,g.timers.shield);
+    loaded.tick(.02);
+    assert(loaded.fx.breathImpact);
+    assert.deepEqual(Array.from(loaded.s.party,h=>h.hp),Array.from(hp));
+    assert.equal((await restore(loaded)).timers.shield,0,'No pending attack to restore');
+  }
+});
+
+for(const floor of [5,9]){
+  test('Shield time and the covered deadline survive repeated reloads on floor '+floor,async()=>{
+    const g=await encounter(floor);
+    while(warning(g).remaining>.025)g.tick(.02);
+    assert(g.breathDanger||g.galleryDanger);
+    const h=await restore(await restore(g));
+    assert.equal(warning(h).remaining,warning(g).remaining);
+    assert.equal(h.timers.shield,g.timers.shield);
+    h.tick(.02);
+    assert(warning(h)===null);
+    assert(!h.fx.hurt);
+    assert(Math.abs(h.timers.shield-(g.timers.shield-.02))<1e-8);
+  });
+
+  test('Malformed or invalid shield times cannot grant protection on floor '+floor,async()=>{
+    const g=await encounter(floor);
+    for(const bad of [undefined,null,0,-1,true,'3',{},[2],4.5001,1e100]){
+      warning(g).shield=bad;
+      assert.equal((await restore(g)).timers.shield,0);
+    }
+    warning(g).shield=1;
+    const duration=warning(g).duration;
+    warning(g).duration=90;
+    assert.equal((await restore(g)).timers.shield,0);
+    warning(g).duration=duration;
+    g.s.party[3].up=false;
+    assert.equal((await restore(g)).timers.shield,0);
+    g.s.party[3].up=true;
+    g.s.combat=null;
+    assert.equal((await restore(g)).timers.shield,0);
+  });
+}

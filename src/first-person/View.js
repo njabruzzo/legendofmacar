@@ -144,6 +144,19 @@
         v[i]=v[i+1]=v[i+2]=255;v[i+3]=255*glow;
       }
       ctx.putImageData(pixels,0,0);
+    }else if(key==='wildfire'){
+      // A tapered, turbulent flame. Additive overlap gives hot cores and
+      // translucent edges without reusing the metal base of a wall torch.
+      const fire=ctx.createImageData(96,96),pixels=fire.data;
+      for(let y=0;y<96;y++)for(let x=0;x<96;x++){
+        const u=x/48-1,v=y/96,i=4*(y*96+x);
+        const drift=u+.19*Math.sin(v*9+u*2)+.06*Math.sin(v*23+u*5);
+        const folds=Math.sin(drift*21+v*4)+.52*Math.sin(43*drift-v*17)+.24*Math.sin(x*4+y*2);
+        const heat=Math.max(0,1-Math.abs(drift)*1.27-(v-.61)**2*3.2+.17*folds);
+        pixels[i]=255;pixels[i+1]=29+154*heat;pixels[i+2]=62*heat*heat;
+        pixels[i+3]=255*heat*Math.min(1,(1-v)*6,v*7);
+      }
+      ctx.putImageData(fire,0,0);
     }else if(key==='plain'){
       ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
     }else{
@@ -152,7 +165,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','wildfire'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -328,8 +341,20 @@
       }
     }};
   }
+  let slowFrames=0;
   function adapt(ms){
-    if(renderer.soft||!ms||ms>180)return;
+    if(renderer.soft)return;
+    // At single-digit frame rates, the normal 105-frame window takes
+    // many seconds. Require sustained load so a single pause costs nothing.
+    slowFrames=ms>=90?slowFrames+1:0;
+    if(slowFrames>=3&&resolution>.57){
+      slowFrames=0;
+      averaged=17;counted=0;
+      resolution=Math.max(.57,resolution-.22);
+      resize();
+      return;
+    }
+    if(!ms||ms>180)return;
     averaged=.93*averaged+.07*ms;
     if(++counted<105)return;
     counted=0;
@@ -651,12 +676,13 @@
       if(scout===g.scout&&!lamps[31])light(7,scout,z+.57,-.56*nearFade);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
+    let dragonJaw;
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
-      const king=m.art==='undying',matron=m.key==='drowMatron';
-      const close=king||matron?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon';
+      const close=king||matron||dragon?clamp((4.9-dist(m,p))/3.1,0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-(matron ? .31 : .24)*brace),stride=1-.78*brace;
+      const size=m.size*(1-(matron||dragon ? .31 : .24)*brace),stride=1-.78*brace;
       if(matron&&m.hp>0&&m.fallenAt==null&&
           (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
         card('aura',m,z+.017,.45,size*.64,.94,-.08);
@@ -671,6 +697,12 @@
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
+      if(dragon&&m.fallenAt==null){
+        // Open lower jaw of the 412 × 387 dragon painting.
+        const side=2*245/412-1,h=1-128/387;
+        dragonJaw={x:x+(tx-x)*h+a*side,y:y+(ty-y)*h+b*side,z:z+lift*h};
+        if(m.wind&&m.casting)return dragonJaw;
+      }
       if((king||m.art==='matron')&&m.fallenAt==null){
         // Follow each painting through shear, recoil and scale. The Priestess
         // and Matron share the same 420 × 450 cell and outstretched hand.
@@ -1221,7 +1253,7 @@
       const phase=t*(m.mode==='chase'?10:3)+m.phase;
       const wind=m.wind?clamp(1-m.wind/(m.duration||(m.casting ? .84 : .58)),0,1):0;
       const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
-      const follow=m.recovery?Math.pow(m.recovery/.46,2):0;
+      const follow=m.attack!=='Breath'&&m.recovery?Math.pow(m.recovery/.46,2):0;
       const hit=m.flash?Math.min(1,m.flash/.32):0;
       const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
       const release=clamp((wind-.64)/.36,0,1);
@@ -1241,7 +1273,7 @@
         if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else{
-          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron' ? .17*coil : 0;
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
       }
@@ -1250,7 +1282,8 @@
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
-        if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
+        if(castingHand&&m.art==='dragon')card('attack',castingHand,castingHand.z-size*.083,size*.166,size*.166,.97+anticipation*1.44,.065);
+        else if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
         else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       }
@@ -1300,6 +1333,89 @@
     for(const b of g.shots){
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
+    }
+    // Follow the committed world-space aim even if the player circles the
+    // dragon. Sample the actual cover rule rather than painting through piers.
+    const breath=g.dragonBreath||g.dragonImpact;
+    if(breath){
+      const {x,y,yaw,length,mouth,width}=breath,dx=Math.sin(yaw),dy=-Math.cos(yaw);
+      const burning=!!g.dragonImpact,life=breath.remaining/breath.duration;
+      const charge=burning?life:.25+.75*(1-life);
+      const at=(u,v)=>{
+        const radius=(mouth+(width-mouth)*u)*.5;
+        return {x:x+length*u*dx-radius*v*dy,y:y+length*u*dy+radius*v*dx};
+      };
+      const ground=(p,h)=>point(p,source.floorAt(p.x,p.y)+h);
+      const jaw=dragonJaw||{x,y,z:source.floorAt(x,y)+2.16};
+      const glow=.28+.27*charge;
+      if(dragonJaw){
+        card('glare',jaw,jaw.z-glow*.5,glow,glow,1.58*charge,.062);
+        light(5,jaw,jaw.z,.99*charge);
+      }
+      // Divide the far edge too, so a blocked central ray cannot erase
+      // visible fire to either side of a pillar.
+      const cap=Math.ceil(width*2),rim=[2.2,.13+.42*charge,.025];
+      for(let i=0;i<cap;i++){
+        const a=2*i/cap-1,b=2*(i+1)/cap-1;
+        if(!g.inBreath(at(.9999,(a+b)*.5),breath))continue;
+        const u=1-.048/length;
+        quad('plain',ground(at(1,a),.065),ground(at(1,b),.065),ground(at(u,b),.065),ground(at(u,a),.065),rim);
+      }
+      const count=Math.ceil(length*2);
+      for(let i=0;i<count;i++){
+        const u=i/count,v=(i+1)/count,mid=(u+v)*.5;
+        const center=at(mid,0);
+        if(ahead(center)<-1-(mouth+(width-mouth)*mid)*.5)continue;
+        for(const side of [-1,1]){
+          const outer=at(mid,side*.998);
+          if(!g.inBreath(outer,breath))continue;
+          const inset=side*(1-.096/(mouth+(width-mouth)*mid));
+          const p=at(u,side),q=at(v,side);
+          quad('plain',ground(p,.065),ground(q,.065),ground(at(v,inset),.065),ground(at(u,inset),.065),rim);
+          const h=source.floorAt(outer.x,outer.y);
+          card('glare',outer,h-.18,.48,.82,.68+charge*.54);
+          const spark=(t*1.18+i*.618+side*.28+1)%1;
+          card('glare',outer,h+.24,1.3,.068,.28+.37*charge);
+          card('glare',outer,h+.24+spark*.85,.14,.045,2.85*charge);
+          // At close range the floor drops below view. Keep the boundary
+          // readable with a narrow line of suspended heat along each edge.
+          quad('sheen',ground(p,.74),ground(q,.74),ground(q,.98),ground(p,.98),[1.58*charge,.48*charge,.035]);
+          if(!burning)continue;
+          card('attack',outer,h-.36,.91,1.09,.64*life);
+        }
+        if(!g.inBreath(center,breath))continue;
+        const z=source.floorAt(center.x,center.y);
+        const power=charge*(1-mid*.68);
+        quad('sheen',ground(at(u,-1),.052),ground(at(u,1),.052),ground(at(v,1),.052),ground(at(v,-1),.052),
+          [power*(burning?1.12:.29),power*.065,.013]);
+        if(!burning)continue;
+        // The hot core plunges from the jaw and spills out in shorter tongues.
+        const arc=Math.max(0,1-mid*length/3.8);
+        const flame=.54+.47*Math.sin(i*7.93-t*18);
+        const altitude=.12+arc*arc*(jaw.z-z-.12);
+        const jet={x:center.x+(jaw.x-x)*arc,y:center.y+(jaw.y-y)*arc};
+        const size=(.76+flame*.72)*(1-.41*arc);
+        // Fill the steep drop from the muzzle with smaller, closer billows.
+        if(arc>0)for(let j=0;j<3;j++){
+          const a=(i+(j+.5)/3)/count,k=Math.max(0,1-a*length/3.8);
+          const pt=at(a,0);
+          pt.x+=(jaw.x-x)*k;
+          pt.y+=(jaw.y-y)*k;
+          const w=(1.23-k*.83)*(.78+.11*Math.sin(i*2+j+t*17));
+          card('wildfire',pt,z+.12+k*k*(jaw.z-z-.12)-w*.48,w,w*(j%2?-1:1),power*.73);
+        }
+        card('glare',jet,z+altitude-size*.57,size*1.45,size*1.5,power*.41);
+        if(i===2||i===8)light(i===2?6:7,jet,z+altitude,power*1.46);
+        for(const side of [-1,1]){
+          const wave=.56*Math.sin(i*3.47+t*13+side);
+          const pt=at(mid,(side+wave)*.42*(1-arc));
+          if(!g.inBreath(pt,breath))continue;
+          const h=source.floorAt(pt.x,pt.y),w=size*(.8+side*wave*.47)*(.45+.55*life);
+          const tongue={x:pt.x+(jaw.x-x)*arc,y:pt.y+(jaw.y-y)*arc};
+          card('wildfire',tongue,h+altitude-w*.28,w,w*side,power*.72);
+          card('glare',tongue,h+altitude+w*.91,.082,.052,power*2.5);
+        }
+      }
     }
     // The spell marks a fixed position. Trace the damaging radius over ramps
     // and carry sparks high enough to be seen from *inside* the circle.

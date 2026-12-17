@@ -420,13 +420,15 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    // The gallery targets the ground. Keep ordinary attack warnings visible
-    // even while Macar looks away from the Matron to escape the circle.
-    const mark=g.galleryStrike;
+    // Ground hazards stay visible alongside the next incoming attack,
+    // even when Macar turns away from the caster to find cover.
+    const breath=g.dragonBreath,mark=breath||g.galleryStrike;
     if(mark){
       guideUntil=0;
-      const danger=g.galleryDanger;
-      const label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      const danger=breath?g.breathDanger:g.galleryDanger;
+      const label=breath
+        ?(danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear')
+        :(danger?'Lightning · Step out of the circle':'Lightning · Stay clear');
       const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
       set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>');
@@ -754,6 +756,14 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.breathCast){
+      noise(.86,420,.46);
+      play([73.42,87.31,110],.62,'triangle');
+    }
+    if(fx.breathImpact){
+      noise(.74,165,.84);
+      noise(.36,930,.58);
+    }
     if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
     if(fx.galleryImpact){
       noise(.17,3600,.58);
@@ -767,7 +777,12 @@
     else if(fx.dodge)play([155,110,66],.1,'triangle');
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
-    else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
+    else if(g.message||fx.hurt||fx.level){
+      const partyHit=fx.breathImpact&&g.company.some(a=>a.ally);
+      const damage=fx.hurt?(partyHit?'Party total −':'−')+fx.hurt+' HP':'';
+      const level=fx.level?'Level '+fx.level:'';
+      notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
+    }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
@@ -858,7 +873,12 @@
     const keep=['trade','craft','equip','train'].includes(cmd);
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
+    const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     g.command(cmd,arg);
+    if(firstHoardVisit&&g.s.n===9){
+      g.say('You remember Pordum’s advice. “When a dragon draws breath, run sideways. Fire wins a straight race.”');
+      g.fx.story=true;
+    }
     event(true);hud();
     if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
   }
