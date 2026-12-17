@@ -917,7 +917,10 @@
       // One arrival cue per tick, from the first bolt's path rather than its caster.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
-      if(dodged||beforeExpiry(contact,defense.shield)){this.fx.block=true;return dodged?'dodge':'ward';}
+      if(dodged||beforeExpiry(contact,defense.shield)){
+        if(!dodged||ranged)this.fx.block=true;
+        return dodged?'dodge':'ward';
+      }
       const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
       if(guarding&&beforeExpiry(contact,defense.parry)){
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
@@ -1003,12 +1006,16 @@
           const windRemaining=m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
-            if(!m.casting)this.fx.impact=m;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
-            else if(sight&&inSwing(m,p,d))m.outcome=this.receive(m,false,m,windRemaining,defense);
-            else {this.fx.miss=true;m.outcome=beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';}
+            else{
+              m.outcome=sight&&inSwing(m,p,d)?this.receive(m,false,m,windRemaining,defense):
+                beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';
+              // A missed roll and a clean evasion both carry through air.
+              if(m.outcome==='miss'||m.outcome==='dodge')this.fx.miss=true;
+              else this.fx.impact=m;
+            }
             // The riposte window opens on contact, not at the end of this step.
             if(m.outcome==='parry')m.stagger=Math.max(0,m.stagger-(dt-windRemaining));
             // After a denied attack, change the angle of approach while the
