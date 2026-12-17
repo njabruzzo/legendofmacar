@@ -59,3 +59,14 @@ The 2026-10-22 [protected-asset audit](AUDIT_protected_assets.md) describes hist
 ## Settled mesh cache candidate
 
 **RENDER-01 (P3):** after a settled mesh actor changes transform, reused CPU geometry can remain stale; PR #387 corrected that layer but WebGL still reused the old static GPU buffer. Reproduced with changed CPU vertices and no second upload through actual View.draw. Track mesh revisions for creatures and both figure layers, refresh static GPU data once, preserve unchanged reuse and moving streaming. Synthetic transform/restarted-fall regression and independent review pass; 221 integrated tests and standalone build pass; exact-head browser/release pending. No ordinary-play corpse repositioning claim. SAVE-06 shipped in PR #388 (`e0b29cb`), exact-head CI/Pages/live source verified.
+
+## PR #390 integration
+
+- **CTRL-04 (P1):** hold attack/guard then Shift and release the digit; shifted key labels can leave input held. Releasing one of two Shift keys can also clear sprint. Track physical key codes per action.
+- **COMBAT-05 (P1):** a spell released partway through a tick traveled for the full tick. New bolts consume only post-release time on their first update.
+- **ROUTE-02 (P1 recovery):** stale entrance loot markers can hide an unrecruited brother or show an already raised one. Use saved roster state and retain idempotent rewards/markers.
+- **ANIM-02 (P3):** Prototype humanoid forearms/blade intersect the floor during collapse. Fold limbs and derive support height without adding faces; preserve skeleton geometry.
+
+All reproduced against prior source and passed candidate regressions; 222 tests and independent review pass. Final Chrome CI/deployment pending. RENDER-01 shipped as `ccc99f7` with native WebGL and live source verification.
+
+Release update: PR #390 and follow-ups #391–396 merged through `b54e63b`; main QA `49940723200` and Pages `49940720526` succeeded. CTRL-04/COMBAT-05/ROUTE-02/ANIM-02 are implemented; new Chrome controls regression is pending exact-head verification.
