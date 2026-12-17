@@ -169,6 +169,13 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## The Gallery mage and the Matron • 17 December 2026
+
+- #444 merged at a664231. Pages 50121786533, live file hashes, desktop WebGL and mobile-size software ward checks passed. Main QA 50121789951 timed out after Pordum and was retried. Leave the separate #446 diagnostics work intact. #445 merged as ffb0110 after CI 50121838578.
+- Floor V’s living Gallery mage now intervenes once when the Matron falls below 30% health. To keep one actor and one reward, she channels from her gallery instead of walking across the floor. The ring targets the original spot. Walk clear, take cover or defend at contact. Clearing the Gallery prevents the rescue. Returning inside a late mark grants at least 0.65 s to move.
+- In 96 seeded 50 Hz trials, all 48 moving characters escaped the bolt and all 48 stationary characters took damage. The contact tests compare 30–120 Hz and earlier maul kills. A staged saved warning in Chromium changed to Stay clear after forward movement in software and WebGL.
+- Wargs open their jaws on windup and snap shut on contact. 22 triangles added to the existing batch, followed by a material adjustment for enamel glare. The Matron and Priestess cast from their hands without painting over their faces. The 324-file local suite passed before the enamel adjustment. Recheck final CI and the live build.
+
 ## Throne Room • 17 December 2026
 
 - #442 main QA 50118113242 and Pages 50118110625 passed. #443 merged at cf27f9d after 310 local files and CI 50119268805. The last interaction pass exercised keyboard and emulated touch in cleared Throne Room and on the Widow’s Walk plate, with stealth held before the first simulation step.
@@ -188,3 +195,5 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 Main QA 50121789951 attempt 1 timed out waiting for dialogue during laptop recruitment after Pordum. #445 passed QA 50121838578 and merged at ffb0110. The smoke test now reports the intended brother, current interaction, party size, revival timing, focus and modal state on timeout. Keep the 20-second deadline and inspect these details on recurrence. No confirmed gameplay defect or root cause yet.
 
 QA 50123167605 captured Orbo with four allies, the speech panel open and no pending revivals immediately after the wall timeout. This establishes completion by diagnostic capture only. Check the 1.4-second rise plus one simulation tick from native keydown, retaining a 45-second wall watchdog for slow CI. No gameplay timing change. Verify both recruitment orders on the revised head.
+
+Revised #446 head 784274f passed 318 files and both Chrome recruitment orders in 50124035627. Main 1061ab5 passed 324 files but timed out in the previous laptop check (50124485812). Verify the combined revision before release.

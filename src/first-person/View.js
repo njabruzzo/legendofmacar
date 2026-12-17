@@ -652,12 +652,16 @@
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
-      // Tighten the King's silhouette inside melee range. The full sweep
-      // otherwise pushes his face offscreen and his staff past the right edge.
-      const king=m.art==='undying';
-      const close=king?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      // Keep tall rulers' faces and staff tips in frame during close swings.
+      const king=m.art==='undying',matron=m.key==='drowMatron';
+      const close=king||matron?clamp((4.9-dist(m,p))/3.1,0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-.24*brace),stride=1-.78*brace;
+      const size=m.size*(1-(matron ? .31 : .24)*brace),stride=1-.78*brace;
+      if(matron&&m.hp>0&&m.fallenAt==null&&
+          (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
+        card('aura',m,z+.017,.45,size*.64,.94,-.08);
+        z+=(.35+.045*Math.sin(t*4))*(1-.56*brace);
+      }
       const x=m.x+shift.x*stride,y=m.y+shift.y*stride;
       lean*=1-.69*brace;
       width=1+(width-1)*(1-.78*brace);
@@ -667,18 +671,22 @@
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
-      if(king&&m.fallenAt==null){
-        // Follow the original 507 × 411 painting through shear, recoil and
-        // scale. The open palm casts cyan and the staff guards in amber.
+      if((king||m.art==='matron')&&m.fallenAt==null){
+        // Follow each painting through shear, recoil and scale. The Priestess
+        // and Matron share the same 420 × 450 cell and outstretched hand.
         function anchor(u,v){
-          const side=2*u/507-1,h=1-v/411;
+          const side=2*u/(king?507:420)-1,h=1-v/(king?411:450);
           return {x:x+(tx-x)*h+a*side,y:y+(ty-y)*h+b*side,z:z+lift*h};
         }
-        if(m.runeGuard>0){
+        if(matron&&g.galleryStrike){
+          const gem=anchor(89,52);
+          card('glare',gem,gem.z-size*.16,size*.32,size*.32,1.95,.08);
+        }
+        if(king&&m.runeGuard>0){
           const gem=anchor(432,52);
           card('glare',gem,gem.z-size*.145,size*.29,size*.29,1.55,.08);
         }
-        if(m.wind&&m.casting)return anchor(176,185);
+        if(m.wind&&m.casting)return king?anchor(176,185):anchor(319,212);
       }
     }
     // Animated animal meshes share lighting and depth with the room.
@@ -1233,7 +1241,7 @@
         if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else{
-          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying' ? .17*coil : 0;
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
       }
@@ -1292,6 +1300,52 @@
     for(const b of g.shots){
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
+    }
+    // The spell marks a fixed position. Trace the damaging radius over ramps
+    // and carry sparks high enough to be seen from *inside* the circle.
+    const mark=g.galleryStrike||g.galleryImpact;
+    if(mark){
+      const z=source.floorAt(mark.x,mark.y),life=mark.remaining/mark.duration;
+      if(g.galleryStrike){
+        const rim=(i,r)=>{
+          const angle=i*Math.PI/16,x=mark.x+r*Math.cos(angle),y=mark.y+r*Math.sin(angle);
+          return [x,y,source.floorAt(x,y)+.06];
+        };
+        const r=mark.radius;
+        for(let i=0;i<32;i++){
+          const a=rim(i,r),b=rim(i+1,r),[x,y,h]=a;
+          if(!source.clear(mark,{x,y}))continue;
+          quad('plain',rim(i,r-.045),a,b,rim(i+1,r-.045),[2.4,.31+.48*(1-life),.05]);
+          // A thin broken arc is visible even at level pitch from the centre.
+          const arc=([x,y,z],v)=>[x,y,z+.76+v];
+          quad('sheen',arc(a,0),arc(b,0),arc(b,.12),arc(a,.12),[1.3,.52,.08]);
+          const spark=(t*.77+i*.381966)%1;
+          card('glare',{x,y},h-.04,1.43,.14,.48);
+          card('glare',{x,y},h+.65+spark*.57,.10,.05,2.7-life);
+        }
+        light(6,mark,z+.58,1.8-life);
+      }else{
+        // A fractured white core with a blue corona drops to the locked point.
+        const height=source.cell(mark.x,mark.y).roof;
+        function bolt(start,end,side){
+          function edge(i,sign){
+            const u=i/18,f=(end-i)/(end-start);
+            const width=side ? .025*(1-f) : .042;
+            const bend=.21*Math.sin(9*i)*Math.sin(Math.PI*u);
+            const s=bend+sign*width*life+side*f*(1+.19*Math.sin(5*i));
+            return [mark.x+cs*s,mark.y+sn*s,z+height*u];
+          }
+          for(let i=start;i<end;i++){
+            quad('plain',edge(i,-1),edge(i,1),edge(i+1,1),edge(i+1,-1),[2.6,3,4]);
+            const [x,y,h]=edge(i,0),r=side ? .19 : .49;
+            card('aura',{x,y},h-r,r*2,r*1.65,life*(side ? .72 : 1.34));
+          }
+        }
+        bolt(0,18,0);
+        bolt(1,6,-.78);
+        bolt(4,11,.86);
+        light(6,mark,z+1,-3*life);
+      }
     }
     if(!quiet){
       for(const a of lights)if(visible(a,12)){
