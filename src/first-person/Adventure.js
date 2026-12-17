@@ -155,6 +155,8 @@
           if(flag==='false'||flag==='0'||flag===0)member.up=false;
           else if(flag==='true'||flag==='1'||flag===1)member.up=true;
         }
+        // Camp reads the history with includes and appends the next story.
+        if(state.flags.tales!=null&&!Array.isArray(state.flags.tales))state.flags.tales=[];
         recoverExperience(state);
         state.bag=recoverBag(state.bag);
         // An unreadable day must not become NaN and reset daily dragon attacks.
