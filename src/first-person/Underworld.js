@@ -2078,7 +2078,12 @@
     get strikeDelay(){return guardDelay(this.timers);}
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
-      if(s.dead||s.won||this.strikeDelay)return;
+      if(s.dead||s.won)return;
+      const wait=this.strikeDelay;
+      if(wait){
+        if(cast)this.message='Wait '+(Math.ceil(wait*10)/10).toFixed(1)+' s before casting.';
+        return;
+      }
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
       }

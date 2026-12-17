@@ -194,3 +194,7 @@ A second tab could replace the checkpoint while confirmation was open and silent
 ### Rune selection during recovery
 
 Opening the rune picker during a maul swing, dodge or stun showed enabled abilities that closed the dialog without casting. Use the same recovery timer as combat, explain how to resume and keep unavailable keyboard choices in the picker. Four new cases cover desktop shortcuts, touch portraits and casting once recovery ends. Integrated local subset passed 224 checks with the pending checkpoint changes. Encounter matrix unchanged.
+
+### Quick rune feedback during recovery
+
+Q and the Rune button silently ignored a cast during a swing, dodge or stun. Report the longest remaining delay rounded up to a tenth of a second. Keep held attacks quiet and leave focus untouched. QuickRune tests both controls, overlapping delays and normal targeting after recovery.
