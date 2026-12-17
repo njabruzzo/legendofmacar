@@ -121,8 +121,11 @@
       .then(buffers=>{
         // Remove codec edge discontinuities over four milliseconds. Keep
         // the exact bar length and align both sides to the same sample.
+        // Decoders can trim unequal amounts of MP3 padding. Use one loop
+        // boundary for both arrangements so repeated crossfades stay in phase.
+        const loopEnd=Math.min(64,...buffers.map(buffer=>buffer.duration));
         for(const buffer of buffers){
-          const n=Math.min(buffer.length,Math.round(buffer.sampleRate*64));
+          const n=Math.min(buffer.length,Math.round(buffer.sampleRate*loopEnd));
           const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
           for(let ch=0;ch<buffer.numberOfChannels;ch++){
             const data=buffer.getChannelData(ch);
@@ -139,7 +142,7 @@
           const source=ctx.createBufferSource(),node=ctx.createGain();
           node.gain.value=0;
           source.buffer=buffer;source.loop=true;
-          source.loopEnd=Math.min(buffer.duration,64);
+          source.loopEnd=loopEnd;
           source.connect(node).connect(output);source.start(when);
           return node;
         });
