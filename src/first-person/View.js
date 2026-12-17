@@ -99,6 +99,28 @@
     const ctx=c.getContext('2d');
     if(v){
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
+    }else if(key==='battleCry'||key==='blessing'){
+      // A pair of broken sound waves, or a diamond cut like the chief's ruby.
+      // Bake the amber penumbra into each small additive texture once.
+      ctx.translate(48,48);
+      ctx.beginPath();
+      if(key==='battleCry'){
+        for(const side of [0,Math.PI])for(const r of [30,42]){
+          const arc=r===42?.57:.82;
+          ctx.moveTo(r*Math.cos(side-arc),r*Math.sin(side-arc));
+          ctx.arc(0,0,r,side-arc,side+arc);
+        }
+      }else{
+        ctx.arc(0,0,31,0,Math.PI*2);
+        for(let i=0;i<4;i++){
+          ctx.moveTo(0,-43);ctx.lineTo(43,0);
+          ctx.moveTo(0,-32);ctx.lineTo(4,-22);ctx.lineTo(0,-14);ctx.lineTo(-4,-22);ctx.closePath();
+          ctx.rotate(Math.PI/2);
+        }
+      }
+      for(const [width,color] of [[10,'#ff70002b'],[5,'#ff9b2259'],[2,'#ffe197']]){
+        ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+      }
     }else if(key==='focusRune'){
       // Echo the faceted stone in the centre of the brazier's iron plinth.
       // Cut its brass setting from the existing atlas once, at texture creation.
@@ -202,7 +224,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','wildfire'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','wildfire','battleCry','blessing'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -748,9 +770,10 @@
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
       const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon',eye=m.art==='eye';
-      const close=king||matron||dragon||eye?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const chief=m.key==='orcChief';
+      const close=king||matron||dragon||eye||chief?clamp((4.9-dist(m,p))/3.1,0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-(matron||dragon||eye ? .31 : .24)*brace),stride=1-.78*brace;
+      const size=m.size*(1-(matron||dragon||eye||chief ? .31 : .24)*brace),stride=1-.78*brace;
       if(matron&&m.hp>0&&m.fallenAt==null&&
           (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
         card('aura',m,z+.017,.45,size*.64,.94,-.08);
@@ -770,6 +793,28 @@
       function anchor(u,v,w,h){
         const side=2*u/w-1,up=1-v/h;
         return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
+      }
+      if(m.fallenAt==null){
+        if(chief&&m.roar>0)warCry(anchor(240,92,436,392),size,m.roar);
+        if(m.blessed>0){
+          const jewel=chief?anchor(251,187,436,392):m.key==='orcGuard'?anchor(325,192,418,387):
+            m.key==='orcShaman'?anchor(213,197,363,355):anchor(1,1,2,2);
+          blessing(jewel,size,m.blessed);
+        }
+        if(m.key==='orcShaman'){
+          const hand=anchor(60,74,363,355);
+          if(m.blessCast>0){
+            const charge=quiet?.6:clamp(1-m.blessCast,0,1);
+            const radius=size*(.27-.126*charge);
+            card('blessing',hand,hand.z-radius,2*radius,2*radius,1.3,.025);
+            card('glare',hand,hand.z-size*.19,size*.38,size*.38,.65+.69*charge,.024);
+            for(const u of [276,303]){
+              const socket=anchor(u,22,363,355);
+              card('glare',socket,socket.z-size*.043,size*.086,size*.086,1.9,.017);
+            }
+          }
+          if(m.wind&&m.casting)return hand;
+        }
       }
       if(eye&&m.fallenAt==null){
         const pin=(u,v)=>anchor(u,v,423,401);
@@ -810,6 +855,16 @@
         }
         if(m.wind&&m.casting)return king?anchor(176,185,507,411):anchor(319,212,420,450);
       }
+    }
+    function warCry(mouth,size,remaining){
+      const phase=quiet?.5:clamp(1-remaining/.8,0,1);
+      const radius=size*(.145+.22*phase);
+      card('battleCry',mouth,mouth.z-radius*.71,radius*1.42,radius*2,1.48-.74*phase,.02);
+    }
+    function blessing(jewel,size,remaining){
+      const gain=quiet?1:Math.min(1,remaining*2)*(.91+.09*Math.cos(5*t));
+      card('glare',jewel,jewel.z-size*.14,size*.28,size*.28,.61*gain,.023);
+      card('blessing',jewel,jewel.z-size*.091,size*.182,size*.182,gain,.025);
     }
     // Animated animal meshes share lighting and depth with the room.
     const animalBatches=[];
@@ -1360,9 +1415,16 @@
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
       let proceduralContact,castingHand;
       if(!modeled){
-        if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
-          fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
-        else{
+        if(rigged(m)){
+          proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
+            fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
+          if(m.roar>0||m.blessed>0){
+            // Clear the prototype mesh's solid breastplate.
+            const x=m.x-sn*size*.17,y=m.y+cs*size*.17;
+            if(m.roar>0)warCry({x,y,z:z+size*.69},size,m.roar);
+            if(m.blessed>0)blessing({x,y,z:z+size*.51},size,m.blessed);
+          }
+        }else{
           const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
