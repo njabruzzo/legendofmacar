@@ -371,7 +371,7 @@
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
@@ -420,15 +420,24 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    // Ground hazards stay visible alongside the next incoming attack,
-    // even when Macar turns away from the caster to find cover.
-    const breath=g.dragonBreath,mark=breath||g.galleryStrike;
+    // A field remains relevant even if Macar looks away. Keep incoming
+    // attack cues separate so the party can still respond to an escort.
+    const mark=g.dragonBreath||g.galleryStrike||g.eyeGaze;
     if(mark){
       guideUntil=0;
-      const danger=breath?g.breathDanger:g.galleryDanger;
-      const label=breath
-        ?(danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear')
-        :(danger?'Lightning · Step out of the circle':'Lightning · Stay clear');
+      let danger,label;
+      if(g.eyeGaze){
+        danger=g.suppressed;
+        if(danger)label='Magic blocked · Strike or flank';
+        else if(!s.focus)label='Land a hit or block to restore a rune';
+        else label=mark.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
+      }else if(g.dragonBreath){
+        danger=g.breathDanger;
+        label=danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear';
+      }else{
+        danger=g.galleryDanger;
+        label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      }
       const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
       set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>');
@@ -511,10 +520,13 @@
 
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0;
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed;
+  }
+  function gazeNote(){
+    return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
   }
   function powers(){
-    return '<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>'+kin.map((k,i)=>{
+    return (gazeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
@@ -535,15 +547,15 @@
     const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return '<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+    return gazeNote()+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
-      (s.combat?simple('power',k.power,i,'primary',!p.up||!p.hp||!s.focus):simple('pack','View pack'));
+      (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
   }
   function pack(){
     const s=g.s,b=s.bag;
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
-      '<h3>Equipment</h3>'+s.gear.map(id=>{
+      '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
@@ -555,7 +567,7 @@
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
   }
   function keepsake(){
-    if(g.ring)return line('Mam’s ring',g.ring.effect);
+    if(g.ring)return line('Mam’s ring',g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
     if(!g.canChooseRing)return '';
     return '<h3>Mam’s ring</h3>'+Object.entries(ring).map(([id,r],i)=>
       button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
@@ -583,6 +595,7 @@
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
@@ -756,6 +769,9 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
+    if(fx.gazeBlink)play([329.63,493.88],.22);
+    if(fx.suppressed)noise(.16,280,.35);
     if(fx.breathCast){
       noise(.86,420,.46);
       play([73.42,87.31,110],.62,'triangle');
@@ -778,8 +794,7 @@
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level){
-      const partyHit=fx.breathImpact&&g.company.some(a=>a.ally);
-      const damage=fx.hurt?(partyHit?'Party total −':'−')+fx.hurt+' HP':'';
+      const damage=fx.hurt?(fx.partyBreath?'Party total −':'−')+fx.hurt+' HP':'';
       const level=fx.level?'Level '+fx.level:'';
       notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
     }

@@ -169,6 +169,13 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Eye Tyrant • 17 December 2026
+
+- #447 live hashes matched 1061ab5 via Pages 50124481038. The saved mark cleared when walking out in both Chromium renderers. Post-merge QA 50124485812 timed out on the laptop recruitment check. The separate diagnostics branch #446 is tracking that failure. #449 merged as 303afa7 after head CI 50124684553 and includes earlier resolution adjustment for very slow WebGL frames.
+- Floor VIII gives the Eye Tyrant two seconds of fixed anti-magic gaze followed by a two-second blink. The brass shutter and violet boundary show the timing and cover. Cast from a flank or during the blink, or close with the maul. The journal and equipment views explain temporary suppression. Individual named rays and retreat remain outside this pass.
+- At level 8, 72 seeded solo simulations with untrained, Lore and melee builds all won. Average encounter times were 7.01, 4.22 and 9.32 seconds respectively. Browser checks on touch software and desktop WebGL blocked Q or the rune button without spending a charge, then spent exactly one charge on the blink.
+- DragonDamageHud captures party involvement when the fire lands. A 144 Hz case where the last deployed companion fell previously showed all 34 damage as Macar’s. The inventory and healing fixtures now load the same gaze helpers as gameplay.
+
 ## Red Hoard • 17 December 2026
 
 - #445 passed main QA 50123048672 and Pages 50123045566. Live hashes and Chromium confirmed the food trade and reload with keyboard and emulated touch. #447 merged at 1061ab5 after 324 local files and CI 50123371022. #444’s historical push check timed out twice during recruitment. #445 subsequently passed the same smoke on main. Parallel #446 owns diagnostics.

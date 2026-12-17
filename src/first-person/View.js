@@ -109,6 +109,43 @@
       ctx.beginPath();ctx.moveTo(48,8);ctx.lineTo(88,48);ctx.lineTo(48,88);ctx.lineTo(8,48);
       ctx.closePath();ctx.clip();
       ctx.drawImage(sheet,x+.259*w,y+.259*h,.482*w,.482*h,8,8,80,80);
+    }else if(key==='shutter'){
+      // Etched bronze shutter fitted to the Tyrant's almond-shaped socket.
+      // Draw once at double scale. No pixels from the portrait are replaced.
+      c.width=304;c.height=188;
+      ctx.scale(2,2);
+      ctx.beginPath();ctx.moveTo(1,47);
+      ctx.bezierCurveTo(35,-14,117,-14,151,47);
+      ctx.bezierCurveTo(119,108,33,108,1,47);
+      ctx.closePath();ctx.clip();
+      const metal=ctx.createRadialGradient(70,32,3,76,47,74);
+      for(const [u,color] of [[0,'#95719a'],[.34,'#534062'],[.58,'#362449'],[.89,'#1b1328'],[1,'#100b1a']])metal.addColorStop(u,color);
+      ctx.fillStyle=metal;ctx.fillRect(0,0,152,94);
+      for(const side of [-1,1]){
+        ctx.save();ctx.translate(76,47);ctx.scale(1,side);
+        for(let x=-75;x<=75;x+=15)for(const [off,ink] of [[0,'#160e21'],[1.4,'#996677']]){
+          ctx.beginPath();ctx.moveTo(x*.48+off,2);ctx.lineTo(x+off,46);
+          ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.stroke();
+        }
+        for(const [r,ink,w] of [[47,'#100819',9],[47,'#a96528',5],[46,'#ffe49a',1.4],
+          [38,'#e3b37e',1.1],[36,'#281527',1.6]]){
+          ctx.beginPath();ctx.moveTo(-76,0);ctx.quadraticCurveTo(0,r*2,76,0);
+          ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // A single bowed seam makes the closed eye legible at a distance.
+      for(const [y,ink,w] of [[0,'#100716',15],[0,'#9f5625',11],[-4,'#ffda88',2],
+        [4,'#efb756',2],[0,'#250f21',4]]){
+        ctx.beginPath();ctx.moveTo(0,47+y);ctx.quadraticCurveTo(76,70+y,152,47+y);
+        ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.stroke();
+      }
+      const grain=ctx.getImageData(0,0,c.width,c.height);
+      for(let i=0;i<grain.data.length;i+=4){
+        const noise=20*Math.sin(i*2.54+17*Math.cos(i*1.32));
+        for(let j=0;j<3;j++)grain.data[i+j]+=noise;
+      }
+      ctx.putImageData(grain,0,0);
     }else if(key==='pelt'){
       // One repeatable, mipmapped coat tile shared by all skinned actors.
       // Layer dark locks with fine highlights, wrapping across tile edges.
@@ -439,6 +476,37 @@
     }
     if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
   }
+  // Only the perimeter and one travelling arc carry light. Keep the sightline
+  // to the boss clear and use the combat test to cut the field off at cover.
+  function gazeField(g,cone,quad,card,t){
+    const {x,y,yaw,angle,length}=cone;
+    const sample=(u,r)=>({x:x+r*Math.sin(yaw+u*angle),y:y-r*Math.cos(yaw+u*angle)});
+    const ground=(p,h)=>point(p,g.world.floorAt(p.x,p.y)+h);
+    const violet=[1.45,.24,2.9],hue=[.92,.21,6.9];
+    const n=Math.ceil(length*2);
+    for(const side of [-1,1])for(let i=0;i<n;i++){
+      const u=side*.5,r=i*length/n,s=(i+1)*length/n;
+      const pt=sample(u*.999,(r+s)/2);
+      if(!g.inGaze(pt,cone))continue;
+      const a=sample(u,r),b=sample(u,s);
+      const inner=d=>sample(u-side*Math.min(.5,.052/((d||1)*angle)),d);
+      quad('plain',ground(a,.069),ground(b,.069),ground(inner(s),.069),ground(inner(r),.069),violet);
+      quad('shaft',ground(a,.065),ground(b,.065),ground(b,1.13),ground(a,1.13),[.36,.09,.62]);
+      const z=g.world.floorAt(pt.x,pt.y);
+      card('glare',pt,z-.24,.61,.69,hue);
+      card('glare',pt,z+.21+.82*((i*.38197+t*.57)%1),.16,.055,hue);
+    }
+    for(const r of [length,1+(t*2.75)%3.5]){
+      const steps=Math.ceil(r*angle*2);
+      for(let i=0;i<steps;i++){
+        const u=i/steps-.5,v=(i+1)/steps-.5;
+        if(!g.inGaze(sample((u+v)/2,r-.002),cone))continue;
+        const edge=r===length,d=edge ? .05 : .19;
+        quad(edge?'plain':'sheen',ground(sample(u,r-d),.061),ground(sample(v,r-d),.061),
+          ground(sample(v,r),.061),ground(sample(u,r),.061),edge?violet:[.75,.18,1.25]);
+      }
+    }
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
@@ -679,15 +747,16 @@
     let dragonJaw;
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
-      const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon';
-      const close=king||matron||dragon?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon',eye=m.art==='eye';
+      const close=king||matron||dragon||eye?clamp((4.9-dist(m,p))/3.1,0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-(matron||dragon ? .31 : .24)*brace),stride=1-.78*brace;
+      const size=m.size*(1-(matron||dragon||eye ? .31 : .24)*brace),stride=1-.78*brace;
       if(matron&&m.hp>0&&m.fallenAt==null&&
           (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
         card('aura',m,z+.017,.45,size*.64,.94,-.08);
         z+=(.35+.045*Math.sin(t*4))*(1-.56*brace);
       }
+      if(eye&&m.fallenAt==null)z+=.105+.052*Math.sin(t*2.65);
       const x=m.x+shift.x*stride,y=m.y+shift.y*stride;
       lean*=1-.69*brace;
       width=1+(width-1)*(1-.78*brace);
@@ -697,28 +766,49 @@
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
+      // Painted sockets, hands and jaws follow shear, recoil and scaling.
+      function anchor(u,v,w,h){
+        const side=2*u/w-1,up=1-v/h;
+        return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
+      }
+      if(eye&&m.fallenAt==null){
+        const pin=(u,v)=>anchor(u,v,423,401);
+        const gaze=g.eyeGaze;
+        if(gaze&&!gaze.open){
+          const corner=(u,v)=>{
+            const q=pin(u,v);
+            return [q.x-sn*.011,q.y+cs*.011,q.z];
+          };
+          quad('shutter',corner(144,238),corner(298,238),corner(298,145),corner(144,145),1.05);
+        }else{
+          const iris=pin(220,192),glint=pin(207,167);
+          if(gaze){
+            const gain=g.suppressed?1:.47;
+            for(const i of [-1,1]){
+              const spot=pin(220+i*29,192);
+              card('glare',spot,spot.z-size*.091,size*.182,size*.16,[.55*gain,.16,3.8*gain],.025);
+            }
+            light(5,iris,iris.z,-.53*gain);
+          }
+          card('glare',glint,glint.z-size*.021,size*.042,size*.042,[1.2,2.9,9],.024);
+        }
+        if(m.wind&&m.casting)return pin(225,103);
+      }
       if(dragon&&m.fallenAt==null){
         // Open lower jaw of the 412 × 387 dragon painting.
-        const side=2*245/412-1,h=1-128/387;
-        dragonJaw={x:x+(tx-x)*h+a*side,y:y+(ty-y)*h+b*side,z:z+lift*h};
+        dragonJaw=anchor(245,128,412,387);
         if(m.wind&&m.casting)return dragonJaw;
       }
       if((king||m.art==='matron')&&m.fallenAt==null){
-        // Follow each painting through shear, recoil and scale. The Priestess
-        // and Matron share the same 420 × 450 cell and outstretched hand.
-        function anchor(u,v){
-          const side=2*u/(king?507:420)-1,h=1-v/(king?411:450);
-          return {x:x+(tx-x)*h+a*side,y:y+(ty-y)*h+b*side,z:z+lift*h};
-        }
         if(matron&&g.galleryStrike){
-          const gem=anchor(89,52);
+          const gem=anchor(89,52,420,450);
           card('glare',gem,gem.z-size*.16,size*.32,size*.32,1.95,.08);
         }
         if(king&&m.runeGuard>0){
-          const gem=anchor(432,52);
+          const gem=anchor(432,52,507,411);
           card('glare',gem,gem.z-size*.145,size*.29,size*.29,1.55,.08);
         }
-        if(m.wind&&m.casting)return king?anchor(176,185):anchor(319,212);
+        if(m.wind&&m.casting)return king?anchor(176,185,507,411):anchor(319,212,420,450);
       }
     }
     // Animated animal meshes share lighting and depth with the room.
@@ -1273,7 +1363,7 @@
         if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else{
-          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon' ? .17*coil : 0;
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
       }
@@ -1282,7 +1372,8 @@
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
-        if(castingHand&&m.art==='dragon')card('attack',castingHand,castingHand.z-size*.083,size*.166,size*.166,.97+anticipation*1.44,.065);
+        if(castingHand&&m.art==='eye')card('aura',castingHand,castingHand.z-size*.085,size*.17,size*.17,.79+anticipation*1.14,.06);
+        else if(castingHand&&m.art==='dragon')card('attack',castingHand,castingHand.z-size*.083,size*.166,size*.166,.97+anticipation*1.44,.065);
         else if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
         else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
@@ -1334,6 +1425,7 @@
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
     }
+    if(g.eyeGaze?.open)gazeField(g,g.eyeGaze,quad,card,t);
     // Follow the committed world-space aim even if the player circles the
     // dragon. Sample the actual cover rule rather than painting through piers.
     const breath=g.dragonBreath||g.dragonImpact;

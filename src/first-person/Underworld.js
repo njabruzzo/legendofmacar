@@ -234,8 +234,18 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
-  const strikeCost=9,dodgeCost=22,guardArc=1.37;
+  const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
+  // The central eye holds its aim for two cycles, then blinks for two.
+  // Rebuild geometry from the campaign even when restoring an active fight.
+  function gazeCone(m,p,saved){
+    const {cone,cycleEverySec}=root.L8.BEHOLDER,duration=2*cycleEverySec;
+    const valid=typeof saved?.open==='boolean'&&Number.isFinite(saved.yaw)&&Math.abs(saved.yaw)<=Math.PI&&
+      Number.isFinite(saved.remaining)&&saved.remaining>0&&saved.remaining<=duration;
+    return {x:m.x,y:m.y,angle:cone.angle*Math.PI/180,length:cone.lengthTiles,
+      yaw:valid?saved.yaw:bearing(m,p),open:valid?saved.open:true,
+      duration,remaining:valid?saved.remaining:duration};
+  }
   const breathDuration=1.4,breathInterval=6; // Skip the next three-second combat window.
   function flameCone(dragon,yaw,remaining=breathDuration){
     const b=root.L9.MONSTERS.redDragon.breath;
@@ -305,6 +315,13 @@
           this.mobs.push(m);
         }
       }
+      this.tyrant=s.n===8?this.mobs.find(m=>m.key==='beholder'&&m.hp>0):null;
+      if(this.tyrant?.mode==='chase'){
+        const m=this.tyrant,saved=m.gaze;
+        m.gaze=gazeCone(m,this.p,saved);
+        if(saved)this.restoreAreaDefense(saved,m.gaze,0);
+        if(m.gaze.open&&m.casting)m.wind=0;
+      }
       this.dragonImpact=null;
       this.dragon=s.n===9?this.mobs.find(m=>m.key==='redDragon'&&m.hp>0):null;
       if(this.dragon)this.restoreBreath();
@@ -343,7 +360,11 @@
       this.mobs.push(...this.floor.foes[ix]);
     }
     get points(){return Math.max(0,this.s.lv-3-Object.values(this.s.talents).reduce((a,b)=>a+b,0));}
-    get bonus(){return super.bonus+this.s.talents.might;}
+    get bonus(){return (this.suppressed?0:super.bonus)+this.s.talents.might;}
+    ac(i){
+      const actor=i?this.company.find(a=>a.ally===i):this.p;
+      return actor&&this.inGaze(actor,this.eyeGaze)?kin[i].ac:super.ac(i);
+    }
     train(key){
       const s=this.s,t=s.talents;
       if(!Object.hasOwn(t,key)||!this.points||t[key]>=3||s.combat)return;
@@ -584,6 +605,8 @@
         a.recovery=Math.max(0,(a.recovery||0)-dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
+        // Talpor's prayer and spirit fire require a clear casting position.
+        if(i===4&&this.inGaze(a,this.eyeGaze)){a.wind=0;a.enemy=null;continue;}
         if(!a.wind){
           if(clocks[i])continue;
           const m=this.kinTarget(a,ranged?11:2.42);
@@ -912,6 +935,7 @@
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
+        if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
         m.lost=0;
@@ -1093,6 +1117,27 @@
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
+    get eyeGaze(){return this.tyrant?.mode==='chase'?this.tyrant.gaze:null;}
+    get suppressed(){return this.inGaze(this.p,this.eyeGaze);}
+    inGaze(point,cone){
+      if(!cone?.open||dist(cone,point)>cone.length)return false;
+      const offset=Math.abs(angle(bearing(cone,point)-cone.yaw));
+      return offset<cone.angle/2-1e-9&&this.world.clear(cone,point);
+    }
+    setGaze(m,open){
+      m.gaze=gazeCone(m,this.p);
+      m.gaze.open=open;
+      m.gaze.shield=this.timers.shield;
+      if(open)this.fx.gazeOpen=true;
+      else this.fx.gazeBlink=true;
+    }
+    gazeStep(dt,cone){
+      if(this.eyeGaze!==cone)return;
+      const m=this.tyrant;
+      cone.x=m.x;cone.y=m.y;
+      if(beforeExpiry(dt,cone.remaining))cone.remaining-=dt;
+      else this.setGaze(m,!cone.open);
+    }
     get dragonBreath(){return this.dragon?.breath||null;}
     get breathDanger(){return this.inBreath(this.p,this.dragonBreath);}
     get breathReady(){
@@ -1109,6 +1154,7 @@
       return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
     }
     get pendingAreaAttack(){
+      if(this.s.n===8)return this.eyeGaze;
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
     restoreAreaDefense(saved,mark,grace){
@@ -1160,6 +1206,8 @@
       m.outcome='breath';m.breathCooldown=breathInterval;m.recovery=.46;m.cd=1.4;
       this.dragonImpact={...cone,duration:.35,remaining:.35};
       this.fx.breathImpact=true;
+      // A split step can remove the last fallen ally before the HUD runs.
+      this.fx.partyBreath=this.company.some(a=>a.ally);
       const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
       const burn=(i,point)=>{
         if(shield||!this.inBreath(point,cone)||!this.s.party[i].hp)return;
@@ -1244,7 +1292,7 @@
       // One arrival cue per tick, from the first bolt's path rather than its caster.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
-      if(dodged||beforeExpiry(contact,defense.shield)){
+      if(dodged||beforeExpiry(contact,defense.shield)&&!this.suppressed){
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
@@ -1360,6 +1408,14 @@
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // Hold the central eye still. A close fighter can still be bitten.
+        // Leave time for a complete eye-ray windup before reopening.
+        if(m===this.tyrant&&m.gaze){
+          if(m.gaze.open&&(d>reach||!this.suppressed)){
+            m.yaw=turnTowards(m.yaw,m.gaze.yaw,dt,7);return;
+          }
+          if(!m.gaze.open&&d>reach&&!m.cd&&m.gaze.remaining<=castDuration+dt)return;
+        }
         // A dodge may end inside the giant's stance. Give ground during
         // cooldown without interrupting a crossing or delaying the next hit.
         if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
@@ -1390,7 +1446,7 @@
           // parry or sidestep still counters it after the windup begins.
           const slam=heavy&&(!(m.hits%2)||(!ranged&&this.guardsAgainst(m)));
           const attack=cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
-          const duration=cast ? .84 : attack==='Slam' ? .91 : beast ? .52 : .58;
+          const duration=cast ? castDuration : attack==='Slam' ? .91 : beast ? .52 : .58;
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
@@ -1461,7 +1517,12 @@
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
     incoming(){
-      const p=this.p,protectedUntil=Math.max(this.timers?.evade||0,this.timers?.shield||0);
+      const p=this.p,gaze=this.eyeGaze;
+      // A blink can end while a strike is winding up or a ray is in flight.
+      // Only the dodge is certain to protect Macar past the next opening.
+      const shield=this.suppressed?0:this.timers?.shield||0;
+      const protectedUntil=Math.max(this.timers?.evade||0,
+        gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
       const consider=(from,spell,seconds,span)=>{
         // An absorbed hit must not hide the next attack after protection ends.
@@ -1546,6 +1607,7 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.tyrant&&this.tyrant.hp<=0)this.tyrant=null;
         if(this.dragon&&this.dragon.hp<=0)this.dragon=null;
         if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
         for(const m of dead){
@@ -1585,6 +1647,15 @@
       }
       const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
+      // Alert the eye before spending focus, including an opening ranged shot.
+      if(cast&&this.tyrant){
+        if(!support&&m?.ix===this.tyrant.ix&&this.tyrant.mode!=='chase')this.alert(m.ix);
+        if(this.suppressed){
+          this.fx.suppressed=true;
+          this.message='Gaze blocked the spell · No rune spent';
+          return;
+        }
+      }
       if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
       if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
@@ -1679,7 +1750,7 @@
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
-      // Resolve movement and earlier contacts up to the area attack.
+      // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
@@ -1691,6 +1762,7 @@
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
+      const gaze=this.eyeGaze;
       const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
@@ -1745,6 +1817,7 @@
       // during this interval must still receive its full warning time.
       if(gallery)this.galleryStep(dt,defense);
       if(breath)this.breathStep(dt,defense);
+      if(gaze)this.gazeStep(dt,gaze);
     }
     command(cmd,arg){
       const s=this.s;
