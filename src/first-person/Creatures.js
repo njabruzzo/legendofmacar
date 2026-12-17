@@ -12,7 +12,8 @@
     phasespider:{model:'Spider',height:.56,contact:10/15,colors:[[.32,.75,.98],[.48,2.1,2.9]]},
     spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.62,.16,.37],[2.93,1.51,.27]]},
     spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
-    warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5]]},
+    warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5],
+      [.13,.028,.034],[.6,.47,.4],[2.8,2.21,1.43],[1.56,.99,.62]]},
     hellHound:{model:'Wolf',height:.94,contact:8/27,colors:[[.48,.16,.09],[1.28,.39,.11],[3.4,.64,.09],[.11,.03,.01],[.11,.04,.01],[2.89,.77,.08],[3,1.5,.3]]},
     wolf:{model:'Wolf',height:.98,contact:8/27,colors:[[.409,.396,.377],[.65,.545,.4],[2.1,.82,.09],[.065,.04,.03],[.05,.03,.035],[2.6,.65,.08],[3.,2.,1.]]}
   };
@@ -96,10 +97,64 @@
       }
     }
   }
+  // The packed wolf has a sealed muzzle. Only wargs bare their teeth.
+  // Extend a private copy once so ordinary wolves and hounds keep their rig.
+  function wargMesh(wolf){
+    const head=7,bind=wolf.clips.Idle[0]*wolf.stride+head*12;
+    const M=wolf.mat,xyz=[...wolf.xyz],rest=[...wolf.rest],tri=[...wolf.tri];
+    const jaw=new Set([448,459,534,428,553,416,566,442,460,540]);
+    // In the idle head frame, local -Y points forward and +Z points up.
+    const forward=z=>(z-M[bind+11])/M[bind+9];
+    const height=y=>(y-M[bind+7])/M[bind+6];
+    function point(x,y,z,moving=false){
+      const i=xyz.length/3;
+      xyz.push(x/M[bind],forward(z),height(y));
+      rest.push(x*16000,y*16000,z*16000);
+      if(moving)jaw.add(i);
+      return i;
+    }
+    // The original triangles bridging lip to chin become the inside of
+    // the mouth as the chin swings down. Leave the nose contact untouched.
+    const lip=new Set([401,411,438,456,544,571,581]);
+    for(let k=0;k<tri.length;k+=4){
+      const face=tri.slice(k,k+3);
+      if(face.some(i=>jaw.has(i))&&face.some(i=>lip.has(i)))tri[k+3]=7;
+    }
+    for(const side of [-1,1]){
+      const p=(x,y,z,moving)=>point(side*x,y,z,moving);
+      const face=(a,b,c,tint)=>tri.push(a,side>0?b:c,side>0?c:b,tint);
+      const quad=(a,b,c,d,tint)=>{face(a,b,c,tint);face(a,c,d,tint);};
+      const hinge=p(.048,.737,.883);
+      const top=p(0,.741,.962),corner=p(.042,.744,.948);
+      const edge=p(.034,.718,.938,true),front=p(0,.720,.953,true);
+      const base=p(.024,.692,.915,true),chin=p(0,.688,.920,true);
+      quad(top,corner,edge,front,7);
+      face(corner,hinge,edge,7);
+      quad(front,edge,base,chin,8);
+      face(edge,hinge,base,8);
+      // Ivory canines curve inward, with a warm shadow on the outer facet.
+      const inner=p(.019,.745,.960),outer=p(.046,.746,.946),back=p(.032,.739,.927);
+      const ridge=p(.036,.716,.957),tip=p(.030,.677,.941);
+      face(inner,outer,ridge,9);
+      face(inner,ridge,tip,9);
+      face(outer,tip,ridge,10);
+      face(outer,back,tip,10);
+      face(back,inner,tip,10);
+    }
+    const bone=new Uint8Array(xyz.length/3*4),weight=new Uint8Array(bone.length);
+    const hinged=new Uint8Array(xyz.length/3);
+    for(const i of jaw)hinged[i]=1;
+    bone.set(wolf.bone);weight.set(wolf.weight);
+    for(let i=wolf.bone.length;i<bone.length;i+=4){bone[i]=head;weight[i]=255;}
+    return {...wolf,coat:null,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
+      tri:Uint16Array.from(tri),bone,weight,jaw:hinged,hingeY:forward(.839),hingeZ:height(.732)};
+  }
+  let warg;
   function draw(m,z,time,quiet,yaw){
     const spec=clips[m.key];
     if(!spec)return;
-    const model=read(spec.model),{mat,stride,tri,xyz,bone,weight}=model;
+    const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):read(spec.model);
+    const {mat,stride,tri,xyz,bone,weight}=model;
     const coat=model.coat??=markings(model,spec);
     let buf=buffers.get(m);
     if(!buf){
@@ -143,8 +198,17 @@
     if(wolf&&(coil||bounce||flinch)){
       wolfPose(M,.15*coil+.055*bounce,.16*coil+.73*bounce+.61*flinch*(m.hitSide||.45));
     }
+    // Open on the crouch, snap shut into contact, stay shut on recoil.
+    const gape=model.jaw ? .69*smooth(wind/.55)*smooth((1-wind)/.24):0;
+    const jawSin=Math.sin(gape),jawCos=Math.cos(gape);
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
-      const x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
+      const x=xyz[i];
+      let y=xyz[i+1],z0=xyz[i+2];
+      if(gape&&model.jaw[i/3]){
+        const dy=y-model.hingeY,dz=z0-model.hingeZ;
+        y=model.hingeY+dy*jawCos-dz*jawSin;
+        z0=model.hingeZ+dy*jawSin+dz*jawCos;
+      }
       let dx=0,dy=0,dz=0,total=0;
       for(let j=q;j<q+4;j++){
         const w=weight[j];
