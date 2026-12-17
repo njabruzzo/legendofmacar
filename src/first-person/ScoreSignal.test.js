@@ -9,9 +9,9 @@ function fixture(spatial){
   const bus={},oscillators=[],panners=[],outputs=[];
   const param=()=>({setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
   const ctx={currentTime:2,
-    createGain(){return {gain:param(),connect(dest){outputs.push(dest);return dest;}};},
+    createGain(){return {gain:param(),disconnect(){},connect(dest){outputs.push(dest);return dest;}};},
     createOscillator(){
-      const o={frequency:param(),connect(dest){return dest;},start(){},stop(){}};
+      const o={frequency:param(),disconnect(){},connect(dest){return dest;},start(){},stop(){}};
       oscillators.push(o);return o;
     }
   };
