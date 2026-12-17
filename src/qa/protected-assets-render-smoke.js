@@ -359,7 +359,17 @@ async function checkRemainingKin(p,vp){
         throw Error('Could not approach '+key);
       },key);
       await p.keyboard.press('e');
-      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      try{
+        await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      }catch(error){
+        const state=await p.evaluate(()=>{
+          const g=window.recruitment.game,modal=document.querySelector('#modal');
+          return {hidden:document.hidden,focused:document.hasFocus(),panel:modal.open?modal.className:null,
+            allies:g.allies,nearby:g.nearby()?.act,time:g.time,
+            revivals:g.revivals.map(a=>({art:a.art,elapsed:g.time-a.risingAt,duration:a.riseDuration}))};
+        });
+        throw new Error(vp+' recruitment timed out for '+key+' '+JSON.stringify(state),{cause:error});
+      }
       await p.evaluate((key,count)=>{
         const {game,rising}=window.recruitment;
         if(!rising.has(key)||game.allies!==count||game.items.some(a=>a.act===key))
