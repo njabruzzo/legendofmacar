@@ -235,6 +235,7 @@
     return actors;
   }
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
   // The central eye holds its aim for two cycles, then blinks for two.
   // Rebuild geometry from the campaign even when restoring an active fight.
@@ -315,6 +316,9 @@
           this.mobs.push(m);
         }
       }
+      this.chief=s.n===4?this.mobs.find(m=>m.key==='orcChief'&&m.hp>0):null;
+      this.shaman=s.n===4?this.mobs.find(m=>m.key==='orcShaman'&&m.hp>0):null;
+      if(s.n===4)this.restoreRally();
       this.tyrant=s.n===8?this.mobs.find(m=>m.key==='beholder'&&m.hp>0):null;
       if(this.tyrant?.mode==='chase'){
         const m=this.tyrant;
@@ -351,7 +355,11 @@
       const a=this.world.areas[ix];
       this.floor.foes[ix]=keys.map((k,i)=>{
         const m=this.monster(k),t=2*Math.PI*i/keys.length;
-        const x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+        let x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+        // Opposite flanks keep the opening rune from hitting both leaders.
+        if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
+        if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
+        if(this.s.n===4&&k==='orcShaman'){x=a.x-2.8;y=a.y-2.35;}
         const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
           ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
         return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
@@ -931,6 +939,12 @@
         this.fx.battle=true;this.fx.die=initiative;
         this.say('Initiative '+initiative+' · '+this.rooms[ix].name);
       }
+      if(!this.floor.awake[ix]&&this.chief?.ix===ix&&this.shaman?.ix===ix){
+        const duration=roarDuration+root.L4.SHAMAN.segments.Bless;
+        this.floor.chiefRally={duration,remaining:duration};
+        this.syncRally();
+        this.fx.roar=true;
+      }
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
@@ -1116,6 +1130,55 @@
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
+    get chiefRally(){return this.s.n===4?this.floor.chiefRally||null:null;}
+    restoreRally(){
+      const r=this.chiefRally,duration=roarDuration+root.L4.SHAMAN.segments.Bless;
+      for(const m of this.mobs){
+        if(m.blessed!=null)m.blessed=Number.isFinite(m.blessed)&&m.key.startsWith('orc')?
+          clamp(m.blessed,0,root.L4.SHAMAN.bless.rounds):0;
+      }
+      if(r){
+        if(this.chief?.mode!=='chase'||this.shaman?.mode!=='chase'||
+            !Number.isFinite(r.remaining)||r.remaining<=0)delete this.floor.chiefRally;
+        else{
+          this.floor.awake[this.chief.ix]=true;
+          this.floor.chiefRally={duration,remaining:Math.min(r.remaining,duration)};
+        }
+      }
+      this.syncRally();
+    }
+    syncRally(){
+      const remaining=this.chiefRally?.remaining||0,cast=root.L4.SHAMAN.segments.Bless;
+      if(this.chief)this.chief.roar=Math.max(0,remaining-cast);
+      if(this.shaman)this.shaman.blessCast=remaining<=cast?remaining:0;
+    }
+    breakRally(){
+      // An interrupted prayer must not give the shaman an earlier attack.
+      const spell=root.L4.SHAMAN;
+      this.shaman.cd=Math.max(this.shaman.cd,this.chiefRally.remaining+spell.spellEverySec-spell.segments.Bless);
+      delete this.floor.chiefRally;
+      this.syncRally();
+      this.fx.blessBroken=true;
+    }
+    rallyStep(dt,r){
+      // Six one-second combat rounds. A blow already in flight uses the
+      // blessing at contact, before the clock advances at the end of a step.
+      for(const m of this.mobs)if(m.blessed)m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+      if(!r||this.chiefRally!==r)return;
+      if(beforeExpiry(dt,r.remaining)){
+        r.remaining-=dt;
+        if(Math.abs(r.remaining-root.L4.SHAMAN.segments.Bless)<1e-9)r.remaining=root.L4.SHAMAN.segments.Bless;
+        this.syncRally();return;
+      }
+      delete this.floor.chiefRally;
+      this.syncRally();
+      const caster=this.shaman,spell=root.L4.SHAMAN;
+      caster.cd=Math.max(caster.cd,spell.spellEverySec-spell.segments.Bless);
+      for(const m of this.mobs){
+        if(m.key.startsWith('orc')&&dist(caster,m)<=blessRange&&this.world.clear(caster,m))m.blessed=spell.bless.rounds;
+      }
+      this.fx.bless=true;
+    }
     get eyeGaze(){return this.tyrant?.mode==='chase'?this.tyrant.gaze:null;}
     get suppressed(){return this.inGaze(this.p,this.eyeGaze);}
     inGaze(point,cone){
@@ -1299,7 +1362,8 @@
         if(!ranged)m.stagger=1.05;
         this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
       }
-      const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
+      const bless=s.n===4&&beforeExpiry(contact,m.blessed)?root.L4.SHAMAN.bless.bonus:0;
+      const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0)+bless;
       let i=0;
       if(!guarding&&this.rng()<.38){
         // Only deployed spirits can share incoming damage. A peaceful guide
@@ -1367,6 +1431,9 @@
       if(this.suspended(m))return;
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
+      if((m===this.chief&&m.roar>0)||(m===this.shaman&&this.chiefRally)){
+        m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+      }
       if(m===this.dragon&&m.breath){
         m.yaw=turnTowards(m.yaw,m.breath.yaw,dt,7);return;
       }
@@ -1377,7 +1444,7 @@
           m.mode='return';m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
-        const ranged=m.boss||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+        const ranged=(m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
@@ -1462,7 +1529,7 @@
         }
         if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         goal=sight?p:m.last||p;
-        velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
+        velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
       }else{
         goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
@@ -1599,6 +1666,9 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.chiefRally&&(this.chief.hp<=0||this.shaman.hp<=0))this.breakRally();
+        if(this.chief&&this.chief.hp<=0)this.chief=null;
+        if(this.shaman&&this.shaman.hp<=0)this.shaman=null;
         if(this.tyrant&&this.tyrant.hp<=0)this.tyrant=null;
         if(this.dragon&&this.dragon.hp<=0)this.dragon=null;
         if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
@@ -1677,6 +1747,7 @@
         for(const foe of hitList){
           if(this.suspended(foe))continue;
           this.alert(foe.ix);foe.flash=.24;
+          if(foe===this.shaman&&this.chiefRally&&(foe===m||rune===2))this.breakRally();
           if(rune===2){
             foe.wind=0;foe.cd=2.8;
             if(foe===this.dragon&&foe.breath){
@@ -1718,6 +1789,7 @@
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         m.flash=.21;
+        if(m===this.shaman&&this.chiefRally)this.breakRally();
         if(beforeExpiry(contact,wardAtStart)){
           m.runeGuard=0;
           this.message+=' · Ward broken';
@@ -1744,7 +1816,7 @@
       this.fx={};this.message='';
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
-      const impact=this.pendingAreaAttack?.remaining||this.eyeGaze?.remaining;
+      const impact=this.pendingAreaAttack?.remaining||this.eyeGaze?.remaining||this.chiefRally?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
         this.advanceStep(impact,input,false);
         if(this.s.dead||this.s.won)return;
@@ -1754,6 +1826,7 @@
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
+      const rally=this.chiefRally;
       const gaze=this.eyeGaze;
       const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
       this.time+=dt;
@@ -1810,6 +1883,7 @@
       if(gallery)this.galleryStep(dt,defense);
       if(breath)this.breathStep(dt,defense);
       if(gaze)this.gazeStep(dt,gaze);
+      if(this.s.n===4)this.rallyStep(dt,rally);
     }
     command(cmd,arg){
       const s=this.s;
