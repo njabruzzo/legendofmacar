@@ -177,23 +177,32 @@
           if(a.secret?.d!==d||!g.floor.open[a.ix]||w>1.19-r||Math.max(U,V)>7.52-r)return false;
         }else if(w>gap-r)return false;
       }
-      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
       return true;
     }
     function free(x,y,r=.29){
       const a=cell(x,y);
       if(!clearTerrain(a,x,y,r))return false;
+      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
       for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
       return true;
     }
     // A line can clip a square pier between two terrain samples. Check the
     // separating axes of the square and the segment normal once per room.
-    function hitsPier(room,a,b,dx,dy,r){
+    function hitsObstacle(room,a,b,dx,dy,r){
       for(const p of room.posts){
         const h=p.r+r;
         if(Math.max(a.x,b.x)<=p.x-h||Math.min(a.x,b.x)>=p.x+h||
            Math.max(a.y,b.y)<=p.y-h||Math.min(a.y,b.y)>=p.y+h)continue;
         if(Math.abs(dx*(p.y-a.y)-dy*(p.x-a.x))<h*(Math.abs(dx)+Math.abs(dy)))return true;
+      }
+      // Project each solid prop centre onto the finite ray. Test the closest
+      // point once, even for a grazing hit between terrain samples.
+      const length2=dx*dx+dy*dy;
+      for(const p of room.props){
+        if(!p.r)continue;
+        const x=p.x-a.x,y=p.y-a.y;
+        const t=clamp((x*dx+y*dy)/length2,0,1);
+        if((x-t*dx)**2+(y-t*dy)**2<(p.r+r)**2)return true;
       }
       return false;
     }
@@ -201,13 +210,13 @@
       const dx=b.x-a.x,dy=b.y-a.y,steps=Math.ceil(dist(a,b)*4),r=.025;
       if(steps===1){
         const room=cell(a.x,a.y);
-        return !room||!hitsPier(room,a,b,dx,dy,r);
+        return !room||!hitsObstacle(room,a,b,dx,dy,r);
       }
       let previous;
       for(let i=1;i<steps;i++){
         const x=a.x+dx*i/steps,y=a.y+dy*i/steps,room=cell(x,y);
         if(!clearTerrain(room,x,y,r))return false;
-        if(room!==previous&&hitsPier(room,a,b,dx,dy,r))return false;
+        if(room!==previous&&hitsObstacle(room,a,b,dx,dy,r))return false;
         previous=room;
       }
       return true;
