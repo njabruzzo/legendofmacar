@@ -854,6 +854,8 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
+    // Retry and Load bypass close(). Restore a captured mouse only for play.
+    if(relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     if(!g.s.combat&&!g.s.dead){rememberSafe(g.s);store(saveId+'.safe',g.s);}
     store(saveId,g.s);notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
   }
