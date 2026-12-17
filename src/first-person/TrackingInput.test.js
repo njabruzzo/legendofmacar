@@ -56,3 +56,36 @@ for(const pointerType of ['touch','mouse']){
     assert.ok(Math.abs(g.p.yaw-50*(pointerType==='touch'?.0058:.00235))<1e-9);
   });
 }
+
+for(const pointerType of ['touch','mouse']){
+  test(pointerType+' can ease out of tracking in one paused drag after a riposte',async()=>{
+    const {game:g,listeners:l,orc}=await tracked();
+    g.rng=()=>.6;
+    // Give the orc enough health to survive the counter and stay tracked.
+    Object.assign(orc,{y:g.p.y-1.8,hp:50,max:50});
+    for(let i=0;i<100&&!orc.wind;i++)g.tick(.02);
+    assert.ok(orc.wind>.15);
+    while(orc.wind>.15)g.tick(.02);
+    while(orc.wind)g.tick(.02,{block:true});
+    assert.equal(orc.outcome,'parry');
+    g.tick(.02);
+    l.keydown({key:'1',preventDefault(){}});
+    l.keyup({key:'1'});
+    for(let i=0;i<10;i++)g.tick(.02);
+    assert.equal(orc.hp,32);
+    assert.equal(g.locked,orc);
+
+    const send=(type,x)=>l[type]({type,clientX:x,clientY:100,button:0,buttons:1,
+      pointerId:7,pointerType,target:{closest:()=>null}});
+    const step=pointerType==='touch'?6:14;
+    send('pointerdown',500);
+    send('pointermove',500+step);
+    for(let i=0;i<15;i++)g.tick(.02);
+    assert.equal(g.locked,orc);
+    const trackedYaw=g.p.yaw;
+    send('pointermove',500+2*step);
+    send('pointerup',500+2*step);
+    assert.equal(g.locked,null);
+    assert.ok(Math.abs(g.p.yaw-trackedYaw-2*step*(pointerType==='touch'?.0058:.00235))<1e-9);
+  });
+}

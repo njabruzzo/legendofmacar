@@ -45,5 +45,8 @@ for(const [progress,next] of [['tooth','door'],['lever','lever'],['returned','li
       listeners.keydown({key:'e',preventDefault(){}});
     }
     assert.equal(g.allies,4);
+    listeners.click({target:{closest:()=>({dataset:{cmd:'journal'}})},detail:0});
+    assert.match(elements.modal.innerHTML,/All four answered your call/);
+    assert.doesNotMatch(elements.modal.innerHTML,/Call their spirits back/);
   });
 }

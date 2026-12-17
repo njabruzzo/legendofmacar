@@ -12,6 +12,9 @@
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
+  // Keep the camera clear of the Fire Giant's forward lean during a Slam.
+  // Both weapons still reach and a deliberate dodge can pass through.
+  const giantClearance=1.7;
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
@@ -390,7 +393,16 @@
         if(ix===target.ix){
           const towards=path.length>1?this.world.areas[path[1]]:goal||target;
           const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
-          this.guide={towards,goal:goal||target,name,ix:target.ix};return;
+          // Follow the compass route around walls. Only the first leg
+          // changes while walking. End at the item rather than its room centre.
+          const destination=goal||target;
+          let waypoint=destination,remaining=0;
+          for(let i=path.length-2;i>0;i--){
+            const area=this.world.areas[path[i]];
+            remaining+=dist(area,waypoint);
+            waypoint=area;
+          }
+          this.guide={towards,goal:destination,name,ix:target.ix,waypoint,remaining};return;
         }
         for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
           route.push([...path,j]);seen.add(j);
@@ -821,9 +833,18 @@
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
           if(this.timers.evade>0)return true;
-          for(const m of this.mobs)if(Math.abs(m.x-x)<.64&&Math.hypot(m.x-x,m.y-y)<.61&&Math.hypot(m.x-x,m.y-y)<dist(m,o))return false;
+          for(const m of this.mobs){
+            const clearance=m.key==='firegiant'?giantClearance:.61;
+            if(Math.abs(m.x-x)>=clearance)continue;
+            const after=Math.hypot(m.x-x,m.y-y);
+            if(after<clearance&&after<dist(m,o))return false;
+          }
           for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
         }else if(o.mode){
+          if(o.key==='firegiant'&&!this.timers.evade){
+            const after=Math.hypot(this.p.x-x,this.p.y-y);
+            if(after<giantClearance&&after<dist(this.p,o))return false;
+          }
           for(const b of this.mobs){
             if(b===o||b.hp<=0||Math.abs(x-b.x)>1.32||Math.abs(y-b.y)>1.32)continue;
             const radius=this.bodyRadius(o)+this.bodyRadius(b);

@@ -137,3 +137,9 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - #432 fixed aim selection, late fourth recruitment, maul impact order and accessible party details. QA 49994958143 passed 272 files. Pages 49995551462 succeeded at 3f86afc3.
 - #433 improved tight rallies, the Goblin King's face, interrupted audio and skeleton fall direction. Integrated QA 49995880630 passed 276 files plus laptop WebGL and phone-size software Chrome checks. Both walked up to all four brothers, recruited, reloaded and rallied. Grip checks cover guard, contact and recovery. Main 8f42724f.
 - Recovery lead integrated separate combat timing, campaign save recovery, tracking controls, movement and software rendering work. QA identified stale HUD timing and a stale counter before altar preparation. Both were repaired and retested. See the integration PR for final heads, checks and handoff. Physical input, listening, full hardware profiling and broader combat review remain open.
+
+## 17 December 2026 • returning to the altar
+
+- #438 merged as aa3950e after CI 50003548032, 293 local test files and a Chromium keyboard pass. Eight Enter presses cycled creature style, look speed and motion with focus and accessible names intact.
+- Branch codex/macar-continuity, gameplay c18c878. Standalone build 10,841,707 bytes. Chromium software tests on constructed saves opened the updated journal on X and finished the rite from both primary and checkpoint, retaining seven strikes and one 10,000 XP award after reload. Scripted mouse and touch drags released tracking after a parry and 18 damage counter. Independent review passed.
+- Floor IX Fire Giant at tick 565 in a staged Prototype WebGL software capture moved from 0.651 to 1.736 m away. Both eyes and weapon visible. The HUD in that capture belongs to the entrance. Verify the full encounter on hardware. See the branch PR for integrated checks and deployment.

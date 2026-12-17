@@ -80,3 +80,23 @@ test('A stale strike count before altar preparation never skips teeth or reopens
     }
   }
 });
+
+test('A stale loot marker cannot hide the unprepared altar on primary or checkpoint reload',async()=>{
+  const state=await preparedRite();
+  delete state.flags.set;
+  state.floors[10].looted.push(state.ix);
+  for(const slot of [saveId,saveId+'.checkpoint']){
+    const data=new Map([[slot,JSON.stringify(state)]]);
+    const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    const {game:g,listeners}=await bootPlay({localStorage});
+    const use=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:0});
+    assert.equal(g.guide.goal.act,'ritual');
+    assert.equal(g.nearby()?.act,'ritual');
+    use();
+    assert.equal(g.nearby()?.act,'smash');
+    for(let i=0;i<7;i++)use();
+    const result=JSON.parse(data.get(saveId));
+    assert.equal(result.won,true);
+    assert.equal(result.xp,state.xp+10000);
+  }
+});

@@ -20,6 +20,8 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
     click('close');
     click('journal');
     assert.ok(elements.modal.innerHTML.includes('Teeth carried / at altar</span><strong>'+carried+' / '+altar+'</strong>'));
+    const status=g.s.flags.set?g.s.smashes+' of 7 teeth shattered':'Prepare the altar';
+    assert.ok(elements.modal.innerHTML.includes('Grond’s altar</span><strong>'+status+'</strong>'));
     click('close');
   }
   // Clear the combat encounters and alternate taking and leaving teeth.
@@ -55,4 +57,35 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
   assert.equal(g.s.xp,xp+10000);
   assert.equal(JSON.stringify([g.s.found,g.s.altar]),history);
   assert.equal(g.altarTeeth,0);
+});
+
+test('The journal distinguishes the arrival lift from the optional ruby lift and the final altar',async()=>{
+  const {game:g,elements,listeners}=await bootPlay();
+  function journal(){
+    const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
+    click('journal');
+    const html=elements.modal.innerHTML;
+    click('close');
+    return html;
+  }
+  assert.doesNotMatch(journal(),/Arrival lift/);
+  assert.match(journal(),/Stair<\/span><strong>Throw the lever/);
+  for(let n=2;n<=10;n++){
+    g.floor.lever=true;
+    g.command('travel',n);
+    assert.equal(g.s.n,n);
+    assert.ok(g.items.some(i=>i.act==='return'&&i.ix===0));
+    const html=journal();
+    assert.match(html,/Arrival lift<\/span><strong>Return to earlier floors/);
+    assert.match(html,/Ruby lift<\/span><strong>Touch the ruby and defeat its guard/);
+    if(n<10)assert.match(html,/Stair<\/span>/);
+    else {
+      assert.doesNotMatch(html,/Stair<\/span>/);
+      assert.match(html,/Grond’s altar<\/span><strong>Defeat the Undying King/);
+    }
+  }
+  for(const m of g.mobs)m.hp=0;
+  g.cleanup();
+  assert.match(journal(),/Grond’s altar<\/span><strong>Relics incomplete/);
+  assert.match(journal(),/Take the lift to floors 8 and 9/);
 });

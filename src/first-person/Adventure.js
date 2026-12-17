@@ -64,9 +64,32 @@
   };
   const mod=(n,m)=>((n%m)+m)%m;
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
+  const startingXP=4001,brotherHPGain=5;
+  function levelFromBrothers(party){
+    // Vigor changes Macar's maximum HP. Only the brothers have a fixed
+    // gain, including spirits who have not yet been raised.
+    const gain=party[1].max-roster[1].hp;
+    const level=3+gain/brotherHPGain;
+    if(!Number.isInteger(level)||level<3||level>10)return 3;
+    return roster.every((kin,i)=>i===0||party[i].max===kin.hp+gain)?level:3;
+  }
+  function recoverExperience(state){
+    // Preserve this expedition's roster and HP. Replaying level awards on
+    // load would heal the party and grant the same hit points twice.
+    const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
+    if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
+      state.lv=hasXP?3:levelFromBrothers(state.party);
+      if(hasXP){
+        while(state.lv<10&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
+      }
+    }
+    if(!hasXP){
+      state.xp=Table.FIGHTER_XP['F'+state.lv]??startingXP;
+    }
+  }
   function fresh(rng){
     const rollStat=()=>Array.from({length:4},()=>Math.floor(rng()*6)+1).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b);
-    return {version:1,n:1,ix:0,dir:0,days:1,steps:0,kills:0,xp:4001,lv:3,focus:3,
+    return {version:1,n:1,ix:0,dir:0,days:1,steps:0,kills:0,xp:startingXP,lv:3,focus:3,
       party:roster.map((r,i)=>({up:!i,hp:r.hp,max:r.hp,stats:r.stats||[rollStat(),rollStat(),Math.max(12,rollStat()+1),rollStat(),rollStat(),rollStat()]})),
       weapon:'iron',armor:'mail',gear:['iron','mail'],bag:{gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1},
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
@@ -77,9 +100,10 @@
       this.rng=rng;
       this.maps=[null,...Table.LEVELS.map(l=>C.layout(l.level,book))];
       this.s=state||fresh(rng);
-      // Victory and its XP belong to the last strike. A damaged counter
-      // must leave that strike playable without replaying a completed rite.
       if(state){
+        recoverExperience(state);
+        // Victory and its XP belong to the last strike. A damaged counter
+        // must leave that strike playable without replaying a completed rite.
         const total=L10.RITUAL.teeth;
         // Strikes only count once the altar has been prepared.
         const strikes=state.flags.set&&Number.isFinite(state.smashes)?Math.floor(state.smashes):0;
@@ -143,7 +167,7 @@
       s.xp+=amount;
       while(s.lv<10 && s.xp>=Table.FIGHTER_XP['F'+(s.lv+1)]){
         s.lv++;
-        s.party.forEach((p,i)=>{const gain=i?5:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
+        s.party.forEach((p,i)=>{const gain=i?brotherHPGain:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
         this.note('Level '+s.lv+' · The company grows stronger.');this.fx.level=s.lv;
       }
     }
@@ -158,7 +182,8 @@
         return s.n===10?'return':'lift';
       }
       if(c.action==='stair')return s.n===10?'return':'stair';
-      if(c.action==='ritual'&&s.flags.set)return 'smash';
+      // Altar preparation, not room loot, controls the repeatable final rite.
+      if(c.action==='ritual')return s.flags.set?'smash':'ritual';
       // A stale room marker must neither hide a required relic nor allow
       // a tooth already carried or sent to the altar to be taken twice.
       if(c.action==='crown'||c.action==='tooth'||c.action==='hammer'||c.action==='anvil'){

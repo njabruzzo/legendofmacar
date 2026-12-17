@@ -1,0 +1,52 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const bootPlay=require('./PlayHarness');
+
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function metres({frame,elements}){
+  frame(100);
+  const match=elements.compass.innerHTML.match(/(\d+) m/);
+  assert.ok(match,elements.compass.innerHTML);
+  return Number(match[1]);
+}
+
+for(const [floor,route] of [
+  [3,['Far Silk','Giant Den','East Web','Ruby Den','Queen Hall']],
+  [10,['Stair Chamber','Ruby Court','The Crossing','South Court','Throne Room']]
+]){
+  test('Compass counts the turns to '+route.at(-1)+' through reload and movement',async()=>{
+    const play=await bootPlay(),g=play.game;
+    for(let n=2;n<=floor;n++){
+      g.floor.lever=true;
+      g.command('travel',n);
+    }
+    const areas=route.map(name=>g.world.areas[g.rooms.find(r=>r.name===name).ix]);
+    function stand(a){
+      g.s.ix=a.ix;
+      Object.assign(g.p,{x:a.x,y:a.y});
+      g.guidance();
+    }
+    stand(areas[0]);
+    g.s=JSON.parse(JSON.stringify(g.s));
+    g.reload();
+    g.mobs=[]; // Combat hides the HUD distance inside the boss chamber.
+    assert.equal(g.guide.name,route.at(-1));
+    const [first,turn,mid,last,finish]=areas;
+    const goal=g.guide.goal;
+    const rest=distance(turn,mid)+distance(mid,last)+distance(last,goal);
+    const start=metres(play);
+    assert.equal(start,Math.ceil(distance(first,turn)+rest));
+    g.face(Math.atan2(turn.x-g.p.x,g.p.y-turn.y)-g.p.yaw);
+    for(let i=0;i<80;i++)g.walk(.025,{forward:1});
+    assert.ok(distance(g.p,goal)>distance(first,goal),'first leg leads away from the objective');
+    assert.ok(metres(play)<start);
+    g.command('pin',mid.ix);
+    assert.equal(metres(play),Math.ceil(distance(g.p,turn)+distance(turn,mid)));
+    g.command('pin',g.s.ix);
+    stand(last);
+    assert.equal(metres(play),Math.ceil(distance(last,goal)));
+    stand(finish);
+    assert.equal(metres(play),Math.ceil(distance(finish,goal)));
+  });
+}

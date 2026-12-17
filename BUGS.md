@@ -90,3 +90,9 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 - P1. A late counter in the Chapel of Teeth killed the skeleton at 50 Hz but left it alive at 120 Hz. RiposteExpiry checks both sides of the contact deadline and RiposteHint checks that the double damage prompt closes in time.
 - P1. A sweep delivered as small deltas could leave tracking locked. TrackingInput exercises mouse lock, manual drag, touch and jitter.
 - P0 recovery. A damaged save with seven strikes and no victory could never finish the rite. RitualRecovery covers invalid and valid primary and checkpoint counts, victory reload and one XP award. Reproduced with constructed damage only.
+
+## Return journey • c18c878
+
+- Constructed damaged saves could hide the altar via stale loot or crash the journal via null XP. RitualRecovery and ExperienceRecovery cover both save paths. XP recovery uses the level minimum. When both values are missing, unanimous brother HP gains recover the level. Conflicting gains fall back to level 3.
+- TrackingInput covers one held drag split by 300 ms after a counter. Independent pointer-lock sweeps still expire. GiantEncounter keeps a normal approach clear through Slam and preserves dodge and escape.
+- CompassDistance covers routes on III and X where straight-line distance grew while following the arrow. The estimate uses room centers and excludes local obstacles. RitualInventory checks return lifts and altar status instead of a descending stair on X.
