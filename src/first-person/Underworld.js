@@ -1021,24 +1021,39 @@
         ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
     }
     projectiles(dt){
-      this.shots=this.shots.filter(b=>{
-        if(this.s.dead||this.s.won)return true;
-        if(b.life<=0)return false;
+      if(!this.shots.length||this.s.dead||this.s.won)return;
+      // Plan without moving any bolt. A lethal impact freezes all remaining shots.
+      const impacts=[],moves=new Map();
+      for(const b of this.shots){
+        if(b.life<=0)continue;
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
-        b.firstStep=undefined;
         const contact=boltContact(b,this.p,b);
         const hit=contact<=flight&&contact<b.life;
         const elapsed=hit?contact:Math.min(flight,b.life);
         const end=boltEndpoint(b,b,elapsed);
-        // Check the path only up to the first event (impact or expiry).
         // Cover beyond a valid impact must not swallow the hit.
-        if(!clearBoltPath(this.world,b,end))return false;
-        if(hit){this.receive(b.owner,true,boltSource(this.p,b));return false;}
+        if(!clearBoltPath(this.world,b,end))continue;
+        if(hit)impacts.push({b,at:dt-flight+contact});
+        else if(elapsed<b.life)moves.set(b,{end,elapsed});
+      }
+      // Include release delays in the impact order. Keep launch order on ties.
+      impacts.sort((a,b)=>a.at-b.at);
+      for(let i=0;i<impacts.length;i++){
+        const {b}=impacts[i];
+        this.receive(b.owner,true,boltSource(this.p,b));
+        if(this.s.dead||this.s.won){
+          const resolved=new Set(impacts.slice(0,i+1).map(hit=>hit.b));
+          this.shots=this.shots.filter(shot=>!resolved.has(shot));
+          return;
+        }
+      }
+      this.shots=Array.from(moves.keys());
+      for(const [b,{end,elapsed}] of moves){
+        b.firstStep=undefined;
         b.x=end.x;b.y=end.y;b.life-=elapsed;
         b.z+=(this.eyeZ-.2-b.z)*Math.min(1,elapsed*2.2);
-        return b.life>0;
-      });
+      }
     }
     cleanup(){
       const dead=this.mobs.filter(m=>m.hp<=0);

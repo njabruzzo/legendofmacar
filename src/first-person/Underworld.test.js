@@ -167,7 +167,50 @@ function tactics(){
   assert(g.floor.traps[a.ix]);assert(!g.items.find(o=>o.ix===a.ix&&o.act==='trap'));
 }
 
+// Every possible first guide and awakening order must survive a real lift
+// crossing. Reload mid-rise and again on arrival, without seeding party flags.
+function kinCrossings(){
+  const keys=globalThis.Chambers.kin.slice(1).map(k=>k.key);
+  const restore=g=>new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+  function check(g,recruits){
+    assert.equal(g.allies,recruits.length);
+    assert.deepEqual(g.company.map(a=>a.art).sort(),[...recruits].sort());
+    assert.equal(g.scout?.art,recruits[0]);
+    assert.equal(g.revivals.length,0);
+    assert.ok(!g.items.some(o=>o.dormant&&recruits.includes(o.act)));
+  }
+  function cross(order){
+    let g=fresh(482);
+    const xp=g.s.xp;
+    for(const [i,key] of order.entries()){
+      use(g,key);
+      assert.equal(g.revivals[0].art,key);
+      g=restore(g);
+      check(g,order.slice(0,i+1));
+      assert.equal(g.s.xp,xp+250*(i+1));
+    }
+    traverse(g,g.rooms.find(r=>r.action==='door').ix);
+    use(g,'door');
+    assert.ok(g.s.combat);
+    clear(g);
+    assert.ok(g.floor.guard);
+    use(g,'lever');
+    use(g,'lift');
+    assert.equal(g.fx.travel,2);
+    g.command('travel',g.fx.travel);
+    assert.equal(g.s.n,2);
+    check(g,order);
+    check(restore(g),order);
+  }
+  function visit(order){
+    if(order.length===4){cross(order);return 1;}
+    return keys.filter(k=>!order.includes(k)).reduce((n,k)=>n+visit([...order,k]),0);
+  }
+  assert.equal(visit([]),24);
+}
+
 if(require.main===module){
+  kinCrossings();
   explore();tactics();allRooms();const g=campaign();
   console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
 }
