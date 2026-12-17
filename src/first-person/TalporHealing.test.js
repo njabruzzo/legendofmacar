@@ -15,6 +15,7 @@ function play(restore,condition){
     heal(i,n){party[i].hp=Math.min(party[i].max,party[i].hp+n);},
     blow(i,m){m.hp-=3;return 3;},recoil(){},note(){}};
   g.suspended=Expedition.prototype.suspended;
+  g.inGaze=Expedition.prototype.inGaze;
   if(condition==='levitating'){target.key='drowMatron';g.galleryStrike={remaining:1};}
   if(condition==='dead'){target.hp=0;g.mobs=[other];}
   if(condition==='far')target.x=20;

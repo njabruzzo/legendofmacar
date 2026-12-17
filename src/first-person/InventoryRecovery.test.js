@@ -18,6 +18,7 @@ function boot(primary,backup,checkpoint=false,existingRecovery){
   vm.createContext(ctx);
   vm.runInContext('let g,lastSafe,storageOK=true,panel="",relock=false,detail;'+
     section('  let preserveSave=','  const savedOptions=')+
+    section('  function gazeNote(){','  function powers(){')+
     section('  function pack(){','  function keepsake(){')+
     section('  function show(kind,arg){','  function close(){')+
     ';globalThis.api={message:resume(),open(){show("pack")},save(){store(saveId,g.s)},get g(){return g},get panel(){return panel}};',ctx);
