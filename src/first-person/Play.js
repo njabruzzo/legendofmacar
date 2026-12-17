@@ -770,10 +770,12 @@
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
     if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
+      if(blockPointer!=null&&blockPointer!==e.pointerId)return;
       mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
+      if(attackPointer!=null&&attackPointer!==e.pointerId)return;
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
     }
     const x=e.clientX,y=e.clientY;

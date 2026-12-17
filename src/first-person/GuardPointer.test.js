@@ -15,8 +15,8 @@ function exercise(source,assert){
  ${setup}
  `);
  env(document,game,mouse,calls);
- function event(type,{button=0,buttons=1,cmd='',id=1}={}){
-   listeners[type]({type,pointerType:'mouse',pointerId:id,button,buttons,target:{closest:()=>cmd?{dataset:{cmd}}:null}});
+ function event(type,{button=0,buttons=1,cmd='',id=1,pointerType='mouse'}={}){
+   listeners[type]({type,pointerType,pointerId:id,button,buttons,target:{closest:()=>cmd?{dataset:{cmd}}:null}});
  }
  event('pointerdown',{cmd:'guard',button:1,buttons:4});
  assert(!mouse.block,'middle mouse does not activate guard');
@@ -40,6 +40,30 @@ function exercise(source,assert){
  event('pointerup',{buttons:0});
  assert(!mouse.attack,'attack releases');
  assert(calls.length===1&&calls[0]==='attack','guard never dispatches an attack');
+ document.pointerLockElement=null;
+ const touch=(type,id,cmd='')=>event(type,{id,cmd,pointerType:'touch',buttons:type==='pointerdown'?1:0});
+ for(const action of ['attack','guard']){
+   const held=action==='attack'?'attack':'block';
+   const before=calls.length;
+   touch('pointerdown',10,action);
+   touch('pointerdown',11,action);
+   touch('pointerup',11);
+   assert(mouse[held],action+' must remain held by its first contact');
+   touch('pointercancel',10);
+   assert(!mouse[held],action+' releases when owner cancels');
+   touch('pointerdown',12,action);
+   assert(mouse[held],action+' can be rearmed');
+   touch('pointerup',12);
+   assert(!mouse[held],action+' releases normally');
+   assert(calls.length===before+(action==='attack'?2:0),'ignored contacts do not dispatch attacks');
+ }
+ touch('pointerdown',13,'attack');
+ touch('pointerdown',14,'guard');
+ assert(mouse.attack&&mouse.block,'separate combat controls can be held independently');
+ touch('pointerup',14);
+ assert(mouse.attack&&!mouse.block,'releasing guard does not stop the attack');
+ touch('pointerup',13);
+ assert(!mouse.attack,'attack owner releases independently');
 }
 exercise(fs.readFileSync(require.resolve('./Play.js'),'utf8'),assert);
 console.log('Pointer guard honors the initiating button, movement and cancellation.');
