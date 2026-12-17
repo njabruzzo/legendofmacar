@@ -842,6 +842,21 @@ async function checkDragRelease(p,vp){
     await p.mouse.move(point.x+40,point.y+20);
     await p.waitForFunction(count=>window.dragProbe.calls>count,{},before);
     await p.mouse.up();pressed=false;
+    await p.evaluate(()=>{
+      const game=document.querySelector('#game');
+      const stylus=(type,x,buttons)=>game.dispatchEvent(new PointerEvent(type,{
+        bubbles:true,pointerType:'pen',pointerId:77,clientX:x,clientY:140,
+        button:type==='pointerdown'?0:-1,buttons
+      }));
+      const before=window.dragProbe.calls;
+      stylus('pointerdown',200,1);
+      stylus('pointermove',230,1);
+      const held=window.dragProbe.calls;
+      if(held<=before)throw Error('Stylus drag failed to turn');
+      stylus('pointermove',260,0);
+      if(window.dragProbe.calls!==held)throw Error('Stylus hover continued turning');
+    });
+    console.log('PASS '+vp+' synthetic pen hover stops drag');
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
   }finally{
     // Remove suppression before releasing any button left down by a failure.
