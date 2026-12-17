@@ -170,3 +170,7 @@ On 997ea70, a Floor I goblin saved at (55, 23) inside stone or at (1648, 0) outs
 ### Endless initiative rolls during retreat · P1 · 17 December
 
 A goblin just beyond the 19 m pursuit limit rolled initiative 100 times in two seconds and never returned. Suppress passive detection during withdrawal while either actor is beyond that limit. Resume detection when both return. Direct attacks remain enabled. With the extra rolls gone, Chrome fixture seed 2 misses. Keep that miss and use seed 1 for the hit and covered swing. Local regression passed before and after reload. The 480 encounters and six campaigns matched a1710fb.
+
+### Companion jumps during retreat from Goblin Watch
+
+On f611de7 Fendur jumped on frame 93 at 30 Hz. Visible spirits now walk through the transition out of combat, including the returning guide. A planted turn no longer counts as a blocked step. CompanionSprint checks four distinct spirits, stride limits, clearance and regrouping at 30, 60 and 120 Hz. Local first-person suite passed 79 tests and encounter matrix output matched the previous baseline. Browser review pending.

@@ -871,7 +871,7 @@
         // before the route back to that brother’s station closes. Keep
         // walking the clear route instead of snapping into the new rank.
         const visible=a&&w.clear(a,p);
-        const canReturn=distant&&!a.returnBlocked&&s.combat&&q&&separation<=11&&w.clear(a,q);
+        const canReturn=distant&&!a.returnBlocked&&!form&&(visible||q&&s.combat&&separation<=11&&w.clear(a,q));
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
@@ -887,7 +887,7 @@
         placed.push(q);
         a.ally=i;
         a.slot=q;
-        const goal=canReturn||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
+        const goal=(!visible&&canReturn)||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
         const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
@@ -897,7 +897,7 @@
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         // Sight can clear a post too narrow for the body. Retry with the
         // normal regroup next frame only after an actual failed stride.
-        a.returnBlocked=!!(canReturn&&step>.0001&&moved<=.0001);
+        a.returnBlocked=!!(canReturn&&pivot===undefined&&step>.0001&&moved<=.0001);
         // Follow the threat while strafing or backing into a combat slot.
         // A short rank adjustment must not turn a brother away from the fight.
         const facing=a.wind||a.recovery?a.aim??a.yaw:
@@ -916,11 +916,11 @@
       }
       let a=this.scout;
       const goal=guide.towards;
-      if(!a||a.ally||dist(a,p)>7){
+      if(!a||a.ally||(dist(a,p)>7&&!w.clear(a,p))){
         // Keep a visible brother's stride when he takes the lead, but leave
         // combat timers, formation slots and old waypoints behind.
         const brother=this.company.find(o=>o.art===kin[i].key);
-        const from=brother&&dist(brother,p)<=7&&w.clear(brother,p)?brother:null;
+        const from=brother&&w.clear(brother,p)?brother:null;
         // Keep the finishing actor visible as the guide until recovery ends.
         if(from?.recovery){
           this.scout=from;
