@@ -178,3 +178,7 @@ On f611de7 Fendur jumped on frame 93 at 30 Hz. Visible spirits with a formation 
 ### Orbo's shield lost on combat reload
 
 On 59edae8, hiding the page half a second after casting in Goblin Watch spent one focus and discarded four seconds of protection on resume. Optional combat.orboSeconds preserves remaining simulation time during combat only. Active area warnings retain their own validation and grace rules. Local tests covered consecutive reloads at 30/60/120 Hz, invalid and absent values, and immediate reload after a protected gallery impact. 87 local tests passed and encounter matrix output matched baseline.
+
+## Shield on the first combat frame · 17 December 2026
+
+Cast Orbo’s shield at the Ruby Door before walking into Goblin Watch. Saving as initiative began lost about three seconds of protection because the timer update ran before combat existed. Record the remaining duration when initiative creates combat. ShieldEntry exercises pagehide and startup at 30, 60 and 120 Hz and checks that the rune is paid for once.
