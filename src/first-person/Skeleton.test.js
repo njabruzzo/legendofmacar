@@ -10,7 +10,7 @@ function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false){
   assert.ok(api.rigged(m));
   assert.ok(!load(quad,{},'Painted',{}).rigged(m));
   assert.ok(load(quad,{},'Hybrid',{soft:true}).rigged(m));
-  assert.ok(!load(quad,{},'Prototype',{soft:true}).rigged({...m,art:'orc'}));
+  assert.ok(load(quad,{},'Prototype',{soft:true}).rigged({...m,art:'orc'}));
   api.fighter(m,0,fall,wind,strike,0,gait,lateral);
   assert.ok(points.length>0&&points.every(Number.isFinite));
   return points;
@@ -243,11 +243,11 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
   assert.ok(settled.reach>start.reach+.075,'Arm rests away from the torso');
 }
 
-// Seven extra humanoid families get a lower-detail volumetric mesh in
+// Ten humanoid families get a lower-detail volumetric mesh in
 // Prototype software mode. Hybrid and Painted keep their existing art.
 {
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
-  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing'];
+  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar'];
   for(const art of arts){
     for(const style of ['Prototype','Hybrid','Painted']){
       const {rigged}=load(()=>{},{},style,{soft:true});
