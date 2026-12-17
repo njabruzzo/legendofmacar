@@ -1022,11 +1022,37 @@ async function checkCheckpointRetry(p,vp){
     const id='legendofmacar.underworld.book1.v2';
     localStorage.setItem(id,JSON.stringify(dead));
     localStorage.setItem(id+'.safe',JSON.stringify(future));
+    const read=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(key){
+      if(key===id+'.checkpoint')throw new Error('Interrupted checkpoint read');
+      return read.call(this,key);
+    };
+    window.resumeCheckpointReads=()=>{Storage.prototype.getItem=read;};
   },fixture);
   await p.reload({waitUntil:'load',timeout:60000});
   await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
     document.querySelector('#modal')?.open&&document.querySelector('#modal [data-cmd="retry"]'));
+  const check='#modal.dead [data-cmd="checkCheckpoint"]';
+  await p.waitForSelector(check,{timeout:5000});
+  await p.evaluate(()=>{
+    window.resumeCheckpointReads();
+    delete window.resumeCheckpointReads;
+    const id='legendofmacar.underworld.book1.v2';
+    const key=id+'.checkpoint';
+    window.priorCheckpoint=localStorage.getItem(key);
+    localStorage.setItem(key,localStorage.getItem(id+'.safe'));
+  });
+  if(vp==='phone')await p.tap(check);
+  else await p.click(check);
+  await p.waitForSelector('#modal.dead [data-cmd="restore"]:enabled',{timeout:5000});
+  await p.evaluate(()=>{
+    const key='legendofmacar.underworld.book1.v2.checkpoint';
+    if(window.priorCheckpoint===null)localStorage.removeItem(key);
+    else localStorage.setItem(key,window.priorCheckpoint);
+    delete window.priorCheckpoint;
+  });
+  console.log('PASS '+vp+' death screen checkpoint read recovered');
   const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
   if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
   await p.click('#modal [data-cmd="retry"]');
@@ -1042,6 +1068,8 @@ async function checkCheckpointRetry(p,vp){
     await p.keyboard.press('Escape');
     await p.waitForSelector('#modal.menu[open] [data-cmd="load"]:enabled',{timeout:5000});
     await p.click('#modal [data-cmd="load"]');
+    const summary=await p.$eval('#modal.load',e=>e.textContent);
+    if(!summary.includes('The Deep Seam')||!summary.includes('42 HP'))throw Error('Checkpoint preview missing');
     await p.evaluate((k,state)=>localStorage.setItem(k,JSON.stringify(state)),key,fixture.future);
     await p.click('#modal [data-cmd="restore"]');
     await p.waitForSelector('#modal.checkpointChanged[open]',{timeout:5000});
