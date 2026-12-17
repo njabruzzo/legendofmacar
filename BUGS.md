@@ -174,3 +174,7 @@ A goblin just beyond the 19 m pursuit limit rolled initiative 100 times in two s
 ### Companion jumps during retreat from Goblin Watch
 
 On f611de7 Fendur jumped on frame 93 at 30 Hz. Visible spirits with a formation slot now walk through disengagement, including the returning guide. A planted turn no longer counts as a blocked step. CI caught a missing-slot regression on 7965a89. Restored normal regrouping when no rank fits. All 80 local first-person tests including RankRetry and CompanionSprint passed and the encounter matrix matched baseline. Browser verification pending.
+
+### Orbo's shield lost on combat reload
+
+On 59edae8, hiding the page half a second after casting in Goblin Watch spent one focus and discarded four seconds of protection on resume. Optional combat.orboSeconds preserves remaining simulation time during combat only. Active area warnings retain their own validation and grace rules. Local tests covered consecutive reloads at 30/60/120 Hz, invalid and absent values, and immediate reload after a protected gallery impact. 87 local tests passed and encounter matrix output matched baseline.
