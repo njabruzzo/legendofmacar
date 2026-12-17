@@ -140,3 +140,17 @@ test('Only orcs inside the ten-metre prayer receive the blessing',()=>{
   assert.equal(g.chief.blessed,6);
   assert.ok(!warg.blessed&&!leader.blessed&&!guard.blessed);
 });
+
+test('A malformed saved foe key cannot crash restoration or Bless',()=>{
+  const g=lair();
+  const warg=g.mobs.find(m=>m.key==='warg');
+  warg.key=null;
+  warg.blessed=2;
+  const h=reload(g);
+  const unknown=h.mobs.find(m=>m.key===null);
+  assert.equal(unknown.blessed,0);
+  h.alert(h.chief.ix);
+  h.rallyStep(1.8,h.chiefRally);
+  assert.equal(unknown.blessed,0);
+  assert.equal(h.chief.blessed,6);
+});
