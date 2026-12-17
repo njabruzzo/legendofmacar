@@ -574,7 +574,10 @@
             q=this.station(yaw,side*span,depth,placed)||q;
           }else q=this.station(yaw,x,y,placed)||q;
         }
-        if(!q)continue;
+        // A crowded entrance or narrow corridor may have no free formation
+        // slot yet. Keep the spirit in the roster at a safe position and
+        // retry the rank search instead of dropping that brother entirely.
+        if(!q)q={x:a?.x??p.x,y:a?.y??p.y};
         placed.push(q);
         if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
