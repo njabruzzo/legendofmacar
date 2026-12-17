@@ -531,7 +531,10 @@
     }
     const figures=[];
     function miniature(m,z,yaw,opacity=1){
-      if((style==='Painted'&&!m.spirit)||!Object.hasOwn(root.MacarFigures.catalog,m.art))return false;
+      if(style==='Painted'&&!m.spirit)return false;
+      const figures3D=root.MacarFigures;
+      if(!Object.hasOwn(figures3D.catalog,m.art)&&
+        !(style==='Prototype'&&figures3D.prototypeCatalog&&Object.hasOwn(figures3D.prototypeCatalog,m.art)))return false;
       const distance=dist(p,m);
       if(distance>17)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
@@ -1034,14 +1037,20 @@
       const stretch=quiet?1:1+coil*(slam||m.casting ? .13:-.11)-impact*(slam ? .22:.04);
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
-      if(!animal(m,z+.015)&&!miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy))){
+      const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
+      if(!modeled){
         if(rigged(m))fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
         else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
       if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
-      if(m.wind&&m.casting)card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
+      if(m.wind&&m.casting){
+        // A chest-centred glow disappears behind the drow's armor.
+        const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
+        if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
+        else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
+      }
       if(m.recovery&&!m.casting&&!quiet){
         // Freeze the burst at first contact. Following a bouncing limb
         // pulls the sparks back through the attacker as it recoils.
