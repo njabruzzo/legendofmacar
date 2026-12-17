@@ -790,6 +790,8 @@
     if(!g||panel)return;
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
+      // A release outside the document can omit pointerup during drag-look.
+      if(e.pointerId===turn?.id&&!(e.buttons&1))turn=null;
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
       if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){mouse.block=false;blockPointer=null;}
       if(document.pointerLockElement===game){

@@ -72,3 +72,5 @@ All reproduced against prior source and passed candidate regressions; 222 tests 
 Release update: PR #390 and follow-ups #391–396 merged through `b54e63b`; main QA `49940723200` and Pages `49940720526` succeeded. CTRL-04/COMBAT-05/ROUTE-02/ANIM-02 are implemented; new Chrome controls regression is pending exact-head verification.
 
 **AUDIO-02:** room-based lookup could emit a fallen-brother cue when the compass points to a pinned room. PR #397 uses the exact dormant goal. Baseline fails, independent review passes; exact-head release pending. Right/left target fixtures are synthetic; pinned-room behavior is reachable.
+
+CTRL-05 (P1): stale manual mouse drag can continue rotating after a missed pointerup. Candidate reconciles left-button state on mouse movement; deterministic regression proves baseline failure. Native synthetic-loss Chrome check pending.
