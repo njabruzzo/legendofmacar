@@ -642,7 +642,18 @@
       const H=m.size*.88, a=m.fallDir??m.yaw??Math.atan2(p.x-m.x,-(p.y-m.y));
       const yawSin=Math.sin(a),yawCos=Math.cos(a);
       const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
-      const support=m.fallenAt!=null&&m.art!=='skeleton'?humanoidSupport(fallSin,fallCos):.19*fallSin;
+      // The skeleton's boot, toe and forward hand form its support hull.
+      // Use the same mesh density as part() and round outward. A constant
+      // lift leaves the bones hovering as the body rotates onto the floor.
+      function skeletonSupport(sin,cos){
+        const sole=.09512*sin-(renderer.soft?.011:.01515)*cos;
+        const toe=.116*sin-(renderer.soft?.02495:.02723)*cos;
+        const hand=(renderer.soft?.170:.16518)*sin-.44936*cos;
+        return Math.max(sole,toe,hand);
+      }
+      const support=m.art==='skeleton'?
+        (m.fallenAt!=null||fall>0?skeletonSupport(fallSin,fallCos):0):
+        (m.fallenAt!=null?humanoidSupport(fallSin,fallCos):.19*fallSin);
       const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
       const directions=Array.from({length:N},(_,i)=>{
         const q=i*2*Math.PI/N;
@@ -851,7 +862,7 @@
       const floor=source.floorAt(m.x,m.y),z=floor+.045;
       shadow(m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
       if(animal(m,z)||miniature(m,z,m.yaw??0))continue;
-      if(rigged(m))fighter(m,m.art==='skeleton'?z:floor,fall);
+      if(rigged(m))fighter(m,floor,fall);
       else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
