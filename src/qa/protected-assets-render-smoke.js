@@ -713,6 +713,27 @@ async function checkDragRelease(p,vp){
 }
 // Synthetic multi-contact PointerEvents in a real phone-sized Chrome page.
 // Physical touch hardware remains a separate acceptance check.
+async function checkPortraitGuide(p){
+  await p.tap('[data-cmd="menu"]');
+  await p.waitForSelector('#modal[open] [data-cmd="help"]',{visible:true});
+  await p.tap('#modal [data-cmd="help"]');
+  const back='#modal[open] .inner [data-cmd="close"]';
+  await p.waitForFunction(()=>document.querySelector('#dialog-title')?.textContent==='How to play');
+  const layout=await p.evaluate(()=>{
+    const guide=document.querySelector('#modal');
+    const box=guide.getBoundingClientRect();
+    return {overflow:guide.scrollWidth-guide.clientWidth,left:box.left,right:box.right,
+      width:innerWidth,top:guide.scrollTop,copy:guide.innerText};
+  });
+  if(layout.overflow>1||layout.left<0||layout.right>layout.width+1||layout.top>1||
+    !layout.copy.includes('Tap the stick')||!layout.copy.includes('Walk alone'))
+    throw Error('Portrait guide layout or touch instructions failed '+JSON.stringify(layout));
+  // Tap scrolls the bottom action into view and exercises its hit target.
+  await p.tap(back);
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS portrait touch guide fits horizontally and returns to gameplay');
+}
+
 async function checkTouchOwnership(p,vp){
   if(vp!=='phone')return;
   const result=await p.evaluate(()=>{
@@ -995,6 +1016,7 @@ async function runExpedition(base,vp,browser){
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    if(vp==='phone')await checkPortraitGuide(p);
     await checkKinCall(p,vp);
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
