@@ -354,6 +354,24 @@
       joints[6][0]+=-.51*w+.54*c;
       joints[2][0]+=.27*w-.29*c;
       joints[2][1]+=.95*w;
+      if(m.art==='orc'&&(w||c||plant)){
+        // Raise the striking arm to bring the cleaver through the guard.
+        joints[5][0]+=.41*c;
+        joints[5][1]-=.1*c;
+        joints[2][0]+=.1*c;
+        // Deflect a guarded chop away from the camera during the rebound.
+        if(!parried)joints[2][2]-=1.15*bounce;
+        // Brace the rear boot. Counter-rotate the lead shin and lower the
+        // hip by the knee's vertical arc so the sole lands flat on contact.
+        const pitch=.56*plant;
+        joints[8][0]=-pace;
+        joints[10][0]=-rightStep*.55;
+        joints[7][0]=pace+pitch;
+        joints[9][0]=-leftStep*.55-pitch;
+        // The orc sculpt places the knee 107 px down and 13 px forward
+        // of the hip on a 439 px figure.
+        joints[7][5]-=(107*(1-cos(pitch))+13*sin(pitch))/439;
+      }
     }else if(cast&&m.art==='elf'){
       // Gather at the shoulder and extend the open hand on release.
       joints[5][0]=.18*w+.11*c-.35*pace;

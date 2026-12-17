@@ -246,6 +246,22 @@ async function checkCompany(p,vp){
   });
   if(levels.music!==0||!levels.ambience||!levels.effects)throw Error('Volume channels are coupled');
   await p.waitForFunction(()=>!window.sampleSong(),{timeout:5000});
+  // A second Enter must unmute, never send focus back to Resume.
+  for(const [selector,key] of [['#modal [data-cmd="sound"]','Enter'],['#modal input[data-level="music"]','v']]){
+    await p.focus(selector);
+    for(const enabled of [false,true]){
+      await p.keyboard.press(key);
+      const ok=await p.evaluate((selector,enabled)=>{
+        const menu=document.querySelector('#modal');
+        const options=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2.options'));
+        return menu.open&&document.activeElement===document.querySelector(selector)&&
+          menu.querySelector('[data-cmd="sound"]').textContent.trim()===(enabled?'Sound on':'Sound off')&&
+          options.sound===enabled&&options.levels.music===0;
+      },selector,enabled);
+      if(!ok)throw Error('Lost mixer focus or independent mute with '+key+' on '+selector);
+    }
+  }
+  console.log('PASS '+vp+' Sound button and V retain mixer focus and volume');
   console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
 
