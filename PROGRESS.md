@@ -315,3 +315,7 @@ The secondary pointer path handled prompts and held attacks but dropped Dodge, R
 
 - Verified #473–476 on 721ee68. Pages 50161070713 and main QA 50161067816 passed. Live Chromium restored missing goblins, dodged with a second touch at two widths, resumed a figure fall in both renderers and resolved both retreat strikes without a crash. Entry candle and Supply Niche reloads passed.
 - The follow-up save repair checks terrain and reserves space around living foes and the player. Four failing Floor I cases now pass. Independent review caught the giant and brazier cases, now covered. Chromium recovered both wounded goblins with their HP intact through two reloads.
+
+### Returning patrols · 17 December
+
+#482 passed 50164542339 including both Chrome renderers for backup recovery and retreat. Three of 296 staged return routes left foes stranded. Route returning hall guards through the center once and steer around nearby allies. Independent review caught repeated reversals and the orc chief pinned by his guard. After revision, all 296 tested routes reached idle within 30 seconds at each of 30, 60 and 120 simulation steps per second with other actors stationary. Local subset passed 68 checks. The encounter matrix matched a1710fb.
