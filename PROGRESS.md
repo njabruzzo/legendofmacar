@@ -310,3 +310,8 @@ The secondary pointer path handled prompts and held attacks but dropped Dodge, R
 ### Retreat and doorway verification · 17 December
 
 #476 merged at 721ee68 after CI 50159951032. Local scripted retreat trials with seeds 1–120 gave 73 open hits, 47 misses and no damage in 120 covered swings. Added a Chrome regression for both renderer paths with a rolled miss, a hit and that same hit blocked by a sidestep. The simulation passed locally with stubbed rendering. Verify both browser logs before merging.
+
+## Safe ground on reload · 17 December
+
+- Verified #473–476 on 721ee68. Pages 50161070713 and main QA 50161067816 passed. Live Chromium restored missing goblins, dodged with a second touch at two widths, resumed a figure fall in both renderers and resolved both retreat strikes without a crash. Entry candle and Supply Niche reloads passed.
+- The follow-up save repair checks terrain and reserves space around living foes and the player. Four failing Floor I cases now pass. Independent review caught the giant and brazier cases, now covered. Chromium recovered both wounded goblins with their HP intact through two reloads.

@@ -158,3 +158,7 @@ Deleting a saved goblin’s x coordinate left it unplaced after reload and twent
 ### Maul contact after combat ends · P0 · 17 December
 
 A goblin beyond its pursuit limit turned back during the 0.2 second swing. Combat cleared before contact and a low roll tried to read pixie dust from null. Reproduced twice independently with seed 22. Only check the reroll when combat still exists. The regression checks an open miss and a sidestep into doorway cover. Local integrated subset passed 52 checks. The encounter matrix matched a1710fb.
+
+### Stranded foes in damaged saves · 17 December 2026
+
+On 997ea70, a Floor I goblin saved at (55, 23) inside stone or at (1648, 0) outside the map passed the room lookup. Another goblin missing a coordinate could reappear on top of a pursuer. Repair unwalkable positions after legacy scenery migration. Check only moved foes for occupied ground once the entire floor is loaded. Keep valid chasers, patrol points, health and rewards intact. StrandedFoe covers both save orders, player occupancy across all floors, fire giant clearance, a legacy brazier overlap and reload stability.
