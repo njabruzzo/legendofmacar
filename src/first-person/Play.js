@@ -420,6 +420,18 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    // The gallery targets the ground. Keep ordinary attack warnings visible
+    // even while Macar looks away from the Matron to escape the circle.
+    const mark=g.galleryStrike;
+    if(mark){
+      guideUntil=0;
+      const danger=g.galleryDanger;
+      const label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
+      set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
+        '<i style="width:'+elapsed+'%"></i></div>');
+      return;
+    }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
@@ -737,6 +749,11 @@
       const m=fx.impact,side=Math.sin(bearing(g.p,m)-g.p.yaw);
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
+    }
+    if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
+    if(fx.galleryImpact){
+      noise(.17,3600,.58);
+      noise(.56,180,.66);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31);
