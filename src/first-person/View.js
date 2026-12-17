@@ -652,12 +652,34 @@
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
-      const size=m.size, x=m.x+shift.x,y=m.y+shift.y;
+      // Tighten the King's silhouette inside melee range. The full sweep
+      // otherwise pushes his face offscreen and his staff past the right edge.
+      const king=m.art==='undying';
+      const close=king?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
+      const size=m.size*(1-.24*brace),stride=1-.78*brace;
+      const x=m.x+shift.x*stride,y=m.y+shift.y*stride;
+      lean*=1-.69*brace;
+      width=1+(width-1)*(1-.78*brace);
+      stretch=1+(stretch-1)*(1-.65*brace);
       const a=Math.cos(m.fallDir??p.yaw)*size*width*.5,b=Math.sin(m.fallDir??p.yaw)*size*width*.5;
       const dx=Math.sin(m.fallDir??m.aim??0),dy=-Math.cos(m.fallDir??m.aim??0);
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
       const tx=x+cs*lean*size+dx*reach,ty=y+sn*lean*size+dy*reach;
       quad(m.art,[x-a,y-b,z],[x+a,y+b,z],[tx+a,ty+b,z+lift],[tx-a,ty-b,z+lift],tone);
+      if(king&&m.fallenAt==null){
+        // Follow the original 507 × 411 painting through shear, recoil and
+        // scale. The open palm casts cyan and the staff guards in amber.
+        function anchor(u,v){
+          const side=2*u/507-1,h=1-v/411;
+          return {x:x+(tx-x)*h+a*side,y:y+(ty-y)*h+b*side,z:z+lift*h};
+        }
+        if(m.runeGuard>0){
+          const gem=anchor(432,52);
+          card('glare',gem,gem.z-size*.145,size*.29,size*.29,1.55,.08);
+        }
+        if(m.wind&&m.casting)return anchor(176,185);
+      }
     }
     // Animated animal meshes share lighting and depth with the room.
     const animalBatches=[];
@@ -1206,18 +1228,22 @@
       if(sweep||slam)swingArc(m,z);
       shadow(m,z+.032,size*.57,size*.28);
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
-      let proceduralContact;
+      let proceduralContact,castingHand;
       if(!modeled){
         if(rigged(m))proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
           fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
-        else pose(m,z+.018+(quiet?0:m.attack==='Pounce' ? .27*impact:m.casting ? .17*coil:0),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
+        else{
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying' ? .17*coil : 0;
+          castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
+        }
       }
       if(m.wind&&!m.casting)card('attack',m,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
       if(m.stagger)card('glare',m,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);
-        if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
+        if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
+        else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
         else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       }
       if(m.recovery&&!m.casting&&!quiet){
