@@ -322,6 +322,68 @@ async function checkPauseRepeat(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=window.pauseTick;delete window.pauseTick;delete window.pauseFrames;document.removeEventListener('keyup',window.pauseKeyup);delete window.pauseKeyup;delete window.pauseReleases;});
   }
 }
+// Native Chrome mouse events with one deliberately suppressed pointerup model
+// event loss. This does not reproduce a physical release outside the window.
+async function checkDragRelease(p,vp){
+  const point=await p.evaluate(()=>{
+    const game=document.querySelector('#game'),proto=MacarWorld.Expedition.prototype;
+    window.dragProbe={face:proto.face,lock:Object.getOwnPropertyDescriptor(game,'requestPointerLock'),
+      calls:0,suppressed:0,moves:[]};
+    const probe=window.dragProbe;
+    proto.face=function(dx,dy){
+      if(dx||dy)probe.calls++;
+      return probe.face.apply(this,arguments);
+    };
+    Object.defineProperty(game,'requestPointerLock',{configurable:true,value:()=>{throw Error('Drag-look probe');}});
+    probe.up=e=>{
+      if(e.pointerType==='mouse'&&e.button===0&&!probe.suppressed){
+        probe.suppressed++;e.stopImmediatePropagation();
+      }
+    };
+    probe.move=e=>{if(e.pointerType==='mouse')probe.moves.push(e.buttons);};
+    window.addEventListener('pointerup',probe.up,true);
+    window.addEventListener('pointermove',probe.move,true);
+    return {x:innerWidth*.55,y:innerHeight*.48};
+  });
+  let pressed=false;
+  try{
+    await p.mouse.move(point.x,point.y);
+    await p.mouse.down();pressed=true;
+    await p.mouse.move(point.x+30,point.y+10);
+    await p.waitForFunction(()=>window.dragProbe.calls>0);
+    await p.mouse.up();pressed=false;
+    const before=await p.evaluate(()=>{
+      if(window.dragProbe.suppressed!==1)throw Error('Missing synthetic pointerup suppression');
+      if(document.pointerLockElement)throw Error('Drag probe unexpectedly acquired pointer lock');
+      window.dragProbe.moves=[];return window.dragProbe.calls;
+    });
+    await p.mouse.move(point.x+50,point.y+10);
+    await p.mouse.move(point.x+70,point.y+10);
+    const released=await p.evaluate(()=>({calls:window.dragProbe.calls,moves:window.dragProbe.moves}));
+    if(released.moves.length<2||released.moves.some(buttons=>buttons!==0))
+      throw Error('Missing native buttons=0 movement after synthetic release loss');
+    if(released.calls!==before)throw Error('Released manual drag still rotates the camera');
+    await p.mouse.down();pressed=true;
+    await p.mouse.move(point.x+40,point.y+20);
+    await p.waitForFunction(count=>window.dragProbe.calls>count,{},before);
+    await p.mouse.up();pressed=false;
+    console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
+  }finally{
+    // Remove suppression before releasing any button left down by a failure.
+    try{await p.evaluate(()=>window.removeEventListener('pointerup',window.dragProbe.up,true));}
+    finally{
+      try{if(pressed)await p.mouse.up();}
+      finally{await p.evaluate(()=>{
+        const probe=window.dragProbe,game=document.querySelector('#game');
+        window.removeEventListener('pointermove',probe.move,true);
+        MacarWorld.Expedition.prototype.face=probe.face;
+        if(probe.lock)Object.defineProperty(game,'requestPointerLock',probe.lock);
+        else delete game.requestPointerLock;
+        delete window.dragProbe;
+      });}
+    }
+  }
+}
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
 async function checkSpellCue(p,vp){
   await p.evaluate(()=>{
@@ -447,6 +509,7 @@ async function runExpedition(base,vp,browser){
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
+    await checkDragRelease(p,vp);
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);

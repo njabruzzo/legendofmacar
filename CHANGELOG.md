@@ -79,3 +79,5 @@ PR #390 and follow-ups through #396 are merged on `b54e63b`, with successful mai
 
 - PR #399 shipped: Chrome assertions for shifted combat-key release and dual-Shift sprint.
 - Candidate PR #397: fallen-brother cues follow the exact dormant compass target; room pins no longer produce misleading calls.
+
+Candidate: stop manual mouse look when the next move reports the left button released; preserve fresh drag, touch and pointer capture.
