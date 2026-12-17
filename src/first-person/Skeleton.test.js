@@ -269,6 +269,14 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
       const m={art,key:art,x:0,y:0,size:2.1,yaw};
       const high=sample(m,false),low=sample(m,true);
       assert.equal(low.faces*4,high.faces*3,'Software uses three quarters of faces');
+      if(art==='goblinKing'){
+        assert.equal(high.faces,656,'King full-detail face budget');
+        assert.equal(low.faces,492,'King software face budget');
+        for(let i=0;i<=40;i++){
+          const fall=sample({...m,fallenAt:0},false,Math.PI/2*i/40);
+          assert.ok(fall.min>=-1e-8&&fall.min<=.006*m.size,'King full-detail floor contact');
+        }
+      }
       assert.ok(Math.abs(high.max-low.max)<.03*m.size,'Keep standing silhouette height');
       for(const args of [[0,1],[0,0,1],[0,0,0,.075],[0,0,0,0,.075]]){
         assert.notDeepEqual(sample(m,true,...args).points,low.points,'Retain attack and gait articulation');
