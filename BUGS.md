@@ -150,3 +150,7 @@ On 1a984aa1, dispatching context loss and dismissing the pause dialog advanced t
 ### Manual checkpoints after a failed autosave · P1 · 17 December
 
 On 71a15b6 a transient failure writing either automatic slot disabled Save checkpoint for the session even after storage recovered. Allow an explicit checkpoint attempt while retaining the guards for interrupted reads and unread checkpoint data. The menu warns about the automatic write failure. Both injected failures reproduced before the fix. All ten local checks across InterruptedRead, StorageRecovery and CheckpointRetry passed afterward.
+
+### Missing enemy coordinates · P1 · 17 December
+
+Deleting a saved goblin’s x coordinate left it unplaced after reload and twenty combat ticks. Reuse the encounter’s formation when a home position is damaged. Recover an invalid current position without moving a valid pursuer back to its room. Independent review caught stacked goblins in the first fallback. The revised paired test and all 122 living enemies in a ten-floor fixture recovered their original positions. Local campaign passed. No save format changes.

@@ -367,6 +367,7 @@
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
           if(m.hp>0){
+            this.restoreFoePosition(area,m,f.foes[r.ix]);
             clearSavedCask(this.world,m,.35);
             if(area.boss)restoreHallFoe(this.world,area,m);
           }
@@ -419,23 +420,40 @@
       this.revivals=[];
       this.refresh();this.scoutStep(0);
     }
+    spawnPoint(a,k,i,count,guard){
+      const t=2*Math.PI*i/count;
+      let x=a.x+(count===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+      // Stage the escorts outside the opening rune's 4.5 m radius.
+      // The player can catch both by letting the escort close first.
+      if(a.boss&&this.s.n===2&&k==='goblinBoss'){x=a.x-4.3;y=a.y-1;}
+      // Keep the spider visible past the southwest pier from both doors.
+      if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.75;}
+      if(a.boss&&this.s.n===9&&k==='firegiant'){x=a.x-2.4;y=a.y-3.2;}
+      // Leave a view of the water from Ember Hall’s southern entrance.
+      if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
+      // Opposite flanks keep the opening rune from hitting both leaders.
+      if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
+      if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
+      if(this.s.n===4&&k==='orcShaman'){x=a.x-2.8;y=a.y-2.35;}
+      return {x,y};
+    }
+    restoreFoePosition(area,m,group){
+      const placed=Number.isFinite(m.x)&&Number.isFinite(m.y)&&this.world.cell(m.x,m.y);
+      const home=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&
+        this.world.cell(x,y)===area&&this.world.free(x,y,.35);
+      if(!home(m.sx,m.sy)){
+        const {x,y}=this.spawnPoint(area,m.key,group.indexOf(m),group.length,m.guard);
+        if(home(x,y)){m.sx=x;m.sy=y;}
+        else if(home(m.x,m.y)){m.sx=m.x;m.sy=m.y;}
+        else{m.sx=area.x;m.sy=area.y;}
+      }
+      if(!placed){m.x=m.sx;m.y=m.sy;}
+    }
     spawn(ix,keys,guard){
       const a=this.world.areas[ix];
       this.floor.foes[ix]=keys.map((k,i)=>{
-        const m=this.monster(k),t=2*Math.PI*i/keys.length;
-        let x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
-        // Stage the escorts outside the opening rune's 4.5 m radius.
-        // The player can catch both by letting the escort close first.
-        if(a.boss&&this.s.n===2&&k==='goblinBoss'){x=a.x-4.3;y=a.y-1;}
-        // Keep the spider visible past the southwest pier from both doors.
-        if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.75;}
-        if(a.boss&&this.s.n===9&&k==='firegiant'){x=a.x-2.4;y=a.y-3.2;}
-        // Leave a view of the water from Ember Hall’s southern entrance.
-        if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
-        // Opposite flanks keep the opening rune from hitting both leaders.
-        if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
-        if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
-        if(this.s.n===4&&k==='orcShaman'){x=a.x-2.8;y=a.y-2.35;}
+        const m=this.monster(k);
+        const {x,y}=this.spawnPoint(a,k,i,keys.length,guard);
         const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
           ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
         return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
