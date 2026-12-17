@@ -85,7 +85,7 @@ function explore(){
   approach.rng=()=>.99;approach.command('check');assert(approach.floor.cleared.includes(7));
   assert.equal(approach.s.kills,0);
 }
-function campaign(seed=482,onArrival){
+function campaign(seed=482,onArrival,{solo=false}={}){
   let g=fresh(seed),count=0;
   for(let n=1;n<=10;n++){
     assert.equal(g.s.n,n);
@@ -102,10 +102,15 @@ function campaign(seed=482,onArrival){
     if(n===1){
       for(const ix of [1,4,2,3])use(g,g.rooms[ix].action);
       assert.equal(g.allies,4);
+      if(solo)g.command('scout',0);
     }
     const item=g.rooms.find(r=>['crown','tooth','hammer','anvil','ritual'].includes(r.action));
     traverse(g,item.ix);
     if(n===1){use(g);assert.equal(g.fx.panel,'crown');g.command('crown','wear');}
+    if(solo){
+      assert.equal(g.s.scout,0,'Walk alone was lost on floor '+n);
+      assert.equal(g.company.length,0);
+    }
     if(n>=2)assert(g.floor.boss);
     use(g);
     if(n===10){
@@ -119,6 +124,7 @@ function campaign(seed=482,onArrival){
     if(lift){
       use(g);assert(g.s.combat);assert.equal(g.floor.foes[exit.ix].length,n===1?6:1);
       g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+      if(solo)assert.equal(g.s.scout,0);
       clear(g);assert(g.floor.guard);use(g);assert(g.floor.lever);
     }
     use(g);assert.equal(g.fx.travel,n+1);
@@ -212,6 +218,7 @@ function kinCrossings(){
 
 if(require.main===module){
   kinCrossings();
+  campaign(482,null,{solo:true});
   explore();tactics();allRooms();const g=campaign();
   console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
 }
