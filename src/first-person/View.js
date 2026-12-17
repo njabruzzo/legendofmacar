@@ -728,6 +728,20 @@
       // Extend the head's tapered lower ring to the chest without adding faces.
       part(chest,[0,chest[1],1.01-drop],.115,.105,'plain',skin);
       part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
+      if(m.art==='goblinKing'){
+        // The source painting has a gold crown. Keep its full silhouette
+        // on the low-detail mesh without adding another set of tubular joints.
+        const crown=(i,h)=>at([.136*directions[i][0],chest[1]+.122*directions[i][1],h-drop]);
+        const gold=[1.08,.81,.36];
+        for(let i=0;i<N;i++){
+          const k=(i+1)%N,low=crown(i,.995),high=crown(i,1.045),
+            nextLow=crown(k,.995),nextHigh=crown(k,1.045);
+          const point=at([.068*(directions[i][0]+directions[k][0]),
+            chest[1]+.061*(directions[i][1]+directions[k][1]),1.125-drop]);
+          quad('gold',low,nextLow,nextHigh,high,gold);
+          quad('gold',high,nextHigh,point,high,gold);
+        }
+      }
       for(const side of [-1,1]){
         const step=side*gait*.95,sideStep=side*lateral;
         const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.35;

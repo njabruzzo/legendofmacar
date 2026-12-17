@@ -280,3 +280,24 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     }
   }
 }
+
+// The original goblin king painting wears a crown. Keep the boss's
+// identifying silhouette in Prototype rather than an ordinary helmet.
+{
+  const load=new Function('quad','p','style','renderer',code+';return fighter');
+  for(const soft of [false,true])for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+    const capture=(art,wind=0,strike=0)=>{
+      const points=[];
+      const fighter=load((key,...vertices)=>{
+        if(key==='gold')for(const v of vertices.slice(0,4))if(v[2]>1.045*.88)points.push(v);
+      },{x:0,y:2},'Prototype',{soft});
+      fighter({art,key:art,x:0,y:0,size:1,yaw},0,0,wind,strike);
+      return points;
+    };
+    assert.equal(capture('guard').length,0,'Ordinary guard has no crown');
+    const crown=capture('goblinKing');
+    assert.ok(crown.length>0,'King crown is present at every heading');
+    assert.ok(Math.max(...crown.map(v=>v[2]))>=1.12*.88,'Crown extends above helmet');
+    assert.ok(capture('goblinKing',1).length>0&&capture('goblinKing',0,1).length>0,'Crown persists through attack');
+  }
+}
