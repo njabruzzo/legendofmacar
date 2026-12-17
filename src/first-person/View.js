@@ -623,8 +623,7 @@
       return true;
     }
     const rigged=m=>style!=='Painted'&&m.art==='skeleton'||style==='Prototype'&&
-      (['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing'].includes(m.art)||
-       !renderer.soft&&['goblin','orc','duergar'].includes(m.art));
+      ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar'].includes(m.art);
     // Procedural fighter footsteps follow resolved travel rather than a free-running clock.
     function fighterGait(m,quiet,direction=m.moveForward??1){
       if(quiet||!m.walking||!direction)return 0;

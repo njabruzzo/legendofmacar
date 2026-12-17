@@ -555,6 +555,32 @@ async function checkSettledUploads(p,vp){
   if(result.error)throw Error('WebGL error in settled upload fixture: '+result.error);
   console.log('PASS '+vp+' real WebGL refreshes changed settled creature/dwarf buffers once: '+JSON.stringify(result.counts));
 }
+// Exercise actual software Prototype submissions, using isolated synthetic
+// actors. Pixel differences prove visibility, not visual quality or frame time.
+async function checkSoftwareRigs(p,vp){
+  if(vp!=='phone')return;
+  const result=await p.evaluate(async()=>{
+    const g=new MacarWorld.Expedition(await(await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Software fixture requires 2D scene');
+    g.p.yaw=0;g.p.pitch=0;g.time=5;g.items=[];g.corpses=[];
+    const capture=()=>{MacarView.render(g,true,'Prototype');return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
+    g.mobs=[];const empty=capture(),counts={};
+    for(const art of ['goblin','orc','duergar']){
+      g.mobs=[{key:art,art,x:g.p.x,y:g.p.y-2.8,yaw:Math.PI,size:1.8,phase:0,mode:'idle',wind:0,recovery:0}];
+      const pixels=capture();let changed=0;
+      for(let i=0;i<pixels.length;i+=4)if(Math.abs(pixels[i]-empty[i])+Math.abs(pixels[i+1]-empty[i+1])+Math.abs(pixels[i+2]-empty[i+2])>24)changed++;
+      if(changed<30)throw Error('Invisible software Prototype '+art+': '+changed);
+      counts[art]=changed;
+    }
+    g.mobs=['goblin','orc','duergar'].map((art,i)=>({key:art,art,x:g.p.x+(i-1)*1.1,y:g.p.y-3.2,yaw:Math.PI,size:1.8,phase:0,mode:'idle',wind:0,recovery:0}));
+    const frames=[];
+    for(let i=0;i<25;i++){const start=performance.now();MacarView.render(g,true,'Prototype');if(i>=5)frames.push(performance.now()-start);}
+    frames.sort((a,b)=>a-b);
+    return {counts,width:canvas.width,height:canvas.height,renderMs:{p50:frames[9],p95:frames[18],max:frames[19]},actors:3,samples:20};
+  });
+  console.log('PASS '+vp+' software Prototype rig visibility '+JSON.stringify(result));
+}
 // Reuse the same Chrome process and viewports, with isolated saves for each.
 async function runExpedition(base,vp,browser){
   const ctx=await browser.createBrowserContext();
@@ -601,6 +627,7 @@ async function runExpedition(base,vp,browser){
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSettledUploads(p,vp);
+    await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());
       if(error)throw Error('WebGL error after spirit pass: '+error);

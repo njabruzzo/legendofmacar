@@ -10,7 +10,7 @@ function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false){
   assert.ok(api.rigged(m));
   assert.ok(!load(quad,{},'Painted',{}).rigged(m));
   assert.ok(load(quad,{},'Hybrid',{soft:true}).rigged(m));
-  assert.ok(!load(quad,{},'Prototype',{soft:true}).rigged({...m,art:'orc'}));
+  assert.ok(load(quad,{},'Prototype',{soft:true}).rigged({...m,art:'orc'}));
   api.fighter(m,0,fall,wind,strike,0,gait,lateral);
   assert.ok(points.length>0&&points.every(Number.isFinite));
   return points;
@@ -243,11 +243,11 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
   assert.ok(settled.reach>start.reach+.075,'Arm rests away from the torso');
 }
 
-// Seven extra humanoid families get a lower-detail volumetric mesh in
+// Ten humanoid families get a lower-detail volumetric mesh in
 // Prototype software mode. Hybrid and Painted keep their existing art.
 {
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
-  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing'];
+  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar'];
   for(const art of arts){
     for(const style of ['Prototype','Hybrid','Painted']){
       const {rigged}=load(()=>{},{},style,{soft:true});
@@ -269,6 +269,10 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
       const m={art,key:art,x:0,y:0,size:2.1,yaw};
       const high=sample(m,false),low=sample(m,true);
       assert.equal(low.faces*4,high.faces*3,'Software uses three quarters of faces');
+      if(['goblin','orc','duergar'].includes(art)){
+        assert.equal(high.faces,640,'Humanoid full-detail budget');
+        assert.equal(low.faces,480,'Humanoid software budget');
+      }
       if(art==='goblinKing'){
         assert.equal(high.faces,656,'King full-detail face budget');
         assert.equal(low.faces,492,'King software face budget');
