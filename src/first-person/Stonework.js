@@ -212,6 +212,32 @@
         }
       }
     }
+    // Recess the bed beneath the walking plane. A flush brass surround
+    // marks the safe square without adding a lip to collision or navigation.
+    function basin(a){
+      const {x,y,half:r}=a.pool,z=a.z,k=a.size;
+      const west=x-r,east=x+r,north=y-r,south=y+r;
+      function paving(l,t,h,b){
+        quad('flag',[l,b,z],[h,b,z],[h,t,z],[l,t,z],1,
+          (h-l)*.32,(b-t)*.32,(l-a.x+k)*.32,(t-a.y+k)*.32);
+      }
+      paving(a.x-k,a.y-k,a.x+k,north);
+      paving(a.x-k,south,a.x+k,a.y+k);
+      paving(a.x-k,north,west,south);
+      paving(east,north,a.x+k,south);
+      quad('ashlar',[west,south,z-.19],[east,south,z-.19],[east,north,z-.19],[west,north,z-.19],
+        [.08,.94,.91],1.14,1.14);
+      for(let d=0;d<4;d++){
+        const at=(u,v,h)=>point(offset(a.pool,d,u,v),z+h);
+        quad('basalt',at(-r,r,-.2),at(r,r,-.2),at(r,r,0),at(-r,r,0),[.18,.85,.95],1.2,.21);
+        for(const [inner,outer,key,h] of [[r,r+.041,'gold',.016],[r+.041,r+.161,'iron',.012],[r+.161,r+.193,'gold',.016]]){
+          quad(key,at(-inner,inner,h),at(inner,inner,h),at(outer,outer,h),at(-outer,outer,h),1.42,1,.16);
+        }
+        for(const t of [-.86,0,.86]){
+          quad('gold',at(t-.09,r+.1,.021),at(t,r+.018,.021),at(t+.09,r+.1,.021),at(t,r+.182,.021),1.42);
+        }
+      }
+    }
     const pens={'moved-wargs-deep':'claw','moved-wargs-mid':'cross','moved-wargs-east':'rust'};
     for(const a of g.world.areas){
       ({quad,finish,model}=batches(true));
@@ -220,11 +246,12 @@
       const ground=(u,v,h=0)=>[x+u,y+v,z+h];
       const material=a.cave?'basalt':scene==='forge'||scene==='vault'?'iron':scene==='hold'?'oak':'ashlar';
       const wood=a.cave||scene==='mine'||scene==='hold';
-      quad('flag',ground(-k,k),ground(k,k),ground(k,-k),ground(-k,-k),1,k*.64,k*.64);
+      if(a.pool)basin(a);
+      else quad('flag',ground(-k,k),ground(k,k),ground(k,-k),ground(-k,-k),1,k*.64,k*.64);
       quad(a.cave?'basalt':'ashlar',ground(-k,k,H),ground(k,k,H),ground(k,-k,H),ground(-k,-k,H),.48,k*.55,k*.55);
       if(a.hall){
-        const r=2.64;
-        quad('iron',ground(-r,0,.009),ground(0,k*.5,.009),ground(r,0,.009),ground(0,-k*.5,.009),.78);
+        const r=a.pool?1.76:2.64,depth=a.pool?r:k*.5;
+        quad('iron',ground(-r,0,.009),ground(0,depth,.009),ground(r,0,.009),ground(0,-depth,.009),.78);
         for(const s of [-1,1]){
           const dz=H-.48;
           slab(wood?'oak':'ashlar',x+(k-1.9)*s,y,z+dz,.44,k,.49,.65);
@@ -282,7 +309,7 @@
       }
       if(scene==='palace'||scene==='throne'||scene==='chapel'||a.boss){
         for(const s of [-1,1]){
-          const at=(u,v)=>ground(u,v,.018);
+          const at=(u,v)=>ground(a.pool?u*.71:u,v,.018);
           quad('cloth',at(-1.06,1.2*s),at(1.06,1.2*s),at(1.06,k*s),at(-1.06,k*s),
             scene==='palace'?[1.53,.51,1.28]:[1.28,.73,.53],1,1.55);
           for(const j of [-1,1]){

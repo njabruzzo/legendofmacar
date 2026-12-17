@@ -203,6 +203,18 @@
         v[i]=v[i+1]=v[i+2]=255;v[i+3]=255*glow;
       }
       ctx.putImageData(pixels,0,0);
+    }else if(key==='caustics'||key==='steam'){
+      const img=ctx.createImageData(96,96),pixels=img.data;
+      for(let y=0;y<96;y++)for(let x=0;x<96;x++){
+        const u=x/48-1,v=y/96,i=4*(y*96+x);
+        const drift=u+.24*Math.sin(8*v+u)+.09*Math.cos(23*v+u*4);
+        const wave=Math.sin(13*drift+3*v)+Math.cos(36*v+2*Math.sin(9*u))+.52*Math.sin(26*u-32*v);
+        const foam=Math.max(0,1-Math.abs(wave)*.82)**4;
+        const opacity=key==='caustics' ? .17+.49*foam:
+          Math.exp(-9*drift**2)*Math.sin(v*Math.PI)**.9*(.74+.22*wave);
+        pixels[i]=pixels[i+1]=pixels[i+2]=255;pixels[i+3]=255*opacity;
+      }
+      ctx.putImageData(img,0,0);
     }else if(key==='wildfire'){
       // A tapered, turbulent flame. Additive overlap gives hot cores and
       // translucent edges without reusing the metal base of a wall torch.
@@ -224,7 +236,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','wildfire','battleCry','blessing'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -497,6 +509,49 @@
       quad('basalt',v,w,z,y,[1.36*k,.73*k,.4*k],.39,.41);
     }
     if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
+  }
+  function poolSurface(g,quad,card,t){
+    const {x,y,half:r}=g.pool,z=g.world.floorAt(x,y);
+    const corner=(u,v)=>[x+r*u,y+r*v,z+.004];
+    // Two independently drifting caustics over the sunken masonry.
+    for(const s of [-1,1]){
+      quad('caustics',corner(-s,1),corner(s,1),corner(s,-1),corner(-s,-1),
+        s===1?[.1,1.15,1.12]:[.06,.51,.82],.82,.82,.09+.08*Math.cos(.61*t+s),.09+.08*Math.sin(.86*t*s));
+    }
+    for(let i=0;i<8;i++){
+      const a=i*2.4,rho=.29+.074*i,drift=.09*Math.sin(i+t);
+      const p={x:x+rho*Math.cos(a)+drift,y:y+rho*Math.sin(a)};
+      card('steam',p,z-.09,.59+.38*Math.cos(i+.63*t)**2,.51+drift,[.14,.29,.31]);
+      card('aura',p,z-.19,.42,.68,.34);
+    }
+  }
+  function flareField(g,mark,quad,card,t){
+    const {x,y,radius}=mark,life=mark.remaining/mark.duration;
+    const impact=!!g.flareImpact,heat=impact?life:.38+.62*(1-life);
+    const at=(i,r)=>({x:x+r*Math.cos(i*Math.PI/20),y:y+r*Math.sin(i*Math.PI/20)});
+    const ground=(p,h)=>point(p,g.world.floorAt(p.x,p.y)+h);
+    // Hold the outer line fixed at damage range. A second wave builds
+    // towards it as the Lord charges, breaking at cover and the water.
+    for(let i=0;i<40;i++){
+      for(const edge of [true,false]){
+        const r=edge?radius:radius*(impact?life:1-life*.83);
+        if(r<.24)continue;
+        const inner=r-(edge ? .054:.21),p=at(i+.5,r-.026);
+        if(!g.flareContains(p,mark))continue;
+        const a=at(i,r),b=at(i+1,r),c=at(i+1,inner),d=at(i,inner);
+        if([a,b,c,d].some(q=>g.inPool(q)))continue;
+        quad(edge?'plain':'sheen',ground(a,.064),ground(b,.064),ground(c,.064),ground(d,.064),
+          edge?[3.6,.45+.51*heat,.07]:[2.1,.38,.035]);
+        if(!edge)continue;
+        const z=g.world.floorAt(p.x,p.y);
+        const height=(impact?2.3:.77)*heat*(.91+.25*Math.cos(t*9+i*7)+.22*Math.sin(i*2.41-t*5));
+        card('wildfire',p,z-.07,height+.19,.39,.88+heat);
+        if(i%2===0){
+          card('glare',p,z-.24,.57,.73,[1.35,.46,.2]);
+          card('glare',p,z+.13+((i*.38+t*.86)%1)*height,.13,.047,2.35);
+        }
+      }
+    }
   }
   // Only the perimeter and one travelling arc carry light. Keep the sightline
   // to the boss clear and use the combat test to cut the field off at cover.
@@ -1532,6 +1587,9 @@
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
     }
+    if(g.pool&&visible(g.pool,20))poolSurface(g,quad,card,t);
+    const flare=g.emberFlare||g.flareImpact;
+    if(flare)flareField(g,flare,quad,card,t);
     if(g.eyeGaze?.open)gazeField(g,g.eyeGaze,quad,card,t);
     // Follow the committed world-space aim even if the player circles the
     // dragon. Sample the actual cover rule rather than painting through piers.
