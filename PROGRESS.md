@@ -143,3 +143,8 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - #438 merged as aa3950e after CI 50003548032, 293 local test files and a Chromium keyboard pass. Eight Enter presses cycled creature style, look speed and motion with focus and accessible names intact.
 - Branch codex/macar-continuity, gameplay c18c878. Standalone build 10,841,707 bytes. Chromium software tests on constructed saves opened the updated journal on X and finished the rite from both primary and checkpoint, retaining seven strikes and one 10,000 XP award after reload. Scripted mouse and touch drags released tracking after a parry and 18 damage counter. Independent review passed.
 - Floor IX Fire Giant at tick 565 in a staged Prototype WebGL software capture moved from 0.651 to 1.736 m away. Both eyes and weapon visible. The HUD in that capture belongs to the entrance. Verify the full encounter on hardware. See the branch PR for integrated checks and deployment.
+
+## 17 December 2026 • blind corners
+
+- d3793e0 passed 297 test files, independent review and a 10,842,614-byte standalone build. Scripted Chromium walks reached Queen Hall and the Throne Room within 1.16 m of the tooth and altar. All 2,002 ordered chamber-center pin routes completed with enemies suppressed in simulation.
+- An extended-health orc kept combat active through a blind retreat. Orbo previously jumped about nine metres. At 30, 60 and 120 Hz all four now walked back within 3.2 m after three seconds in scripted software Chromium.

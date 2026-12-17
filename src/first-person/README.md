@@ -24,6 +24,8 @@ Pordum is within reach as you enter. Step toward the blue lights and aim directl
 | T, K, V | Camp, craft, toggle sound |
 | H, Escape | Show controls, pause or release the mouse |
 
+A brass and teal band marks unsearched supplies. Once the room is clear, face either barrel and press **E** to search the group, or press **F** to search the room. Both share one roll. The band disappears after you search.
+
 On a touchscreen, move with the left thumb and drag on the right to look. Use the painted buttons for attacks, blocks, spells and dodging. The menu includes crafting, resting, talents, searching and look sensitivity.
 
 ## Campaign
