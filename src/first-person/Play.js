@@ -543,7 +543,7 @@
     const {s,p,world,floor}=g;
     const cols=Math.max(...g.rooms.map(r=>r.x))+1,rows=Math.max(...g.rooms.map(r=>r.y))+1;
     const locate=v=>100*(v/stride+.5),here=v=>floor.visited.includes(v);
-    let halls='',rooms='',labels='';
+    let halls='',rooms='',labels='',wallHere='',hasDraught=false;
     for(const a of world.areas){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
       if(!known&&floor.pin!==a.ix&&!a.exits.some(here))continue;
@@ -559,11 +559,21 @@
       }
       const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
       const name=known||a.ix===g.guide?.ix?mapName(a.ix):'?';
-      labels+=button('pin',marker+name,'Mark '+name,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+      // A room search reveals the wall, never the vault contents.
+      const draught=known&&a.secret&&floor.searched.includes(a.ix)&&!floor.open[a.ix];
+      const wall=draught?cardinal[a.secret.d]+' wall':'';
+      if(draught){
+        hasDraught=true;
+        if(a.ix===s.ix)wallHere=wall;
+      }
+      const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
+      labels+=button('pin',marker+name+arrow,'Mark '+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+y/rows+'%;left:'+x/cols+'%;width:'+92/cols+'%;" ');
     }
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+floor.visited.length+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
+        hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="0 0 '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
   }
@@ -740,8 +750,9 @@
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         detail=rawRead(checkpoint);
         const saved=decode(detail),blocked=pausedRead||unread.has(checkpoint);
+        const searched=g.floor.searched.includes(s.ix);
         t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
