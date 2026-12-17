@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+async function heldStick(){
+  const {game:g,listeners:l,frame,document}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+  frame();
+  const button={dataset:{cmd:'dodge'}};
+  document.elementFromPoint=()=>({closest:()=>button});
+  function touch(type,id,x,y){
+    l[type]({type,pointerId:id,pointerType:'touch',isPrimary:id===1,button:0,
+      clientX:x,clientY:y,target:{closest:()=>id===1?null:button}});
+  }
+  touch('pointerdown',1,120,280);
+  touch('pointermove',1,156,280);
+  frame();
+  return {g,button,document,touch};
+}
+
+test('Second finger dodges in the direction held by the movement thumb',async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointerup',2,730,300);
+  assert.ok(g.timers.evade>0&&g.dash.x>.99);
+});
+
+test('Secondary toolbar taps preserve command arguments and respect cancellation',async()=>{
+  const {g,button,document,touch}=await heldStick();
+  const calls=[];
+  g.command=(cmd,arg)=>calls.push([cmd,arg]);
+  for(const cmd of ['power','potion','powers']){
+    button.dataset={cmd,arg:cmd==='power'?'0':''};
+    touch('pointerdown',2,730,300);
+    touch('pointercancel',2,730,300);
+    assert.equal(calls.length,0);
+  }
+  button.dataset={cmd:'power',arg:'0'};
+  touch('pointerdown',2,730,300);
+  touch('pointerup',2,730,300);
+  assert.deepEqual(calls,[['power',0]]);
+  button.dataset={cmd:'potion'};
+  touch('pointerdown',3,730,300);
+  document.elementFromPoint=()=>null;
+  touch('pointerup',3,710,270);
+  assert.equal(calls.length,1);
+});
+
+test('Drink survives a toolbar rebuild and Spells opens while moving',async()=>{
+  const {g,button,document,touch}=await heldStick();
+  button.dataset={cmd:'potion'};
+  g.s.bag.potion=2;
+  g.s.party[0].hp-=5;
+  touch('pointerdown',2,730,300);
+  document.elementFromPoint=()=>({closest:()=>({dataset:{cmd:'potion'}})});
+  touch('pointerup',2,730,300);
+  assert.equal(g.s.bag.potion,1);
+  button.dataset={cmd:'powers'};
+  document.elementFromPoint=()=>({closest:()=>button});
+  touch('pointerdown',3,730,300);
+  touch('pointerup',3,730,300);
+  assert.match(document.getElementById('modal').innerHTML,/Rune abilities/);
+});
