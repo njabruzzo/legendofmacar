@@ -319,12 +319,13 @@
     if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
-      run:k('shift')||pad.forward>.9,sneak:k('c')||mouse.sneak,
+      run:k('shift')||pad.forward>.9,sneak:k('c')||!!thumb?.sneak,
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
       attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
   function clearInput(){
-    pendingGuard.clear();held.clear();mouse.attack=mouse.block=mouse.sneak=false;
+    pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
+    mouse.padTap=null;stick.className='';
     mouse.track=null;
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -480,9 +481,10 @@
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
+      g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
-      coarse?(s.steps<21?'Tap a prompt to interact':''):
+      coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
     set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
@@ -713,20 +715,27 @@
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint),blocked=!storageOK||unread.has(checkpoint);
         t='<p class="sub">'+(pausedRead?readWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Storage is unavailable. Keep this game open to retain progress.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
         t='<p>Approach each body in the entrance hall. Face a fallen brother and interact to raise his spirit. The diamond on the compass points to the next passage.</p>'+
+          (coarse?
+            '<p>Drag with your left thumb to move and your right to look. Push the stick all the way forward to sprint.</p>'+
+            '<p><b>Sneak</b> · Tap the stick, then immediately touch it again and drag. Keep your thumb down and tap Strike with the other hand to ambush. Lift your thumb to stop sneaking.</p>'+
+            '<p>Tap a prompt to interact or Track to follow a foe. Hold Strike to keep attacking. Hold Block to guard or move and tap Dodge. Tap Rune for a ranged attack or Spells for other powers.</p>'+
+            '<p>Open the menu to search a room, make camp or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo.</p>':
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
-          '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
+          '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
           '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
-          '<p>Press G to cycle through your living companions and solo travel. Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. Press X or choose Gather company to see everyone together. Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
+          'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'reset':
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'load':
@@ -1095,6 +1104,11 @@
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
     audioStart();
+    // Only the very next contact can complete a tap-and-hold. A second
+    // finger may look or attack without stealing an active sneak.
+    const tap=mouse.padTap;
+    mouse.padTap=null;
+    if(thumb)thumb.canTap=false;
     const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
     if(cmd==='lock'){dispatch('lock');return;}
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
@@ -1111,7 +1125,9 @@
     const x=e.clientX,y=e.clientY;
     if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32){
       if(!thumb){
-        thumb={id:e.pointerId,x,y};
+        const sneak=!!tap&&e.timeStamp>=tap.at&&e.timeStamp-tap.at<=300&&Math.hypot(x-tap.x,y-tap.y)<=36;
+        thumb={id:e.pointerId,x,y,at:e.timeStamp,sneak,canTap:!sneak};
+        stick.className=sneak?'sneak':'';
         stick.style.left=x+'px';stick.style.top=y+'px';
       }
       return;
@@ -1146,7 +1162,8 @@
     }
     if(document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
-      const u=e.clientX-thumb.x,v=thumb.y-e.clientY,k=Math.max(38,Math.hypot(u,v));
+      const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
+      if(distance>6)thumb.canTap=false;
       pad.side=u/k;pad.forward=v/k;
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
@@ -1157,7 +1174,12 @@
   });
   function up(e){
     if(e.pointerId===thumb?.id){
-      thumb=null;pad.forward=pad.side=0;
+      // Track the complete drag, including a return to the starting point.
+      if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
+         Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=6){
+        mouse.padTap={x:thumb.x,y:thumb.y,at:e.timeStamp};
+      }
+      thumb=null;pad.forward=pad.side=0;stick.className='';
       stick.querySelector('span')?.style.removeProperty('transform');
       stick.style.removeProperty('left');stick.style.removeProperty('top');
     }

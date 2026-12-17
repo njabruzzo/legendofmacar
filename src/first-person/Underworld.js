@@ -242,6 +242,7 @@
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
+  const maulReach=2.78,maulArc=.63;
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
@@ -1514,7 +1515,7 @@
     canCounter(m){
       const t=this.timers;
       return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
-        this.p.stamina>=strikeCost&&this.aim(2.78,.63)===m;
+        this.p.stamina>=strikeCost&&this.aim(maulReach,maulArc)===m;
     }
     canRiposte(m){
       return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m);
@@ -1613,7 +1614,13 @@
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
-      if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
+      if(m.mode!=='chase'&&sight){
+        // Leave roughly half a second of quiet walking inside maul reach.
+        // Patrols already alerted and entire boss rooms retain their vigilance.
+        const quiet=this.sneak&&this.ambushable(m);
+        const detection=quiet?1.9:this.sneak?3.1:this.running?11:7.1;
+        if(d<detection)this.alert(m.ix);
+      }
       if((m===this.chief&&m.roar>0)||(m===this.shaman&&this.chiefRally)){
         m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
       }
@@ -1899,13 +1906,23 @@
       this.fx.runeGuard=true;
       return Math.ceil(damage/2);
     }
+    ambushable(m){
+      return !this.s.combat&&!this.floor.awake[m.ix]&&m.mode==='idle'&&!m.guard&&!m.boss&&!this.world.areas[m.ix]?.boss;
+    }
+    get ambushTarget(){
+      const t=this.timers;
+      if(!this.sneak||this.s.dead||this.s.won||t.swing||t.evade||t.stun||this.p.stamina<strikeCost)return null;
+      const m=this.aim(maulReach,maulArc);
+      return m&&this.ambushable(m)?m:null;
+    }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
       if(s.dead||s.won||t.swing||t.evade||t.stun)return;
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
       }
-      const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
+      const ambush=cast?null:this.ambushTarget;
+      const m=cast?this.aim(14,.35):ambush||this.aim(maulReach,maulArc),support=rune===3||rune===4;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       // Alert the eye before spending focus, including an opening ranged shot.
       if(cast&&this.tyrant){
@@ -1923,7 +1940,7 @@
       if(!cast){
         // Commit one target and direction at windup; never retarget mid-swing.
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
-          surprise:m&&this.sneak&&m.mode!=='chase',remaining:maulTiming.contact};
+          surprise:!!ambush,remaining:maulTiming.contact};
         if(m)this.alert(m.ix);
         else if(this.aim(14))this.message='Close the distance or cast a rune.';
         return;
@@ -1980,8 +1997,8 @@
       const h=this.world.floorAt(m.x,m.y);
       const look=clamp(attack.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
       const viewLook=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
-      const cone=.63+Math.atan2(.36,d);
-      if(d>2.78||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
+      const cone=maulArc+Math.atan2(.36,d);
+      if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
       const hp=m.hp,dealt=this.blow(0,m,false);
