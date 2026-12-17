@@ -369,7 +369,8 @@
   }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
-    game.className=(b?'battle ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    game.className=(b?'battle ':'')+(b&&e?.key==='firegiant'?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
@@ -387,7 +388,7 @@
       html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
-    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.revivals.length?null:g.nearby(),check=g.approach();
+    const interact=g.revivals.length?null:g.nearby(),check=g.approach();
     const threat=g.incoming();
     riposteTarget=null;
     let danger='';
@@ -406,7 +407,7 @@
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
-      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'" style="color:var(--ice);font-size:14px;padding:5px 22px">'+lock+'</button>':'')+'</div>':'';
+      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     set('focus',enemy+danger);
     const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
     set('prompt',check?prompt('approach','B',check.name):interact&&(!b||interact.act==='trap')?prompt('use','E',interact.label):'');
