@@ -96,3 +96,43 @@ for(const art of Object.keys(catalog)){
     }
   }
 }
+
+
+// Preserve fixed quiet figures without reskinning, but never reuse a
+// living mesh after an awakening, attack, tint or transform change.
+for(const art of [...Object.keys(catalog),...Object.keys(globalThis.MacarFigures.prototypeCatalog)]){
+  for(const low of [false,true]){
+    const m={art,size:1.2,x:1,y:2,spirit:false};
+    const sample=(time,quiet=true,yaw=.4)=>draw(m,.2,time,quiet,yaw,low);
+    const first=sample(0),revision=first[0].revision;
+    const data=first.map(part=>part.data.slice());
+    assert.equal(sample(1)[0].revision,revision,art+' static quiet figure');
+    assert.equal(first[1].revision,revision);
+    first.forEach((part,i)=>assert.deepEqual(part.data,data[i]));
+    let step=1;
+    for(const modify of [()=>{m.x+=.4},()=>{m.size*=.9},()=>{m.spirit=true},
+        ()=>{m.flash=.16},()=>{m.wind=.2},()=>{m.wind=0;m.recovery=.4},
+        ()=>{m.recovery=0},()=>{m.fallenAt=++step},()=>{m.risingAt=++step},
+        ()=>{delete m.fallenAt;delete m.risingAt}]){
+      const prior=first[0].revision;
+      modify();
+      const time=++step;
+      const next=sample(time);
+      assert.notEqual(next[0].revision,prior,art+' invalidate fixed pose');
+      const fresh=draw({...m},.2,time,true,.4,low);
+      next.forEach((part,i)=>assert.deepEqual(part.data,fresh[i].data));
+    }
+    const prior=first[0].revision;
+    sample(++step,false);
+    assert.notEqual(first[0].revision,prior);
+    const animated=first[0].revision;
+    sample(++step,true);
+    assert.notEqual(first[0].revision,animated);
+    const fixed=first[0].revision;
+    sample(++step,true,-.9);
+    assert.notEqual(first[0].revision,fixed);
+    const turned=first[0].revision;
+    sample(++step,true,-.9);
+    assert.equal(first[0].revision,turned);
+  }
+}
