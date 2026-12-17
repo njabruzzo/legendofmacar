@@ -463,7 +463,7 @@ async function checkLiftReturn(p){
     throw Error('Lift return failed to preserve one unclaimed tooth at the altar');
   await p.keyboard.press('j');
   await p.waitForSelector('#modal.journal[open] .history p');
-  const entries=await p.$eval('#modal .history p',rows=>rows.map(row=>row.textContent));
+  const entries=await p.evaluate(()=>Array.from(document.querySelectorAll('#modal .history p'),row=>row.textContent));
   if(!entries[0]?.startsWith('Floor 1 ·')||!entries[1]?.includes('unclaimed tooth')||
       !entries[2]?.startsWith('Floor 2 ·'))
     throw Error('Restored journal lost the lift journey: '+JSON.stringify(entries.slice(0,3)));
