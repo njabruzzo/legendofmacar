@@ -447,6 +447,16 @@
         const q=slot(Math.sin(j*Math.PI/10)*r,Math.cos(j*Math.PI/10)*r);
         if(q)return q;
       }
+      // At rally, a narrow gap between props can fall between the
+      // ordinary 18-degree samples. Try finer bearings at spaced depths.
+      if(this.assembly)for(const r of [1.95,3.2,4.5,5.8]){
+        for(let j=1;j<120;j++){
+          if(j%6===0)continue;
+          const a=j*Math.PI/60*(taken.length%2?1:-1);
+          const q=slot(Math.sin(a)*r,Math.cos(a)*r);
+          if(q)return q;
+        }
+      }
     }
     // A companion commits to one target. Positions and animation references
     // stay on the transient actors. Only cooldowns belong in the saved fight.
