@@ -147,7 +147,13 @@
       }
       if(c.action==='stair')return s.n===10?'return':'stair';
       if(c.action==='ritual'&&s.flags.set)return 'smash';
-      if(c.action==='crown'&&s.flags.crownChoice)return f.looted.includes(c.ix)?null:'tooth';
+      // A stale room marker must neither hide a required relic nor allow
+      // a tooth already carried or sent to the altar to be taken twice.
+      if(c.action==='crown'||c.action==='tooth'||c.action==='hammer'||c.action==='anvil'){
+        const id=this.data.quest.id;
+        if(s.found.includes(id)||(s.n<=7&&s.altar.includes(id)))return null;
+        return c.action==='crown'&&s.flags.crownChoice?'tooth':c.action;
+      }
       if(c.action==='forge'||c.action==='noz')return c.action;
       // The saved roster decides who still lies at the entrance, even if a
       // partial save has stale room loot markers.
@@ -344,7 +350,8 @@
           }else this.say('A brazier goes dark. '+(7-s.smashes)+' teeth remain.');
           return;
       }
-      f.looted.push(s.ix);this.fx.loot=true;
+      if(!f.looted.includes(s.ix))f.looted.push(s.ix);
+      this.fx.loot=true;
     }
     travel(to){
       const s=this.s,from=s.n;
@@ -354,7 +361,8 @@
       if(from<=7 && !s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id)){
         s.altar.push(this.data.quest.id);
         this.note('Grond’s unclaimed tooth returns to the final altar.');
-        this.floor.looted.push(this.rooms.find(r=>['tooth','crown'].includes(r.action)).ix);
+        const ix=this.rooms.find(r=>['tooth','crown'].includes(r.action)).ix;
+        if(!this.floor.looted.includes(ix))this.floor.looted.push(ix);
       }
       if(!s.floors[to]){
         s.floors[to]=blankFloor();
