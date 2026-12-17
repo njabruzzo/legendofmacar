@@ -375,6 +375,11 @@
       this.floor.foes[ix]=keys.map((k,i)=>{
         const m=this.monster(k),t=2*Math.PI*i/keys.length;
         let x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+        // Stage the escorts outside the opening rune's 4.5 m radius.
+        // The player can catch both by letting the escort close first.
+        if(a.boss&&this.s.n===2&&k==='goblinBoss'){x=a.x-4.3;y=a.y-1;}
+        if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.9;}
+        if(a.boss&&this.s.n===9&&k==='firegiant'){x=a.x-2.4;y=a.y-3.2;}
         // Leave a view of the water from Ember Hall’s southern entrance.
         if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
         // Opposite flanks keep the opening rune from hitting both leaders.

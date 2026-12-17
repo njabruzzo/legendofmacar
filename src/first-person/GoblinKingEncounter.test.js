@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 require('./Adventure.test');
 const {Expedition,bearing,dist}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
-const rng=()=>.6; // Rune strike kills the escort and leaves the king wounded.
+const rng=()=>.6; // One rune kills the escort, two kill the King.
 let g=new Expedition(book,null,rng);
 const reload=()=>{g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),rng);};
 
@@ -44,6 +44,12 @@ const [king,escort]=g.floor.foes[hall];
 assert.deepEqual([king.key,escort.key],['goblinKing','goblinBoss']);
 assert.ok(king.boss&&!escort.boss);
 const {xp,kills}=g.s;
+g.face(bearing(g.p,escort)-g.p.yaw);
+g.command('power',0);
+assert.ok(escort.hp<=0);
+assert.equal(king.hp,king.max);
+for(let i=0;i<30;i++)g.tick(1/30);
+g.face(bearing(g.p,king)-g.p.yaw);
 g.command('power',0);
 assert.ok(king.hp>0&&king.hp<king.max);
 reload();
@@ -53,6 +59,8 @@ assert.equal(g.s.xp,xp+escort.xp);
 assert.ok(!g.stair&&!g.floor.cleared.includes(hall));
 for(let i=0;i<30;i++)g.tick(1/30);
 g.command('power',0);
+// A bolt released before the killing blow can still land.
+for(let i=0;i<90&&g.shots.length;i++)g.tick(1/30,{block:true});
 assert.equal(g.s.combat,null);
 assert.equal(g.s.xp,xp+escort.xp+king.xp);
 assert.equal(g.s.kills,kills+2);
