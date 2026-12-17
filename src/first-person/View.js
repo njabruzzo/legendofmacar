@@ -728,6 +728,16 @@
       part(chest,[0,chest[1],1.01-drop],.115,.105,'plain',skin);
       part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal);
       if(m.art==='goblinKing'){
+        // Facial details follow the same animated head transform as the crown.
+        // Keep them in front of the tapered head rings, within collapse support.
+        function faceRect(x,y,w,bottom,top,color){
+          const point=(u,h)=>at([u,chest[1]+y,h-drop]);
+          quad('plain',point(x-w,bottom),point(x-w,top),point(x+w,top),point(x+w,bottom),color);
+        }
+        const shadow=[.075,.045,.035];
+        for(const side of [-1,1])faceRect(side*.044,.102,.026,.886,.908,shadow);
+        faceRect(0,.107,.035,.828,.842,shadow);
+        if(!renderer.soft)faceRect(0,.116,.018,.85,.891,[.45,.53,.27]);
         // The source painting has a gold crown. Keep its full silhouette
         // on the low-detail mesh without adding another set of tubular joints.
         const crown=(i,h)=>at([.136*directions[i][0],chest[1]+.122*directions[i][1],h-drop]);
