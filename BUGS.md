@@ -166,3 +166,7 @@ A goblin beyond its pursuit limit turned back during the 0.2 second swing. Comba
 ### Stranded foes in damaged saves · 17 December 2026
 
 On 997ea70, a Floor I goblin saved at (55, 23) inside stone or at (1648, 0) outside the map passed the room lookup. Another goblin missing a coordinate could reappear on top of a pursuer. Repair unwalkable positions after legacy scenery migration. Check only moved foes for occupied ground once the entire floor is loaded. Keep valid chasers, patrol points, health and rewards intact. StrandedFoe covers both save orders, player occupancy across all floors, fire giant clearance, a legacy brazier overlap and reload stability.
+
+### Endless initiative rolls during retreat · P1 · 17 December
+
+A goblin just beyond the 19 m pursuit limit rolled initiative 100 times in two seconds and never returned. Suppress passive detection during withdrawal while either actor is beyond that limit. Resume detection when both return. Direct attacks remain enabled. With the extra rolls gone, Chrome fixture seed 2 misses. Keep that miss and use seed 1 for the hit and covered swing. Local regression passed before and after reload. The 480 encounters and six campaigns matched a1710fb.

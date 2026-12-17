@@ -11,6 +11,8 @@
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
+  const pursuitLimit=19;
+  const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
@@ -1735,7 +1737,10 @@
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
-      if(m.mode!=='chase'&&sight){
+      // A returning foe can see the player just beyond its patrol range.
+      // Let it walk home instead of rolling initiative every frame.
+      const withdrawing=m.mode==='return'&&(beyondPursuit(m,m)||beyondPursuit(m,p));
+      if(m.mode!=='chase'&&!withdrawing&&sight){
         // Leave roughly half a second of quiet walking inside maul reach.
         // Patrols already alerted and entire boss rooms retain their vigilance.
         const quiet=this.sneak&&this.ambushable(m);
@@ -1755,7 +1760,7 @@
         goal=flight.goal;velocity=flight.speed;
       }else if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
-        if(m.lost>5||d>18||Math.hypot(m.sx-m.x,m.sy-m.y)>19){
+        if(m.lost>5||d>18||beyondPursuit(m,m)){
           m.mode='return';m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
