@@ -759,27 +759,33 @@
       // Keep boot anchors fixed and lower the whole upper body as one unit.
       const bend=Math.min(1,fall/.9);
       const buckle=4*bend*(1-bend);
-      const drop=.05*buckle*buckle;
+      // Load the sword-side leg, then sink across planted boots on impact.
+      const load=giant?wind-strike:0;
+      const drop=.05*buckle*buckle+(giant?.018*wind+.071*strike:0);
+      if(giant){
+        hip[0]=.033*load;
+        chest[0]=.067*load;
+      }
       const reach=Math.max(0,Math.min(1,(fall-.4)/.94));
       const splay=reach*reach*(3-2*reach);
       hip[2]-=drop;
       chest[2]-=drop;
-      part(hip,chest,.20,.12,'iron',metal);part([0,0,.40-drop],[0,0,.52-drop],.19,.13,'cloth',leather);
+      part(hip,chest,.20,.12,'iron',metal);part([hip[0],0,.40-drop],[hip[0],0,.52-drop],.19,.13,'cloth',leather);
       // Extend the head's tapered lower ring to the chest without adding faces.
-      part(chest,[0,chest[1],1.01-drop],.115,.105,'plain',skin);
+      part(chest,[chest[0],chest[1],1.01-drop],.115,.105,'plain',skin);
       if(giant){
         // The atlas depicts a flame-haired warrior in blackened gold armor.
         const flame=[1.55,.46,.08],hair=[1.22,.27,.055];
-        part([0,chest[1],.94-drop],[0,chest[1],1.06-drop],.14,.10,'plain',hair);
-        part([0,chest[1]+.075,.86-drop],[0,chest[1]+.092,.77-drop],.073,.035,'plain',flame);
+        part([chest[0],chest[1],.94-drop],[chest[0],chest[1],1.06-drop],.14,.10,'plain',hair);
+        part([chest[0],chest[1]+.075,.86-drop],[chest[0],chest[1]+.092,.77-drop],.073,.035,'plain',flame);
         // Keep the scowl, fangs and flicks of fire in the head's local frame.
-        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const face=(x,y,h)=>project(chest[0]+x,chest[1]+y,h-drop);
         const ash=[.15,.052,.025],ember=[1.7,1.21,.42],ivory=[1.15,.94,.62];
         const jaw=.826-.026*wind;
         quad('plain',face(-.039,.129,jaw),face(-.029,.126,.863),face(.029,.126,.863),face(.039,.129,jaw),ash);
         const nose=face(0,.14,.872);
         for(const side of [-1,1]){
-          part([side*.105,chest[1],1.01-drop],[side*.16,chest[1]-.018,.90-drop],.055,.05,'plain',hair);
+          part([chest[0]+side*.105,chest[1],1.01-drop],[chest[0]+side*.16,chest[1]-.018,.90-drop],.055,.05,'plain',hair);
           const f=(x,y,h)=>face(side*x,y,h);
           quad('plain',f(.006,.114,.89),f(.009,.114,.919),f(.081,.085,.944),f(.067,.094,.887),ash);
           quad('plain',f(.022,.117,.894),f(.022,.117,.908),f(.061,.106,.919),f(.054,.108,.894),ember);
@@ -825,28 +831,47 @@
         }
       }
       for(const side of [-1,1]){
-        const step=side*gait*.95,sideStep=side*lateral;
+        const stride=giant?1-Math.min(1,1.8*(wind+strike)):1;
+        const step=side*gait*.95*stride,sideStep=side*lateral*stride;
         const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.35;
         const knee=[side*(.105+.035*buckle)+sideStep*.32,step+.09*buckle,.24+lift*.5-.5*drop];
-        const foot=[side*.12+sideStep*.65,-step*.7,.06+lift];
-        part([side*.10,0,.46-drop],knee,.079,.077,'cloth',leather);
+        const foot=[side*(giant?.15:.12)+sideStep*.65,-step*.7,.06+lift];
+        if(giant){
+          knee[0]+=side*.024+hip[0];
+          knee[1]+=(.052+.025*side)*wind+(.106-.035*side)*strike;
+        }
+        part([hip[0]+side*.10,0,.46-drop],knee,.079,.077,'cloth',leather);
         part(knee,foot,.065,.066,'iron',metal);part(foot,[foot[0],foot[1]+.10,foot[2]],.077,.05,'iron',metal);
         // Let one arm trail out. The opposite elbow retains its support pose.
         const spread=side===1?splay:0;
-        const shoulder=[side*.22,chest[1],.75-drop];
+        const shoulder=[chest[0]+side*.22,chest[1]-side*.068*load,.75-drop+side*.032*load];
         const elbow=[side*(.28+.18*wind)+.105*spread,side===1?-.28*wind+.27*strike:.10,.57+.23*wind-drop+.075*spread];
         // Fold forearms toward the torso during a fall to clear the floor.
         const hand=[side*(.30-.45*strike)+.205*spread,(side===1?-.38*wind+.52*strike:.19)*fallCos,.43+.49*wind+.10*strike-drop+.115*spread];
         // The off hand braces outside the cuirass. Limit the sword's
         // forward travel when the player closes inside a full-length slam.
-        const reachScale=giant&&side===1&&strike?Math.min(1,Math.hypot(p.x-m.x,p.y-m.y)/(1.5*H)):1;
+        const playerRange=giant&&side===1&&strike?Math.hypot(p.x-m.x,p.y-m.y)/H:Infinity;
+        const reachScale=Math.min(1,playerRange/1.5);
+        const pitch=giant&&side===1?.2+.53*wind+1.78*strike:0;
+        const turn=giant&&side===1?.42+1.67*wind-(2.17-.99*reachScale)*strike:0;
         if(giant&&(strike||wind)){
           hand[0]=side*(.30-(side===1?.18:.03)*strike);
           if(side===1){
-            hand[0]+=.14*wind+.09*strike;
+            hand[0]+=.20*wind+.09*strike;
             hand[1]=(-.09*wind+(.15+.27*reachScale)*strike)*fallCos;
-            hand[2]+=.12*strike-.11*wind;
-            elbow[1]=-.28*wind+.22*strike;
+            hand[2]+=.175*strike-.095*wind;
+            elbow[1]=-.28*wind+.26*strike;
+            // The sword points straight forward midway through the arc.
+            // Draw the wrist back while keeping guard-to-tip length fixed.
+            const tuck=Math.max(0,hand[1]+.59*Math.sin(pitch)*Math.cos(turn)+.18-playerRange);
+            hand[0]+=.48*tuck;
+            hand[1]-=tuck;
+            elbow[0]+=.33*tuck;
+            elbow[1]-=.65*tuck;
+          }else{
+            elbow[0]+=.035*load;
+            hand[0]+=.055*load;
+            hand[1]-=.07*strike;
           }
         }
         const scepter=side===1&&m.art==='goblinKing';
@@ -863,14 +888,16 @@
           hand[2]-=.18*wind;
         }
         part(shoulder,elbow,.085,.085,'iron',metal);part(elbow,hand,.063,.062,'plain',skin);
-        if(giant)part(shoulder,[side*.32,chest[1],.72-drop],.10,.085,'gold',[.95,.62,.23]);
+        if(giant)part(shoulder,[shoulder[0]+side*.10,shoulder[1],shoulder[2]-.03],.10,.085,'gold',[.95,.62,.23]);
         if(giant){
           // Rotate knuckles, guard and cutting edge around the same wrist.
           // The overhead stroke finishes below the hand, point toward the floor.
-          const pitch=side===1?.2+.53*wind+1.78*strike:0;
-          const turn=side===1?.42+1.67*wind-(2.17-.99*reachScale)*strike:0;
           const sp=Math.sin(pitch),cp=Math.cos(pitch),st=Math.sin(turn),ct=Math.cos(turn);
-          function grip(along,x=0,d=0){
+          // Roll the wrist as the edge turns over, exposing the knuckles.
+          const roll=side===1?.68+1.32*wind-2.39*strike:0;
+          const sr=Math.sin(roll),cr=Math.cos(roll);
+          function grip(along,across=0,depth=0){
+            const x=across*cr-depth*sr,d=across*sr+depth*cr;
             const reach=along*sp+d*cp;
             return project(hand[0]+x*ct+reach*st,hand[1]+reach*ct-x*st,hand[2]+along*cp-d*sp);
           }
@@ -905,9 +932,9 @@
             }
             block(-.15,.105,.019,.019,wrap);
             block(-.162,-.122,.031,.032,gilt);
-            block(.081,.118,.108,.028,gilt);
+            block(.091,.118,.094,.024,gilt);
             const section=(h,w,d)=>[grip(h,-w),grip(h,0,d),grip(h,w),grip(h,0,-d)];
-            const rings=[section(.118,.044,.021),section(.21,.069,.025),section(.47,.053,.021),section(.59,0,0)];
+            const rings=[section(.118,.044,.029),section(.21,.069,.038),section(.47,.053,.032),section(.59,0,0)];
             const steel=[1.18,.69,.43],iron=[.86,.54,.39],fire=[1.62,.57,.08];
             for(let i=0;i<4;i++){
               const j=(i+1)%4;
