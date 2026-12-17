@@ -258,6 +258,14 @@
       Object.defineProperty(m,'muzzle',{value:{},configurable:true});
     }
     const [key,u]=animation(m,time,quiet);
+    const hit=key==='Death'?0:clamp((m.flash||0)/.32);
+    // Reduced motion fixes living actors at the idle pose. Reuse the
+    // skinned mesh until its transform, tint or view-dependent brace changes.
+    const fixed=quiet&&key==='Idle',cached=buf.quietAt;
+    if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
+      cached.yaw===yaw&&cached.size===m.size&&cached.hit===hit&&
+      (!model.hooks||cached.distance===distance&&cached.viewYaw===viewYaw))
+      return buf.batch;
     // A settled mesh is reusable only for the same corpse transform and death.
     const settled=buf.settledAt;
     if(key==='Death'&&u===1&&settled&&settled.x===m.x&&settled.y===m.y&&
@@ -268,7 +276,6 @@
     const pts=buf.points,M=buf.palette,out=buf.batch.data;
     for(let i=0;i<stride;i++)M[i]=mat[a+i]+(mat[a+stride+i]-mat[a+i])*alpha;
     const sz=m.size*spec.height,sn=Math.sin(yaw),cs=Math.cos(yaw);
-    const hit=key==='Death'?0:clamp((m.flash||0)/.32);
     const flinch=quiet?0:smooth((1-hit)/.2)*smooth(hit/.8);
     const leap=key==='Attack'&&!m.casting;
     const wind=leap&&m.wind?clamp(1-m.wind/(m.duration||.58)):0;
@@ -363,6 +370,7 @@
         out[j++]=blue*(tinted?coat[q+4]:1);
       }
     }
+    buf.quietAt=fixed?{x:m.x,y:m.y,z,yaw,size:m.size,hit,distance,viewYaw}:null;
     buf.batch.revision=(buf.batch.revision||0)+1;
     buf.batch.settled=key==='Death'&&u===1;
     buf.settledAt=buf.batch.settled?{x:m.x,y:m.y,z,yaw,size:m.size,fallenAt:m.fallenAt}:null;

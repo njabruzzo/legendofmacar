@@ -87,3 +87,38 @@ delete saved.floors[1].remains;
 assert.equal(fresh(saved).corpses.length,0);
 console.log('Creature animation, strike timing, reduced motion, tracking, occlusion, remains and old saves passed');
 
+
+
+ // Reduced-motion idle meshes do not need to be skinned again every frame.
+ // Verify cache invalidation for movement, tint, animation and queen framing.
+for(const key of Object.keys(clips)){
+  const m={key,size:1.1,x:1,y:2};
+  const first=draw(m,0,1,true,.38,2,.4),revision=first.revision;
+  const idle=first.data.slice();
+  assert.equal(draw(m,0,2,true,.38,2,.4).revision,revision,key+' quiet mesh reused');
+  assert.deepEqual(first.data,idle);
+  m.x+=.4;
+  assert.notEqual(draw(m,0,3,true,.38,2,.4).revision,revision);
+  assert.deepEqual(first.data,draw({...m},0,3,true,.38,2,.4).data);
+  const moved=first.revision;
+  m.flash=.16;
+  assert.notEqual(draw(m,0,4,true,.38,2,.4).revision,moved);
+  assert.deepEqual(first.data,draw({...m},0,4,true,.38,2,.4).data);
+  const tinted=first.revision;
+  draw(m,0,4,false,.38,2,.4);
+  assert.notEqual(first.revision,tinted);
+  const animated=first.revision;
+  draw(m,0,5,true,.38,2,.4);
+  assert.notEqual(first.revision,animated,key+' return from normal motion');
+  assert.deepEqual(first.data,draw({...m},0,5,true,.38,2,.4).data);
+  if(key==='spiderQueen'){
+    const prior=first.revision;
+    draw(m,0,5,true,.38,2,.9);
+    assert.notEqual(first.revision,prior,'queen follows camera-relative brace');
+    assert.deepEqual(first.data,draw({...m},0,5,true,.38,2,.9).data);
+    const turned=first.revision;
+    draw(m,0,5,true,.38,3,.9);
+    assert.notEqual(first.revision,turned,'queen updates brace distance');
+    assert.deepEqual(first.data,draw({...m},0,5,true,.38,3,.9).data);
+  }
+}
