@@ -338,6 +338,16 @@ dialog.speech{width:min(570px,94vw)}
   .battle #notice{top:32vh}
 }
 
+@media (orientation:portrait), (max-width:539px){
+  .numbers:has(.ward){flex-wrap:wrap}
+  .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
+}
+@media (orientation:portrait){
+  /* Keep the damage roll away from the target and the guard cue. */
+  .battle.giant #notice{top:61vh}
+  .battle.giant #party{top:max(25vh,182px)}
+}
+
 /* A single camera-space rig keeps both hands registered at every aspect ratio. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 
@@ -398,14 +408,4 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (min-height:581px){
   .touch .member:before{pointer-events:none}
   .touch #stick{top:75%;left:max(16%,calc(max(var(--edge),env(safe-area-inset-left)) + var(--face) + 120px))}
-}
-
-@media (orientation:portrait), (max-width:539px){
-  .numbers:has(.ward){flex-wrap:wrap}
-  .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
-}
-@media (orientation:portrait){
-  /* Keep the damage roll away from the target and the guard cue. */
-  .battle.giant #notice{top:61vh}
-  .battle.giant #party{top:max(25vh,182px)}
 }
