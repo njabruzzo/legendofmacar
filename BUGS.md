@@ -146,3 +146,7 @@ Independent review identified finite timers too large to decrement. Use the actu
 ### WebGL loss during play · 17 December · P1
 
 On 1a984aa1, dispatching context loss and dismissing the pause dialog advanced the simulation from 0.05 to 0.10 seconds before restoration. Keep play paused and block commands until the scene has rendered again. Leave the dialog open for deliberate resume. Deterministic listener regression failed before and passed after. This simulates the events without inducing a hardware reset.
+
+### Manual checkpoints after a failed autosave · P1 · 17 December
+
+On 71a15b6 a transient failure writing either automatic slot disabled Save checkpoint for the session even after storage recovered. Allow an explicit checkpoint attempt while retaining the guards for interrupted reads and unread checkpoint data. The menu warns about the automatic write failure. Both injected failures reproduced before the fix. All ten local checks across InterruptedRead, StorageRecovery and CheckpointRetry passed afterward.
