@@ -261,6 +261,26 @@ async function checkCompany(p,vp){
       if(!ok)throw Error('Lost mixer focus or independent mute with '+key+' on '+selector);
     }
   }
+  // Cycle each setting back to its starting value using native keyboard input.
+  for(const [cmd,count] of [['style',3],['speed',3],['motion',2]]){
+    const selector='#modal [data-cmd="'+cmd+'"]';
+    await p.focus(selector);
+    const initial=await p.$eval(selector,b=>b.textContent);
+    let previous=initial;
+    for(let i=0;i<count;i++){
+      await p.keyboard.press('Enter');
+      const label=await p.evaluate(selector=>{
+        const b=document.querySelector(selector);
+        if(!document.querySelector('#modal').open||!b||b!==document.activeElement||
+            b.getAttribute('aria-label')!==b.textContent)return null;
+        return b.textContent;
+      },selector);
+      if(!label||label===previous)throw Error('Lost focus or unchanged label for '+cmd);
+      previous=label;
+    }
+    if(previous!==initial)throw Error('Setting did not cycle back for '+cmd);
+  }
+  console.log('PASS '+vp+' settings focus and accessible labels through eight Enter presses');
   console.log('PASS '+vp+' Sound button and V retain mixer focus and volume');
   console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
