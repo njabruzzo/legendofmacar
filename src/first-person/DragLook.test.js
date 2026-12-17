@@ -60,3 +60,37 @@ for(const buttons of [0,2]){
   assert.deepEqual(h.commands,['attack']);
 }
 console.log('Manual drag release: no-button/right-only reconciliation, fresh press, click attack, touch, pointer identity/cancel and pointer lock passed');
+
+
+{
+  const h=harness();
+  const touch=(type,id,x,y)=>h.event(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y,buttons:0});
+  touch('pointerdown',1,100,400);
+  touch('pointermove',1,100,350);
+  touch('pointerdown',2,700,200);
+  touch('pointermove',2,725,200);
+  touch('pointerdown',3,800,200);
+  touch('pointermove',3,850,200);
+  touch('pointermove',2,750,200);
+  assert.deepEqual(h.look,[[25,0,true],[25,0,true]],'An extra look contact must not steal or rotate the camera');
+  touch('pointerup',3,850,200);
+  touch('pointerdown',4,120,410);
+  touch('pointermove',4,150,410);
+  assert.equal(h.pad.forward,1,'Extra movement contact must not steal the joystick');
+  touch('pointermove',2,775,200);
+  assert.equal(h.look.length,3,'Original look contact survives an extra movement contact');
+  touch('pointerup',4,150,410);
+  touch('pointerup',2,775,200);
+  touch('pointerdown',5,800,200);
+  touch('pointermove',5,820,200);
+  assert.equal(h.look.length,4,'Fresh look contact works after release');
+  touch('pointercancel',1,100,350);
+  assert.equal(h.pad.forward,0,'Original movement contact releases normally');
+}
+{
+  const h=harness();
+  h.event('pointerdown',{pointerType:'touch',pointerId:1,clientX:100,clientY:400,buttons:0});
+  h.event('pointerdown',{pointerType:'touch',pointerId:2,clientX:150,clientY:410,buttons:0});
+  h.event('pointermove',{pointerType:'touch',pointerId:2,clientX:180,clientY:410,buttons:0});
+  assert.equal(h.look.length,0,'A second movement-zone touch never initiates look');
+}

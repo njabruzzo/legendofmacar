@@ -777,10 +777,14 @@
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
     }
     const x=e.clientX,y=e.clientY;
-    if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32&&!thumb){
-      thumb={id:e.pointerId,x,y};
-      stick.style.left=x+'px';stick.style.top=y+'px';return;
+    if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32){
+      if(!thumb){
+        thumb={id:e.pointerId,x,y};
+        stick.style.left=x+'px';stick.style.top=y+'px';
+      }
+      return;
     }
+    if(turn)return; // An extra contact must not steal the active look gesture.
     turn={id:e.pointerId,x,y,amount:0};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();

@@ -384,6 +384,46 @@ async function checkDragRelease(p,vp){
     }
   }
 }
+// Synthetic multi-contact PointerEvents in a real phone-sized Chrome page.
+// Physical touch hardware remains a separate acceptance check.
+async function checkTouchOwnership(p,vp){
+  if(vp!=='phone')return;
+  const result=await p.evaluate(()=>{
+    const game=document.querySelector('#game'),proto=MacarWorld.Expedition.prototype;
+    const face=proto.face,calls=[];
+    proto.face=function(dx,dy){if(dx||dy)calls.push([dx,dy]);return face.apply(this,arguments);};
+    const emit=(type,id,x,y)=>game.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,pointerType:'touch',pointerId:id,clientX:x,clientY:y,
+      button:type==='pointerdown'?0:-1,buttons:type==='pointerup'||type==='pointercancel'?0:1
+    }));
+    const left=innerWidth*.15,right=innerWidth*.65,low=innerHeight*.60,high=innerHeight*.25;
+    try{
+      if(document.pointerLockElement||document.querySelector('#modal').open)throw Error('Touch fixture needs open gameplay');
+      emit('pointerdown',101,left,low);
+      emit('pointermove',101,left,low-40);
+      emit('pointerdown',102,right,high);
+      emit('pointermove',102,right+20,high);
+      emit('pointerdown',103,right+50,high);
+      emit('pointermove',103,right+75,high);
+      emit('pointerup',103,right+75,high);
+      emit('pointerdown',104,left+20,low);
+      emit('pointermove',104,left+40,low);
+      emit('pointerup',104,left+40,low);
+      emit('pointermove',102,right+40,high);
+      emit('pointerup',102,right+40,high);
+      emit('pointerdown',105,right,high);
+      emit('pointermove',105,right+20,high);
+      emit('pointerup',105,right+20,high);
+      return calls;
+    }finally{
+      for(const id of [101,102,103,104,105])emit('pointercancel',id,0,0);
+      proto.face=face;
+    }
+  });
+  if(result.length!==3||result.some(([dx,dy])=>Math.abs(dx-.116)>1e-6||Math.abs(dy)>1e-6))
+    throw Error('Extra touch stole camera ownership: '+JSON.stringify(result));
+  console.log('PASS '+vp+' synthetic multi-contact touch retains look owner, ignores extra movement contact and rearms');
+}
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
 async function checkSpellCue(p,vp){
   await p.evaluate(()=>{
@@ -510,6 +550,7 @@ async function runExpedition(base,vp,browser){
     await checkModalKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
+    await checkTouchOwnership(p,vp);
     await checkSpellCue(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
