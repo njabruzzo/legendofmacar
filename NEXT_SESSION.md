@@ -1,7 +1,7 @@
 # Resume development
 
 1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Check active work, remote main, CI and Pages before editing. Preserve #355, classic, artwork, saves and the existing ten-minute automation.
-2. Verify #443 Pages 50120279049 and main QA 50120281038. Check codex/royal-guard against main. Verify live Adventure.js, Play.js, View.js, Underworld.js and screen.css after release. Confirm the independent monitor from actual run records when available.
-3. Integrate codex/worg-pens after royal-guard. Test floor IV’s three ration decisions, landmarks and saved map names on keyboard and touch. Inspect floor VIII and IX watch posts, then review static props and encounter variety on the remaining floors.
+2. #443 verified through Pages 50120346553 and QA 50120281038. Check #444 at 5c4ce62 (315 files) and codex/worg-pens (318 files), their main QA and Pages. Verify changed live JS and CSS. Check the independent ten-minute run records, preserving the existing schedule.
+3. Continue codex/matron. Verify the Gallery mage interruption, counterplay, warning on both routes and the Warg bite. Integrate the latest Worg Pens changes first. Check saved combat on both sides of the circle, repeat reward protection and frame time. Then compare floors II and III against the campaign data for missing encounter mechanics.
 4. Keep Book I at ten floors. Track full runs, actual player difficulty, physical touch, frame pacing and audio as open evidence. Do not claim completion from file counts.
 5. Run targeted checks, npm test, standalone build, browser QA, independent review and exact commit CI. Merge and verify Pages and live files through the existing authorized path. Update affected records before handing off.
