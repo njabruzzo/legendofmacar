@@ -50,3 +50,7 @@ When pointer lock is unavailable, count the final displacement between the last 
 ### Stylus controls
 
 Ignore pen eraser contact before clearing gestures or routing combat input. Only a pen tip can toggle tracking. Preserve barrel guard and hover recovery. Four synthetic pointer regressions cover attack, guard, turn and tracking. Physical stylus verification remains open.
+
+### Blocked sprint movement
+
+Determine sprint speed from available stamina before sliding. Spend stamina and delay recovery only if the player moved. This preserves diagonal wall slides and prevents a stationary drain of 17 stamina per second. Solid entrance wall tests cover 30, 60 and 120 Hz.
