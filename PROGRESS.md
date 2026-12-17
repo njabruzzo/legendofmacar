@@ -331,3 +331,7 @@ Missing counters produced Day NaN after camping. A decimal string day could bypa
 ### Entrance dialogue · Touch controls
 
 Touch players saw a keyboard E hint when replying to an awakened brother. Keep the reply itself on touch and preserve desktop shortcuts. PlayHarness covered both control modes across all four awakenings. 200 integrated local checks passed. Chrome smoke now taps the primary reply on phone and uses E on laptop. Physical touch verification remains open.
+
+### Checkpoint recovery after defeat
+
+A failed checkpoint read on the death screen previously left a disabled button without an explanation. Check again retries the read without replacing the current expedition. Load confirmation now previews the saved room, HP and combat state. Local integrated subset passed 220 checks. Independent review prompted a stronger Chrome check for an enabled load action after retry.
