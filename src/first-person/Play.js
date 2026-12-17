@@ -198,12 +198,16 @@
       drip=g.time+3+Math.random()*6;
     }
   }
-  function audioStart(){
-    if(!opts.sound||!window.AudioContext)return;
-    if(sound){
-      if(sound.state==='suspended')sound.resume().catch(()=>{});
-      return;
+  function resumeAudio(){
+    // Some devices report an interruption after an audio route change.
+    // A queued input must never undo the hidden tab's suspension.
+    if(!document.hidden&&(sound.state==='suspended'||sound.state==='interrupted')){
+      sound.resume().catch(()=>{});
     }
+  }
+  function audioStart(){
+    if(!opts.sound||document.hidden||!window.AudioContext)return;
+    if(sound){resumeAudio();return;}
     try{
       sound=new AudioContext();
       master=sound.createGain();master.gain.value=0;master.connect(sound.destination);
@@ -216,12 +220,12 @@
       music();
       window.setInterval(music,100);
       ambience();
-      if(sound.state==='suspended')sound.resume().catch(()=>{});
+      resumeAudio();
     }catch(e){air=null;console.warn('Could not start dungeon audio',e);}
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
-    if(sound.state==='suspended')sound.resume().catch(()=>{});
+    if(sound.state!=='running')resumeAudio();
     for(const [i,f] of notes.entries()){
       const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
       osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
