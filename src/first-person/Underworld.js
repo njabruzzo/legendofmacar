@@ -676,19 +676,26 @@
     }
     nearby(){
       const p=this.p;
+      let beyondAngle=Infinity;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
         const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
-        if(d>reach)continue;
+        if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
+        if(d>reach){
+          // Aiming at another fallen brother should prompt an approach,
+          // never summon a different one just inside the wider use cone.
+          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item))beyondAngle=diff;
+          continue;
+        }
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
-      return best;
+      return best?.dormant&&beyondAngle+1e-9<score?null:best;
     }
     approach(){
       const m=this.aim(13);
