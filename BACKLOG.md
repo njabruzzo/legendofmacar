@@ -44,3 +44,7 @@ During the shared 1.45 second delay, the pack still offered both drinks. Choosin
 ### Guide recovery after a party wipe
 
 Calling a guide with every recruited brother down silently selected Walk alone. Preserve automatic leadership and explicit solo play through recovery. Both G-key regressions passed locally. Next verify camp restoration from a saved retreat with multiple fallen brothers.
+
+### Mam’s ring and armor
+
+Reject non-string choices at lookup and selection so the journal, camp story and armor use the same choice. Three malformed saves and both intended choices passed locally. Next check journal selection after a checkpoint restore with Pordum recruited.

@@ -39,6 +39,7 @@
       camp:'Pordum tries to turn the ring on your finger. “See that nick? That was my first tooth.”',
       end:'You knock on Mam’s door with the ring. Two quick knocks. One slow. The bolt slides back.'}
   };
+  const validRing=who=>typeof who==='string'&&Object.hasOwn(ring,who);
   const fireside=[
     [2,'Fendur · “Found the spare key. Under the mat. Five years I spent learning that lock.”'],
     [3,'Orbo props his shield against your back. “Sleep. I’ve got the roof.”'],
@@ -204,10 +205,10 @@
     get carriedTeeth(){return this.s.flags.set?0:this.teeth;}
     get altarTeeth(){return this.s.flags.set?Math.max(0,L10.RITUAL.teeth-this.s.smashes):this.s.altar.length;}
     get bonus(){return gear[this.s.weapon][3];}
-    get ring(){return Object.hasOwn(ring,this.s.flags.ring)?ring[this.s.flags.ring]:null;}
+    get ring(){return validRing(this.s.flags.ring)?ring[this.s.flags.ring]:null;}
     get canChooseRing(){return this.s.party[1].up&&!this.ring&&!this.s.combat&&!this.s.dead&&!this.s.won;}
     chooseRing(who){
-      if(!this.canChooseRing||!Object.hasOwn(ring,who))return false;
+      if(!this.canChooseRing||!validRing(who))return false;
       this.s.flags.ring=who;
       this.fx={ring:who};
       this.note('Mam’s ring · '+this.ring.effect);
