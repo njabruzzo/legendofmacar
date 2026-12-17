@@ -134,6 +134,12 @@
       this.s=state||fresh(rng);
       if(state){
         recoverRoomHistory(state.floors,this.maps);
+        // Stored text such as "false" must not awaken a brother on load.
+        for(let i=1;i<state.party.length;i++){
+          const member=state.party[i],flag=member.up;
+          if(flag==='false'||flag==='0'||flag===0)member.up=false;
+          else if(flag==='true'||flag==='1'||flag===1)member.up=true;
+        }
         recoverExperience(state);
         state.bag=recoverBag(state.bag);
         // HUD, spells and fire bowls share the same three integer slots.
