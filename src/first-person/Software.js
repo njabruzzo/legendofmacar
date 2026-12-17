@@ -39,6 +39,11 @@
       }
       const {w,h,kind,tile,data}=tex,fog=cam.mist;
       const A=1/a[2],B=1/b[2],C=1/c[2];
+      // Keep UVs, tint and fog in locals throughout the pixel loop.
+      const aU=a[3],aV=a[4],aR=a[5],aG=a[6],aB=a[7];
+      const bU=b[3],bV=b[4],bR=b[5],bG=b[6],bB=b[7];
+      const cU=c[3],cV=c[4],cR=c[5],cG=c[6],cB=c[7];
+      const fogR=fog[0],fogG=fog[1],fogB=fog[2],cutoff=kind===2||kind===5?84:6;
       for(let y=top;y<=bottom;y++){
         let v=(left-x0)*bx+(y-y0)*by,u=(left-x0)*cx+(y-y0)*cy;
         for(let x=left;x<=right;x++,v+=bx,u+=cx){
@@ -47,14 +52,14 @@
           const i=y*width+x,aa=l*A,bb=v*B,cc=u*C,iz=aa+bb+cc;
           if(iz<depth[i])continue;
           const z=1/iz;
-          let tx=(a[3]*aa+b[3]*bb+c[3]*cc)*z,ty=(a[4]*aa+b[4]*bb+c[4]*cc)*z;
+          let tx=(aU*aa+bU*bb+cU*cc)*z,ty=(aV*aa+bV*bb+cV*cc)*z;
           tx=tile?tx-Math.floor(tx):Math.min(.99999,Math.max(0,tx));
           ty=tile?ty-Math.floor(ty):Math.min(.99999,Math.max(0,ty));
           const id=4*((ty*h|0)*w+(tx*w|0)),p=i*4;
-          if(data[id+3]<(kind===2||kind===5?84:6))continue;
+          if(data[id+3]<cutoff)continue;
           const fade=Math.min(1,z*z*.0021);
           if(kind===5){
-            const l=(.28*data[id]*a[5]+.60*data[id+1]*a[6]+.12*data[id+2]*a[7]);
+            const l=(.28*data[id]*aR+.60*data[id+1]*aG+.12*data[id+2]*aB);
             const alpha=.71*opacity;
             rgba[p]=(1-alpha)*backdrop[p]+alpha*(6+.69*l+.00086*l*l);
             rgba[p+1]=(1-alpha)*backdrop[p+1]+alpha*(46+1.16*l+.0011*l*l);
@@ -67,11 +72,10 @@
             depth[i]=iz;
             const lamp=kind===2?1.04:baked?.54+.62/(1+.23*z*z):.52+.89/(1+.18*z*z);
             const gain=z*lamp*(1-fade),veil=255*fade;
-            rgba[p]=data[id]*(a[5]*aa+b[5]*bb+c[5]*cc)*gain+fog[0]*veil;
-            rgba[p+1]=data[id+1]*(a[6]*aa+b[6]*bb+c[6]*cc)*gain+fog[1]*veil;
-            rgba[p+2]=data[id+2]*(a[7]*aa+b[7]*bb+c[7]*cc)*gain+fog[2]*veil;
+            rgba[p]=data[id]*(aR*aa+bR*bb+cR*cc)*gain+fogR*veil;
+            rgba[p+1]=data[id+1]*(aG*aa+bG*bb+cG*cc)*gain+fogG*veil;
+            rgba[p+2]=data[id+2]*(aB*aa+bB*bb+cB*cc)*gain+fogB*veil;
           }
-          rgba[p+3]=255;
         }
       }
     }
@@ -79,19 +83,27 @@
     function batch({key,data,opacity=1},baked=false){
       const tex=texels(key),eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
       const X=width*.5,Y=height*.5,sx=X*cam.scale[0],sy=Y*cam.scale[1];
+      const ex=eye[0],ey=eye[1],ez=eye[2],rx=r[0],ry=r[1];
+      const ux=u[0],uy=u[1],uz=u[2],fx=f[0],fy=f[1],fz=f[2];
       for(let n=0;n<data.length;n+=24){
         let front=0,outside=31;
         for(let i=0;i<3;i++){
           const v=vertices[i],idx=n+8*i;
-          const x=data[idx]-eye[0],y=data[idx+1]-eye[1],z=data[idx+2]-eye[2];
-          v[0]=(x*r[0]+y*r[1])*sx;v[1]=-(x*u[0]+y*u[1]+z*u[2])*sy;
-          v[2]=x*f[0]+y*f[1]+z*f[2];
+          const x=data[idx]-ex,y=data[idx+1]-ey,z=data[idx+2]-ez;
+          v[0]=(x*rx+y*ry)*sx;v[1]=-(x*ux+y*uy+z*uz)*sy;
+          v[2]=x*fx+y*fy+z*fz;
           if(v[2]>=near)front++;
           const side=X*v[2],top=Y*v[2];
           outside&=(v[0]<-side?1:0)|(v[0]>side?2:0)|(v[1]<-top?4:0)|(v[1]>top?8:0)|(v[2]>28?16:0);
-          for(let k=3;k<8;k++)v[k]=data[idx+k];
         }
         if(!front||outside)continue;
+        // Hidden triangles need only positions. Load UVs and lighting once
+        // for the survivors, before interpolating any near-plane cuts.
+        for(let i=0;i<3;i++){
+          const v=vertices[i],idx=n+8*i;
+          v[3]=data[idx+3];v[4]=data[idx+4];
+          v[5]=data[idx+5];v[6]=data[idx+6];v[7]=data[idx+7];
+        }
         // Most triangles are entirely in front. Project those directly
         // instead of copying all eight attributes through the clip buffer.
         if(front===3){
@@ -129,6 +141,7 @@
       // the visible cells recede into haze. Read back the native byte order.
       depth.fill(0);
       rgba[0]=cam.mist[0]*255;rgba[1]=cam.mist[1]*255;rgba[2]=cam.mist[2]*255;rgba[3]=255;
+      // The clear sets alpha to opaque for every pixel. Shading changes RGB only.
       packed.fill(packed[0]);
       for(const group of scene)batch(group,true);
       for(const group of animated)if(texels(group.key).kind<3)batch(group);
