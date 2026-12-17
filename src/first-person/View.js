@@ -672,6 +672,8 @@
       }
     }
   }
+  // Local wick tips on the 1.9 m stand, relative to its central light.
+  const candleWicks=[[.392,0,-.21],[-.392,0,-.211],[0,.376,-.199],[0,-.376,-.21]];
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
@@ -708,6 +710,15 @@
       quad('shade',[x-r,y+s,z],[x+r,y+s,z],[x+r,y-s,z],[x-r,y-s,z]);
     }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
+    for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){
+      // All five candles share the stand's one light in both renderers.
+      const c=Math.cos(a.angle),s=Math.sin(a.angle);
+      for(const [u,v,dz] of candleWicks){
+        const x=a.x+u*c-v*s,y=a.y+u*s+v*c;
+        const h=.21+.014*Math.sin(t*11+x*5+y*3);
+        card('flame',{x,y},a.z+dz-.045,h,h*.7,[1.3,1.19,.9]);
+      }
+    }
     for(const a of lights)if(visible(a)){
       const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
       card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
@@ -755,6 +766,7 @@
       }
     }
     for(const a of mesh.dressing)if(visible(a,24)){
+      if(a.art==='rubble'&&g.floor.searched.includes(a.ix))continue;
       card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
     }
     // A ribbon follows the committed attack angle rather than the camera.

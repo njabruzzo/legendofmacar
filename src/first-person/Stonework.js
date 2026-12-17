@@ -380,7 +380,6 @@
                 quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,.57,(top-bottom)/3);
               }
             }
-            if(a.anchor.d!==d)dressing.push({...t(.2,k-.62),z,h:1.77,art:'rubble'});
           }else{
             // Offset the crest above eye level. The full-height glowing
             // king relief is reserved for vaults that can actually open.
@@ -440,7 +439,6 @@
           if(b&&a.hall){
             const spanW=Math.min(.79,(hi-lo)*.32);
             span('gold',u-spanW*.82,u+spanW*.82,.63,1.38,.175,.77);
-            if(s===1||!a.ix)dressing.push({...t(s*(w+1.24),k-.54),z,h:1.22,art:'rubble'});
           }
           if(w&&!seam){
             for(let i=1;i<5;i++){
@@ -450,14 +448,15 @@
             }
           }
           // The web and vein replace decorative crystal cards in these rooms.
-          if(!wallSite&&(a.cave||s<0)){
-            const p=t(s*(k-.62),k-.73);dressing.push({...p,z,h:.76+seed%4*.3,art:a.cave?'crystal':'rubble'});
+          if(!wallSite&&a.cave){
+            const p=t(s*(k-.62),k-.73);dressing.push({...p,z,h:.76+seed%4*.3,art:'crystal'});
           }
         }
       }
       for(const batch of finish())geometry.push({...batch,ix:a.ix});
       // Keep the seal separate from the room's immutable mesh. Searching
       // removes just this batch without rebuilding or uploading the masonry.
+      if(a.tools)dressing.push({...a.tools,z,h:.86,art:'rubble'});
       const cask=a.props.find(item=>item.name==='Barrel');
       if(cask)geometry.push({...supplySeal(cask,z),ix:a.ix,seal:true});
     }
