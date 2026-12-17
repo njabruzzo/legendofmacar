@@ -341,7 +341,7 @@
     if(guide){
       const delta=angle(bearing(p,guide.towards)-p.yaw);
       str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
-      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.goal))+' m'+(delta>1.4?' ›':'')+'</span>';
+      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.waypoint)+guide.remaining)+' m'+(delta>1.4?' ›':'')+'</span>';
     }
     return str;
   }

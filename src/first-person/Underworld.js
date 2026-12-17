@@ -390,7 +390,16 @@
         if(ix===target.ix){
           const towards=path.length>1?this.world.areas[path[1]]:goal||target;
           const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
-          this.guide={towards,goal:goal||target,name,ix:target.ix};return;
+          // Follow the compass route around walls. Only the first leg
+          // changes while walking. End at the item rather than its room centre.
+          const destination=goal||target;
+          let waypoint=destination,remaining=0;
+          for(let i=path.length-2;i>0;i--){
+            const area=this.world.areas[path[i]];
+            remaining+=dist(area,waypoint);
+            waypoint=area;
+          }
+          this.guide={towards,goal:destination,name,ix:target.ix,waypoint,remaining};return;
         }
         for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
           route.push([...path,j]);seen.add(j);
