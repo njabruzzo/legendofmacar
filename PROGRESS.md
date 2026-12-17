@@ -186,3 +186,5 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 ## Entrance dialogue check
 
 Main QA 50121789951 attempt 1 timed out waiting for dialogue during laptop recruitment after Pordum. #445 passed QA 50121838578 and merged at ffb0110. The smoke test now reports the intended brother, current interaction, party size, revival timing, focus and modal state on timeout. Keep the 20-second deadline and inspect these details on recurrence. No confirmed gameplay defect or root cause yet.
+
+QA 50123167605 captured Orbo with four allies, the speech panel open and no pending revivals immediately after the wall timeout. This establishes completion by diagnostic capture only. Check the 1.4-second rise plus one simulation tick from native keydown, retaining a 45-second wall watchdog for slow CI. No gameplay timing change. Verify both recruitment orders on the revised head.
