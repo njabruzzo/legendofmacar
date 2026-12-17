@@ -704,7 +704,7 @@
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
         t=descentWarning(arg)+
-          '<p>'+toothWarning()+'Look behind you on arrival. The lift serves every floor you’ve visited.</p>'+simple('go','Descend',arg,'primary');break;
+          '<p>'+toothWarning()+'Look behind you for the arrival lift. It serves every floor you’ve visited.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint),blocked=!storageOK||unread.has(checkpoint);
