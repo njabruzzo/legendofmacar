@@ -44,7 +44,8 @@ function walk(g,to){
 }
 function descend(g,byLift){
   const n=g.s.n;
-  if(byLift){
+  // The first-floor stairs share the Ruby Door's lever gate.
+  if(byLift||(n===1&&!g.stair)){
     walk(g,g.rooms.find(r=>r.action==='door').ix);
     if(!g.floor.guard){
       g.act('camp');g.act('use');
@@ -53,11 +54,12 @@ function descend(g,byLift){
       assert(g.floor.guard);assert(!g.floor.lever);
       g.act('use');assert(g.floor.lever);
     }
-  }else walk(g,g.rooms.find(r=>r.action==='stair').ix);
+  }
+  if(!byLift)walk(g,g.rooms.find(r=>r.action==='stair').ix);
   g.act('use');assert.equal(g.fx.travel,n+1);g.act('travel',g.fx.travel);
   assert.equal(g.s.n,n+1);
 }
-function campaign(seed){
+function campaign(seed,byLift=n=>n%2===1,ringChoice=null){
   let g=expedition(seed);
   let total=0;
   const rescue=[1,4,2,3];
@@ -66,6 +68,7 @@ function campaign(seed){
     if(n===1){
       for(const ix of rescue){walk(g,ix);g.act('use');}
       assert.equal(g.allies,4);
+      if(ringChoice)assert(g.chooseRing(ringChoice),'Ring choice available after recruitment');
     }
     for(const r of g.rooms){
       walk(g,r.ix);
@@ -80,8 +83,9 @@ function campaign(seed){
     }
     assert.equal(g.floor.visited.length,g.rooms.length);
     if(n>1)assert(g.floor.boss);
-    if(n<10)descend(g,n%2===1);
+    if(n<10)descend(g,byLift(n));
     g=new Game(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+    if(ringChoice)assert.equal(g.s.flags.ring,ringChoice,'Ring choice persists across floors');
   }
   assert.equal(total,137);
   assert.equal(g.teeth,7);
@@ -146,6 +150,11 @@ function run(){
   assert.equal(g.s.n,2);assert(g.floor.lever);
   const complete=campaign(2);
   console.log('Book I · 137 rooms, '+complete.s.kills+' kills, 10 floors, both exits, 7 teeth, 1 victory');
+  const lifts=campaign(2,()=>true,'kin');
+  const stairs=campaign(2,()=>false,'macar');
+  assert(lifts.s.won&&stairs.s.won,'Both complete exit routes reach victory');
+  assert.equal(lifts.s.flags.ring,'kin');assert.equal(stairs.s.flags.ring,'macar');
+  console.log('Both full exit routes and ring choices survive all ten floors and reach victory');
 }
 if(require.main===module)run();
 module.exports={expedition,walk,resolveBattle,campaign,descend};
