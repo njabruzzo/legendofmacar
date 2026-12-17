@@ -639,8 +639,8 @@
         const elbow=.157*sin-.635*cos;
         return Math.max(sole,toe,elbow);
       }
-      const H=m.size*.88, yaw=Math.atan2(p.x-m.x,-(p.y-m.y)), a=m.fallDir??m.yaw??yaw;
-      const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
+      const H=m.size*.88, a=m.fallDir??m.yaw??Math.atan2(p.x-m.x,-(p.y-m.y));
+      const yawSin=Math.sin(a),yawCos=Math.cos(a);
       const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
       const support=m.fallenAt!=null&&m.art!=='skeleton'?humanoidSupport(fallSin,fallCos):.19*fallSin;
       const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
@@ -650,19 +650,31 @@
       });
       const skin=m.art==='skeleton'?[.78,.69,.49]:m.art==='duergar'?[.51,.38,.31]:[.36,.49,.24];
       const metal=[.83,.76,.64], leather=[.55,.34,.21];
-      function at(v){const [x,y,h]=v, d=y*fallCos+h*fallSin;
-        return [m.x+H*(r[0]*x+f[0]*d),m.y+H*(r[1]*x+f[1]*d),z+H*(h*fallCos-y*fallSin+support)];}
+      function project(x,y,h){
+        const d=y*fallCos+h*fallSin;
+        return [m.x+H*(yawCos*x+yawSin*d),m.y+H*(yawSin*x-yawCos*d),z+H*(h*fallCos-y*fallSin+support)];
+      }
+      const at=v=>project(v[0],v[1],v[2]);
+      const stations=[0,.18,.82,1];
       function part(A,B,rx,ry,key,col){
         const d=B.map((v,i)=>v-A[i]), len=Math.hypot(...d)||1, n=d.map(v=>v/len);
         const ref=Math.abs(n[2])>.9?[0,1,0]:[0,0,1];
         const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
         let u=cross(n,ref), l=Math.hypot(...u)||1;u=u.map(v=>v/l);const v=cross(n,u);
         const tone=col.map((c,i)=>c*(hit?(i===0?1+.6*hit:1-.48*hit):1));
-        // Share transformed ring points between adjacent faces.
-        const rings=[0,.18,.82,1].map((t,j)=>Array.from({length:N},(_,i)=>{
-          const [cos,sin]=directions[i],r=j===0||j===3?.55:1;
-          return at(A.map((x,k)=>x+d[k]*t+r*(u[k]*rx*cos+v[k]*ry*sin)));
-        }));
+        // All four rings share a radial offset at each angle. Project directly
+        // into world space without allocating an intermediate vector per point.
+        const rings=[[],[],[],[]];
+        for(let i=0;i<N;i++){
+          const [cos,sin]=directions[i];
+          const x=u[0]*rx*cos+v[0]*ry*sin;
+          const y=u[1]*rx*cos+v[1]*ry*sin;
+          const h=u[2]*rx*cos+v[2]*ry*sin;
+          for(let j=0;j<4;j++){
+            const t=stations[j],r=j===0||j===3?.55:1;
+            rings[j][i]=project(A[0]+d[0]*t+r*x,A[1]+d[1]*t+r*y,A[2]+d[2]*t+r*h);
+          }
+        }
         const start=at(A),end=at(B);
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
