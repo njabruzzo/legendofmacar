@@ -447,10 +447,6 @@
               model(i%2?'Rock1':'Rock4',t(side*s,k-.41-.14*(i%3)),z-.017,r,i*seed);
             }
           }
-          // The web and vein replace decorative crystal cards in these rooms.
-          if(!wallSite&&a.cave){
-            const p=t(s*(k-.62),k-.73);dressing.push({...p,z,h:.76+seed%4*.3,art:'crystal'});
-          }
         }
       }
       for(const batch of finish())geometry.push({...batch,ix:a.ix});
