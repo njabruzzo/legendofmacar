@@ -155,3 +155,9 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 
 - #441 merged as 12a1abf after 299 local files and CI 50111003212. Chromium E and F each awarded one search, persisted it and rejected the alternate key after reload.
 - #440, codex/skeleton-blade-contact. The impact fixture now supplies proceduralContact and checks recoil and the next hit. Blade contacts matched 64 poses. The fanged skeleton in the Chapel of Teeth struck below a level camera at 1.8 m. de617d8 raises its attacking wrist and flattens the swing. A scripted software Chromium parry at that distance now shows the burst on the sword. Confirm the combined checks and live View.js before handoff.
+
+## Vault trails and giant recovery • 17 December 2026
+
+- #440 merged at fb22805. Main QA 50113878873, Pages 50113875789 and deployed View.js verified. The existing 10-minute schedule is enabled. Its history did not show an independent run at the last check.
+- codex/vault-traces gameplay 37d0a27. The 45 bone piles across Book I point toward 52 vaults by connected passages. Browser checks on 7739cf8 accepted the optional marker on laptop and simulated touch, then reloaded with the same pin. Review added solo behavior and directions for duplicate room names. Guarded supply searches now offer the same roll while undetected. Clearance checks covered 147 barrels and 76 legacy player and enemy positions.
+- Crossing the Fire Giant left Macar about a metre from its centre after three seconds. The giant now steps back during cooldown. Scripted Chromium at 30, 60 and 120 Hz restored 1.7 m by 0.65 s after landing. See the PR for integrated checks.

@@ -96,3 +96,8 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 - Constructed damaged saves could hide the altar via stale loot or crash the journal via null XP. RitualRecovery and ExperienceRecovery cover both save paths. XP recovery uses the level minimum. When both values are missing, unanimous brother HP gains recover the level. Conflicting gains fall back to level 3.
 - TrackingInput covers one held drag split by 300 ms after a counter. Independent pointer-lock sweeps still expire. GiantEncounter keeps a normal approach clear through Slam and preserves dodge and escape.
 - CompassDistance covers routes on III and X where straight-line distance grew while following the arrow. The estimate uses room centers and excludes local obstacles. RitualInventory checks return lifts and altar status instead of a descending stair on X.
+
+## Vault trail candidate • 37d0a27
+
+- BarrelClearance covers casks clipping northern pillars and displaced saved actors. StealthSearch covers 42 guarded supply rooms where F could roll before combat but E had no prompt. The regression exercises the eastern guard on II and keeps ability checks first.
+- GiantEncounter covers a stationary player after dodging through the Fire Giant. The previous overlap persisted through the next swing. Remains and VaultTrail cover bone interactions, solo exploration, optional pins and distinct guard post names.

@@ -95,8 +95,13 @@
       }
       const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
       if(a.hall||ix%2===0){
-        add('Barrel',2.73,-size+.9,1.24,.56,.38);
-        if(ix===0||seed%2)add('Barrel',3.08,-size+2.05,.93,.39,2);
+        // Fit the casks between the north passage and the nearest pier.
+        // Scale the tall one only when shifting it would narrow the route.
+        const pier=a.posts.find(p=>p.x>a.x&&p.y<a.y);
+        const edge=pier?pier.x-a.x-pier.r-.05:Infinity;
+        const radius=Math.min(.56,(edge-gap)/2);
+        add('Barrel',Math.min(2.73,edge-radius),-size+.9,1.24*(radius/.56),radius,.38);
+        if(ix===0||seed%2)add('Barrel',hall?Math.min(3.08,edge-.39):3.08,-size+2.05,.93,.39,2);
       }
       if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
       if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
@@ -161,6 +166,17 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // Casks shifted west away from the piers. Slide a trapped actor just
+  // past the new west edge, preserving its room and combat position.
+  function clearSavedCask(world,actor,r){
+    const room=world.cell(actor.x,actor.y);
+    if(!room)return;
+    for(const b of room.props){
+      if(b.name!=='Barrel'||dist(actor,b)>=b.r+r)continue;
+      const x=b.x-Math.sqrt((b.r+r)**2-(actor.y-b.y)**2)-.01;
+      if(world.free(x,actor.y,r))actor.x=x;
+    }
+  }
   // Saves from before the braziers moved can trap a living foe.
   // Keep its combat state and rewards without respawning the encounter.
   function restoreHallFoe(world,hall,m){
@@ -218,6 +234,7 @@
       if(!s.eye||typeof s.eye!=='object'||Array.isArray(s.eye))
         s.eye={x:a.x,y:a.y+(a.ix===0?2.45:0)};
       const p=this.p=s.eye;
+      if(Number.isFinite(p.x)&&Number.isFinite(p.y))clearSavedCask(this.world,p,.29);
       // Do not coerce null or strings: arithmetic can otherwise concatenate
       // saved coordinates or poison movement and stamina with NaN on tick.
       if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
@@ -239,7 +256,10 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
-          if(area.boss&&m.hp>0)restoreHallFoe(this.world,area,m);
+          if(m.hp>0){
+            clearSavedCask(this.world,m,.35);
+            if(area.boss)restoreHallFoe(this.world,area,m);
+          }
           this.mobs.push(m);
         }
       }
@@ -734,11 +754,12 @@
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
       if(best?.dormant&&beyondAngle+1e-9<score)return null;
-      // Supplies are a fallback. Never displace an interaction or the
+      // Scenery interactions are a fallback. Never displace an interaction or the
       // approach cue when aiming at a brother just beyond reach.
       if(best||beyondAngle<Infinity)return best;
-      if(this.s.combat||this.hostile(this.room)||this.floor.searched.includes(this.s.ix))return null;
-      for(const prop of this.area.props){
+      // Undetected searches use the same rules as F, even with foes nearby.
+      if(this.s.combat)return null;
+      if(!this.floor.searched.includes(this.s.ix))for(const prop of this.area.props){
         if(prop.name!=='Barrel')continue;
         const d=dist(p,prop);
         if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)continue;
@@ -746,9 +767,35 @@
         // posts and walls still block interaction, but the barrel doesn't.
         const t=(prop.r+.03)/d;
         const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
-        if(this.world.clear(p,rim))return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        if(this.world.clear(p,rim)){
+          if(this.approach())return null; // The prompt offers an ability check.
+          return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        }
+      }
+      if(this.hostile(this.room))return null;
+      const pile=this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+        return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
       }
       return null;
+    }
+    // Count connected passages, including unexplored rooms. Equal distances
+    // resolve in compass order. Reading a clue never reveals or opens a room.
+    remainsClue(){
+      const {s,floor,world}=this;
+      const queue=[s.ix],seen=new Set(queue);
+      for(const ix of queue){
+        const {secret,exits}=world.areas[ix];
+        if(secret&&!floor.vaults[ix]){
+          const helper=s.scout!==0&&[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
+          return {ix,wall:root.Chambers.cardinal[secret.d].toLowerCase(),
+            open:!!floor.open[ix],reader:helper?kin[helper].name:null};
+        }
+        for(const next of exits)if(next>=0&&!seen.has(next)){
+          queue.push(next);seen.add(next);
+        }
+      }
+      return {ix:null};
     }
     approach(){
       const m=this.aim(13);
@@ -800,6 +847,7 @@
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
+      if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){
         const stage=f.dig=item.stage+1;
         this.timers.dig=maulTiming.dig;
@@ -1027,10 +1075,10 @@
       return clamp(turn,-.8,.8);
     }
     // Keep facing Macar. When backed against a wall, try the open shoulder
-    // instead of turning away or walking into the stone until the next cast.
-    casterStep(m,d,dt){
+    // instead of turning away or walking into the stone.
+    retreatStep(m,d,dt,clearance){
       const face=bearing(m,this.p),x=m.x,y=m.y;
-      const step=Math.min(1.65*dt,5-d);
+      const step=Math.min(1.65*dt,clearance-d);
       if(step>0){
         const side=m.hits%2?1:-1;
         for(const offset of [Math.PI,side*Math.PI/2,-side*Math.PI/2]){
@@ -1086,6 +1134,11 @@
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // A dodge may end inside the giant's stance. Give ground during
+        // cooldown without interrupting a crossing or delaying the next hit.
+        if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
+          this.retreatStep(m,d,dt,giantClearance);return;
+        }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
           const step=Math.min(dt,m.resetStep),face=bearing(m,p);
           const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
@@ -1123,7 +1176,7 @@
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&ranged&&!m.boss&&m.cd&&d<8){
-          this.casterStep(m,d,dt);return;
+          this.retreatStep(m,d,dt,5);return;
         }
         if(sight&&d<reach-.24){
           m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
