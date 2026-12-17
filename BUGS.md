@@ -198,3 +198,7 @@ Opening the rune picker during a maul swing, dodge or stun showed enabled abilit
 ### Quick rune feedback during recovery
 
 Q and the Rune button silently ignored a cast during a swing, dodge or stun. Report the longest remaining delay rounded up to a tenth of a second. Keep held attacks quiet and leave focus untouched. QuickRune tests both controls, overlapping delays and normal targeting after recovery.
+
+### Damaged camp story history
+
+Non-array tale history could throw during camp preview or rest. Reset only malformed history on load. Four damaged saves and one valid history passed camp checks, including no duplicate Fendur tale. Local subset passed 276 checks and encounter matrix matched baseline.
