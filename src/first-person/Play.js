@@ -420,6 +420,18 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    // The gallery targets the ground. Keep ordinary attack warnings visible
+    // even while Macar looks away from the Matron to escape the circle.
+    const mark=g.galleryStrike;
+    if(mark){
+      guideUntil=0;
+      const danger=g.galleryDanger;
+      const label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
+      const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
+      set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
+        '<i style="width:'+elapsed+'%"></i></div>');
+      return;
+    }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
@@ -556,7 +568,10 @@
       s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
     return lifts+line('Grond’s altar',altar);
   }
-  function kingWarning(){
+  function descentWarning(n){
+    if(g.s.floors[n])return '';
+    if(n===5)return '<blockquote>The Matron’s orders to the Mage Gallery · “Hold your lightning until I rise. Shield me and strike at the intruder’s feet.”</blockquote>';
+    if(n!==10)return '';
     const {party,scout}=g.s;
     if(scout!==0&&party[3].up&&party[3].hp>0)
       return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
@@ -565,6 +580,7 @@
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
+      (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
@@ -633,7 +649,7 @@
         title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
-        t=(arg===10&&!s.floors[10]?kingWarning():'')+
+        t=descentWarning(arg)+
           '<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
@@ -737,6 +753,11 @@
       const m=fx.impact,side=Math.sin(bearing(g.p,m)-g.p.yaw);
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
+    }
+    if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
+    if(fx.galleryImpact){
+      noise(.17,3600,.58);
+      noise(.56,180,.66);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31);

@@ -3,8 +3,8 @@ const assert=require('node:assert/strict');
 const view=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const pose=view.slice(view.indexOf('    function pose(m,z,'),view.indexOf('    function animal(m,z)'));
 const living=view.slice(view.indexOf('    for(const m of g.mobs)if(visible(m)){'),view.indexOf('      if(m.recovery&&!m.casting&&!quiet)'));
-const render=new Function('g','quiet','p','quad','card','dist','clamp',`
-  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),t=g.time,source={floorAt:()=>0};
+const render=new Function('g','quiet','p','quad','card','dist','clamp','root',`
+  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),t=quiet?0:g.time,source={floorAt:()=>0};
   const visible=()=>true,shadow=()=>{},swingArc=()=>{},animal=()=>false,miniature=()=>false,rigged=()=>false;
   ${pose}
   ${living}
@@ -41,6 +41,34 @@ for(const yaw of [0,.8,Math.PI])for(const quiet of [false,true]){
         assert(screenY>.04&&screenY<.92,'King stays visible at '+distance+' m');
         if(v===90)assert(screenY>.20,'Eyes below the centered tracking panel at '+distance+' m');
       }
+    }
+  }
+}
+
+// The Matron and Priestess use the same portrait. Their spells must stay
+// attached to its hand rather than occupying the plane of their faces.
+for(const key of ['drowMatron','drowPriestess'])for(const quiet of [false,true]){
+  const boss=key==='drowMatron',p={x:0,y:0,yaw:0};
+  for(const state of ['cast','ward','unassisted','spent']){
+    const m={key,x:0,y:-2.3,size:boss?3.4:2,art:'matron',phase:1,hp:2,max:32,
+      casting:state==='cast',wind:state==='cast' ? .32 : 0};
+    const g={mobs:[m],time:1,galleryStrike:state==='ward',floor:{gallerySpent:state!=='unassisted'}};
+    let corners;
+    const lights=[];
+    render(g,quiet,p,(_,a,b,c,d)=>{corners=[a,b,c,d];},
+      (name,pt,z,h,w,tone,push)=>lights.push({name,x:pt.x,z:z+h/2,push}),
+      (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)),
+      {L5:{MATRON:{levitateBelowHpFraction:.3}}});
+    const [a,b,,d]=corners;
+    assert.equal(a[2]>.14,boss&&['ward','unassisted'].includes(state));
+    if(a[2]>.14)assert(lights.some(l=>l.name==='aura'&&l.push<0),'Hover glow behind hem');
+    assert.equal(lights.some(l=>l.name==='glare'),boss&&state==='ward');
+    assert(.5-.87*(d[2]-1.46)/(-d[1])>.015,'Crown stays in frame');
+    if(m.casting){
+      const hand=lights.find(l=>l.name==='aura');
+      const x=a[0]+(b[0]-a[0])*319/420+(d[0]-a[0])*(1-212/450);
+      const z=d[2]-(d[2]-a[2])*212/450;
+      assert(hand.push>0&&Math.hypot(x-hand.x,z-hand.z)<1e-7);
     }
   }
 }

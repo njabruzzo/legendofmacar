@@ -235,6 +235,7 @@
     return actors;
   }
   const strikeCost=9,dodgeCost=22,guardArc=1.37;
+  const galleryDuration=1.6,galleryRadius=1.6;
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -290,6 +291,20 @@
             if(area.boss)restoreHallFoe(this.world,area,m);
           }
           this.mobs.push(m);
+        }
+      }
+      this.galleryImpact=null;
+      if(s.n===5&&f.galleryStrike){
+        // Camera and defensive timers reset on a load. Leave time to walk
+        // out of a late checkpoint without moving or repeating the mark.
+        const {x,y,remaining}=f.galleryStrike;
+        f.gallerySpent=true;
+        if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(remaining)||
+            remaining<=0||!this.world.cell(x,y)||!this.galleryPairAlive){
+          delete f.galleryStrike;
+        }else{
+          f.galleryStrike={x,y,duration:galleryDuration,radius:galleryRadius,remaining:Math.min(remaining,galleryDuration)};
+          if(this.galleryDanger)f.galleryStrike.remaining=Math.max(.65,f.galleryStrike.remaining);
         }
       }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
@@ -533,7 +548,7 @@
     kinTarget(a,reach=11){
       let pick=null,score=Infinity;
       for(const m of this.mobs){
-        if(m.hp<=0||m.mode!=='chase')continue;
+        if(m.hp<=0||m.mode!=='chase'||this.suspended(m))continue;
         const distance=dist(a,m);
         if(distance>reach||a!==this.p&&dist(m,this.p)>11)continue;
         const rank=distance-(m===this.locked?6:0)-(m.wind?1:0);
@@ -573,7 +588,7 @@
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
         // Talpor is healing the company, not attacking the selected enemy.
-        if(!a.restore&&(!m||m.hp<=0||!this.mobs.includes(m)||m.mode!=='chase'||
+        if(!a.restore&&(!m||m.hp<=0||this.suspended(m)||!this.mobs.includes(m)||m.mode!=='chase'||
             dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m))){
           clocks[i]=.35;continue;
         }
@@ -1064,7 +1079,43 @@
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
+    get galleryStrike(){return this.s.n===5?this.floor.galleryStrike||null:null;}
+    get galleryPairAlive(){
+      return this.mobs.some(m=>m.key==='drowMage'&&m.hp>0)&&this.mobs.some(m=>m.key==='drowMatron'&&m.hp>0);
+    }
+    get galleryReady(){return this.s.n===5&&!this.floor.gallerySpent&&this.galleryPairAlive;}
+    get galleryDanger(){
+      const mark=this.galleryStrike;
+      return !!mark&&mark.radius-dist(this.p,mark)>1e-9&&this.world.clear(mark,this.p);
+    }
+    suspended(m){return m.key==='drowMatron'&&!!this.galleryStrike;}
+    callGallery(m){
+      if(this.s.n!==5||this.floor.gallerySpent||m.hp>=m.max*root.L5.MATRON.levitateBelowHpFraction||
+          !this.mobs.some(foe=>foe.key==='drowMage'&&foe.hp>0))return;
+      // Channel through the Matron. The original mage stays in her gallery,
+      // with one health pool and one reward. Even a lethal hit can trigger it.
+      m.hp=Math.max(1,m.hp);
+      m.wind=0;m.casting=false;m.walking=false;
+      this.floor.gallerySpent=true;
+      this.floor.galleryStrike={x:this.p.x,y:this.p.y,radius:galleryRadius,duration:galleryDuration,remaining:galleryDuration};
+      this.fx.galleryCast=true;
+    }
+    galleryStep(dt,defense){
+      if(this.galleryImpact){
+        this.galleryImpact.remaining-=dt;
+        if(this.galleryImpact.remaining<=0)this.galleryImpact=null;
+      }
+      const mark=this.galleryStrike;
+      if(!mark)return;
+      if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
+      const hit=this.galleryDanger&&!beforeExpiry(mark.remaining,Math.max(defense.shield,defense.evade));
+      delete this.floor.galleryStrike;
+      this.galleryImpact={...mark,duration:.28,remaining:.28};
+      this.fx.galleryImpact=true;
+      if(hit)this.wound(0,this.dice(root.L5.MAGE.level+'d6'));
+    }
     recoil(m,source,amount){
+      if(m.key==='drowMatron')this.callGallery(m);
       m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
       // Keep a hit direction in the actor's frame. Never store the attacker
       // itself in the saved enemy (a companion can be targeting this actor).
@@ -1167,6 +1218,7 @@
       m.stagger=Math.max(0,(m.stagger||0)-dt);
       if(d>26&&m.mode==='idle')return;
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
+      if(this.suspended(m))return;
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
       let goal,velocity,flankAngle=0;
@@ -1390,6 +1442,7 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
         for(const m of dead){
           const f=this.floor,ix=m.ix;
           f.foes[ix]=f.foes[ix].filter(e=>e.hp>0);
@@ -1410,6 +1463,7 @@
     // Resolve the ward per victim before applying damage, so hitting a
     // nearby wight with an area rune cannot bypass the King's defence.
     runeDamage(foe,base){
+      if(this.suspended(foe))return 0;
       const damage=base+2*this.s.talents.lore;
       if(foe.key!=='king'||this.s.n!==10)return damage;
       const guarded=foe.runeGuard>0;
@@ -1425,6 +1479,7 @@
         this.message='Land a strike or guard to recharge your runes.';return;
       }
       const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
+      if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
       if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
@@ -1448,6 +1503,7 @@
         const hitList=rune===1?[m]:victims;
         if(this.fx.runeGuard)this.message+=' · Rune damage to King halved';
         for(const foe of hitList){
+          if(this.suspended(foe))continue;
           this.alert(foe.ix);foe.flash=.24;
           if(rune===2){foe.wind=0;foe.cd=2.8;}
         }
@@ -1471,7 +1527,7 @@
       this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
       this.fx.swing=true;
       const m=attack.target,p=this.p,s=this.s;
-      if(!m||m.hp<=0||!this.mobs.includes(m))return;
+      if(!m||m.hp<=0||this.suspended(m)||!this.mobs.includes(m))return;
       const direction=bearing(p,m),d=dist(p,m);
       const side=Math.abs(angle(direction-attack.yaw)),facing=Math.abs(angle(direction-p.yaw));
       const h=this.world.floorAt(m.x,m.y);
@@ -1508,6 +1564,18 @@
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
+      // Resolve movement and earlier contacts up to the lightning flash.
+      // Share feedback across both intervals and sample attack only once.
+      const impact=this.s.n===5?this.galleryStrike?.remaining:0;
+      if(impact>0&&beforeExpiry(impact,dt)){
+        this.advanceStep(impact,input,false);
+        if(this.s.dead||this.s.won)return;
+        dt-=impact;
+      }
+      this.advanceStep(dt,input,true);
+    }
+    advanceStep(dt,input,allowAttack){
+      const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
@@ -1538,7 +1606,7 @@
         if(this.s.dead||this.s.won)return;
       }
       this.meleeStep(dt,wardAtStart);
-      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
+      if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){
         defense.parry=defense.guardFrom+t.parry;
@@ -1555,6 +1623,9 @@
       this.kinStep(dt);
       this.revivalStep();
       if(this.s.combat)this.cleanup();
+      // A kill through this instant cancels the mark. A new cast made
+      // during this interval must still receive its full warning time.
+      if(gallery)this.galleryStep(dt,defense);
     }
     command(cmd,arg){
       const s=this.s;
