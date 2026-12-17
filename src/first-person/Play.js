@@ -368,6 +368,32 @@
     return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
   }
+  // Field effects and rituals stay visible if Macar turns away. Keep
+  // these separate from attack cues so escorts still give fair warning.
+  function fieldCue(){
+    const bar=(effect,label,danger=true)=>{
+      const elapsed=Math.round(100*(1-effect.remaining/effect.duration));
+      return '<div class="warn '+(danger?'':'arcane')+'">'+label+
+        '<i style="width:'+elapsed+'%"></i></div>';
+    };
+    const rally=g.chiefRally;
+    if(rally)return bar(rally,'Hit the shaman to stop Bless');
+    const gaze=g.eyeGaze;
+    if(gaze){
+      if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
+      const cast=gaze.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
+      return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
+    }
+    if(g.dragonBreath){
+      const danger=g.breathDanger;
+      return bar(g.dragonBreath,danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear',danger);
+    }
+    if(g.galleryStrike){
+      const danger=g.galleryDanger;
+      return bar(g.galleryStrike,danger?'Lightning · Step out of the circle':'Lightning · Stay clear',danger);
+    }
+    return '';
+  }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -420,32 +446,16 @@
     set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    // A field remains relevant even if Macar looks away. Keep incoming
-    // attack cues separate so the party can still respond to an escort.
-    const mark=g.dragonBreath||g.galleryStrike||g.eyeGaze;
-    if(mark){
+    const cue=fieldCue();
+    if(cue){
       guideUntil=0;
-      let danger,label;
-      if(g.eyeGaze){
-        danger=g.suppressed;
-        if(danger)label='Magic blocked · Strike or flank';
-        else if(!s.focus)label='Land a hit or block to restore a rune';
-        else label=mark.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
-      }else if(g.dragonBreath){
-        danger=g.breathDanger;
-        label=danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear';
-      }else{
-        danger=g.galleryDanger;
-        label=danger?'Lightning · Step out of the circle':'Lightning · Stay clear';
-      }
-      const elapsed=Math.round(100*(1-mark.remaining/mark.duration));
-      set('hint','<div class="warn '+(danger?'':'arcane')+'">'+label+
-        '<i style="width:'+elapsed+'%"></i></div>');
+      set('hint',cue);
       return;
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
+      e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       !s.focus?'Land a hit or block to restore a rune':
       e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
@@ -769,6 +779,12 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.roar){
+      noise(.58,215,.64);
+      play([98,73.42,65.41],.46,'triangle');
+    }
+    if(fx.blessBroken)play([392,185,98],.28,'triangle');
+    else if(fx.bless)play([146.83,220,293.66],.54);
     if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
     if(fx.gazeBlink)play([329.63,493.88],.22);
     if(fx.suppressed)noise(.16,280,.35);
