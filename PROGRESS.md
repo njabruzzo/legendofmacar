@@ -319,3 +319,7 @@ The secondary pointer path handled prompts and held attacks but dropped Dodge, R
 ### Returning patrols · 17 December
 
 #482 passed 50164542339 including both Chrome renderers for backup recovery and retreat. Three of 296 staged return routes left foes stranded. Route returning hall guards through the center once and steer around nearby allies. Independent review caught repeated reversals and the orc chief pinned by his guard. After revision, all 296 tested routes reached idle within 30 seconds at each of 30, 60 and 120 simulation steps per second with other actors stationary. Local subset passed 68 checks. The encounter matrix matched a1710fb.
+
+### CTRL-01 · Stylus release recovery
+
+At 6e7e0e3, hovering after a missed pen release could continue rotating the camera, guarding or attacking. Four PlayHarness cases failed before the change and passed after it, including simultaneous keyboard guard. Local subset passed 87 checks. Chrome coverage uses synthetic pen events. Physical stylus verification remains open.
