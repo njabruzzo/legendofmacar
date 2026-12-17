@@ -301,6 +301,24 @@ async function checkModalKeyboard(p,vp){
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
 }
+// A repeated native Enter must not activate the newly focused button.
+async function checkResetKeyboard(p,vp){
+  await p.keyboard.press('Escape');
+  const reset='#modal.menu [data-cmd="reset"]';
+  await p.waitForSelector(reset,{visible:true});
+  await p.focus(reset);
+  try{
+    await p.keyboard.down('Enter');
+    await p.waitForSelector('#modal.reset [data-cmd="fresh"]',{visible:true});
+    await p.keyboard.down('Enter');
+    if(!await p.evaluate(()=>document.querySelector('#modal.reset')?.open&&
+        document.activeElement?.matches('.choice.primary[data-cmd="close"]')))
+      throw Error('Held Enter activated a command or failed to focus Cancel');
+  }finally{await p.keyboard.up('Enter');}
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' held Enter keeps reset pending and fresh Enter cancels');
+}
 // Observe inputs at the real simulation boundary while Chrome sends native
 // key repeats across a menu pause. Restore the prototype after the probe.
 async function checkPauseRepeat(p,vp){
@@ -687,6 +705,7 @@ async function runExpedition(base,vp,browser){
     await checkKinCall(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
+    await checkResetKeyboard(p,vp);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
