@@ -122,3 +122,7 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 ## Worg Pens • 17 December 2026
 
 - A saved warg with XP “126” could concatenate a reward onto Macar’s experience and take him from level 7 to 10 in one action. Missing XP could spend food and save null experience. FoeXPRecovery restores malformed values from the campaign monster table for peaceful and combat rewards. Valid custom amounts survive.
+
+## Room flag recovery
+
+A non-null primitive in a saved floor's awake, traps, open or vaults map passes the former structural check. Writing a room flag on alert, disarm, opening a passage or taking treasure then throws in strict mode. Validate every floor before loading. Preserve missing and null legacy defaults, indexed arrays and existing recovery behavior. Candidate on codex/room-flag-recovery. Verify backup XP, rejected bytes and subsequent combat alert in CI.

@@ -56,6 +56,9 @@
       !equipped(s.weapon,'hammer')||!equipped(s.armor,'shield'))return false;
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
+      // Legacy slots can omit these maps. Primitives throw on the first room update.
+      ['open','vaults','traps','awake'].every(k=>f[k]==null||typeof f[k]==='object')&&
+      (f.remains==null||Array.isArray(f.remains))&&
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(record)))&&
       record(s.floors[s.n]);
   }
