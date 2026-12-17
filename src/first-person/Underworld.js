@@ -194,6 +194,22 @@
     // A line can clip a square pier between two terrain samples. Check the
     // separating axes of the square and the segment normal once per room.
     function hitsObstacle(room,a,b,dx,dy,r){
+      // Sample the exact threshold too. An oblique strike can cross a
+      // door jamb and enter the open passage between terrain samples.
+      const edge=room.size-r;
+      const secret=room.secret&&g.floor.open[room.ix]?room.secret.d:-1;
+      for(let d=0;d<4;d++){
+        if(room.exits[d]<0&&d!==secret)continue;
+        const horizontal=d%2===1;
+        const sign=d===1||d===2?1:-1;
+        const start=horizontal?a.x-room.x:a.y-room.y;
+        const delta=horizontal?dx:dy;
+        if(!delta)continue;
+        const t=(sign*edge-start)/delta;
+        if(t<=0||t>=1)continue;
+        const lateral=Math.abs(horizontal?a.y-room.y+dy*t:a.x-room.x+dx*t);
+        if(lateral>(d===secret?1.19:gap)-r&&lateral<=edge)return true;
+      }
       for(const p of room.posts){
         const h=p.r+r;
         if(Math.max(a.x,b.x)<=p.x-h||Math.min(a.x,b.x)>=p.x+h||

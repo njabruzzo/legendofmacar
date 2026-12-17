@@ -20,3 +20,7 @@ Updated 2026-12-16 against shipped `b54e63b`. Status is evidence-based; an audit
 Review the optional environmental-memory proposal in [GAME_DESIGN.md](GAME_DESIGN.md) before scheduling it. Architectural extraction should follow demonstrated change pressure, not become a parallel rewrite. Historical task labels in MEGA_BUILDER predate the standing P0–P4 taxonomy above.
 
 Current release: PRs #397–404 are merged through `119ea56`; latest QA and Pages succeeded. CTRL-04/05 and AUDIO-02 are shipped; campaign coverage remains rules-level, touch browser events remain synthetic. PR #405 crown integration pending final exact-head checks. Next art task requires natural encounter evidence; blank procedural face/material repetition remains a presentation gap.
+
+### Doorway cover · P1 · 17 December
+
+A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Verify integrated CI and playtest fighting across a doorway.
