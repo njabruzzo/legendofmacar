@@ -201,15 +201,16 @@ async function checkRecovery(p,vp){
     return {save:game.s,room:game.rooms[1].name};
   });
   const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
-  for(const rejected of ['{bad json',damagedInventory]){
+  for(const [rejected,options] of [['{bad json','true'],
+    [damagedInventory,JSON.stringify({creatures:'<b>bad</b>',speed:'constructor'})]]){
     // Seed after the outgoing page's pagehide autosave, before the new game boots.
-    const seed=await p.evaluateOnNewDocument(({save,rejected})=>{
+    const seed=await p.evaluateOnNewDocument(({save,rejected,options})=>{
       const id='legendofmacar.underworld.book1.v2';
       localStorage.removeItem(id+'.recovery'); // Synthetic test context only.
       localStorage.setItem(id,rejected);
       localStorage.setItem(id+'.safe',JSON.stringify(save));
-      localStorage.setItem(id+'.options','true');
-    },{save:fixture.save,rejected});
+      localStorage.setItem(id+'.options',options);
+    },{save:fixture.save,rejected,options});
     await p.reload({waitUntil:'load',timeout:60000});
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
@@ -231,6 +232,22 @@ async function checkRecovery(p,vp){
     if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
       result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
       throw Error('Save recovery failed: '+JSON.stringify(result));
+    // Both option-recovery paths must restore usable mode selectors.
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="style"]')?.textContent==='Creatures · Hybrid'&&
+      document.querySelector('#modal [data-cmd="speed"]')?.textContent==='Look speed · Normal');
+    await p.click('#modal [data-cmd="style"]');
+    await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="style"]')?.textContent==='Creatures · Painted');
+    await p.click('#modal [data-cmd="speed"]');
+    await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="speed"]')?.textContent==='Look speed · Fast');
+    for(let i=0;i<2;i++){
+      await p.click('#modal [data-cmd="style"]');
+      await p.click('#modal [data-cmd="speed"]');
+    }
+    await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="style"]')?.textContent==='Creatures · Hybrid'&&
+      document.querySelector('#modal [data-cmd="speed"]')?.textContent==='Look speed · Normal');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
     // Both recovery paths must produce a usable pack, not an invisible paused panel.
     await p.keyboard.press('i');
     await p.waitForFunction(()=>document.querySelector('#modal').open&&
