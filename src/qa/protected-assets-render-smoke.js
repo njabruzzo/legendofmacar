@@ -432,6 +432,48 @@ async function checkMovingDodge(p){
   }
 }
 
+async function checkSupplyNiche(p,vp){
+  const result=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    Object.assign(g.p,{x:31.12,y:59.78,yaw:-Math.PI/2,pitch:-.15});
+    MacarView.render(g,true,'Hybrid');
+    if(g.nearby()?.act!=='candle')throw Error('Entry stand prompt missing');
+    g.command('pin',3);
+    g.command('use');
+    if(g.fx.candle?.ix!==6||g.floor.pin!==3)throw Error('Reading the stand replaced the compass marker or lost the nearest flame');
+    const room=g.rooms.find(r=>r.name==='Supply Niche');
+    const tools=g.world.areas[room.ix].tools;
+    g.s.ix=room.ix;
+    Object.assign(g.p,{x:tools.x-1.5,y:tools.y,yaw:Math.PI/2,pitch:-.4});
+    if(g.nearby()?.act!=='tools')throw Error('Supply Niche prompt missing');
+    const canvas=document.querySelector('#scene'),gl=canvas.getContext('webgl');
+    function capture(){
+      MacarView.render(g,true,'Hybrid');
+      const {width,height}=canvas;
+      if(!gl)return canvas.getContext('2d').getImageData(0,0,width,height).data;
+      const pixels=new Uint8Array(width*height*4);
+      gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      return pixels;
+    }
+    const before=capture(),initial={...g.s.bag};
+    g.command('use');
+    if(g.fx.die!==11||g.s.bag.gp<=initial.gp||g.s.bag.potion!==initial.potion+1||
+      g.s.bag.rations!==initial.rations+1)throw Error('Missing Supply Niche cache reward');
+    if(!g.floor.searched.includes(room.ix)||g.nearby()?.act==='tools')throw Error('Tools remained searchable');
+    const after=capture(),bag=JSON.stringify(g.s.bag);
+    g.command('search');
+    if(g.fx.die!=null||JSON.stringify(g.s.bag)!==bag)throw Error('Duplicate tool search');
+    let changed=0;
+    for(let i=0;i<after.length;i+=4){
+      if(Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24)changed++;
+    }
+    return changed;
+  });
+  if(result<30)throw Error('No visible change after searching the Supply Niche');
+  console.log('PASS '+vp+' entry stand and Supply Niche search, changed pixels '+result);
+}
+
 async function checkTabletStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -1154,6 +1196,7 @@ async function runExpedition(base,vp,browser){
     await checkTouchOwnership(p,vp);
     await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
+    await checkSupplyNiche(p,vp);
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
