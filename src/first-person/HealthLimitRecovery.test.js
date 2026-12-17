@@ -39,3 +39,17 @@ test('Recover level and vigor limits without healing or reviving the party',asyn
   g.command('potion');
   assert(g.s.party[0].hp>9);
 });
+
+test('A living Macar remains eligible for potions and camp after a damaged roster flag',async()=>{
+  const {game}=await boot();
+  for(const flag of [false,undefined,0]){
+    Object.assign(game.s.party[0],{up:flag,hp:9});
+    const raw=JSON.stringify(game.s);
+    const {game:g}=await boot({localStorage:{getItem:k=>k===id?raw:null,setItem(){}}});
+    g.command('potion');
+    assert(g.s.party[0].hp>9);
+    g.command('camp');
+    assert.equal(g.s.party[0].hp,g.s.party[0].max);
+    assert(g.s.party.slice(1).every(p=>!p.up));
+  }
+});
