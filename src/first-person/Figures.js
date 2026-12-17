@@ -18,6 +18,8 @@
     duergar:[419,466,224,18,446,139,261,130,283]
   };
   const cache=new Map(),actors=new WeakMap();
+  // Parent-before-child traversal is invariant across all model poses.
+  const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
     const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
@@ -372,8 +374,8 @@
       yaw+=fall*1.05;
     }
     const transforms=[];
-    for(const i of [1,0,3,4,5,6,2,7,8,9,10]){
-      const parent=[1,-1,5,0,1,1,1,-1,-1,7,8][i];
+    for(const i of jointOrder){
+      const parent=jointParents[i];
       transforms[i]=matrix(joints[i],pivots[i],transforms[parent]);
     }
     const size=(m.size||m.h)*.94,cs=cos(yaw),sn=sin(yaw),cf=cos(fall*PI/2),sf=sin(fall*PI/2);
