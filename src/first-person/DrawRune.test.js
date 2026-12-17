@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true]){
+  test('A flame offers a single rune through the combat HUD, coarse='+coarse,async()=>{
+    const data=new Map(),localStorage={getItem:key=>data.get(key)??null,setItem:(key,val)=>data.set(key,val)};
+    const {game:g,elements,frame,listeners}=await boot({coarse,localStorage});
+    g.s.ix=6;
+    const fire=g.area.props.find(p=>p.brazier);
+    Object.assign(g.p,{x:fire.x,y:fire.y-1.6,yaw:Math.PI});
+    assert.ok(g.world.free(g.p.x,g.p.y));
+    frame(100);
+    assert.match(elements.hint.innerHTML,/Runes full/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
+    g.s.focus=1;
+    g.s.combat={round:1};
+    // Refresh through a command without advancing the simulated fight.
+    const key=key=>listeners.keydown({key,preventDefault(){}});
+    key('z');
+    assert.match(elements.prompt.innerHTML,/Draw one rune/);
+    if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:0});
+    else key('e');
+    assert.equal(g.s.focus,2);
+    assert.match(elements.notice.innerHTML,/rune restored/i);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
+    const {game:restored}=await boot({localStorage});
+    assert.equal(restored.s.focus,2);
+    assert.equal(restored.brazierInReach(),null);
+    restored.command('use');
+    assert.equal(restored.s.focus,2);
+  });
+}
