@@ -797,19 +797,21 @@
         }
       }
       const {focus,ix}=this.s;
-      if(Number.isInteger(focus)&&focus>=0&&focus<3){
-        const fire=this.brazierInReach();
-        if(fire){
-          if(this.approach())return null;
-          return {...fire,ix,act:'brazier',label:'Draw one rune'};
+      const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      if(fire&&this.approach())return null;
+      const pile=!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+        // The left bowl and bones can line up. Keep level controls usable
+        // by yaw alone, but let a deliberate tilt pick the lower target.
+        const aimError=(o,height)=>{
+          const pitch=Math.atan2(this.area.z+height-this.eyeZ,dist(p,o));
+          return Math.hypot(angle(bearing(p,o)-p.yaw),Math.min(Math.abs(p.pitch),Math.abs(p.pitch-pitch)));
+        };
+        if(!fire||aimError(pile,pile.h/2)<=aimError(fire,1.2)){
+          return {...pile,ix,act:'remains',label:'Examine bones'};
         }
       }
-      if(this.s.combat||this.hostile(this.room))return null;
-      const pile=this.area.props.find(prop=>prop.name==='Bones');
-      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
-        return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
-      }
-      return null;
+      return fire?{...fire,ix,act:'brazier',label:'Draw one rune'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
