@@ -1224,7 +1224,7 @@
     if(!sound)return;
     if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
   });
-  window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet,opts.creatures);}});
+  window.addEventListener('resize',()=>{if(g&&!sceneLost){V.resize();V.render(g,opts.quiet,opts.creatures);}});
   $('scene').addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     sceneLost=true;
