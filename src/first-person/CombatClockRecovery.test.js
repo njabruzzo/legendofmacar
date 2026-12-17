@@ -39,3 +39,14 @@ test('Companion clocks retain valid entries and keep ticking after a damaged sav
     assert.equal(h.s.combat.kin[1],first-.02);
   }
 });
+
+test('Impossible timers cannot freeze a companion or prevent healing',async()=>{
+  const {game:g}=await boot();
+  const safe=JSON.stringify(g.s);
+  g.alert(g.mobs.find(m=>!m.guard).ix);
+  g.s.combat.kin=[0,1.88,1e100,2.65,3.35];
+  g.s.combat.prayer=1e100;
+  const {game:h}=await resume(g.s,safe);
+  assert.deepEqual(Array.from(h.s.combat.kin),[0,1.88,.72,2.65,3.35]);
+  assert.equal(h.s.combat.prayer,0);
+});

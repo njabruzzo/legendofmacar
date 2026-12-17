@@ -72,3 +72,43 @@ for(const key of ['drowMatron','drowPriestess'])for(const quiet of [false,true])
     }
   }
 }
+
+// Reconstruct the painted scepter and crown, including camera-relative
+// shearing. The flight trail must point at the current waypoint even when
+// the north exit itself is around a corner.
+for(const quiet of [false,true])for(const yaw of [0,.8])for(const d of [2.2,3.2,4.7]){
+  const sn=Math.sin(yaw),cs=Math.cos(yaw);
+  for(const state of ['cast','flight','cornered','mage']){
+    const mage=state==='mage',casting=mage||state==='cast';
+    const m={x:sn*d,y:-cs*d,size:3.4,art:mage?'emberLord':'goblinKing',phase:2,
+      casting,wind:casting ? .29 : 0,attack:casting?'Cast':null};
+    if(state==='flight')m.flee={x:m.x,y:m.y-7,delay:.41};
+    const g={time:2,mobs:[m],flightWaypoint:()=>({x:m.x+4,y:m.y})};
+    const trail=[],lights=[];
+    let sprite;
+    render(g,quiet,{x:0,y:0,yaw},(name,...points)=>{
+      if(name==='plain')trail.push(points[3]);
+      if(name===m.art)sprite=points;
+    },(name,pt,z,h,w,tone,push)=>{
+      if(push>0)lights.push({name,w,at:[pt.x,pt.y,z+h/2]});
+    },(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
+    const [a,b,,top]=sprite;
+    const onPixel=(u,v)=>lights.some(l=>Math.hypot(...a.map((x,i)=>
+      x+(b[i]-x)*u/420+(top[i]-x)*(1-v/420)-l.at[i]))<1e-7);
+    if(!mage){
+      assert.equal(a[2],.018);
+      assert(.5-.87*(top[2]-1.46)/d>.01,'Crown in view');
+    }
+    if(casting){
+      assert.equal(lights.length,1);
+      assert.equal(lights[0].name,mage?'aura':'glare');
+      assert(lights[0].w<=m.size*.31);
+      assert(mage?onPixel(210,210):onPixel(365,49));
+    }
+    if(m.flee){
+      assert(onPixel(164,24)&&onPixel(201,11)&&onPixel(240,22));
+      assert(trail.length>=6&&trail.every(([x,y])=>x>m.x&&x<=m.x+4&&y===m.y));
+    }else assert.equal(trail.length,0);
+    if(state==='cornered')assert.equal(lights.length,0);
+  }
+}

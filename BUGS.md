@@ -125,3 +125,5 @@ A non-null primitive in a saved floor's awake, traps, open or vaults map passes 
 ## Companion timer recovery
 
 A truthy primitive combat record or primitive combat.kin throws during kinStep when a companion joins combat. Reproduced with the original method for true and three invalid clock values. Reject unusable combat records via existing recovery. Repair individual cooldowns on reload, retaining valid timers and encounter progress. Branch codex/companion-clock-recovery. Verify backup bytes, retained cooldowns and the next companion step.
+
+Independent review identified finite timers too large to decrement. Use the actual attack and prayer durations as upper bounds. Preserve exact endpoints and reset impossible timers on reload.

@@ -372,6 +372,7 @@
     return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
   }
+  const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
   function fieldCue(){
@@ -380,6 +381,13 @@
       return '<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>';
     };
+    const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
+    if(exit){
+      const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
+      const action=dist(g.p,exit)<1?'Hold the north passage':
+        directionArrows[(sector+8)%8]+' Cut him off at the north passage';
+      return '<div class="warn opening">'+action+'</div>';
+    }
     const rally=g.chiefRally;
     if(rally)return bar(rally,'Target the shaman to stop Bless');
     const gaze=g.eyeGaze;
@@ -428,7 +436,7 @@
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const cue=(spell?'Spell':threat.attack)+' · '+g.defenseHint(threat);
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
+        directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(e&&g.canRiposte(e)){
       riposteTarget=e;
@@ -756,6 +764,12 @@
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
+    if(fx.morale&&g.goblinKing?.hp>0){
+      const {roll,held}=fx.morale,lines=L2.DIALOGUE.king;
+      const cry='Goblin King · “'+(held?lines.hurt:lines.flee)+'”';
+      g.note(cry+' · Morale d100 '+roll+' · '+(held?'Holds':'Flees'));
+      g.message=g.message?cry+' · '+g.message:cry;
+    }
     // An opening hit can interrupt Bless in the same instant as the roar.
     if((fx.roar||fx.blessBroken)&&g.chief?.hp>0){
       const cry=fx.blessBroken?'Chief · “Where’s my blessing?”':'Chief · “Keep him off the shaman!”';
@@ -763,7 +777,7 @@
       g.message=g.message?cry+' · '+g.message:cry;
     }
     if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
-    if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
+    if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
     if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
