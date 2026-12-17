@@ -50,6 +50,7 @@
       !Array.isArray(s.party)||s.party.length!==kin.length||
       !s.party.every(p=>record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.max)&&
         Array.isArray(p.stats)&&p.stats.length===6&&p.stats.every(Number.isFinite))||
+      (s.combat&&!record(s.combat))||
       !record(s.floors)||!record(s.bag)||!record(s.flags)||
       !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
       !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||

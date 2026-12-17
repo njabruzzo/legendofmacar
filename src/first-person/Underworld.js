@@ -234,6 +234,7 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
+  const kinDelays=[0,.36,.72,1.14,1.5];
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
@@ -266,6 +267,12 @@
     }
     reload(){
       const s=this.s,f=this.floor;
+      // Preserve each valid companion cooldown when a save has partial timers.
+      if(s.combat&&typeof s.combat==='object'&&s.combat.kin!=null){
+        const saved=s.combat.kin;
+        s.combat.kin=kinDelays.map((delay,i)=>
+          Number.isFinite(saved[i])&&saved[i]>=0?saved[i]:delay);
+      }
       // Ranks are whole numbers from zero to three. Keep valid training while
       // repairing partial saves before stamina, damage and point arithmetic.
       const talents=s.talents&&typeof s.talents==='object'&&!Array.isArray(s.talents)?s.talents:{};
@@ -604,7 +611,7 @@
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
       if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
-      const clocks=combat.kin??=[0,.36,.72,1.14,1.5];
+      const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
