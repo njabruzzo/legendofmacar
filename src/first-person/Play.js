@@ -371,7 +371,7 @@
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(b&&e?.key==='firegiant'?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
@@ -407,7 +407,9 @@
       danger='<div class="warn opening">Opening · Strike</div>';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
-    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
+    const ward=e?.runeGuard>0
+      ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
+    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+dist(e,p).toFixed(1)+' m</span></div>'+
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     set('focus',enemy+danger);
     const prompt=(cmd,key,label,text=label)=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,'interact');
@@ -419,7 +421,11 @@
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
-    const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
+    const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
+      ward?'Break the ward with a maul hit':
+      !s.focus?'Land a hit or block to restore a rune':
+      e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+    const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
@@ -550,9 +556,16 @@
       s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
     return lifts+line('Grond’s altar',altar);
   }
+  function kingWarning(){
+    const {party,scout}=g.s;
+    if(scout!==0&&party[3].up&&party[3].hp>0)
+      return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
+    return '<blockquote>A miner’s warning · “Strike the King with a rune and he raises a ward. Let it fade or break it with your maul.”</blockquote>';
+  }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
+      (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
@@ -615,7 +628,8 @@
         title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
-        t='<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
+        t=(arg===10&&!s.floors[10]?kingWarning():'')+
+          '<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint),blocked=!storageOK||unread.has(checkpoint);

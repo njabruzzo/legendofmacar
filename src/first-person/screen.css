@@ -87,6 +87,7 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 .enemy button{color:var(--ice);font-size:14px;padding:5px 22px}
 .enemy h2{margin:4px 0 7px;letter-spacing:.05em;color:#fff2cc;font-size:clamp(20px,2.2vw,36px);font-variant:small-caps}
 .numbers{display:flex;justify-content:space-between;font-weight:bold;font-size:13px;padding:5px 0}
+.numbers .ward{color:#ffd482;margin-inline:5px}
 .warn{position:relative;width:max-content;max-width:88vw;margin:4px auto 0;padding:4px 16px 6px;background:linear-gradient(90deg,transparent,#260e07ed 12% 88%,transparent);color:#ffcea0;font-weight:bold;font-size:clamp(12px,1.18vw,17px);text-shadow:0 1px 3px #000}
 .warn span{font-size:1.24em;line-height:1}
 .warn i{display:block;position:absolute;bottom:0;height:2px;left:50%;transform:translateX(-50%);background:currentColor;box-shadow:0 0 7px currentColor}
@@ -337,6 +338,16 @@ dialog.speech{width:min(570px,94vw)}
   .battle #notice{top:32vh}
 }
 
+@media (orientation:portrait), (max-width:539px){
+  .numbers:has(.ward){flex-wrap:wrap}
+  .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
+}
+@media (orientation:portrait){
+  /* Keep the damage roll away from the target and the guard cue. */
+  .battle.giant #notice{top:61vh}
+  .battle.giant #party{top:max(25vh,182px)}
+}
+
 /* A single camera-space rig keeps both hands registered at every aspect ratio. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 
@@ -362,7 +373,7 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-/* A Fire Giant fills the upper centre through a Slam. Keep his face
+/* A Fire Giant or the King fills the upper centre. Keep the face
    clear and the tracking button stationary as he closes the gap. */
 @media (orientation:landscape) and (min-width:540px){
   .battle.giant #focus{
@@ -378,6 +389,7 @@ dialog.speech{width:min(570px,94vw)}
   }
   .giant #focus h2{text-align:left;margin:0;font-size:clamp(16px,1.6vw,23px)}
   .giant #focus .hp,.giant #focus .numbers{grid-column:1/-1}
+  .giant #focus .numbers:has(.ward){font-size:clamp(10px,1.25vw,13px)}
   .giant #focus button{grid-area:1/2;min-height:32px;padding-inline:5px}
   .giant #focus .warn{max-width:100%;padding-inline:6px;text-wrap:balance}
 }
