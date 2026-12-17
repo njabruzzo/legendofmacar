@@ -376,7 +376,10 @@
         if(!goal)goal=find('lever','lift')||(this.stair&&find('stair'))||find('crown','tooth')||find('door');
         target=this.world.areas[goal?.ix];
       }
-      if(!target){this.guide=null;return;}
+      // Clear the previous destination before searching. An unreachable pin
+      // must not keep a guide pointing along a stale route.
+      this.guide=null;
+      if(!target)return;
       const route=[[this.s.ix]],seen=new Set(route[0]);
       for(const path of route){
         const ix=path[path.length-1];

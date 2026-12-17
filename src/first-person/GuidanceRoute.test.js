@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('./Adventure.test');
+const {Expedition}=require('./Underworld');
+const areas=[{ix:0,x:0,y:0},{ix:1,x:0,y:1},{ix:2,x:0,y:2}];
+const g={floor:{pin:1},s:{n:2,ix:0},world:{areas},rooms:[{name:'Entrance',exits:[1,-1]},{name:'Hall',exits:[0,-1]},{name:'Sealed',exits:[]}],items:[]};
+const refresh=()=>Expedition.prototype.guidance.call(g);
+refresh();assert.equal(g.guide.ix,1);
+g.floor.pin=2;refresh();assert.equal(g.guide,null,'Unreachable pin must clear previous route');
+g.floor.pin=1;refresh();assert.equal(g.guide.towards,areas[1]);
+g.rooms[0].exits=[];refresh();assert.equal(g.guide,null,'Disconnected route must clear old guidance');
+console.log('Guidance clears stale destinations and recovers valid routes.');
