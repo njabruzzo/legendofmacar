@@ -1152,7 +1152,7 @@
     restoreRally(){
       const r=this.chiefRally,duration=roarDuration+root.L4.SHAMAN.segments.Bless;
       for(const m of this.mobs){
-        if(m.blessed!=null)m.blessed=Number.isFinite(m.blessed)&&m.key.startsWith('orc')?
+        if(m.blessed!=null)m.blessed=Number.isFinite(m.blessed)&&typeof m.key==='string'&&m.key.startsWith('orc')?
           clamp(m.blessed,0,root.L4.SHAMAN.bless.rounds):0;
       }
       if(r){
@@ -1193,7 +1193,7 @@
       const caster=this.shaman,spell=root.L4.SHAMAN;
       caster.cd=Math.max(caster.cd,spell.spellEverySec-spell.segments.Bless);
       for(const m of this.mobs){
-        if(m.key.startsWith('orc')&&dist(caster,m)<=blessRange&&this.world.clear(caster,m))m.blessed=spell.bless.rounds;
+        if(typeof m.key==='string'&&m.key.startsWith('orc')&&dist(caster,m)<=blessRange&&this.world.clear(caster,m))m.blessed=spell.bless.rounds;
       }
       this.fx.bless=true;
     }
