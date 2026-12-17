@@ -418,6 +418,33 @@
     if(b)guideUntil=0;
     set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
+  const traces=[
+    '',
+    'Under three pick marks on a miner’s brass tally, you find a name.',
+    'A greasy thumbprint hides the price on a goblin receipt. The delivery address is clear.',
+    'You tease a charcoal map out of the silk. Only one room is labelled.',
+    'An orc sentry scratched the name of his post inside a broken helm.',
+    'Silver thread spells out a chamber name on the cuff of a drow glove.',
+    'One line survives on the fire-blackened slate of a forge clerk.',
+    'A surveyor carved a chamber name deep into a chip of granite.',
+    'On a folded map, a single eye watches over a chamber name.',
+    'A goldsmith’s ledger names the room where the last chest went.',
+    'A pilgrim drew a tiny door beside one name in the temple register.'
+  ];
+  function vaultClue({ix,wall,open,reader}){
+    const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
+    const here=ix===g.s.ix,pinned=g.floor.pin===ix;
+    const name=attr(g.rooms[ix].name);
+    const hint=open?'The passage in the '+wall+' wall is open. The chest is still inside.':
+      reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
+      reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
+      'Look for a blue seal. Search the room for a draught to find the right wall.';
+    const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
+    return '<p>'+traces[g.s.n]+'</p><h2>'+name+'</h2><p>'+hint+'</p>'+
+      (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
+      '<div class="choices">'+mark+leave+'</div>';
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const cols=Math.max(...g.rooms.map(r=>r.x))+1,rows=Math.max(...g.rooms.map(r=>r.y))+1;
@@ -425,7 +452,7 @@
     let halls='',rooms='',labels='';
     for(const a of world.areas){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
-      if(!known&&!a.exits.some(here))continue;
+      if(!known&&floor.pin!==a.ix&&!a.exits.some(here))continue;
       if(known)for(const j of a.exits){
         const b=world.areas[j];if(!b)continue;
         halls+='<path d="M'+x+' '+y+' L'+locate(b.x)+' '+locate(b.y)+'" stroke="'+(here(j)?'#79603c':'#41372b')+'" stroke-width="17"/>';
@@ -550,6 +577,7 @@
       case 'camp':
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
         t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
+      case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=vaultClue(arg);break;
       case 'speech':
         title=arg.name;eyebrow='From the Deep Seam';
         if(arg.brother){
@@ -687,6 +715,7 @@
     else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
+    else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
@@ -844,7 +873,7 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
-      else if(k==='e'&&panel==='speech')close();
+      else if(k==='e'&&(panel==='speech'||panel==='remains'))close();
       return;
     }
     if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
