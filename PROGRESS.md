@@ -150,3 +150,8 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - An extended-health orc kept combat active through a blind retreat. Orbo previously jumped about nine metres. At 30, 60 and 120 Hz all four now walked back within 3.2 m after three seconds in scripted software Chromium.
 - #439 merged at c36488f after CI 50109155214. Pages 50110215085 succeeded and the three deployed game modules matched the merged blobs.
 - codex/dungeon-turns gameplay e0f0e64. All 97 barrel groups could be searched in cleared rooms. A single 16-triangle lattice marks the fresh cluster. The seal disappears after the shared room roll via E or F. Removed fixed books and potion props from casks. Standalone build 10,844,571 bytes. See branch PR for final integrated results.
+
+## 17 December 2026 • weapon contact
+
+- #441 merged as 12a1abf after 299 local files and CI 50111003212. Chromium E and F each awarded one search, persisted it and rejected the alternate key after reload.
+- #440, codex/skeleton-blade-contact. The impact fixture now supplies proceduralContact and checks recoil and the next hit. Blade contacts matched 64 poses. The fanged skeleton in the Chapel of Teeth struck below a level camera at 1.8 m. de617d8 raises its attacking wrist and flattens the swing. A scripted software Chromium parry at that distance now shows the burst on the sword. Confirm the combined checks and live View.js before handoff.
