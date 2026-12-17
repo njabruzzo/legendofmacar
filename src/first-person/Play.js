@@ -568,7 +568,10 @@
       s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
     return lifts+line('Grond’s altar',altar);
   }
-  function kingWarning(){
+  function descentWarning(n){
+    if(g.s.floors[n])return '';
+    if(n===5)return '<blockquote>The Matron’s orders to the Mage Gallery · “Hold your lightning until I rise. Shield me and strike at the intruder’s feet.”</blockquote>';
+    if(n!==10)return '';
     const {party,scout}=g.s;
     if(scout!==0&&party[3].up&&party[3].hp>0)
       return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
@@ -577,6 +580,7 @@
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
+      (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
@@ -645,7 +649,7 @@
         title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
-        t=(arg===10&&!s.floors[10]?kingWarning():'')+
+        t=descentWarning(arg)+
           '<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
