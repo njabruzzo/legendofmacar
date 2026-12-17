@@ -371,7 +371,7 @@
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(b&&e?.key==='firegiant'?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
@@ -421,7 +421,11 @@
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
-    const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
+    const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
+      ward?'Break the ward with a maul hit':
+      !s.focus?'Land a hit or block to restore a rune':
+      e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+    const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';

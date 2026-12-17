@@ -1,7 +1,7 @@
 # Resume development
 
-1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant design/architecture records. Inspect status, remote main, open PRs and exact-head checks; preserve concurrent work.
-2. Inspect codex/fire-runes and its PR, main QA and Pages. Verify deployed Adventure.js, Play.js, View.js, Stonework.js, Underworld.js and screen.css. Preserve #355. Keep the existing ten-minute monitor and check recorded runs before claiming independent execution.
-3. Keep Book I at ten floors. Test the floor VI Ember Hall fight with runes from both flame positions and the floor X cold braziers against the King. Review threat readability, spell impacts and reward balance with and without companions. Verify live browser play after every release.
-4. Audit differences between the Worg Pens and Outer Guard rooms, the King’s face and weapon materials, and the remaining static props. Preserve the painted assets. Physical touch, hardware frame times, audio and broader player evaluation remain open.
-5. Targeted tests, full npm test, standalone build, real-browser checks and independent review precede exact-head CI and authorized Pages release. Preserve assets, lore, saves and unrelated projects. Update affected memory with evidence and actionable next work.
+1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Check active work, remote main, CI and Pages before editing. Preserve #355, classic, artwork, saves and the existing ten-minute automation.
+2. Verify #443 Pages 50120279049 and main QA 50120281038. Check codex/royal-guard against main. Verify live Adventure.js, Play.js, View.js, Underworld.js and screen.css after release. Confirm the independent monitor from actual run records when available.
+3. Integrate codex/worg-pens after royal-guard. Test floor IV’s three ration decisions, landmarks and saved map names on keyboard and touch. Inspect floor VIII and IX watch posts, then review static props and encounter variety on the remaining floors.
+4. Keep Book I at ten floors. Track full runs, actual player difficulty, physical touch, frame pacing and audio as open evidence. Do not claim completion from file counts.
+5. Run targeted checks, npm test, standalone build, browser QA, independent review and exact commit CI. Merge and verify Pages and live files through the existing authorized path. Update affected records before handing off.

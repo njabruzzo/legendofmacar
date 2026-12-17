@@ -107,3 +107,9 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 - Movement from off-centre remains could snag on the pixie, toy, door or chest. VaultApproach checks walk and sprint at 30, 40, 50, 60 and 120 Hz. RelicReturn protects the near-straight path past the chest on IX.
 - The full company intercepted stick movement on 1024 × 768 touch. Browser smoke now checks native emulated gestures on two tablet layouts. Physical devices still need testing.
 - DrawRune covers invalid focus on primary and checkpoint reload. Preserve valid counts and digit strings, clamp finite values to whole slots, and default unreadable values to zero.
+
+## Book I follow-up • 17 December 2026
+
+- #443 at cf27f9d. Mixed cached versions could hide Pordum’s prompt with a script exception. The hint tolerates an older world module. PropPriority covers selecting bones without spending a flame in four halls and using the pressure plate beside the stealth check in Widow’s Walk.
+- BagRecovery covers a partial inventory that credited missing counters as NaN and persisted null after spending a search. Only known counters are normalized. Missing supplies start at zero.
+- RoyalGuard covers a maul contact in the same simulation tick as an earlier boss strike. Compare contact against the ward at tick start so the enemy update cannot subtract the elapsed time twice.

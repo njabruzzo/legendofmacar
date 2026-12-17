@@ -168,3 +168,10 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - codex/fire-runes, gameplay 8727f05. A fixed clearance allowance led to a repeat turn at the Strongroom chest during RelicReturn. Directional clearance now passes that return as well as 40 route cases across five rates. Full retest and deployment evidence belong to the PR.
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
+
+## Throne Room • 17 December 2026
+
+- #442 main QA 50118113242 and Pages 50118110625 passed. #443 merged at cf27f9d after 310 local files and CI 50119268805. The last interaction pass exercised keyboard and emulated touch in cleared Throne Room and on the Widow’s Walk plate, with stealth held before the first simulation step.
+- codex/royal-guard dc8c144. The King’s amber staff signals 1.8 seconds of half rune damage. Wait for it or land a maul hit. The first descent warns both groups and solo players. The journal repeats the counter until victory. His cold spell now gathers at his open hand. The close pose and boss panel keep his eyes visible. The original painting is unchanged.
+- Level 9, Lore 3, both bowls, solo and party, twelve seeds per combination. In 50 Hz simulations with ideal aim, rapid fire cleared 10/48 encounters inside three seconds, formerly 48/48. Spaced casts cleared 48/48 by 5.42 seconds. These are balance probes, not human completion times.
+- 315 files passed on 8f060b4. Additional HUD and timing checks cover both attack orders, portrait phone and landscape touch, and desktop WebGL. Chromium used staged saves and a scripted walk from the lift. Physical input, audio and hardware performance remain open.
