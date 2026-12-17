@@ -65,6 +65,17 @@
   const mod=(n,m)=>((n%m)+m)%m;
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
   const startingXP=4001,brotherHPGain=5;
+  const levelHP=i=>i?brotherHPGain:8;
+  function recoverHealthLimits(state){
+    // A damaged cap must never turn healing into damage. Preserve current HP.
+    const rank=state.talents?.vigor;
+    const vigor=Number.isFinite(rank)?Math.min(3,Math.max(0,Math.floor(rank))):0;
+    state.party.forEach((member,i)=>{
+      if(member.max>0&&member.max>=member.hp)return;
+      const earned=roster[i].hp+(state.lv-3)*levelHP(i)+(i?0:6*vigor);
+      member.max=Math.max(member.hp,earned);
+    });
+  }
   function levelFromBrothers(party){
     // Vigor changes Macar's maximum HP. Only the brothers have a fixed
     // gain, including spirits who have not yet been raised.
@@ -140,6 +151,7 @@
         // Preserve legacy digit strings but never refill unreadable charges.
         const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
         state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
+        recoverHealthLimits(state);
         // Victory and its XP belong to the last strike. A damaged counter
         // must leave that strike playable without replaying a completed rite.
         const total=L10.RITUAL.teeth;
@@ -210,7 +222,7 @@
       s.xp+=amount;
       while(s.lv<10 && s.xp>=Table.FIGHTER_XP['F'+(s.lv+1)]){
         s.lv++;
-        s.party.forEach((p,i)=>{const gain=i?brotherHPGain:8;p.max+=gain;if(p.hp>0)p.hp+=gain;});
+        s.party.forEach((p,i)=>{const gain=levelHP(i);p.max+=gain;if(p.hp>0)p.hp+=gain;});
         this.note('Level '+s.lv+' · The company grows stronger.');this.fx.level=s.lv;
       }
     }
