@@ -6,13 +6,13 @@ const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},close
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100},actor={x:0,y:-2,art:'orbo',spirit:true,size:1.54,yaw:0};
-let groups,renderedYaw;
+let groups,renderedYaw,guideLight;
 const env={
   MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(t,a,b)=>Math.min(b,Math.max(a,t))},
   MacarFigures:{catalog:{orbo:true},draw:(actor,z,time,quiet,yaw)=>{renderedYaw=yaw;return [{key:'iron'},{key:'gold'}];}},
-  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;}})
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;guideLight=cam.lamps[31];}})
 };
 run('Stonework',env);
 env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
@@ -30,6 +30,18 @@ function sample(side,depth=2,style='Hybrid'){
   return opacity;
 }
 assert.equal(sample(0),1);
+// Turning back into the company should fade the whole spirit at the camera,
+// not pop a full-size shield into view at the near cutoff.
+game.scout=actor;
+let previous=0;
+for(let i=0;i<=80;i++){
+  const opacity=sample(0,.921+i/100);
+  assert(opacity>=previous&&opacity-previous<.025,'Smooth fade at camera');
+  assert(Math.abs(guideLight+.56*opacity)<1e-6,'Scout light fades with the guide');
+  previous=opacity;
+}
+assert.equal(previous,1);
+game.scout=null;
 game.s.combat={};
 const center=sample(.17);
 assert(center>.3&&center<.45);
@@ -102,4 +114,4 @@ for(const key of ['soul-iron','aura']){
   if(key!=='aura')assert.equal(draw(key,center,2),faded);
   assert.equal(draw(key,undefined,1),full);
 }
-console.log('Combat-only companion fade, shield, aura, painted fallback and depth blending passed.');
+console.log('Near-camera and combat companion fade, shield, aura, painted fallback and depth blending passed.');

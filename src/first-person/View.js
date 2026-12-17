@@ -588,18 +588,22 @@
     }
     for(const scout of g.company){
       if(g.revivals?.some(a=>a.art===scout.art))continue;
-      if(!visible(scout,8)||ahead(scout)<-.8||dist(p,scout)<.92)continue;
+      if(!visible(scout,8)||ahead(scout)<-.8)continue;
+      // Soften the near cutoff when Macar backs into the formation.
+      const proximity=clamp((dist(p,scout)-.92)/.8,0,1);
+      if(proximity<=0)continue;
       const z=source.floorAt(scout.x,scout.y)+.13;
       const bob=quiet?0:.064*Math.sin(t*2.38+(scout.phase||0));
       const side=(scout.x-p.x)*cs+(scout.y-p.y)*sn;
-      const opacity=g.s.combat?companionOpacity(ahead(scout),side):1;
+      const nearFade=proximity*proximity*(3-2*proximity);
+      const opacity=nearFade*(g.s.combat?companionOpacity(ahead(scout),side):1);
       // Separate only faded cards so the room's lights and enemy effects stay at full strength.
       const layer=opacity<1?batches():null,paint=layer?billboard.bind(null,layer.quad):card;
       soul(scout,z+bob,paint);
       paint('aura',scout,z-.31,2,1.9,.69,-.28);
       if(!miniature(scout,z+bob,scout.yaw,opacity))paint('soul-'+scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
       if(layer)for(const part of layer.finish())figures.push({...part,opacity});
-      if(scout===g.scout)light(7,scout,z+.57,-.56);
+      if(scout===g.scout&&!lamps[31])light(7,scout,z+.57,-.56*nearFade);
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
