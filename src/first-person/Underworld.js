@@ -470,7 +470,8 @@
             lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
-            h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':actions[act][1]});
+            h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
+              act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
         }else if(a.anchor.d!=null&&f.looted.includes(a.ix)){
           // Retain only the scar. Older saves already record the room loot.
           const web=r.action==='pixie';

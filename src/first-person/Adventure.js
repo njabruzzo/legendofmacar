@@ -137,6 +137,11 @@
     get enemies(){return this.floor.foes[this.s.ix]||[];}
     get target(){return this.enemies[this.s.combat?.target||0];}
     get stair(){return ExitRules.forLevel(this.s.n).stairsOpenOn==='lever'?this.floor.lever:this.floor.boss;}
+    get stairRequirement(){return ExitRules.forLevel(this.s.n).stairsOpenOn==='lever'?'Throw the ruby lever':'Defeat the '+this.data.boss.name;}
+    get unclaimedTooth(){
+      const s=this.s;
+      return s.n<=7&&!s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id);
+    }
     get teeth(){return L10.RITUAL.toothIds.filter(id=>this.s.found.includes(id)).length; }
     // Keep both acquisition lists intact for revisits and older saves.
     // Preparing the altar places all seven teeth there, including missed ones.
@@ -268,11 +273,11 @@
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
       if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
       if(s.n===1&&this.allies===4){
-        return s.found.includes(this.data.quest.id)||s.altar.includes(this.data.quest.id)
+        return !this.unclaimedTooth
           ?['The Ruby Door','Defeat the six Thin Ones at the Ruby Door']
           :['The curse of Grond','Find the tooth in the Chapel of Teeth beyond the Ruby Door',this.teeth+' / 7'];
       }
-      if(s.n<8&&!s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id))return ['The curse of Grond','Find the electrum tooth',this.teeth+' / 7'];
+      if(this.unclaimedTooth)return ['The curse of Grond','Find the electrum tooth',this.teeth+' / 7'];
       return ['The descent',s.n===1?'Wake the six Thin Ones':'Find the ruby or defeat the floor boss'];
     }
     // Route to the nearest unexplored frontier, without bypassing encounters.
@@ -386,7 +391,7 @@
       switch(action){
         case 'door':this.begin(Array(this.data.rubyGuardian.count).fill(this.data.rubyGuardian.key),s.ix,true);return;
         case 'lever':f.lever=true;this.say('The chains begin to turn. The lift is ready.');this.fx.loot=true;return;
-        case 'stair':if(!this.stair){this.message=s.n===1?'Throw the ruby lever first.':'The stair opens when '+this.data.boss.name+' falls.';return;}
+        case 'stair':if(!this.stair){this.message=this.stairRequirement+' to open the stair.';return;}
           this.fx.travel=s.n+1;return;
         case 'lift':this.fx.travel=s.n+1;return;
         case 'return':this.fx.panel='travel';return;
@@ -432,7 +437,7 @@
       if(!Number.isInteger(to)||to<1||to>10||to===from)return;
       if(to>from && !s.floors[to] && (to!==from+1||!(this.stair||this.floor.lever)))return;
       if(to<from && !s.floors[to])return;
-      if(from<=7 && !s.found.includes(this.data.quest.id)&&!s.altar.includes(this.data.quest.id)){
+      if(this.unclaimedTooth){
         s.altar.push(this.data.quest.id);
         this.note('Grond’s unclaimed tooth returns to the final altar.');
         const ix=this.rooms.find(r=>['tooth','crown'].includes(r.action)).ix;

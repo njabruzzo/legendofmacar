@@ -600,12 +600,15 @@
   }
   function journalRoutes(){
     const s=g.s,f=g.floor;
-    const lifts=(s.n>1?line('Arrival lift','Return to earlier floors'):'')+
+    const lifts=(s.n>1?line('Arrival lift','Choose any visited floor'):'')+
       line('Ruby lift',f.lever?'Ready':f.guard?'Throw the lever':'Touch the ruby and defeat its guard');
-    if(s.n<10)return lifts+line('Stair',g.stair?'Open':s.n===1?'Throw the lever':'Defeat the '+g.data.boss.name);
+    if(s.n<10)return lifts+line('Stair',g.stair?'Open':g.stairRequirement);
     const altar=!f.boss?'Defeat the Undying King':g.riteLift?'Relics incomplete':
       s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
     return lifts+line('Grond’s altar',altar);
+  }
+  function toothWarning(){
+    return g.unclaimedTooth?'The tooth left here will return to Grond’s altar. ':'';
   }
   function descentWarning(n){
     if(g.s.floors[n])return '';
@@ -694,11 +697,11 @@
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
           simple('trade','Potion · 10 gold','potion','',s.bag.gp<10)+simple('trade','Rations · 5 gold','rations','',s.bag.gp<5)+simple('trade','Starmetal · 25 gold','starmetal','',s.bag.gp<25)+(s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
       case 'travel':
-        title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
+        title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
         t=descentWarning(arg)+
-          '<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
+          '<p>'+toothWarning()+'Look behind you on arrival. The lift serves every floor you’ve visited.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         const saved=read(checkpoint),blocked=!storageOK||unread.has(checkpoint);

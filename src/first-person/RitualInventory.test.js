@@ -69,14 +69,14 @@ test('The journal distinguishes the arrival lift from the optional ruby lift and
     return html;
   }
   assert.doesNotMatch(journal(),/Arrival lift/);
-  assert.match(journal(),/Stair<\/span><strong>Throw the lever/);
+  assert.match(journal(),/Stair<\/span><strong>Throw the ruby lever/);
   for(let n=2;n<=10;n++){
     g.floor.lever=true;
     g.command('travel',n);
     assert.equal(g.s.n,n);
     assert.ok(g.items.some(i=>i.act==='return'&&i.ix===0));
     const html=journal();
-    assert.match(html,/Arrival lift<\/span><strong>Return to earlier floors/);
+    assert.match(html,/Arrival lift<\/span><strong>Choose any visited floor/);
     assert.match(html,/Ruby lift<\/span><strong>Touch the ruby and defeat its guard/);
     if(n<10)assert.match(html,/Stair<\/span>/);
     else {
