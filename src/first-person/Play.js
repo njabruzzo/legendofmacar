@@ -10,22 +10,36 @@
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight';
+  const unread=new Set();
+  let pausedRead=false;
+  const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
-    try{return localStorage.getItem(key);}catch(e){storageOK=false;return null;}
+    try{
+      const raw=localStorage.getItem(key);
+      unread.delete(key);
+      return raw;
+    }catch(e){unread.add(key);return null;}
   }
   function decode(text){
     try{return JSON.parse(text);}catch(e){return null;}
   }
   function read(key){return decode(rawRead(key));}
   function store(key,obj){
-    if(key===saveId&&preserveSave)return;
+    if(unread.has(key)||key===saveId&&preserveSave||
+      pausedRead&&(key===saveId||key===saveId+'.safe'))return false;
     try{
       // Keep a fight and its retry history in the same atomic storage write.
       const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
       localStorage.setItem(key,JSON.stringify(saved));
-    }catch(e){storageOK=false;}
+      return true;
+    }catch(e){
+      // Manual saves report failure directly. A temporary refusal must not
+      // disable a later explicit retry or mark unrelated autosaves unavailable.
+      if(key!==checkpoint)storageOK=false;
+      return false;
+    }
   }
   function equipped(id,kind){
     return typeof id==='string'&&Object.hasOwn(gear,id)&&gear[id][1]===kind;
@@ -65,6 +79,11 @@
     // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
     // rather than borrowing a safe state from a different playthrough.
     if(fromCheckpoint&&g.s.combat&&!g.s.dead&&g.s.party[0].hp>0){rememberSafe(g.s,'checkpoint');return;}
+    if(!fromCheckpoint&&unread.has(saveId+'.safe')){
+      // Legacy fights depend on the separate safe slot. A fabricated fresh
+      // retry would otherwise be written into a perfectly valid primary.
+      pausedRead=true;retryKind='unread';lastSafe=null;return;
+    }
     const backup=loadState(safe);
     rememberSafe(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won?backup.s:new Expedition(book).s);
   }
@@ -74,7 +93,10 @@
     if(!restored){
       selected=safe;restored=loadState(safe);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
-      if(raw!==null){
+      // A failed read is not an empty slot. Saving even to a missing primary
+      // would hide an unread fallback on the next launch.
+      pausedRead=unread.has(saveId)||unread.has(saveId+'.safe')||unread.has(checkpoint);
+      if(!pausedRead&&raw!==null){
         // Retain the exact rejected payload before autosave can replace it.
         // If a previous backup exists or storage is full, leave primary intact.
         preserveSave=true;
@@ -90,6 +112,7 @@
     }
     g=restored||new Expedition(book);
     selectRetry(selected,fromCheckpoint,safe);
+    if(pausedRead){storageOK=false;return readWarning;}
     return message;
   }
   const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -521,9 +544,9 @@
         t='<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
-        const saved=read(checkpoint);
-        t='<p class="sub">'+(!storageOK?'Storage is unavailable. Keep this game open to retain progress.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
+        const saved=read(checkpoint),blocked=!storageOK||unread.has(checkpoint);
+        t='<p class="sub">'+(pausedRead?readWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Storage is unavailable. Keep this game open to retain progress.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
@@ -542,7 +565,7 @@
       case 'load':
         title='Return to your checkpoint?';t='<p>Progress since your manual save will be replaced.</p>'+simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       case 'dead':
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary')+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
@@ -666,9 +689,16 @@
       close();return;
     }
     if(cmd==='close'){close();return;}
-    if(cmd==='fresh'){preserveSave=false;replace(null);return;}
-    if(cmd==='retry'){replace(JSON.parse(lastSafe));return;}
-    if(cmd==='save'){store(checkpoint,g.s);close();notify(storageOK?'Checkpoint saved.':'Storage is unavailable.');return;}
+    if(cmd==='fresh'){
+      // Only this confirmed action authorizes replacing unread autosaves.
+      unread.delete(saveId);unread.delete(saveId+'.safe');
+      preserveSave=pausedRead=false;storageOK=true;replace(null);return;
+    }
+    if(cmd==='retry'){if(lastSafe)replace(JSON.parse(lastSafe));return;}
+    if(cmd==='save'){
+      const saved=storageOK&&store(checkpoint,g.s);
+      close();notify(saved?'Checkpoint saved.':'Checkpoint not saved. Storage is unavailable.');return;
+    }
     if(cmd==='restore'){const c=read(checkpoint);if(loadState(c))replace(c,true);return;}
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;

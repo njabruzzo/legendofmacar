@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
 
-module.exports=async function bootPlay({coarse=false}={}){
+module.exports=async function bootPlay({coarse=false,localStorage={getItem(){return null;},setItem(){}}}={}){
   const listeners={},elements={};
   const getElementById=id=>elements[id]??={
     addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];},
@@ -14,11 +14,11 @@ module.exports=async function bootPlay({coarse=false}={}){
   const document={getElementById,addEventListener(name,fn){listeners[name]=fn;}};
   let game,step,now=100;
   const ctx=vm.createContext({
-    console,document,addEventListener(){},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
-    setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null;},setItem(){}},
+    console,document,addEventListener(name,fn){listeners[name]=fn;},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
+    setTimeout(){},clearTimeout(){},localStorage,
     requestAnimationFrame(fn){step=fn;},
     MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
-    MacarView:{adapt(){},picture:()=>'',prepare(){},render(){}}
+    MacarView:{adapt(){},picture:()=>'',prepare(){},render(g){game=g;}}
   });
   ctx.window=ctx;
   const run=file=>vm.runInContext(read(file),ctx,{filename:file});
@@ -26,11 +26,8 @@ module.exports=async function bootPlay({coarse=false}={}){
     run(file);
     if(file.endsWith('/Underworld.js'))break;
   }
-  ctx.MacarWorld.Expedition=class extends ctx.MacarWorld.Expedition{
-    constructor(...args){super(...args);game=this;}
-  };
   run('src/first-person/Play.js');
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(elements.loading.hidden&&game&&step,'game booted');
-  return {game,document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
+  return {get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
 };
