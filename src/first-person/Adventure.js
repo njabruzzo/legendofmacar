@@ -203,12 +203,14 @@
     // the altar is off the normal descent route. It serves all visited floors.
     get riteLift(){
       const s=this.s;
-      if(s.n<8||!s.floors[10]?.boss)return null;
+      if(s.n===1||!s.floors[10]?.boss)return null;
       const hammer=s.found.includes('holy_hammer'),anvil=s.found.includes('holy_anvil');
-      if(s.n===10&&!hammer&&!anvil)return ['The sacred forge','Take the lift to floors 8 and 9 for both relics'];
-      if(s.n>=9&&anvil&&!hammer)return ['The sacred forge','Take the lift to floor 8 for the Holy Hammer'];
-      if(s.n===10&&hammer&&!anvil)return ['The sacred forge','Take the lift to floor 9 for the Holy Anvil'];
-      if(s.n===8&&hammer&&anvil)return ['The final rite','Take the lift to floor 10 for the final rite'];
+      // A side trip to the earlier halls should not restart the descent.
+      const awayFromRelics=s.n!==8&&s.n!==9;
+      if(awayFromRelics&&!hammer&&!anvil)return ['The sacred forge','Take the lift to floors 8 and 9 for both relics'];
+      if(s.n!==8&&anvil&&!hammer)return ['The sacred forge','Take the lift to floor 8 for the Holy Hammer'];
+      if(awayFromRelics&&hammer&&!anvil)return ['The sacred forge','Take the lift to floor 9 for the Holy Anvil'];
+      if(s.n<=8&&hammer&&anvil)return ['The final rite','Take the lift to floor 10 for the final rite'];
       return null;
     }
     objective(){
