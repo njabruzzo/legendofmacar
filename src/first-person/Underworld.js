@@ -481,8 +481,9 @@
         a.wind=Math.max(0,a.wind-dt);
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
-        if(!m||m.hp<=0||!this.mobs.includes(m)||m.mode!=='chase'||
-            dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m)){
+        // Talpor is healing the company, not attacking the selected enemy.
+        if(!a.restore&&(!m||m.hp<=0||!this.mobs.includes(m)||m.mode!=='chase'||
+            dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m))){
           clocks[i]=.35;continue;
         }
         clocks[i]=[0,1.88,2.1,2.65,3.35][i];
@@ -506,7 +507,8 @@
           const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
           caption=kin[i].name+' · '+name+(amount?' −'+Math.min(hp,amount):' · Miss');
         }
-        a.contact={x:m.x,y:m.y,z:world.floorAt(m.x,m.y)+m.size*.52};
+        const contact=a.restore?a:m;
+        a.contact={x:contact.x,y:contact.y,z:world.floorAt(contact.x,contact.y)+contact.size*.52};
         this.fx.kin={actor:a,amount,restore:a.restore};
         this.kinCue={caption,until:this.time+1.12};
       }
