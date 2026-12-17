@@ -51,3 +51,17 @@ test('Damaged saves restore a usable rune count without refilling spent power',a
     }
   }
 });
+
+test('A cached world without brazier support still renders a full-rune HUD',async()=>{
+  const {game:g,elements,frame}=await boot();
+  // Pages can cache the world and HUD scripts independently across releases.
+  g.brazierInReach=undefined;
+  g.p.yaw=Math.PI;
+  assert.equal(g.s.focus,3);
+  assert.equal(g.nearby(),null);
+  frame(100);
+  assert.doesNotMatch(elements.hint.innerHTML,/Runes full/);
+  g.p.yaw=0;
+  frame(100);
+  assert.match(elements.prompt.innerHTML,/Pordum/);
+});

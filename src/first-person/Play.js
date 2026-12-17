@@ -414,7 +414,7 @@
     const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
     set('prompt',check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach();
+    const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
