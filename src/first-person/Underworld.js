@@ -444,6 +444,12 @@
           this.restoreAreaDefense(saved,f.galleryStrike,this.galleryDanger ? .65 : 0);
         }
       }
+      // Area warnings own their saved protection and grace deadlines.
+      if(s.combat&&!this.pendingAreaAttack){
+        const remaining=s.combat.orboSeconds;
+        if(this.validShield(remaining))this.timers.shield=remaining;
+        else delete s.combat.orboSeconds;
+      }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -1459,13 +1465,24 @@
       if(this.s.n===8)return this.eyeGaze;
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
+    validShield(seconds){
+      const {party,combat}=this.s;
+      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&
+        party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
+    }
+    recordShield(){
+      const {combat}=this.s,mark=this.pendingAreaAttack,seconds=this.timers.shield;
+      if(mark)mark.shield=seconds;
+      if(!combat)return;
+      // A warning can resolve later this tick, before the next save.
+      if(seconds>0)combat.orboSeconds=seconds;
+      else if(combat.orboSeconds!==undefined)delete combat.orboSeconds;
+    }
     restoreAreaDefense(saved,mark,grace){
       // Only a valid, active warning can carry Orbo’s remaining shield.
       // Never extend a protected deadline beyond its saved protection.
-      const {party,combat}=this.s,shield=saved.shield;
-      if(combat&&Number.isInteger(combat.round)&&combat.round>=0&&party[3].up===true&&party[3].hp>0&&
-          Number.isFinite(shield)&&shield>0&&shield<=shieldDuration&&
-          Object.keys(mark).every(k=>saved[k]===mark[k])){
+      const shield=saved.shield;
+      if(this.validShield(shield)&&Object.keys(mark).every(k=>saved[k]===mark[k])){
         mark.shield=this.timers.shield=shield;
       }
       if(!beforeExpiry(mark.remaining,this.timers.shield))mark.remaining=Math.max(grace,mark.remaining);
@@ -2088,8 +2105,7 @@
       t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
       if(rune===3){
         t.shield=shieldDuration;
-        const mark=this.pendingAreaAttack;
-        if(mark)mark.shield=t.shield;
+        this.recordShield();
       }
       if(!support){
         const hitList=rune===1?[m]:victims;
@@ -2186,8 +2202,7 @@
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
-      const mark=this.pendingAreaAttack;
-      if(mark)mark.shield=t.shield;
+      this.recordShield();
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);

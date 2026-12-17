@@ -34,3 +34,7 @@ First-person state uses `legendofmacar.underworld.book1.v2`, with `.checkpoint`,
 Optional `_retry: {kind, state}` metadata in combat/death save payloads binds retry history atomically to the saved expedition. Strip it before simulation and from nested snapshots; validate retry targets without rejecting an otherwise usable primary. `beforeFight` targets are peaceful living states; legacy combat checkpoints can use `checkpoint` targets and an accurate Retry checkpoint label. Preserve existing save version, `.safe` compatibility and exact `.recovery` retention. Shipped PR #388 with deterministic regression, independent review, Chrome CI and live deployment verified. See SAVE-06.
 
 Settled creature/figure batches expose a geometry revision (shipped PR #387). WebGL static slots retain buffer ID and uploaded revision; a changed revision updates existing GPU storage once. Moving batches use the shared streaming buffer. Reset deletes cached static IDs and clears slots. Unversioned static dungeon batches retain existing identity-based reuse.
+
+### Orbo protection during combat
+
+Optional combat.orboSeconds stores remaining simulation seconds, bounded to (0, 4.5] for a living, recruited Orbo in a valid combat round. Active area warnings use their own shield and deadline checks. Once a warning resolves, only the explicit combat timer can carry the remaining protection through a reload. Legacy saves without either source resume unprotected. The resolved attack is never replayed. No wall clock or animation state is persisted.
