@@ -40,6 +40,8 @@ for(const hz of [30,50,60,120])test('Four approaches at '+hz+' Hz keep the King 
     const {xp,kills}=g.s;
     Object.assign(g.p,{x:48+x*7.3,y:16+y*7.3});
     assert.ok(g.world.free(g.p.x,g.p.y));
+    // A guard that has closed with the King still falls to the same rune.
+    Object.assign(guard,{x:m.x-3.3,y:m.y});
     g.face(bearing(g.p,m));
     m.hp=20;
     g.command('power',0);
