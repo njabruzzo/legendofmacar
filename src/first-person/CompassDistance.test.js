@@ -44,6 +44,36 @@ for(const [floor,route] of [
     g.command('pin',mid.ix);
     assert.equal(metres(play),Math.ceil(distance(g.p,turn)+distance(turn,mid)));
     g.command('pin',g.s.ix);
+    // Follow only the bearing, including the two right-angle turns.
+    // A cell changes partway down the hall, well before the actual corner.
+    const remaining=()=>distance(g.p,g.guide.waypoint)+g.guide.remaining;
+    let previous=remaining();
+    const visited=[g.room.name];
+    for(let i=0;previous>1.2;i++){
+      assert.ok(i<900,'The guide reaches the objective');
+      const aim=g.guide.towards;
+      g.face(Math.atan2(aim.x-g.p.x,g.p.y-aim.y)-g.p.yaw);
+      g.walk(.025,{forward:1});
+      if(g.room.name!==visited.at(-1)){
+        visited.push(g.room.name);
+        if(visited.length===2){
+          g.s=JSON.parse(JSON.stringify(g.s));
+          g.reload();
+          g.mobs=[];
+        }
+      }
+      const next=remaining();
+      assert.ok(next<previous&&previous-next<.5,g.room.name+': '+previous+' → '+next);
+      previous=next;
+    }
+    assert.deepEqual(visited,route);
+    assert.equal(g.nearby(),g.guide.goal);
+    // A player can also cut the corner and enter the next lane off-centre.
+    stand({...turn,y:turn.y-1.6});
+    assert.equal(g.guide.towards.ix,turn.ix);
+    g.face(-Math.PI/2-g.p.yaw);
+    for(let i=0;i<12;i++)g.walk(.025,{forward:1,side:-1});
+    assert.equal(g.guide.towards.ix,mid.ix);
     stand(last);
     assert.equal(metres(play),Math.ceil(distance(last,goal)));
     stand(finish);

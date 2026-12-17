@@ -62,6 +62,25 @@
     return {quad,finish,model};
   }
   const point=(p,z)=>[p.x,p.y,z];
+  // A removable brass-bound enamel seal around the tall cask. Match
+  // the eight tapered staves so the inlay stays flush from every approach.
+  function supplySeal(item,z){
+    const {quad,finish}=batches();
+    const {x,y,h,angle}=item;
+    for(let i=0;i<8;i++){
+      const a=angle+(i+.5)*Math.PI/4,cs=Math.cos(a),sn=Math.sin(a);
+      const at=(u,v)=>{
+        const radius=.418-(v-.73)*.24;
+        const r=radius*Math.cos(Math.PI/8),s=u*radius*Math.sin(Math.PI/8);
+        return [x+h*(r*cs-s*sn),y+h*(r*sn+s*cs),z+h*v];
+      };
+      // The hall's gold lattice has a central turquoise stone between
+      // linked chevrons. Repeat one inset across each stave.
+      const tone=.96+.18*sn-.13*cs;
+      quad('gold',at(-1,.75),at(1,.75),at(1,.957),at(-1,.957),tone,.56,.31,.22,.345);
+    }
+    return finish()[0];
+  }
   function build(g){
     let quad,finish,model;
     const geometry=[],lights=[],dressing=[],shadows=[];
@@ -246,8 +265,6 @@
         if(item.name)model(item.name,item,z,item.h,item.angle);
         shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
         if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
-        if(item.name==='Barrel'&&seed%2)model('Potion',item,z+item.h,.34);
-        if(item.name==='Barrel'&&seed%2===0)model('Book_Open',item,z+item.h,.081,.83);
       }
       for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);
       for(let d=0;d<4;d++){
@@ -359,6 +376,10 @@
         }
       }
       for(const batch of finish())geometry.push({...batch,ix:a.ix});
+      // Keep the seal separate from the room's immutable mesh. Searching
+      // removes just this batch without rebuilding or uploading the masonry.
+      const cask=a.props.find(item=>item.name==='Barrel');
+      if(cask)geometry.push({...supplySeal(cask,z),ix:a.ix,seal:true});
     }
     // Bake a local diffuse field once per room. Every surface samples the same
     // flame positions, including lamps outside the eight live specular slots.
