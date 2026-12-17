@@ -368,6 +368,7 @@
     return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
   }
+  const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
   function fieldCue(){
@@ -376,6 +377,13 @@
       return '<div class="warn '+(danger?'':'arcane')+'">'+label+
         '<i style="width:'+elapsed+'%"></i></div>';
     };
+    const exit=g.goblinKing?.flee;
+    if(exit){
+      const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
+      const action=dist(g.p,exit)<1?'Hold the north passage':
+        directionArrows[(sector+8)%8]+' Cut him off at the north passage';
+      return '<div class="warn opening">'+action+'</div>';
+    }
     const rally=g.chiefRally;
     if(rally)return bar(rally,'Target the shaman to stop Bless');
     const gaze=g.eyeGaze;
@@ -424,7 +432,7 @@
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const cue=(spell?'Spell':threat.attack)+' · '+g.defenseHint(threat);
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
+        directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(e&&g.canRiposte(e)){
       riposteTarget=e;
