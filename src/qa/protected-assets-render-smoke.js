@@ -353,15 +353,32 @@ async function checkRemainingKin(p,vp){
         if(!target)throw Error('No remains for '+key);
         for(let i=0;i<120;i++){
           g.face(MacarWorld.bearing(g.p,target)-g.p.yaw);
-          if(g.nearby()===target)return;
+          if(g.nearby()===target){
+            document.addEventListener('keydown',()=>{window.recruitment.started=g.time;},{once:true,capture:true});
+            return;
+          }
           g.tick(1/60,{forward:1});
         }
         throw Error('Could not approach '+key);
       },key);
       await p.keyboard.press('e');
-      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      try{
+        // The game caps elapsed time per frame on slow software renderers.
+        await p.waitForSelector('#modal.speech[open]',{timeout:45000});
+      }catch(error){
+        const state=await p.evaluate(()=>{
+          const g=window.recruitment.game,modal=document.querySelector('#modal');
+          return {hidden:document.hidden,focused:document.hasFocus(),panel:modal.open?modal.className:null,
+            allies:g.allies,nearby:g.nearby()?.act,time:g.time,
+            revivals:g.revivals.map(a=>({art:a.art,elapsed:g.time-a.risingAt,duration:a.riseDuration}))};
+        });
+        throw new Error(vp+' recruitment timed out for '+key+' '+JSON.stringify(state),{cause:error});
+      }
       await p.evaluate((key,count)=>{
-        const {game,rising}=window.recruitment;
+        const {game,rising,started}=window.recruitment;
+        // Dialogue pauses simulation. Allow the 1.4 s rise plus one 20 ms tick.
+        if(!Number.isFinite(started)||game.time-started>1.421)
+          throw Error('Late dialogue for '+key+' after '+(game.time-started)+' game seconds');
         if(!rising.has(key)||game.allies!==count||game.items.some(a=>a.act===key))
           throw Error('Wrong spirit or roster after '+key);
       },key,index+2);
