@@ -269,3 +269,7 @@ The permanent regression chooses Walk alone via the scout command, checks the se
 - Tap the movement stick, then touch it again within 300 ms and drag. The rim turns teal. Keep holding while tapping Strike. Release to stand. A normal drag uses the previous walk and sprint rules. On keyboard, hold C.
 - Fresh ordinary sentries spot a sneaking player at 1.9 m. The maul still reaches 2.78 m. Walking in from East Cut now gives roughly half a second for the opening attack. Alarmed rooms, guards, bosses and their escorts retain their detection range. A failed attack roll can still miss.
 - Real approaches at 30, 60 and 120 Hz reached the Bluff choice and a double-damage blow. Chromium at 844×390 showed the touch hint and landed a 16-damage ambush with a second finger. An earlier trial rolled a natural one and missed. Physical timing remains unverified.
+
+### Portrait guide regression · 17 December
+
+Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome check for Menu → How to play, touch sneak and solo instructions, horizontal overflow, initial scroll position and tapping the bottom return action. Script syntax checked locally. Await exact revision browser CI. Physical touch and live file hashes remain separate checks.
