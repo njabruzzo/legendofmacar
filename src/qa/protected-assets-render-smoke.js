@@ -963,6 +963,38 @@ async function checkCheckpointRetry(p,vp){
   },{timeout:10000});
   console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
 }
+// Exercise the entrance jamb in both renderers. Use an isolated expedition
+// so the staged retreat cannot leak into the browser's saved campaign.
+async function checkDoorwayStrike(p,vp){
+  const cases=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    return [[22,false],[2,false],[2,true]].map(([initial,covered])=>{
+      let seed=initial;
+      const {Expedition,bearing,gap}=MacarWorld;
+      const g=new Expedition(book,null,()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
+      const m=g.mobs[0],room=g.world.areas[0],hp=m.hp;
+      const x=room.x-gap+.105,y=room.y-room.size+.025;
+      Object.assign(g.p,{x:x-.75,y:y+.75});
+      Object.assign(m,{x:x+.75,y:y-.75});
+      g.p.yaw=bearing(g.p,m);
+      g.command('attack');
+      if(g.pendingStrike?.target!==m)throw Error('Maul did not acquire the visible goblin');
+      g.tick(.02,{});
+      if(g.s.combat||m.mode!=='return')throw Error('Expected retreat before maul contact');
+      if(covered)g.p.x-=.32;
+      MacarView.render(g,false,'Hybrid');
+      for(let i=0;i<12&&g.pendingStrike;i++)g.tick(.02,{});
+      MacarView.render(g,false,'Hybrid');
+      if(g.pendingStrike)throw Error('Unresolved maul strike');
+      if(covered)return m.hp===hp&&g.fx.die==null&&/only air/.test(g.message);
+      if(!Number.isInteger(g.fx.die))throw Error('Open swing did not roll');
+      return initial===2?m.hp<hp&&g.fx.hit===true:m.hp===hp&&g.fx.hit===false;
+    });
+  });
+  if(!cases.every(Boolean))throw Error('Expected a miss, a hit and a blocked swing');
+  console.log('PASS '+vp+' retreat during maul swing and doorway cover');
+}
+
 // Observe real WebGL uploads for revised settled meshes; do not substitute GL.
 async function checkSettledUploads(p,vp){
   if(vp!=='laptop')return;
@@ -1125,6 +1157,7 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
+    await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
     await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){
