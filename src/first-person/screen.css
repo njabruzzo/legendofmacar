@@ -363,7 +363,7 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-/* A Fire Giant fills the upper centre through a Slam. Keep his face
+/* A Fire Giant or the King fills the upper centre. Keep the face
    clear and the tracking button stationary as he closes the gap. */
 @media (orientation:landscape) and (min-width:540px){
   .battle.giant #focus{
@@ -379,6 +379,7 @@ dialog.speech{width:min(570px,94vw)}
   }
   .giant #focus h2{text-align:left;margin:0;font-size:clamp(16px,1.6vw,23px)}
   .giant #focus .hp,.giant #focus .numbers{grid-column:1/-1}
+  .giant #focus .numbers:has(.ward){font-size:clamp(10px,1.25vw,13px)}
   .giant #focus button{grid-area:1/2;min-height:32px;padding-inline:5px}
   .giant #focus .warn{max-width:100%;padding-inline:6px;text-wrap:balance}
 }
@@ -397,4 +398,9 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (min-height:581px){
   .touch .member:before{pointer-events:none}
   .touch #stick{top:75%;left:max(16%,calc(max(var(--edge),env(safe-area-inset-left)) + var(--face) + 120px))}
+}
+
+@media (orientation:portrait), (max-width:539px){
+  .numbers:has(.ward){flex-wrap:wrap}
+  .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
 }
