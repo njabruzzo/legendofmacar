@@ -563,22 +563,31 @@
       if(update)this.ranks={form,front,march:this.march,ids:rest.join(),next:this.time+.22};
       for(const [j,i] of rest.entries()){
         let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
+        const distant=a&&dist(a,p)>6.8;
         let q=a?.slot;
-        if(update||!q){
+        if(update||!q||distant){
           const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
           const y=form?3.55-Math.abs(x)*.19:j<2?-1.65:-3.4;
           if(front){
             const melee=i===1||i===3,side=i<=2?-1:1;
             const span=melee?1.32:2.46;
             const depth=melee?clamp(dist(p,front)-.58,1.55,6.25):clamp(dist(p,front)*.52,1.35,3.15);
-            q=this.station(yaw,side*span,depth,placed)||q;
-          }else q=this.station(yaw,x,y,placed)||q;
+            q=this.station(yaw,side*span,depth,placed);
+          }else q=this.station(yaw,x,y,placed);
         }
-        if(!q)continue;
-        placed.push(q);
-        if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
+        // A crowded entrance or narrow corridor may have no free formation
+        // slot yet. Keep the spirit in the roster at a safe position and
+        // retry the rank search instead of dropping that brother entirely.
+        if(!q){
+          const wait=a&&!distant&&w.clear(a,p)?a:p;
+          q={x:wait.x,y:wait.y};
+        }
+        if(!a||distant||(!w.clear(a,p)&&!w.clear(a,q))){
+          // A previously valid slot can lose sight of Macar between rank updates.
+          if(!w.clear(q,p))q={x:p.x,y:p.y};
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
         }
+        placed.push(q);
         a.ally=i;
         a.slot=q;
         const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
