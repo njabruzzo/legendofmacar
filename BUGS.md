@@ -173,4 +173,4 @@ A goblin just beyond the 19 m pursuit limit rolled initiative 100 times in two s
 
 ### Companion jumps during retreat from Goblin Watch
 
-On f611de7 Fendur jumped on frame 93 at 30 Hz. Visible spirits now walk through the transition out of combat, including the returning guide. A planted turn no longer counts as a blocked step. CompanionSprint checks four distinct spirits, stride limits, clearance and regrouping at 30, 60 and 120 Hz. Local first-person suite passed 79 tests and encounter matrix output matched the previous baseline. Browser review pending.
+On f611de7 Fendur jumped on frame 93 at 30 Hz. Visible spirits with a formation slot now walk through disengagement, including the returning guide. A planted turn no longer counts as a blocked step. CI caught a missing-slot regression on 7965a89. Restored normal regrouping when no rank fits. All 80 local first-person tests including RankRetry and CompanionSprint passed and the encounter matrix matched baseline. Browser verification pending.

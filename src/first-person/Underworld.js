@@ -871,7 +871,7 @@
         // before the route back to that brother’s station closes. Keep
         // walking the clear route instead of snapping into the new rank.
         const visible=a&&w.clear(a,p);
-        const canReturn=distant&&!a.returnBlocked&&!form&&(visible||q&&s.combat&&separation<=11&&w.clear(a,q));
+        const canReturn=distant&&!a.returnBlocked&&!form&&q&&(visible||s.combat&&separation<=11&&w.clear(a,q));
         // A crowded entrance or narrow corridor may have no free formation
         // slot yet. Keep the spirit in the roster at a safe position and
         // retry the rank search instead of dropping that brother entirely.
