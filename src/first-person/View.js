@@ -622,7 +622,9 @@
       animalBatches.push(batch);
       return true;
     }
-    const rigged=m=>style!=='Painted'&&m.art==='skeleton'||!renderer.soft&&style==='Prototype'&&['goblin','goblinKing','orc','ogre','duergar','guard','sergeant','warlord','chieftain','kobold'].includes(m.art);
+    const rigged=m=>style!=='Painted'&&m.art==='skeleton'||style==='Prototype'&&
+      (['ogre','guard','sergeant','warlord','chieftain','kobold'].includes(m.art)||
+       !renderer.soft&&['goblin','goblinKing','orc','duergar'].includes(m.art));
     // Procedural fighter footsteps follow resolved travel rather than a free-running clock.
     function fighterGait(m,quiet,direction=m.moveForward??1){
       if(quiet||!m.walking||!direction)return 0;
@@ -642,7 +644,7 @@
       const f=[Math.sin(a),-Math.cos(a)], r=[Math.cos(a),Math.sin(a)];
       const fallSin=Math.sin(fall),fallCos=Math.cos(fall);
       const support=m.fallenAt!=null&&m.art!=='skeleton'?humanoidSupport(fallSin,fallCos):.19*fallSin;
-      const N=m.art==='skeleton'?(renderer.soft?4:6):8;
+      const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
       const directions=Array.from({length:N},(_,i)=>{
         const q=i*2*Math.PI/N;
         return [Math.cos(q),Math.sin(q)];
