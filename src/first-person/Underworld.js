@@ -1564,6 +1564,18 @@
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
+      // Resolve movement and earlier contacts up to the lightning flash.
+      // Share feedback across both intervals and sample attack only once.
+      const impact=this.s.n===5?this.galleryStrike?.remaining:0;
+      if(impact>0&&beforeExpiry(impact,dt)){
+        this.advanceStep(impact,input,false);
+        if(this.s.dead||this.s.won)return;
+        dt-=impact;
+      }
+      this.advanceStep(dt,input,true);
+    }
+    advanceStep(dt,input,allowAttack){
+      const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
@@ -1574,8 +1586,6 @@
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
       this.walk(dt,input,dashDt);
-      if(this.s.dead||this.s.won)return;
-      if(this.s.n===5)this.galleryStep(dt,defense);
       if(this.s.dead||this.s.won)return;
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
@@ -1596,7 +1606,7 @@
         if(this.s.dead||this.s.won)return;
       }
       this.meleeStep(dt,wardAtStart);
-      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
+      if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
       // A queued guard only starts when the swing, stun or dodge ends.
       if(heldParry===null&&this.guarding){
         defense.parry=defense.guardFrom+t.parry;
@@ -1613,6 +1623,9 @@
       this.kinStep(dt);
       this.revivalStep();
       if(this.s.combat)this.cleanup();
+      // A kill through this instant cancels the mark. A new cast made
+      // during this interval must still receive its full warning time.
+      if(gallery)this.galleryStep(dt,defense);
     }
     command(cmd,arg){
       const s=this.s;
