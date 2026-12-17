@@ -89,12 +89,16 @@ async function checkKinCall(p,vp){
     await p.waitForFunction(()=>window.kinGame);
     await p.evaluate(()=>{
       const g=window.kinGame;window.kinPin=g.floor.pin;
-      g.floor.pin=0;g.guidance();g.time+=13;window.kinSignals=[];window.kinStart=g.time;
+      // An arrival fulfills the current room. Use the actual map command
+      // and require a live, unreached pin before testing silence.
+      g.command('pin',1);
+      if(g.floor.pin!==1||g.guide?.ix!==1)throw Error('Missing remote pin');
+      g.time+=13;window.kinSignals=[];window.kinStart=g.time;
     });
     await p.waitForFunction(()=>window.kinGame.time-window.kinStart>.3);
     if(await p.evaluate(()=>window.kinSignals.length))throw Error('Pinned room emitted a brother call');
     const expected=await p.evaluate(()=>{
-      const g=window.kinGame;delete g.floor.pin;g.guidance();g.time+=13;
+      const g=window.kinGame;g.command('pin',1);g.time+=13;
       const goal=g.guide.goal;
       if(!goal.dormant)throw Error('Missing dormant compass goal');
       return Math.sin(Math.atan2(goal.x-g.p.x,g.p.y-goal.y)-g.p.yaw);
