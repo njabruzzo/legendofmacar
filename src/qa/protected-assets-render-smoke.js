@@ -321,7 +321,11 @@ async function checkFirstAwakening(p,vp){
     const appeared=result.reduced?result.upright&&!result.early:result.early&&result.late;
     if(!appeared||result.fallen!==3||result.roster.join()!=='true,true,false,false,false')
       throw Error('Unexpected first awakening '+JSON.stringify(result));
-    await p.keyboard.press('e');
+    const reply='#modal.speech button.primary[data-cmd="close"]';
+    const label=await p.$eval(reply,b=>b.textContent.trim());
+    if(label.endsWith(' · E')!==(vp==='laptop'))throw Error('Unexpected awakening shortcut '+label);
+    if(vp==='phone')await p.tap(reply);
+    else await p.keyboard.press('e');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS '+vp+' four fallen portraits, grounded Pordum, rising spirit and saved recruitment');
   }finally{

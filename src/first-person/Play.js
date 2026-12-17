@@ -695,10 +695,11 @@
         title=arg.name;eyebrow='From the Deep Seam';
         if(arg.brother){
           const k=kin[arg.brother],choice=arg.brother===1&&g.canChooseRing;
+          const reply=choice?'Decide later in the journal':arg.brother===4?'“Talpor.”':'Continue';
           eyebrow=k.job+' · '+k.power;
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
             (choice?keepsake():'')+
-            simple('close',choice?'Decide later in the journal · E':arg.brother===4?'“Talpor.” · E':'Continue · E','','primary')+
+            simple('close',coarse?reply:reply+' · E','','primary')+
             (g.allies===4?'<p class="sub">'+g.objective()[1]+'</p>':
               choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
