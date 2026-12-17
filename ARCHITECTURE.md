@@ -38,3 +38,7 @@ Settled creature/figure batches expose a geometry revision (shipped PR #387). We
 ### Orbo protection during combat
 
 Optional combat.orboSeconds stores remaining simulation seconds, bounded to (0, 4.5] for a living, recruited Orbo in a valid combat round. Active area warnings use their own shield and deadline checks. Once a warning resolves, only the explicit combat timer can carry the remaining protection through a reload. Legacy saves without either source resume unprotected. The resolved attack is never replayed. No wall clock or animation state is persisted.
+
+### Manual checkpoint writes
+
+The menu captures the checkpoint text on open. Save checks the slot again before writing. A changed or unreadable checkpoint stays untouched until the player reopens the menu and selects Save again. This detects changes during the menu session. The storage API does not make the final comparison and write atomic across tabs. Automatic saves retain their existing behavior.
