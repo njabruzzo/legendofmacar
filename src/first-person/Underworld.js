@@ -235,7 +235,7 @@
     return actors;
   }
   const strikeCost=9,dodgeCost=22,guardArc=1.37;
-  const galleryDuration=1.6,galleryRadius=1.6;
+  const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
   const breathDuration=1.4,breathInterval=6; // Skip the next three-second combat window.
   function flameCone(dragon,yaw,remaining=breathDuration){
     const b=root.L9.MONSTERS.redDragon.breath;
@@ -310,16 +310,14 @@
       if(this.dragon)this.restoreBreath();
       this.galleryImpact=null;
       if(s.n===5&&f.galleryStrike){
-        // Camera and defensive timers reset on a load. Leave time to walk
-        // out of a late checkpoint without moving or repeating the mark.
-        const {x,y,remaining}=f.galleryStrike;
+        const saved=f.galleryStrike,{x,y,remaining}=saved;
         f.gallerySpent=true;
         if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(remaining)||
             remaining<=0||!this.world.cell(x,y)||!this.galleryPairAlive){
           delete f.galleryStrike;
         }else{
           f.galleryStrike={x,y,duration:galleryDuration,radius:galleryRadius,remaining:Math.min(remaining,galleryDuration)};
-          if(this.galleryDanger)f.galleryStrike.remaining=Math.max(.65,f.galleryStrike.remaining);
+          this.restoreAreaDefense(saved,f.galleryStrike,this.galleryDanger ? .65 : 0);
         }
       }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
@@ -1110,6 +1108,20 @@
       const width=cone.mouth+(cone.width-cone.mouth)*along/cone.length;
       return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
     }
+    get pendingAreaAttack(){
+      return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
+    }
+    restoreAreaDefense(saved,mark,grace){
+      // Only a valid, active warning can carry Orbo’s remaining shield.
+      // Never extend a protected deadline beyond its saved protection.
+      const {party,combat}=this.s,shield=saved.shield;
+      if(combat&&Number.isInteger(combat.round)&&combat.round>=0&&party[3].up===true&&party[3].hp>0&&
+          Number.isFinite(shield)&&shield>0&&shield<=shieldDuration&&
+          Object.keys(mark).every(k=>saved[k]===mark[k])){
+        mark.shield=this.timers.shield=shield;
+      }
+      if(!beforeExpiry(mark.remaining,this.timers.shield))mark.remaining=Math.max(grace,mark.remaining);
+    }
     restoreBreath(){
       const m=this.dragon,b=m.breath;
       m.breathsUsed=Number.isInteger(m.breathsUsed)?clamp(m.breathsUsed,0,root.L9.DRAGON.breathsPerDay):0;
@@ -1121,7 +1133,7 @@
       m.breathDay=this.s.days;m.breathsUsed=Math.max(1,m.breathsUsed);
       this.prepareBreath(m,flameCone(m,b.yaw,Math.min(b.remaining,breathDuration)));
       // A reload drops the active dodge. Restore an escape window inside the cone.
-      if(this.breathDanger)m.breath.remaining=Math.max(.9,m.breath.remaining);
+      this.restoreAreaDefense(b,m.breath,this.breathDanger ? .9 : 0);
     }
     drawBreath(m){
       const cone=flameCone(m,bearing(m,this.p));
@@ -1129,6 +1141,7 @@
       if(m.breathDay!==this.s.days){m.breathDay=this.s.days;m.breathsUsed=0;}
       m.breathsUsed++;
       this.prepareBreath(m,cone);
+      cone.shield=this.timers.shield;
       this.fx.breathCast=true;
     }
     prepareBreath(m,cone){
@@ -1184,6 +1197,7 @@
       m.wind=0;m.casting=false;m.walking=false;
       this.floor.gallerySpent=true;
       this.floor.galleryStrike={x:this.p.x,y:this.p.y,radius:galleryRadius,duration:galleryDuration,remaining:galleryDuration};
+      this.floor.galleryStrike.shield=this.timers.shield;
       this.fx.galleryCast=true;
     }
     galleryStep(dt,defense){
@@ -1589,7 +1603,11 @@
       const victims=this.enemies;
       if(!this.power(rune))return;
       t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
-      if(rune===3)t.shield=4.5;
+      if(rune===3){
+        t.shield=shieldDuration;
+        const mark=this.pendingAreaAttack;
+        if(mark)mark.shield=t.shield;
+      }
       if(!support){
         const hitList=rune===1?[m]:victims;
         if(this.fx.runeGuard)this.message+=' · Rune damage to King halved';
@@ -1663,7 +1681,7 @@
       this.fx={};this.message='';
       // Resolve movement and earlier contacts up to the area attack.
       // Share feedback across both intervals and sample attack only once.
-      const impact=this.galleryStrike?.remaining||this.dragonBreath?.remaining;
+      const impact=this.pendingAreaAttack?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
         this.advanceStep(impact,input,false);
         if(this.s.dead||this.s.won)return;
@@ -1673,13 +1691,15 @@
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
-      const breath=this.dragonBreath||this.dragonImpact;
+      const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
+      const mark=this.pendingAreaAttack;
+      if(mark)mark.shield=t.shield;
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
