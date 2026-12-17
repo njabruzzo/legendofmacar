@@ -165,8 +165,10 @@
           const t=dir(x*.982,k);
           slab('oak',t.x,t.y,y-.1,.117,.117,4,.94);
           if(j===1){
-            const q=dir(sign*1.47,k);
-            slab('iron',q.x,q.y,y+1.4,.14,.14,.26,1,true);fire(q,y+1.92,sign===1&&a.seed%2===0,.77);
+            // Set into the post, leaving clearance for the camera near plane.
+            const q=dir(sign*(gap-.12),k);
+            slab('iron',q.x,q.y,y+1.4,d%2 ? .14 : .055,d%2 ? .055 : .14,.26,1,true);
+            fire(dir(sign*(gap-.19),k),y+1.92,sign===1&&a.seed%2===0,.77);
           }
           if(sign===1)continue;
           const centre=dir(0,k);
@@ -181,7 +183,7 @@
     // Fitted kennels stay inside the wall plinth. Use the rim of the cast
     // iron tile for staves, leaving its central boss to the door hardware.
     function grille(pos,k,left,right,pen){
-      const at=(u,h,depth)=>pos(u,k-depth,h);
+      const at=(u,h,depth)=>pos(u,k-depth*.72,h);
       const plate=(tex,x,y,b,t,depth,tone,du=1,dv=1)=>
         quad(tex,at(x,b,depth),at(y,b,depth),at(y,t,depth),at(x,t,depth),tone,du,dv);
       const width=right-left,n=Math.round(width/.34);
@@ -277,7 +279,10 @@
           shard(x+u,y+v,z+H,-1.98*r,r,false,.28*Math.sin(i));
         }
       }
-      if(a.cave||scene==='forge'||scene==='palace'||scene==='mine'){
+      // Omit decorative shards and their light where the wall itself holds
+      // a reward. The east cluster otherwise hides the starmetal completely.
+      const wallSite=a.anchor.d!=null;
+      if(!wallSite&&(a.cave||scene==='forge'||scene==='palace'||scene==='mine')){
         for(const s of [-1,1]){
           const X=x+s*(k-.49),Y=y+s*2.53;
           for(let i=0;i<7;i++)shard(X+.19*Math.sin(i*3),Y+.14*(i-3),z,
@@ -367,12 +372,12 @@
             // Uneven but shallow facets on solid cave faces. No door frames.
             for(let i=0;i<7;i++){
               const u=(2*i/7-1)*k,v=(2*(i+1)/7-1)*k;
-              const edge=(side,h)=>pos(side,k-.12-.105*Math.sin(side*5+seed+h),h);
+              const edge=(side,h)=>pos(side,k-.072-.057*Math.sin(side*5+seed+h),h);
               for(const [bottom,top,c] of [[0,1.9,.84],[1.9,H,.72]]){
                 quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,.57,(top-bottom)/3);
               }
             }
-            dressing.push({...t(.2,k-.62),z,h:1.77,art:'rubble'});
+            if(a.anchor.d!==d)dressing.push({...t(.2,k-.62),z,h:1.77,art:'rubble'});
           }else{
             // Offset the crest above eye level. The full-height glowing
             // king relief is reserved for vaults that can actually open.
@@ -415,28 +420,34 @@
             grille(pos,k,u-r,u+r,pen);
           }else if(a.hall||!a.cave){
             const banner=Math.min((hi-lo)*.29,.86);
-            span('cloth',u-banner,u+banner,1.49,H-.89,.14,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
+            span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
             box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
           }
-          if(a.hall||d%2===(s>0?1:0)){
-            const at=s*(w?w+.49:1.6);
-            box('iron',at,k-.31,.19,.24,1.17,.55,1,true);
-            box('gold',at,k-.32,.22,.26,1.65,.14,1.16,true);
-            fire(t(at,k-.47),z+2.17,hidden||scene==='crystal'||scene==='palace'||scene==='web',.96);
+          // Keep the mining face clear of the torch bracket and loose stones.
+          const seam=a.anchor.d===2&&((d===2&&s<0)||(d===1&&s>0));
+          if(!seam&&(a.hall||d%2===(s>0?1:0))){
+            // The nearest saved eye is .28 m off the wall. Keep the lip
+            // within .18 m, clear of the .09 m software near plane, and
+            // seat the bracket beside the jamb instead of through it.
+            const at=s*(w?w+.75:1.6);
+            box('iron',at,k-.073,.19,.083,1.17,.55,1,true);
+            box('gold',at,k-.089,.22,.089,1.65,.14,1.16,true);
+            fire(t(at,k-.19),z+2.17,hidden||scene==='crystal'||scene==='palace'||scene==='web',.96);
           }
           if(b&&a.hall){
             const spanW=Math.min(.79,(hi-lo)*.32);
             span('gold',u-spanW*.82,u+spanW*.82,.63,1.38,.175,.77);
             if(s===1||!a.ix)dressing.push({...t(s*(w+1.24),k-.54),z,h:1.22,art:'rubble'});
           }
-          if(w){
+          if(w&&!seam){
             for(let i=1;i<5;i++){
               const side=w+.65+(k-w-.79)*((seed*i+19*d+7*i*i)%37)/37;
               const r=.078+((i+seed+d)%4)*.045;
               model(i%2?'Rock1':'Rock4',t(side*s,k-.41-.14*(i%3)),z-.017,r,i*seed);
             }
           }
-          if(a.cave||s<0){
+          // The web and vein replace decorative crystal cards in these rooms.
+          if(!wallSite&&(a.cave||s<0)){
             const p=t(s*(k-.62),k-.73);dressing.push({...p,z,h:.76+seed%4*.3,art:a.cave?'crystal':'rubble'});
           }
         }

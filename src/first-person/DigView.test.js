@@ -11,7 +11,8 @@ let batches;
 const env={
   MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
-  MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(v,a,b)=>Math.min(b,Math.max(a,v))},
+  MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),
+    offset:(o,d,u,v)=>d===3?{x:o.x-v,y:o.y-u}:{x:o.x-u,y:o.y+v}},
   MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
 };
 const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
@@ -45,3 +46,30 @@ site.act='dug';
 const empty=sample(3);
 assert.deepEqual(empty.basalt,open.basalt,'The excavated ground stays after looting');
 assert(!empty.gold&&!empty.glare,'Empty sites have no treasure or glint');
+
+// The same render pass owns both wall interactions. Check the wall plane,
+// player clearance, motion setting and depletion without rebuilding the room.
+for(const [d,act,art,spent] of [[3,'pixie','pixie','cutWeb'],[2,'ore','crystal','mined']]){
+  Object.assign(site,{d,act,art,spent:false});
+  const full=sample(0);
+  assert(full.aura);
+  assert.equal(!!full.pixie,d===3);
+  game.time++;
+  assert.deepEqual(sample(0),full);
+  env.MacarView.render(game,false);
+  assert.notDeepEqual(batches.aura,full.aura);
+  Object.assign(site,{act:spent,spent:true,art:undefined});
+  const remains=sample(0);
+  assert(!remains.aura&&!remains.pixie&&!remains.iron&&!remains.undefined);
+  if(d===3)assert(remains.plain.length<full.plain.length);
+  else assert.deepEqual(remains.basalt,full.basalt);
+  for(const groups of [full,remains]){
+    let min=Infinity,max=-Infinity,n=0;
+    for(const data of Object.values(groups))for(let i=0;i<data.length;i+=8){
+      const depth=d===3?data[i]-site.x:site.y-data[i+1];
+      min=Math.min(min,depth);max=Math.max(max,depth);n++;
+    }
+    assert(min<0&&max>0&&max<.51,'Attached relief stays inside collision budget');
+    assert(n<=1200,'At most 200 quads per visible landmark');
+  }
+}

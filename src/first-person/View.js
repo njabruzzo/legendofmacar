@@ -484,6 +484,91 @@
     }
     return .37+.63*t*t*(3-2*t);
   }
+  // Work in the wall frame. The outer strands and the rock skirt meet
+  // the masonry while the centre stands proud of it, even from the side.
+  function webSite(a,quad,at,t){
+    const silk=[.69,.87,1.12],silver=[.95,1.19,1.47];
+    function thread([x,y,z],[u,v,w],r,col=silk){
+      const k=r/Math.hypot(x-u,y-v),dx=k*(y-v),dy=k*(u-x);
+      quad('plain',at(x-dx,y-dy,z),at(u-dx,v-dy,w),at(u+dx,v+dy,w),at(x+dx,y+dy,z),col);
+    }
+    const spokes=12;
+    function knot(i,r){
+      const angle=i*2*Math.PI/spokes+.13;
+      const radius=r*(1+.095*Math.sin(i*2.7));
+      return [1.1*radius*Math.cos(angle),1.29+1.15*radius*Math.sin(angle),.22-.48*r*r*r];
+    }
+    for(let i=0;i<spokes;i++){
+      const next=(i+1)%spokes,tip=knot(i,a.spent ? .61+.1*Math.sin(i*4) : .17);
+      let outer=knot(i,1);
+      for(const r of [.9,.73,.55,.37]){
+        if(a.spent&&r<.65)break;
+        const p=knot(i,r),q=knot(next,r);
+        thread(outer,p,.01,silver);
+        outer=p;
+        if(a.spent&&i%4===1)continue;
+        const mid=[(p[0]+q[0])*.47,1.29+(p[1]+q[1]-2.58)*.47-.02,p[2]+.025];
+        thread(p,mid,.008);thread(mid,q,.008);
+      }
+      thread(outer,tip,.01,silver);
+      if(a.spent)thread(tip,[tip[0]+.045,tip[1]-.23,tip[2]+.025],.008);
+    }
+    if(a.spent)return;
+    const face=(key,x,z,r,d,c)=>quad(key,at(x-r,z-r,d),at(x+r,z-r,d),at(x+r,z+r,d),at(x-r,z+r,d),c);
+    face('aura',0,1.28,.88,.225,.45);
+    face(a.art,0,1.29,.57,.24,1.08);
+    // Cross the lower wings with bands, leaving the face free.
+    for(let i=0;i<9;i++){
+      const z=.79+i*.063;
+      const l=knot(8-Math.floor(i/3),i%3===0 ? .55 : .37);
+      const r=knot((10+Math.floor(i/3))%spokes,i%3===1 ? .55 : .37);
+      const m=[.04,z,.305];
+      thread(l,m,.01,silver);thread(m,r,.01);
+    }
+    for(let i=0;i<8;i++){
+      const u=(t*.38+i*.39)%1;
+      face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
+    }
+  }
+  function oreSeam(a,quad,at,t){
+    // Jagged fracture climbing the rock. Leave the dark pockets behind
+    // after mining, with a broken lip around the former mineral deposits.
+    for(const [x,z,w,h,lean] of [[-.45,.48,.42,.46,-.13],[.03,.88,.56,.56,.13],[.41,1.44,.44,.57,.12],[-.16,1.28,.31,.37,-.09]]){
+      const ring=(i,r,d)=>{
+        const theta=i*Math.PI/4;
+        r*=.98+.11*Math.sin(theta*3+z*2);
+        const v=Math.sin(theta)*r;
+        return at(x+Math.cos(theta)*r*w+v*lean,Math.max(.01,z+h*v),d);
+      };
+      for(let i=0;i<8;i++){
+        const j=(i+1)%8,k=.93+.17*Math.sin(i*2.3+z*8);
+        const rim=n=>ring(n,.59,.19+.048*Math.cos(n*Math.PI+z*16));
+        quad('basalt',ring(i,1,-.28),ring(j,1,-.28),rim(j),rim(i),[1.29*k,1.13*k,1.01*k],.52,.4);
+        quad('basalt',rim(i),rim(j),at(x,z,.02),at(x,z,.02),.43*k,.43,.42);
+      }
+    }
+    if(a.spent)return;
+    for(const [x,z,r,blue] of [[-.55,.44,.18,0],[-.31,.55,.16,1],[-.14,.82,.24,0],[.15,.92,.23,1],
+      [.34,1.31,.18,0],[.48,1.56,.17,1],[-.18,1.36,.13,1]]){
+      const poly=(i,k,d)=>{
+        const angle=i*Math.PI/3+z*2;
+        const scale=r*k*(.88+.15*Math.cos(angle*3+x*4));
+        return at(x+scale*Math.cos(angle),z+scale*1.48*Math.sin(angle),d);
+      };
+      const peak=at(x-.15*r,z+.33*r,.21+r);
+      for(let i=0;i<6;i++){
+        const j=(i+1)%6,k=[.89,1.31,1.12,.73,.42,.66][i];
+        const col=blue?[.62*k,1.48*k,2.3*k]:[1.4*k,1.07*k,.83*k];
+        const p=poly(i,.81,.21+.46*r),q=poly(j,.81,.21+.46*r);
+        quad('iron',poly(i,1,.043),poly(j,1,.043),q,p,col,.37,.37);
+        quad('iron',p,q,peak,peak,col.map(v=>v*1.48),.42,.42);
+      }
+      if(blue){
+        const k=.09+.16*Math.max(0,Math.sin(2*t+z*9))**6;
+        quad('aura',at(x-k,z-k,.22+r),at(x+k,z-k,.22+r),at(x+k,z+k,.22+r),at(x-k,z+k,.22+r),1.27);
+      }
+    }
+  }
   // Excavate the soil around a fixed coffer. The centre drops with each
   // pass while loosened earth collects at the rim, above the intact floor.
   function digSite(a,quad,model){
@@ -760,7 +845,11 @@
         continue;
       }
       const k=a.h;
-      if(a.act==='dig'||a.act==='dug'){
+      if(['pixie','cutWeb','ore','mined'].includes(a.act)){
+        const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
+        if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t);
+        else oreSeam(a,quad,at,t);
+      }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
         digSite(a,quad,model);
         if(a.act==='dug')continue;

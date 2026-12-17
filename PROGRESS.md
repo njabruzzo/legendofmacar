@@ -169,6 +169,12 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## King Hall • 17 December 2026
+
+- #450 merged at d1cdc59 with parallel fixes from #446 and #448 preserved. Pages 50127306090 served the expected scripts and stylesheet. A live blocked cast followed by a blink spent one rune overall on both keyboard and emulated touch. #451’s additional malformed-key fix at b8aa0c8 passed the eleven rally checks.
+- The Goblin King now checks morale on the first nonlethal hit that puts him below 30% HP. A once-per-second check missed most fast ranged exchanges. On a failed roll he calls his living guard and runs toward the north passage. A body block ends the retreat. The king, XP and tooth remain tied to the original hall. His words come from L2. The crown flashes when morale breaks, and his scepter carries the cast cue.
+- 144 seeded fights produced 28 retreats and 46 holds. Other strikes skipped the threshold with a killing blow. A quarter-metre grid covered 2,061 valid starting positions. The browser showed the cutoff arrow on a staged retreat, then saved the cornered state and restored it without another flight. 341 local files passed before integrating parallel diagnostics, score cleanup and the malformed-key follow-up.
+
 ## Hall of Names • 17 December 2026
 
 - #449 passed main QA 50125688786. Pages 50125684762 delivered 303afa7, including the faster resolution controller. Verified all three changed scripts and a full-health sidestep through real keyboard and emulated touchscreen inputs on the live game. Parallel #446 merged with the entrance timing checks.
