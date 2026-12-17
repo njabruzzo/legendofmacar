@@ -101,3 +101,9 @@ Follow-up regressions cover an incapacitated guide, a stale spell target, malfor
 
 - BarrelClearance covers casks clipping northern pillars and displaced saved actors. StealthSearch covers 42 guarded supply rooms where F could roll before combat but E had no prompt. The regression exercises the eastern guard on II and keeps ability checks first.
 - GiantEncounter covers a stationary player after dodging through the Fire Giant. The previous overlap persisted through the next swing. Remains and VaultTrail cover bone interactions, solo exploration, optional pins and distinct guard post names.
+
+## Creature and navigation candidate • 8727f05
+
+- Movement from off-centre remains could snag on the pixie, toy, door or chest. VaultApproach checks walk and sprint at 30, 40, 50, 60 and 120 Hz. RelicReturn protects the near-straight path past the chest on IX.
+- The full company intercepted stick movement on 1024 × 768 touch. Browser smoke now checks native emulated gestures on two tablet layouts. Physical devices still need testing.
+- DrawRune covers invalid focus on primary and checkpoint reload. Preserve valid counts and digit strings, clamp finite values to whole slots, and default unreadable values to zero.
