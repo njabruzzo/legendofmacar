@@ -32,3 +32,22 @@ for(const coarse of [false,true]){
     assert.equal(restored.s.focus,2);
   });
 }
+
+test('Damaged saves restore a usable rune count without refilling spent power',async()=>{
+  const id='legendofmacar.underworld.book1.v2';
+  const {game:g}=await boot();
+  g.s.ix=6;
+  const fire=g.area.props.find(p=>p.brazier);
+  Object.assign(g.p,{x:fire.x,y:fire.y-1.6,yaw:Math.PI});
+  for(const [focus,expected] of [[undefined,0],[null,0],['2',2],['lost',0],[-1,0],[2.9,2],[9,3],[{},0],[true,0],[0,0],[1,1],[2,2],[3,3]]){
+    for(const slot of [id,id+'.checkpoint']){
+      const bytes=JSON.stringify({...g.s,focus});
+      const localStorage={getItem:k=>k===slot?bytes:null,setItem(){}};
+      const {game:loaded}=await boot({localStorage});
+      assert.equal(loaded.s.focus,expected);
+      loaded.command('use');
+      assert.equal(loaded.s.focus,Math.min(3,expected+1));
+      assert.equal(!!loaded.fx.brazier,expected<3);
+    }
+  }
+});

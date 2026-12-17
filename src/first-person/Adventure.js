@@ -102,6 +102,10 @@
       this.s=state||fresh(rng);
       if(state){
         recoverExperience(state);
+        // HUD, spells and fire bowls share the same three integer slots.
+        // Preserve legacy digit strings but never refill unreadable charges.
+        const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
+        state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
         // Victory and its XP belong to the last strike. A damaged counter
         // must leave that strike playable without replaying a completed rite.
         const total=L10.RITUAL.teeth;
