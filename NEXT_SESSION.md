@@ -1,7 +1,6 @@
 # Resume development
 
-1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Check active work, remote main, CI and Pages before editing. Preserve #355, classic, artwork, saves and the existing ten-minute automation.
-2. Verify the live main revision, #454 web, seam and pool, then codex/lift-warning, including the flanking and boss pose changes. Check parallel timer recovery #455 before merging. Preserve the ten-minute monitor and inspect actual run history.
-3. Run all ten floors with party and solo. Prioritize any control, rendering or save regressions. Check II’s fast trained clears with a human player before further tuning. Assess close-range Queen bite framing, spent props and real hardware timing.
-4. Keep Book I at ten floors. Track full runs, actual player difficulty, physical touch, frame pacing and audio as open evidence. Do not claim completion from file counts.
-5. Run targeted checks, npm test, standalone build, browser QA, independent review and exact commit CI. Merge and verify Pages and live files through the existing authorized path. Update affected records before handing off.
+1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Inspect active work, remote main, CI, Pages and live hashes. Preserve #355, classic, protected art, saves and unrelated branches.
+2. Check #455 timer recovery, #456 boss flanks and travel, and codex/book-one-balance. Confirm exact landed revisions before changing anything. Run the lift trip and a Queen attack in live Chromium. Review the existing ten-minute monitor history without creating a second job. Active QA checks ran at 18:26, 18:36 and 18:46 UTC, independent scheduled execution remains unconfirmed.
+3. Use src/qa/ENCOUNTERS.md to compare campaign and solo outcomes. Prioritize regressions, then test Floor II with a human player before increasing its difficulty. Check point-blank Queen impact framing, hardware frame pacing, physical touch and speakers. All ten floors are playable. Art and feel still need hands-on review.
+4. For each change run focused checks, npm test, standalone build when affected, browser QA, independent review and exact commit CI. Merge through the authorized route, verify Pages and live files and record evidence.
