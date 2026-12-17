@@ -907,7 +907,7 @@
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
       if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
-      if(spell&&this.canDodge)return 'Block or dodge';
+      if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
     guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
