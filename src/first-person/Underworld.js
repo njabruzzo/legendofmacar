@@ -239,6 +239,9 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
+  const kinCooldowns=[0,1.88,2.1,2.65,3.35];
+  const prayerCooldown=12;
+  const kinDelays=[0,.36,.72,1.14,1.5];
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
@@ -273,6 +276,14 @@
     }
     reload(){
       const s=this.s,f=this.floor;
+      // Preserve each valid companion cooldown when a save has partial timers.
+      if(s.combat&&typeof s.combat==='object'){
+        const saved=s.combat.kin;
+        if(saved!=null)s.combat.kin=kinDelays.map((delay,i)=>
+          Number.isFinite(saved[i])&&saved[i]>=0&&saved[i]<=kinCooldowns[i]?saved[i]:delay);
+        const prayer=s.combat.prayer;
+        if(prayer!=null&&(!Number.isFinite(prayer)||prayer<0||prayer>prayerCooldown))s.combat.prayer=0;
+      }
       // Ranks are whole numbers from zero to three. Keep valid training while
       // repairing partial saves before stamina, damage and point arithmetic.
       const talents=s.talents&&typeof s.talents==='object'&&!Array.isArray(s.talents)?s.talents:{};
@@ -628,7 +639,7 @@
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
       if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
-      const clocks=combat.kin??=[0,.36,.72,1.14,1.5];
+      const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
@@ -660,13 +671,13 @@
             dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m))){
           clocks[i]=.35;continue;
         }
-        clocks[i]=[0,1.88,2.1,2.65,3.35][i];
+        clocks[i]=kinCooldowns[i];
         let amount=0,caption;
         if(a.restore){
           const low=s.party.filter(h=>h.up&&h.hp>0).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
           const j=s.party.indexOf(low),hp=low.hp;
           this.heal(j,4+Math.floor(s.lv/2));
-          combat.prayer=12;
+          combat.prayer=prayerCooldown;
           caption='Talpor heals '+kin[j].name+' +'+(low.hp-hp);
           this.note(caption);
         }else{
