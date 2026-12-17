@@ -392,6 +392,13 @@
       const cast=gaze.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
       return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
     }
+    if(g.emberFlare){
+      const danger=g.flareDanger;
+      const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
+      return bar(g.emberFlare,label,danger);
+    }
+    if(g.quenched&&g.emberLord?.hp>0)
+      return '<div class="warn arcane">Water blocks the Ember Lord</div>';
     if(g.dragonBreath){
       const danger=g.breathDanger;
       return bar(g.dragonBreath,danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear',danger);
@@ -808,6 +815,15 @@
     if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
     if(fx.gazeBlink)play([329.63,493.88],.22);
     if(fx.suppressed)noise(.16,280,.35);
+    if(fx.flareCast){
+      noise(.54,370,.5);
+      play([110,146.83,220],.33,'triangle');
+    }
+    if(fx.flareImpact)noise(.4,130,.62);
+    if(fx.quench){
+      noise(.48,3200,.37);
+      play([659.25,523.25,392],.22);
+    }
     if(fx.breathCast){
       noise(.86,420,.46);
       play([73.42,87.31,110],.62,'triangle');
