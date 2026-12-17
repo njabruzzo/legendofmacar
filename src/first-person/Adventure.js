@@ -158,7 +158,8 @@
         return s.n===10?'return':'lift';
       }
       if(c.action==='stair')return s.n===10?'return':'stair';
-      if(c.action==='ritual'&&s.flags.set)return 'smash';
+      // Altar preparation, not room loot, controls the repeatable final rite.
+      if(c.action==='ritual')return s.flags.set?'smash':'ritual';
       // A stale room marker must neither hide a required relic nor allow
       // a tooth already carried or sent to the altar to be taken twice.
       if(c.action==='crown'||c.action==='tooth'||c.action==='hammer'||c.action==='anvil'){
