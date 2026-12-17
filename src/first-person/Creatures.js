@@ -225,8 +225,24 @@
     }
     return model;
   }
+  // Straighten the forelegs and raise the thorax as the queen closes.
+  // The head and both hooks rise as a rigid unit. Lower leg weights taper
+  // down to zero at the feet, keeping the stance planted.
+  function queenPose(M,sz,jump,distance,blend){
+    const head=26*12;
+    const eyes=(M[head+7]+(.45*M[head+6]-.24*M[head+5])/51)*sz+jump;
+    const lift=blend*.57*smooth((1.56-eyes)/.74)*smooth((4-distance)/1.9)/sz;
+    for(let i=0;i<24;i+=3){
+      M[i*12+7]+=lift*.82;
+      M[(i+1)*12+7]+=lift*.38;
+    }
+    M[24*12+7]+=lift*.3;
+    M[25*12+7]+=lift*.68;
+    M[head+7]+=lift;
+    return blend*1.60*smooth((2.84-distance)/2.42);
+  }
   let warg,queen;
-  function draw(m,z,time,quiet,yaw){
+  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw){
     const spec=clips[m.key];
     if(!spec)return;
     const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
@@ -269,6 +285,17 @@
     const reach=sz*(wolf?.74:rat?1.19:1.69);
     const room=(m.strikeDistance??2.1)-reach-(wolf?.55:.38);
     const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
+    // Give the viewer room to read the hooks. Pull back along the line
+    // of sight, independent of the locked pounce direction. Ease the
+    // rendered stance back to the true floor position during the fall.
+    let origin=m;
+    if(model.hooks){
+      const blend=key==='Death'?1-smooth((u-.34)/.66):1;
+      const brace=distance<4&&blend ? queenPose(M,sz,jump,distance,blend) : 0;
+      origin=buf.batch.stance??={};
+      origin.x=m.x-Math.sin(viewYaw)*brace;
+      origin.y=m.y+Math.cos(viewYaw)*brace;
+    }
     const thrust=drive*Math.max(-.25,Math.min(.39,room))-.16*coil-.19*bounce;
     const retreat=.17*flinch;
     const sway=.09*flinch*(m.hitSide||.45)+.1*bounce;
@@ -300,9 +327,17 @@
         dz+=w*(M[b+8]*x+M[b+9]*y+M[b+10]*z0+M[b+11]);
       }
       const side=sz*(dx/total+sway),fwd=sz*(dz/total-center-retreat)+thrust;
-      pts[i]=m.x+cs*side+sn*fwd;
-      pts[i+1]=m.y+sn*side-cs*fwd;
+      pts[i]=origin.x+cs*side+sn*fwd;
+      pts[i+1]=origin.y+sn*side-cs*fwd;
       pts[i+2]=z+sz*dy/total+jump;
+    }
+    // The brood's death somersault scales to a two-metre leap on the
+    // queen. Limit its airborne travel and land on the tips of the crest.
+    if(model.hooks&&key==='Death'){
+      let floor=Infinity;
+      for(let i=2;i<pts.length;i+=3)floor=Math.min(floor,pts[i]);
+      const air=floor-z,correction=clamp(air/.12)*.12-air;
+      for(let i=2;i<pts.length;i+=3)pts[i]+=correction;
     }
     let x=0,y=0,h=0;
     for(const i of model.face){x+=pts[i];y+=pts[i+1];h+=pts[i+2];}
