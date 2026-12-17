@@ -1277,7 +1277,12 @@
       mouse.block=false;blockPointer=null;
     }
     if(e.pointerId===turn?.id){
-      if(turn.amount<6&&e.type==='pointerup'&&manualLook&&!panel)dispatch('attack');
+      if(e.type==='pointerup'&&manualLook&&!panel){
+        // A short drag can end before the browser delivers its next move.
+        const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6)dispatch('attack');
+        else if(dx||dy)look(dx,dy,e.pointerType==='touch');
+      }
       turn=null;
     }
   }
