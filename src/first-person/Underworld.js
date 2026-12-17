@@ -176,6 +176,23 @@
   }
   // A bolt distance converted to seconds can round just below exact expiry.
   const withinParry=(contact,remaining)=>remaining-contact>1e-9;
+  function attackOrder(mobs,dt){
+    // Keep normal AI updates in place. Only concurrent windups need
+    // sorting, and a cast may release a bolt before a later melee hit.
+    let first=-1,due=null;
+    for(let i=0;i<mobs.length;i++){
+      const wind=mobs[i].wind;
+      if(wind>0&&wind<=dt){
+        if(first<0)first=i;
+        else (due??=[first]).push(i);
+      }
+    }
+    if(!due)return mobs;
+    const actors=mobs.slice();
+    const ordered=due.map(i=>actors[i]).sort((a,b)=>a.wind-b.wind);
+    due.forEach((index,i)=>{actors[index]=ordered[i];});
+    return actors;
+  }
   const dodgeCost=22,guardArc=1.37;
   class Expedition extends Game{
     constructor(book,state,rng){
@@ -1021,7 +1038,10 @@
       const p=this.p;
       let best=null;
       const consider=(from,spell,seconds,span)=>{
-        if(best&&best.seconds<=seconds)return;
+        if(best){
+          const delta=seconds-best.seconds;
+          if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
+        }
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
         best={seconds,spell,sector,guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
@@ -1043,33 +1063,41 @@
       this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
         ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
     }
-    projectiles(dt,parryWindow=this.timers?.parry){
+    projectiles(dt,parryWindow=this.timers?.parry,before=Infinity){
       if(!this.shots.length||this.s.dead||this.s.won)return;
       // Plan without moving any bolt. A lethal impact freezes all remaining shots.
-      const impacts=[],moves=new Map();
+      const impacts=[],moves=before===Infinity?new Map():null;
       for(const b of this.shots){
         if(b.life<=0)continue;
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
         const contact=boltContact(b,this.p,b);
         const hit=contact<=flight&&contact<b.life;
+        const at=dt-flight+contact;
+        // Before a melee contact, resolve only strictly earlier hits. Leave
+        // ties to melee and advance surviving bolts once at the end of the tick.
+        if(!moves&&(!hit||before-at<=1e-9))continue;
         const elapsed=hit?contact:Math.min(flight,b.life);
         const end=boltEndpoint(b,b,elapsed);
         // Cover beyond a valid impact must not swallow the hit.
         if(!clearBoltPath(this.world,b,end))continue;
-        if(hit)impacts.push({b,at:dt-flight+contact});
+        if(hit)impacts.push({b,at});
         else if(elapsed<b.life)moves.set(b,{end,elapsed});
       }
       // Include release delays in the impact order. Keep launch order on ties.
       impacts.sort((a,b)=>a.at-b.at);
-      for(let i=0;i<impacts.length;i++){
-        const {b,at}=impacts[i];
+      let resolved=0;
+      for(const {b,at} of impacts){
         this.receive(b.owner,true,boltSource(this.p,b),withinParry(at,parryWindow));
-        if(this.s.dead||this.s.won){
-          const resolved=new Set(impacts.slice(0,i+1).map(hit=>hit.b));
-          this.shots=this.shots.filter(shot=>!resolved.has(shot));
-          return;
+        resolved++;
+        if(this.s.dead||this.s.won)break;
+      }
+      if(!moves||this.s.dead||this.s.won){
+        if(resolved){
+          const spent=new Set(impacts.slice(0,resolved).map(hit=>hit.b));
+          this.shots=this.shots.filter(shot=>!spent.has(shot));
         }
+        return;
       }
       this.shots=Array.from(moves.keys());
       for(const [b,{end,elapsed}] of moves){
@@ -1204,7 +1232,11 @@
       const parryWindow=heldParry??t.parry;
       // A new guard began at the start of this step, after the timer loop.
       if(heldParry===null&&this.guarding)t.parry=Math.max(0,parryWindow-dt);
-      for(const m of this.mobs){
+      for(const m of attackOrder(this.mobs,dt)){
+        if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
+          this.projectiles(dt,parryWindow,m.wind);
+          if(this.s.dead||this.s.won)return;
+        }
         this.think(m,dt,parryWindow);
         if(this.s.dead||this.s.won)return;
       }
