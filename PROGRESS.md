@@ -169,6 +169,13 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Hall of Names • 17 December 2026
+
+- #449 passed main QA 50125688786. Pages 50125684762 delivered 303afa7, including the faster resolution controller. Verified all three changed scripts and a full-health sidestep through real keyboard and emulated touchscreen inputs on the live game. Parallel #446 merged with the entrance timing checks.
+- #450 at b862a2d passed 335 local test files. A late blink save now preserves Orbo’s shield and shows incoming threats that would land after suppression resumes. The follow-up catches an incoming hit just six simulation steps past the blink.
+- Floor IV’s Chief roars for 0.8 seconds, then the shaman casts for one second. Target him directly to interrupt. Otherwise, orcs in sight and within ten metres gain +1 to hit for six seconds. No new spawns or HP increase. The Chief calls out at the roar or broken blessing, never after death. Winding up, impact and enchanted gear have separate visual cues.
+- 4eb39a8 passed all 338 local test files. Chromium keyboard and emulated touch both interrupted the ritual and recorded the Chief’s reply. Across 72 seeded solo trials, average time to clear was 4.48 s with Lore, 7.01 s untrained and 8.72 s with Might and melee. Hold Person and Silence are still absent.
+
 ## Eye Tyrant • 17 December 2026
 
 - #447 live hashes matched 1061ab5 via Pages 50124481038. The saved mark cleared when walking out in both Chromium renderers. Post-merge QA 50124485812 timed out on the laptop recruitment check. The separate diagnostics branch #446 is tracking that failure. #449 merged as 303afa7 after head CI 50124684553 and includes earlier resolution adjustment for very slow WebGL frames.
