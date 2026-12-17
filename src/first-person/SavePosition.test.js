@@ -65,14 +65,20 @@ for(const [pitch,stamina,expectedPitch,expectedStamina] of [[-5,-20,-1.08,0],[5,
 }
 console.log('Saved spatial continuity: all ten floors, legacy eye migration, invalid position fallback and room reconciliation passed');
 
-// A pre-move King Hall save can put either living foe inside a new brazier.
-{
+// Saves made before a boss hall's braziers moved may trap either foe.
+for(const [floor,id] of [[2,'king-hall'],[6,'ember-hall'],[9,'dragon-lair'],[10,'throne-room']]){
   const old=new Expedition(book,null,()=>.5);
-  old.floor.lever=true;old.travel(2);
-  const king=old.mobs.find(m=>m.art==='goblinKing');
-  old.s.ix=king.ix;
+  for(let n=2;n<=floor;n++){old.floor.lever=true;old.travel(n);}
+  old.s.ix=old.rooms.find(r=>r.id===id).ix;
   const hall=old.area;
   Object.assign(old.p,{x:hall.x,y:hall.y});
+  for(const side of [-1,1]){
+    const saved=copy(old.s);
+    Object.assign(saved.eye,{x:hall.x+side*3.2,y:hall.y+2.74});
+    const player=new Expedition(book,saved,()=>.5);
+    assert.equal(player.s.ix,hall.ix);
+    assert(player.world.free(player.p.x,player.p.y));
+  }
   const foes=old.floor.foes[hall.ix];
   for(const m of foes){
     const side=Math.sign(m.sx-hall.x);

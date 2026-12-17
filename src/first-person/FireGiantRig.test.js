@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict');
+const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
+const start=source.indexOf('const rigged=');
+const code=source.slice(start,source.indexOf('for(const m of g.corpses',start));
+const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
+const actor={art:'giant',key:'firegiant',x:0,y:0,size:2.6,yaw:0,attack:'Slam'};
+let samples=0;
+for(const soft of [false,true]){
+  for(const style of ['Prototype','Hybrid','Painted'])
+    assert.equal(load(()=>{},{},style,{soft}).rigged(actor),style==='Prototype','Keep other render modes unchanged');
+  function capture(m,fall=0,wind=0,strike=0,gait=0,lateral=0,distance=3){
+    const mesh=[],colors=new Set(),eyes=[],blade=[],arms=[];
+    const api=load((key,a,b,c,d,color)=>{
+      const tone=color.join(',');
+      mesh.push(a,b,c,d);
+      colors.add(tone);
+      if(tone==='1.7,1.21,0.42')eyes.push(a,b,c,d);
+      if(tone==='1.18,0.69,0.43')blade.push(a,b,c,d);
+      if(tone==='0.76,0.35,0.21')arms.push(...[a,b,c,d].filter(v=>v[2]<1.2+.70*.88*m.size));
+    },{x:0,y:-distance},'Prototype',{soft});
+    api.fighter(m,1.2,fall,wind,strike,0,gait,lateral);
+    return {mesh,colors,eyes,blade,arms,faces:mesh.length/4};
+  }
+  const idle=capture(actor);
+  assert(idle.colors.has('1.55,0.46,0.08'),'Distinct flame beard');
+  assert(idle.colors.has('0.95,0.62,0.23'),'Gilded shoulder armor');
+  assert(idle.faces<=(soft?700:950),'Bound procedural mesh cost');
+  assert.notDeepEqual(capture(actor,0,.9).mesh,idle.mesh,'Windup changes geometry');
+  assert.notDeepEqual(capture(actor,0,0,.9).mesh,idle.mesh,'Strike changes geometry');
+  assert.notDeepEqual(capture(actor,0,0,0,.06,.04).mesh,idle.mesh,'Stride changes geometry');
+  const H=actor.size*.88;
+  for(const yaw of [0,.9,Math.PI,4.7])for(const [wind,strike] of [[0,0],[1,0],[0,1]]){
+    const {eyes}=capture({...actor,yaw},0,wind,strike);
+    assert.equal(eyes.length,8,'Two glowing eye quads');
+    for(const [x,y,z] of eyes){
+      const forward=(x*Math.sin(yaw)-y*Math.cos(yaw))/H;
+      assert(forward>-.10*wind+.14*strike+.105,'Eyes stay in front of the animated head');
+      assert(z>1.2+.89*H&&z<1.2+.92*H,'Eyes stay below the hairline');
+    }
+  }
+  const near=capture(actor,0,0,1,0,0,1.8),far=capture(actor,0,0,1,0,0,5);
+  assert(near.arms.length&&near.arms.every(([x])=>Math.abs(x)>.05*H),'Forearms stay on opposite sides of the chest during a slam');
+  const reach=pose=>Math.max(...pose.blade.map(([,y])=>-y));
+  assert(reach(near)<1.8&&reach(far)>1.8,'Blade pulls in for a close-range slam');
+  for(const yaw of [0,.9,Math.PI,4.7])for(const size of [1.8,2.6,3.4])for(let i=0;i<=64;i++){
+    const {mesh}=capture({...actor,yaw,size,fallenAt:1},Math.PI/2*i/64);
+    let low=Infinity;for(const p of mesh){assert(p.every(Number.isFinite));low=Math.min(low,p[2]);}
+    assert(low>=1.2-1e-8&&low<=1.2+.006*size,'Grounded fire giant collapse '+i);
+    samples++;
+  }
+}
+console.log('Fire giant Prototype: '+samples+' grounded poses, motion, art cues and style isolation passed.');

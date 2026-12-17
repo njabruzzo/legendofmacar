@@ -47,37 +47,41 @@ assert(sample(11)[0]>sample(11)[2]&&sample(21)[0]<sample(21)[2]);
 assert(Math.abs(sample(16)[0]-sample(16)[2])<2);
 console.log('Hall bounce, finite meshes, software colour interpolation and fog clear passed.');
 
-// The royal guard and King both need a clear approach past the ice braziers.
-game.floor.lever=true;
-game.travel(2);
-game.reload();
-const king=game.mobs.find(m=>m.art==='goblinKing'),hall=game.world.areas[king.ix];
-const braziers=hall.props.filter(p=>p.brazier);
-assert.equal(braziers.length,2);
-const royal=MacarStone.build(game);
-const rim=royal.batches.find(b=>b.ix===hall.ix&&b.other==null&&b.key==='gold').data;
-for(const b of braziers){
-  assert(!game.world.free(b.x,b.y));
-  assert(royal.lights.some(l=>l.ice&&l.x===b.x&&l.y===b.y&&l.z===hall.z+1.8&&l.h===1.34));
-  assert(royal.shadows.some(s=>s.x===b.x&&s.y===b.y));
-  assert(Math.max(Math.abs(b.x-hall.x),Math.abs(b.y-hall.y))+.5<hall.size);
-  assert(hall.posts.every(p=>Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y))>.5+p.r));
-  for(const dx of [-.5,.5])for(const dy of [-.5,.5]){
-    assert(rim.some((v,i)=>i%8===0&&Math.abs(v-b.x-dx)<1e-5&&
-      Math.abs(rim[i+1]-b.y-dy)<1e-5&&Math.abs(rim[i+2]-hall.z-1.32)<1e-5),'Gold rim follows collider');
+// Boss and escort need a clear approach past the braziers. Keep the
+// narrower nonboss vaults in their original arrangement.
+for(const [floor,id] of [[2,'king-hall'],[6,'ember-hall'],[9,'dragon-lair'],[10,'throne-room']]){
+  for(let n=game.s.n+1;n<=floor;n++){game.floor.lever=true;game.travel(n);}
+  game.reload();
+  const hall=game.world.areas[game.rooms.find(r=>r.id===id).ix];
+  const pair=game.mobs.filter(m=>m.ix===hall.ix);
+  assert.equal(pair.length,2);
+  const braziers=hall.props.filter(p=>p.brazier);
+  assert.equal(braziers.length,2);
+  const geometry=MacarStone.build(game);
+  const rim=geometry.batches.find(b=>b.ix===hall.ix&&b.other==null&&b.key==='gold').data;
+  for(const b of braziers){
+    assert(!game.world.free(b.x,b.y));
+    assert(geometry.lights.some(l=>l.ice===(hall.scene==='throne')&&l.x===b.x&&l.y===b.y&&l.z===hall.z+1.8&&l.h===1.34));
+    assert(geometry.shadows.some(s=>s.x===b.x&&s.y===b.y));
+    assert(Math.max(Math.abs(b.x-hall.x),Math.abs(b.y-hall.y))+.5<hall.size);
+    assert(hall.posts.every(p=>Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y))>.5+p.r));
+    for(const dx of [-.5,.5])for(const dy of [-.5,.5]){
+      assert(rim.some((v,i)=>i%8===0&&Math.abs(v-b.x-dx)<1e-5&&
+        Math.abs(rim[i+1]-b.y-dy)<1e-5&&Math.abs(rim[i+2]-hall.z-1.32)<1e-5),'Gold rim follows collider');
+    }
   }
-}
-const bones=hall.props.find(p=>p.name==='Bones'),pile=MacarStone.batches();
-pile.model(bones.name,bones,hall.z,bones.h,bones.angle);
-for(const {data} of pile.finish())for(let i=0;i<data.length;i+=8){
-  assert(braziers.every(b=>Math.max(Math.abs(data[i]-b.x),Math.abs(data[i+1]-b.y))>b.r),'Bones clear the stone bases');
-}
-for(const m of game.mobs.filter(m=>m.ix===hall.ix)){
-  for(const d of [4,2.52])assert(game.world.free(m.x,m.y+d),'Playable approach');
-  for(const dx of [-.9,0,.9])assert(game.world.clear({x:m.x,y:m.y+4},{x:m.x+dx,y:m.y}),'Unobstructed silhouette');
-}
-for(const a of game.world.areas.filter(a=>a.scene==='vault')){
-  assert.deepEqual(a.props.filter(p=>p.brazier).map(p=>p.x),[a.x-2.16,a.x+2.16]);
+  const bones=hall.props.find(p=>p.name==='Bones'),pile=MacarStone.batches();
+  pile.model(bones.name,bones,hall.z,bones.h,bones.angle);
+  for(const {data} of pile.finish())for(let i=0;i<data.length;i+=8){
+    assert(braziers.every(b=>Math.max(Math.abs(data[i]-b.x),Math.abs(data[i+1]-b.y))>b.r),'Bones clear the stone bases');
+  }
+  for(const m of pair){
+    for(const d of [4,3.1,2.74,2.52])assert(game.world.free(m.x,m.y+d),'Playable approach');
+    for(const dx of [-.9,0,.9])assert(game.world.clear({x:m.x,y:m.y+4},{x:m.x+dx,y:m.y}),'Unobstructed silhouette');
+  }
+  for(const a of game.world.areas.filter(a=>!a.boss&&['vault','forge','throne'].includes(a.scene))){
+    assert.deepEqual(a.props.filter(p=>p.brazier).map(p=>p.x),[a.x-2.16,a.x+2.16]);
+  }
 }
 // A rejected triangle must not fetch shading attributes. The next triangle
 // intersects the near plane, so it still needs all three sets of UVs and tints.
