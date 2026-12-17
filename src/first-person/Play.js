@@ -727,9 +727,10 @@
   });
   document.addEventListener('keydown',e=>{
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
-    // Physical combat keys stay usable while Shift is held for sprint.
-    // Dialogs keep their normal character-based shortcuts.
-    const k=!panel&&/^Digit[12]$/.test(e.code)?e.code.slice(-1):e.key.toLowerCase();
+    // Shift changes the printed digits during a sprint. Keep the number
+    // row active for combat and the rune picker, never for story choices.
+    const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):!panel&&/^Digit[1-4]$/.test(e.code);
+    const k=digit?e.code.slice(-1):e.key.toLowerCase();
     // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
     // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
     if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
