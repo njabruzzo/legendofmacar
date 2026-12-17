@@ -17,11 +17,13 @@
     orc:[423,450,226,1,440,137,244,83,253],
     duergar:[419,466,224,18,446,139,261,130,283]
   };
+  // Optional models use the original atlas and stay out of the Hybrid roster.
+  const prototypeCatalog={elf:[360,378,206,11,369,93,169,124,186]};
   const cache=new Map(),actors=new WeakMap();
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
-    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art];
+    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
     const scale=1/(sole-top);
     function joint(name,x,y,d=0){
@@ -38,8 +40,8 @@
       const count=low?Math.max(3,n>>1):n;
       const boneId=Object.keys(pivots).indexOf(bone);
       if(boneId<0)throw Error('Unknown joint '+bone);
-      const crest=Object.keys(catalog).indexOf(art);
-      const tile=({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
+      const crest=art==='elf'?5:Object.keys(catalog).indexOf(art);
+      const tile=art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
         arm:14,off:14,braid:crest<2?12:13,left:9,right:9,shin:8,boot:8})[bone];
       const gap=rows.at(-1)[0]-rows[0][0]||1;
       const material=(s,t)=>[(tile%4+.025+.95*s)*W/4,(Math.floor(tile/4)+.025+.95*t)*H/4];
@@ -49,7 +51,10 @@
       };
       for(let side=1;side>=-1;side-=2){
         // The rear and top caps use the shared clothing atlas.
-        const indices=side===1?front:back;
+        // The drow painting overlaps the cloak with the sword and guard.
+        // Use the same cloth on both sides to avoid an extra painted weapon.
+        const painted=side===1&&!(art==='elf'&&bone==='cape');
+        const indices=painted?front:back;
         let last;
         for(let k=0;k<rows.length;k++){
           const [y,l,r,depth,center=0]=rows[k],ring=[];
@@ -58,7 +63,7 @@
             const fold=bone==='cape'?Math.sin(nx*19)*8:0;
             const d=center+side*f*depth+fold;
             const shade=side===1 ? .66+.37*f-.08*nx:.73+.31*f-.12*nx+fold*.011;
-            const [s,t]=side===1?[x,y]:material(.5+nx*.5,(y-rows[0][0])/gap);
+            const [s,t]=painted?[x,y]:material(.5+nx*.5,(y-rows[0][0])/gap);
             ring.push(vertex(x,y,d,s,t,shade));
           }
           if(last)for(let i=0;i<count;i++){
@@ -224,6 +229,41 @@
       shape('tool',[[243,64,91,18,90],[275,82,119,25,100],[309,98,151,14,108],
         [352,31,121,12,117],[384,30,83,9,118],[428,42,48,2,119]]);
     }
+    if(art==='elf'){
+      // A high, narrow waist and staggered greaves follow the drow painting.
+      // The spell hand is already raised, with the sword hanging at the hip.
+      joint('arm',149,101,29);joint('off',257,112,26);
+      joint('left',173,196);joint('right',242,196);
+      joint('shin',159,271,18);joint('boot',272,267,5);
+      shape('cape',[[111,139,259,22,-28],[175,96,280,26,-54],
+        [216,25,325,33,-63],[251,14,339,29,-66],[276,42,327,14,-64]],10);
+      limb('left',175,191,166,272,32,7);
+      limb('right',237,191,275,266,28,-18);
+      shape('shin',[[253,143,192,27,22],[280,127,176,26,33],
+        [323,111,147,22,43],[349,96,144,41,60],[369,98,143,42,60]]);
+      shape('boot',[[248,245,295,25],[269,256,291,23],[312,254,284,19],
+        [333,265,312,32,11],[345,262,319,37,13]]);
+      shape('body',[[81,173,244,32],[112,149,270,61],[156,165,256,50],
+        [185,158,254,53],[218,129,270,56],[242,144,262,44]],10);
+      shape('body',[[159,209,249,16,52],[207,214,241,21,72],[284,217,252,14,78],[315,218,253,9,79]],6);
+      limb('arm',157,82,137,153,29,29);
+      oval('arm',152,94,42,29,40,43);
+      limb('arm',144,132,121,184,20,61);fist(124,186,'arm',91,20);
+      limb('off',254,95,279,143,24,11);
+      shape('off',[[91,278,310,21,76],[117,265,316,27,55],[143,255,293,20,43]]);
+      shape('off',[[65,292,302,7,83],[91,285,318,17,91],
+        [105,276,334,21,85],[122,279,310,17,75]],6);
+      shape('head',[[12,207,217,11],[29,181,231,33,15],[56,179,233,42,23],
+        [79,188,228,36,30],[94,201,218,24,36]],10);
+      for(const [x,s] of [[180,-1],[231,1]]){
+        shape('head',[[32,x+s*19-2,x+s*19+2,2,25],[53,x-8,x+8,9,25],[62,x-5,x+5,6,25]],5);
+      }
+      shape('braid',[[34,168,197,13,10],[49,131,194,24,6],[72,82,146,21,-8],
+        [99,70,114,10,-21],[114,60,77,4,-22]],6);
+      shape('tool',[[174,137,150,9,89],[198,87,152,13,95],[220,85,151,10,100]],6);
+      shape('tool',[[205,109,137,13,97],[243,81,114,12,109],
+        [298,49,78,9,130],[363,17,20,2,145]],6);
+    }
     if(art==='duergar'){
       cloak(103,50,392,407);legs(153,312,295,125,313,54);body(120,326,105,382);
       limb('arm',118,129,86,231,46,18);limb('arm',90,212,129,288,40,54);fist(130,285,'arm',112);
@@ -242,7 +282,8 @@
       if(span>outer){outer=span;marker=i;}
     }
     const contact=pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
-    return {contact,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
+    const palm=art==='elf'?[(301-X)*scale,111*scale,(sole-95)*scale]:null;
+    return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
       split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
@@ -313,6 +354,15 @@
       joints[6][0]+=-.51*w+.54*c;
       joints[2][0]+=.27*w-.29*c;
       joints[2][1]+=.95*w;
+    }else if(cast&&m.art==='elf'){
+      // Gather at the shoulder and extend the open hand on release.
+      joints[5][0]=.18*w+.11*c-.35*pace;
+      joints[5][1]=-.13*w+.18*c;
+      joints[5][2]=.18*w-.11*c;
+      joints[2][0]=.14*w+.23*c;
+      joints[6][0]=.77*w+.14*c;
+      joints[6][1]=-.19*w+.28*c;
+      joints[6][4]=.02*w+.15*c;
     }else if(cast){
       joints[5][0]=1.76*w+1.14*c;
       joints[6][0]=1.85*w+1.22*c;
@@ -341,7 +391,7 @@
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
@@ -391,8 +441,9 @@
       floor=Math.min(floor,points[k+2]);
     }
     const raise=z-floor;
-    if(m.recovery&&!m.casting){
-      const b=transforms[2],[u,f,w]=model.contact;
+    const palm=m.casting&&m.wind&&model.palm;
+    if(palm||m.recovery&&!m.casting){
+      const b=transforms[palm?6:2],[u,f,w]=palm||model.contact;
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
@@ -418,5 +469,5 @@
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
 })(globalThis);
