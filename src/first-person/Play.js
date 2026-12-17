@@ -1004,13 +1004,18 @@
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     V.render(g,opts.quiet,opts.creatures);
   }
+  function activateButton(button){
+    if(button.disabled)return;
+    let {cmd,arg}=button.dataset;
+    if(/^-?\d+$/.test(arg))arg=+arg;
+    dispatch(cmd,arg);
+  }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
-    let {cmd,arg}=b.dataset;
+    const {cmd}=b.dataset;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
-    if(/^-?\d+$/.test(arg))arg=+arg;
-    dispatch(cmd,arg);
+    activateButton(b);
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
@@ -1118,9 +1123,10 @@
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
     // Only the primary touch gets a native click. Keep a second finger
-    // free to use a prompt while the first steers or holds sneak.
-    if(e.pointerType==='touch'&&e.isPrimary===false&&(cmd==='use'||cmd==='approach')){
-      mouse.promptTap={id:e.pointerId,button};
+    // free to tap actions while the first steers or holds sneak.
+    if(e.pointerType==='touch'&&e.isPrimary===false&&
+      ['use','approach','dodge','power','powers','potion'].includes(cmd)){
+      if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
       return;
     }
     if(cmd==='lock'){
@@ -1194,10 +1200,13 @@
     const tap=mouse.promptTap;
     if(tap&&tap.id===e.pointerId){
       mouse.promptTap=null;
-      if(e.type==='pointerup'&&!panel&&
-         document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cmd]')===tap.button){
-        dispatch(tap.button.dataset.cmd);
-      }
+      if(e.type!=='pointerup'||panel)return;
+      const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cmd]');
+      const {cmd,arg}=tap.button.dataset;
+      // Focus and potion counts can rebuild the toolbar during a tap.
+      // Context prompts still require the original target.
+      if(hit===tap.button||(['dodge','power','powers','potion'].includes(cmd)&&
+         hit?.dataset.cmd===cmd&&hit.dataset.arg===arg))activateButton(hit);
       return;
     }
     if(e.pointerId===thumb?.id){

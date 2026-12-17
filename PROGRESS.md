@@ -302,3 +302,7 @@ Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome 
 ### Cave scenery · 17 December
 
 The ten-floor mesh audit found 288 decorative copies of the Rune icon in 36 cave rooms, alongside existing three-dimensional crystals. Removed those scenery cards and their shadow calls. The local mesh test found zero remaining cards and raised blue facets on both sides of all 36 rooms. Mining interactions, wall seams and protected sheets are unchanged. No frame rate measurement or physical device review.
+
+### Moving touch controls · 17 December
+
+The secondary pointer path handled prompts and held attacks but dropped Dodge, Rune, Drink and Spells while steering. Require release over the matching action and preserve the direction held by the movement thumb. Two input tests failed before the change. Seven touch checks passed afterward including cancellation and toolbar replacement. Chrome emulation pending, physical hardware untested.

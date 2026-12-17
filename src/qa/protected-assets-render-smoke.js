@@ -404,6 +404,34 @@ async function checkRemainingKin(p,vp){
 
 // Exercise actual hit testing. Events dispatched directly onto #game
 // would miss a character button intercepting the left thumb.
+async function checkMovingDodge(p){
+  const point=await p.evaluate(()=>{
+    const proto=MacarWorld.Expedition.prototype;
+    window.restoreDodge=proto.dodge;
+    window.dodgeInputs=[];
+    proto.dodge=function(x,y){
+      window.dodgeInputs.push([x,y]);
+      return window.restoreDodge.call(this,x,y);
+    };
+    const r=document.querySelector('#actions [data-cmd="dodge"]').getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2};
+  });
+  try{
+    const finger=await p.touchscreen.touchStart(point.x,point.y);
+    await finger.end();
+    const inputs=await p.evaluate(()=>window.dodgeInputs);
+    if(inputs.length!==1||inputs[0][1]<.9)
+      throw Error('Moving thumb and second-finger Dodge expected one forward roll '+JSON.stringify(inputs));
+    console.log('PASS native secondary touch triggers one directional dodge');
+  }finally{
+    await p.evaluate(()=>{
+      MacarWorld.Expedition.prototype.dodge=window.restoreDodge;
+      delete window.restoreDodge;
+      delete window.dodgeInputs;
+    });
+  }
+}
+
 async function checkTabletStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -425,6 +453,7 @@ async function checkTabletStick(p,vp){
       try{
         await touch.move(x,y-42);
         await p.waitForFunction(()=>document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+        if(width===1024)await checkMovingDodge(p);
       }finally{await touch.end();}
     }
     console.log('PASS tablet joystick clears full party and accepts a native touch drag');
