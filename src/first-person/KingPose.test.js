@@ -112,3 +112,48 @@ for(const quiet of [false,true])for(const yaw of [0,.8])for(const d of [2.2,3.2,
     if(state==='cornered')assert.equal(lights.length,0);
   }
 }
+
+// At the pool edge Macar can face the Lord at body contact. The flare
+// must neither change the apparent scale nor move the warning off his palms.
+for(const quiet of [false,true])for(const yaw of [0,.79]){
+  const sn=Math.sin(yaw),cs=Math.cos(yaw),p={x:0,y:0,yaw};
+  let lastHeight=0,lastExtent=Infinity;
+  for(let step=61;step<=500;step++){
+    const distance=step/100;
+    const m={x:sn*distance,y:-cs*distance,size:3.4,art:'ember',phase:1,mode:'chase'};
+    function frame(){
+      let corners;
+      const lights=[];
+      render({mobs:[m],time:1},quiet,p,(_,a,b,c,d)=>{corners=[a,b,c,d];},
+        (key,o,z,h)=>key!=='attack'&&lights.push([o.x,o.y,z+h/2]),
+        (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
+      const [a,b,,d]=corners;
+      const pixel=(u,v)=>a.map((n,i)=>n+(b[i]-n)*u/412+(d[i]-n)*(1-v/401));
+      assert.equal(a[2],.018,'Feet planted');
+      const [x,y,z]=pixel(227,68),depth=x*sn-y*cs;
+      for(const pitch of [0,Math.atan2(.56*m.size-1.46,distance)]){
+        const up=(z-1.46)*Math.cos(pitch)-depth*Math.sin(pitch);
+        const forward=depth*Math.cos(pitch)+(z-1.46)*Math.sin(pitch);
+        const screen=.5-.87*up/forward;
+        assert(screen>.14&&screen<.85,'Lord’s eyes visible at '+distance);
+      }
+      const palms=[[57,190],[367,207]];
+      assert.equal(lights.length,m.flare?2:m.casting?1:0);
+      lights.forEach((pt,i)=>assert(Math.hypot(...pixel(...palms[i]).map((n,j)=>n-pt[j]))<1e-8));
+      return corners;
+    }
+    const idle=frame();
+    m.flare={duration:1.3,remaining:.6};
+    assert.deepEqual(frame(),idle);
+    const height=idle[3][2]-idle[0][2];
+    assert(height/distance<lastExtent,'Always grows on approach');
+    if(lastHeight)assert(Math.abs(height-lastHeight)<.005,'No abrupt change in scale');
+    if(distance>=4.9)assert.equal(height,m.size);
+    lastHeight=height;lastExtent=height/distance;
+    delete m.flare;
+    Object.assign(m,{wind:.34,casting:true,attack:'Cast'});
+    frame();
+    Object.assign(m,{wind:0,casting:false,attack:'Slam',recovery:.46});
+    frame();
+  }
+}

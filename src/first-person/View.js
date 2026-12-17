@@ -914,10 +914,14 @@
     function pose(m,z,lean,stretch,width,shift,tone,fall=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
       const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon',eye=m.art==='eye';
-      const chief=m.key==='orcChief',goblin=m.art==='goblinKing';
-      const close=king||matron||dragon||eye||chief||goblin?clamp((4.9-dist(m,p))/3.1,0,1):0;
+      const chief=m.key==='orcChief',goblin=m.art==='goblinKing',ember=m.art==='ember';
+      // The Lord can meet Macar right at the water's edge. Ease into
+      // the low stance all the way down to body contact, even mid-flare.
+      const ruler=king||matron||dragon||eye||chief||goblin||ember;
+      const close=ruler?clamp((4.9-dist(m,p))/(ember?4.5:3.1),0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
-      const size=m.size*(1-(matron||dragon||eye||chief||goblin ? .31 : .24)*brace),stride=1-.78*brace;
+      const crouch=ember ? .425 : king ? .24 : .31;
+      const size=m.size*(1-crouch*brace),stride=1-.78*brace;
       if(matron&&m.hp>0&&m.fallenAt==null&&
           (g.galleryStrike||(!g.floor.gallerySpent&&m.hp<m.max*root.L5.MATRON.levitateBelowHpFraction))){
         card('aura',m,z+.017,.45,size*.64,.94,-.08);
@@ -927,7 +931,7 @@
       const x=m.x+shift.x*stride,y=m.y+shift.y*stride;
       lean*=1-.69*brace;
       width=1+(width-1)*(1-.78*brace);
-      stretch=1+(stretch-1)*(1-.65*brace);
+      stretch=1+(stretch-1)*(1-(ember ? .94 : .65)*brace);
       const a=Math.cos(m.fallDir??p.yaw)*size*width*.5,b=Math.sin(m.fallDir??p.yaw)*size*width*.5;
       const dx=Math.sin(m.fallDir??m.aim??0),dy=-Math.cos(m.fallDir??m.aim??0);
       const lift=Math.cos(fall)*size*stretch,reach=Math.sin(fall)*size*stretch;
@@ -939,6 +943,17 @@
         return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
       }
       if(m.fallenAt==null){
+        if(ember){
+          // Keep the warning in the open palms of the 412 × 401 painting.
+          const hand=anchor(57,190,412,401);
+          if(m.flare){
+            const glow=1-m.flare.remaining/m.flare.duration;
+            for(const palm of [hand,anchor(367,207,412,401)]){
+              const r=size*(.15+.06*glow);
+              card('glare',palm,palm.z-r,r*2,r*2,.56+.94*glow,.024);
+            }
+          }else if(m.wind&&m.casting)return hand;
+        }
         if(goblin){
           if(m.flee){
             // The crown flares as his nerve breaks. Sparks peel away from
@@ -1610,7 +1625,7 @@
             if(m.blessed>0)blessing({x,y,z:z+size*.51},size,m.blessed);
           }
         }else{
-          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye'&&m.art!=='goblinKing' ? .17*coil : 0;
+          const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='ember'&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye'&&m.art!=='goblinKing' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
         }
       }
@@ -1623,7 +1638,7 @@
         if(castingHand&&m.art==='goblinKing'){
           const r=size*(.076+.038*anticipation);
           card('glare',castingHand,castingHand.z-r,r*2,r*2,.93+anticipation*1.23,.048);
-        }else if(castingHand&&m.art==='eye')card('aura',castingHand,castingHand.z-size*.085,size*.17,size*.17,.79+anticipation*1.14,.06);
+        }else if(castingHand&&(m.art==='eye'||m.art==='ember'))card('aura',castingHand,castingHand.z-size*.085,size*.17,size*.17,.79+anticipation*1.14,.06);
         else if(castingHand&&m.art==='dragon')card('attack',castingHand,castingHand.z-size*.083,size*.166,size*.166,.97+anticipation*1.44,.065);
         else if(castingHand)card('aura',castingHand,castingHand.z-size*.15,size*.30,size*.30,.72+anticipation*1.15,.08);
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
