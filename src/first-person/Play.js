@@ -371,7 +371,7 @@
     }
     const energy=$('energy');
     if(energy)energy.style.width=Math.round(p.stamina)+'%';
-    const bar=[s.focus,s.bag.potion,opts.sound].join(' ');
+    const bar=[s.focus,s.bag.potion].join(' ');
     if(bar!==gearState){
       gearState=bar;html('actions',toolbar());
       html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
@@ -673,6 +673,18 @@
   function dispatch(cmd,arg){
     if(!g)return;
     if(cmd==='use'&&g.revivals.length)return;
+    if(cmd==='sound'){
+      // Apply a first mute before unlocking audio. Keep the focused button
+      // or slider in place so the next Enter cannot activate Resume.
+      opts.sound=!opts.sound;
+      audioStart();mix();music();store(tools,opts);
+      const control=panel==='menu'&&modal.querySelector('[data-cmd="sound"]');
+      if(control){
+        control.textContent='Sound '+(opts.sound?'on':'off');
+        control.setAttribute('aria-label',control.textContent);
+      }
+      return;
+    }
     audioStart();
     if(cmd==='dismissGuide'){guideUntil=0;hud();return;}
     if(cmd==='ring'){
@@ -685,11 +697,8 @@
       opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
       store(tools,opts);show('menu');return;
     }
-    if(cmd==='sound'||cmd==='motion'||cmd==='speed'){
-      if(cmd==='sound'){
-        opts.sound=!opts.sound;audioStart();
-        mix();music();
-      }else if(cmd==='motion')opts.quiet=!opts.quiet;
+    if(cmd==='motion'||cmd==='speed'){
+      if(cmd==='motion')opts.quiet=!opts.quiet;
       else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
       store(tools,opts);hud();if(panel==='menu')show('menu');return;
     }
@@ -782,8 +791,13 @@
       if(e.repeat)e.preventDefault();
       return;
     }
+    if(k==='v'){
+      e.preventDefault();
+      if(!e.repeat)dispatch('sound');
+      return;
+    }
     audioStart();
-    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
+    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
       x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       // A held Enter can otherwise activate a newly focused confirmation
