@@ -215,6 +215,7 @@
   }
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const runeGuardDuration=1.8;
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
@@ -276,6 +277,9 @@
         if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          if(m.key==='king'&&m.runeGuard!=null){
+            m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
+          }
           if(m.hp>0){
             clearSavedCask(this.world,m,.35);
             if(area.boss)restoreHallFoe(this.world,area,m);
@@ -1138,6 +1142,7 @@
     think(m,dt,defense=this.timers){
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
+      if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       m.stagger=Math.max(0,(m.stagger||0)-dt);
       if(d>26&&m.mode==='idle')return;
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
@@ -1381,6 +1386,17 @@
         if(!dead.length)this.message='You slipped out of sight.';
       }
     }
+    // Resolve the ward per victim before applying damage, so hitting a
+    // nearby wight with an area rune cannot bypass the King's defence.
+    runeDamage(foe,base){
+      const damage=base+2*this.s.talents.lore;
+      if(foe.key!=='king'||this.s.n!==10)return damage;
+      const guarded=foe.runeGuard>0;
+      foe.runeGuard=runeGuardDuration;
+      if(!guarded)return damage;
+      this.fx.runeGuard=true;
+      return Math.ceil(damage/2);
+    }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
       if(s.dead||s.won||t.swing||t.evade||t.stun)return;
@@ -1409,10 +1425,8 @@
       if(rune===3)t.shield=4.5;
       if(!support){
         const hitList=rune===1?[m]:victims;
-        const extra=2*s.talents.lore;
-        if(extra)this.message+=' · +'+extra+' per target';
+        if(this.fx.runeGuard)this.message+=' · Rune damage to King halved';
         for(const foe of hitList){
-          foe.hp-=extra;
           this.alert(foe.ix);foe.flash=.24;
           if(rune===2){foe.wind=0;foe.cd=2.8;}
         }
@@ -1449,6 +1463,10 @@
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         m.flash=.21;
+        if(beforeExpiry(contact,m.runeGuard)){
+          m.runeGuard=0;
+          this.message+=' · Ward broken';
+        }
         // Enemy timers still reflect the start of the step at maul contact.
         if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
         else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
