@@ -1110,6 +1110,8 @@
       if(!s.combat){
         const initiative=this.roll(20);
         s.combat={round:0,dust:!!s.flags.dust,initiative};
+        // Initiative may begin after this tick has already recorded defenses.
+        this.recordShield();
         this.fx.battle=true;this.fx.die=initiative;
         this.say('Initiative '+initiative+' · '+this.rooms[ix].name);
       }
