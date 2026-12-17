@@ -404,3 +404,8 @@ dialog.speech{width:min(570px,94vw)}
   .numbers:has(.ward){flex-wrap:wrap}
   .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
 }
+@media (orientation:portrait){
+  /* Keep the damage roll away from the target and the guard cue. */
+  .battle.giant #notice{top:61vh}
+  .battle.giant #party{top:max(25vh,182px)}
+}
