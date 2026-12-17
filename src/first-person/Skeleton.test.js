@@ -243,11 +243,11 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
   assert.ok(settled.reach>start.reach+.075,'Arm rests away from the torso');
 }
 
-// Six extra humanoid families get a lower-detail volumetric mesh in
+// Seven extra humanoid families get a lower-detail volumetric mesh in
 // Prototype software mode. Hybrid and Painted keep their existing art.
 {
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
-  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold'];
+  const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing'];
   for(const art of arts){
     for(const style of ['Prototype','Hybrid','Painted']){
       const {rigged}=load(()=>{},{},style,{soft:true});
