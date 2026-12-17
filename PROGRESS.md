@@ -279,3 +279,15 @@ Main 1a984aa1 passed QA 50138050103 and Pages 50138046888. Added a phone Chrome 
 - Confirmed #460–462 shipped through 1a984aa. The deployed scripts matched and Chromium verified Queen tracking, a 12-damage touch ambush, and primary versus secondary mouse input. All 358 local files and both final main checks passed.
 - Testing the #465 pause candidate in Chromium with WEBGL_lose_context revealed a separate renderer failure. The second preparation threw “Material shares a sprite name: ashlar” and left the player paused. Rebuild the atlas registry on each preparation. Keep collision checks within that pass and retain the decoded CPU textures.
 - DigView reproduced the error before the fix and now draws identical wall batches after two preparations. With the pause candidate, Chromium SwiftShader recovered twice, once in play and once in the journal. Escape and resize could not advance the game while the context was lost. Both cycles waited for deliberate resume and then rendered without WebGL errors. A physical GPU reset remains untested.
+
+## Pillar cover and touch interactions · 17 December
+
+- Main 51605e5 passed QA 50143865873 and Pages 50143863482. Live Play and View matched. Chrome recovered twice after simulated graphics loss, including in the journal. Portrait guide navigation passed.
+- On codex/reach-check a Floor I pier now stops a maul strike through its corner. Six centimetres farther out the strike lands. Independent slab tests agreed on 92,983 rays. Exact cover initially obscured the Floor III spider from the south. Moving its fresh spawn 15 cm north restores both sightlines without moving saved foes.
+- All 480 arena runs cleared. Only III changed (12 timings, three swing counts and three HP losses, peak loss still 19). All six campaign results matched. Chromium verified 0 and 10 damage at the pier. Simulated touch checked both stair states and Bluff in portrait and landscape. Secondary touches can use prompts while steering.
+- PR #467, bea9d12 passed 360 local test files. Follow-up audit found grazing rays through candle stands on all ten floors. A finite segment check reduced misses from 1,071 to zero in 67,615 targeted ray checks. Independent review found a reachable rim on all 213 barrels and braziers. Arena and campaign output matched bea9d12 exactly.
+
+## Navigation and release checks · 17 December
+
+- #467 merged as a2008f2. QA 50149034126 and Pages 50149031247 passed. Live Play and Underworld matched Git. Chromium verified blocked and clear strikes (0 and 10 damage), sealed and open stairs plus Bluff using direct taps and held sneak, and single-use supplies through E and F after reload.
+- #468 initially failed InterruptedRead when pagehide was called without an event. Require an explicit persisted flag to pause. All other exits preserve the save-only path. The combined candidate passed 362 local test files and independent input and save review. Chromium restored a real cached page with the menu open after navigating away with W held. Standalone builds matched. Physical devices remain unverified.

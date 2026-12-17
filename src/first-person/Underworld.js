@@ -168,8 +168,7 @@
       const d=Math.abs(u)>Math.abs(v)?(u>0?1:3):(v>0?2:0),b=areas[a.exits[d]];
       return b?a.z+(b.z-a.z)*(k-a.size)/(stride-a.size-b.size):a.z;
     }
-    function free(x,y,r=.29){
-      const a=cell(x,y);
+    function clearTerrain(a,x,y,r){
       if(!a)return false;
       const u=x-a.x,v=y-a.y,U=Math.abs(u),V=Math.abs(v),k=a.size-r;
       if(U>k||V>k){
@@ -178,14 +177,47 @@
           if(a.secret?.d!==d||!g.floor.open[a.ix]||w>1.19-r||Math.max(U,V)>7.52-r)return false;
         }else if(w>gap-r)return false;
       }
-      for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
-      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
       return true;
     }
+    function free(x,y,r=.29){
+      const a=cell(x,y);
+      if(!clearTerrain(a,x,y,r))return false;
+      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
+      for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
+      return true;
+    }
+    // A line can clip a square pier between two terrain samples. Check the
+    // separating axes of the square and the segment normal once per room.
+    function hitsObstacle(room,a,b,dx,dy,r){
+      for(const p of room.posts){
+        const h=p.r+r;
+        if(Math.max(a.x,b.x)<=p.x-h||Math.min(a.x,b.x)>=p.x+h||
+           Math.max(a.y,b.y)<=p.y-h||Math.min(a.y,b.y)>=p.y+h)continue;
+        if(Math.abs(dx*(p.y-a.y)-dy*(p.x-a.x))<h*(Math.abs(dx)+Math.abs(dy)))return true;
+      }
+      // Project each solid prop centre onto the finite ray. Test the closest
+      // point once, even for a grazing hit between terrain samples.
+      const length2=dx*dx+dy*dy;
+      for(const p of room.props){
+        if(!p.r)continue;
+        const x=p.x-a.x,y=p.y-a.y;
+        const t=clamp((x*dx+y*dy)/length2,0,1);
+        if((x-t*dx)**2+(y-t*dy)**2<(p.r+r)**2)return true;
+      }
+      return false;
+    }
     function clear(a,b){
-      const steps=Math.ceil(dist(a,b)*4);
+      const dx=b.x-a.x,dy=b.y-a.y,steps=Math.ceil(dist(a,b)*4),r=.025;
+      if(steps===1){
+        const room=cell(a.x,a.y);
+        return !room||!hitsObstacle(room,a,b,dx,dy,r);
+      }
+      let previous;
       for(let i=1;i<steps;i++){
-        if(!free(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,.025))return false;
+        const x=a.x+dx*i/steps,y=a.y+dy*i/steps,room=cell(x,y);
+        if(!clearTerrain(room,x,y,r))return false;
+        if(room!==previous&&hitsObstacle(room,a,b,dx,dy,r))return false;
+        previous=room;
       }
       return true;
     }
@@ -390,7 +422,8 @@
         // Stage the escorts outside the opening rune's 4.5 m radius.
         // The player can catch both by letting the escort close first.
         if(a.boss&&this.s.n===2&&k==='goblinBoss'){x=a.x-4.3;y=a.y-1;}
-        if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.9;}
+        // Keep the spider visible past the southwest pier from both doors.
+        if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.75;}
         if(a.boss&&this.s.n===9&&k==='firegiant'){x=a.x-2.4;y=a.y-3.2;}
         // Leave a view of the water from Ember Hall’s southern entrance.
         if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
