@@ -760,6 +760,12 @@
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
+    if(fx.morale&&g.goblinKing?.hp>0){
+      const {roll,held}=fx.morale,lines=L2.DIALOGUE.king;
+      const cry='Goblin King · “'+(held?lines.hurt:lines.flee)+'”';
+      g.note(cry+' · Morale d100 '+roll+' · '+(held?'Holds':'Flees'));
+      g.message=g.message?cry+' · '+g.message:cry;
+    }
     // An opening hit can interrupt Bless in the same instant as the roar.
     if((fx.roar||fx.blessBroken)&&g.chief?.hp>0){
       const cry=fx.blessBroken?'Chief · “Where’s my blessing?”':'Chief · “Keep him off the shaman!”';
@@ -767,7 +773,7 @@
       g.message=g.message?cry+' · '+g.message:cry;
     }
     if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
-    if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
+    if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
     if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
