@@ -1277,10 +1277,12 @@
       mouse.block=false;blockPointer=null;
     }
     if(e.pointerId===turn?.id){
-      if(e.type==='pointerup'&&manualLook&&!panel){
+      if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6)dispatch('attack');
+        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
+          if(manualLook)dispatch('attack');
+        }
         else if(dx||dy)look(dx,dy,e.pointerType==='touch');
       }
       turn=null;
