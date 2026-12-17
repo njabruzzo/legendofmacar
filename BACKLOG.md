@@ -48,3 +48,7 @@ Calling a guide with every recruited brother down silently selected Walk alone. 
 ### Mam’s ring and armor
 
 Reject non-string choices at lookup and selection so the journal, camp story and armor use the same choice. Three malformed saves and both intended choices passed locally. Next check journal selection after a checkpoint restore with Pordum recruited.
+
+### Mouse look after defeat
+
+Retry and Load checkpoint now request mouse capture again when the game held it before defeat. Four deterministic cases cover captured and free mouse input. Independent rejection checks confirmed drag fallback. Verify native browser capture with a physical mouse after defeat.
