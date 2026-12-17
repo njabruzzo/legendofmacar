@@ -1,35 +1,13 @@
 // Drive Play's actual keyboard listeners through the Rune abilities dialog.
 'use strict';
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
-const listeners={},elements={};
-const getElementById=id=>elements[id]??={
-  addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];},
-  style:{removeProperty(){}},showModal(){this.open=true;},close(){this.open=false;}
-};
-const ctx=vm.createContext({
-  console,document:{getElementById,addEventListener(name,fn){listeners[name]=fn;}},
-  addEventListener(){},matchMedia:()=>({matches:false}),setTimeout(){},clearTimeout(){},
-  localStorage:{getItem(){return null;},setItem(){}}, requestAnimationFrame(){},
-  MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
-  MacarView:{picture:()=>'',prepare(){},render(){}}
-});
-ctx.window=ctx;
-const run=file=>vm.runInContext(read(file),ctx,{filename:file});
-for(const [,file] of read('first-person.html').matchAll(/<script src="(src\/[^"]+\.js)"/g)){
-  run(file);
-  if(file.endsWith('/Underworld.js'))break;
-}
-const commands=[];
-let game;
-ctx.MacarWorld.Expedition=class extends ctx.MacarWorld.Expedition{
-  constructor(...args){super(...args);game=this;}
-  command(...args){commands.push(args);}
-};
-run('src/first-person/Play.js');
-setImmediate(()=>{
-  assert.ok(elements.loading.hidden,'game booted');
+const test=require('node:test');
+const bootPlay=require('./PlayHarness');
+
+test('Rune shortcuts respect the picker, enabled abilities and key repeats',async()=>{
+  const {game,elements,listeners}=await bootPlay();
+  const commands=[];
+  game.command=(...args)=>commands.push(args);
   const press=(key,extra={})=>listeners.keydown({key,code:key==='r'?'KeyR':'Digit'+key,preventDefault(){},...extra});
   const modal=elements.modal;
   game.s.party.forEach(p=>{p.up=true;p.hp=p.max;});
@@ -62,5 +40,4 @@ setImmediate(()=>{
   press('r');press('1');
   assert.ok(modal.open,'no runes available');
   assert.equal(commands.length,5);
-  console.log('Rune shortcuts passed');
 });

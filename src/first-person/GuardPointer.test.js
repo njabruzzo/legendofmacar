@@ -10,6 +10,7 @@ function exercise(source,assert){
  const document={pointerLockElement:null,addEventListener:(name,fn)=>listeners[name]=fn};
  const game={},mouse={attack:false,block:false},calls=[];
  const env=new Function('document','game','mouse','calls',`
+ const pendingGuard=new Set();
  let g={},panel=null,manualLook=true,turn=null,thumb=null,attackPointer=null,blockPointer=null,blockButton=2;
  function audioStart(){} function dispatch(cmd){calls.push(cmd)} function look(){}
  ${setup}
