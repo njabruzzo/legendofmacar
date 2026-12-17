@@ -367,12 +367,15 @@
     }
     guidance(){
       const f=this.floor,n=this.s.n;
+      // Arriving by lift or loading a restored room can also reach a pin.
+      if(f.pin===this.s.ix)delete f.pin;
       let target=this.world.areas[f.pin],goal;
       if(!target){
         const find=(...keys)=>this.items.find(o=>keys.includes(o.act));
-        if(n===1&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
+        if(n===1&&!f.guard&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
         else if(n===10){
-          goal=this.s.found.includes('holy_hammer')&&this.s.found.includes('holy_anvil')?find('ritual','smash'):find('return');
+          const ready=this.s.found.includes('holy_hammer')&&this.s.found.includes('holy_anvil');
+          goal=!f.boss||ready?find('ritual','smash'):find('return');
         }else if(n===8||n===9)goal=find('hammer','anvil');
         if(!goal)goal=find('lever','lift')||(this.stair&&find('stair'))||find('crown','tooth')||find('door');
         target=this.world.areas[goal?.ix];
@@ -447,12 +450,16 @@
     }
     // A companion commits to one target. Positions and animation references
     // stay on the transient actors. Only cooldowns belong in the saved fight.
-    kinTarget(a){
+    kinTarget(a,reach=11){
       let pick=null,score=Infinity;
       for(const m of this.mobs){
-        if(m.hp<=0||m.mode!=='chase'||dist(m,this.p)>11||!this.world.clear(this.p,m))continue;
-        const rank=dist(a,m)-(m===this.locked?6:0)-(m.wind?1:0);
-        if(rank<score){score=rank;pick=m;}
+        if(m.hp<=0||m.mode!=='chase')continue;
+        const distance=dist(a,m);
+        if(distance>reach||a!==this.p&&dist(m,this.p)>11)continue;
+        const rank=distance-(m===this.locked?6:0)-(m.wind?1:0);
+        // A lock or telegraph must not suppress a reachable alternative.
+        if(rank>=score||!this.world.clear(this.p,m)||a!==this.p&&!this.world.clear(a,m))continue;
+        score=rank;pick=m;
       }
       return pick;
     }
@@ -471,8 +478,8 @@
         if(a.recovery)continue;
         if(!a.wind){
           if(clocks[i])continue;
-          const m=this.kinTarget(a);
-          if(!m||!world.clear(a,m)||dist(a,m)>(ranged?11:2.42))continue;
+          const m=this.kinTarget(a,ranged?11:2.42);
+          if(!m)continue;
           a.enemy=m;
           a.restore=i===4&&s.party.some(h=>h.up&&h.hp>0&&h.hp<h.max*.55)&&!combat.prayer;
           a.casting=ranged;
@@ -812,7 +819,6 @@
       if(a.ix!==s.ix){
         s.ix=a.ix;
         if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
-        if(this.floor.pin===s.ix)delete this.floor.pin;
         this.guidance();
       }
       if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
