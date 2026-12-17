@@ -74,3 +74,5 @@ Release update: PR #390 and follow-ups #391–396 merged through `b54e63b`; main
 **AUDIO-02:** room-based lookup could emit a fallen-brother cue when the compass points to a pinned room. PR #397 uses the exact dormant goal. Baseline fails, independent review passes; exact-head release pending. Right/left target fixtures are synthetic; pinned-room behavior is reachable.
 
 CTRL-05 (P1): stale manual mouse drag can continue rotating after a missed pointerup. Candidate reconciles left-button state on mouse movement; deterministic regression proves baseline failure. Native synthetic-loss Chrome check pending.
+
+Release reconciliation: AUDIO-02 and CTRL-05 shipped in #397/#400 with exact-head Chrome checks and live-source verification. #401/#404 subsequently fix gesture/combat pointer ownership; #403 tightens guard hints. Main `119ea56` QA and Pages passed. Earlier candidate labels are historical. No new P0/P1 defect established by crown review.

@@ -81,3 +81,7 @@ PR #390 and follow-ups through #396 are merged on `b54e63b`, with successful mai
 - Candidate PR #397: fallen-brother cues follow the exact dormant compass target; room pins no longer produce misleading calls.
 
 Candidate: stop manual mouse look when the next move reports the left button released; preserve fresh drag, touch and pointer capture.
+
+- Verified #397–400 releases: exact compass audio, complete route/ring rules tests, and released-button drag recovery.
+- Integrated concurrent #401–404 pointer ownership, guard guidance and graphics fixes.
+- Candidate #405: crown silhouette for the existing Prototype goblin king, preserving Painted/Hybrid art and limiting geometry to 656/492 faces.
