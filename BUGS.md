@@ -2,6 +2,11 @@
 
 Record confirmed defects with reproduction, expected/actual behavior, scope, severity and regression evidence. Keep unverified concerns separate. The audit reproduced the defects below on baseline `3f25562`. SAVE-01/02/03 and COMBAT-01 merged in PR #377; independent review, all 211 test files and exact-head browser CI pass. Pages deployment and live blobs verified.
 
+## Stair and lift information • 17 December 2026
+
+- ROUTE-02, P1. Open the arrival lift on II before collecting the tooth and travel to I. The tooth goes to the altar, but the former panel gave no warning. The lift and descent panels now share the same eligibility check as travel. Cancelling, sending once, carrying a tooth and revisiting an already reached floor are covered by LiftWarning.test.
+- ROUTE-03, P2. A sealed stair on I–IX used to invite an action that would fail. Its prompt and journal now name the lever or local boss until the stair opens. The journal also distinguishes visited floors from earlier floors.
+
 ## Merged recovery and terminal-state fixes
 
 | ID | Priority | Reproduction / actual behavior | Expected / status |

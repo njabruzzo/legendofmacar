@@ -10,7 +10,8 @@
     spiderHuge:{model:'Spider',height:.48,contact:10/15,colors:[[.53,.32,.22],[2.1,.65,.08]]},
     spiderGiant:{model:'Spider',height:.68,contact:10/15,colors:[[.55,.23,.59],[2.7,.73,.18]]},
     phasespider:{model:'Spider',height:.56,contact:10/15,colors:[[.32,.75,.98],[.48,2.1,2.9]]},
-    spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.62,.16,.37],[2.93,1.51,.27]]},
+    spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.48,.14,.35],[2.5,.97,.18],
+      [.047,.016,.053],[.94,.26,.08],[1.63,1.24,.73],[2.59,2.28,1.76]]},
     spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
     warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5],
       [.13,.028,.034],[.6,.47,.4],[.91,.91,.89],[.53,.47,.4]]},
@@ -149,11 +150,87 @@
     return {...wolf,coat:null,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
       tri:Uint16Array.from(tri),bone,weight,jaw:hinged,hingeY:forward(.839),hingeZ:height(.732)};
   }
-  let warg;
+  // Fit the queen's chitin and hooked fangs to the Spider head bone. Work
+  // in the bind frame, where local -Y faces forward and +Z is up.
+  function queenMesh(spider){
+    const xyz=[...spider.xyz],rest=[...spider.rest],tri=[...spider.tri];
+    const head=26,scale=51,fang=new Set();
+    for(let i=0;i<xyz.length/3;i++){
+      if(spider.bone[i*4]===head&&Math.abs(xyz[3*i])*scale<.12&&
+          xyz[3*i+2]*scale<.30&&-xyz[3*i+1]*scale>.32)fang.add(i);
+    }
+    for(const side of [-1,1]){
+      function point(x,h,z,moving=false){
+        const i=xyz.length/3;
+        xyz.push(side*x/scale,-z/scale,h/scale);
+        rest.push(side*x*16000,h*16000,z*16000);
+        if(moving)fang.add(i);
+        return i;
+      }
+      const face=(a,b,c,tint)=>tri.push(a,side>0?b:c,side>0?c:b,tint);
+      const quad=(a,b,c,d,tint)=>{face(a,b,c,tint);face(a,c,d,tint);};
+      // Curved ivory hooks with a dark root and a bevel along the blade.
+      const ring=(x,h,z,r)=>[point(x-r,h,z,true),point(x,h,z+r,true),point(x+r,h,z,true),point(x,h,z-r,true)];
+      const root=ring(.066,.30,.36,.063),base=ring(.072,.23,.399,.051);
+      const bend=ring(.085,.181,.427,.026),tip=point(.014,.166,.461,true);
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        quad(root[i],root[j],base[j],base[i],i===1?3:2);
+        quad(base[i],base[j],bend[j],bend[i],i===1?5:4);
+        face(bend[i],bend[j],tip,i===1?5:4);
+      }
+      // Four smaller eyes nested under the crest.
+      function lens(x,h,z,w,r,depth,tint){
+        const l=point(x-w,h,z),b=point(x,h-r,z),u=point(x,h+r,z),v=point(x+w,h,z);
+        const centre=point(x,h,z+depth);
+        face(l,b,centre,tint);face(b,v,centre,tint);face(v,u,centre,tint);face(u,l,centre,tint);
+      }
+      for(const [x,h,z] of [[.043,.563,.207],[.172,.531,.182]]){
+        lens(x,h,z,.037,.035,.025,3);
+        lens(x,h,z+.015,.024,.023,.022,1);
+      }
+      // The ridge over each principal eye ties the crest into the face.
+      const inside=point(.01,.495,.305),edge=point(.18,.556,.227);
+      const ridge=point(.096,.538,.293),crown=point(.062,.591,.131);
+      face(inside,edge,ridge,3);face(inside,ridge,crown,2);face(crown,ridge,edge,3);
+      // A serrated carapace crests the brow.
+      for(const [x,h,z,k] of [[.097,.554,.196,.135],[.22,.478,.165,.11]]){
+        const a=point(x-.059,h-.049,z),b=point(x+.045,h-.059,z-.015);
+        const ridge=point(x+.046,h+.042,z+.028),back=point(x,h-.04,z-.15);
+        const peak=point(x+k*.65,h+k,z-.086);
+        face(a,b,ridge,3);face(a,ridge,peak,4);face(ridge,b,peak,3);
+        face(a,peak,back,2);face(peak,b,back,3);face(back,b,a,2);
+      }
+    }
+    const bone=new Uint8Array(xyz.length/3*4),weight=new Uint8Array(bone.length);
+    bone.set(spider.bone);weight.set(spider.weight);
+    for(let i=spider.bone.length;i<bone.length;i+=4){bone[i]=head;weight[i]=255;}
+    const hooks=new Uint8Array(xyz.length/3);
+    for(const i of fang)hooks[i]=1;
+    const model={...spider,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
+      tri:Uint16Array.from(tri),bone,weight,hooks,hingeX:.065/scale,hingeZ:.337/scale};
+    // Pigment the existing lenses so the pupils never detach as the head
+    // tips back. The two pairs have different radii in the bind pose.
+    const coat=model.coat=markings(model,clips.spiderQueen);
+    for(const i of spider.face){
+      const x=Math.abs(xyz[i])*scale,inner=x<.157,r=inner ? .074 : .043;
+      const u=(x-(inner ? .082 : .202))/r,v=(xyz[i+2]*scale-(inner ? .46 : .43))/r;
+      const front=(-xyz[i+1]*scale-(inner ? .258 : .224))/r;
+      const iris=front<.32?1:smooth((u*u*5+v*v-.45)*5);
+      const glint=front>.5?clamp(1-Math.hypot(u+.32,v-.43)*3):0;
+      const j=i/3*5;
+      coat[j+2]=.02+iris+glint*2;
+      coat[j+3]=.02+iris+glint*4;
+      coat[j+4]=.11+iris+glint*23;
+    }
+    return model;
+  }
+  let warg,queen;
   function draw(m,z,time,quiet,yaw){
     const spec=clips[m.key];
     if(!spec)return;
-    const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):read(spec.model);
+    const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
+      m.key==='spiderQueen'?(queen??=queenMesh(read('Spider'))):read(spec.model);
     const {mat,stride,tri,xyz,bone,weight}=model;
     const coat=model.coat??=markings(model,spec);
     let buf=buffers.get(m);
@@ -199,12 +276,16 @@
       wolfPose(M,.15*coil+.055*bounce,.16*coil+.73*bounce+.61*flinch*(m.hitSide||.45));
     }
     // Open on the crouch, snap shut into contact, stay shut on recoil.
-    const gape=model.jaw ? .69*smooth(wind/.55)*smooth((1-wind)/.24):0;
+    const gape=model.jaw||model.hooks ? .69*smooth(wind/.55)*smooth((1-wind)/.24):0;
     const jawSin=Math.sin(gape),jawCos=Math.cos(gape);
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
-      const x=xyz[i];
-      let y=xyz[i+1],z0=xyz[i+2];
-      if(gape&&model.jaw[i/3]){
+      let x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
+      if(gape&&model.hooks?.[i/3]){
+        const side=Math.sign(x),dx=Math.abs(x)-model.hingeX,dz=z0-model.hingeZ;
+        x=side*(model.hingeX+dx*jawCos-dz*jawSin);
+        z0=model.hingeZ+dx*jawSin+dz*jawCos;
+      }
+      if(gape&&model.jaw?.[i/3]){
         const dy=y-model.hingeY,dz=z0-model.hingeZ;
         y=model.hingeY+dy*jawCos-dz*jawSin;
         z0=model.hingeZ+dy*jawSin+dz*jawCos;
@@ -236,15 +317,15 @@
       const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
       const shine=spec.model==='Spider'?idx===1:idx>1;
       const shade=shine?1.4:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
-      const color=spec.colors[idx];
+      const color=spec.colors[idx],tinted=!idx||(idx===1&&model.hooks);
       const r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
       for(let t=0;t<3;t++){
         const p=3*tri[i+t],q=5*tri[i+t];
         out[j++]=pts[p];out[j++]=pts[p+1];out[j++]=pts[p+2];
         out[j++]=coat[q];out[j++]=coat[q+1];
-        out[j++]=r*(idx?1:coat[q+2]);
-        out[j++]=g*(idx?1:coat[q+3]);
-        out[j++]=blue*(idx?1:coat[q+4]);
+        out[j++]=r*(tinted?coat[q+2]:1);
+        out[j++]=g*(tinted?coat[q+3]:1);
+        out[j++]=blue*(tinted?coat[q+4]:1);
       }
     }
     buf.batch.revision=(buf.batch.revision||0)+1;

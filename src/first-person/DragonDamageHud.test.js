@@ -9,7 +9,8 @@ for(const solo of [true,false]){
     g.rng=()=>.5;
     for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
     g.s.ix=3;
-    Object.assign(g.p,{x:32,y:5,yaw:0});
+    // Stand west of centre so Orbo advances through the breath lane.
+    Object.assign(g.p,{x:30,y:4.5,yaw:0});
     g.guidance();
     const macar=g.s.party[0],orbo=g.s.party[3],hp=macar.hp;
     if(!solo)Object.assign(orbo,{up:true,hp:1});
