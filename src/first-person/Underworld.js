@@ -372,7 +372,7 @@
         const m=this.monster(k),t=2*Math.PI*i/keys.length;
         let x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
         // Leave a view of the water from Ember Hall’s southern entrance.
-        if(a.pool&&k==='salamander')x=a.x-3.35;
+        if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
         // Opposite flanks keep the opening rune from hitting both leaders.
         if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
         if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
