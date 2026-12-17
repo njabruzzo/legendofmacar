@@ -410,9 +410,13 @@
     const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     set('focus',enemy+danger);
-    const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
+    const prompt=(cmd,key,label,text=label)=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,'interact');
     const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
-    set('prompt',check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
+    // A trap can be disarmed while sneaking up on a sentry. Keep both
+    // actions available to touch players with the full accessible names.
+    const both=check&&interact?.act==='trap';
+    set('prompt',both?prompt('use','E',interact.label,'Disarm')+prompt('approach','B',check.name,'Approach'):
+      check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach();
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
