@@ -88,14 +88,16 @@
     }
   }
   const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
+  function savedCount(value,minimum=0){
+    const count=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+    return Number.isSafeInteger(count)&&count>=minimum?count:minimum;
+  }
   function recoverBag(bag){
     // Keep unknown items. Missing counts start empty so a reload never
     // replenishes the party or loses a later reward to undefined arithmetic.
     const restored={...bag};
     for(const key of Object.keys(startingBag)){
-      let count=restored[key];
-      if(typeof count==='string'&&/^\d+$/.test(count))count=Number(count);
-      restored[key]=Number.isSafeInteger(count)&&count>=0?count:0;
+      restored[key]=savedCount(restored[key]);
     }
     return restored;
   }
@@ -115,6 +117,10 @@
       if(state){
         recoverExperience(state);
         state.bag=recoverBag(state.bag);
+        // An unreadable day must not become NaN and reset daily dragon attacks.
+        state.days=savedCount(state.days,1);
+        state.steps=savedCount(state.steps);
+        state.kills=savedCount(state.kills);
         // HUD, spells and fire bowls share the same three integer slots.
         // Preserve legacy digit strings but never refill unreadable charges.
         const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;

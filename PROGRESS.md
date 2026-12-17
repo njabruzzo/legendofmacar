@@ -323,3 +323,7 @@ The secondary pointer path handled prompts and held attacks but dropped Dodge, R
 ### CTRL-01 · Stylus release recovery
 
 At 6e7e0e3, hovering after a missed pen release could continue rotating the camera, guarding or attacking. Four PlayHarness cases failed before the change and passed after it, including simultaneous keyboard guard. Local subset passed 87 checks. Chrome coverage uses synthetic pen events. Physical stylus verification remains open.
+
+### Save recovery · Campaign counters
+
+Missing counters produced Day NaN after camping. A decimal string day could bypass the dragon's daily breath limit. Both PlayHarness regressions failed before recovery and passed after it. Preserve nonnegative integer counts and decimal strings, default an invalid day to one and invalid kills or steps to zero. The integrated local suite passed 159 checks with the pending room history and initiative shield patches. Encounter matrix output matched baseline.
