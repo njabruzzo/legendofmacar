@@ -557,13 +557,18 @@
 
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed;
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay;
   }
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
   }
+  function runeNote(){
+    if(!g.strikeDelay)return gazeNote();
+    const action=g.timers.stun?'recover from the stun':g.timers.evade?'finish dodging':'finish your attack';
+    return '<p class="sub">Resume play to '+action+' before casting a rune.</p>'+gazeNote();
+  }
   function powers(){
-    return (gazeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
+    return (runeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
@@ -584,7 +589,7 @@
     const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return gazeNote()+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+    return (s.combat?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
       (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
