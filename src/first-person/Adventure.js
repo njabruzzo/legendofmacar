@@ -66,6 +66,11 @@
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
   const startingXP=4001,brotherHPGain=5;
   const levelHP=i=>i?brotherHPGain:8;
+  function recoverFlag(value){
+    if(value==='false'||value==='0'||value===0)return false;
+    if(value==='true'||value==='1'||value===1)return true;
+    return value;
+  }
   function recoverHealthLimits(state){
     // A damaged cap must never turn healing into damage. Preserve current HP.
     // Macar is always recruited. Never infer recruitment for his brothers.
@@ -149,11 +154,13 @@
       this.s=state||fresh(rng);
       if(state){
         recoverRoomHistory(state.floors,this.maps);
-        // Stored text such as "false" must not awaken a brother on load.
+        // Decode before health recovery and ritual progress read these flags.
+        state.dead=recoverFlag(state.dead);
+        state.won=recoverFlag(state.won);
+        if(Object.hasOwn(state.flags,'set'))state.flags.set=recoverFlag(state.flags.set);
         for(let i=1;i<state.party.length;i++){
-          const member=state.party[i],flag=member.up;
-          if(flag==='false'||flag==='0'||flag===0)member.up=false;
-          else if(flag==='true'||flag==='1'||flag===1)member.up=true;
+          const member=state.party[i];
+          member.up=recoverFlag(member.up);
         }
         recoverExperience(state);
         state.bag=recoverBag(state.bag);
