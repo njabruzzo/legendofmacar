@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const boot=require('./PlayHarness');
+
+const id='legendofmacar.underworld.book1.v2';
+const brothers=[[1,'pordoom'],[2,'fendur'],[3,'orbo'],[4,'talpor']];
+for(const [i,art] of brothers)test('Awaken '+art+' from a zero HP save without a stalled rally',async()=>{
+  const {game}=await boot();
+  game.s.party[i].hp=0;
+  const data=new Map([[id,JSON.stringify(game.s)]]);
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const {game:g,listeners}=await boot({localStorage});
+  const body=g.items.find(o=>o.act===art);
+  Object.assign(g.p,{x:body.x,y:body.y+1.2,yaw:0});
+  const xp=g.s.xp;
+  g.command('use');
+  assert(g.fx.awaken);
+  assert.equal(g.revivals.length,1);
+  assert.equal(g.s.party[i].hp,g.s.party[i].max);
+  assert.equal(g.s.scout,i);
+  assert.equal(g.company.length,1);
+  for(let j=0;j<75&&g.revivals.length;j++)g.tick(.02,{});
+  assert.equal(g.fx.speech.brother,i);
+  assert.equal(g.revivals.length,0);
+  listeners.pagehide({});
+  const {game:h}=await boot({localStorage});
+  assert.equal(h.s.xp,xp+250);
+  assert.equal(h.company.length,1);
+  assert(!h.items.some(o=>o.act===art));
+  h.s.party[i].hp=0;
+  h.use({act:art,origin:body.origin});
+  assert.equal(h.s.party[i].hp,0);
+  assert.equal(h.s.xp,xp+250);
+});
