@@ -100,3 +100,15 @@ PR #398 integration: preserves alternating campaign and adds full lift/kin plus 
 Manual drag candidate CTRL-05: actual-handler baseline fails after a missed pointerup then buttons=0 movement. Mouse-only reconciliation clears stale turn; touch/pointer-lock behavior preserved. Five targeted tests pass. Chrome fixture suppresses one native pointerup, checks no-button moves stop turning and fresh drag rearms; this is synthetic event loss, not physical outside-window reproduction. Integrated on audio/route candidates; final checks pending.
 
 PR #400 first CI `49943877835`: all 225 test files and laptop drag assertions passed, then harness cleanup double-released the mouse. Track pressed state before cleanup; production fix unchanged. PR #397 merged `201f49e` after CI `49943446413`; #398 merged `6248372` after CI `49943610279`. Final #400 CI/release pending.
+
+## Crown integration and release reconciliation
+
+PRs #397–400 shipped: audio CI `49943446413`, campaign CI `49943610279`, final drag CI `49944331865` (225 files), Pages `49945089264`, live Play/harness verified at `dc198bf`. Concurrent PRs #401–404 advanced main to `119ea56`; QA `49951640295` and Pages `49951638463` succeeded. Preserve their touch ownership, guard guidance and graphics changes. Earlier pending language above is historical.
+
+PR #405 crown integration on `119ea56`: independent baseline failure, face counts 640→656 WebGL and 480→492 software (+2.5%), 101-angle collapse audit without new floor penetration. Added permanent 656/492 face budgets and full-detail collapse regression. Local 225-file suite passed before additional geometry assertions; final checks pending. In-app browser fixture rendered crown front/side in WebGL and front in forced software; one transient software fixture script-load failure cleared on reload. This is synthetic placement, not a natural boss encounter or frame-time test. Blank face/repeated materials remain visibly unfinished. No protected bytes changed.
+
+Concurrent release reconciliation: #405 merged as `4cda4c7` during review; QA `49956801560` and Pages `49956800796` passed. Immutable-base tree verification caught an obsolete-base follow-up before any merge. Corrected follow-up #407 exactly matches the local tree and preserves released crown geometry. The closed #405 branch was also repaired; no deployed regression. Separate P0/P1 audit found no new issue across seven handler/recovery suites.
+
+## Software rig integration
+
+#407 shipped `211fd9e`, CI `49958120877`, Pages `49958728178`, live View blob `e1c49cca988dca7eb0ee383561ff76000c0ec176` verified. #406 candidate reconstructed from connector patch on exact released main because shell Git DNS failed. Adds software Prototype selection for existing goblin/orc/duergar geometry; preserves Hybrid/Painted and crown budgets. Added actual software canvas pixel-visibility fixture with synthetic actors. No frame-time/physical-device or natural encounter quality claim. Final tests/review/CI pending.
