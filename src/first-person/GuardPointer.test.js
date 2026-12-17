@@ -58,6 +58,17 @@ function exercise(source,assert){
    assert(!mouse[held],action+' releases normally');
    assert(calls.length===before+(action==='attack'?2:0),'ignored contacts do not dispatch attacks');
  }
+ const beforeLock=calls.length;
+ for(const button of [1,2]){
+   event('pointerdown',{cmd:'lock',button,buttons:button===1?4:2});
+   event('pointerup',{button,buttons:0});
+ }
+ assert(calls.length===beforeLock,'secondary mouse buttons must not toggle tracking');
+ event('pointerdown',{cmd:'lock'});
+ event('pointerup',{buttons:0});
+ touch('pointerdown',15,'lock');
+ touch('pointerup',15);
+ assert(calls.slice(beforeLock).join(',')==='lock,lock','primary mouse and touch toggle tracking once each');
  touch('pointerdown',13,'attack');
  touch('pointerdown',14,'guard');
  assert(mouse.attack&&mouse.block,'separate combat controls can be held independently');
