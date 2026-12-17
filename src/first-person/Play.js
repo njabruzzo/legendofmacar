@@ -520,10 +520,13 @@
 
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0;
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed;
+  }
+  function gazeNote(){
+    return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
   }
   function powers(){
-    return '<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>'+kin.map((k,i)=>{
+    return (gazeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
@@ -544,15 +547,15 @@
     const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return '<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+    return gazeNote()+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
-      (s.combat?simple('power',k.power,i,'primary',!p.up||!p.hp||!s.focus):simple('pack','View pack'));
+      (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
   }
   function pack(){
     const s=g.s,b=s.bag;
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
-      '<h3>Equipment</h3>'+s.gear.map(id=>{
+      '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
@@ -564,7 +567,7 @@
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
   }
   function keepsake(){
-    if(g.ring)return line('Mam’s ring',g.ring.effect);
+    if(g.ring)return line('Mam’s ring',g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
     if(!g.canChooseRing)return '';
     return '<h3>Mam’s ring</h3>'+Object.entries(ring).map(([id,r],i)=>
       button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
@@ -592,6 +595,7 @@
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
       keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
