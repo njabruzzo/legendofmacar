@@ -37,3 +37,33 @@ for(const rear of [false,true]){
   assert.equal(!!g.fx.block,!rear);
 }
 console.log('Projectile approach, guard direction, parry and stamina cost passed');
+
+
+ // The eight-sector arrow is a display quantization, not the actual guard arc.
+ // A spell approaching near the edge of the guard is still defendable.
+for(const offset of [0,1.25,1.36,1.38,Math.PI/2,Math.PI,-1.25,-1.38]){
+  const g=fixture(false);
+  const b=g.shots[0];
+  b.x=Math.sin(offset);b.y=-Math.cos(offset);
+  b.vx=-5.5*b.x;b.vy=-5.5*b.y;
+  const cue=g.incoming(),guardable=Math.abs(offset)<1.37;
+  assert.equal(cue.guardable,guardable,'Warning uses exact guard arc '+offset);
+  assert.equal(g.defenseHint(cue),guardable?'Block or dodge':'Dodge');
+  g.timers.parry=.5;
+  assert.equal(g.defenseHint(cue),guardable?'Parry':'Dodge');
+  g.timers.parry=0;g.p.stamina=15;
+  assert.equal(g.defenseHint(cue),guardable?'Block':'Step clear');
+  g.p.stamina=5;
+  assert.equal(g.defenseHint(cue),'Step clear');
+  g.p.stamina=100;g.projectiles(.2);
+  assert.equal(!!g.fx.block,guardable,'Hint matches actual guard '+offset);
+}
+for(const offset of [0,1.25,1.38,-1.25]){
+  const g=fixture(false);
+  g.shots=[];
+  const m={x:Math.sin(offset),y:-Math.cos(offset),wind:.1,duration:.58,hp:10,attack:'Sweep',size:1.8};
+  m.aim=Math.atan2(-m.x,m.y);g.mobs=[m];
+  const cue=g.incoming(),guardable=Math.abs(offset)<1.37;
+  assert.equal(cue.guardable,guardable);
+  assert.equal(g.defenseHint(cue),guardable?'Block':'Dodge');
+}
