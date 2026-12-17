@@ -343,3 +343,7 @@ Holding sprint after a guard break consumed stamina at stunned walking speed. Th
 ### Concurrent browser sessions
 
 An older tab could erase three days of newer progress on blur or pagehide. Compare the primary save before writing either automatic slot. On conflict, pause autosaves and offer checkpoint guidance. Four deterministic cases cover both events, manual checkpoint preservation and a failed reset. Integrated subset passed 254 checks. Simultaneous writes between comparison and storage can still race. Next verify two browser tabs with real shared storage.
+
+### Remembering vault walls on the map
+
+A search that uncovers a draught now leaves a directional arrow beside the room name. The map identifies the wall in the current room until its seal opens. Previously searched rooms are marked in the pause menu. Existing search, visit and seal records supply all state. No new save fields. DraughtMap covers both input modes across all ten floors. Independent checks covered 52 secret chambers and mixed-format saves. Recheck live mobile and desktop after deployment.
