@@ -20,7 +20,7 @@
     bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
     pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
     hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
-    smash:['anvil','Strike the anvil'],return:['lift','Travel up'],summon:['altar','Recall the fallen']
+    smash:['anvil','Strike the anvil'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
   const opening='Two quick knocks. One slow. Pordum’s signal. Four bodies lie before you. Call them back.';
   const voices=[
@@ -187,13 +187,26 @@
       this.fx.die=d;
       this.say(a.actor+' · '+a.ability+' '+d+(a.bonus>=0?' + ':' − ')+Math.abs(a.bonus)+' vs '+a.dc+(success?' · Passed unseen.':' · Spotted! The enemy acts first.'));
     }
+    // Once the King falls, use the arrival lift when the next relic or
+    // the altar is off the normal descent route. It serves all visited floors.
+    get riteLift(){
+      const s=this.s;
+      if(s.n<8||!s.floors[10]?.boss)return null;
+      const hammer=s.found.includes('holy_hammer'),anvil=s.found.includes('holy_anvil');
+      if(s.n===10&&!hammer&&!anvil)return ['The sacred forge','Take the lift to floors 8 and 9 for both relics'];
+      if(s.n>=9&&anvil&&!hammer)return ['The sacred forge','Take the lift to floor 8 for the Holy Hammer'];
+      if(s.n===10&&hammer&&!anvil)return ['The sacred forge','Take the lift to floor 9 for the Holy Anvil'];
+      if(s.n===8&&hammer&&anvil)return ['The final rite','Take the lift to floor 10 for the final rite'];
+      return null;
+    }
     objective(){
       const s=this.s;
       if(s.n===1 && !this.floor.guard && this.allies<4)return ['The fallen kin','Call back your brothers',this.allies+' / 4'];
+      const lift=this.riteLift;
+      if(lift)return lift;
       if(s.n>=8 && s.n<10 && !s.found.includes(this.data.quest.id))return ['The sacred forge','Recover the '+(s.n===8?'Holy Hammer':'Holy Anvil')];
       if(s.n===10){
         if(!this.floor.boss)return ['The last king','Defeat the Undying King'];
-        if(!s.found.includes('holy_hammer')||!s.found.includes('holy_anvil'))return ['The sacred forge','Recover both relics on floors 8 and 9'];
         return ['The final rite','Break the teeth of Grond',s.smashes+' / 7'];
       }
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
@@ -339,7 +352,7 @@
           this.say(item.name+' recovered. '+(action==='hammer'?'Its runes answer your hand.':'It hums at the sound of your hammer.'));break;
         case 'ritual':
           if(!s.found.includes('holy_hammer')||!s.found.includes('holy_anvil')){
-            this.message='You need both holy relics. Return to the earlier floors from the lift.';return;
+            this.message=this.riteLift?.[1]||'You need both holy relics. Return to the earlier floors from the lift.';return;
           }
           s.flags.set=true;s.weapon='holy_hammer';
           this.say('Seven teeth lie on the anvil. Seven fires burn.');return;
