@@ -236,6 +236,18 @@
   }
   const strikeCost=9,dodgeCost=22,guardArc=1.37;
   const galleryDuration=1.6,galleryRadius=1.6;
+  const breathDuration=1.4,breathInterval=6; // Skip the next three-second combat window.
+  function flameCone(dragon,yaw,remaining=breathDuration){
+    const b=root.L9.MONSTERS.redDragon.breath;
+    return {x:dragon.x,y:dragon.y,yaw,length:b.lengthTiles,mouth:b.widthAtMouthTiles,
+      width:b.widthAtEndTiles,duration:breathDuration,remaining};
+  }
+  // Breath column of the classic fighter, thief and cleric saving throws.
+  function breathSave(level,ally){
+    if(ally===2)return [16,15,14][Math.floor((level-1)/4)];
+    if(ally===4)return [16,15,13,12][Math.floor((level-1)/3)];
+    return [17,16,13,12,9][Math.floor((level-1)/2)];
+  }
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -293,6 +305,9 @@
           this.mobs.push(m);
         }
       }
+      this.dragonImpact=null;
+      this.dragon=s.n===9?this.mobs.find(m=>m.key==='redDragon'&&m.hp>0):null;
+      if(this.dragon)this.restoreBreath();
       this.galleryImpact=null;
       if(s.n===5&&f.galleryStrike){
         // Camera and defensive timers reset on a load. Leave time to walk
@@ -899,6 +914,7 @@
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
+        if(m===this.dragon&&this.breathReady)this.drawBreath(m);
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
         m.lost=0;
       }
@@ -1079,6 +1095,76 @@
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
+    get dragonBreath(){return this.dragon?.breath||null;}
+    get breathDanger(){return this.inBreath(this.p,this.dragonBreath);}
+    get breathReady(){
+      const m=this.dragon;
+      return !!m&&m.hp>0&&m.mode!=='chase'&&!m.breath&&(m.breathDay!==this.s.days||
+        (!m.breathCooldown&&m.breathsUsed<root.L9.DRAGON.breathsPerDay));
+    }
+    inBreath(point,cone){
+      if(!cone)return false;
+      const dx=point.x-cone.x,dy=point.y-cone.y;
+      const sn=Math.sin(cone.yaw),cs=Math.cos(cone.yaw),along=dx*sn-dy*cs;
+      if(along<0||along>cone.length)return false;
+      const width=cone.mouth+(cone.width-cone.mouth)*along/cone.length;
+      return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
+    }
+    restoreBreath(){
+      const m=this.dragon,b=m.breath;
+      m.breathsUsed=Number.isInteger(m.breathsUsed)?clamp(m.breathsUsed,0,root.L9.DRAGON.breathsPerDay):0;
+      m.breathCooldown=Number.isFinite(m.breathCooldown)?clamp(m.breathCooldown,0,breathInterval):0;
+      if(!b)return;
+      if(!Number.isFinite(b.yaw)||!Number.isFinite(b.remaining)||b.remaining<=0||m.mode!=='chase'){
+        delete m.breath;return;
+      }
+      m.breathDay=this.s.days;m.breathsUsed=Math.max(1,m.breathsUsed);
+      this.prepareBreath(m,flameCone(m,b.yaw,Math.min(b.remaining,breathDuration)));
+      // A reload drops the active dodge. Restore an escape window inside the cone.
+      if(this.breathDanger)m.breath.remaining=Math.max(.9,m.breath.remaining);
+    }
+    drawBreath(m){
+      const cone=flameCone(m,bearing(m,this.p));
+      if(!this.inBreath(this.p,cone)&&this.company.filter(a=>a.ally&&this.inBreath(a,cone)).length<2)return;
+      if(m.breathDay!==this.s.days){m.breathDay=this.s.days;m.breathsUsed=0;}
+      m.breathsUsed++;
+      this.prepareBreath(m,cone);
+      this.fx.breathCast=true;
+    }
+    prepareBreath(m,cone){
+      m.attack='Breath';m.outcome=null;m.recovery=0;
+      m.breath=cone;m.wind=0;m.casting=false;m.walking=false;
+    }
+    breathStep(dt,defense){
+      if(this.dragonImpact){
+        this.dragonImpact.remaining-=dt;
+        if(this.dragonImpact.remaining<=0)this.dragonImpact=null;
+      }
+      const cone=this.dragonBreath,m=this.dragon;
+      if(!cone)return;
+      if(beforeExpiry(dt,cone.remaining)){cone.remaining-=dt;return;}
+      delete m.breath;
+      m.outcome='breath';m.breathCooldown=breathInterval;m.recovery=.46;m.cd=1.4;
+      this.dragonImpact={...cone,duration:.35,remaining:.35};
+      this.fx.breathImpact=true;
+      const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
+      const burn=(i,point)=>{
+        if(shield||!this.inBreath(point,cone)||!this.s.party[i].hp)return;
+        const roll=this.roll(20),dc=breathSave(this.s.lv,i);
+        const hit=Math.min(this.s.party[i].hp,roll>=dc?Math.ceil(damage/2):damage);
+        this.wound(i,hit);
+        this.note(kin[i].name+' · Breath save '+roll+' vs '+dc+' · −'+hit+' HP');
+      };
+      if(!beforeExpiry(cone.remaining,defense.evade))burn(0,this.p);
+      if(this.s.dead)return;
+      for(const a of this.company)if(a.ally)burn(a.ally,a);
+      // Fire giants ignore the flame. A hound caught in it saves as a 5 HD fighter.
+      for(const foe of this.mobs)if(foe.key==='hellHound'&&this.inBreath(foe,cone)){
+        const hit=this.roll(20)>=12?Math.ceil(damage/2):damage;
+        foe.hp-=hit;this.recoil(foe,m,hit);
+      }
+      this.cleanup();
+    }
     get galleryStrike(){return this.s.n===5?this.floor.galleryStrike||null:null;}
     get galleryPairAlive(){
       return this.mobs.some(m=>m.key==='drowMage'&&m.hp>0)&&this.mobs.some(m=>m.key==='drowMatron'&&m.hp>0);
@@ -1216,11 +1302,15 @@
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       m.stagger=Math.max(0,(m.stagger||0)-dt);
+      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=Math.max(0,m.breathCooldown-dt);
       if(d>26&&m.mode==='idle')return;
       m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
       if(this.suspended(m))return;
       const sight=d<17&&w.clear(m,p);
       if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
+      if(m===this.dragon&&m.breath){
+        m.yaw=turnTowards(m.yaw,m.breath.yaw,dt,7);return;
+      }
       let goal,velocity,flankAngle=0;
       if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
@@ -1442,6 +1532,7 @@
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.dragon&&this.dragon.hp<=0)this.dragon=null;
         if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
         for(const m of dead){
           const f=this.floor,ix=m.ix;
@@ -1505,7 +1596,13 @@
         for(const foe of hitList){
           if(this.suspended(foe))continue;
           this.alert(foe.ix);foe.flash=.24;
-          if(rune===2){foe.wind=0;foe.cd=2.8;}
+          if(rune===2){
+            foe.wind=0;foe.cd=2.8;
+            if(foe===this.dragon&&foe.breath){
+              delete foe.breath;delete this.fx.breathCast;
+              foe.breathCooldown=breathInterval;
+            }
+          }
         }
       }
       if(m&&!support){
@@ -1564,9 +1661,9 @@
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
-      // Resolve movement and earlier contacts up to the lightning flash.
+      // Resolve movement and earlier contacts up to the area attack.
       // Share feedback across both intervals and sample attack only once.
-      const impact=this.s.n===5?this.galleryStrike?.remaining:0;
+      const impact=this.galleryStrike?.remaining||this.dragonBreath?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
         this.advanceStep(impact,input,false);
         if(this.s.dead||this.s.won)return;
@@ -1576,6 +1673,7 @@
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
+      const breath=this.dragonBreath||this.dragonImpact;
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
@@ -1626,6 +1724,7 @@
       // A kill through this instant cancels the mark. A new cast made
       // during this interval must still receive its full warning time.
       if(gallery)this.galleryStep(dt,defense);
+      if(breath)this.breathStep(dt,defense);
     }
     command(cmd,arg){
       const s=this.s;
