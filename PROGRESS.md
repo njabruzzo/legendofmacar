@@ -169,6 +169,13 @@ The primary run finished at 05:12 UTC with the campaign unfinished. The recovery
 - Both fire bowls in each of 33 chambers offer the same single rune. Recovery covers missing, partial and digit-string focus. Browser checks used keyboard and simulated touch and verified the spent state on reload. The fire remains lit.
 - Skeleton skulls use fewer facets overall and preserve sword anchors and fall support. The landscape giant status panel moves off the face during battle. Emulated touch found portrait interception on tablets. A new Chromium check uses the actual stick after recruiting all four brothers.
 
+## Flanking guards and boss animation • 17 December 2026
+
+- #453 passed CI 50129012512, merged at 3116bc6 and deployed in 50129927889. The live retreat cue appeared and cleared through reload on both Chromium paths. #454 passed 347 local files and CI 50129207200, merged at 500acea. Parallel room flag recovery from #452 is present in both.
+- The first lift integration dropped the name “arrival lift” from the descent warning. KingWarning and MatronWarning caught it. cf84493 restored that name and all ten warning and inventory checks passed. Keyboard and simulated touch verified cancellation, confirmation and a carried tooth across reload.
+- 052cbd7 moves the escorts on II, III and IX beyond the opening rune radius. Draw them closer to hit both. Six campaigns and 144 focused trials passed. Trained sub-two-second wins fell from 59 of 72 to 22, including 1 of 24 on IX. Floor II still allows 19 quick wins. Existing saves retain their positions.
+- 873c8ca keeps the Ember Lord’s face in view and binds cast light to his hands. 942d10d adds jaw motion, ivory hooks, secondary eyes and chitin to the Spider Queen in one existing batch. Verified WebGL and software at rest, windup and contact. At the closest impact the tips pass below the frame. Protected artwork remains unchanged.
+
 ## The return lift • 17 December 2026
 
 - Pages 50128958052 published #451. Three live scripts matched 4f3f1ce. Interrupting the shaman worked with emulated touch and keyboard in live Chromium. #453 passed 342 local test files. #454 passed repeated web, ore and water interactions on the standalone build. An isolated flare left 74 of 74 HP on both renderers. The nearby salamander can still attack in the pool.
