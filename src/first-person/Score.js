@@ -125,8 +125,9 @@
         // boundary for both arrangements so repeated crossfades stay in phase.
         const loopEnd=Math.min(64,...buffers.map(buffer=>buffer.duration));
         // A decoder can resolve with an unusable clip. Do not start a silent
-        // or one-sample loop in place of the fallback score.
-        if(!Number.isFinite(loopEnd)||loopEnd<=0||buffers.some(buffer=>
+        // or truncated loop in place of the fallback score. The arrangements
+        // are 64 seconds; allow up to a second for codec padding differences.
+        if(!Number.isFinite(loopEnd)||loopEnd<63||buffers.some(buffer=>
           !Number.isFinite(buffer.sampleRate)||buffer.sampleRate<=0||
           !Number.isInteger(buffer.length)||buffer.length<2||
           Math.round(buffer.sampleRate*loopEnd)<2)){
