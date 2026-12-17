@@ -249,3 +249,9 @@ Main QA 50121789951 attempt 1 timed out waiting for dialogue during laptop recru
 QA 50123167605 captured Orbo with four allies, the speech panel open and no pending revivals immediately after the wall timeout. This establishes completion by diagnostic capture only. Check the 1.4-second rise plus one simulation tick from native keydown, retaining a 45-second wall watchdog for slow CI. No gameplay timing change. Verify both recruitment orders on the revised head.
 
 Revised #446 head 784274f passed 318 files and both Chrome recruitment orders in 50124035627. Main 1061ab5 passed 324 files but timed out in the previous laptop check (50124485812). Verify the combined revision before release.
+
+## Walk alone through Book I
+
+#455 and #456 deployed through 7ce81bd. Against that game code the #457 runner cleared 480 solo arenas and six scripted campaigns. A staged full-party variant cleared 480 arenas with four deployed in every encounter. Six additional campaign trials using scout 0 after recruitment reached victory with seven strikes. These are simulations. Floor II averaged 2.29 seconds solo and 2.16 with companions in staged fights. Human difficulty remains open.
+
+The permanent regression chooses Walk alone via the scout command, checks the selection after combat reloads and checks the empty company at each floor objective through victory. Local Underworld suite passed with seed 482. Verify integrated browser CI.
