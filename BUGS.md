@@ -1,5 +1,10 @@
 # Defects and investigations
 
+## Cover and touch controls · 17 December 2026
+
+- Floor I entrance pier allowed a strike through solid stone between ray samples. PillarCover tests both directions and a legal near miss.
+- At the Floor I stair, Bluff hid the touch action. Chrome also skipped click for a second finger while steering. PropPriority covers sealed and open stairs, cancel and release outside the prompt.
+
 Record confirmed defects with reproduction, expected/actual behavior, scope, severity and regression evidence. Keep unverified concerns separate. The audit reproduced the defects below on baseline `3f25562`. SAVE-01/02/03 and COMBAT-01 merged in PR #377; independent review, all 211 test files and exact-head browser CI pass. Pages deployment and live blobs verified.
 
 ## Stair and lift information • 17 December 2026
