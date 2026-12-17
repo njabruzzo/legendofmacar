@@ -132,3 +132,8 @@ A non-null primitive in a saved floor's awake, traps, open or vaults map passes 
 A truthy primitive combat record or primitive combat.kin throws during kinStep when a companion joins combat. Reproduced with the original method for true and three invalid clock values. Reject unusable combat records via existing recovery. Repair individual cooldowns on reload, retaining valid timers and encounter progress. Branch codex/companion-clock-recovery. Verify backup bytes, retained cooldowns and the next companion step.
 
 Independent review identified finite timers too large to decrement. Use the actual attack and prayer durations as upper bounds. Preserve exact endpoints and reset impossible timers on reload.
+
+## Queen Hall and touch inputs • 17 December 2026
+
+- ART-QUEEN, P3. Lock onto the Floor III Queen from either approach and step within pouncing distance. The previous aiming point sat above her eyes, hiding the bite. QueenTracking and QueenBite cover near and far tracking, attack poses and the fall.
+- CTRL-TOUCH, P1. Coarse-pointer combat displayed keyboard hints. TouchHints covers the corrected hints. A separate control gap remains open. The Sneak modifier reads C or mouse.sneak in Play.js. The latter only resets, so touch-only players cannot activate it. Provide a deliberate gesture or control and verify unmodified stick travel, interrupted gestures and surprise attacks.
