@@ -737,7 +737,8 @@
       // Scenery interactions are a fallback. Never displace an interaction or the
       // approach cue when aiming at a brother just beyond reach.
       if(best||beyondAngle<Infinity)return best;
-      if(this.s.combat||this.hostile(this.room))return null;
+      // Undetected searches use the same rules as F, even with foes nearby.
+      if(this.s.combat)return null;
       if(!this.floor.searched.includes(this.s.ix))for(const prop of this.area.props){
         if(prop.name!=='Barrel')continue;
         const d=dist(p,prop);
@@ -746,8 +747,12 @@
         // posts and walls still block interaction, but the barrel doesn't.
         const t=(prop.r+.03)/d;
         const rim={x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t};
-        if(this.world.clear(p,rim))return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        if(this.world.clear(p,rim)){
+          if(this.approach())return null; // The prompt offers an ability check.
+          return {...prop,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        }
       }
+      if(this.hostile(this.room))return null;
       const pile=this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         return {...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
