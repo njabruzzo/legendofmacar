@@ -58,8 +58,8 @@
   }
   // Round the skin outline without changing the rigid grip anchors. Each
   // corner stays inside its original edge pair, including the fingertips.
-  function roundedSkin(ctx,vertices,fill,stroke='#422820',width=1.3){
-    const n=vertices.length,t=.22;
+  function roundedSkin(ctx,vertices,fill,stroke='#422820',width=1.3,t=.22){
+    const n=vertices.length;
     ctx.beginPath();
     for(let i=0;i<n;i++){
       const [x,y]=vertices[i],prev=vertices[(i+n-1)%n],next=vertices[(i+1)%n];
@@ -176,7 +176,9 @@
     const {heel,fingers}=gripAnatomy(rig,index,projection);
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
-    polygon(ctx,heel,palm,'#422820',1.5);
+    // Preserve the wrist axis and soften only the projecting heel corners.
+    // A smaller radius than the fingers keeps the palm-to-cuff overlap.
+    roundedSkin(ctx,heel,palm,'#422820',1.5,.12);
     paintPads(ctx,fingers);
     ctx.restore();
   }

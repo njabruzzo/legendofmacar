@@ -17,7 +17,7 @@ for(const quiet of [false,true])for(let i=0;i<=60;i++){
     draw({width:1280,height:960,getContext:()=>context},
       pose({...state,quiet,time:t,walk:.8,sway:-.4}));
     assert.equal(depth,0,'Unbalanced canvas state');
-    assert.equal(count,106,'Both palms, thumbs and eight finger pads must be rounded');
+    assert.equal(count,114,'Both wrist heels, palms, thumbs and eight finger pads must be rounded');
     curves+=count;
   }
 }
