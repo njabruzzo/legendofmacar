@@ -26,3 +26,26 @@ for(const dead of [false,true])test('Checkpoint warns of remaining poison before
     assert.deepEqual(data,before);
   }
 });
+
+for(const dead of [false,true])test('Explicit checkpoint load pauses before lethal poison, dead='+dead,async()=>{
+  const {game}=await boot();
+  const saved=structuredClone(game.s);
+  saved.party[0].hp=2;
+  saved.poisonSeconds=.001;
+  saved.bag.rations=1;
+  if(dead){game.s.dead=true;game.s.party[0].hp=0;}
+  const slot=id+'.checkpoint',original=JSON.stringify(saved);
+  const data=new Map([[id,JSON.stringify(game.s)],[slot,original]]);
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const click=cmd=>h.listeners.click({detail:0,target:{closest:()=>({dataset:{cmd}})}});
+  if(!dead){click('menu');click('load');}
+  click('restore');
+  h.frame();h.frame();
+  assert.equal(h.elements.modal.className,'camp');
+  assert.equal(h.game.timers.poison,.001);
+  assert.equal(h.game.s.bag.rations,1);
+  click('rest');
+  assert.equal(h.game.timers.poison,0);
+  assert.equal(h.game.s.bag.rations,0);
+  assert.equal(data.get(slot),original);
+});

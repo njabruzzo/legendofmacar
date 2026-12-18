@@ -1,5 +1,7 @@
 # Current development state
 
+PoisonPreview reproduces fatal poison on the first frame after explicit checkpoint loads from the menu and defeat screen. Both now offer camp before time resumes outside combat. Rest costs one ration in the fixture and leaves the manual checkpoint intact. Automatic boot behavior is unchanged.
+
 ## Book I · 18 December 2026
 
 - CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.

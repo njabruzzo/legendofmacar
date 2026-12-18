@@ -1314,9 +1314,9 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // A poison retry can have less than one frame left. Offer normal camp
+    // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
     // costs and a cancel choice before the simulation resumes.
-    const offerCamp=state&&!fromCheckpoint&&!g.s.combat&&g.timers.poison>0&&
+    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&g.timers.poison>0&&
       2*Math.ceil(g.timers.poison/2)>=g.s.party[0].hp;
     const resumeLook=relock;
     if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
