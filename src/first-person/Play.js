@@ -550,9 +550,20 @@
     menu.setAttribute('aria-label',label);
     menu.dataset.hint=label+'  [Esc]';
   }
+  let displayedEnemy=null;
+  function updateEncounter(enemy,markup){
+    if(visible.focus!==markup){
+      // A moving health bar or windup replaces the Track button. Keep
+      // keyboard control only while it still belongs to the same foe.
+      const tracking=enemy&&enemy===displayedEnemy&&document.activeElement?.dataset?.cmd==='lock';
+      set('focus',markup);
+      if(tracking)$('focus').querySelector('[data-cmd="lock"]')?.focus({preventScroll:true});
+    }
+    displayedEnemy=enemy;
+  }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
-    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
@@ -637,7 +648,7 @@
       ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
     const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+dist(e,p).toFixed(1)+' m</span></div>'+
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
-    set('focus',enemy+danger);
+    updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
     const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;

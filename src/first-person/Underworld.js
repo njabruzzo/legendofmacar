@@ -753,10 +753,15 @@
       this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
       this.s.dir=cardinalIndex(this.p.yaw);
     }
+    // Match the encounter panel before widening acquisition for a key press.
+    encounterTarget(){
+      return this.locked||this.aim(16,.28)||this.aim(3,.36,true);
+    }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
       // Include small enemies just below the reticle at melee distance.
-      const m=this.aim(14,.45,true);
+      const shown=this.encounterTarget();
+      const m=shown&&dist(this.p,shown)<=14?shown:this.aim(14,.45,true);
       this.locked=m;
       this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
     }

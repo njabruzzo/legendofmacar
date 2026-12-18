@@ -340,3 +340,7 @@ ContextLoss reproduced two exceptions after a simulated WebGL restoration event.
 ### Canceled Rest and Bone Crown actions
 
 DismissedChoices simulated delayed button commands on desktop and touch. They spent a ration or broke the crown after closing the dialog. Require the corresponding dialog before applying either choice. Four local cases pass. Native stale event delivery remains unconfirmed.
+
+### Keyboard tracking · P1 · 18 December
+
+TrackingChoice reproduces Track switching to a nearby goblin while displaying an orc. Prioritize the displayed foe within 14 m and keep wide acquisition otherwise. Refreshing the incoming warning discarded keyboard focus on Track. TrackingFocus exercises a moving fire giant warning and switching to Release without moving focus away from unrelated controls. Browser QA checks two Enter activations in a pursuit.
