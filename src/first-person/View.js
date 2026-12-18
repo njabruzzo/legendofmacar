@@ -849,6 +849,10 @@
       const x=o.x,y=o.y;
       quad('shade',[x-r,y+s,z],[x+r,y+s,z],[x+r,y-s,z],[x-r,y-s,z]);
     }
+    // Keep the exit readable even when the fleeing King is out of frame.
+    if(g.goblinKing?.flee)for(const mark of mesh.hourglasses||[]){
+      if(visible(mark,16))card('glare',mark,mark.z-.61,1.22,.88,1.36);
+    }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
     for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){
       // All five candles share the stand's one light in both renderers.

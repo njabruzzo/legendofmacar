@@ -79,9 +79,34 @@
       quad('gold',at(-1,.75),at(1,.75),at(1,.957),at(-1,.957),tone,.56,.31,.22,.345);
     }
   }
+  // The north arch is the King's escape route. Set a pair of hourglasses
+  // into the jambs, clear of the walking surface and the iron collars.
+  function hourglass(quad,pos,u,k){
+    const at=(x,h,depth)=>pos(u+x,k-depth,1.92+h);
+    const strip=(y0,y1,r0,r1,depth,color,key='plain')=>{
+      quad(key,at(-r0,y0,depth),at(r0,y0,depth),at(r1,y1,depth),at(-r1,y1,depth),color);
+    };
+    strip(-.43,.43,.211,.211,.419,[.44,.38,.34],'iron');
+    // Hammered frame with a warm upper edge and a recessed foot.
+    for(const side of [-1,1]){
+      const light=side===1?[.93,.58,.29]:[.31,.18,.08];
+      const x=-side*.211,inner=-side*.19;
+      quad('iron',at(x,-.43,.42),at(inner,-.40,.429),at(inner,.40,.429),at(x,.43,.42),light);
+      strip(.40*side,.43*side,.19,.211,.429,light,'iron');
+      strip(.324*side,.373*side,.177,.177,.432,[1.56,1.21,.77],'gold');
+      strip(0,.306*side,.014,.155,.432,[.58,.34,.18]);
+      strip(.031*side,.275*side,.009,.112,.438,[.052,.21,.36]);
+    }
+    const sand=[.84,.58,.36];
+    strip(.034,.174,.011,.069,.445,sand);
+    strip(-.275,-.194,.112,.012,.445,sand);
+    strip(-.20,.04,.008,.008,.445,sand);
+    const [x,y,z]=at(0,0,.46);
+    return {x,y,z};
+  }
   function build(g){
     let quad,finish,model;
-    const geometry=[],lights=[],dressing=[],shadows=[];
+    const geometry=[],lights=[],dressing=[],shadows=[],hourglasses=[];
     const fire=(p,z,ice=false,h=1)=>{
       lights.push({...p,z,ice,h});
     };
@@ -411,6 +436,9 @@
           for(const sign of [-1,1]){
             const u=sign*(w+.24);
             box(wood?'oak':'ashlar',u,k-.09,.24,.32,0,h,.92);
+            if(b&&g.s.n===2&&g.rooms[a.ix].id==='king-hall'&&g.rooms[b.ix].id==='hourglass-vault'){
+              hourglasses.push(hourglass(quad,pos,u,k));
+            }
             for(const height of [0,.46,h-.74])box('iron',u,k-.095,.249,.35,height,.39,.94,true);
             for(let i=0;i<3;i++){
               const r=.25+.09*i;
@@ -512,7 +540,7 @@
         v[i+7]*=(.99+sky+amber*.30+frost*2.23)*occlusion;
       }
     }
-    return {batches:geometry,lights,dressing,shadows};
+    return {batches:geometry,lights,dressing,shadows,hourglasses};
   }
   root.MacarStone={batches,build,point};
 })(globalThis);
