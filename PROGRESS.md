@@ -66,3 +66,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
 
 - RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.
+
+- MixerFailure · Mute and volume settings survive a rejected gain ramp. Direct application is best effort if the device also rejects level writes. Verify audible output and settings persistence after switching audio routes on hardware.

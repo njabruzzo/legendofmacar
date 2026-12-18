@@ -171,9 +171,20 @@
   let air,pan,grain,drip=4,score,nextCall=0;
   function mix(){
     if(!master)return;
-    master.gain.setTargetAtTime(opts.sound ? .22 : 0,sound.currentTime,.022);
+    function applyGain(param,value,delay){
+      try{param.setTargetAtTime(value,sound.currentTime,delay);}
+      catch(error){
+        // Let startup discard an incomplete graph. During play, keep the
+        // remaining channels and saved settings usable if automation fails.
+        if(!score)throw error;
+        droppedCue(error);
+        try{param.cancelScheduledValues?.(sound.currentTime);}catch{}
+        try{param.value=value;}catch{}
+      }
+    }
+    applyGain(master.gain,opts.sound ? .22 : 0,.022);
     for(const key of Object.keys(channels)){
-      buses[key].gain.setTargetAtTime(opts.levels[key]/100,sound.currentTime,.035);
+      applyGain(buses[key].gain,opts.levels[key]/100,.035);
     }
   }
   function music(){
