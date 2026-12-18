@@ -552,7 +552,7 @@
   }
   function mapView(){
     const {s,p,world,floor}=g;
-    const locate=v=>100*(v/stride+.5),here=v=>floor.visited.includes(v);
+    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>visited.has(v);
     const visible=world.areas.filter(a=>a.ix===s.ix||here(a.ix)||floor.pin===a.ix||a.exits.some(here));
     // Keep the same coordinate frame for the map, player and clickable labels.
     const xs=visible.map(a=>locate(a.x)),ys=visible.map(a=>locate(a.y));
@@ -565,8 +565,10 @@
     const above=p.y>g.area.y;
     const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',wallHere='',hasDraught=false;
+    let explored=0;
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
+      if(known)explored++;
       if(known)for(const j of a.exits){
         const b=world.areas[j];if(!b)continue;
         halls+='<path d="M'+x+' '+y+' L'+locate(b.x)+' '+locate(b.y)+'" stroke="'+(here(j)?'#79603c':'#41372b')+'" stroke-width="17"/>';
@@ -592,7 +594,7 @@
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
-    return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+floor.visited.length+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+    return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
