@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Queen Hall · 18 December. Venom warnings now track the attacker through a cast and flight. Paired amber glints mark the Queen’s bite in Hybrid and Painted. Check close pounces on a physical phone, including reduced motion and a full party. Next audit Floor IV rally cues under pursuit.
 - North Web · 18 December. Treat the permanent pixie blessing as the rescue record, independent of a stale room marker or spent combat charge. Verify the captive and torn silk on either side of reload. On a first miss, show both dice even when the riposte or kill replaces the attack message. Repeat on narrow hardware during a crowded fight.
 - Awakening · 18 December. A private v5 comparison of c850a3b and 41415b0 rendered 137 frames each. A fresh reviewer preferred the latter across the eight sampled frames of Pordum and Orbo at ticks 83 and 85 for consistent glow. Review additional angles and the remaining two brothers before signoff.
 - Deep Seam and Bronze Hall · 18 December. Revival lighting now follows the same guide lamp, particle phase and proximity fade as the party. Compare the final rise at 1.39 and 1.41 seconds. On II, stand between a seal and either lit bowl with room for a rune. Aiming at the bowl should draw its charge, including under pursuit. Turning back must still target the seal. Verify both on a physical phone.
