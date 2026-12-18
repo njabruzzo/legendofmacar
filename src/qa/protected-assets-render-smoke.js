@@ -1641,6 +1641,44 @@ async function checkSpellCue(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
   }
 }
+// Exercise real dialog dismissal without spending food or rolling for the pack.
+async function checkWorgDecision(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+    Object.assign(g.p,{x:16,y:16,yaw:Math.PI/2});
+    g.s.ix=3;
+    for(let i=0;i<300&&!g.approach();i++)g.tick(.02,{forward:1});
+    for(let i=0;i<15;i++)g.tick(.02,{forward:1});
+    if(g.approach()?.ix!==12)throw Error('Missing first pen');
+    g.s.bag.rations=3;
+    return g.s;
+  });
+  const seed=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
+  try{await p.reload({waitUntil:'load',timeout:60000});}
+  finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+  // Isolate the input sequence from patrol movement until the next reload.
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=()=>{};});
+  const approach='#prompt [data-cmd="approach"]';
+  const decision='#modal.approach[open] [data-arg="12"]';
+  const activate=selector=>vp==='phone'?p.tap(selector):p.click(selector);
+  for(const cmd of ['check','bait',null]){
+    await p.waitForSelector(approach,{visible:true,timeout:5000});
+    if(vp==='phone')await activate(approach);else await p.keyboard.press('b');
+    const choice=decision+'[data-cmd="'+(cmd||'bait')+'"]';
+    await p.waitForSelector(choice,{visible:true,timeout:5000});
+    if(cmd)await checkDismissedChoice(p,choice);
+    else await activate(choice);
+  }
+  const state=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),id);
+  if(state.bag.rations!==2||!state.floors[4].cleared.includes(12)||state.combat)
+    throw Error('Expected one peaceful ration trade');
+  console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
+}
+
 // Seed only this reload so the outgoing expedition cannot replace our fixture.
 async function checkPursuitAutosave(p,vp){
   const id='legendofmacar.underworld.book1.v2';
@@ -2092,6 +2130,7 @@ async function runExpedition(base,vp,browser){
     await checkSupplyNiche(p,vp);
     await checkMaul(p,vp);
     await checkCompany(p,vp);
+    await checkWorgDecision(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
     await checkCheckpointRetry(p,vp);
