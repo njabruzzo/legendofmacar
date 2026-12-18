@@ -2819,13 +2819,18 @@
       // Snapshot deadlines before advancing. Movement after an impact cannot
       // change reach or guard angle, and a cancelled attack cannot stall time.
       let contacts;
+      // Resume an exhausted sprint at the first stamina mark, even mid-frame.
+      if(this.winded&&input.run&&input.forward>0&&!input.sneak&&!input.block&&this.p.stamina<strikeCost){
+        const restart=this.timers.regen+(strikeCost-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(restart,dt))contacts=[restart];
+      }
       // Poison resolves before other actions in advanceStep. Even at rest,
       // split out earlier contacts so a later dose cannot cancel them.
       const dose=nextDose(this.timers.poison);
       const doseDue=!beforeExpiry(dt,dose);
       if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
-        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
+        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))(contacts??=[]).push(strike.remaining);
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
           // Release a spell before a pending dose so its flight can reach Macar first.
           if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&foe.mode==='chase'&&!this.suspended(foe)&&
