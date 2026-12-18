@@ -2355,6 +2355,8 @@
           // Check before locking aim, so a waiting actor can lose range.
           if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
               (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+          // A close ambush can reach windup without a pursuit step.
+          m.turnToChase=false;
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
@@ -2429,7 +2431,8 @@
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
-      const opening=m.turnToChase===true&&!m.flee&&!m.hits;
+      // Hits count lifetime attacks, including fights before returning home.
+      const opening=m.turnToChase===true&&!m.flee;
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);
