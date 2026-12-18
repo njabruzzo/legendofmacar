@@ -644,20 +644,19 @@
       return amount;
     }
     runeDamage(foe,damage){return damage;}
-    power(i){
+    power(i,targets){
       const s=this.s;
       if(!s.party[i]?.up||s.party[i].hp<=0||!s.focus){this.message='No rune available. Attack or guard to recharge.';return false;}
       s.focus--;this.fx.magic=true;
-      const e=this.target;
       let total=0;
       const hurt=(foe,base)=>{
         const damage=this.runeDamage(foe,base);
         total+=Math.min(foe.hp,damage);
         foe.hp-=damage;
       };
-      if(i===0)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d8')+s.lv));
-      if(i===1){hurt(e,this.dice('3d8'));e.ac=Math.max(7,e.ac-3);}
-      if(i===2)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d6')));
+      if(i===0)(targets??this.enemies).slice(0,3).forEach(m=>hurt(m,this.dice('2d8')+s.lv));
+      if(i===1){const e=targets?.[0]??this.target;hurt(e,this.dice('3d8'));e.ac=Math.max(7,e.ac-3);}
+      if(i===2)(targets??this.enemies).slice(0,3).forEach(m=>hurt(m,this.dice('2d6')));
       let result=i===3?'Enemy attacks blocked.':total+' damage';
       if(i===4){
         let restored=0,revived=0;
