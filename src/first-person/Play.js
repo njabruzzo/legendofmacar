@@ -445,8 +445,12 @@
     }
     $('tip').hidden=true;
   }
+  const headings=['north','northeast','east','southeast','south','southwest','west','northwest'];
+  const turns=['ahead','ahead right','right','behind right','behind','behind left','left','ahead left'];
+  const sectorOf=radians=>(Math.round(radians*4/Math.PI)%8+8)%8;
   function compass(){
     const p=g.p,guide=g.guide;
+    let label='Facing '+headings[sectorOf(p.yaw)]+'.';
     const y=Math.round(p.yaw*180/Math.PI);
     let str='<div class="scale">';
     for(let k=Math.floor(y/15)-5;k<=Math.ceil(y/15)+5;k++){
@@ -457,8 +461,16 @@
     if(guide){
       const delta=angle(bearing(p,guide.towards)-p.yaw);
       str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
-      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.waypoint)+guide.remaining)+' m'+(delta>1.4?' ›':'')+'</span>';
+      const turn=turns[sectorOf(delta)];
+      if(g.s.combat)label+=' Marker '+turn+'.';
+      else{
+        const metres=Math.ceil(dist(p,guide.waypoint)+guide.remaining);
+        label+=' '+guide.name+', '+turn+', '+metres+(metres===1?' metre.':' metres.');
+        str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+metres+' m'+(delta>1.4?' ›':'')+'</span>';
+      }
     }
+    const compassElement=$('compass');
+    if(compassElement.ariaLabel!==label)compassElement.ariaLabel=label;
     return str;
   }
   function toolbar(){
@@ -1597,6 +1609,13 @@
       }
     }
   }
+  function staminaTier(){
+    const amount=g.p.stamina;
+    if(amount>=g.guardCost('Slam'))return 4;
+    if(amount>=MacarWorld.dodgeCost)return 3;
+    if(amount>=g.guardCost('Strike'))return 2;
+    return amount>=MacarWorld.strikeCost?1:0;
+  }
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
@@ -1604,6 +1623,7 @@
     try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
+    const tier=staminaTier(),guarding=g.guarding;
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
@@ -1626,6 +1646,7 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(guarding!==g.guarding||tier!==staminaTier())hud();
     // Crossing a hazard boundary changes the safe action immediately.
     // Keep progress-only redraws on the ordinary HUD timer.
     else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();

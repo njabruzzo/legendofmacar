@@ -387,6 +387,9 @@ async function checkCompany(p,vp){
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
 async function checkFirstAwakening(p,vp){
+  await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
+    {timeout:5000});
+  console.log('PASS '+vp+' compass names Pordum');
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
@@ -743,6 +746,8 @@ async function checkRemainingKin(p,vp){
       g.chooseScout(0);
       if(g.company.length)throw Error('Solo mode retained fighters');
     });
+    // Let the HUD reflect the synthetic solo state before hit-testing a portrait.
+    await p.waitForSelector('#party .captain.route-leader',{visible:true,timeout:8000});
     try{
       await activate('#party button[data-cmd="hero"][data-arg="2"]');
       const recall='#modal[open] button[data-cmd="guide"][data-arg="2"]';

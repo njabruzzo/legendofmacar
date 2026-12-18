@@ -1,5 +1,7 @@
 # Resume development
 
+SkeletonRibs checks the curved rib cage, sternum and face budget of both skeletons in 64 poses. Compare the Chapel of Teeth on a phone and desktop. The blade can blend into torchlight during windup, especially with the software renderer. Check edge contrast next.
+
 QueuedGuardPose checks the final partial sprint stride during maul recovery at five frame rates. Verify on hardware that Block stays down when sprint drains the last stamina before the maul is ready.
 
 PortraitDrag checks the first finger keeps control of the rotating hero model until release, cancellation or lost capture. On a phone, move a second finger across the miniature while holding the first still, then release both and rotate again.

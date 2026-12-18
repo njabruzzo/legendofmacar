@@ -33,3 +33,22 @@ for(const hz of [30,50,60,90,100,120,144,200,240,300]){
     assert(g.timers.evade>0);
   });
 }
+
+for(const threshold of [9,22]){
+  test('Stamina meter crosses '+threshold+' with the movement frame in both directions',async()=>{
+    const {game:g,frame,elements,listeners}=await boot();
+    g.mobs=[];
+    g.p.stamina=threshold-.1;
+    frame(80);
+    assert.equal(elements.energy.ariaValueNow,String(threshold-1));
+    frame(10);
+    assert(g.p.stamina>=threshold);
+    assert.equal(elements.energy.ariaValueNow,String(threshold));
+    listeners.keydown({key:'w',code:'KeyW',preventDefault(){}});
+    listeners.keydown({key:'Shift',code:'ShiftLeft',preventDefault(){}});
+    frame(10);
+    assert(g.p.stamina<threshold);
+    assert.equal(elements.energy.style.width,(threshold-1)+'%');
+    assert.equal(elements.energy.ariaValueNow,String(threshold-1));
+  });
+}
