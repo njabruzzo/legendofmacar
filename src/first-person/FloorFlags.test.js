@@ -24,3 +24,32 @@ for(const [encoded,expected] of [['false',false],['0',false],['true',true],['1',
   restored.travel(2);
   assert.equal(restored.s.n,expected?2:1);
 }
+
+for(const encoded of [{},[],2,'unknown']){
+  const game=new Expedition(book,null,()=>.5);
+  const saved=copy(game.s);
+  Object.assign(saved.floors[1],{guard:encoded,lever:encoded});
+  saved.floors[2]={...copy(saved.floors[1]),boss:encoded};
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.stair,false);
+  assert.equal(restored.floor.guard,false);
+  restored.travel(2);
+  assert.equal(restored.stair,false);
+  restored.travel(3);
+  assert.equal(restored.s.n,2,'Neither exit should bypass the guardian or boss');
+}
+
+// A corrupted marker must not strand a party after the boss died.
+for(const escort of [false,true]){
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;
+  game.travel(2);
+  const saved=copy(game.s),f=saved.floors[2];
+  const room=game.rooms.find(r=>r.foes.includes(game.data.boss.key));
+  f.boss='unknown';
+  f.foes[room.ix]=escort?f.foes[room.ix].filter(m=>!m.boss):[];
+  if(escort)assert.ok(f.foes[room.ix].length);
+  else f.cleared.push(room.ix);
+  const restored=new Expedition(book,saved,()=>.5);
+  assert.equal(restored.stair,true);
+}
