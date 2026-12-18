@@ -32,3 +32,25 @@ for(const phase of ['render','adapt','resize'])test('A failed '+phase+' pauses p
   frame();frame();
   assert(game.time>stopped);
 });
+
+for(const end of ['dead','won'])test('Retry graphics stays available when loading a '+end+' checkpoint',async()=>{
+  const data=new Map();
+  const h=await boot({audio:{console:{error(){}}},localStorage:{
+    getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)
+  }});
+  data.set('legendofmacar.underworld.book1.v2.checkpoint',JSON.stringify({...h.game.s,[end]:true}));
+  const modal=h.elements.modal;
+  modal.querySelector=selector=>selector==='#dialog-title'?{
+    insertAdjacentHTML(position,html){modal.innerHTML+=html;}
+  }:null;
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  click('menu');click('load');
+  const render=h.view.render;
+  h.view.render=()=>{throw Error('No frame');};
+  click('restore');
+  assert.match(modal.innerHTML,/Retry graphics/);
+  h.view.render=render;
+  click('retryGraphics');
+  assert.equal(modal.className,end);
+  assert(modal.open);
+});

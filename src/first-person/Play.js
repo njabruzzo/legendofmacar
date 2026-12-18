@@ -1265,6 +1265,8 @@
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
     notify(notice,{story:true});hud();
+    // Open an ending before drawing so a failure cannot lose its retry control.
+    if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!drawScene())return;
     if(offerCamp){show('camp');relock=resumeLook;}
   }
@@ -1494,7 +1496,6 @@
       const c=decode(raw);
       if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
       replace(c,true);
-      if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
       return;
     }
     if(cmd==='leader'){show('hero',0);return;}
