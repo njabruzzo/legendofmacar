@@ -2385,7 +2385,10 @@
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
       this.recordShield();
-      if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
+      if(Math.ceil(t.poison/2)<oldPoison){
+        this.fx.poisonDamage=2;
+        this.wound(0,this.fx.poisonDamage);
+      }
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
       this.walk(dt,input,dashDt);

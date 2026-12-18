@@ -1128,8 +1128,9 @@
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level){
       const damage=fx.hurt?((fx.partyBreath||fx.partyFlare)?'Party total −':'−')+fx.hurt+' HP':'';
+      const cause=fx.poisonDamage?(fx.hurt===fx.poisonDamage?'Poison':'Includes poison'):'';
       const level=fx.level?'Level '+fx.level:'';
-      notify([g.message,damage,level].filter(Boolean).join(' · '),fx);
+      notify([g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
