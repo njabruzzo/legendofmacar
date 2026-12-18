@@ -698,17 +698,18 @@
         }
       }
     }
+    nextScout(){
+      const ids=[0,...this.livingKin()];
+      if(ids.length===1)return null;
+      // A dispersed guide must not turn the next selection into solo travel.
+      const current=ids.indexOf(this.s.scout||0);
+      return current<0?ids[1]:ids[(current+1)%ids.length];
+    }
     chooseScout(index){
       if(!this.allies){this.message="Find a brother to guide you.";return;}
       const s=this.s;
-      if(index==null){
-        const ids=[0,...this.livingKin()];
-        if(ids.length===1){this.message='Rest to restore your kin.';return;}
-        // A guide can disperse mid-fight. Resume with a living brother
-        // instead of treating a missing index as a request to fight alone.
-        const current=ids.indexOf(s.scout||0);
-        index=current<0?ids[1]:ids[(current+1)%ids.length];
-      }
+      if(index==null)index=this.nextScout();
+      if(index==null){this.message='Rest to restore your kin.';return;}
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
       s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);
       this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
