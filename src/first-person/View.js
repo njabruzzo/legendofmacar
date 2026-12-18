@@ -283,6 +283,21 @@
         pixels[i+3]=255*heat*Math.min(1,(1-v)*6,v*7);
       }
       ctx.putImageData(fire,0,0);
+    }else if(key==='honedSteel'){
+      // A narrow whetted edge and a darker fuller run along the blade.
+      const img=ctx.createImageData(c.width,c.height);
+      for(let x=0;x<c.width;x++){
+        const u=x/(c.width-1);
+        const edge=Math.max(0,1-u*4);
+        const grain=5*Math.sin(1.7*x)+3*Math.cos(3.1*x);
+        for(let y=0;y<c.height;y++){
+          const v=y/(c.height-1);
+          const value=91+112*edge+43*u+grain+12*Math.cos(6*v+u*.8);
+          const i=(y*c.width+x)*4;
+          img.data[i]=value;img.data[i+1]=value;img.data[i+2]=value;img.data[i+3]=255;
+        }
+      }
+      ctx.putImageData(img,0,0);
     }else if(key==='bone'){
       // Opaque neutral grain keeps the existing bone tints and light response.
       // Bake one small tile once; never generate noise in the render loop.
@@ -306,7 +321,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'||key==='bone'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'||key==='bone'||key==='honedSteel'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -1296,9 +1311,14 @@
           }
         }
         const start=at(A),end=at(B),shading=facets||(col===skin&&boneShades);
+        // Polish opposite bevels of the skeleton blade. Leave the flats
+        // textured so the edge stays legible against fire and dark stone.
+        const edge=m.art==='skeleton'&&key==='iron'?tint([.72,.93,1.17]):null;
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
-          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],shading?shading[i]:tone);
+          const polished=edge&&(i===0||i===N/2);
+          const color=polished?edge:shading?shading[i]:tone;
+          for(let j=0;j<3;j++)quad(polished?'honedSteel':key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],color);
           // Pack pairs of cap triangles into quads on the king's head
           // and helmet underside. Keep both ends sealed during collapse.
           if(kingHead){
