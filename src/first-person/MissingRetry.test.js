@@ -76,3 +76,29 @@ for(const manual of [false,true]){
     assert(!data.has(id+'.safe'));
   });
 }
+
+for(const rations of [0,1])test('Retry offers camp before an immediate fatal dose without spending supplies, rations='+rations,async()=>{
+  const {game}=await boot();
+  game.s.days=16;
+  game.s.party[0].hp=2;
+  game.s.poisonSeconds=.001;
+  game.s.bag.rations=rations;
+  const data=new Map([[id,JSON.stringify(game.s)]]);
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const h=await boot({localStorage});
+  h.frame();h.frame();
+  assert(h.game.s.dead);
+  click(h,'retry');
+  h.frame();h.frame();
+  assert.equal(h.elements.modal.className,'camp');
+  assert.equal(h.game.s.days,16);
+  assert.equal(h.game.s.bag.rations,rations);
+  assert.equal(h.game.timers.poison,.001);
+  click(h,'rest');
+  h.listeners.pagehide({});
+  const resumed=await boot({localStorage});
+  assert.equal(resumed.game.s.days,17);
+  assert.equal(resumed.game.s.bag.rations,0);
+  assert.equal(resumed.game.timers.poison,0);
+  assert(!resumed.game.s.dead);
+});

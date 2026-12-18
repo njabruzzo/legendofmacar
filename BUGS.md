@@ -371,4 +371,4 @@ WorgBait reproduced stale actions through Play listeners after dismissal. Requir
 
 ## Poison after a fight without retry history · 18 December
 
-MissingRetry reproduced losing the only living autosave after a fatal dose. Keep the loaded state as Retry checkpoint when no history or eligible backup exists. Both primary and manual fixtures retain two HP, one second of poison and day 16 after defeat and reload. Next verify on a phone that an immediate camp after retry clears poison.
+MissingRetry reproduced losing the only living autosave after a fatal dose. Keep the loaded state as Retry checkpoint when no history or eligible backup exists. Both primary and manual fixtures retain two HP, one second of poison and day 16 after defeat and reload. A one-millisecond dose killed Macar again before any input. Retry now opens the ordinary camp choice outside combat when remaining poison could kill him. Time and supplies stay unchanged until confirmation. Tested both ration states and 16 cancellation and retry paths from 30 to 240 Hz. Verify on a phone that the camp choice is reachable.
