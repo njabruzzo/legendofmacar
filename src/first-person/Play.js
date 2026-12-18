@@ -584,7 +584,7 @@
   }
   function mapView(){
     const {s,p,world,floor}=g;
-    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>visited.has(v);
+    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
     function exitLabel(room){
       // Use the reverse passage from a known room without naming the destination.
       const current=room.exits.indexOf(s.ix);

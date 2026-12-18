@@ -39,3 +39,20 @@ test('Unexplored exits have distinct compass labels without revealing room names
   assert.equal(g.guide.ix,6);
   assert.equal(g.guide.towards.x,g.world.areas[6].x);
 });
+
+for(const visited of [[0,-1],[-1,1000]]){
+  test('Entrance survey ignores blocked exits in '+JSON.stringify(visited),async()=>{
+    const {game}=await boot();
+    game.floor.visited=visited;
+    const id='legendofmacar.underworld.book1.v2';
+    const data=new Map([[id,JSON.stringify(game.s)]]);
+    const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+    h.listeners.keydown({key:'m',preventDefault(){}});
+    const html=h.elements.modal.innerHTML;
+    const rooms=Array.from(html.matchAll(/data-cmd="pin" data-arg="(\d+)"/g),m=>Number(m[1]));
+    assert.deepEqual(rooms,visited.includes(0)?[0,1]:[0]);
+    assert(html.includes((visited.includes(0)?1:0)+' / 18 explored'));
+    h.listeners.pagehide({});
+    assert.deepEqual(JSON.parse(data.get(id)).floors[1].visited,visited);
+  });
+}
