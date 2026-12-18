@@ -891,7 +891,11 @@
       rememberSafe(g.s);
       if(saved)store(saveId+'.safe',g.s);
     }
-    notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    let notice=state?'':opening;
+    if(saveConflict)notice=conflictWarning;
+    else if(pausedRead)notice=readWarning;
+    else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
+    notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
