@@ -303,6 +303,18 @@
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
   const maulReach=2.78,maulArc=.63;
+  const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
+  function restoreWindup(m){
+    if(!m.wind){m.wind=0;return;}
+    const duration=windupSeconds(m.attack);
+    if(Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
+      (m.duration==null||m.duration===duration)){
+      m.duration=duration;
+      return;
+    }
+    // Let the AI telegraph a new strike instead of landing an unreadable hit.
+    m.wind=0;m.casting=false;
+  }
   const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
@@ -413,6 +425,7 @@
           if(!Number.isSafeInteger(m.xp)||m.xp<0){
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
+          restoreWindup(m);
           if(m.key==='king'&&m.runeGuard!=null){
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
@@ -1904,7 +1917,7 @@
           // parry or sidestep still counters it after the windup begins.
           const slam=heavy&&(!(m.hits%2)||(!ranged&&this.guardsAgainst(m)));
           const attack=cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
-          const duration=cast ? castDuration : attack==='Slam' ? .91 : beast ? .52 : .58;
+          const duration=windupSeconds(attack);
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
