@@ -312,7 +312,7 @@
     const mounted=members.length===kin.length;
     const markup=kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
-      const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · Rest to revive':k.job);
+      const title=k.name+' · '+(fallen?'Fallen':down?(g.s.party[4].up&&g.s.party[4].hp>0?'Dispersed · Stone prayer or rest to revive':'Dispersed · Rest to revive'):k.job);
       const label=down?'Dispersed':p.hp+' / '+p.max;
       const name=title+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
       const style='member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':'');
@@ -709,13 +709,18 @@
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
-    const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
+    const revive=p.up&&p.hp===0&&runeAvailable(4);
+    const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':
+      revive?'Talpor can call this spirit back and heal the company.':
+      s.combat?'Leave combat and rest at camp to call this spirit back.':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
     return (s.combat?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
-      (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
+      (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
+        s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):'')+
+      (s.combat?'':simple('pack','View pack'));
   }
   function pack(){
     const s=g.s,b=s.bag,waiting=g.timers.brew>0;
