@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Sprint recovery · 18 December
+
+StaminaDelay found a 22 ms recovery penalty at 30 Hz when sprint ended 11 ms into a stride. Exhaustion and queued Block now start the delay at the final expense. Check the stamina meter during a sprint into Block on a phone.
+
 ## Turning stride · 18 December
 
 TurningStride measured 12.89 mm drift in a 100 ms open-floor turn at 30 Hz. After integrating the arc, 56 samples at 30–240 Hz stayed within 1e-9 m of the expected position, including a guard transition. Wall sliding still resolves once per stride. Check tight doorways with keyboard turning on hardware.

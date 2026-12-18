@@ -30,3 +30,21 @@ for(const delay of [0,.009,.023,.04])test('Queued Block stops recovery at cast e
     assert(Math.abs(g.p.stamina-expected)<1e-7,hz+' Hz expected '+expected+' got '+g.p.stamina);
   }
 });
+
+for(const block of [false,true])test('Recovery starts at the last sprint expense, queued Block='+block,()=>{
+  for(const hz of [30,50,60,90,120,144,240]){
+    const g=fresh();
+    g.mobs=[];
+    g.s.talents.vigor=0;
+    g.p.stamina=block?50:.011*17;
+    if(block)g.timers.swing=.011;
+    const dt=1/hz;
+    for(let i=0;i/hz<.1;i++)g.tick(Math.min(dt,.1-i/hz),{forward:1,run:true,block});
+    const remaining=.67-(.1-.011);
+    assert(Math.abs(g.timers.regen-remaining)<1e-9,hz+' Hz delay '+g.timers.regen);
+    assert.equal(g.s.regenSeconds,g.timers.regen);
+    const paid=g.p.stamina;
+    for(let i=0;i/hz<.6;i++)g.tick(Math.min(dt,.6-i/hz));
+    assert(Math.abs(g.p.stamina-paid-(.6-remaining)*20)<1e-7,hz+' Hz stamina '+g.p.stamina);
+  }
+});

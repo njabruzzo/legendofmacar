@@ -1622,10 +1622,10 @@
         return;
       }
     }
-    spend(n){
+    spend(n,elapsedSinceCost=0){
       if(this.p.stamina<n)return false;
       this.p.stamina=staminaBalance(this.p.stamina-n);
-      this.timers.regen=this.s.regenSeconds=staminaDelay;
+      this.timers.regen=this.s.regenSeconds=Math.max(0,staminaDelay-elapsedSinceCost);
       return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
@@ -1680,7 +1680,8 @@
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
-        this.spend(exhausted?p.stamina:sprintCost);
+        // Exhaustion or a queued guard can end the sprint before frame end.
+        this.spend(exhausted?p.stamina:sprintCost,freeDt-fastDt);
         if(exhausted){this.guarding=false;this.winded=true;}
       }
       this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
