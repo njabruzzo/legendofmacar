@@ -33,4 +33,10 @@ for(const coarse of [true,false])test('King ward counts down beside range and HP
   g.s.focus=0;
   assert.doesNotMatch(panel(0),/ward|½ rune dmg/);
   assert.match(elements.hint.innerHTML,/restore a rune/);
+  g.p.stamina=9;
+  king.runeGuard=1;
+  g.strike();
+  assert.equal(g.pendingStrike?.target,king);
+  frame(65);
+  assert.match(elements.hint.innerHTML,/Stay in reach/);
 });

@@ -622,6 +622,7 @@
     }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
+      e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
       ward&&p.stamina<MacarWorld.strikeCost?'Step back to recover stamina':
       ward&&atRange?'Move closer for a maul hit':
       ward?'Break the ward with a maul hit':
