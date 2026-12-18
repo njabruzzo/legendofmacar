@@ -608,6 +608,7 @@
       open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
       reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
+      g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
     const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
     const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns in the halls ahead.'):traces[g.s.n];
