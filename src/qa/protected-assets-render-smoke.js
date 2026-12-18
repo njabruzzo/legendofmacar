@@ -724,11 +724,15 @@ async function checkRecovery(p,vp){
     // are outside the active room so they won't patrol during the autosave.
     const goblin=game.mobs.find(m=>m.key==='goblin');
     const home=goblin.ix;
-    Object.assign(goblin,{ix:999,x:55,y:23,hp:3});
+    Object.assign(goblin,{ix:999,x:55,y:23,hp:3,cd:Number.MAX_VALUE,
+      lost:{toString:null},last:{x:{toString:null},y:0},runeGuard:{toString:null}});
     return {save:game.s,room:game.rooms[1].name,home,formation:game.floor.foes[home].map(m=>[m.sx,m.sy])};
   });
   const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
+  const damagedIdentity=structuredClone(fixture.save);
+  damagedIdentity.floors[1].foes[fixture.home][0].key={toString:null};
   for(const [rejected,options] of [['{bad json','true'],
+    [JSON.stringify(damagedIdentity),'{}'],
     [damagedInventory,JSON.stringify({creatures:'<b>bad</b>',speed:'constructor'})]]){
     // Seed after the outgoing page's pagehide autosave, before the new game boots.
     const seed=await p.evaluateOnNewDocument(({save,rejected,options})=>{
@@ -754,20 +758,23 @@ async function checkRecovery(p,vp){
       return {original:localStorage.getItem(id+'.recovery'),room:s.ix,
         title:document.querySelector('#place h1')?.textContent,
         talents:s.talents,
-        goblins:s.floors[1].foes[home].map(({ix,x,y,hp})=>({ix,x,y,hp})),
+        goblins:s.floors[1].foes[home].map(({ix,x,y,hp,cd,lost,last,runeGuard})=>({ix,x,y,hp,cd,lost,last,runeGuard})),
         camera:['x','y','yaw','pitch','stamina'].every(k=>Number.isFinite(s.eye[k]))};
     },fixture.home);
     if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
       result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
       throw Error('Save recovery failed: '+JSON.stringify(result));
     const [foe,mate]=result.goblins;
+    if(foe.cd!==0||foe.lost!==0||foe.last!==undefined||foe.runeGuard!==0)
+      throw Error('Damaged combat state survived reload '+JSON.stringify(foe));
+    console.log('PASS '+vp+' restored enemy timers and pursuit memory');
     const inPlace=result.goblins.length===fixture.formation.length&&result.goblins.every((m,i)=>
       m.ix===fixture.home&&m.x===fixture.formation[i][0]&&m.y===fixture.formation[i][1]);
     if(!inPlace||foe.hp!==3||
        !(Math.hypot(foe.x-mate.x,foe.y-mate.y)>.9))
       throw Error('Recovered encounter lost its formation or health '+JSON.stringify(result.goblins));
     console.log('PASS '+vp+' recovered goblin position, room and health persisted');
-    // Both option-recovery paths must restore usable mode selectors.
+    // All option-recovery paths must restore usable mode selectors.
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>document.querySelector('#modal [data-cmd="style"]')?.textContent==='Creatures · Hybrid'&&
       document.querySelector('#modal [data-cmd="speed"]')?.textContent==='Look speed · Normal');
@@ -783,7 +790,7 @@ async function checkRecovery(p,vp){
       document.querySelector('#modal [data-cmd="speed"]')?.textContent==='Look speed · Normal');
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
-    // Both recovery paths must produce a usable pack, not an invisible paused panel.
+    // All recovery paths must produce a usable pack, not an invisible paused panel.
     await p.keyboard.press('i');
     await p.waitForFunction(()=>document.querySelector('#modal').open&&
       document.querySelector('#dialog-title').textContent==='Macar’s pack');
