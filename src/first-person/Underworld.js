@@ -2359,13 +2359,13 @@
       if(dealt){
         m.flash=.21;
         if(m===this.shaman&&this.chiefRally)this.breakRally();
+        // Enemy timers still reflect the start of the step at maul contact.
+        if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+        else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
         if(beforeExpiry(contact,wardAtStart)){
           m.runeGuard=0;
           this.message+=' · Ward broken';
         }
-        // Enemy timers still reflect the start of the step at maul contact.
-        if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
-        else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
         s.focus=Math.min(3,s.focus+1);
       }
       if(s.combat)s.combat.round++;
