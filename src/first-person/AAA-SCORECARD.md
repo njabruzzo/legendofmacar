@@ -63,3 +63,19 @@ Protocol v1.0; production build [d91377f](https://github.com/njabruzzo/legendofm
 | Performance / stability | unknown / n/a / — | Exact Pages deployment succeeded. Main push QA 50207117163 was running at inspection. No physical frame-time measurement. |
 
 Coverage 0/8; total and deltas unknown. HOLD. Next: capture moving approaches and group combat on fixed devices, then blind matched review. Candidate #589 compares 864 exact source poses and 252 additional actor-isolation assertions in an isolated JS runtime; no native FPS claim. Keep review separate from builder evidence. No independent reviewer was dispatched in this session.
+
+### Evidence checkpoint: 1426871 (17 December 2026 local / 18 December UTC)
+Protocol v1.0; exact main [1426871](https://github.com/njabruzzo/legendofmacar/commit/1426871158decd6564e07379b68f5d9e7d46eedf) deployed by [Pages 50215132231](https://github.com/njabruzzo/legendofmacar/actions/runs/50215132231), all three jobs successful. Fixed baseline unchanged. Main push QA 50215133610 was in progress at inspection. Ancestry check confirms the #589, #593 and #611 merge revisions are included in this build. No commercial footage or independent review evaluated in this cycle.
+
+| Dimension | Score / confidence / delta | New evidence and limitation |
+| --- | --- | --- |
+| Visuals / lighting | unknown / n/a / — | No new matched capture reviewed. |
+| Models / animation | unknown / n/a / — | #589 joint matrix reuse merged; [QA 50207221086](https://github.com/njabruzzo/legendofmacar/actions/runs/50207221086) succeeded on fcb879b. #612 adds planted homeward turns; [QA 50214152186](https://github.com/njabruzzo/legendofmacar/actions/runs/50214152186) succeeded on 0339502. Candidate #617 (d64709e) improves distance-driven support-foot continuity; 144/288 baseline vs 288/288 corrected steering/idle scenarios and 576 committed regression assertions in isolated JS. Not yet released or visually judged. |
+| Combat feel | unknown / n/a / — | No independent matched play judgment. |
+| Enemy / companion AI | unknown / n/a / — | #613 restored flank steering after save corruption; [QA 50214350494](https://github.com/njabruzzo/legendofmacar/actions/runs/50214350494) succeeded on c5862e7. The regression covers saved pursuit around a blocking ally at 30, 60 and 120 Hz. No matched independent play review. |
+| Audio | unknown / n/a / — | #593 validates interior decoded samples and falls back on corruption; [QA 50210676413](https://github.com/njabruzzo/legendofmacar/actions/runs/50210676413) succeeded on 3f94039. No listening capture. |
+| Exploration / level design | unknown / n/a / — | No new matched route capture reviewed. |
+| UI / immersion | unknown / n/a / — | #611 displays potion recovery on Drink; [QA 50213795029](https://github.com/njabruzzo/legendofmacar/actions/runs/50213795029) succeeded on b937e7c. Physical touch still unverified. |
+| Performance / stability | unknown / n/a / — | Exact Pages deployment succeeded. Joint matrix reuse is an optimization, not a measured frame-time improvement. No new hardware measurements. |
+
+Coverage 0/8; total and deltas unknown. HOLD. Next: run #617 on the exact integrated base, check continuous diagonal steering, planted turns and reversed strides in native footage, then independent motion/combat review. Keep the commercial references and scenario protocol fixed. Local Git DNS failed; this cycle used repository reads and isolated candidate branches. No separately launched Codex worker or independent reviewer is claimed. Watchdog record at 02:45 UTC indicated live development and no recovery launch; active PRs were left to their owners.
