@@ -2732,7 +2732,9 @@
         // surviving shots advance just once in the normal projectile pass.
         this.projectiles(dt,defense,dose);
         if(this.s.dead||this.s.won)return;
-        this.applyPoisonDose();
+        // An earlier drow hit can replace the old poison with a fresh
+        // four-second timer. Match a hit resolved on the preceding frame.
+        if(t.poison<=2)this.applyPoisonDose();
         if(this.s.dead||this.s.won)return;
       }
       // Resolve earlier blows and releases before the maul removes its
