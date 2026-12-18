@@ -704,7 +704,10 @@
       if(index==null){
         const ids=[0,...this.livingKin()];
         if(ids.length===1){this.message='Rest to restore your kin.';return;}
-        index=ids[(ids.indexOf(s.scout||0)+1)%ids.length];
+        // A guide can disperse mid-fight. Resume with a living brother
+        // instead of treating a missing index as a request to fight alone.
+        const current=ids.indexOf(s.scout||0);
+        index=current<0?ids[1]:ids[(current+1)%ids.length];
       }
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
       s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);

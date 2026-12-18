@@ -234,3 +234,7 @@ Text stage “2” incremented to “21” and skipped the reward. Decode saved 
 ### Safe slot after a failed primary write
 
 Reset and timed autosave could replace the fallback despite a failed primary save. Battle entry also wrote the fallback first. SafeWriteOrder forces quota errors on all three paths and checks for no fallback writes until storage recovers. This does not make cross-tab writes atomic.
+
+### Dispersed combat guide
+
+Cycling after a guide fell in battle selected solo travel because the missing guide had no index in the living roster. Resume with the first living brother. CombatGuideCycle verifies keyboard and simulated touch selection, retained fighters and explicit solo travel.
