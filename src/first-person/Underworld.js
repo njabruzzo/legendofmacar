@@ -294,6 +294,9 @@
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
   const runeGuardDuration=1.8;
+  // Combat timers last seconds. Allow a minute for legacy variants, but
+  // discard corrupt durations so large that a frame cannot advance them.
+  const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
@@ -436,7 +439,7 @@
           restoreFoeHealth(this,m);
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
-          if(!Number.isFinite(m.cd)||m.cd<0)m.cd=0;
+          if(!validFoeTimer(m.cd))m.cd=0;
           // Missing armor otherwise makes every noncritical attack miss.
           if(typeof m.ac==='string'&&/^-?\d+$/.test(m.ac))m.ac=Number(m.ac);
           if(!Number.isSafeInteger(m.ac)){
@@ -445,7 +448,7 @@
           if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
           // Invalid transient timers must not interrupt the first combat tick.
           for(const key of ['recovery','stagger','flash','resetStep']){
-            if(Object.hasOwn(m,key)&&(!Number.isFinite(m[key])||m[key]<0))m[key]=0;
+            if(Object.hasOwn(m,key)&&!validFoeTimer(m[key]))m[key]=0;
           }
           // Rebuild missing render and collision data without rerolling combat.
           if(typeof m.art!=='string'||!m.art){

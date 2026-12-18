@@ -11,6 +11,9 @@ function attacks(hz,fields){
   Object.assign(game.floor.foes[0][0],{x:game.p.x,y:game.p.y-1.5,mode:'chase'},fields);
   const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
   const [orc]=g.floor.foes[0],events=[];
+  for(const field of Object.keys(fields)){
+    if(fields[field]===Number.MAX_VALUE)assert.equal(orc[field],0,field);
+  }
   g.mobs=[orc];
   for(let i=0;i<4*hz;i++){
     const winding=orc.wind;
@@ -28,6 +31,9 @@ for(const hz of [30,60,120]){
     assert.deepEqual(reference.map(e=>e[1]),['Slam','Sweep']);
     assert.deepEqual(attacks(hz,{cd:undefined,hits:undefined}),reference);
     assert.deepEqual(attacks(hz,{cd:{toString:null},hits:-1}),reference);
+    for(const field of ['cd','recovery','stagger','resetStep','flash']){
+      assert.deepEqual(attacks(hz,{cd:0,[field]:Number.MAX_VALUE}),reference,field);
+    }
     const [first]=attacks(hz,{cd:.5,hits:1});
     assert(first[0]>=hz/2-1);
     assert.equal(first[1],'Sweep');
