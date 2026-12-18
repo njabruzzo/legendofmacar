@@ -357,8 +357,8 @@
       joints[2][1]+=.95*w;
       if(m.art==='orc'&&(w||c||plant)){
         // Raise the striking arm to bring the cleaver through the guard.
-        joints[5][0]+=.41*c;
-        joints[5][1]-=.1*c;
+        joints[5][0]+=.36*c;
+        joints[5][1]-=.25*c;
         joints[2][0]+=.1*c;
         // Deflect a guarded chop away from the camera during the rebound.
         if(!parried)joints[2][2]-=1.15*bounce;
