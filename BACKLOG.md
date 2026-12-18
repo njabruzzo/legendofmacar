@@ -29,6 +29,10 @@ The first awakening and journal now explain that the ring decision lasts for the
 
 A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Chrome run 50241539578 passed retreat during a maul swing and doorway cover on laptop and emulated phone.
 
+### FIGHT-01 · Facing a pursuer · 18 December
+
+When an attack has no target, show which way to turn toward a pursuing foe within rune range and clear sight. PursuerHint checks both sides, rear attacks, idle foes and blocked sight in both input layouts. Check readability against multiple moving enemies on a phone.
+
 ### ROUTE-01 · Pin detours · 18 December
 
 Following the compass from behind a chest on II or stairs on IV, VII and VIII stalled on 38 of 20,337 sampled routes. The new approach waypoint cleared every sampled route at 30 ms steps on cleared floors. PinDetour exercises those four starting positions at three tick rates with walking and sprint input. Check the visible guide on a guarded route next.

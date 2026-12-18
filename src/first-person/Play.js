@@ -497,6 +497,21 @@
     }
     return '';
   }
+  function pursuerHint(){
+    const p=g.p;
+    let nearest=g.runeReach,foe;
+    for(const m of g.mobs){
+      if(m.mode!=='chase'||m.hp<=0||g.suspended(m))continue;
+      const d=dist(p,m);
+      if(d>=nearest||!g.world.clear(p,m))continue;
+      nearest=d;foe=m;
+    }
+    if(!foe)return '';
+    const delta=angle(bearing(p,foe)-p.yaw);
+    const turn=Math.abs(delta)>7*Math.PI/8?'Turn around':
+      Math.abs(delta)<.28?'Adjust your aim':delta<0?'Turn left':'Turn right';
+    return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
+  }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -624,6 +639,7 @@
       set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
       return;
     }
+    const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
@@ -632,6 +648,7 @@
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       lowGuard?'Step back to recover stamina':
+      offTarget?offTarget:
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
       !atRange&&!g.canDodge?'Step clear':
