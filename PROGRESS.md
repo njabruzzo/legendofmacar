@@ -445,3 +445,5 @@ At 1.35 seconds the combat notice outlasted the 0.85-second window to start a ri
 - CTRL-01 • StrikeCost covers the maul stamina threshold and the need to release Block to recover. Four cases failed before repair. Combined staging passed 919 checks with unchanged encounters. Pages 50223134704 deployed restored combat recovery through #646. Verify subsequent Chrome runs and Pages.
 
 - CTRL-01 • BrewingInventory covers stored potion and ale totals across three recipes, rejected repeat crafting and reloads. Combined staging passed 924 checks with unchanged encounters. Chrome 50223304872 verified restored combat counters and Crown assist on laptop and emulated phone. Verify pack crafting, keyboard focus and field inventory after integration.
+
+- FIGHT-01 • DragonCamp covers the camp warning after the dragon spends breath, including retreat to another floor. Cancelling preserves the day. Rest and defeating the dragon clear the warning. Combined staging passed 934 tests with unchanged encounters. Verify Chrome and Pages. Native keyboard brewing passed 50224481390 on laptop and emulated phone.

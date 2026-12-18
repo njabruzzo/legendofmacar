@@ -1529,6 +1529,15 @@
     }
     get dragonBreath(){return this.dragon?.breath||null;}
     get breathDanger(){return this.inBreath(this.p,this.dragonBreath);}
+    get spentDragonBreaths(){
+      // The day also advances when resting on a different floor.
+      const lair=this.s.floors[9];
+      if(!lair)return null;
+      const dragon=Object.values(lair.foes).flat().find(m=>m.key==='redDragon'&&m.hp>0);
+      if(!dragon||dragon.breathDay!==this.s.days||!Number.isInteger(dragon.breathsUsed)||dragon.breathsUsed<1)return null;
+      const total=root.L9.DRAGON.breathsPerDay;
+      return {remaining:Math.max(0,total-dragon.breathsUsed),total};
+    }
     get breathReady(){
       const m=this.dragon;
       return !!m&&m.hp>0&&m.mode!=='chase'&&!m.breath&&(m.breathDay!==this.s.days||
