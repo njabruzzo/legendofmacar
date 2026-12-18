@@ -335,6 +335,7 @@
       if(valid(x,y)){m.x=m.sx=x;m.y=m.sy=y;return;}
     }
   }
+  const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
   const runeGuardDuration=1.8;
@@ -2608,8 +2609,8 @@
       let contacts;
       // Poison resolves before other actions in advanceStep. Even at rest,
       // split out earlier contacts so a later dose cannot cancel them.
-      const poison=this.timers.poison;
-      const doseDue=poison>0&&!beforeExpiry(dt,poison-(Math.ceil(poison/2)-1)*2);
+      const dose=nextDose(this.timers.poison);
+      const doseDue=!beforeExpiry(dt,dose);
       if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
@@ -2618,6 +2619,9 @@
             (contacts??=[]).push(foe.wind);
         }
       }
+      // Stop the movement path at the dose. A later step must not change
+      // whether a flying spell arrived before poison.
+      if(this.shots.length&&beforeExpiry(dose,dt))(contacts??=[]).push(dose);
       let elapsed=0;
       if(contacts){
         if(contacts.length>1)contacts.sort((a,b)=>a-b);
@@ -2630,6 +2634,10 @@
       }
       this.advanceStep(dt-elapsed,input,allowAttack);
     }
+    applyPoisonDose(){
+      this.fx.poisonDamage=2;
+      this.wound(0,this.fx.poisonDamage);
+    }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
       const flare=this.emberFlare||this.flareImpact;
@@ -2640,6 +2648,7 @@
       const dashDt=Math.min(dt,this.timers.evade);
       const stunDt=Math.min(dt,this.timers.stun);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
+      const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
@@ -2669,10 +2678,12 @@
       }
       if(t.poison>0)this.s.poisonSeconds=t.poison;
       else if(this.s.poisonSeconds!==undefined)delete this.s.poisonSeconds;
-      if(Math.ceil(t.poison/2)<oldPoison){
-        this.fx.poisonDamage=2;
-        this.wound(0,this.fx.poisonDamage);
-      }
+      const doseDue=Math.ceil(t.poison/2)<oldPoison;
+      // Keep the immediate stop on lethal poison for distant bolts. Even
+      // a head-on dodge can close at most 10 m/s plus the spell's speed.
+      const checkBolts=doseDue&&this.shots.some(b=>b.life>0&&
+        dist(b,this.p)<=boltRadius+(10+Math.hypot(b.vx,b.vy))*dose);
+      if(doseDue&&!checkBolts)this.applyPoisonDose();
       if(this.s.dead||this.s.won)return;
       defense.startYaw=this.p.yaw;
       defense.turnRate=(input.turn||0)*2.14;
@@ -2703,6 +2714,14 @@
       }
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt,defense);
+      if(checkBolts){
+        // Use the actual stride and guard angle. Poison wins ties and
+        // surviving shots advance just once in the normal projectile pass.
+        this.projectiles(dt,defense,dose);
+        if(this.s.dead||this.s.won)return;
+        this.applyPoisonDose();
+        if(this.s.dead||this.s.won)return;
+      }
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;
