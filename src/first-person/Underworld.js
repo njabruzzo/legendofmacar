@@ -1590,6 +1590,9 @@
       p.hp=Math.max(0,p.hp-amount);
       const actor=i&&this.company.find(a=>a.ally===i);
       if(actor)actor.flash=.32;
+      // Several contacts can land before the HUD reads this frame.
+      if(this.fx.hurtTarget==null)this.fx.hurtTarget=i;
+      else if(this.fx.hurtTarget!==i)this.fx.sharedDamage=true;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
@@ -2015,7 +2018,8 @@
         t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
-        const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
         if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
