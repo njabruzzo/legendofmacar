@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Entrance directions · 18 December
+
+AwakeningCompass reproduced a prompt sending players to Fendur while they aimed at Talpor. The unlock message now names the out-of-reach brother under the reticle. Turning away restores the route without changing the compass goal. Verify spoken directions during a slow pan.
+
 ## Sprint recovery · 18 December
 
 StaminaDelay found a 22 ms recovery penalty at 30 Hz when sprint ended 11 ms into a stride. Exhaustion and queued Block now start the delay at the final expense. Check the stamina meter during a sprint into Block on a phone.
