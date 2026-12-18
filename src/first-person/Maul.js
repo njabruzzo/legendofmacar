@@ -79,23 +79,23 @@
     polygon(ctx,[[elbow.x-59,elbow.y],[elbow.x+59,elbow.y],[shoulder+85,1080],[shoulder-85,1080]],sleeve);
     ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
-    const shade=colors=>gradient(ctx,-48,0,48,0,left?colors:colors.slice().reverse());
+    const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
     const iron=shade(['#101724','#364657','#91a2ab','#455566','#192330']);
-    const end=length*.68;
+    const end=length*.64;
     // The padded sleeve continues below the camera even on tall phones.
-    polygon(ctx,[[-42,end-14],[42,end-14],[60,length],[44,length+30],[0,length+47],[-44,length+30],[-60,length]],hide);
+    polygon(ctx,[[-48,end-14],[48,end-14],[68,length],[50,length+30],[0,length+47],[-50,length+30],[-68,length]],hide);
     for(let y=end+8;y<length-14;y+=26){
-      const w=48+(y-end)*.15;
+      const w=54+(y-end)*.15;
       polygon(ctx,[[-w,y],[1,y+12],[w,y],[w,y+17],[1,y+31],[-w,y+17]],hide,'#321c19');
     }
     // Continuous glove heel underneath the palm and the flared wrist band.
-    polygon(ctx,[[-18,-9],[18,-9],[30,37],[33,66],[-33,66],[-30,37]],hide);
-    polygon(ctx,[[-31,32],[31,32],[49,end],[0,end+17],[-49,end]],iron,'#10131b',3);
+    polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
+    polygon(ctx,[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]],iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
-    for(const [y,w,h] of [[34,35,12],[end-9,50,10]]){
+    for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
       polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
       polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
       for(const x of [-w+7,w-7]){
@@ -108,22 +108,49 @@
     polygon(ctx,[[0,mid-7],[4,mid],[0,mid+7],[-4,mid]],'#8ee4da',null);
     ctx.restore();
   }
-  function fist(ctx,y,left){
+  // Finger pads stay locked around the shaft while the palm heel follows
+  // its own forearm, including when the guard changes the projected angle.
+  function gripAnatomy(rig,index){
+    const hand=rig.grips[index],left=index===0;
+    const {elbow,length}=forearm(hand,left);
+    const ux=(elbow.x-hand.x)/length,uy=(elbow.y-hand.y)/length;
+    const c=Math.cos(rig.angle),s=Math.sin(rig.angle),mirror=left?1:-1;
+    const x=(ux*c+uy*s)*mirror,y=-ux*s+uy*c;
+    const wrist=[x*36,y*36],nx=-y,ny=x;
+    const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
+      [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
+    const fingers=[31,37,34,25].map((tip,i)=>{
+      const h=-29+i*15,root=-24+i*1.5;
+      return [[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
+        [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]];
+    });
+    return {wrist,heel,fingers};
+  }
+  function fist(ctx,rig,index){
+    const left=index===0,y=left?-215:-100;
+    const {heel,fingers}=gripAnatomy(rig,index);
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
-    const palm=gradient(ctx,-32,-23,24,25,['#d59658','#894931','#3b211d']);
-    polygon(ctx,[[-34,-12],[-26,-26],[4,-29],[24,-19],[27,14],[16,27],[-16,29],[-33,16]],palm);
-    // Stagger the knuckles and curl the fingertips around the far edge.
-    for(let i=0;i<4;i++){
-      const h=-26+i*13,x=[24,30,28,21][i];
-      const leather=gradient(ctx,0,h,0,h+14,['#f1bc7c','#ad6741','#733c27','#3d231e']);
-      polygon(ctx,[[-22,h+3],[-9,h],[x-7,h+1],[x,h+5],[x-1,h+11],[x-8,h+14],[-19,h+13]],leather,'#331d1a',1.6);
-      polygon(ctx,[[x-9,h+2],[x,h+5],[x-1,h+10],[x-10,h+12],[x-6,h+7]],'#41211c66',null);
-      polygon(ctx,[[-8,h+1],[8,h+2],[2,h+4],[-10,h+3]],'#f0be83',null);
-    }
-    const thumb=gradient(ctx,-24,-26,-11,14,['#f6c586','#ae6944','#623224']);
-    polygon(ctx,[[-32,15],[-36,-6],[-29,-22],[-15,-31],[-4,-28],[0,-20],[-4,-13],[-15,-7],[-18,6]],thumb,'#331b14');
-    polygon(ctx,[[-28,-20],[-15,-28],[-6,-26],[-17,-24]],'#ffdc9f',null);
-    polygon(ctx,[[-32,-4],[-21,-12],[-15,-9],[-23,-8]],'#603422',null);
+    const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
+    polygon(ctx,heel,palm,'#422820',1.5);
+    polygon(ctx,[[-34,-14],[-26,-29],[2,-32],[23,-23],[30,13],
+      [20,28],[-15,32],[-34,19],[-38,2]],palm);
+    // Four tapered finger pads curl over the shaft; the middle finger
+    // reaches furthest, the little finger shortest.
+    fingers.forEach((vertices,i)=>{
+      const h=-29+i*15,tip=vertices[4][0];
+      const skin=gradient(ctx,0,h,0,h+14,['#e6b57d','#b8754c','#78432d','#422820']);
+      polygon(ctx,vertices,skin,'#422820',1.3);
+      polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
+        [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
+      polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
+      polygon(ctx,[[3,h+9],[7,h+9],[10,h+11],[5,h+11]],'#633b2c99',null);
+    });
+    const thumb=gradient(ctx,-30,-28,-6,18,['#e5b17a','#b87950','#6b3b29']);
+    polygon(ctx,[[-34,17],[-40,-3],[-34,-21],[-23,-33],[-12,-32],
+      [-3,-25],[3,-19],[0,-13],[-9,-10],[-17,-12],[-22,1],
+      [-23,11]],thumb,'#422820',1.5);
+    polygon(ctx,[[-23,-29],[-13,-30],[-5,-24],[-12,-25]],'#f1ca9a',null);
+    polygon(ctx,[[-32,-4],[-24,-13],[-19,-11],[-25,-6]],'#70442f',null);
     ctx.restore();
   }
   function draw(canvas,rig){
@@ -161,9 +188,9 @@
     ctx.strokeStyle='#c1af79';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-40,-417);ctx.lineTo(4,-417);ctx.lineTo(-18,-398);ctx.lineTo(5,-377);ctx.moveTo(-18,-425);ctx.lineTo(-18,-370);ctx.stroke();
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
-    fist(ctx,-215,true);fist(ctx,-100,false);
+    fist(ctx,rig,0);fist(ctx,rig,1);
     ctx.restore();ctx.restore();
   }
-  const api={timing,pose,point,forearm,draw};
+  const api={timing,pose,point,forearm,gripAnatomy,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
