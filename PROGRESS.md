@@ -56,3 +56,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - FIGHT-01 · PoisonOrder reproduced a stationary 5 ms maul strike disappearing under a 12 ms lethal dose at 30 and 60 Hz. On dose frames, resolve earlier melee contacts even while stationary. Ties still favor poison. Checked both doses with and without movement at 30, 60, 120 and 240 Hz.
 
 - CampTales · A text ID for Fendur replayed his story and delayed Talpor. Both numeric and text IDs now count as heard. Checked all 1,296 party and story combinations and reloaded between rests through Pordum’s final tale. Unknown entries remain intact.
+
+- Revival · A maul hit 12 ms into a tick let Fendur’s awakening overwrite Pordum’s dialogue. Keep subsequent speakers queued until a fresh tick. The regression checks both brothers speak exactly once in order.

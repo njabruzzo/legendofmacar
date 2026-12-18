@@ -107,3 +107,25 @@ for(const [side,outer,inner] of [[-1,'fendur','pordoom'],[1,'talpor','orbo']]){
   assert.equal(game.revivals[0].art,outer);
   assert(game.items.some(item=>item.act===inner),'The nearer brother stays dormant');
 }
+
+testOverlap();
+function testOverlap(){
+  const game=fresh();
+  awaken(game,'pordoom');
+  awaken(game,'fendur');
+  game.time=1.395;
+  game.mobs=[];
+  game.spawn(0,['orc'],false);
+  Object.assign(game.mobs[0],{x:game.p.x,y:game.p.y-1.6,hp:10,cd:2});
+  game.p.yaw=0;
+  game.strike();
+  // A maul impact splits this tick after both spirits finish rising.
+  game.pendingStrike.remaining=.012;
+  const voices=[];
+  for(let i=0;i<3;i++){
+    game.tick(.02,{forward:1});
+    if(game.fx.speech)voices.push(game.fx.speech.brother);
+  }
+  assert.deepEqual(voices,[1,2],'Each awakening gets its own dialogue in recruitment order');
+  assert.equal(game.revivals.length,0);
+}

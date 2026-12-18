@@ -1471,6 +1471,8 @@
       }
     }
     revivalStep(){
+      // Several contact steps can share one tick and one dialogue slot.
+      if(this.fx.speech)return;
       // Simulation time makes the transition deterministic and pauses it with the game.
       const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
       if(!ready)return;
