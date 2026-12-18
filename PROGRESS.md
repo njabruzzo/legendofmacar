@@ -359,3 +359,7 @@ Healing the last injury during Talpor’s cast consumed a 12-second cooldown for
 ### Player-cast Stone prayer
 
 Casting at full health spent a rune and started attack recovery without healing anyone. The picker and portrait now explain full health. Preserve shortcut activation, report the unused rune and still restore fallen companions. Integrated subset passed 326 checks with unchanged encounter matrix.
+
+### Rune range guidance
+
+The combat hint recommended Rune strike at 15 metres despite its 14-metre reach. Share the range with spell targeting and show when to move closer. Keyboard and simulated touch checks confirmed a cast works at 14 metres and costs no focus at 15. Integrated subset passed 346 checks and the encounter matrix was unchanged.
