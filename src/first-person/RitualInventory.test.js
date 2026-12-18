@@ -34,6 +34,7 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
     if(n<10){g.floor.lever=true;g.command('travel',n+1);}
   }
   inventory(3,4);
+  assert.equal(g.objective()[1],'Prepare the altar with both holy relics');
   const history=JSON.stringify([g.s.found,g.s.altar]);
   use('ritual');
   inventory(0,7);
@@ -49,11 +50,14 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
     g.s=JSON.parse(JSON.stringify(g.s));
     g.reload();
     assert.equal(g.s.smashes,i);
+    assert.equal(g.objective()[1],'Strike the teeth with the Holy Hammer');
+    assert.equal(g.objective()[2],i+' / 7');
     use('smash');
     assert.equal(g.s.weapon,'holy_hammer');
     if(i<6)inventory(0,6-i);
   }
   assert(g.s.won);
+  assert.equal(g.objective()[1],'The curse of Grond is broken');
   assert.equal(g.s.xp,xp+10000);
   assert.equal(JSON.stringify([g.s.found,g.s.altar]),history);
   assert.equal(g.altarTeeth,0);
