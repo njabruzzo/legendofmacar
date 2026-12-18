@@ -4,6 +4,11 @@
   const {Chambers:C,CampaignTable:Table,ExitRules, L10, CraftingEngine:Craft}=root;
   const roster=C.kin;
   const kinIndex=new Map(roster.map((k,i)=>[k.key,i]));
+  const tradeGoods=[
+    {id:'potion',name:'Potion',cost:10},
+    {id:'rations',name:'Rations',cost:5},
+    {id:'starmetal',name:'Starmetal',cost:25}
+  ];
   const gear={
     iron:['Seam hammer','hammer','1d8 bludgeoning',0],
     star_hammer:['Star-Peen Hammer','hammer','+1 to hit and damage',1],
@@ -775,13 +780,15 @@
         case 'trade':
           if(this.active()!=='noz')break;
           if(i==='bronze'&&s.flags.bronze){s.flags.bronze=false;s.bag.gp+=50;this.say('Noz trades 50 gold for the bronze tooth.');}
-          else if(['potion','rations','starmetal'].includes(i)){
-            const cost={potion:10,rations:5,starmetal:25}[i];
+          else{
+            const item=tradeGoods.find(good=>good.id===i);
+            if(!item)break;
+            const {cost}=item;
             if(s.bag.gp>=cost){s.bag.gp-=cost;s.bag[i]++;this.say('Noz pockets '+cost+' gold.');}
           }break;
       }
     }
   }
-  const api={Game,gear,actions,recipeIds,opening,ring};
+  const api={Game,gear,actions,tradeGoods,recipeIds,opening,ring};
   if(typeof module==='object')module.exports=api;else root.MacarFirst=api;
 })(globalThis);

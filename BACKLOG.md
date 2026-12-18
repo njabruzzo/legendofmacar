@@ -29,6 +29,10 @@ The first awakening and journal now explain that the ring decision lasts for the
 
 A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Chrome run 50241539578 passed retreat during a maul swing and doorway cover on laptop and emulated phone.
 
+### Noz · 18 December
+
+The shop now shows how many potions, rations and pieces of starmetal are in the pack. TradeStock exercises purchases, the bronze sale and the transition from disabled to affordable. Check long labels on a physical phone.
+
 ### FIGHT-01 · Facing a pursuer · 18 December
 
 When an attack has no target, show which way to turn toward a pursuing foe within rune range and clear sight. PursuerHint checks both sides, rear attacks, idle foes and blocked sight in both input layouts. Check readability against multiple moving enemies on a phone.
