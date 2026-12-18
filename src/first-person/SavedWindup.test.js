@@ -64,3 +64,21 @@ test('Malformed attack labels cannot break the first combat warning or land an u
     assert.ok(orc.wind>.8);
   }
 });
+
+for(const [attack,duration] of [['Slam',.91],['Sweep',.58],['Cast',.84],['Pounce',.52]]){
+  test('Restored '+attack+' faces its committed direction before rendering',()=>{
+    for(const yaw of [undefined,Math.PI]){
+      const aim=-.73;
+      const g=resume({attack,duration,aim,yaw,walking:true,moveForward:1,moveSide:0,travelled:2});
+      const [m]=g.mobs;
+      assert.equal(m.yaw,aim);
+      assert.equal(m.walking,false);
+      assert.equal(m.travelled,2);
+      g.p.x+=.4;
+      g.enemyStep(m,.05);
+      assert.equal(m.yaw,aim);
+      assert.equal(m.aim,aim);
+      assert.equal(m.wind,.2);
+    }
+  });
+}
