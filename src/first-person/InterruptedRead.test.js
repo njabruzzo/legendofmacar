@@ -149,3 +149,22 @@ for(const slot of [id,safe])test('A failed automatic write still permits a manua
   assert.match(h.elements.notice.innerHTML,/Checkpoint saved/);
   assert.equal(JSON.parse(data.get(cp)).bag.gp,h.game.s.bag.gp);
 });
+
+test('An unread unrelated backup cannot freeze a fight with broken embedded history',async()=>{
+  const data=await saves(),backup=data.get(safe);
+  const state=JSON.parse(data.get(id));
+  state.combat={round:3};
+  state._retry={kind:'beforeFight',state:null};
+  data.set(id,JSON.stringify(state));
+  const h=await launch(data,safe);
+  h.game.s.bag.gp+=13;
+  h.click('menu');h.click('save');
+  h.hide();
+  for(const slot of [id,cp]){
+    const saved=JSON.parse(data.get(slot));
+    assert.equal(saved.bag.gp,h.game.s.bag.gp);
+    assert.equal(saved._retry.kind,'checkpoint');
+    assert.equal(saved._retry.state.bag.gp,state.bag.gp);
+  }
+  assert.equal(data.get(safe),backup);
+});

@@ -101,13 +101,14 @@
     // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
     // rather than borrowing a safe state from a different playthrough.
     if(fromCheckpoint&&g.s.combat&&!g.s.dead&&g.s.party[0].hp>0){rememberSafe(g.s,'checkpoint');return;}
-    if(!fromCheckpoint&&unread.has(saveId+'.safe')){
+    const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
+    if(legacyPrimary&&unread.has(saveId+'.safe')){
       // Legacy fights depend on the separate safe slot. A fabricated fresh
       // retry would otherwise be written into a perfectly valid primary.
       pausedRead=true;retryKind='unread';lastSafe=null;return;
     }
     // Only legacy primary saves without embedded retry history use the separate safe slot.
-    const backup=fromCheckpoint||Object.hasOwn(state,'_retry')?null:loadState(safe);
+    const backup=legacyPrimary?loadState(safe):null;
     if(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won)rememberSafe(backup.s);
     else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
