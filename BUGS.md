@@ -211,6 +211,10 @@ Non-array tale history could throw during camp preview or rest. Reset only malfo
 
 A damaged marker could cause a day 27 expedition to load as day 1. Text markers could disappear from the map while still controlling the compass. Validate the room before lookup, clear reached or invalid markers and retain valid numeric strings as room numbers. Seven regressions cover progress, map visibility, one-click removal and automatic guidance.
 
+### Damaged retry history
+
+A day 12 defeat with an invalid embedded retry could load a different expedition’s day 30 backup. Only legacy primary saves without retry metadata may use that backup. A living fight with invalid history retries its own checkpoint. A fallen party without a usable retry stays on the defeat screen. InvalidRetry covers both cases across reloads.
+
 ### Repeated save on tab closure
 
 Chromium run 50188354597 reported a stale pagehide overwrite. Delayed reads reproduced redundant writes on closure, blur and visibility change. Independent QA caught an unchanged first blur too. Compare against the last observed primary before replaying identical snapshots. Quota tests now change the camera or inventory before forcing failure. The two-tab test is unchanged. Integrated subset passed 335 checks. Concurrent changed writes remain a risk.
@@ -234,7 +238,3 @@ Text stage “2” incremented to “21” and skipped the reward. Decode saved 
 ### Safe slot after a failed primary write
 
 Reset and timed autosave could replace the fallback despite a failed primary save. Battle entry also wrote the fallback first. SafeWriteOrder forces quota errors on all three paths and checks for no fallback writes until storage recovers. This does not make cross-tab writes atomic.
-
-### Damaged retry history
-
-A day 12 defeat with an invalid embedded retry could load a different expedition’s day 30 backup. Only legacy primary saves without retry metadata may use that backup. A living fight with invalid history retries its own checkpoint. A fallen party without a usable retry stays on the defeat screen. InvalidRetry covers both cases across reloads.
