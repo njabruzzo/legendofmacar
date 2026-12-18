@@ -1,0 +1,49 @@
+# Legend of Macar — AAA quality scorecard
+Protocol v1.0 · 17 December 2026 · baseline evaluation pending
+
+## Fixed reference set
+These references establish quality targets, not content or asset sources.
+- V: Warhammer: Vermintide 2 (2018), PC, official gameplay trailer: https://www.youtube.com/watch?v=GfYBSWAOcZs ; developer reference https://www.fatshark.se/vermintide2 . Primary target for visuals, motion, combat readability, group tactics and audio.
+- D: Dark Messiah of Might & Magic (2006), PC, https://store.steampowered.com/app/2100/Dark_Messiah_of_Might_Magic/ . Secondary target for first-person weapon interaction, physical dungeon traversal, player agency and navigation. Not a modern graphics target.
+- A: Macar-Awakened.png (Master Development Page), internal art-direction reference only. Not a commercial benchmark.
+Freeze exact reference game version, graphics settings, route, timestamp and capture digest before assigning a score. Trailers are discovery references, not matched raw playthrough evidence. Do not score from marketing descriptions. Record commercial gameplay privately; never add third-party assets to the game.
+
+## Eight equally weighted dimensions
+Score each dimension from 0 to 10 in half-point increments. 0 = absent/unusable; 2 = rudimentary; 4 = functional but visibly rough; 6 = polished indie-level implementation with substantial benchmark gaps; 8 = close to commercial reference with noticeable deficits; 10 = demonstrable parity on agreed matched scenarios. Odd numbers interpolate. Use the same anchors across versions; evidence overrides aspiration. Untested = unknown (not zero). Each dimension weighs 12.5%. Report overall arithmetic mean only when all eight dimensions have valid scores; otherwise show coverage and no overall score. Do not carry a prior score forward as if it were measured on the current build. Report deltas only for matched protocol/scenarios; do not mask regression by averaging.
+
+| Dimension (12.5% each) | Fixed reference | Evidence to collect |
+| --- | --- | --- |
+| Visuals / lighting | V | Entrance and three dungeon biomes: material depth, light contrast, shadow continuity, target readability; matched frames and native footage. |
+| Models / animation | V | Front/side/rear orbit, all four awakenings, L-turn, skeleton/fanged skeleton and other creature windup/contact/recovery/fall; grounded feet, joint and weapon alignment, silhouettes and texture detail. |
+| Combat feel | V, D | Ten hits, misses, blocks, parries, dodges and rune strikes plus two mixed packs; input-to-contact times, visible recoil, no duplicate damage, human/independent play judgment. |
+| Enemy / companion AI | V | Pursuit, cover, flanking, retreat, incapacitated guide, rejoin and mixed pack; per-actor traces, wall/door collision, meaningful ally contributions and all recruitment orders. |
+| Audio | V | Orchestral exploration-to-battle/boss/rest transitions, spatial attack direction, mute and mix controls; listening captures and device checks, signal continuity and no doubled loops. |
+| Exploration / level design | D | Entrance to Ruby Door, each floor theme, a vault, return lift and final ritual; readable exits, discoveries, navigation, meaningful choices, complete route and save recovery. |
+| UI / immersion | V, D | First-run prompt, journal, map, target lock, inventory, keyboard and touch; task success, focus, legibility, overlays and reduced-motion controls. |
+| Performance / stability | V (same PC when feasible); Macar fixed budgets | 3 repeated 60s routes per device after warm-up; median/p95/p99 frame time, long frames, memory, errors, save/restore, graphics fallback and offline mode. Browser/desktop technology differences must be stated. |
+
+## Repeatable gauntlet
+Use Master Development Page https://chatgpt.com/space/page_6b21a725640c819195fd0bc36e13a423 shots A–E (threshold, awakening, pursuit, impact, return). Add F: mixed hall/web fight with full party; G: floor transitions and boss/ritual; H: audio and physical touch; I: frame pacing under dense combat. Pin the build SHA, baseline SHA, seed/save, fixed inputs, camera/FOV, viewport, graphics settings, device/OS/browser, warmup and capture duration. Repeat each scenario three times. Desktop 1920×1080; portrait touch 390×844; record actual device pixels and renderer. The existing tools/gauntlet.js is a deterministic 560×315 software pose capture, not a browser/real-time/audio test. Each fresh scenario resets seed 219 to avoid contamination from prior encounters (the associated candidate tests unequal preceding random consumption). Use matched seeds and inputs for native runs, too.
+Keep A/B build provenance and capture hashes in a private key, separate from review frames. Independent reviewers commit rankings, observed shortcomings, scores and confidence before opening key. Review commercial footage in a separate pass; recognizability makes complete blinding impossible. Record reviewer identity/role, whether independent and whether prior exposure occurred. No builder self-certifies. Confidence high = reproducible measurements plus independent matched review; medium = matched repeatable evidence but limited reviewer/device coverage; low = limited direct evidence. Missing evidence = unknown, confidence n/a. Record independent disagreements and preserve original votes.
+
+Proposed performance target (not measured): desktop p95 frame time ≤16.7ms; touch p95 ≤33.3ms at specified settings. Report p99 and long-frame counts separately, zero crashes, and no progress loss in the scripted acceptance routes. Validate target device configurations before comparing or gating; a CI pass is not a frame-rate measurement.
+
+## Baseline register
+Baseline selected: `18c6c36f7765a46b358fd5a686c33b4ed0b17361` (main, merged #555). Exact-SHA Pages deployment succeeded: https://github.com/njabruzzo/legendofmacar/actions/runs/50199008644 . Deployment success does not establish frame rate, audio quality or benchmark parity. No new native capture or independent scoring performed for this baseline. Previous reports and source/tests establish candidate mechanisms only, not scores. Baseline is deliberately pinned even if main advances.
+
+| Dimension | Baseline score | Confidence | Evidence / gap | Delta |
+| --- | --- | --- | --- | --- |
+| Visuals / lighting | unknown | n/a | No matched footage | — |
+| Models / animation | unknown | n/a | Figures/Creatures tests exist; no matched pose and motion review | — |
+| Combat feel | unknown | n/a | Melee tests exist; no independent feel review | — |
+| Enemy / companion AI | unknown | n/a | SpiritCombat/Tactics/Company tests exist; no matched play review | — |
+| Audio | unknown | n/a | Score tests exist; no listening capture | — |
+| Exploration / level design | unknown | n/a | Campaign rules and passage tests exist; no commercial route comparison | — |
+| UI / immersion | unknown | n/a | Scripted keyboard/touch tests exist; physical controls not evaluated here | — |
+| Performance / stability | unknown | n/a | Deployment succeeded; no physical frame-time or long-session measurement | — |
+
+Coverage 0/8 scored; total unknown. Release HOLD. Prioritize P0 entrance, companion facing and two-hand grip native evidence, then benchmark combat and visuals, physical performance/audio, complete route. Once scores exist, prioritize lowest dimension and any regression first, without ignoring release blockers.
+
+## Version history and handoff
+Append one dated record per reviewed build: protocol version, exact commit, baseline, source URLs and clip time ranges, evidence paths/digests, dimensions with scores/confidence/delta, measurable outcomes, reviewers, blockers and next assignment. Use immutable revision links, not only main links. No score until evidence exists. Store original footage/screenshots as trusted CI artifacts or private review files, link from this record. If review is not possible, add unknown status only when there is substantive new evidence; do not manufacture progress. Do not change the benchmark set mid-series; a protocol change starts a separate baseline.
+- 17 Dec 2026: baseline pinned and scorecard created; deterministic scene initialization candidate. Actual modified factory evaluated in isolated JavaScript runtime with four seeds and unequal prior consumption; pre-fix direct-source reproduction diverged. Full capture, native tests, independent scoring and integrated CI not yet run by this author. Next owner: QA to execute node --test src/qa/Gauntlet.test.js, full suites/build, paired capture and native benchmark scenes; integration lead verifies exact main+candidate and CI before merge. No worker or independent reviewer launched by this author. Local Git DNS unavailable. Original development branch diverges; preserve it and use isolated candidate branch.
