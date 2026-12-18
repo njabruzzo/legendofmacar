@@ -152,3 +152,16 @@ test('Damaged mark data cannot cause a permanent shield or make the warning unfa
   g.galleryStrike.remaining='forever';
   assert.equal(reload(g).galleryStrike,null);
 });
+
+test('Reload keeps a dodged gallery impact inside the evade window',()=>{
+  const g=start();
+  enter(g,matron(g));
+  tick(g,79);
+  g.dodge(1,0);
+  const loaded=reload(g);
+  assert.equal(loaded.galleryStrike.remaining,g.galleryStrike.remaining);
+  const hp=loaded.s.party[0].hp;
+  loaded.tick(.02);
+  assert.ok(loaded.fx.galleryImpact);
+  assert.equal(loaded.s.party[0].hp,hp);
+});
