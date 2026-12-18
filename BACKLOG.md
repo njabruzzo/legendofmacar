@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Recovery · StorageRecovery covers two truncated autosaves with a valid checkpoint. A second-write quota failure keeps both slots intact across reload. Review recovery export UX before adding any archive cleanup.
+
 - Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
 
 - Combat · MaulCombat checks the fourth held strike lands on the first frame at or after 1.91 seconds at seven rates. Check impact audio and maul pose while holding Strike through repeated windups on hardware.
