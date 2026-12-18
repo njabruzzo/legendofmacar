@@ -40,7 +40,7 @@ for(const count of [0,1,2,3,4]){
 }
 
 // A pulled lever and empty guard room survive a lost guardian marker.
-for(const marker of [undefined,null]){
+for(const marker of [undefined,null,"broken",{},[]]){
   g=new Expedition(book,null,()=>.5);
   use('door');
   const live=JSON.parse(JSON.stringify(g.s));
