@@ -12,6 +12,14 @@ const fresh=state=>new Expedition(book,state,()=>.57);
 
 for(const key of Object.keys(clips)){
   const m={key,size:1.1,x:1,y:2};
+  // A restored pounce may be drawn before the first simulation tick.
+  for(const strikeDistance of [{toString:null},'invalid',-1,Infinity]){
+    const attack={...m,wind:.1,duration:.52,attack:'Pounce',mode:'chase'};
+    const expected=draw({...attack},0,.2,false,.38).data.slice();
+    const actual=draw({...attack,strikeDistance},0,.2,false,.38).data;
+    assert(actual.every(Number.isFinite),key);
+    assert(actual.every((v,i)=>v===expected[i]),key+' uses the default reach');
+  }
   const pose=(time,quiet=false)=>draw(m,0,time,quiet,.38);
   const batch=pose(0),start=batch.data.slice();
   assert.equal(start.length%24,0);
