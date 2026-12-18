@@ -56,3 +56,7 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - FIGHT-01 · PoisonOrder reproduced a stationary 5 ms maul strike disappearing under a 12 ms lethal dose at 30 and 60 Hz. On dose frames, resolve earlier melee contacts even while stationary. Ties still favor poison. Checked both doses with and without movement at 30, 60, 120 and 240 Hz.
 
 - CampTales · A text ID for Fendur replayed his story and delayed Talpor. Both numeric and text IDs now count as heard. Checked all 1,296 party and story combinations and reloaded between rests through Pordum’s final tale. Unknown entries remain intact.
+
+- BoltWarning · A bolt on a clear 17.02 m line from the entrance hit at 144 and 240 Hz on its exact expiry. Windup, flight, impact and removal now agree at 24–480 Hz. The regression checks one millisecond before and after the boundary as well as ties.
+
+- StaminaMeter · A second of recovery from two stamina could leave the meter at 21 and reject Dodge. Ten frame rates now agree on 22 and a zero balance after Dodge. Checked 144 cost boundaries including fractional balances 0.001 above and below each threshold.

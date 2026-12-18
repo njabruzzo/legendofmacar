@@ -104,3 +104,30 @@ test('Skeleton collapse captures preserve corpse identity and heading at every p
     assert.deepEqual(samples,[0,1,2,3,4]);
   }
 });
+
+test('Awakening capture uses real interactions and completes every distinct revival',()=>{
+  const {Expedition}=require('../first-person/Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const {awakenCompany,awakeningTicks}=require('../../tools/gauntlet');
+  const {fresh}=scenarioFactory(rng=>new Expedition(book,null,rng));
+  const g=fresh(),frames=[];
+  const arts=['pordoom','fendur','orbo','talpor'];
+  awakenCompany(g,(state,name)=>{
+    const art=arts.find(a=>name.startsWith(a+'-'));
+    const origin=arts.indexOf(art)+1;
+    const phase=name.split('-').at(-1);
+    frames.push(name);
+    assert.equal(state.s.party.slice(1,origin).every(p=>p.up),true);
+    assert.equal(state.s.party.slice(origin+1).every(p=>!p.up),true);
+    assert.equal(state.items.some(o=>o.spirit&&o.origin===origin),phase==='before');
+    assert.equal(state.s.party[origin].up,phase!=='before');
+    assert.equal(state.revivals.some(a=>a.art===art),phase!=='before'&&phase!=='90');
+  });
+  assert.deepEqual(frames,arts.flatMap(art=>[art+'-awake-before',...awakeningTicks.map(t=>art+'-awake-'+t)]));
+  assert.deepEqual(g.company.map(a=>a.art).sort(),arts.sort());
+  assert(!g.items.some(o=>o.spirit));
+  assert.equal(g.revivals.length,0);
+  const loaded=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+  assert(!loaded.items.some(o=>o.spirit));
+  assert.equal(loaded.company.length,4);
+});

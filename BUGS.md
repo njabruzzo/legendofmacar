@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Spell and poison order · 18 December
+
+DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
+
 ## Dodge release · P1 · 18 December
 
 A spell could hit after Macar released movement during a dodge because collision spread his dash across the entire frame. Record the stop time even when he stands still afterward. BoltStride checks both sides of the dodge deadline at 30, 60, 120, 240 and 480 Hz. Verify the same release on a physical phone.
@@ -376,3 +380,11 @@ WorgBait reproduced stale actions through Play listeners after dismissal. Requir
 ## Poison after a fight without retry history · 18 December
 
 MissingRetry reproduced losing the only living autosave after a fatal dose. Keep the loaded state as Retry checkpoint when no history or eligible backup exists. Both primary and manual fixtures retain two HP, one second of poison and day 16 after defeat and reload. A one-millisecond dose killed Macar again before any input. Retry now opens the ordinary camp choice outside combat when remaining poison could kill him. Time and supplies stay unchanged until confirmation. Tested both ration states and 16 cancellation and retry paths from 30 to 240 Hz. Verify on a phone that the camp choice is reachable.
+
+## Drow poison refresh · 18 December
+
+On 7780d0a an earlier drow bolt could reset poison and still charge the previous dose. That killed Macar at 30 Hz while he survived at 120 Hz. DoseBolts covers both dose boundaries, three movement directions, resisted and successful poisoning, and ties at 24–480 Hz. All 540 cases now agree with the event order.
+
+## Action recovery · 18 December
+
+At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. Dodge also kept a fractional remainder in saves. ActionDeadline checks both the last blocked frame and the first available frame at 60–300 Hz. Apply the same rounding tolerance used for combat contacts before checking actions or writing saves.

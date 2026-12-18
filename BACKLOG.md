@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Floor X ritual · 18 December. Seven brass sockets on the anvil track the remaining teeth after every strike and reload. A presentation-only hammer follow-through leaves combat recovery and save data unchanged. Chromium touch emulation at 320×568 and SwiftShader at 960×600 covered both reloads and victory. Check framing on physical phones and native GPUs next.
 - Skeleton material · 18 December. Compare front and rear collapse silhouettes against debris and review fangs on physical hardware. The 24-frame Chromium pan of a fanged skeleton used 0.0006 radian steps. Broader shading reduced mean absolute red-channel changes in the central crop from 3.80 to 2.42 in software and 3.35 to 2.24 in SwiftShader. This checks temporal variation only. The original untextured baseline measured 2.11 and 2.02.
 - Device follow-up · Disconnect headphones during the entrance conversation, choose the kin ring, background the tab and resume. Confirm the ring persists and sound returns on a working route. AudioFailure simulates throwing device transitions and checks the saved ring.
 
@@ -145,3 +146,7 @@ RingResume checks a reload before Pordum finishes rising, journal selection and 
 - FIGHT-01 · BoltStride reproduced a grazing spell missing at 30 and 60 Hz. Resolved contact now agrees at 3.977 ms through 240 Hz. Verify diagonal dodges against casters at doorways. The solver uses resolved straight segments and splits at dodge expiry, so curved wall slides remain an approximation.
 
 - CTRL-01 · FreshContact reproduced held attacks, guard and camera jumps when a pointer returned without a release or hover. All nine mouse, pen and secondary touch cases now pass in the input harness. On hardware, drag outside the game and press again while a second finger steers. Check that steering continues and the camera starts from the new press.
+
+- WORLD-01 · Sound the stone. All 116 lit clusters across Book I have a reachable angle. The note points to unmined starmetal, then buried earth, then nearby unsearched tools or casks. The player chooses whether to change the compass. Recheck oblique aiming behind posts on physical touchscreens. Clearance and existing actions take priority.
+
+- WORLD-01 · Guarded objects and crystal directions. While undetected, a guarded seal, relic or altar should explain why it is locked until the room clears. Preserve stealth searches, combat braziers and disarming. Crystal clues offer one normal search when supplies are here, preserve the compass, and name the actual container or mining prompt elsewhere. Verify touch transitions on a physical device.

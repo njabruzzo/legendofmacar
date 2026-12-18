@@ -655,17 +655,20 @@
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
-    const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
+    // Older cached world scripts know only the combat restriction.
+    const guarded=interact&&(g.interactionGuarded?.(interact.act)??
+      (b&&interact.act!=='trap'&&interact.act!=='brazier'));
+    const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
-    set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
+    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(inAim?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
     if(cue){
       guideUntil=0;
@@ -722,6 +725,7 @@
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp?'Supplies already searched':
@@ -759,22 +763,30 @@
     const count=path.length-1;
     return count+(count===1?' passage':' passages')+' away · Take the '+direction+' exit';
   }
-  function trailClue({ix,wall,open,reader},candle=false){
+  function trailClue({ix,wall,open,reader,kind},candle=false){
     const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(ix===null&&kind)return '<p>The last note fades. No ore, buried caches or unsearched supplies remain on this floor.</p>'+leave;
     if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
     const here=ix===g.s.ix,pinned=g.floor.pin===ix;
     const name=attr(mapName(ix));
-    const hint=candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
+    const hint=kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
+      kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
+      kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
+      candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
       open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
       reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
       g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
-    const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
+    const mark=here&&kind==='supplies'?simple('stoneSearch','Search this room',ix,'primary'):
+      here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
     const directions=routeHint(ix);
     const route=directions?'<p class="sub">'+directions+'</p>':'';
-    const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
+    const clue=kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
+      kind==='dig'?'The stone answers with a hollow knock from beneath the floor.':
+      kind==='supplies'?'Something rattles in answer. A store of supplies, perhaps.':
+      candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
     return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+hint+'</p>'+
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
       '<div class="choices">'+mark+leave+'</div>';
@@ -786,7 +798,7 @@
     if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
     if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
     if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
-    return (panel==='candle'||panel==='remains')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
+    return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
   function mapView(){
     const {s,p,world,floor}=g;
@@ -1073,6 +1085,7 @@
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
           simple('rest','Rest until dawn','','primary');break;
       }
+      case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
       case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
@@ -1131,7 +1144,7 @@
           '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
-          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound the glowing crystals to trace ore, buried caches or supplies. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'resetChanged':
         title='Expedition unchanged';
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
@@ -1334,6 +1347,7 @@
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
+    else if(fx.stone){guideUntil=0;show('stone',fx.stone);}
     else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
@@ -1356,6 +1370,12 @@
       const descend=panel==='descend'&&arg===detail;
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
+    }
+    if(cmd==='stoneSearch'){
+      // A delayed clue must never search a different room or grant a second roll.
+      if(panel!=='stone'||detail?.kind!=='supplies'||detail.ix!==arg||arg!==g.s.ix||
+        g.s.combat||g.floor.searched.includes(arg))return;
+      cmd='search';
     }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
@@ -1587,7 +1607,7 @@
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
       else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
-      else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'))close();
+      else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'||panel==='stone'))close();
       return;
     }
     if(!e.repeat&&guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}

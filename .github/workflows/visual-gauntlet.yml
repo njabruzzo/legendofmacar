@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/visual-gauntlet.yml'
+      - 'tools/gauntlet.js'
 permissions:
   contents: read
 jobs:

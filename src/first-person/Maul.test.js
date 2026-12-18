@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {pose,timing}=require('./Maul');
-for(const quiet of [false,true])for(const blocking of [false,true])for(let i=0;i<=570;i++){
-  const state={remaining:i/1000,blocking,quiet,time:i/37,walk:.7,sway:.4};
+for(const rite of [false,true])for(const quiet of [false,true])for(const blocking of [false,true])for(let i=0;i<=570;i++){
+  const state={rite,remaining:i/1000,blocking,quiet,time:i/37,walk:.7,sway:.4};
   const p=pose(state),[a,b]=p.grips;
   assert.deepEqual(p,pose(state),'Pose depends on hidden render state');
   assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-115)<1e-9,'Grip spacing changed');
@@ -26,9 +26,9 @@ console.log('Maul rigid grip constraints, phase continuity, deterministic sampli
 
 // The full fist silhouette must stay inside the camera-space canvas, even
 // at the bottom of a swing. The 44px margin encloses its rotated outline.
-for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0,.5,1]){
+for(const rite of [false,true])for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0,.5,1]){
   for(const walk of [-1,1])for(const sway of [-1,1]){
-    const p=pose({remaining:i/1000,blocking,quiet,walk,sway,time:i/17});
+    const p=pose({rite,remaining:i/1000,blocking,quiet,walk,sway,time:i/17});
     for(const {x,y} of p.grips){
       assert(x>=44&&x<=1236&&y>=44&&y<=676,'Grip clipped during '+p.phase);
     }
@@ -38,10 +38,10 @@ for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0
 // Each sleeve has to connect the wrist to the bottom of the camera while
 // the hands keep their spacing through a swing, a guard and a dig.
 const {forearm}=require('./Maul');
-for(const quiet of [false,true])for(let i=0;i<=100;i++){
+for(const rite of [false,true])for(const quiet of [false,true])for(let i=0;i<=100;i++){
   const t=i/100;
   for(const params of [{remaining:timing.duration*t},{blocking:t},{digging:timing.dig*t}]){
-    const rig=pose({...params,quiet});
+    const rig=pose({...params,quiet,rite});
     rig.grips.forEach((hand,index)=>{
       const {elbow,length,angle}=forearm(hand,index===0);
       assert(index===0?elbow.x<hand.x:elbow.x>hand.x);
@@ -65,10 +65,24 @@ const portrait=css.slice(css.lastIndexOf('@media (orientation:portrait)'));
 const width=Number(portrait.match(/#world #maul\.hand\s*\{[^}]*?width:\s*([\d.]+)%/)[1]);
 const left=1280*(1-100/width);
 const corners=[[-113,-420],[-81,-455],[109,-455],[127,-432],[127,-375],[-101,-356]];
-for(let i=0;i<=570;i++)for(const sway of [-1,1]){
-  const p=pose({remaining:i/1000,sway});
+for(const rite of [false,true])for(let i=0;i<=570;i++)for(const sway of [-1,1]){
+  const p=pose({rite,remaining:i/1000,sway});
   for(const [x,y] of corners){
     const screenX=p.x+x*Math.cos(p.angle)-y*Math.sin(p.angle);
     assert(screenX>=left+2&&screenX<=1278,'Portrait cropped the maul during '+p.phase);
+  }
+}
+for(const quiet of [false,true]){
+  const rest=pose({rite:true,quiet});
+  assert.ok(rest.head.x>1100,'Keep the hammer clear of the fires in portrait');
+  const impact=pose({rite:true,quiet,remaining:timing.duration-timing.contact});
+  assert.ok(impact.head.x<rest.head.x);
+}
+for(const quiet of [false,true]){
+  let last=pose({quiet});
+  for(let i=1;i<=100;i++){
+    const next=pose({quiet,rite:i/100});
+    assert.ok(Math.abs(next.angle-last.angle)<.01,'Smooth approach to the altar');
+    last=next;
   }
 }

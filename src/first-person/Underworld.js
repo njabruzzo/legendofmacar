@@ -216,6 +216,10 @@
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
+      // Match Stonework’s lit shards without adding a solid obstacle.
+      if(a.anchor.d==null&&(cave||['forge','palace','mine'].includes(scene))){
+        a.crystals=[-1,1].map(side=>({x:a.x+side*(size-.49),y:a.y+side*2.53,r:0}));
+      }
       // One searchable bundle against the east wall, clear of the passage.
       // Casks and wall objectives already have their own visual landmarks.
       if(a.anchor.d==null&&!a.props.some(p=>p.name==='Barrel')){
@@ -335,6 +339,7 @@
       if(valid(x,y)){m.x=m.sx=x;m.y=m.sy=y;return;}
     }
   }
+  const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
   const runeGuardDuration=1.8;
@@ -391,6 +396,12 @@
     if(Number.isFinite(value)&&value>0&&value<=limit)return value;
     delete state[key];
     return 0;
+  }
+  // Keep fractional movement costs, but remove drift at whole stamina
+  // points so the meter, guard and action checks see the same balance.
+  function staminaBalance(value){
+    const whole=Math.round(value);
+    return Math.abs(value-whole)<1e-9?whole:value;
   }
   const guardBreakDuration=.56,staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
@@ -487,7 +498,7 @@
       // The map can open before the first movement tick after a restore.
       s.dir=cardinalIndex(p.yaw);
       p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
-      p.stamina=Number.isFinite(p.stamina)?clamp(p.stamina,0,100):100;
+      p.stamina=Number.isFinite(p.stamina)?staminaBalance(clamp(p.stamina,0,100)):100;
       s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
@@ -1313,7 +1324,9 @@
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
       if(this.s.combat||this.hostile(this.room))return null;
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop));
-      return stand&&!this.approach()?{...stand,ix,act:'candle',label:'Read the flames'}:null;
+      if(stand)return this.approach()?null:{...stand,ix,act:'candle',label:'Read the flames'};
+      const crystal=this.area.crystals?.find(c=>this.canReachProp(c));
+      return crystal&&!this.approach()?{...crystal,ix,act:'stone',label:'Sound the stone'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
@@ -1327,6 +1340,13 @@
         }
       }
       return null;
+    }
+    stoneClue(){
+      const site=this.items.find(o=>o.act==='ore')||this.items.find(o=>o.act==='dig');
+      if(site)return {ix:site.ix,kind:site.act};
+      const ix=this.nearestChamber(a=>!this.floor.searched.includes(a.ix)&&
+        (a.tools||a.props.some(p=>p.name==='Barrel')));
+      return {ix,kind:'supplies'};
     }
     candleClue(){
       const spent=this.floor.spentBraziers;
@@ -1410,9 +1430,19 @@
       const secret=this.area.secret;
       if(secret&&!this.floor.open[this.s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[secret.d].toLowerCase()+' wall.';
     }
+    interactionGuarded(act){
+      // Traps and braziers work in combat. Supplies can be searched
+      // undetected, even when the room still has a patrol.
+      if(act==='trap'||act==='brazier')return false;
+      if(this.s.combat)return true;
+      return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
+    }
     interact(){
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
       if(!item){this.message='Move closer and face the object.';return;}
+      if(this.interactionGuarded(item.act)){
+        this.message='The approach is guarded. Clear the hall first.';return;
+      }
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'||item.act==='tools'){this.search();return;}
       if(item.act==='brazier'){
@@ -1425,9 +1455,7 @@
         this.say('The marks fade from both flames. One rune restored.');
         return;
       }
-      if(this.s.combat||this.hostile(this.room)){
-        this.message='The approach is guarded. Clear the hall first.';return;
-      }
+      if(item.act==='stone'){this.fx.stone=this.stoneClue();return;}
       if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
       if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){
@@ -1449,6 +1477,8 @@
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
         if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        // The tooth breaks on Use. Show the follow-through without starting combat recovery.
+        if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
@@ -1538,7 +1568,7 @@
     }
     spend(n){
       if(this.p.stamina<n)return false;
-      this.p.stamina-=n;
+      this.p.stamina=staminaBalance(this.p.stamina-n);
       this.timers.regen=this.s.regenSeconds=staminaDelay;
       return true;
     }
@@ -1554,31 +1584,39 @@
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
     }
-    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun)){
+    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun),guardFrom=0){
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
       this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
-      if(this.guarding&&!wasGuarding)t.parry=.27;
       this.sneak=!!input.sneak;
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
-      const sprintCost=17*freeDt;
+      // A queued block slows only the stride after the maul is ready.
+      const openDt=this.guarding?Math.max(0,Math.min(dt,guardFrom)-stunDt):freeDt;
+      const sprintCost=17*openDt;
       const held=!!input.run&&dy>0&&!this.sneak;
-      const ready=held&&freeDt>1e-9&&!this.guarding&&!t.stun&&!dashDt&&!t.evade;
+      const ready=held&&openDt>1e-9&&!t.stun&&!dashDt&&!t.evade;
       // A single regenerated frame of sprint resets the recovery delay.
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
-      if(ready&&p.stamina<sprintCost)this.winded=true;
+      if(ready&&p.stamina+1e-9<sprintCost)this.winded=true;
       const sprint=ready&&!this.winded;
-      const speed=this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
-      const strideLength=.6*stunDt+speed*freeDt;
+      const speed=this.sneak?1.68:sprint?6.55:3.62;
+      // Exhaustion at the transition leaves no stamina to raise Block.
+      const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
+      const strideLength=.6*stunDt+speed*openDt+(exhausted?3.62:1.8)*(freeDt-openDt);
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
-      this.running=sprint&&moved>0&&this.spend(sprintCost);
+      if(sprint&&moved>0){
+        this.spend(exhausted?p.stamina:sprintCost);
+        if(exhausted)this.guarding=false;
+      }
+      this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
+      if(this.guarding&&!wasGuarding)t.parry=.27;
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
@@ -2301,13 +2339,13 @@
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
-          if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
+          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
+        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
       }
       return best;
     }
@@ -2347,7 +2385,7 @@
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
         const contact=strideContact(b,this.p,dt,flight,defense);
-        const hit=contact<=flight&&contact<b.life;
+        const hit=contact<=flight&&beforeExpiry(contact,b.life);
         const at=dt-flight+contact;
         // Before a melee contact, resolve only strictly earlier hits. Leave
         // ties to melee and advance surviving bolts once at the end of the tick.
@@ -2357,7 +2395,7 @@
         // Cover beyond a valid impact must not swallow the hit.
         if(!clearBoltPath(this.world,b,end))continue;
         if(hit)impacts.push({b,at});
-        else if(elapsed<b.life)moves.set(b,{end,elapsed});
+        else if(beforeExpiry(elapsed,b.life))moves.set(b,{end,elapsed});
       }
       // Include release delays in the impact order. Keep launch order on ties.
       impacts.sort((a,b)=>a.at-b.at);
@@ -2608,8 +2646,8 @@
       let contacts;
       // Poison resolves before other actions in advanceStep. Even at rest,
       // split out earlier contacts so a later dose cannot cancel them.
-      const poison=this.timers.poison;
-      const doseDue=poison>0&&!beforeExpiry(dt,poison-(Math.ceil(poison/2)-1)*2);
+      const dose=nextDose(this.timers.poison);
+      const doseDue=!beforeExpiry(dt,dose);
       if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
@@ -2618,6 +2656,9 @@
             (contacts??=[]).push(foe.wind);
         }
       }
+      // Stop the movement path at the dose. A later step must not change
+      // whether a flying spell arrived before poison.
+      if(this.shots.length&&beforeExpiry(dose,dt))(contacts??=[]).push(dose);
       let elapsed=0;
       if(contacts){
         if(contacts.length>1)contacts.sort((a,b)=>a-b);
@@ -2630,6 +2671,10 @@
       }
       this.advanceStep(dt-elapsed,input,allowAttack);
     }
+    applyPoisonDose(){
+      this.fx.poisonDamage=2;
+      this.wound(0,this.fx.poisonDamage);
+    }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
       const flare=this.emberFlare||this.flareImpact;
@@ -2640,12 +2685,17 @@
       const dashDt=Math.min(dt,this.timers.evade);
       const stunDt=Math.min(dt,this.timers.stun);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
+      const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDt=Math.max(0,dt-t.regen);
-      for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
+      // Clear roundoff before action checks, HUD countdowns and save writes.
+      for(const k in t){
+        const elapsed=k==='dig'?scoopDt:dt;
+        t[k]=beforeExpiry(elapsed,t[k])?t[k]-elapsed:0;
+      }
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
       else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
       if(this.s.maulRecovery!==undefined){
@@ -2669,10 +2719,12 @@
       }
       if(t.poison>0)this.s.poisonSeconds=t.poison;
       else if(this.s.poisonSeconds!==undefined)delete this.s.poisonSeconds;
-      if(Math.ceil(t.poison/2)<oldPoison){
-        this.fx.poisonDamage=2;
-        this.wound(0,this.fx.poisonDamage);
-      }
+      const doseDue=Math.ceil(t.poison/2)<oldPoison;
+      // Keep the immediate stop on lethal poison for distant bolts. Even
+      // a head-on dodge can close at most 10 m/s plus the spell's speed.
+      const checkBolts=doseDue&&this.shots.some(b=>b.life>0&&
+        dist(b,this.p)<=boltRadius+(10+Math.hypot(b.vx,b.vy))*dose);
+      if(doseDue&&!checkBolts)this.applyPoisonDose();
       if(this.s.dead||this.s.won)return;
       defense.startYaw=this.p.yaw;
       defense.turnRate=(input.turn||0)*2.14;
@@ -2683,10 +2735,10 @@
       const splitDash=dashDt>0&&beforeExpiry(dashDt,dt);
       const resumeStride=splitDash&&(input.forward||input.side);
       if(resumeStride)this.walk(dashDt,input,dashDt);
-      else this.walk(dt,input,dashDt,stunDt);
+      else this.walk(dt,input,dashDt,stunDt,defense.guardFrom);
       if(splitDash){
         defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
-        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
+        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt),defense.guardFrom-dashDt);
       }
       if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
@@ -2699,10 +2751,25 @@
       // Movement may have spent stamina and restarted the delay.
       if(recoveryDt&&!t.regen&&!this.guarding){
         const rate=20+4*this.s.talents.vigor;
-        this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
+        this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt,defense);
+      // A queued guard only starts when the swing, stun or dodge ends.
+      if(heldParry===null&&this.guarding){
+        defense.parry=defense.guardFrom+t.parry;
+        t.parry=Math.max(0,defense.parry-dt);
+      }
+      if(checkBolts){
+        // Use the actual stride and guard angle. Poison wins ties and
+        // surviving shots advance just once in the normal projectile pass.
+        this.projectiles(dt,defense,dose);
+        if(this.s.dead||this.s.won)return;
+        // An earlier drow hit can replace the old poison with a fresh
+        // four-second timer. Match a hit resolved on the preceding frame.
+        if(t.poison<=2)this.applyPoisonDose();
+        if(this.s.dead||this.s.won)return;
+      }
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;
@@ -2721,11 +2788,6 @@
       }
       this.meleeStep(dt,wardAtStart);
       if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
-      // A queued guard only starts when the swing, stun or dodge ends.
-      if(heldParry===null&&this.guarding){
-        defense.parry=defense.guardFrom+t.parry;
-        t.parry=Math.max(0,defense.parry-dt);
-      }
       for(const m of attackOrder(this.mobs,dt)){
         if(early?.includes(m))continue;
         this.enemyStep(m,dt,defense);
