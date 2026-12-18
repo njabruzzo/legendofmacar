@@ -1264,7 +1264,10 @@
     else if(pausedRead)notice=readWarning;
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
-    notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    notify(notice,{story:true});hud();
+    // Open an ending before drawing so a failure cannot lose its retry control.
+    if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
+    if(!drawScene())return;
     if(offerCamp){show('camp');relock=resumeLook;}
   }
   function ringReminder(){
@@ -1493,7 +1496,6 @@
       const c=decode(raw);
       if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
       replace(c,true);
-      if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
       return;
     }
     if(cmd==='leader'){show('hero',0);return;}
@@ -1549,7 +1551,8 @@
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
-    V.adapt(elapsed*1000);tickAt=now;
+    try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
+    tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
@@ -1581,7 +1584,31 @@
       if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
         next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
-    V.render(g,opts.quiet,opts.creatures);
+    drawScene();
+  }
+  function offerGraphicsRetry(){
+    graphicsRetry=true;
+    modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+      '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
+    modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+  }
+  function graphicsFailure(error){
+    console.error(error);
+    sceneLost=true;
+    clearInput();
+    if(!panel)show('menu');
+    offerGraphicsRetry();
+  }
+  // Keep boot and explicit retries on their own error paths.
+  function drawScene(resize=false){
+    try{
+      if(resize)V.resize();
+      V.render(g,opts.quiet,opts.creatures);
+      return true;
+    }catch(error){
+      graphicsFailure(error);
+      return false;
+    }
   }
   function activateButton(button){
     if(button.disabled)return;
@@ -1906,7 +1933,7 @@
     if(!sound)return;
     if(document.hidden)setAudioActive(false);else if(opts.sound)setAudioActive(true);
   });
-  window.addEventListener('resize',()=>{if(g&&!sceneLost){V.resize();V.render(g,opts.quiet,opts.creatures);}});
+  window.addEventListener('resize',()=>{if(g&&!sceneLost)drawScene(true);});
   $('scene').addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     sceneLost=true;graphicsRetry=false;
@@ -1922,10 +1949,7 @@
       V.prepare();
       if(g)V.render(g,opts.quiet,opts.creatures);
     }catch(error){
-      graphicsRetry=true;
-      modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
-        '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
-      modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+      offerGraphicsRetry();
       return;
     }
     sceneLost=false;
