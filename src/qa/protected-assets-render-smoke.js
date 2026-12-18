@@ -187,9 +187,18 @@ async function checkMaul(p,vp){
 // actual mesh submissions and sample only the music bus, excluding UI sounds.
 async function checkCompany(p,vp){
   const save=await p.evaluate(async()=>{
-    const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const game=new MacarWorld.Expedition(book);
     for(let i=1;i<=4;i++)game.s.party[i].up=true;
     game.floor.looted.push(1,2,3,4);game.s.scout=1;
+    // Keep the entrance party and its ring choice intact. Add a visited
+    // lair so the long camp dialog also carries the dawn warning.
+    const lair=new MacarWorld.Expedition(book);
+    for(let n=2;n<=9;n++){lair.floor.lever=true;lair.travel(n);}
+    Object.assign(lair.dragon,{breathsUsed:3,breathDay:game.s.days});
+    game.s.floors[9]=lair.floor;
+    game.s.party[0].hp=1;
+    game.s.bag.rations=1;
     return game.s;
   });
   const companySeed=await p.evaluateOnNewDocument(s=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(s)),save);
@@ -263,6 +272,16 @@ async function checkCompany(p,vp){
   await p.keyboard.press('t');
   await p.waitForFunction(()=>document.querySelector('#modal').open&&
     document.querySelector('#modal blockquote')?.textContent.includes('Pordum'),{timeout:12000});
+  const camp=await p.$eval('#modal.camp [data-cmd="rest"]',button=>{
+    const modal=button.closest('dialog');
+    button.scrollIntoView({block:'center',behavior:'instant'});
+    const r=button.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return {text:modal.textContent,overflow:modal.scrollWidth-modal.clientWidth,reachable:button.contains(hit)};
+  });
+  if(!camp.reachable||camp.overflow>1||!camp.text.includes('0 of 3 breaths')||
+     !/Macar · 1 → [0-9]+ HP at dawn/.test(camp.text))throw Error('Camp layout '+JSON.stringify(camp));
+  console.log('PASS '+vp+' camp preview and dragon warning with reachable Rest');
   await p.keyboard.press('t');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' deferred ring choice and camp memory '+who);

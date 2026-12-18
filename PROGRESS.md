@@ -12,17 +12,13 @@ Keep classic, other projects, protected paintings and existing saves intact. Rea
 
 ## Recent verification
 
-Pages run [50226024783](https://github.com/njabruzzo/legendofmacar/actions/runs/50226024783) deployed `e95f48c`, including the capped healing preview and I/P/K shortcuts between pack and crafting. Chrome run 50225172831 checked the shortcuts on both viewports. The skeleton support-foot correction passed Skeleton and FighterRenderBudget locally.
+[Pages 50229892453](https://github.com/njabruzzo/legendofmacar/actions/runs/50229892453) deployed `f278219` through #673. The Pack shows healing and drink recovery. Chrome 50228237667 checked both in landscape at 844 × 390. Rest previews dawn HP and warns about renewed dragon breath. Shield wall leaves poison visible.
 
-The combined first-person staging suite passed 937 checks, including the reset guard and Shield wall warning, with unchanged encounter matrix output. Check individual PR and Pages status for #659–661 before treating those changes as released.
+REL-01 now covers canceled reset and checkpoint actions, malformed ending and recruitment flags, boss and ruby guardian roles, melee wards and creature pounce rendering. SavedGuardianRole exercises all ten floors. SavedWard and Creatures reproduced separate TypeErrors before recovery.
 
-## Save recovery · REL-01
+Combined staging with #674–677 passed 1,014 checks with unchanged encounter output. Verify individual CI and Pages for riposte feedback, Stone prayer totals, dodge movement and stamina recovery. Physical device testing and live file comparison remain open.
 
-Malformed death, victory, altar and recruitment flags failed 28 new EndingFlags and RecruitmentFlags cases. After requiring explicit true values, all 974 combined staging checks passed with unchanged encounters. Check exact commit CI and Pages before reporting deployment.
-
-## Melee recovery · REL-01
-
-SavedWard reproduced a TypeError in melee damage for Macar and a companion after loading a malformed ward. Both checks passed after recovery. Combined staging reached 988 checks with unchanged encounter output. Verify the exact commit and Pages before reporting release.
+Chrome run 50230308433 measured 112 px horizontal overflow in the camp dialog with the dragon warning. Rest remained reachable. The camp warning now wraps within the panel. Verify both viewport checks on the corrected revision.
 
 ## History
 
