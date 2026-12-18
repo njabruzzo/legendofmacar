@@ -114,10 +114,11 @@
     // Use a broad shoulder highlight and recessed opposite edge so the
     // plate reads as a curved metal shell at small viewport sizes.
     const light=left?-1:1;
-    polygon(ctx,[[light*34,48],[light*39,48],[light*52,end-12],
-      [light*45,end-12]],'#d9e2df55',null);
-    polygon(ctx,[[-light*34,48],[-light*39,48],[-light*52,end-12],
-      [-light*45,end-12]],'#10151d88',null);
+    const near=35+21*16/(end-32)-1,far=56-21*12/(end-32)-1;
+    polygon(ctx,[[light*(near-5),48],[light*near,48],[light*far,end-12],
+      [light*(far-7),end-12]],'#d9e2df55',null);
+    polygon(ctx,[[-light*(near-5),48],[-light*near,48],[-light*far,end-12],
+      [-light*(far-7),end-12]],'#10151d88',null);
     // A single batched path of shallow wear marks per tone: fixed in
     // bracer space, clear of the wrist band, rune and flared edge.
     for(const [color,offset] of [['#10192355',0],['#d4ded933',1]]){

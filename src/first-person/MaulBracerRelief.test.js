@@ -34,6 +34,7 @@ for(const quiet of [false,true])for(const rite of [false,true])for(let i=0;i<=60
         for(const [x,y] of points){
           assert(Number.isFinite(x)&&Number.isFinite(y));
           assert(y>=48&&y<=end-12);
+          assert(Math.abs(x)<=35+21*(y-32)/(end-32)-.99,'Bevel must remain inside its metal plate');
         }
       }
     }
