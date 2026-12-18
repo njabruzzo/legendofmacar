@@ -384,6 +384,10 @@ Shields can cover a nearby enemy even when a spirit stands beside it. Fade acros
 
 A blind review of seven matched software stills favored the candidate for clearer helmets and shields in 03-rally and hall-096. The reviewer found web-072 nearly tied and the overlapping spirit hard to identify. Keep that case open. SpiritRim covers grazing light, winding, fade and opaque shading. No target hardware timing or moving comparison yet.
 
+### Counterattacks in a crowd
+
+When tracking a distant foe, a closer attacker may be the one the maul will hit. Point to that opening and show Strike while keeping the tracked health bar. Incoming attacks take priority. CrowdRiposte checks both flanks, lock, stamina and warning priority. Chromium desktop and simulated touch confirmed the cue and pending strike on the nearer orc. Check the brief opening during live movement on physical touch hardware.
+
 ### Matched capture timing
 
 On 7a35747, binding the VM's own Math once in the gauntlet preserved all 51 PNGs on both sides. With 6 warmups and 22 alternating pairs per pose, median draw time in the local Node harness fell from 246.31 to 22.77 ms in hall-072 and 230.53 to 24.04 ms in web-072. This measures capture overhead only. A separate renderer edit showed no gain outside the VM and was discarded. Next compare web-072 in motion.
