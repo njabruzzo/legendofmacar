@@ -736,13 +736,16 @@
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
   }
+  const recoveryTime=seconds=>(Math.ceil(seconds*10)/10).toFixed(1)+' s of play remaining';
   function runeRecoveryAction(){
-    return g.timers.stun?'recover from the stun':g.timers.evade?'finish dodging':'finish your attack';
+    const delay=g.strikeDelay;
+    if(g.timers.stun===delay)return 'recover from the stun';
+    return g.timers.evade===delay?'finish dodging':'finish your attack';
   }
   function runeNote(){
     if(!g.strikeDelay)return gazeNote();
     const action=runeRecoveryAction();
-    return '<p class="sub">Resume play to '+action+' before casting a rune.</p>'+gazeNote();
+    return '<p class="sub">Resume play to '+action+' before casting a rune. '+recoveryTime(g.strikeDelay)+'.</p>'+gazeNote();
   }
   function powerInfo(i){
     return i===4&&!g.needsHealing?'Company at full health. '+kin[i].info:kin[i].info;
@@ -810,7 +813,7 @@
         const action=wear?'Equipped':'Equip';
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
           name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
-      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+(Math.ceil(g.timers.brew*10)/10).toFixed(1)+' s of play remaining.</p>':'')+
+      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
       line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+

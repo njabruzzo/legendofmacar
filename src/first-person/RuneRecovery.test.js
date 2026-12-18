@@ -37,3 +37,23 @@ test('Combat portraits explain why a rune is unavailable during recovery',async(
   assert.match(elements.modal.innerHTML,/Resume play/);
   assert.match(elements.modal.innerHTML,/data-cmd="power"[^>]*disabled/);
 });
+
+for(const coarse of [false,true])test('A dodge during a maul swing reports the longer casting delay, touch='+coarse,async()=>{
+  const {game:g,listeners,elements,frame}=await boot({coarse});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  frame();
+  g.command('attack');
+  g.dodge(1,0);
+  assert.ok(g.timers.swing>g.timers.evade&&g.timers.evade>0);
+  const delay=g.timers.swing;
+  click('powers');
+  frame(100);
+  assert.equal(g.strikeDelay,delay);
+  const note=elements.modal.innerHTML;
+  assert.match(note,/finish your attack/);
+  assert.ok(note.includes((Math.ceil(delay*10)/10).toFixed(1)+' s of play remaining'));
+  click('close');
+  for(let i=0;i<20;i++)frame(50);
+  click('powers');
+  assert.doesNotMatch(elements.modal.innerHTML,/of play remaining/);
+});
