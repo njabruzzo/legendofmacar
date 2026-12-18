@@ -10,7 +10,7 @@
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight';
-  const unread=new Set();
+  const unread=new Set(),failedWrites=new Set();
   let pausedRead=false,expectedSave,saveConflict=false;
   const conflictWarning='Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.';
   const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
@@ -48,14 +48,18 @@
       const encoded=JSON.stringify(saved);
       // A renderer can still see its old snapshot after a peer saves.
       // Never replay an unchanged primary on a timer, blur or pagehide.
-      if(key===saveId&&encoded===expectedSave)return true;
+      if(key===saveId&&encoded===expectedSave){
+        failedWrites.delete(key);
+        return true;
+      }
       localStorage.setItem(key,encoded);
       if(key===saveId)expectedSave=encoded;
+      if(automatic)failedWrites.delete(key);
       return true;
     }catch(e){
       // Manual saves and preferences report their failures independently.
       // Refusing one of those writes does not imply autosaves are unavailable.
-      if(automatic)storageOK=false;
+      if(automatic)failedWrites.add(key);
       return false;
     }
   }
@@ -532,7 +536,9 @@
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
-    set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
+    const saveLabel=saveConflict||preserveSave||pausedRead?'Autosave paused':
+      failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'Legend of Macar';
+    set('place','<div class="crest">'+svg('rune')+'</div><div><small>'+saveLabel+' &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
     const points=g.points;
@@ -1060,7 +1066,7 @@
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
           next===0?'Walk alone':'Let '+kin[next].name+' lead';
-        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
+        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
