@@ -90,3 +90,41 @@ for(let n=2;n<=10;n++)for(const stage of ['alive','escort','cleared'])for(const 
   assert.equal(restored.stair,false);
   assert(restored.mobs.some(m=>m.boss&&m.hp>0));
 }
+
+// A stale but well-formed King flag can either seal a defeated hall or
+// let a first-time party skip a living King. No rewards replay on repair.
+for(const stage of ['alive','escort','cleared']){
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;
+  game.travel(2);
+  const hall=game.goblinKing.ix;
+  if(stage!=='alive'){
+    for(const m of game.floor.foes[hall])if(m.boss||stage==='cleared')m.hp=0;
+    game.cleanup();
+  }
+  const won=stage!=='alive';
+  for(const flag of [!won,Number(!won),String(!won)]){
+    const saved=copy(game.s),floor=saved.floors[2];
+    floor.boss=flag;
+    if(stage==='escort')Object.assign(floor.foes[hall][0],{boss:'false',hp:{toString:null}});
+    const restored=new Expedition(book,saved,()=>.5);
+    assert.equal(restored.stair,won);
+    assert.equal(!!restored.goblinKing,!won);
+    assert.equal(restored.s.xp,game.s.xp);
+    assert.equal(restored.s.kills,game.s.kills);
+    restored.travel(3);
+    assert.equal(restored.s.n,won?3:2);
+  }
+}
+
+// Health normalization runs later. Missing or malformed HP is not a kill.
+for(const hp of [undefined,{toString:null}]){
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;
+  game.travel(2);
+  game.goblinKing.hp=hp;
+  game.floor.boss=true;
+  const restored=new Expedition(book,copy(game.s),()=>.5);
+  assert(restored.goblinKing.hp>0);
+  assert.equal(restored.stair,false);
+}
