@@ -48,3 +48,32 @@ test('Victory keeps the restart option when no playable checkpoint exists',async
     assert.match(h.elements.modal.innerHTML,/data-cmd="reset"/);
   }
 });
+
+test('Victory can retry an interrupted checkpoint read without starting over',async()=>{
+  const {game}=await boot();
+  const ending=JSON.stringify({...game.s,won:true});
+  const slot=id+'.checkpoint';
+  const data=new Map([[id,ending],[slot,JSON.stringify(game.s)]]);
+  let blocked=true;
+  const h=await boot({localStorage:{
+    getItem:k=>{
+      if(k===slot&&blocked)throw Error('Interrupted read');
+      return data.get(k)??null;
+    },
+    setItem:(k,v)=>data.set(k,v)
+  }});
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
+  const modal=h.elements.modal;
+  assert.match(modal.innerHTML,/Checkpoint unavailable/);
+  assert.match(modal.innerHTML,/data-cmd="checkCheckpoint"/);
+  click('checkCheckpoint');
+  assert.doesNotMatch(modal.innerHTML,/data-cmd="load"/);
+  blocked=false;
+  click('checkCheckpoint');
+  assert.match(modal.innerHTML,/data-cmd="load"/);
+  assert.equal(data.get(id),ending);
+  click('load');
+  assert.match(modal.innerHTML,/completed expedition/);
+  click('restore');
+  assert(!h.game.s.won);
+});
