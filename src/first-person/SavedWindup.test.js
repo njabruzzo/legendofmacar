@@ -1,0 +1,47 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {fresh}=require('./Underworld.test');
+const {Expedition}=require('./Underworld');
+const book=require('../campaign/maps/campaign-levels.json');
+
+function resume(fields){
+  const game=fresh();
+  game.spawn(0,['orc'],false);
+  Object.assign(game.floor.foes[0][0],{x:game.p.x,y:game.p.y-1.5,mode:'chase',
+    cd:0,wind:.25,duration:.91,attack:'Slam',aim:Math.PI,yaw:Math.PI},fields);
+  const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+  g.mobs=g.floor.foes[0];
+  return g;
+}
+test('Corrupt windups restart with a full warning before impact',()=>{
+  for(const fields of [{wind:{toString:null}},{wind:1000},{aim:null},{aim:{toString:null}},{duration:-1}]){
+    const g=resume(fields),[m]=g.mobs;
+    assert(m.aim==null||Number.isFinite(m.aim));
+    g.enemyStep(m,1/60);
+    assert.equal(m.wind,.91);
+    assert.equal(m.hits,0);
+    assert.equal(m.attack,'Slam');
+  }
+});
+test('Intact and legacy windups retain their committed aim and remaining time',()=>{
+  for(const duration of [.91,undefined]){
+    const g=resume({duration,aim:1}),[m]=g.mobs;
+    assert.equal(m.duration,.91);
+    assert.equal(m.aim,1);
+    g.enemyStep(m,.125);
+    assert.equal(m.wind,.125);
+    g.enemyStep(m,.125);
+    assert.equal(m.hits,1);
+    assert.equal(m.outcome,'miss');
+  }
+});
+
+test('Reload retains legacy casts and discards stale casting flags on melee attacks',()=>{
+  const [cast]=resume({attack:undefined,casting:true,duration:undefined}).mobs;
+  assert.equal(cast.duration,.84);
+  assert.equal(cast.casting,true);
+  assert.equal(cast.wind,.25);
+  const [melee]=resume({casting:'false'}).mobs;
+  assert.equal(melee.casting,false);
+});
