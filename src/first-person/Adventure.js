@@ -598,10 +598,14 @@
       const p=this.s.party[i];
       if(p.up)p.hp=Math.min(p.max,p.hp+amount);
     }
+    drinkFormula(type){
+      return type==='ale'?{count:1,sides:10,bonus:0}:{count:2,sides:8,bonus:this.s.lv+3};
+    }
     drink(type){
       const s=this.s;
       if(s.bag[type]<=0||s.party[0].hp===s.party[0].max){this.message=s.bag[type]?'Already at full health.':'Your flask is empty.';return false;}
-      const amount=type==='ale'?this.dice('1d10'):this.dice('2d8')+s.lv+3;
+      const {count,sides,bonus}=this.drinkFormula(type);
+      const amount=this.dice(count+'d'+sides)+bonus;
       const old=s.party[0].hp;this.heal(0,amount);s.bag[type]--;
       this.say('Macar recovers '+(s.party[0].hp-old)+' HP.');this.fx.heal=true;return true;
     }
