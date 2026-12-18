@@ -422,7 +422,9 @@
   function guidePrompt(){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
-    return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
+    const route=g.floor.pin!=null?'Compass follows your map pin.':
+      g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
+    return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions');
   }
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
