@@ -75,6 +75,10 @@
   function recoverHealthLimits(state){
     // A damaged cap must never turn healing into damage. Preserve current HP.
     // Macar is always recruited. Never infer recruitment for his brothers.
+    if(state.party[0].hp<=0&&!state.won){
+      state.party[0].hp=0;
+      state.dead=true;
+    }
     if(state.party[0].hp>0&&!state.dead)state.party[0].up=true;
     const rank=state.talents?.vigor;
     const vigor=Number.isFinite(rank)?Math.min(3,Math.max(0,Math.floor(rank))):0;
