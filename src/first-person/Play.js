@@ -449,9 +449,10 @@
     if(energy)energy.style.width=Math.round(p.stamina)+'%';
     const bar=[s.focus,s.bag.potion].join(' ');
     if(bar!==gearState){
-      gearState=bar;html('actions',toolbar());
-      html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
+      // Keep focused and pressed navigation buttons mounted across resource changes.
+      if(!gearState)html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
+      gearState=bar;html('actions',toolbar());
     }
     const interact=g.revivals.length?null:g.nearby(),check=g.approach();
     const threat=g.incoming(),inAim=e&&g.inMaulAim(e);
