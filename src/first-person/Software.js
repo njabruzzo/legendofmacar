@@ -2,6 +2,18 @@
  * near-plane clipping, perspective-correct UVs and a reciprocal-depth buffer. */
 (function(root){
   'use strict';
+  // Approximate the WebGL spirit rim once per visible triangle, before clipping.
+  function spiritRim(data,n,eye){
+    const x=data[n],y=data[n+1],z=data[n+2];
+    const ax=data[n+8]-x,ay=data[n+9]-y,az=data[n+10]-z;
+    const bx=data[n+16]-x,by=data[n+17]-y,bz=data[n+18]-z;
+    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+    const dx=x+(ax+bx)/3-eye[0],dy=y+(ay+by)/3-eye[1],dz=z+(az+bz)/3-eye[2];
+    const len=Math.sqrt((nx*nx+ny*ny+nz*nz)*(dx*dx+dy*dy+dz*dz));
+    if(!len)return 0;
+    const edge=1-Math.min(1,Math.abs(nx*dx+ny*dy+nz*dz)/len);
+    return edge*edge;
+  }
   root.MacarSoftware=(canvas,texture)=>{
     const ctx=canvas.getContext('2d',{alpha:false}),buffers=new Map();
     let frame,depth,backdrop,width,height,rgba,cam,packed;
@@ -24,7 +36,7 @@
       }
       buffers.set(key,info);return info;
     }
-    function drawTriangle(a,b,c,tex,baked,opacity){
+    function drawTriangle(a,b,c,tex,baked,opacity,rim){
       const x0=a[0],x1=b[0],x2=c[0],y0=a[1],y1=b[1],y2=c[1];
       const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),right=Math.min(width-1,Math.floor(Math.max(x0,x1,x2)));
       const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),bottom=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
@@ -65,10 +77,10 @@
           const fade=Math.min(1,z*z*.0021);
           if(kind===5){
             const l=(.28*data[id]*aR+.60*data[id+1]*aG+.12*data[id+2]*aB);
-            const alpha=.71*opacity;
-            rgba[p]=(1-alpha)*backdrop[p]+alpha*(6+.69*l+.00086*l*l);
-            rgba[p+1]=(1-alpha)*backdrop[p+1]+alpha*(46+1.16*l+.0011*l*l);
-            rgba[p+2]=(1-alpha)*backdrop[p+2]+alpha*(61+1.32*l+.00086*l*l);
+            const alpha=(.71+.16*rim)*opacity;
+            rgba[p]=(1-alpha)*backdrop[p]+alpha*(6+41*rim+.69*l+.00086*l*l);
+            rgba[p+1]=(1-alpha)*backdrop[p+1]+alpha*(46+128*rim+1.16*l+.0011*l*l);
+            rgba[p+2]=(1-alpha)*backdrop[p+2]+alpha*(61+140*rim+1.32*l+.00086*l*l);
             depth[i]=iz;
           }else if(kind>2){
             const f=data[id+3]*(1-fade)*opacity/255;
@@ -102,6 +114,7 @@
           outside&=(v[0]<-side?1:0)|(v[0]>side?2:0)|(v[1]<-top?4:0)|(v[1]>top?8:0)|(v[2]>28?16:0);
         }
         if(!front||outside)continue;
+        const rim=tex.kind===5?spiritRim(data,n,eye):0;
         // Hidden triangles need only positions. Load UVs and lighting once
         // for the survivors, before interpolating any near-plane cuts.
         for(let i=0;i<3;i++){
@@ -115,7 +128,7 @@
           for(let i=0;i<3;i++){
             const v=vertices[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
           }
-          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked,opacity);
+          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked,opacity,rim);
           continue;
         }
         let count=0;
@@ -133,8 +146,8 @@
         for(let i=0;i<count;i++){
           const v=scratch[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
         }
-        drawTriangle(scratch[0],scratch[1],scratch[2],tex,baked,opacity);
-        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked,opacity);
+        drawTriangle(scratch[0],scratch[1],scratch[2],tex,baked,opacity,rim);
+        if(count>3)drawTriangle(scratch[0],scratch[2],scratch[3],tex,baked,opacity,rim);
       }
     }
     // Stonework batches are immutable until reset. Their vertex tints bake

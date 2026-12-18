@@ -375,3 +375,7 @@ A deflected bolt at full focus previously claimed a rune was restored. Deflectio
 Pages succeeded through #554 at 083282d (50198008695). #553 subsequently merged at 0f8e001 after passing corrected exact CI. Combined save code matched the staged source. Retry history, terminal saves and fallback failures have deterministic regressions. Concurrent writes can still race. Verify descendant Pages.
 
 CompassActions checks clearing a pin by selecting the current room or the destination. Four keyboard and simulated touch cases passed. Physical touch verification remains open.
+
+### Software spirit silhouettes
+
+A blind review of seven matched software stills favored the candidate for clearer helmets and shields in 03-rally and hall-096. The reviewer found web-072 nearly tied and the overlapping spirit hard to identify. Keep that case open. SpiritRim covers grazing light, winding, fade and opaque shading. No target hardware timing or moving comparison yet.
