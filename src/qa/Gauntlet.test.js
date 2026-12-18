@@ -54,3 +54,30 @@ test('Frame evidence contains ordered hashes and detects unmatched scenarios',()
     assert.throws(()=>matchedFrames({},{}),/No captured frames/);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Both skeleton variants have six matched windup, impact and recovery captures',()=>{
+  require('../campaign/CampaignTable');
+  require('../campaign/ExitRules');
+  for(let n=2;n<=10;n++)require('../campaign/L'+n);
+  require('../crafting/CraftingEngine');
+  global.Chambers=require('../first-person/Chambers');
+  const {Expedition}=require('../first-person/Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const {attackCases,attackScene}=require('../../tools/gauntlet');
+  assert.deepEqual(attackCases,['orc','wolf','spiderHuge','goblin','duergar','skeleton','fangedSkeleton']);
+  const {fresh}=scenarioFactory(rng=>new Expedition(book,null,rng));
+  for(const foe of ['skeleton','fangedSkeleton']){
+    const frames=[];
+    const game=fresh();
+    attackScene(game,foe,(g,name)=>{
+      const m=g.mobs[0];
+      frames.push({name,wind:m.wind,hits:m.hits});
+      assert.equal(m.key,foe);
+      assert.equal(m.art,'skeleton');
+    });
+    assert.deepEqual(frames.map(f=>f.name),Array.from({length:6},(_,i)=>foe+'-'+i));
+    assert(frames[0].wind>0);
+    assert.equal(frames[0].hits,0);
+    assert.equal(frames[5].hits,1);
+  }
+});
