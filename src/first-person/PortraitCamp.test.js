@@ -39,3 +39,23 @@ test('A buried brother or an active battle cannot offer camp from a portrait',as
   inspect();
   assert.doesNotMatch(elements.modal.innerHTML,/data-cmd="camp"/);
 });
+
+for(const rations of [0,1])test('Camp identifies returning spirits and their dawn health, food='+rations,async()=>{
+  const {game:g,listeners,elements}=await boot({coarse:true});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  const [,buried,fendur,orbo,standing]=g.s.party;
+  buried.hp=0;
+  for(const p of [fendur,orbo])Object.assign(p,{hp:0,up:true});
+  standing.up=true;
+  g.s.bag.rations=rations;
+  click('camp');
+  const preview=elements.modal.innerHTML;
+  assert.ok(preview.includes(rations?'1 ration<':'0 rations<'));
+  assert.equal(fendur.hp+orbo.hp,0);
+  click('rest');
+  assert.ok(preview.includes('Fendur · '+fendur.hp+' HP'));
+  assert.ok(preview.includes('Orbo · '+orbo.hp+' HP'));
+  assert.doesNotMatch(preview,/Pordum · \d+ HP|Talpor · \d+ HP/);
+  click('camp');
+  assert.doesNotMatch(elements.modal.innerHTML,/Returning at dawn/);
+});

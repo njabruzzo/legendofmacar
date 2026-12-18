@@ -519,6 +519,18 @@ async function checkRemainingKin(p,vp){
     });
     if(!(mark.size>=9&&mark.paint&&mark.reachable))throw Error('Missing revival cue '+JSON.stringify(mark));
     await activate(injured);
+    await activate('#modal.hero[open] button[data-cmd="camp"]');
+    const preview=await p.$eval('#modal.camp[open]',modal=>{
+      const {s}=window.recruitment.game;
+      const max=s.party[2].max;
+      const dawn=s.bag.rations?max:Math.ceil(max*.4);
+      return modal.textContent.includes('Fendur · '+dawn+' HP')&&modal.scrollWidth<=modal.clientWidth+1;
+    });
+    if(!preview)throw Error('Missing or clipped Fendur camp preview');
+    await activate('#modal.camp[open] button[data-cmd="close"]');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS '+vp+' Fendur dawn preview before prayer');
+    await activate(injured);
     await activate('#modal[open] button[data-cmd="power"][data-arg="4"]');
     await p.waitForFunction(before=>{
       const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
