@@ -2,7 +2,7 @@
 
 ## Entrance directions · 18 December
 
-AwakeningCompass reproduced conflicting instructions after turning slightly away from Talpor. Directions now follow the usable brother through the full interaction angle. Chromium verified the visible and accessible directions after awakening Pordum beside Orbo. Check spoken updates during a slow pan on a phone.
+AwakeningCompass reproduced conflicting instructions after turning slightly away from Talpor. Directions now follow the usable brother through the full interaction angle. Chromium verified the visible and accessible directions after awakening Pordum beside Orbo. The portrait guide clears the resting stick. Check spoken updates during a slow pan on a phone.
 
 ## Sprint recovery · 18 December
 
