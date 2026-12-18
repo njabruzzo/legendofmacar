@@ -380,11 +380,12 @@
     el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
     noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let partyState='',gearState='',guideUntil=0,riposteTarget=null;
+  let partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
   function guidePrompt(){
+    const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
-    return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
+    return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions');
   }
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   // Field effects and rituals stay visible if Macar turns away. Keep
@@ -850,9 +851,11 @@
   function close(){
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
-    const teach=panel==='speech'&&detail?.brother===1;
+    const brother=panel==='speech'&&detail?.brother;
     panel='';modal.close();tickAt=0;clearInput();
-    if(teach){guideUntil=g.time+12;hud();}
+    if(brother&&(brother===1||g.allies===1)){
+      guideBrother=brother;guideUntil=g.time+12;hud();
+    }
     if(relock){relock=false;capture();}
   }
   function replace(state,fromCheckpoint=false){
