@@ -73,10 +73,21 @@
   }
   // The elbows trail their respective grips toward opposite sides of the
   // camera. Reach changes the apparent length of the bracer as the arms turn.
+  function shoulderAnchor(left){
+    return {x:left?450:1240,y:1080};
+  }
   function forearm(hand,left){
-    const side=left?-1:1;
-    const dx=side*150+((left?270:1120)-hand.x)*.24;
-    const dy=172+(610-hand.y)*.32;
+    const side=left?-1:1,shoulder=shoulderAnchor(left);
+    const sx=shoulder.x-hand.x,sy=shoulder.y-hand.y;
+    // Resolve a two-segment projected limb against the fixed shoulder.
+    // Preserve the original outward bend as a preference, not a free
+    // translating elbow. Bound it so the sleeve cannot stretch sideways.
+    const preferredX=side*150+((left?270:1120)-hand.x)*.24;
+    const preferredY=172+(610-hand.y)*.32;
+    const reachSquared=sx*sx+sy*sy;
+    const bend=reachSquared>0?
+      side*Math.max(.07,Math.min(.24,side*(preferredX*sy-preferredY*sx)/reachSquared)):0;
+    const dx=.47*sx+bend*sy,dy=.47*sy-bend*sx;
     const elbow={x:hand.x+dx,y:hand.y+dy};
     return {elbow,length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
   }
@@ -89,7 +100,7 @@
   // the grip must not drag the torso sideways with it during a strike.
   // Cross-sections remain perpendicular to each projected upper arm.
   function sleeveGeometry(elbow,left){
-    const shoulder={x:left?450:1240,y:1080};
+    const shoulder=shoulderAnchor(left);
     const dx=shoulder.x-elbow.x,dy=shoulder.y-elbow.y;
     const length=Math.hypot(dx,dy),nx=dy/length,ny=-dx/length;
     return {near:[elbow.x-nx*60,elbow.y-ny*60],
