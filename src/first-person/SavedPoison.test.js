@@ -63,3 +63,17 @@ test('A lethal final dose retries from before the bite',async()=>{
   assert.equal(h.game.s.party[0].hp,JSON.parse(safe).party[0].hp);
   assert.equal(h.game.timers.poison,0);
 });
+
+test('Missing poison retry metadata cannot replace a good safe slot when a second fight starts',async()=>{
+  const {data,safe,localStorage}=await poisoned();
+  const state=JSON.parse(data.get(id));
+  state._retry={kind:'missing',state:null};
+  data.set(id,JSON.stringify(state));
+  const {game:g,listeners}=await boot({localStorage});
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-1.6});
+  listeners.keydown({key:'1',preventDefault(){}});
+  assert(g.s.combat);
+  assert.equal(data.get(id+'.safe')===safe,true);
+});

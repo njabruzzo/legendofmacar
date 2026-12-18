@@ -30,8 +30,8 @@
   // retry until the last tick resolves or camp clears the effect.
   function needsRetry(state){return state.combat||state.dead||state.poisonSeconds>0;}
   function store(key,obj){
-    // Terminal saves belong in the primary or checkpoint, never the playable fallback.
-    if(key===saveId+'.safe'&&(obj?.won||obj?.dead))return false;
+    // A second fight can start before poison clears, with no valid retry.
+    if(key===saveId+'.safe'&&(!record(obj)||obj.won||obj.dead||obj.poisonSeconds>0))return false;
     const automatic=key===saveId||key===saveId+'.safe';
     // When recovery is paused, the safe slot may be the only readable save.
     if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
