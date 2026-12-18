@@ -438,6 +438,10 @@
           const area=this.world.areas[r.ix];
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
+          if(typeof m.name!=='string'||!m.name.trim()){
+            m.name=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?
+              this.monster(m.key).name:'Foe';
+          }
           m.ix=r.ix;
           // Only the fourth floor has Bless. Rebuild casting poses from
           // the shared rally clock before the first HUD and render pass.
