@@ -788,7 +788,7 @@
       }).join('')+(waiting?'<p class="sub">Resume play before drinking again.</p>':'')+
       '<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||unavailable)+
       simple('potion','Drink potion','','',!b.potion||unavailable)+'</div>'+
-      line('Rations',b.rations)+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
+      line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First miss each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
   }
@@ -862,7 +862,7 @@
         return button('craft',pic(icon)+'<span><b>'+labels[id]+'</b>'+
           (fit?'<strong>'+fit+'</strong><br>':'')+costs+'</span><strong>'+status+'</strong>',
           label,'row',id,owned||!ok);
-      }).join('');
+      }).join('')+simple('pack','View pack');
   }
   function resetSnapshot(){
     // Read without changing the recovery locks if the player cancels.
