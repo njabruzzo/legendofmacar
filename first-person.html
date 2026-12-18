@@ -15,13 +15,12 @@
 
     <div class="glow"></div>
     <div id="flash"></div>
-    <canvas class="hand" id="torch"></canvas>
     <canvas class="hand" id="maul"></canvas>
     <div id="veil"></div>
   </div>
   <div id="hud">
     <header id="place"></header>
-    <div id="compass"></div>
+    <div id="compass" role="img"></div>
     <nav id="tools" aria-label="Adventuring tools"></nav>
     <aside id="party" aria-label="Party"></aside>
     <section id="focus" aria-label="Encounter"></section>
@@ -35,8 +34,42 @@
     <div id="tip" role="tooltip" hidden></div>
   </div>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
-  <div id="loading"><small>Book I &nbsp; • &nbsp; From the Deep Seam</small><h1>The Legend of Macar</h1><span>Lighting the braziers…</span></div>
+  <div id="loading"><small>Book I &nbsp; • &nbsp; From the Deep Seam</small><h1>The Legend of Macar</h1><span role="status">Lighting the braziers…</span>
+    <button id="reload-game" type="button" class="choice primary" style="width:auto" hidden>Reload game</button>
+  </div>
 </main>
+<script>
+// This must run before the external scripts, including Play.js itself.
+window.MacarStartup = (function(){
+  const screen=document.getElementById('loading');
+  const status=screen.querySelector('[role="status"]');
+  const retry=document.getElementById('reload-game');
+  retry.addEventListener('click',()=>location.reload());
+  let failed=false;
+  const slow=setTimeout(()=>{
+    status.textContent='Still loading. You can wait or reload the game.';
+    retry.hidden=false;
+  },15000);
+  function finish(){
+    clearTimeout(slow);
+    window.removeEventListener('error',missing,true);
+  }
+  function missing(event){
+    if(event.target.tagName==='SCRIPT')fail('A game file could not load.');
+  }
+  function fail(message){
+    failed=true;
+    finish();
+    screen.hidden=false;
+    screen.querySelector('h1').textContent='The mine could not open';
+    status.textContent=message;
+    retry.hidden=false;
+    retry.focus();
+  }
+  window.addEventListener('error',missing,true);
+  return {fail,finish,get failed(){return failed;}};
+})();
+</script>
 <div hidden id="art">
   <img id="sheet-mantles" src="assets/first-person/mantles.webp" alt="">
   <img id="sheet-champions" src="assets/first-person/champions.webp" alt="">
@@ -65,6 +98,7 @@
 <script src="src/crafting/CraftingEngine.js"></script>
 <script src="src/first-person/Chambers.js"></script>
 <script src="src/first-person/Adventure.js"></script>
+<script src="src/first-person/Maul.js"></script>
 <script src="src/first-person/Underworld.js"></script>
 <script src="src/first-person/Models.js"></script>
 <script src="src/first-person/Stonework.js"></script>

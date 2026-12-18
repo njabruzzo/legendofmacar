@@ -22,6 +22,13 @@
     if(game.room.scene==='camp')return 'rest';
     return game.mobs.some(m=>m.hp>0&&Math.hypot(m.x-game.p.x,m.y-game.p.y)<8&&game.world.clear(game.p,m))?'danger':'halls';
   }
+  // Retire one-shot voices without disconnecting the shared mix buses.
+  function retireVoice(oscillator,envelope,after){
+    oscillator.onended=()=>{
+      oscillator.disconnect();envelope.disconnect();
+      if(after)after();
+    };
+  }
   function synth(ctx,output){
     const mix=ctx.createGain(),rhythm=ctx.createGain(),horn=ctx.createGain();
     const body=ctx.createBiquadFilter();
@@ -52,6 +59,7 @@
       gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(level,t+attack);
       if(attack>.09)gain.linearRampToValueAtTime(.7*level,t+duration*.64);
       gain.exponentialRampToValueAtTime(.0001,t+duration);
+      retireVoice(o,env);
       o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
     }
     function beat(index,t){
@@ -106,6 +114,16 @@
     if(!response.ok)throw Error('Missing score '+name);
     return response.arrayBuffer();
   }
+  function scanSamples(data,start,end,audible){
+    // A constant DC offset contains no musical signal, even if nonzero.
+    const first=data[0];
+    for(let i=start;i<end;i++){
+      const sample=data[i];
+      if(!Number.isFinite(sample))throw Error('Invalid orchestral sample');
+      if(!audible&&Math.abs(sample-first)>1e-6)audible=true;
+    }
+    return audible;
+  }
   function create(ctx,output){
     let mode='halls',active='',parts=null,backup=null;
     function update(next){
@@ -117,15 +135,54 @@
       parts.forEach(({gain},i)=>gain.setTargetAtTime(1.65*targets[i],now,speed));
       active=next;
     }
+    // Leave initial orchestra errors to the staged-source cleanup below.
+    // Later device errors must not escape the music timer or mute button.
+    let warned=false;
+    function refresh(next){
+      try{update(next);}
+      catch(error){
+        if(!warned)console.warn('Music update unavailable',error);
+        warned=true;
+      }
+    }
     const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
-      .then(buffers=>{
+      .then(async buffers=>{
         // Remove codec edge discontinuities over four milliseconds. Keep
         // the exact bar length and align both sides to the same sample.
+        // Decoders can trim unequal amounts of MP3 padding. Use one loop
+        // boundary for both arrangements so repeated crossfades stay in phase.
+        const loopEnd=Math.min(64,...buffers.map(buffer=>buffer.duration));
+        // A decoder can resolve with an unusable clip. Do not start a silent
+        // or truncated loop in place of the fallback score. The arrangements
+        // are 64 seconds; allow up to a second for codec padding differences.
+        if(!Number.isFinite(loopEnd)||loopEnd<63||buffers.some(buffer=>
+          !Number.isFinite(buffer.sampleRate)||buffer.sampleRate<=0||
+          !Number.isInteger(buffer.length)||buffer.length<2||
+          Math.round(buffer.sampleRate*loopEnd)<2)){
+          throw Error('Invalid orchestral loop');
+        }
+        // Both stereo arrangements total over eleven million samples. Let
+        // input and painting run during validation, before scheduling playback.
+        let deadline=performance.now()+4;
         for(const buffer of buffers){
-          const n=Math.min(buffer.length,Math.round(buffer.sampleRate*64));
+          const n=Math.min(buffer.length,Math.round(buffer.sampleRate*loopEnd));
           const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
+          let audible=false;
           for(let ch=0;ch<buffer.numberOfChannels;ch++){
             const data=buffer.getChannelData(ch);
+            if(data.length<n||!Number.isFinite(data[0])||!Number.isFinite(data[n-1]))
+              throw Error('Invalid orchestral channel');
+            // A valid-duration decode can still be silent. Both arrangements
+            // must contain signal because either can be soloed by the mix.
+            const block=65536;
+            for(let i=0;i<n;i+=block){
+              if(performance.now()>=deadline){
+                if(root.scheduler?.yield)await root.scheduler.yield();
+                else await new Promise(resolve=>setTimeout(resolve,0));
+                deadline=performance.now()+4;
+              }
+              audible=scanSamples(data,i,Math.min(i+block,n),audible);
+            }
             const offset=(data[n-1]-data[0])*.5;
             for(let i=0;i<length;i++){
               const correction=offset*(.5+.5*Math.cos(i*Math.PI/length));
@@ -133,24 +190,44 @@
               data[n-1-i]-=correction;
             }
           }
+          if(!audible)throw Error('Silent orchestral loop');
         }
         const when=ctx.currentTime+.05;
-        parts=buffers.map(buffer=>{
-          const source=ctx.createBufferSource(),node=ctx.createGain();
-          node.gain.value=0;
-          source.buffer=buffer;source.loop=true;
-          source.loopEnd=Math.min(buffer.duration,64);
-          source.connect(node).connect(output);source.start(when);
-          return node;
-        });
-        update(mode);
-        return true;
+        const staged=[];
+        try{
+          parts=buffers.map(buffer=>{
+            const source=ctx.createBufferSource(),node=ctx.createGain();
+            staged.push({source,node});
+            node.gain.value=0;
+            source.buffer=buffer;source.loop=true;
+            source.loopEnd=loopEnd;
+            source.connect(node).connect(output);
+            return node;
+          });
+          for(const {source} of staged)source.start(when);
+          update(mode);
+          return true;
+        }catch(err){
+          // A partial start or failed crossfade must not leave an orchestra
+          // looping underneath the synthesized fallback.
+          for(const {source,node} of staged){
+            try{source.stop();}catch{} // A source may not have started.
+            source.disconnect();node.disconnect();
+          }
+          parts=null;
+          throw err;
+        }
       }).catch(err=>{
         console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
-        backup=synth(ctx,output);backup.update(mode);
+        try{backup=synth(ctx,output);}
+        catch(error){
+          console.warn('Synthesized music unavailable',error);
+          return false;
+        }
+        refresh(mode);
         return false;
       });
-    return {update,ready};
+    return {update:refresh,ready};
   }
   // A miner signals through stone with two close taps and a long third.
   // Answer on the harp with a shared D–A figure. The final brother
@@ -165,12 +242,14 @@
         env.gain.setValueAtTime(0,t);
         env.gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
         env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        retireVoice(o,env);
         o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.03);
       });
       return;
     }
     const pan=ctx.createStereoPanner?.();
     if(pan){pan.pan.value=x;pan.connect(bus);}
+    let pending=0;
     const when=ctx.currentTime+.015;
     for(const [i,offset] of [0,.165,.61].entries()){
       const decay=i===2?.68:.26;
@@ -182,6 +261,8 @@
         env.gain.setValueAtTime(0,t);
         env.gain.linearRampToValueAtTime(level*volume,t+.004);
         env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
+        if(pan)pending++;
+        retireVoice(o,env,pan?()=>{if(--pending===0)pan.disconnect();}:null);
         o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
       }
     }

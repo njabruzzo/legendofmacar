@@ -48,8 +48,8 @@ function traverse(g,ix){
   }
   assert.fail('No route to '+ix);
 }
-function use(g){
-  const item=g.items.find(o=>o.ix===g.s.ix&&o.act===g.active());
+function use(g,action=g.active()){
+  const item=g.items.find(o=>o.ix===g.s.ix&&o.act===action);
   assert(item,'Missing '+g.active());
   if(dist(g.p,item)>2.5){
     const diff=dist(g.p,item);
@@ -61,7 +61,7 @@ function use(g){
 }
 function explore(){
   const g=fresh(),p=g.p;
-  g.command('use');assert.equal(g.allies,0);
+  g.face(Math.PI);g.command('use');assert.equal(g.allies,0,'Cannot awaken a brother behind Macar');g.face(-p.yaw);
   g.tick(.02,{forward:1});assert.equal(g.s.ix,0);assert(p.y<66.45&&p.y>66.3);
   g.tick(.02,{turn:1,side:1});assert(p.yaw>0&&p.yaw<.1);assert(p.x>32);
   g.tick(.02,{run:true,forward:1});assert(p.stamina<100);
@@ -85,7 +85,38 @@ function explore(){
   approach.rng=()=>.99;approach.command('check');assert(approach.floor.cleared.includes(7));
   assert.equal(approach.s.kills,0);
 }
-function campaign(seed=482){
+function resumeExpedition(g){
+  return new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+}
+function lootFloorVaults(g){
+  for(const {ix,secret} of g.world.areas){
+    if(!secret)continue;
+    const where='Floor '+g.s.n+' · '+g.rooms[ix].name;
+    traverse(g,ix);
+    assert.equal(g.s.ix,ix,where);
+    g.command('search');
+    g=resumeExpedition(g);
+    assert(g.floor.searched.includes(ix),where);
+    use(g,'panel');
+    assert(g.floor.open[ix],where);
+    // Let the stone slide away before reaching through the opening.
+    for(let t=0;t<34;t++)g.tick(.025);
+    clear(g);
+    const metal=g.s.bag.starmetal;
+    use(g,'vault');
+    assert(g.floor.vaults[ix]&&g.s.bag.starmetal>metal,where);
+    const reward={...g.s.bag},xp=g.s.xp;
+    g=resumeExpedition(g);
+    assert(!g.items.some(item=>item.ix===ix&&item.act==='vault'),where);
+    g.command('search');
+    assert.deepEqual(g.s.bag,reward,where);
+    assert.equal(g.s.xp,xp,where);
+    walk(g,g.area);
+  }
+  return g;
+}
+
+function campaign(seed=482,onArrival,{solo=false,allVaults=false}={}){
   let g=fresh(seed),count=0;
   for(let n=1;n<=10;n++){
     assert.equal(g.s.n,n);
@@ -100,12 +131,18 @@ function campaign(seed=482){
       }
     }
     if(n===1){
-      for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+      for(const ix of [1,4,2,3])use(g,g.rooms[ix].action);
       assert.equal(g.allies,4);
+      if(solo)g.command('scout',0);
     }
+    if(allVaults)g=lootFloorVaults(g);
     const item=g.rooms.find(r=>['crown','tooth','hammer','anvil','ritual'].includes(r.action));
     traverse(g,item.ix);
     if(n===1){use(g);assert.equal(g.fx.panel,'crown');g.command('crown','wear');}
+    if(solo){
+      assert.equal(g.s.scout,0,'Walk alone was lost on floor '+n);
+      assert.equal(g.company.length,0);
+    }
     if(n>=2)assert(g.floor.boss);
     use(g);
     if(n===10){
@@ -118,11 +155,13 @@ function campaign(seed=482){
     traverse(g,exit.ix);
     if(lift){
       use(g);assert(g.s.combat);assert.equal(g.floor.foes[exit.ix].length,n===1?6:1);
-      g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+      g=resumeExpedition(g);
+      if(solo)assert.equal(g.s.scout,0);
       clear(g);assert(g.floor.guard);use(g);assert(g.floor.lever);
     }
     use(g);assert.equal(g.fx.travel,n+1);
     g.command('travel',g.fx.travel);
+    onArrival?.(g);
   }
   assert.equal(g.teeth,7);assert.equal(count,137);assert.equal(g.s.smashes,7);
   return g;
@@ -133,7 +172,7 @@ function allRooms(){
   for(let n=1;n<=10;n++){
     // Exercise every branch independently of the separate campaign exit test.
     if(n>1){g.floor.lever=true;g.travel(n);}
-    if(n===1)for(const ix of [1,4,2,3]){traverse(g,ix);use(g);}
+    if(n===1)for(const ix of [1,4,2,3])use(g,g.rooms[ix].action);
     for(const r of g.rooms){
       traverse(g,r.ix);
       assert.equal(g.s.ix,r.ix);rooms++;
@@ -167,11 +206,55 @@ function tactics(){
   assert(g.floor.traps[a.ix]);assert(!g.items.find(o=>o.ix===a.ix&&o.act==='trap'));
 }
 
+// Every possible first guide and awakening order must survive a real lift
+// crossing. Reload mid-rise and again on arrival, without seeding party flags.
+function kinCrossings(){
+  const keys=globalThis.Chambers.kin.slice(1).map(k=>k.key);
+  const restore=g=>new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+  function check(g,recruits){
+    assert.equal(g.allies,recruits.length);
+    assert.deepEqual(g.company.map(a=>a.art).sort(),[...recruits].sort());
+    assert.equal(g.scout?.art,recruits[0]);
+    assert.equal(g.revivals.length,0);
+    assert.ok(!g.items.some(o=>o.dormant&&recruits.includes(o.act)));
+  }
+  function cross(order){
+    let g=fresh(482);
+    const xp=g.s.xp;
+    for(const [i,key] of order.entries()){
+      use(g,key);
+      assert.equal(g.revivals[0].art,key);
+      g=restore(g);
+      check(g,order.slice(0,i+1));
+      assert.equal(g.s.xp,xp+250*(i+1));
+    }
+    traverse(g,g.rooms.find(r=>r.action==='door').ix);
+    use(g,'door');
+    assert.ok(g.s.combat);
+    clear(g);
+    assert.ok(g.floor.guard);
+    use(g,'lever');
+    use(g,'lift');
+    assert.equal(g.fx.travel,2);
+    g.command('travel',g.fx.travel);
+    assert.equal(g.s.n,2);
+    check(g,order);
+    check(restore(g),order);
+  }
+  function visit(order){
+    if(order.length===4){cross(order);return 1;}
+    return keys.filter(k=>!order.includes(k)).reduce((n,k)=>n+visit([...order,k]),0);
+  }
+  assert.equal(visit([]),24);
+}
+
 if(require.main===module){
+  kinCrossings();
+  campaign(482,null,{solo:true});
   explore();tactics();allRooms();const g=campaign();
   console.log('3D campaign · 137 rooms, collision, stealth, vault, 4 kin, 10 floors, both exits, combat saves, '+g.s.steps+' paces, '+g.s.kills+' kills, 7 teeth, victory');
 }
-module.exports={campaign,explore};
+module.exports={campaign,explore,fresh};
 
 // The final fraction of a dodge still moves, even on an exact timer boundary.
 for(const dt of [.02,1/60,1/144,.015]){
@@ -182,19 +265,68 @@ for(const dt of [.02,1/60,1/144,.015]){
   assert.ok(Math.abs(dist(start,g.p)-2.7)<1e-6,'Dodge distance at step '+dt);
 }
 
-
+// Followers retain their travel heading when Macar looks back, but still
+// face the player when explicitly assembled and retain committed attack aim.
 function companionHeading(){
   const a={x:0,y:0,art:globalThis.Chambers.kin[1].key,yaw:0,travelled:0,slot:{x:0,y:-3}};
   const g={s:{scout:1},p:{x:0,y:2,yaw:0},world:{clear:()=>true},allies:1,company:[a],
     time:1,livingKin:()=>[1],leadStep(){this.scout=null;},station:()=>a.slot,
     slide(actor){actor.x+=.4;},kinTarget:()=>({x:0,y:-4})};
   const step=dt=>Expedition.prototype.scoutStep.call(g,dt);
-  step(.3); // A blocked northward step slides east.
-  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Face displacement, not blocked destination');
+  step(.3);
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Face resolved wall-slide displacement');
   g.slide=()=>{};g.p.yaw=Math.PI;step(.3);
-  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Idle follower holds heading when camera turns');
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Idle follower holds travel heading');
+  const previousSlot=a.slot;
+  a.slot={x:a.x,y:a.y};
+  step(.3);step(.3);
+  assert.ok(Math.abs(a.yaw-Math.PI/2)<1e-8,'Settled follower retains its last travel heading');
+  assert.equal(a.walking,false,'Settled follower does not stride');
+  a.slot=previousSlot;
   g.s.combat={};a.wind=.2;a.aim=-Math.PI/2;a.enemy={x:0,y:-4};
   step(.3);step(.3);
   assert.ok(Math.abs(a.yaw+Math.PI/2)<1e-8,'Face committed attack bearing');
+  g.s.combat=null;g.assembly={...g.p,until:2};g.p.x=a.x;g.assembly.x=a.x;
+  step(.3);step(.3);
+  assert.ok(Math.abs(Math.abs(a.yaw)-Math.PI)<1e-8,'Rallied follower faces player');
 }
 companionHeading();
+
+// The active guide follows a separate path from the rear rank. A wall
+// can redirect either diagonal approach into a purely lateral stride.
+for(const side of [-1,1]){
+  const guide={towards:{x:0,y:-6}};
+  const scout={x:0,y:0,yaw:0,travelled:1,guide,next:2,destination:{x:side,y:-3}};
+  const g={s:{scout:1,party:[null,{up:true,hp:1}]},p:{x:0,y:2},guide,scout,
+    time:1,world:{clear:()=>true},slide(actor,dx){actor.x+=dx;}};
+  for(let i=0;i<7;i++)Expedition.prototype.leadStep.call(g,.05);
+  assert.ok(Math.abs(scout.yaw-side*Math.PI/2)<1e-8,'Guide faces actual wall-slide direction');
+  assert.ok(Math.abs(scout.travelled-1-Math.abs(scout.x))<1e-8,'Guide gait tracks resolved steps');
+  const before=scout.travelled;
+  g.slide=()=>{};
+  Expedition.prototype.leadStep.call(g,.05);
+  assert.equal(dist(scout,g.p),0,'Stranded guide catches up');
+  assert.equal(scout.walking,false,'Catch-up does not animate a stride');
+  assert.equal(scout.travelled,before,'Catch-up preserves guide gait');
+}
+
+// A grazing spell can cross the hit circle between simulation samples.
+// Warnings and collision must agree even when the spell is already inside it.
+function spellSweep(){
+  const p={x:0,y:0,yaw:0},owner={attack:'Cast'};
+  function check(x,y,vx,vy,dt,hit){
+    let hits=0;
+    const g={s:{},p,eyeZ:1.6,mobs:[],shots:[{x,y,z:1,vx,vy,life:1,owner}],
+      world:{free:()=>true,clear:()=>true},receive(from,spell){assert.equal(from,owner);assert.equal(spell,true);hits++;}};
+    const warning=Expedition.prototype.incoming.call(g);
+    assert.equal(!!warning,hit);
+    if(hit)assert(warning.seconds<dt);
+    Expedition.prototype.projectiles.call(g,dt);
+    assert.equal(hits,hit?1:0);
+    assert.equal(g.shots.length,hit?0:1);
+  }
+  check(-.1375,.51,5.5,0,.05,true); // both endpoints outside, interior intersects
+  check(-.1375,.53,5.5,0,.05,false);
+  check(.49,0,5.5,0,.05,true); // overlapping and moving away
+}
+spellSweep();

@@ -4,11 +4,173 @@
   'use strict';
   const {Game,actions}=root.MacarFirst||require('./Adventure');
   const {kin}=root.Chambers;
+  const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  function combatCounter(value,limit=Number.MAX_SAFE_INTEGER){
+    const count=typeof value==='string'&&/^[0-9]+$/.test(value)?Number(value):value;
+    return Number.isSafeInteger(count)&&count>=0&&count<=limit?count:0;
+  }
+  const cardinalIndex=yaw=>(4+Math.round(yaw*2/Math.PI))%4;
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
+  // Telegraph the same poison risk used by an unblocked hit.
+  const venomous=m=>/spider|drow|centipede/i.test(m?.key);
+  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
+  const pursuitLimit=19;
+  const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
+  function savedHealth(value){
+    return typeof value==='string'&&/^-?\d+$/.test(value)?Number(value):value;
+  }
+  function restoreFoeHealth(game,m){
+    const hp=savedHealth(m.hp),max=savedHealth(m.max);
+    // Missing health is not a kill. Keep legitimate wounds, variant caps
+    // and pending defeats until cleanup can resolve the encounter.
+    const current=Number.isFinite(hp)&&Math.abs(hp)<=Number.MAX_SAFE_INTEGER?hp:null;
+    const limit=Number.isFinite(max)&&max>0&&max<=Number.MAX_SAFE_INTEGER?max:
+      typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?game.monster(m.key).max:1;
+    m.max=Math.max(limit,current??0);
+    m.hp=current??m.max;
+  }
+  // Campaign heights span 0.59–3.4 m. Allow legacy variation without
+  // collapsing a model to a point or overflowing its Float32 vertices.
+  const validFoeSize=size=>Number.isFinite(size)&&size>=.1&&size<=10;
+  function foeSize(k,boss,guard){
+    if(typeof k!=='string'||!Object.hasOwn(root.Chambers.art,k))return 1.95;
+    return boss?3.4:guard&&k!=='thinOne'?2.7:
+      ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+  }
+  const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
+  // Keep the camera clear of the Fire Giant's forward lean during a Slam.
+  // Both weapons still reach and a deliberate dodge can pass through.
+  const giantClearance=1.7;
+  const itemClearance=.51;
+  const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
+  // A clear corridor can still have a chest or quest item across its
+  // approach. Check the same footprints as slide before signalling a turn.
+  function itemInPath(g,towards){
+    const p=g.p,dx=towards.x-p.x,dy=towards.y-p.y;
+    const length2=dx*dx+dy*dy;
+    if(!length2)return false;
+    // slide resolves X before Y. The intermediate step can stray from
+    // the bearing by step length × |sin θ cos θ|. Reserve up to a
+    // 30 Hz sprint step, but keep straight routes past chests open.
+    const clearance=itemClearance+(6.55/30)*Math.abs(dx*dy)/length2;
+    for(const item of g.items){
+      if(!solidItem(item,g.s.ix))continue;
+      const x=item.x-p.x,y=item.y-p.y;
+      const t=(x*dx+y*dy)/length2;
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return item;
+    }
+    return false;
+  }
+  // The warning and the impact use the same committed swing geometry.
+  function inSwing(m,p,d){
+    const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
+    return d<meleeReach(m)+(m.attack==='Slam' ? .22:.5)&&Math.abs(angle(bearing(m,p)-m.aim))<arc;
+  }
+  const boltRadius=.52,boltSpeed=5.5,boltLife=3;
+  const boltVelocity=aim=>({vx:Math.sin(aim)*boltSpeed,vy:-Math.cos(aim)*boltSpeed});
+  // Time to first contact at Macar's current position, before or after launch.
+  function boltContact(from,p,{vx,vy}){
+    const dx=p.x-from.x,dy=p.y-from.y,sq=vx*vx+vy*vy;
+    if(dx*dx+dy*dy<boltRadius**2)return 0;
+    if(!sq)return Infinity;
+    const t=(dx*vx+dy*vy)/sq;
+    const miss2=(dx-vx*t)**2+(dy-vy*t)**2;
+    if(t<0||miss2>=boltRadius**2)return Infinity;
+    return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
+  }
+  // Solve contact in the player's moving frame. Cover still uses the
+  // world-space bolt segment, including a release partway through a step.
+  function strideContact(b,p,dt,flight,path){
+    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    const release=dt-flight;
+    function segment(start,end,from,to){
+      if(release>=to)return Infinity;
+      const vx=(end.x-start.x)/(to-from),vy=(end.y-start.y)/(to-from);
+      const flightStart=Math.max(0,from-release);
+      const elapsed=Math.max(0,release-from);
+      const origin=flightStart?boltEndpoint(b,b,flightStart):b;
+      const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
+      const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
+      return t+flightStart<=to-release?t+flightStart:Infinity;
+    }
+    if(!path.corner)return segment(path,p,0,dt);
+    const first=segment(path,path.corner,0,path.split);
+    return first!==Infinity?first:segment(path.corner,p,path.split,dt);
+  }
+  // Interpolate the same two stride segments used by strideContact.
+  // A ray may land before Macar crosses the edge of the Eye's gaze.
+  function stridePoint(path,p,dt,at){
+    if(path.x==null||!dt||at>=dt)return p;
+    let start=path,end=p;
+    if(path.corner){
+      if(at<path.split){end=path.corner;dt=path.split;}
+      else{start=path.corner;at-=path.split;dt-=path.split;}
+    }
+    const fraction=at/dt;
+    return {x:start.x+(end.x-start.x)*fraction,y:start.y+(end.y-start.y)*fraction};
+  }
+  // A flying spell keeps its approach direction even when its caster moves.
+  const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
+  const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
+  function clearBoltPath(world,from,end){
+    return world.free(end.x,end.y,.02)&&world.clear(from,end);
+  }
+  // Save the caster's patrol slot, never a second copy of its combat stats.
+  function flyingBolt(owner,flight,serial){
+    const {ix,key,sx,sy}=owner;
+    return Object.defineProperty({...flight,ix,key,sx,sy,serial},'owner',{value:owner});
+  }
+  // Track at the speed limit until exponential easing can take over.
+  // A frame crossing that boundary spends only its remaining time easing.
+  function trackingDelta(error,dt,rate){
+    const distance=Math.abs(error),ease=14;
+    const fastTime=Math.max(0,distance/rate-1/ease);
+    if(dt<=fastTime)return Math.sign(error)*rate*dt;
+    const remaining=Math.min(distance,rate/ease)*Math.exp(-ease*(dt-fastTime));
+    return Math.sign(error)*(distance-remaining);
+  }
+  // Actor headings use the same north-zero, clockwise convention as the camera.
+  // Resolve the shortest arc once per simulation step, including across ±PI.
+  function turnTowards(yaw,target,dt,rate=6){
+    if(!Number.isFinite(target))return Number.isFinite(yaw)?angle(yaw):0;
+    if(!Number.isFinite(yaw))return angle(target);
+    return angle(yaw+clamp(angle(target-yaw),-Math.max(0,dt)*rate,Math.max(0,dt)*rate));
+  }
+  const followerTurn=6,guideTurn=5;
+  // A field impact can leave less than a millisecond in a tick. Keep
+  // the same movement test for turning, walking and catch-up decisions.
+  const tookStep=(distance,dt)=>distance>Math.min(.0001,dt*.1);
+  // Slide first so a wall can redirect a stride. Plant the feet if even
+  // the next turn would leave the step behind the actor, then turn toward
+  // the reachable direction. A narrower release angle prevents jitter.
+  function plantForTurn(actor,x,y,dt,rate){
+    const dx=actor.x-x,dy=actor.y-y;
+    const heading=Math.atan2(dx,-dy);
+    const threshold=actor.pivoting?Math.PI/4:Math.min(2*Math.PI/3,Math.PI/2+rate*dt);
+    actor.pivoting=tookStep(Math.hypot(dx,dy),dt)&&Math.abs(angle(heading-actor.yaw))>threshold;
+    if(!actor.pivoting)return;
+    actor.x=x;actor.y=y;
+    return heading;
+  }
+  // Observe resolved motion, not the requested velocity: wall slides and pack
+  // avoidance change the direction an actor actually travels. Explicit facing
+  // is reserved for intentional combat strafes, backsteps and stationary looks.
+  function locomotion(actor,oldX,oldY,dt,facing,rate=6){
+    const dx=actor.x-oldX,dy=actor.y-oldY,moved=Math.hypot(dx,dy);
+    actor.walking=tookStep(moved,dt);
+    actor.travelled=(actor.travelled||0)+moved;
+    const direction=actor.walking?Math.atan2(dx,-dy):actor.yaw;
+    actor.yaw=turnTowards(actor.yaw,facing??direction,dt,rate);
+    const sn=Math.sin(actor.yaw),cs=Math.cos(actor.yaw);
+    actor.moveForward=actor.walking?(dx*sn-dy*cs)/moved:0;
+    actor.moveSide=actor.walking?(dx*cs+dy*sn)/moved:0;
+    return moved;
+  }
   const offset=(o,d,u,v)=>({x:o.x-axes[d][1]*u+axes[d][0]*v,y:o.y+axes[d][0]*u+axes[d][1]*v});
   function plan(g){
     const areas=g.rooms.map(r=>{
@@ -26,14 +188,22 @@
       }
       a.props=[];
       if(['forge','throne','vault'].includes(scene)){
-        for(const s of [-1,1])a.props.push({x:a.x+2.16*s,y:a.y+2.74,r:.44});
+        // Leave each boss and escort a clear approach past the bone pile.
+        const spread=boss?3.2:2.16;
+        for(const s of [-1,1])a.props.push({brazier:true,x:a.x+spread*s,y:a.y+2.74,r:.44});
       }
       const add=(name,u,v,h,r,angle)=>a.props.push({name,x:a.x+u,y:a.y+v,h,r,angle});
       if(a.hall||ix%2===0){
-        add('Barrel',2.73,-size+.9,1.24,.56,.38);
-        if(ix===0||seed%2)add('Barrel',3.08,-size+2.05,.93,.39,2);
+        // Fit the casks between the north passage and the nearest pier.
+        // Scale the tall one only when shifting it would narrow the route.
+        const pier=a.posts.find(p=>p.x>a.x&&p.y<a.y);
+        const edge=pier?pier.x-a.x-pier.r-.05:Infinity;
+        const radius=Math.min(.56,(edge-gap)/2);
+        add('Barrel',Math.min(2.73,edge-radius),-size+.9,1.24*(radius/.56),radius,.38);
+        if(ix===0||seed%2)add('Barrel',hall?Math.min(3.08,edge-.39):3.08,-size+2.05,.93,.39,2);
       }
-      if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
+      if(n===6&&boss)a.pool={x:a.x-2.1,y:a.y-2.1,half:1};
+      else if(a.hall)add('Candelabrum_tall',-2.78,-size+1.63,1.9,.26,.67);
       if(a.cave||boss)add('Bones',-2.24,2.8,.42,0,seed*.4);
       if(seed%3===2)add('Column_Broken',-size+1.17,-2.66,1.11,.61,.21);
       // Keep the stair landing and lift together, off both axes of travel.
@@ -52,11 +222,24 @@
         const d=exits[2]!==-1?2:a.ports[0];
         a.trap=offset(a,d,0,size-1.1);
       }
+      // The web spans a blind west wall. The seam fits between the south
+      // lintel and east corner, leaving all four Vein Cut approaches open.
+      if(r.action==='pixie')a.anchor={...offset(a,3,0,size-.25),d:3};
+      else if(r.action==='ore')a.anchor={...offset(a,2,-(gap+.48+size)/2,size-.27),d:2};
       // In a room with a southern vault, keep the return lift off its seal.
-      a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
+      else a.anchor=a.landing?{x:a.landing.x,y:a.landing.y}:
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
+      // Match Stonework’s lit shards without adding a solid obstacle.
+      if(a.anchor.d==null&&(cave||['forge','palace','mine'].includes(scene))){
+        a.crystals=[-1,1].map(side=>({x:a.x+side*(size-.49),y:a.y+side*2.53,r:0}));
+      }
+      // One searchable bundle against the east wall, clear of the passage.
+      // Casks and wall objectives already have their own visual landmarks.
+      if(a.anchor.d==null&&!a.props.some(p=>p.name==='Barrel')){
+        a.tools={ix,x:a.x+size-.68,y:a.y-2.36,r:0};
+      }
       return a;
     });
     const grid=new Map(areas.map(a=>[Math.round(a.x/stride)+100*Math.round(a.y/stride),a]));
@@ -73,8 +256,7 @@
       const d=Math.abs(u)>Math.abs(v)?(u>0?1:3):(v>0?2:0),b=areas[a.exits[d]];
       return b?a.z+(b.z-a.z)*(k-a.size)/(stride-a.size-b.size):a.z;
     }
-    function free(x,y,r=.29){
-      const a=cell(x,y);
+    function clearTerrain(a,x,y,r){
       if(!a)return false;
       const u=x-a.x,v=y-a.y,U=Math.abs(u),V=Math.abs(v),k=a.size-r;
       if(U>k||V>k){
@@ -83,18 +265,249 @@
           if(a.secret?.d!==d||!g.floor.open[a.ix]||w>1.19-r||Math.max(U,V)>7.52-r)return false;
         }else if(w>gap-r)return false;
       }
-      for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
-      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
       return true;
     }
+    function free(x,y,r=.29){
+      const a=cell(x,y);
+      if(!clearTerrain(a,x,y,r))return false;
+      for(const p of a.props)if(p.r&&Math.hypot(p.x-x,p.y-y)<p.r+r)return false;
+      for(const post of a.posts)if(Math.abs(post.x-x)<post.r+r&&Math.abs(post.y-y)<post.r+r)return false;
+      return true;
+    }
+    // A line can clip a square pier between two terrain samples. Check the
+    // separating axes of the square and the segment normal once per room.
+    function hitsObstacle(room,a,b,dx,dy,r){
+      // Sample the exact threshold too. An oblique strike can cross a
+      // door jamb and enter the open passage between terrain samples.
+      const edge=room.size-r;
+      const secret=room.secret&&g.floor.open[room.ix]?room.secret.d:-1;
+      for(let d=0;d<4;d++){
+        if(room.exits[d]<0&&d!==secret)continue;
+        const horizontal=d%2===1;
+        const sign=d===1||d===2?1:-1;
+        const start=horizontal?a.x-room.x:a.y-room.y;
+        const delta=horizontal?dx:dy;
+        if(!delta)continue;
+        const t=(sign*edge-start)/delta;
+        if(t<=0||t>=1)continue;
+        const lateral=Math.abs(horizontal?a.y-room.y+dy*t:a.x-room.x+dx*t);
+        if(lateral>(d===secret?1.19:gap)-r&&lateral<=edge)return true;
+      }
+      for(const p of room.posts){
+        const h=p.r+r;
+        if(Math.max(a.x,b.x)<=p.x-h||Math.min(a.x,b.x)>=p.x+h||
+           Math.max(a.y,b.y)<=p.y-h||Math.min(a.y,b.y)>=p.y+h)continue;
+        if(Math.abs(dx*(p.y-a.y)-dy*(p.x-a.x))<h*(Math.abs(dx)+Math.abs(dy)))return true;
+      }
+      // Project each solid prop centre onto the finite ray. Test the closest
+      // point once, even for a grazing hit between terrain samples.
+      const length2=dx*dx+dy*dy;
+      for(const p of room.props){
+        if(!p.r)continue;
+        const x=p.x-a.x,y=p.y-a.y;
+        const t=clamp((x*dx+y*dy)/length2,0,1);
+        if((x-t*dx)**2+(y-t*dy)**2<(p.r+r)**2)return true;
+      }
+      return false;
+    }
     function clear(a,b){
-      const steps=Math.ceil(dist(a,b)*4);
+      const dx=b.x-a.x,dy=b.y-a.y,steps=Math.ceil(dist(a,b)*4),r=.025;
+      if(steps===1){
+        const room=cell(a.x,a.y);
+        return !room||!hitsObstacle(room,a,b,dx,dy,r);
+      }
+      let previous;
       for(let i=1;i<steps;i++){
-        if(!free(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,.025))return false;
+        const x=a.x+dx*i/steps,y=a.y+dy*i/steps,room=cell(x,y);
+        if(!clearTerrain(room,x,y,r))return false;
+        if(room!==previous&&hitsObstacle(room,a,b,dx,dy,r))return false;
+        previous=room;
       }
       return true;
     }
     return {areas,grid,cell,floorAt,free,clear};
+  }
+  // Earlier saves accepted a 28 cm radius. At a corner both axes can
+  // block the first 29 cm stride. Keep the original room and nearby pose.
+  function restoreClearance(world,p,fallback){
+    if(Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      if(world.free(p.x,p.y,.29))return;
+      const room=world.cell(p.x,p.y);
+      if(room&&world.free(p.x,p.y,.28)){
+        for(const dx of [0,-.012,.012])for(const dy of [0,-.012,.012]){
+          const x=p.x+dx,y=p.y+dy;
+          if(world.cell(x,y)===room&&world.free(x,y,.29)){
+            p.x=x;p.y=y;return;
+          }
+        }
+        fallback=room;
+      }
+    }
+    p.x=fallback.x;p.y=fallback.y;
+  }
+  // Casks shifted west away from the piers. Slide a trapped actor just
+  // past the new west edge, preserving its room and combat position.
+  function clearSavedCask(world,actor,r){
+    const room=world.cell(actor.x,actor.y);
+    if(!room)return;
+    for(const b of room.props){
+      if(b.name!=='Barrel'||dist(actor,b)>=b.r+r)continue;
+      const x=b.x-Math.sqrt((b.r+r)**2-(actor.y-b.y)**2)-.01;
+      if(world.free(x,actor.y,r))actor.x=x;
+    }
+  }
+  // Saves from before the braziers moved can trap a living foe.
+  // Keep its combat state and rewards without respawning the encounter.
+  function restoreHallFoe(world,hall,m){
+    const fire=hall.props.find(b=>b.brazier&&dist(m,b)<b.r+.35);
+    if(!fire)return;
+    const valid=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&
+      world.cell(x,y)===hall&&world.free(x,y,.35);
+    if(valid(m.sx,m.sy)){m.x=m.sx;m.y=m.sy;return;}
+    // Missing spawn: project onto the closest clear edge, avoiding the corner post.
+    const start=bearing(fire,m),radius=fire.r+.35+.01;
+    for(const step of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]){
+      const a=start+step*Math.PI/8;
+      const x=fire.x+Math.sin(a)*radius,y=fire.y-Math.cos(a)*radius;
+      if(valid(x,y)){m.x=m.sx=x;m.y=m.sy=y;return;}
+    }
+  }
+  const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
+  // A bolt distance converted to seconds can round just below exact expiry.
+  const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const countdown=(remaining,dt)=>beforeExpiry(dt,remaining)?remaining-dt:0;
+  const runeGuardDuration=1.8;
+  // Combat timers last seconds. Allow a minute for legacy variants, but
+  // discard corrupt durations so large that a frame cannot advance them.
+  const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
+  const turnSpeed=2.14;
+  // Integrate each constant-speed part of a turning stride. The camera
+  // already faces the final heading, so measure time back from frame end.
+  function turningStride(player,rate,dt,stun,fast,speed,finish){
+    let right=0,forward=0;
+    function segment(start,duration,pace){
+      if(duration<=0)return;
+      const half=rate*duration*.5;
+      const yaw=player.yaw-rate*(dt-start-duration*.5);
+      const chord=pace*duration*(half?Math.sin(half)/half:1);
+      right+=Math.cos(yaw)*chord;
+      forward+=Math.sin(yaw)*chord;
+    }
+    segment(0,stun,.6);
+    segment(stun,fast,speed);
+    segment(stun+fast,dt-stun-fast,finish);
+    return {right,forward};
+  }
+  const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
+  const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
+  function attackOrder(mobs,dt){
+    // Keep normal AI updates in place. Only concurrent windups need
+    // sorting, and a cast may release a bolt before a later melee hit.
+    let first=-1,due=null;
+    for(let i=0;i<mobs.length;i++){
+      const wind=mobs[i].wind;
+      if(windDue(wind,dt)){
+        if(first<0)first=i;
+        else (due??=[first]).push(i);
+      }
+    }
+    if(!due)return mobs;
+    const actors=mobs.slice();
+    const ordered=due.map(i=>actors[i]).sort((a,b)=>a.wind-b.wind);
+    due.forEach((index,i)=>{actors[index]=ordered[i];});
+    return actors;
+  }
+  function overlapsMelee(m,duration,mobs,step){
+    // Earlier hunters have already advanced. Project only later windups
+    // to this same instant, without moving their actual contact or timers.
+    let pending=0;
+    for(const other of step.enemyOrder||mobs){
+      if(other===m){pending=step.enemyOrder?step.dt:0;continue;}
+      if(other.hp<=0||!other.wind||other.casting)continue;
+      const wind=countdown(other.wind,pending);
+      if(wind&&(beforeExpiry(other.duration-wind,.12)||beforeExpiry(Math.abs(wind-duration),.32)))return true;
+    }
+    return false;
+  }
+  const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
+  const kinCooldowns=[0,1.88,2.1,2.65,3.35];
+  const prayerCooldown=12;
+  const kinDelays=[0,.36,.72,1.14,1.5];
+  const dodgeDuration=.27;
+  const maulReach=2.78,maulArc=.63;
+  const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
+  function restoreWindup(m){
+    if(!Number.isFinite(m.aim))delete m.aim;
+    if(!m.wind){m.wind=0;return;}
+    if(m.attack==null&&m.casting===true)m.attack='Cast';
+    const duration=windupSeconds(m.attack);
+    // Only moves with a known warning may resume partway through a strike.
+    if(['Sweep','Slam','Pounce','Cast'].includes(m.attack)&&
+      Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
+      (m.duration==null||m.duration===duration)){
+      m.duration=duration;
+      m.casting=m.attack==='Cast';
+      // The first render can precede the next AI tick. Match the locked
+      // hit direction even if a legacy save omitted the body heading.
+      m.yaw=m.aim;
+      m.walking=false;
+      m.moveForward=m.moveSide=0;
+      return;
+    }
+    // Let the AI telegraph a new strike instead of landing an unreadable hit.
+    m.wind=0;m.casting=false;
+  }
+  function restoredSeconds(state,key,limit){
+    const value=state[key];
+    if(Number.isFinite(value)&&value>0&&value<=limit)return value;
+    delete state[key];
+    return 0;
+  }
+  // Keep fractional movement costs, but remove drift at whole stamina
+  // points so the meter, guard and action checks see the same balance.
+  function staminaBalance(value){
+    const whole=Math.round(value);
+    return Math.abs(value-whole)<1e-9?whole:value;
+  }
+  const guardBreakDuration=.56,staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  const fleeDelay=.55,fleeLimit=6;
+  const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
+  const flareDuration=1.3,flareRadius=2; // L6: one tabletop inch.
+  const galleryDuration=1.6,galleryRadius=1.6,shieldDuration=4.5;
+  // The central eye holds its aim for two cycles, then blinks for two.
+  // Rebuild geometry from the campaign even when restoring an active fight.
+  function gazeCone(m,p,saved){
+    const {cone,cycleEverySec}=root.L8.BEHOLDER,duration=2*cycleEverySec;
+    const valid=typeof saved?.open==='boolean'&&Number.isFinite(saved.yaw)&&Math.abs(saved.yaw)<=Math.PI&&
+      Number.isFinite(saved.remaining)&&saved.remaining>0&&saved.remaining<=duration;
+    return {x:m.x,y:m.y,angle:cone.angle*Math.PI/180,length:cone.lengthTiles,
+      yaw:valid?saved.yaw:bearing(m,p),open:valid?saved.open:true,
+      duration,remaining:valid?saved.remaining:duration};
+  }
+  const breathDuration=1.4,breathInterval=6; // Skip the next three-second combat window.
+  function flameCone(dragon,yaw,remaining=breathDuration){
+    const b=root.L9.MONSTERS.redDragon.breath;
+    return {x:dragon.x,y:dragon.y,yaw,length:b.lengthTiles,mouth:b.widthAtMouthTiles,
+      width:b.widthAtEndTiles,duration:breathDuration,remaining};
+  }
+  // Breath column of the classic fighter, thief and cleric saving throws.
+  function breathSave(level,ally){
+    if(ally===2)return [16,15,14][Math.floor((level-1)/4)];
+    if(ally===4)return [16,15,13,12][Math.floor((level-1)/3)];
+    return [17,16,13,12,9][Math.floor((level-1)/2)];
+  }
+  // Clues and compass pins must choose the same first exit on tied routes.
+  function roomRoute(rooms,from,to){
+    const queue=[[from]],seen=new Set([from]);
+    for(const path of queue){
+      const ix=path[path.length-1];
+      if(ix===to)return path;
+      for(const next of rooms[ix].exits)if(next>=0&&!seen.has(next)){
+        queue.push([...path,next]);
+        seen.add(next);
+      }
+    }
+    return null;
   }
   class Expedition extends Game{
     constructor(book,state,rng){
@@ -103,40 +516,332 @@
     }
     reload(){
       const s=this.s,f=this.floor;
-      s.talents??={might:0,vigor:0,lore:0};
+      // Zero means Walk alone. Restore the choice before building any actors.
+      if(typeof s.scout==='string'&&/^[0-4]$/.test(s.scout))s.scout=Number(s.scout);
+      // Combat defers automatic guide changes, but the pause menu reads the
+      // selection immediately. Never expose an invalid roster index to it.
+      if(s.scout!=null&&s.scout!==0&&(!Number.isInteger(s.scout)||!s.party[s.scout]?.up))
+        s.scout=this.livingKin()[0]??null;
+      // Preserve each valid companion cooldown when a save has partial timers.
+      if(s.combat&&typeof s.combat==='object'){
+        const saved=s.combat.kin;
+        if(saved!=null)s.combat.kin=kinDelays.map((delay,i)=>
+          Number.isFinite(saved[i])&&saved[i]>=0&&saved[i]<=kinCooldowns[i]?saved[i]:delay);
+        const prayer=s.combat.prayer;
+        if(prayer!=null&&(!Number.isFinite(prayer)||prayer<0||prayer>prayerCooldown))s.combat.prayer=0;
+      }
+      // Ranks are whole numbers from zero to three. Keep valid training while
+      // repairing partial saves before stamina, damage and point arithmetic.
+      const talents=s.talents&&typeof s.talents==='object'&&!Array.isArray(s.talents)?s.talents:{};
+      s.talents=Object.fromEntries(['might','vigor','lore'].map(key=>
+        [key,Number.isFinite(talents[key])?clamp(Math.floor(talents[key]),0,3):0]));
       f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
       this.world=plan(this);
-      const a=this.world.areas[0];
-      s.eye??={x:a.x,y:a.y+2.45,yaw:0,pitch:0,stamina:100};
-      this.p=s.eye;
-      if(!this.world.free(this.p.x,this.p.y,.28))Object.assign(this.p,{x:a.x,y:a.y,yaw:0,pitch:0});
+      // A claimed chest proves its seal was opened. Repair the passage
+      // before checking whether the saved camera is inside solid rock.
+      for(const {ix,secret} of this.world.areas){
+        if(!secret)continue;
+        const claimed=f.vaults[ix],open=f.open[ix];
+        if(claimed===true||claimed===1)f.open[ix]=true;
+        else if(open!=null&&open!==true&&open!==1&&open!==0)f.open[ix]=false;
+      }
+      this.pool=s.n===6?this.world.areas.find(a=>a.pool)?.pool:null;
+      // Older saves know their room but have no continuous camera. Resume in
+      // that room; spawning at the entrance would leave rules and space apart.
+      const a=this.world.areas[s.ix]||this.world.areas[0];
+      if(!s.eye||typeof s.eye!=='object'||Array.isArray(s.eye))
+        s.eye={x:a.x,y:a.y+(a.ix===0?2.45:0)};
+      const p=this.p=s.eye;
+      if(Number.isFinite(p.x)&&Number.isFinite(p.y))clearSavedCask(this.world,p,.29);
+      // Do not coerce null or strings: arithmetic can otherwise concatenate
+      // saved coordinates or poison movement and stamina with NaN on tick.
+      restoreClearance(this.world,p,a);
+      p.yaw=Number.isFinite(p.yaw)?p.yaw:0;
+      // The compass walks integer ticks before the first movement update.
+      // At extreme bearings a one-tick increment can round back to itself.
+      if(Math.abs(p.yaw)>tau)p.yaw=angle(p.yaw);
+      // The map can open before the first movement tick after a restore.
+      s.dir=cardinalIndex(p.yaw);
+      p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
+      p.stamina=Number.isFinite(p.stamina)?staminaBalance(clamp(p.stamina,0,100)):100;
+      s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
-      this.timers={swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
-      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
+      this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      this.timers.regen=restoredSeconds(s,'regenSeconds',staminaDelay);
+      this.timers.stun=restoredSeconds(s,'stunSeconds',guardBreakDuration);
+      this.timers.poison=restoredSeconds(s,'poisonSeconds',4);
+      this.timers.brew=restoredSeconds(s,'brewSeconds',drinkDelay);
+      // Rune effects resolve immediately. Resume only the remaining brace.
+      this.timers.swing=restoredSeconds(s,'castSeconds',maulTiming.cast);
+      this.swingKind=this.timers.swing?'rune':null;
+      // Never restore a target or windup. Only an already resolved swing
+      // can leave a recovery interval, mutually exclusive with a rune cast.
+      if(this.timers.swing)delete s.maulRecovery;
+      else{
+        this.timers.swing=restoredSeconds(s,'maulRecovery',maulTiming.duration-maulTiming.contact+1e-9);
+        if(this.timers.swing)this.swingKind='maul';
+      }
+      this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
+      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
-      this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      const displaced=[];
+      // Retain unknown records in the save, but never send a missing texture
+      // key or malformed pose to the renderer on the first frame after load.
+      this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.length>0&&
+        Number.isFinite(m.x)&&Number.isFinite(m.y)&&validFoeSize(m.size)&&
+        (m.yaw==null||Number.isFinite(m.yaw))&&(m.fallDir==null||Number.isFinite(m.fallDir)))
+        // Only settled pose data belongs on a body. Leave the saved record intact.
+        .map(({key,art,x,y,size,yaw,fallDir})=>({key,art,x,y,size,yaw,fallDir,flash:0,fallenAt:this.time-2}));
+      this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      const dodge=p.dodgeState;
+      if(Number.isFinite(dodge?.remaining)&&dodge.remaining>0&&dodge.remaining<=dodgeDuration&&
+        Number.isFinite(dodge.x)&&Number.isFinite(dodge.y)&&Math.abs(Math.hypot(dodge.x,dodge.y)-1)<1e-9){
+        this.dash={x:dodge.x,y:dodge.y};
+        this.timers.evade=dodge.remaining;
+      }else delete p.dodgeState;
       for(const r of this.rooms){
-        if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
-        else this.mobs.push(...(f.foes[r.ix]||[]));
+        // Partial groups record real kills. An empty hostile room needs
+        // either its encounter or its recorded victory restored.
+        if(this.hostile(r)&&!f.foes[r.ix]?.length){
+          if(f.boss&&r.foes.includes(this.data.boss?.key))f.cleared.push(r.ix);
+          else this.spawn(r.ix,r.foes,false);
+        }
+        else for(const m of f.foes[r.ix]||[]){
+          const area=this.world.areas[r.ix];
+          // The encounter owns its pursuers even after they cross a doorway.
+          // Restore the redundant room index before alert and kill attribution.
+          if(typeof m.name!=='string'||!m.name.trim()){
+            m.name=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?
+              this.monster(m.key).name:'Foe';
+          }
+          m.ix=r.ix;
+          // The campaign identifies the boss by key at spawn. Rebuild the
+          // same role before combat, rewards or rendering can read it.
+          if(typeof m.key==='string')m.boss=m.key===this.data.boss?.key;
+          // Only the fourth floor has Bless. Rebuild casting poses from
+          // the shared rally clock before the first HUD and render pass.
+          if(s.n!==4)delete m.blessed;
+          delete m.roar;
+          delete m.blessCast;
+          // Only the ruby door encounter can release its lever. The same
+          // creature type elsewhere remains an ordinary opponent.
+          m.guard=r.action==='door'&&m.key===this.data.rubyGuardian.key;
+          restoreFoeHealth(this,m);
+          // An absent cooldown turns the next Math.max into NaN. Preserve
+          // valid attack parity so a reloaded heavy still alternates swings.
+          if(!validFoeTimer(m.cd))m.cd=0;
+          // Missing armor otherwise makes every noncritical attack miss.
+          if(typeof m.ac==='string'&&/^-?\d+$/.test(m.ac))m.ac=Number(m.ac);
+          if(!Number.isSafeInteger(m.ac)){
+            m.ac=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ac:13;
+          }
+          // Melee compares wards with weapon bonuses. Recover malformed
+          // values before either Macar or a companion can land a hit.
+          if(typeof m.ward==='string'&&/^\d+$/.test(m.ward))m.ward=Number(m.ward);
+          if(!Number.isSafeInteger(m.ward)||m.ward<0){
+            m.ward=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ward:0;
+          }
+          if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
+          // Invalid transient timers must not interrupt the first combat tick.
+          for(const key of ['recovery','stagger','flash','resetStep']){
+            if(Object.hasOwn(m,key)&&!validFoeTimer(m[key]))m[key]=0;
+          }
+          // Rebuild missing render and collision data without rerolling combat.
+          if(typeof m.art!=='string'||!m.art){
+            const art=root.Chambers.art;
+            m.art=typeof m.key==='string'&&Object.hasOwn(art,m.key)?art[m.key]:'goblin';
+          }
+          if(!validFoeSize(m.size))m.size=foeSize(m.key,m.boss,m.guard);
+          // Both combat and peaceful encounters sum saved rewards. Repair
+          // malformed values without rerolling a foe or losing a variant.
+          if(!Number.isSafeInteger(m.xp)||m.xp<0){
+            m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
+          }
+          restoreWindup(m);
+          // Missing patrol state must not disable stealth or skip a turn.
+          // A validated attack still owns its committed aim and warning.
+          if(m.wind>0&&m.hp>0)m.mode='chase';
+          else if(m.mode!=='idle'&&m.mode!=='return'&&m.mode!=='chase')m.mode='idle';
+          // A pursuer can resume behind cover before sight refreshes its target.
+          // A flank is a signed side choice, never a steering magnitude.
+          if(m.flank!=null&&m.flank!==1&&m.flank!==-1)m.flank=0;
+          if(m.lost!=null&&(!Number.isFinite(m.lost)||m.lost<0))m.lost=0;
+          if(m.last!=null&&(!Number.isFinite(m.last.x)||!Number.isFinite(m.last.y)))delete m.last;
+          if(m.runeGuard!=null){
+            m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
+          }
+          if(m.hp>0){
+            const {x,y}=m;
+            // Resolve legacy prop overlaps before reconstructing a missing
+            // patrol point, so a trapped foe can step onto nearby ground.
+            if(Number.isFinite(m.x)&&Number.isFinite(m.y)){
+              clearSavedCask(this.world,m,.35);
+              if(area.boss)restoreHallFoe(this.world,area,m);
+            }
+            this.restoreFoeHome(area,m,f.foes[r.ix]);
+            // A valid chase can cross rooms. A grid lookup alone also accepts
+            // solid walls and some corrupt coordinates far outside the map.
+            if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,.35)){
+              m.x=m.sx;m.y=m.sy;
+            }
+            if(x!==m.x||y!==m.y)displaced.push({area,m});
+          }
+          // The patrol path and animation share the phase assigned at spawn.
+          if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
+          // Render can precede the first movement tick after loading.
+          // Only real booleans can resume a stride or a planted turn.
+          for(const flag of ['walking','pivoting']){
+            if(Object.hasOwn(m,flag)&&typeof m[flag]!=='boolean')m[flag]=false;
+          }
+          delete m.fallenAt;
+          delete m.risingAt;
+          // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
+          const directionLimit=1+8*Number.EPSILON;
+          for(const field of ['hitSide','moveForward','moveSide']){
+            if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
+          }
+          if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
+          // Distance drives the gait phase; an impossible saved distance
+          // can overflow that phase before the first simulation tick.
+          if(m.travelled!=null&&(!Number.isFinite(m.travelled)||m.travelled<0||
+            m.travelled>Number.MAX_SAFE_INTEGER))m.travelled=0;
+          if(m.backstepDistance!=null&&(!Number.isFinite(m.backstepDistance)||
+            m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;
+          this.mobs.push(m);
+        }
       }
+      // Keep valid occupants in place regardless of save order.
+      for(const {area,m} of displaced)this.separateRestoredFoe(area,m);
+      this.flareImpact=null;
+      this.emberLord=this.pool&&this.mobs.find(m=>m.key==='emberLord'&&m.hp>0)||null;
+      if(this.emberLord)this.restoreEmberLord(this.emberLord);
+      this.goblinKing=s.n===2?this.mobs.find(m=>m.key==='goblinKing'&&m.hp>0):null;
+      if(this.goblinKing?.flee){
+        const m=this.goblinKing,{delay,remaining}=m.flee;
+        if(m.mode==='chase'&&Number.isFinite(delay)&&Number.isFinite(remaining)&&remaining>0){
+          this.startFlight(m,clamp(delay,0,fleeDelay),Math.min(remaining,fleeLimit));
+        }else delete m.flee;
+      }
+      this.chief=s.n===4?this.mobs.find(m=>m.key==='orcChief'&&m.hp>0):null;
+      this.shaman=s.n===4?this.mobs.find(m=>m.key==='orcShaman'&&m.hp>0):null;
+      if(s.n===4)this.restoreRally();
+      this.tyrant=s.n===8?this.mobs.find(m=>m.key==='beholder'&&m.hp>0):null;
+      if(this.tyrant?.mode==='chase'){
+        const m=this.tyrant,saved=m.gaze;
+        m.gaze=gazeCone(m,this.p,saved);
+        if(saved)this.restoreAreaDefense(saved,m.gaze,0);
+        if(m.gaze.open&&m.casting)m.wind=0;
+      }
+      this.dragonImpact=null;
+      this.dragon=s.n===9?this.mobs.find(m=>m.key==='redDragon'&&m.hp>0):null;
+      if(this.dragon)this.restoreBreath();
+      this.galleryImpact=null;
+      if(s.n===5&&f.galleryStrike){
+        const saved=f.galleryStrike,{x,y,remaining}=saved;
+        f.gallerySpent=true;
+        if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(remaining)||
+            remaining<=0||!this.world.cell(x,y)||!this.galleryPairAlive){
+          delete f.galleryStrike;
+        }else{
+          f.galleryStrike={x,y,duration:galleryDuration,radius:galleryRadius,remaining:Math.min(remaining,galleryDuration)};
+          this.restoreAreaDefense(saved,f.galleryStrike,this.galleryDanger ? .65 : 0);
+        }
+      }
+      // Area warnings own their saved protection and grace deadlines.
+      if(s.combat&&!this.pendingAreaAttack){
+        const remaining=s.combat.orboSeconds;
+        if(this.validShield(remaining))this.timers.shield=remaining;
+        else delete s.combat.orboSeconds;
+      }
+      if(!s.combat&&!this.pendingAreaAttack&&this.validShieldTime(s.peacefulShieldSeconds)){
+        this.timers.shield=s.peacefulShieldSeconds;
+      }else delete s.peacefulShieldSeconds;
+      // Check saved protection against the original record before repairing
+      // the counter used by both weapon and rune contacts.
+      if(s.combat){
+        s.combat.round=combatCounter(s.combat.round);
+        s.combat.initiative=combatCounter(s.combat.initiative,20);
+      }
+      // Restore combat only after validating defenses against the original
+      // record. A live pursuit cannot be promoted to the safe save slot.
+      if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
+        s.combat={round:0,initiative:0,dust:false};
+      if(s.combat?.bolts)this.restoreBolts(s.combat);
+      // Bodies belong to the place, while recruitment belongs to the saved roster.
+      // Derive remains on reload so old saves gain them without replaying a revival.
+      this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
+        const entry=this.world.areas[0];
+        const [x,y]={pordoom:[-.85,-.65],fendur:[-2.48,-1.72],orbo:[.95,-.95],talpor:[2.56,-1.97]}[r.action];
+        return {x:entry.x+x,y:entry.y+y,ix:0,origin:r.ix,art:r.action,size:1.54,h:1.54,z:entry.z,
+          yaw:(r.ix%2?1:-1)*.65,fallDir:(r.ix%2?1:-1)*.65,fallenAt:this.time-2};
+      });
+      this.revivals=[];
       this.refresh();this.scoutStep(0);
+    }
+    spawnPoint(a,k,i,count,guard){
+      const t=2*Math.PI*i/count;
+      let x=a.x+(count===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
+      // Stage the escorts outside the opening rune's 4.5 m radius.
+      // The player can catch both by letting the escort close first.
+      if(a.boss&&this.s.n===2&&k==='goblinBoss'){x=a.x-4.3;y=a.y-1;}
+      // Keep the spider visible past the southwest pier from both doors.
+      if(a.boss&&this.s.n===3&&k==='spider'){x=a.x-4.6;y=a.y+1.75;}
+      if(a.boss&&this.s.n===9&&k==='firegiant'){x=a.x-2.4;y=a.y-3.2;}
+      // Leave a view of the water from Ember Hall’s southern entrance.
+      if(a.pool&&k==='salamander'){x=a.x-3.35;y=a.y-2.2;}
+      // Opposite flanks keep the opening rune from hitting both leaders.
+      if(this.s.n===4&&k==='orcChief'){x=a.x+2.55;y=a.y+2.15;}
+      if(this.s.n===4&&k==='orcGuard'){x=a.x+.5;y=a.y+2.5;}
+      if(this.s.n===4&&k==='orcShaman'){x=a.x-2.8;y=a.y-2.35;}
+      return {x,y};
+    }
+    restoreFoeHome(area,m,group){
+      const home=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&
+        this.world.cell(x,y)===area&&this.world.free(x,y,.35);
+      if(!home(m.sx,m.sy)){
+        const {x,y}=this.spawnPoint(area,m.key,group.indexOf(m),group.length,m.guard);
+        if(home(x,y)){m.sx=x;m.sy=y;}
+        else if(home(m.x,m.y)){m.sx=m.x;m.sy=m.y;}
+        else{m.sx=area.x;m.sy=area.y;}
+      }
+    }
+    separateRestoredFoe(area,m){
+      const radius=this.bodyRadius(m);
+      const clearance=m.key==='firegiant'?giantClearance:.7;
+      const clear=point=>dist(point,this.p)>=clearance&&!this.mobs.some(other=>
+        other!==m&&other.hp>0&&dist(point,other)<radius+this.bodyRadius(other));
+      if(clear(m))return;
+      // Try nearby ground first. Keep the original patrol point and never
+      // consume combat rolls or relocate a healthy pursuer to make space.
+      for(let ring=1;ring<=6;ring++){
+        for(let i=0;i<ring*8;i++){
+          const angle=i*Math.PI/(ring*4);
+          const x=m.x+ring*Math.cos(angle),y=m.y+ring*Math.sin(angle);
+          if(this.world.cell(x,y)===area&&this.world.free(x,y,.35)&&clear({x,y})){
+            m.x=x;m.y=y;return;
+          }
+        }
+      }
     }
     spawn(ix,keys,guard){
       const a=this.world.areas[ix];
       this.floor.foes[ix]=keys.map((k,i)=>{
-        const m=this.monster(k),t=2*Math.PI*i/keys.length;
-        const x=a.x+(keys.length===1?0:Math.cos(t)*(guard?2.85:1.65)),y=a.y+Math.sin(t)*(guard?2.85:1.65);
-        const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
-          ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+        const m=this.monster(k);
+        const {x,y}=this.spawnPoint(a,k,i,keys.length,guard);
+        const size=foeSize(k,m.boss,guard);
         return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
       });
       this.mobs.push(...this.floor.foes[ix]);
     }
     get points(){return Math.max(0,this.s.lv-3-Object.values(this.s.talents).reduce((a,b)=>a+b,0));}
-    get bonus(){return super.bonus+this.s.talents.might;}
+    get bonus(){return (this.suppressed?0:super.bonus)+this.s.talents.might;}
+    ac(i,player=this.p){
+      const actor=i?this.company.find(a=>a.ally===i):player;
+      return actor&&this.inGaze(actor,this.eyeGaze)?kin[i].ac:super.ac(i);
+    }
     train(key){
       const s=this.s,t=s.talents;
       if(!Object.hasOwn(t,key)||!this.points||t[key]>=3||s.combat)return;
@@ -144,10 +849,14 @@
       if(key==='vigor'){s.party[0].max+=6;this.heal(0,6);}
       this.say('Macar masters '+({might:'Hammer lore',vigor:'Iron lungs',lore:'Rune carving'})[key]+' · Rank '+t[key]);
     }
+    get runeReach(){return 14;}
     get enemies(){
-      const target=this.aim(14,.35);
+      return this.runeTargets(this.aim(this.runeReach,.35));
+    }
+    runeTargets(target){
       if(!target)return [];
-      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&this.world.clear(this.p,m))].slice(0,3);
+      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&
+        !this.suspended(m)&&this.world.clear(this.p,m))].slice(0,3);
     }
     get target(){return this.enemies[0];}
     get area(){return this.world.areas[this.s.ix];}
@@ -161,27 +870,36 @@
     face(dx,dy=0){
       this.p.yaw=angle(this.p.yaw+dx);
       this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
-      this.s.dir=(4+Math.round(this.p.yaw*2/Math.PI))%4;
+      this.s.dir=cardinalIndex(this.p.yaw);
+    }
+    // Match the encounter panel before widening acquisition for a key press.
+    encounterTarget(){
+      return this.locked||this.aim(16,.28)||this.aim(3,.36,true);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
       // Include small enemies just below the reticle at melee distance.
-      const m=this.aim(14,.45,true);
+      const shown=this.encounterTarget();
+      const m=shown&&dist(this.p,shown)<=14?shown:this.aim(14,.45,true);
       this.locked=m;
       this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
     }
-    track(dt){
+    track(dt,defense){
       const m=this.locked;
       if(!m)return;
       const p=this.p,d=dist(p,m);
       if(m.hp<=0||!this.mobs.includes(m)||d>16||!this.world.clear(p,m)){
         this.locked=null;return;
       }
-      const height=m.size*(m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
+      // Follow the Queen’s eyes as she rises at close range. Keep the
+      // camera independent of the animated jaw and each frame's recoil.
+      const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
+        m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
-      const smooth=1-Math.exp(-14*dt);
-      this.face(clamp(angle(bearing(p,m)-p.yaw)*smooth,-dt*6,dt*6),
-        clamp((pitch-p.pitch)*smooth,-dt*3,dt*3));
+      const error=angle(bearing(p,m)-p.yaw);
+      if(defense)defense.trackingError=error;
+      this.face(trackingDelta(error,dt,6),
+        trackingDelta(pitch-p.pitch,dt,3));
     }
     aim(range,arc=.35,acquiring=false){
       const p=this.p;
@@ -209,10 +927,17 @@
         if(act){
           const art=actions[act][0]||'lift';
           const spirit=kin.some(k=>k.key===act);
+          const body=this.kinRemains.find(o=>o.art===act);
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
             lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
-          out.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act,art,spirit,
-            h:a.landing?1.86:h,label:actions[act][1]});
+          const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
+          out.push({...location,act,art,spirit,
+            h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
+              act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
+          // Render the torn web from the same rescue flag used by active().
+          const web=r.action==='pixie';
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:web?1.25:1.4,act:web?'cutWeb':'mined',spent:true});
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
@@ -223,6 +948,15 @@
         }
         if(a.trap&&!f.traps[a.ix])out.push({...a.trap,ix:a.ix,z:a.z,act:'trap',h:.15,label:'Disarm the pressure plate'});
       }
+      // One optional cache per cave floor. Use static room data so looting a
+      // chest or awakening a brother can never move the site or replenish it.
+      const cave=this.world.areas.find(a=>a.cave&&!a.boss&&
+        (!this.rooms[a.ix].action||this.kinRemains.some(o=>o.origin===a.ix)));
+      if(cave){
+        const stage=f.dig??0;
+        const label=['Dig loose earth','Clear rubble','Unearth cache'][stage];
+        out.push({x:cave.x+1.35,y:cave.y+1.55,z:cave.z,ix:cave.ix,h:.16,act:stage<3?'dig':'dug',stage,label});
+      }
       return out;
     }
     refresh(){
@@ -230,36 +964,73 @@
     }
     guidance(){
       const f=this.floor,n=this.s.n;
+      // Arriving by lift or loading a restored room can also reach a pin.
+      if(f.pin!==undefined){
+        // Map labels and arrival checks need the same numeric room id.
+        if(typeof f.pin==='string'&&/^\d+$/.test(f.pin))f.pin=Number(f.pin);
+        if(!Number.isInteger(f.pin)||!this.world.areas[f.pin]||f.pin===this.s.ix)delete f.pin;
+      }
       let target=this.world.areas[f.pin],goal;
       if(!target){
         const find=(...keys)=>this.items.find(o=>keys.includes(o.act));
-        if(n===1&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
-        else if(n===10){
-          goal=this.s.found.includes('holy_hammer')&&this.s.found.includes('holy_anvil')?find('ritual','smash'):find('return');
-        }else if(n===8||n===9)goal=find('hammer','anvil');
+        if(n===1&&!f.guard&&this.allies<4)goal=find('pordoom','talpor','fendur','orbo');
+        else if(this.riteLift)goal=find('return');
+        else if(n===10)goal=find('ritual','smash');
+        else if(n===8||n===9)goal=find('hammer','anvil');
         if(!goal)goal=find('lever','lift')||(this.stair&&find('stair'))||find('crown','tooth')||find('door');
         target=this.world.areas[goal?.ix];
       }
-      if(!target){this.guide=null;return;}
-      const route=[[this.s.ix]],seen=new Set(route[0]);
-      for(const path of route){
-        const ix=path[path.length-1];
-        if(ix===target.ix){
-          const towards=path.length>1?this.world.areas[path[1]]:goal||target;
-          this.guide={towards,goal:goal||target,name:this.rooms[target.ix].name,ix:target.ix};return;
-        }
-        for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
-          route.push([...path,j]);seen.add(j);
-        }
+      // Clear the previous destination before searching. An unreachable pin
+      // must not keep a guide pointing along a stale route.
+      this.guide=null;
+      if(!target)return;
+      const path=roomRoute(this.rooms,this.s.ix,target.ix);
+      if(!path)return;
+      const towards=path.length>1?this.world.areas[path[1]]:goal||target;
+      const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
+      // Follow the compass route around walls. Only the first leg
+      // changes while walking. End at the item rather than its room centre.
+      const destination=goal||target;
+      let waypoint=destination,remaining=0;
+      for(let i=path.length-2;i>0;i--){
+        const area=this.world.areas[path[i]];
+        remaining+=dist(area,waypoint);
+        waypoint=area;
       }
+      const next={towards,goal:destination,name,ix:target.ix,waypoint,remaining};
+      // Room ownership changes halfway down a corridor. Finish the
+      // approach before pointing across a corner through posts or stone.
+      const area=this.world.areas[this.s.ix];
+      const across=towards.x===area.x?'x':'y';
+      if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
+        const approach={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
+          afterTurn:next,across};
+        this.guide=approach;
+        // A player pinning a room from behind a chest or stair needs
+        // a clear first step before heading back to the central aisle.
+        const obstacle=itemInPath(this,area);
+        if(obstacle){
+          const dx=area.x-this.p.x,dy=area.y-this.p.y;
+          const side=dx*(obstacle.y-this.p.y)-dy*(obstacle.x-this.p.x)>0?-1:1;
+          const scale=side/dist(area,this.p);
+          const via={x:obstacle.x-dy*scale,y:obstacle.y+dx*scale};
+          if(this.world.free(via.x,via.y)&&!itemInPath(this,via))
+            this.guide={...approach,towards:via,waypoint:via,remaining:dist(via,area)+approach.remaining,via:approach};
+        }
+      }else this.guide=next;
+    }
+    nextScout(){
+      const ids=[0,...this.livingKin()];
+      if(ids.length===1)return null;
+      // A dispersed guide must not turn the next selection into solo travel.
+      const current=ids.indexOf(this.s.scout||0);
+      return current<0?ids[1]:ids[(current+1)%ids.length];
     }
     chooseScout(index){
       if(!this.allies){this.message="Find a brother to guide you.";return;}
       const s=this.s;
-      if(index==null){
-        const ids=[0,...kin.map((_,i)=>i).filter(i=>i&&s.party[i].up&&s.party[i].hp>0)];
-        index=ids[(ids.indexOf(s.scout||0)+1)%ids.length];
-      }
+      if(index==null)index=this.nextScout();
+      if(index==null){this.message='Rest to restore your kin.';return;}
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
       s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);
       this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
@@ -303,36 +1074,55 @@
         const q=slot(Math.sin(j*Math.PI/10)*r,Math.cos(j*Math.PI/10)*r);
         if(q)return q;
       }
+      // At rally, a narrow gap between props can fall between the
+      // ordinary 18-degree samples. Try finer bearings at spaced depths.
+      if(this.assembly)for(const r of [1.95,3.2,4.5,5.8]){
+        for(let j=1;j<120;j++){
+          if(j%6===0)continue;
+          const a=j*Math.PI/60*(taken.length%2?1:-1);
+          const q=slot(Math.sin(a)*r,Math.cos(a)*r);
+          if(q)return q;
+        }
+      }
     }
     // A companion commits to one target. Positions and animation references
     // stay on the transient actors. Only cooldowns belong in the saved fight.
-    kinTarget(a){
+    kinTarget(a,reach=11){
       let pick=null,score=Infinity;
       for(const m of this.mobs){
-        if(m.hp<=0||m.mode!=='chase'||dist(m,this.p)>11||!this.world.clear(this.p,m))continue;
-        const rank=dist(a,m)-(m===this.locked?6:0)-(m.wind?1:0);
-        if(rank<score){score=rank;pick=m;}
+        if(m.hp<=0||m.mode!=='chase'||this.suspended(m))continue;
+        const distance=dist(a,m);
+        if(distance>reach||a!==this.p&&dist(m,this.p)>11)continue;
+        const rank=distance-(m===this.locked?6:0)-(m.wind?1:0);
+        // A lock or telegraph must not suppress a reachable alternative.
+        if(rank>=score||!this.world.clear(this.p,m)||a!==this.p&&!this.world.clear(a,m))continue;
+        score=rank;pick=m;
       }
       return pick;
     }
     kinStep(dt){
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
-      if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
-      const clocks=combat.kin??=[0,.36,.72,1.14,1.5];
+      if(combat.prayer)combat.prayer=countdown(combat.prayer,dt);
+      const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
-        clocks[i]=Math.max(0,clocks[i]-dt);
-        a.recovery=Math.max(0,(a.recovery||0)-dt);
+        clocks[i]=countdown(clocks[i],dt);
+        // The rising spirit is still at the body. Its hidden formation
+        // actor cannot telegraph an attack until the handoff is complete.
+        if(rising(this.revivals,i))continue;
+        a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
+        // Talpor's prayer and spirit fire require a clear casting position.
+        if(i===4&&this.inGaze(a,this.eyeGaze)){a.wind=0;a.enemy=null;continue;}
         if(!a.wind){
           if(clocks[i])continue;
-          const m=this.kinTarget(a);
-          if(!m||!world.clear(a,m)||dist(a,m)>(ranged?11:2.42))continue;
-          a.enemy=m;
+          const m=this.kinTarget(a,ranged?11:2.42);
+          if(!m)continue;
+          a.enemy=m;a.contact=null;
           a.restore=i===4&&s.party.some(h=>h.up&&h.hp>0&&h.hp<h.max*.55)&&!combat.prayer;
           a.casting=ranged;
           a.attack=ranged?'Cast':i===3?'Slam':'Sweep';
@@ -341,20 +1131,23 @@
           continue;
         }
         const m=a.enemy;
-        a.wind=Math.max(0,a.wind-dt);
+        a.wind=countdown(a.wind,dt);
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
-        if(!m||m.hp<=0||!this.mobs.includes(m)||m.mode!=='chase'||
-            dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m)){
+        // Talpor is healing the company, not attacking the selected enemy.
+        if(!a.restore&&(!m||m.hp<=0||this.suspended(m)||!this.mobs.includes(m)||m.mode!=='chase'||
+            dist(m,p)>12||dist(a,m)>(ranged?12:2.9)||!world.clear(a,m)||!world.clear(p,m))){
           clocks[i]=.35;continue;
         }
-        clocks[i]=[0,1.88,2.1,2.65,3.35][i];
+        clocks[i]=kinCooldowns[i];
         let amount=0,caption;
         if(a.restore){
-          const low=s.party.filter(h=>h.up&&h.hp>0).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+          // A potion or another heal may have landed during the cast.
+          const low=s.party.filter(h=>h.up&&h.hp>0&&h.hp<h.max).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+          if(!low){a.restore=false;clocks[i]=.35;continue;}
           const j=s.party.indexOf(low),hp=low.hp;
           this.heal(j,4+Math.floor(s.lv/2));
-          combat.prayer=12;
+          combat.prayer=prayerCooldown;
           caption='Talpor heals '+kin[j].name+' +'+(low.hp-hp);
           this.note(caption);
         }else{
@@ -369,7 +1162,8 @@
           const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
           caption=kin[i].name+' · '+name+(amount?' −'+Math.min(hp,amount):' · Miss');
         }
-        a.contact={x:m.x,y:m.y,z:world.floorAt(m.x,m.y)+m.size*.52};
+        const contact=a.restore?a:m;
+        a.contact={x:contact.x,y:contact.y,z:world.floorAt(contact.x,contact.y)+contact.size*.52};
         this.fx.kin={actor:a,amount,restore:a.restore};
         this.kinCue={caption,until:this.time+1.12};
       }
@@ -379,8 +1173,21 @@
       if(!this.allies||s.scout===0){
         this.company=[];this.assembly=null;this.scout=null;return;
       }
+      // Cancel unfinished windups, but let the last impact fade in place.
+      // Count down here only in peace. During combat kinStep owns recovery.
+      if(!s.combat)for(const a of this.company){
+        if(!a.ally)continue;
+        a.enemy=null;a.wind=0;a.flash=0;
+        a.recovery=a.contact?Math.max(0,a.recovery-dt):0;
+        if(!a.recovery)a.contact=null;
+      }
       const ids=this.livingKin();
-      if(s.scout==null&&ids.length)s.scout=ids[0];
+      // After combat a fallen leader cannot guide. Hand the route to a
+      // living brother using his existing pose, never the old guide's actor.
+      if(!s.combat&&!ids.includes(s.scout)){
+        s.scout=ids[0]??null;
+        this.scout=null;
+      }
       if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
       const form=this.assembly;
       if(form)this.scout=null;
@@ -400,37 +1207,55 @@
       if(update)this.ranks={form,front,march:this.march,ids:rest.join(),next:this.time+.22};
       for(const [j,i] of rest.entries()){
         let a=this.company.find(o=>o.art===kin[i].key&&o!==guide);
+        const separation=a?dist(a,p):0;
+        const distant=separation>6.8;
         let q=a?.slot;
-        if(update||!q){
+        if(update||!q||distant){
           const x=form?(j-(rest.length-1)/2)*1.43:(j%2?1:-1)*(j<2?1.7:.93);
           const y=form?3.55-Math.abs(x)*.19:j<2?-1.65:-3.4;
           if(front){
             const melee=i===1||i===3,side=i<=2?-1:1;
             const span=melee?1.32:2.46;
             const depth=melee?clamp(dist(p,front)-.58,1.55,6.25):clamp(dist(p,front)*.52,1.35,3.15);
-            q=this.station(yaw,side*span,depth,placed)||q;
-          }else q=this.station(yaw,x,y,placed)||q;
+            q=this.station(yaw,side*span,depth,placed);
+          }else q=this.station(yaw,x,y,placed);
         }
-        if(!q)continue;
-        placed.push(q);
-        if(!a||dist(a,p)>6.8||(!w.clear(a,p)&&!w.clear(a,q))){
+        // At a corner Macar can lose sight of the enemy or a brother
+        // before the route back to that brother’s station closes. Keep
+        // walking the clear route instead of snapping into the new rank.
+        const visible=a&&w.clear(a,p);
+        const canReturn=distant&&!a.returnBlocked&&!form&&q&&(visible||s.combat&&separation<=11&&w.clear(a,q));
+        // A crowded entrance or narrow corridor may have no free formation
+        // slot yet. Keep the spirit in the roster at a safe position and
+        // retry the rank search instead of dropping that brother entirely.
+        if(!q){
+          const wait=visible&&!distant?a:p;
+          q={x:wait.x,y:wait.y};
+        }
+        if(!a||(distant&&!canReturn)||(!visible&&!w.clear(a,q))){
+          // A previously valid slot can lose sight of Macar between rank updates.
+          if(!w.clear(q,p))q={x:p.x,y:p.y};
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};
         }
+        placed.push(q);
         a.ally=i;
-        if(!s.combat){a.enemy=null;a.wind=0;a.recovery=0;a.contact=null;a.flash=0;}
         a.slot=q;
-        const goal=w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
+        const goal=(!visible&&canReturn)||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
-        if(d>.11&&!a.wind&&!a.recovery){
-          const step=Math.min(d,dt*(front?7.3:this.running?8.2:5.1));
-          this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
-        }
+        const moving=d>.11&&!a.wind&&!a.recovery;
+        const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
+        if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
+        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,dt,followerTurn):undefined;
+        if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
-        a.walking=moved>.0001;a.travelled+=moved;
-        // Face actual displacement (including wall slides), not the camera or slot.
-        const facing=(a.wind||a.recovery)&&Number.isFinite(a.aim)?a.aim:
-          a.walking?bearing({x:oldX,y:oldY},a):front?bearing(a,front):form?bearing(a,p):a.yaw;
-        a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-dt*6,dt*6));
+        // Sight can clear a post too narrow for the body. Retry with the
+        // normal regroup next frame only after an actual failed stride.
+        a.returnBlocked=!!(canReturn&&pivot===undefined&&step>.0001&&!tookStep(moved,dt));
+        // Follow the threat while strafing or backing into a combat slot.
+        // A short rank adjustment must not turn a brother away from the fight.
+        const facing=a.wind||a.recovery?a.aim??a.yaw:
+          front?bearing(a,front):pivot!==undefined?pivot:tookStep(moved,dt)?undefined:form?bearing(a,p):undefined;
+        locomotion(a,oldX,oldY,dt,facing,followerTurn);
         members.push(a);
       }
       this.company=members;
@@ -444,9 +1269,20 @@
       }
       let a=this.scout;
       const goal=guide.towards;
-      if(!a||dist(a,p)>7){
-        this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:p.x,y:p.y,
-          travelled:0,yaw:bearing(p,goal),walking:false,next:0};
+      if(!a||a.ally||(dist(a,p)>7&&!w.clear(a,p))){
+        // Keep a visible brother's stride when he takes the lead, but leave
+        // combat timers, formation slots and old waypoints behind.
+        const brother=this.company.find(o=>o.art===kin[i].key);
+        const from=brother&&w.clear(brother,p)?brother:null;
+        // Keep the finishing actor visible as the guide until recovery ends.
+        if(from?.recovery){
+          this.scout=from;
+          locomotion(from,from.x,from.y,dt,from.aim,guideTurn);
+          return;
+        }
+        this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
+          travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
+          walking:false,next:0};
       }
       if(a.guide!==guide||this.time>=a.next){
         a.next=this.time+.19;a.guide=guide;
@@ -473,46 +1309,175 @@
       const d=dist(a,next),dir=bearing(a,next);
       const oldX=a.x,oldY=a.y;
       a.walking=false;
+      let pivot;
       if(d>.22){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
         const moved=Math.hypot(x-a.x,y-a.y);
-        a.walking=moved>.0001;a.travelled+=moved;
-        if(!a.walking&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
+        pivot=plantForTurn(a,x,y,dt,guideTurn);
+        a.walking=tookStep(moved,dt)&&pivot===undefined;
+        if(pace>.0001&&!tookStep(moved,dt)&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
           a.x=p.x;a.y=p.y;a.next=0;
         }
-      }
-      const facing=a.walking?bearing({x:oldX,y:oldY},a):dist(p,goal)<3?bearing(a,p):bearing(a,goal);
-      a.yaw=angle(a.yaw+clamp(angle(facing-a.yaw),-5*dt,5*dt));
+      }else a.pivoting=false;
+      const facing=pivot!==undefined?pivot:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
+      // A catch-up teleport is not a stride and must not advance the gait.
+      locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
     }
-    nearby(){
+    canReachProp(prop){
+      const p=this.p,d=dist(p,prop);
+      if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
+      // Test the near rim, since the centre lies inside a solid prop.
+      const t=(prop.r+.03)/d;
+      return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
+    }
+    brazierInReach(){
+      if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
+      return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
+    }
+    nearby(onDistantKin){
       const p=this.p;
+      // Collinear bodies can differ by a few rounding bits. Prefer the
+      // visible front brother when the aim angles are indistinguishable.
+      const closerAim=(diff,score,d,other)=>diff+1e-9<score||
+        (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
+      let beyondAngle=Infinity,distant=null;
       let best=null,score=Infinity;
       for(const item of this.items){
-        if(item.ix!==this.s.ix||item.act==='vault'&&this.timers.gate>.28)continue;
+        if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        if(d>(item.act==='panel'?2.4:2.7))continue;
-        const diff=Math.abs(angle(bearing(p,item)-p.yaw)),v=d+diff;
-        if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
+        const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
+        if(d>reach&&!item.dormant)continue;
+        const diff=Math.abs(angle(bearing(p,item)-p.yaw));
+        if(d>reach){
+          // Aiming at another fallen brother should prompt an approach,
+          // never summon a different one just inside the wider use cone.
+          if(diff<.15&&closerAim(diff,beyondAngle,d,distant)&&this.world.clear(p,item)){
+            beyondAngle=diff;distant=item;
+          }
+          continue;
+        }
+        // A deliberate aim at an outer brother should beat a closer body.
+        // Keep proximity selection when looking between the two rows.
+        const v=item.dormant&&diff<.15?diff:d+diff;
+        const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
+        if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
-      return best;
+      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
+        onDistantKin?.(distant);
+        return null;
+      }
+      // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
+      // aim at the corresponding usable prop can override it.
+      if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      const rearQuest=best&&(best.dormant||supplyFallbacks.has(best.act));
+      const rearTrap=best?.act==='trap';
+      if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
+      const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
+      // Undetected searches use the same rules as F, even with foes nearby.
+      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        const tools=this.area.tools;
+        if(tools&&this.canReachProp(tools)&&aimed(tools)){
+          if(this.approach())return best;
+          return {...tools,act:'tools',label:'Search tools'};
+        }
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
+        if(cask){
+          if(this.approach())return best;
+          return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        }
+      }
+      if(rearQuest)return best;
+      const {focus,ix}=this.s;
+      const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      const fire=bowl&&aimed(bowl)?bowl:null;
+      // With no searchable cask, only a usable bowl can override the plate.
+      if(rearTrap&&!fire)return best;
+      if(fire&&this.approach())return rearTrap?best:null;
+      const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+        // The left bowl and bones can line up. Keep level controls usable
+        // by yaw alone, but let a deliberate tilt pick the lower target.
+        const aimError=(o,height)=>{
+          const pitch=Math.atan2(this.area.z+height-this.eyeZ,dist(p,o));
+          return Math.hypot(angle(bearing(p,o)-p.yaw),Math.min(Math.abs(p.pitch),Math.abs(p.pitch-pitch)));
+        };
+        if(!fire||aimError(pile,pile.h/2)<=aimError(fire,1.2)){
+          return {...pile,ix,act:'remains',label:'Examine bones'};
+        }
+      }
+      if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
+      if(this.s.combat||this.hostile(this.room))return best;
+      const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
+      if(stand)return this.approach()?best:{...stand,ix,act:'candle',label:'Read the flames'};
+      if(best)return best;
+      const crystal=this.area.crystals?.find(c=>this.canReachProp(c));
+      return crystal&&!this.approach()?{...crystal,ix,act:'stone',label:'Sound the stone'}:null;
+    }
+    // Count connected passages, including unexplored rooms. Equal distances
+    // resolve in compass order. Reading a clue never reveals or opens a room.
+    nearestChamber(matches){
+      const queue=[this.s.ix],seen=new Set(queue);
+      for(const ix of queue){
+        const room=this.world.areas[ix];
+        if(matches(room))return ix;
+        for(const next of room.exits)if(next>=0&&!seen.has(next)){
+          queue.push(next);seen.add(next);
+        }
+      }
+      return null;
+    }
+    stoneClue(){
+      const site=this.items.find(o=>o.act==='ore')||this.items.find(o=>o.act==='dig');
+      if(site)return {ix:site.ix,kind:site.act};
+      const ix=this.nearestChamber(a=>!this.floor.searched.includes(a.ix)&&
+        (a.tools||a.props.some(p=>p.name==='Barrel')));
+      return {ix,kind:'supplies'};
+    }
+    candleClue(){
+      const spent=this.floor.spentBraziers;
+      return {ix:this.nearestChamber(a=>spent?.[a.ix]!==true&&a.props.some(p=>p.brazier))};
+    }
+    remainsClue(){
+      const {s,floor,world}=this;
+      const ix=this.nearestChamber(a=>a.secret&&!floor.vaults[a.ix]);
+      if(ix===null)return {ix};
+      const helper=s.scout!==0&&[1,2].find(i=>s.party[i].up&&s.party[i].hp>0);
+      return {ix,wall:root.Chambers.cardinal[world.areas[ix].secret.d].toLowerCase(),
+        open:!!floor.open[ix],reader:helper?kin[helper].name:null};
     }
     approach(){
       const m=this.aim(13);
       if(!m||this.s.combat||m.guard||this.floor.awake[m.ix])return null;
-      const check=this.checkFor(this.rooms[m.ix]);
-      return check?{...check,ix:m.ix}:null;
+      const room=this.rooms[m.ix],check=this.checkFor(room);
+      if(!check||!this.hostile(room))return null;
+      const bait=this.s.n===4&&room.id.startsWith('moved-wargs-')&&m.key==='warg';
+      return {...check,ix:m.ix,bait};
+    }
+    // Both peaceful routes use the encounter's XP without kill rewards.
+    passUnseen(ix){
+      const f=this.floor;
+      const xp=f.foes[ix].reduce((sum,m)=>sum+m.xp,0);
+      f.foes[ix]=[];f.cleared.push(ix);
+      this.mobs=this.mobs.filter(m=>m.ix!==ix);
+      if(this.locked?.ix===ix)this.locked=null;
+      this.xp(xp);this.fx.loot=true;
+      return xp;
+    }
+    baitPack(ix){
+      const a=this.approach();
+      if(!a?.bait||ix!==a.ix||!Number.isInteger(this.s.bag.rations)||this.s.bag.rations<1)return;
+      this.s.bag.rations--;
+      const xp=this.passUnseen(ix);
+      this.say('The pack tears into your ration. You slip past. · +'+xp+' XP');
     }
     tryApproach(){
       const a=this.approach();if(!a)return;
       const d=this.roll(20),success=d===20||d!==1&&d+a.bonus>=a.dc,ix=a.ix;
       this.fx.die=d;
-      if(success){
-        this.xp(this.floor.foes[ix].reduce((s,m)=>s+m.xp,0));this.fx.loot=true;
-        this.floor.foes[ix]=[];this.floor.cleared.push(ix);
-        this.mobs=this.mobs.filter(m=>m.ix!==ix);
-      }else this.alert(ix);
+      if(success)this.passUnseen(ix);
+      else this.alert(ix);
       this.say(a.actor+' · '+a.ability+' '+d+' '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus)+' vs '+a.dc+(success?' · Passed unseen.':' · The sentries give chase!'));
     }
     alert(ix){
@@ -520,12 +1485,25 @@
       if(!s.combat){
         const initiative=this.roll(20);
         s.combat={round:0,dust:!!s.flags.dust,initiative};
+        // Initiative may begin after this tick has already recorded defenses.
+        this.recordShield();
         this.fx.battle=true;this.fx.die=initiative;
         this.say('Initiative '+initiative+' · '+this.rooms[ix].name);
+      }
+      if(!this.floor.awake[ix]&&this.chief?.ix===ix&&this.shaman?.ix===ix){
+        const duration=roarDuration+root.L4.SHAMAN.segments.Bless;
+        this.floor.chiefRally={duration,remaining:duration};
+        this.syncRally();
+        this.fx.roar=true;
       }
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
+        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&
+          (m.mode==='idle'||m.mode==='return')&&Number.isFinite(m.yaw)&&
+          Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
+        if(m===this.tyrant)this.setGaze(m,true);
+        if(m===this.dragon&&this.breathReady)this.drawBreath(m);
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
         m.lost=0;
       }
@@ -534,21 +1512,61 @@
       if(!this.floor.foes[from]?.length)this.spawn(from,keys,guard);
       this.alert(from);
     }
+    search(){
+      if(this.s.combat){this.message='Lose your pursuers first.';return;}
+      super.search();
+      const secret=this.area.secret;
+      if(secret&&!this.floor.open[this.s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[secret.d].toLowerCase()+' wall.';
+    }
+    interactionGuarded(act){
+      // Traps and braziers work in combat. Supplies can be searched
+      // undetected, even when the room still has a patrol.
+      if(act==='trap'||act==='brazier')return false;
+      if(this.s.combat)return true;
+      return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
+    }
     interact(){
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
       if(!item){this.message='Move closer and face the object.';return;}
-      if(item.act==='trap'){this.pressure(true);return;}
-      if(this.s.combat||this.hostile(this.room)){
+      if(this.interactionGuarded(item.act)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
-      if(item.act==='panel'){
+      if(item.act==='trap'){this.pressure(true);return;}
+      if(item.act==='barrel'||item.act==='tools'){this.search();return;}
+      if(item.act==='brazier'){
+        // Both bowls draw from one chamber charge, independent of combat.
+        if(Array.isArray(f.spentBraziers))f.spentBraziers={...f.spentBraziers};
+        else if(!f.spentBraziers||typeof f.spentBraziers!=='object')f.spentBraziers={};
+        f.spentBraziers[ix]=true;
+        this.s.focus++;
+        this.fx.magic=this.fx.brazier=true;
+        this.say('The marks fade from both flames. One rune restored.');
+        return;
+      }
+      if(item.act==='stone'){this.fx.stone=this.stoneClue();return;}
+      if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
+      if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
+      if(item.act==='dig'){
+        const stage=f.dig=item.stage+1;
+        this.timers.dig+=maulTiming.dig;
+        this.fx.dig={x:item.x,y:item.y,z:item.z,stage};
+        if(stage===3){
+          const gold=5+this.s.n;
+          this.s.bag.gp+=gold;this.s.bag.ironstone++;
+          this.fx.loot=true;
+          this.say('Buried cache · '+gold+' gold and 1 ironstone.');
+        }else this.message=stage===1?'Loose stones shift beneath the dirt.':'A buried chest comes into view.';
+      }else if(item.act==='panel'){
         f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
         f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
         this.message+=' Found starmetal.';this.xp(150);
-      }else if(this.active()===item.act){
-        this.use();
+      }else if(item.dormant||this.active()===item.act){
+        this.use(item.dormant?item:null);
+        if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        // The tooth breaks on Use. Show the follow-through without starting combat recovery.
+        if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
@@ -558,16 +1576,42 @@
       if(item.spirit&&this.fx.speech){
         if(this.s.scout!==0){
           const notice=this.message;this.rally();this.message=notice;
-          if(this.allies===1)this.assembly.until=this.time+.45;
+          if(this.assembly&&this.allies===1)this.assembly.until=this.time+.45;
         }
         this.fx.speech.tail+=' Press X to gather the company in front of you.';
+        const body=this.kinRemains.find(a=>a.art===item.art);
+        if(body){
+          this.revivals.push({...body,fallenAt:undefined,risingAt:this.time,
+            riseDuration:1.4,spirit:true,speech:this.fx.speech});
+          this.fx.awaken=true;
+          this.message=kin.find(k=>k.key===body.art).name+'’s spirit rises from the fallen body.';
+        }
       }
+    }
+    revivalStep(){
+      // Simulation time makes the transition deterministic and pauses it with the game.
+      const ready=this.revivals.find(a=>!beforeExpiry(this.time-a.risingAt,a.riseDuration));
+      if(!ready)return;
+      // The formation may have moved while its rising member was hidden.
+      // Hand the visible pose to that actor at the body, then let the normal
+      // locomotion step take him to his rank. Do not pull a distant party
+      // member back through a wall when Macar has already left the entrance.
+      const actor=this.company.find(a=>a.art===ready.art);
+      if(actor&&!this.s.combat&&dist(ready,this.p)<=6.8&&
+          this.world.free(ready.x,ready.y,.29)&&this.world.clear(ready,this.p)){
+        Object.assign(actor,{x:ready.x,y:ready.y,yaw:ready.yaw,travelled:0,
+          walking:false,pivoting:false,moveForward:0,moveSide:0});
+        if(actor===this.scout)actor.next=0;
+      }
+      this.revivals=this.revivals.filter(a=>a!==ready);
+      this.fx.speech=ready.speech;
     }
     pressure(manual){
       const f=this.floor,s=this.s,ix=s.ix;
       if(!this.area.trap||f.traps[ix])return;
       f.traps[ix]=true;
-      const die=this.roll(20),bonus=manual?(s.party[2].up?8:4):1;
+      const fendur=s.party[2];
+      const die=this.roll(20),bonus=manual?(fendur.up&&fendur.hp>0?8:4):1;
       this.fx.die=die;
       if(die+bonus>=12){this.say('Dexterity '+die+' + '+bonus+' · The trap clicks harmlessly.');this.xp(90);}
       else {const damage=this.dice('1d6')+s.n;this.wound(0,damage);this.say('A burst of scalding steam!');}
@@ -576,14 +1620,24 @@
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
-    slide(o,x,y,r){
+    slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
-          if(this.timers.evade>0)return true;
-          for(const m of this.mobs)if(Math.abs(m.x-x)<.64&&Math.hypot(m.x-x,m.y-y)<.61&&Math.hypot(m.x-x,m.y-y)<dist(m,o))return false;
-          for(const a of this.items)if(a.ix===this.s.ix&&a.art&&!a.spirit&&Math.hypot(a.x-x,a.y-y)<.51&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
+          if(dodging)return true;
+          for(const m of this.mobs){
+            const clearance=m.key==='firegiant'?giantClearance:.61;
+            if(Math.abs(m.x-x)>=clearance)continue;
+            const after=Math.hypot(m.x-x,m.y-y);
+            if(after<clearance&&after<dist(m,o))return false;
+          }
+          for(const a of this.items)if(solidItem(a,this.s.ix)&&Math.hypot(a.x-x,a.y-y)<itemClearance&&Math.hypot(a.x-x,a.y-y)<dist(a,o))return false;
         }else if(o.mode){
+          if(o===this.emberLord&&this.crossesPool(o,x,y,r))return false;
+          if(o.key==='firegiant'&&!this.timers.evade){
+            const after=Math.hypot(this.p.x-x,this.p.y-y);
+            if(after<giantClearance&&after<dist(this.p,o))return false;
+          }
           for(const b of this.mobs){
             if(b===o||b.hp<=0||Math.abs(x-b.x)>1.32||Math.abs(y-b.y)>1.32)continue;
             const radius=this.bodyRadius(o)+this.bodyRadius(b);
@@ -593,34 +1647,102 @@
         }
         return true;
       };
+      const startX=o.x,startY=o.y;
       if(free(o.x+x,o.y))o.x+=x;
       if(free(o.x,o.y+y))o.y+=y;
+      if(!glide||o.x!==startX||o.y!==startY)return;
+      // Both axes can point into a round obstacle on a glancing approach.
+      // Keep only the stride along its tangent and recheck all collisions.
+      for(const prop of this.world.cell(o.x,o.y).props){
+        if(!prop.r||Math.hypot(o.x+x-prop.x,o.y+y-prop.y)>=prop.r+r)continue;
+        const nx=o.x-prop.x,ny=o.y-prop.y;
+        const length=Math.hypot(nx,ny);
+        if(!length)return;
+        const along=(y*nx-x*ny)/length;
+        if(Math.abs(along)<.1*Math.hypot(x,y))return;
+        const tx=o.x-ny*along/length,ty=o.y+nx*along/length;
+        if(free(tx,ty)){o.x=tx;o.y=ty;}
+        return;
+      }
     }
-    spend(n){
+    spend(n,elapsedSinceCost=0){
       if(this.p.stamina<n)return false;
-      this.p.stamina-=n;this.timers.regen=.67;return true;
+      this.p.stamina=staminaBalance(this.p.stamina-n);
+      this.timers.regen=this.s.regenSeconds=Math.max(this.timers.regen||0,staminaDelay-elapsedSinceCost);
+      return true;
     }
+    get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
     dodge(dx=0,dy=0){
-      if(this.timers.evade||!this.spend(22))return;
+      if(!this.canDodge){
+        if(!this.timers.evade)this.message='Dodge requires '+dodgeCost+' stamina.';
+        return;
+      }
+      this.spend(dodgeCost);
       const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
-      this.timers.evade=.27;this.fx.dodge=true;
+      this.p.dodgeState={...this.dash,remaining:dodgeDuration};
+      this.timers.evade=dodgeDuration;this.fx.dodge=true;
     }
-    walk(dt,input,dashDt=Math.min(dt,this.timers.evade)){
+    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun),guardFrom=0){
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
-      this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
-      if(this.guarding&&!wasGuarding)t.parry=.27;
+      // Only a Block held from exhaustion waits for a full point.
+      // A fresh press with fractional stamina can still parry immediately.
+      this.refillingGuard=this.waitingForGuard(input);
+      this.guarding=!!input.block&&!this.refillingGuard&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
       this.sneak=!!input.sneak;
-      this.running=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.evade&&this.spend(17*dt);
-      if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
-      const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:this.running?6.55:3.62;
-      const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
-      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
+      // A guard break can expire partway through a stride.
+      const freeDt=Math.max(0,dt-stunDt);
+      // A queued block slows only the stride after the maul is ready.
+      const openDt=this.guarding?Math.max(0,Math.min(dt,guardFrom)-stunDt):freeDt;
+      const sprintCost=17*openDt;
+      const held=!!input.run&&dy>0&&!this.sneak;
+      const ready=held&&openDt>1e-9&&!t.stun&&!dashDt&&!t.evade;
+      // A single regenerated frame of sprint resets the recovery delay.
+      // After exhaustion, let a held sprint refill to the first meter tick.
+      if(!held||p.stamina>=strikeCost)this.winded=false;
+      if(ready&&p.stamina<=0)this.winded=true;
+      const sprint=ready&&!this.winded&&!this.refillingGuard;
+      const speed=this.sneak?1.68:sprint?6.55:3.62;
+      // Exhaustion at the transition leaves no stamina to raise Block.
+      const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
+      // Exhaustion may precede the next frame or a queued guard.
+      const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
+      const finish=exhausted?3.62:1.8;
+      const x=p.x,y=p.y;
+      // The timer already reflects frame end. Only the dodge segment
+      // passes through actors, including its last fraction of a frame.
+      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29,false,true);
+      else if(dx||dy){
+        let cs,sn,length=1;
+        if(input.turn){
+          const arc=turningStride(p,input.turn*turnSpeed,dt,stunDt,fastDt,speed,finish);
+          cs=arc.right;sn=arc.forward;
+        }else{
+          length=.6*stunDt+speed*fastDt+finish*(freeDt-fastDt);
+          cs=Math.cos(p.yaw);sn=Math.sin(p.yaw);
+        }
+        this.slide(p,(dx*cs+dy*sn)*length/mag,(dx*sn-dy*cs)*length/mag,.29,true);
+      }
       const moved=dist(p,{x,y});
-      this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      // A completely blocked stride costs nothing and must not delay recovery.
+      if(sprint&&moved>0){
+        // Exhaustion or a queued guard can end the sprint before frame end.
+        this.spend(exhausted?p.stamina:sprintCost,freeDt-fastDt);
+        if(exhausted){this.guarding=false;this.winded=true;}
+      }
+      this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
+      if(this.guarding&&!wasGuarding)t.parry=.27;
+      // Match the 60 Hz camera response even when a contact splits the frame.
+      const targetBob=moved>0?1:0;
+      // A dodge without held movement can end before this frame does.
+      const active=moved&&dashDt>0?dashDt:dt;
+      if(this.bob!==targetBob)this.bob+=(targetBob-this.bob)*(1-(5/6)**(60*active));
+      if(active<dt)this.bob*=(5/6)**(60*(dt-active));
+      // Settle the last four micrometres of head motion so a stationary
+      // camera has an identical projection on the next software frame.
+      if(!moved&&this.bob<.0001)this.bob=0;
       if(!moved)return;
       const step=Math.floor(this.pace/1.33);
       this.pace+=moved;
@@ -629,8 +1751,17 @@
       if(a.ix!==s.ix){
         s.ix=a.ix;
         if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
-        if(this.floor.pin===s.ix)delete this.floor.pin;
         this.guidance();
+      }
+      const guide=this.guide;
+      if(guide?.via){
+        if(!itemInPath(this,a))this.guide=guide.via;
+      }else if(guide?.afterTurn){
+        // Allow an early turn into the clear lane without sending the
+        // player back to the centre if they cut the corner themselves.
+        const lateral=Math.abs(p[guide.across]-a[guide.across]);
+        const aligned=lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride);
+        if(aligned&&!itemInPath(this,guide.afterTurn.towards))this.guide=guide.afterTurn;
       }
       if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
     }
@@ -640,87 +1771,590 @@
       p.hp=Math.max(0,p.hp-amount);
       const actor=i&&this.company.find(a=>a.ally===i);
       if(actor)actor.flash=.32;
+      // Several contacts can land before the HUD reads this frame.
+      if(this.fx.hurtTarget==null)this.fx.hurtTarget=i;
+      else if(this.fx.hurtTarget!==i)this.fx.sharedDamage=true;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
-      if(!this.s.party[0].hp)this.s.dead=true;
+      if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
+    }
+    get chiefRally(){return this.s.n===4?this.floor.chiefRally||null:null;}
+    restoreRally(){
+      const r=this.chiefRally,duration=roarDuration+root.L4.SHAMAN.segments.Bless;
+      for(const m of this.mobs){
+        if(m.blessed!=null)m.blessed=Number.isFinite(m.blessed)&&typeof m.key==='string'&&m.key.startsWith('orc')?
+          clamp(m.blessed,0,root.L4.SHAMAN.bless.rounds):0;
+      }
+      if(r){
+        if(this.chief?.mode!=='chase'||this.shaman?.mode!=='chase'||
+            !Number.isFinite(r.remaining)||r.remaining<=0)delete this.floor.chiefRally;
+        else{
+          this.floor.awake[this.chief.ix]=true;
+          this.floor.chiefRally={duration,remaining:Math.min(r.remaining,duration)};
+        }
+      }
+      this.syncRally();
+    }
+    syncRally(){
+      const remaining=this.chiefRally?.remaining||0,cast=root.L4.SHAMAN.segments.Bless;
+      if(this.chief)this.chief.roar=Math.max(0,remaining-cast);
+      if(this.shaman)this.shaman.blessCast=remaining<=cast?remaining:0;
+    }
+    breakRally(){
+      // An interrupted prayer must not give the shaman an earlier attack.
+      const spell=root.L4.SHAMAN;
+      this.shaman.cd=Math.max(this.shaman.cd,this.chiefRally.remaining+spell.spellEverySec-spell.segments.Bless);
+      delete this.floor.chiefRally;
+      this.syncRally();
+      this.fx.blessBroken=true;
+    }
+    rallyStep(dt,r){
+      // Six one-second combat rounds. A blow already in flight uses the
+      // blessing at contact, before the clock advances at the end of a step.
+      for(const m of this.mobs)if(m.blessed)m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+      // A fallen caster can still have a spell in flight. Count its blessing
+      // down once per owner, even if two bolts are travelling together.
+      let fallen;
+      for(const b of this.shots)if(b.fallen!=null&&b.owner.blessed&&!fallen?.has(b.owner)){
+        const m=b.owner;
+        (fallen??=new Set()).add(m);
+        m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+        this.floor.remains[b.fallen].flight.blessed=m.blessed;
+      }
+      if(!r||this.chiefRally!==r)return;
+      if(beforeExpiry(dt,r.remaining)){
+        r.remaining-=dt;
+        if(Math.abs(r.remaining-root.L4.SHAMAN.segments.Bless)<1e-9)r.remaining=root.L4.SHAMAN.segments.Bless;
+        this.syncRally();return;
+      }
+      delete this.floor.chiefRally;
+      this.syncRally();
+      const caster=this.shaman,spell=root.L4.SHAMAN;
+      caster.cd=Math.max(caster.cd,spell.spellEverySec-spell.segments.Bless);
+      for(const m of this.mobs){
+        if(typeof m.key==='string'&&m.key.startsWith('orc')&&dist(caster,m)<=blessRange&&this.world.clear(caster,m))m.blessed=spell.bless.rounds;
+      }
+      this.fx.bless=true;
+    }
+    get eyeGaze(){return this.tyrant?.mode==='chase'?this.tyrant.gaze:null;}
+    get suppressed(){return this.inGaze(this.p,this.eyeGaze);}
+    inGaze(point,cone){
+      if(!cone?.open||dist(cone,point)>cone.length)return false;
+      const offset=Math.abs(angle(bearing(cone,point)-cone.yaw));
+      return offset<cone.angle/2-1e-9&&this.world.clear(cone,point);
+    }
+    setGaze(m,open){
+      m.gaze=gazeCone(m,this.p);
+      m.gaze.open=open;
+      m.gaze.shield=this.timers.shield;
+      if(open)this.fx.gazeOpen=true;
+      else this.fx.gazeBlink=true;
+    }
+    gazeStep(dt,cone){
+      if(this.eyeGaze!==cone)return;
+      const m=this.tyrant;
+      cone.x=m.x;cone.y=m.y;
+      if(beforeExpiry(dt,cone.remaining))cone.remaining-=dt;
+      else this.setGaze(m,!cone.open);
+    }
+    get dragonBreath(){return this.dragon?.breath||null;}
+    get breathDanger(){return this.inBreath(this.p,this.dragonBreath);}
+    get spentDragonBreaths(){
+      // The day also advances when resting on a different floor.
+      const lair=this.s.floors[9];
+      if(!lair)return null;
+      const dragon=Object.values(lair.foes).flat().find(m=>m.key==='redDragon'&&m.hp>0);
+      if(!dragon||dragon.breathDay!==this.s.days||!Number.isInteger(dragon.breathsUsed)||dragon.breathsUsed<1)return null;
+      const total=root.L9.DRAGON.breathsPerDay;
+      return {remaining:Math.max(0,total-dragon.breathsUsed),total};
+    }
+    get breathReady(){
+      const m=this.dragon;
+      return !!m&&m.hp>0&&m.mode!=='chase'&&!m.breath&&(m.breathDay!==this.s.days||
+        (!m.breathCooldown&&m.breathsUsed<root.L9.DRAGON.breathsPerDay));
+    }
+    inBreath(point,cone){
+      if(!cone)return false;
+      const dx=point.x-cone.x,dy=point.y-cone.y;
+      const sn=Math.sin(cone.yaw),cs=Math.cos(cone.yaw),along=dx*sn-dy*cs;
+      if(along<0||along>cone.length)return false;
+      const width=cone.mouth+(cone.width-cone.mouth)*along/cone.length;
+      return width/2-Math.abs(dx*cs+dy*sn)>1e-9&&this.world.clear(cone,point);
+    }
+    inPool(point){
+      const pool=this.pool;
+      return !!pool&&Math.abs(point.x-pool.x)<=pool.half&&Math.abs(point.y-pool.y)<=pool.half;
+    }
+    get quenched(){return this.inPool(this.p);}
+    // slide() attempts one axis at a time. Check the whole step so even
+    // a large stride cannot tunnel through the water.
+    crossesPool(m,x,y,r){
+      const pool=this.pool,k=pool.half+r;
+      return Math.min(m.x,x)<pool.x+k&&Math.max(m.x,x)>pool.x-k&&
+        Math.min(m.y,y)<pool.y+k&&Math.max(m.y,y)>pool.y-k;
+    }
+    restoreEmberLord(m){
+      if(this.crossesPool(m,m.x,m.y,.35)){
+        // Pre-pool saves may put the Lord on a wet tile. Prefer the
+        // nearest dry edge that also clears the hall's other occupants.
+        const p=this.pool,k=p.half+.36;
+        const edges=[{x:p.x+k,y:m.y},{x:m.x,y:p.y+k},{x:p.x-k,y:m.y},{x:m.x,y:p.y-k}];
+        const dry=edges.sort((a,b)=>dist(a,m)-dist(b,m)).find(q=>
+          this.world.free(q.x,q.y,.35)&&dist(q,this.p)>.61&&
+          this.mobs.every(o=>o===m||dist(o,q)>=this.bodyRadius(o)+this.bodyRadius(m)));
+        m.x=dry?.x??m.sx;m.y=dry?.y??m.sy;
+      }
+      const saved=m.flare;
+      if(!saved)return;
+      m.flareSpent=true;
+      if(m.mode!=='chase'||!Number.isFinite(saved.remaining)||saved.remaining<=0){
+        delete m.flare;return;
+      }
+      this.prepareFlare(m,Math.min(saved.remaining,flareDuration));
+      this.restoreAreaDefense(saved,m.flare,this.flareDanger ? .8 : 0);
+    }
+    get emberFlare(){return this.emberLord?.flare||null;}
+    flareContains(point,mark){
+      return !!mark&&mark.radius-dist(mark,point)>1e-9&&!this.inPool(point)&&this.world.clear(mark,point);
+    }
+    get flareDanger(){return this.flareContains(this.p,this.emberFlare);}
+    prepareFlare(m,remaining){
+      m.flare={x:m.x,y:m.y,radius:flareRadius,duration:flareDuration,remaining};
+      m.attack='Flare';m.outcome=null;m.wind=0;m.recovery=0;m.casting=false;m.walking=false;
+    }
+    kindle(m){
+      if(m.flareSpent||m.hp<=0||m.hp>=m.max*root.L6.LORD.flare.belowHpFraction)return;
+      m.flareSpent=true;
+      this.prepareFlare(m,flareDuration);
+      m.flare.shield=this.timers.shield;
+      this.fx.flareCast=true;
+    }
+    flareStep(dt,defense){
+      if(this.flareImpact){
+        this.flareImpact.remaining-=dt;
+        if(this.flareImpact.remaining<=0)this.flareImpact=null;
+      }
+      const m=this.emberLord,mark=this.emberFlare;
+      if(!mark)return;
+      if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
+      delete m.flare;
+      m.outcome='flare';m.recovery=.46;m.cd=Math.max(m.cd,1.4);
+      this.flareImpact={...mark,duration:.32,remaining:.32};
+      this.fx.flareImpact=true;
+      this.fx.partyFlare=this.company.some(a=>a.ally);
+      if(this.quenched&&dist(mark,this.p)<mark.radius)this.fx.quench=true;
+      if(beforeExpiry(mark.remaining,defense.shield))return;
+      const damage=this.dice(root.L6.LORD.flare.damage);
+      if(!beforeExpiry(mark.remaining,defense.evade)&&this.flareContains(this.p,mark))this.breathHit(0,damage);
+      if(this.s.dead)return;
+      for(const a of this.company)if(a.ally&&this.flareContains(a,mark))this.breathHit(a.ally,damage);
+    }
+    get pendingAreaAttack(){
+      if(this.s.n===6)return this.emberFlare;
+      if(this.s.n===8)return this.eyeGaze;
+      return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
+    }
+    validShield(seconds){
+      const {combat}=this.s;
+      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&this.validShieldTime(seconds);
+    }
+    validShieldTime(seconds){
+      const {party}=this.s;
+      return party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
+    }
+    recordShield(){
+      const {combat}=this.s,mark=this.pendingAreaAttack,seconds=this.timers.shield;
+      if(!combat&&!mark&&seconds>0)this.s.peacefulShieldSeconds=seconds;
+      else if(this.s.peacefulShieldSeconds!==undefined)delete this.s.peacefulShieldSeconds;
+      if(mark)mark.shield=seconds;
+      if(!combat)return;
+      // A warning can resolve later this tick, before the next save.
+      if(seconds>0)combat.orboSeconds=seconds;
+      else if(combat.orboSeconds!==undefined)delete combat.orboSeconds;
+    }
+    restoreAreaDefense(saved,mark,grace){
+      // Only a valid, active warning can carry Orbo’s remaining shield.
+      // Never extend a protected deadline beyond its saved protection.
+      const shield=saved.shield;
+      if(this.validShield(shield)&&Object.keys(mark).every(k=>saved[k]===mark[k])){
+        mark.shield=this.timers.shield=shield;
+      }
+      if(!beforeExpiry(mark.remaining,Math.max(this.timers.shield,this.timers.evade)))mark.remaining=Math.max(grace,mark.remaining);
+    }
+    restoreBreath(){
+      const m=this.dragon,b=m.breath;
+      m.breathsUsed=Number.isInteger(m.breathsUsed)?clamp(m.breathsUsed,0,root.L9.DRAGON.breathsPerDay):0;
+      m.breathCooldown=Number.isFinite(m.breathCooldown)?clamp(m.breathCooldown,0,breathInterval):0;
+      if(!b)return;
+      if(!Number.isFinite(b.yaw)||!Number.isFinite(b.remaining)||b.remaining<=0||m.mode!=='chase'){
+        delete m.breath;return;
+      }
+      m.breathDay=this.s.days;m.breathsUsed=Math.max(1,m.breathsUsed);
+      this.prepareBreath(m,flameCone(m,b.yaw,Math.min(b.remaining,breathDuration)));
+      // A reload drops the active dodge. Restore an escape window inside the cone.
+      this.restoreAreaDefense(b,m.breath,this.breathDanger ? .9 : 0);
+    }
+    drawBreath(m){
+      const cone=flameCone(m,bearing(m,this.p));
+      if(!this.inBreath(this.p,cone)&&this.company.filter(a=>a.ally&&this.inBreath(a,cone)).length<2)return;
+      if(m.breathDay!==this.s.days){m.breathDay=this.s.days;m.breathsUsed=0;}
+      m.breathsUsed++;
+      this.prepareBreath(m,cone);
+      cone.shield=this.timers.shield;
+      this.fx.breathCast=true;
+    }
+    prepareBreath(m,cone){
+      m.attack='Breath';m.outcome=null;m.recovery=0;
+      m.breath=cone;m.wind=0;m.casting=false;m.walking=false;
+    }
+    breathHit(i,damage){
+      if(!this.s.party[i].hp)return;
+      const roll=this.roll(20),dc=breathSave(this.s.lv,i);
+      const hit=Math.min(this.s.party[i].hp,roll>=dc?Math.ceil(damage/2):damage);
+      this.wound(i,hit);
+      this.note(kin[i].name+' · Breath save '+roll+' vs '+dc+' · −'+hit+' HP');
+    }
+    breathStep(dt,defense){
+      if(this.dragonImpact){
+        this.dragonImpact.remaining-=dt;
+        if(this.dragonImpact.remaining<=0)this.dragonImpact=null;
+      }
+      const cone=this.dragonBreath,m=this.dragon;
+      if(!cone)return;
+      if(beforeExpiry(dt,cone.remaining)){cone.remaining-=dt;return;}
+      delete m.breath;
+      m.outcome='breath';m.breathCooldown=breathInterval;m.recovery=.46;m.cd=1.4;
+      this.dragonImpact={...cone,duration:.35,remaining:.35};
+      this.fx.breathImpact=true;
+      // A split step can remove the last fallen ally before the HUD runs.
+      this.fx.partyBreath=this.company.some(a=>a.ally);
+      const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
+      const burn=(i,point)=>{
+        if(!shield&&this.inBreath(point,cone))this.breathHit(i,damage);
+      };
+      if(!beforeExpiry(cone.remaining,defense.evade))burn(0,this.p);
+      if(this.s.dead)return;
+      for(const a of this.company)if(a.ally)burn(a.ally,a);
+      // Fire giants ignore the flame. A hound caught in it saves as a 5 HD fighter.
+      for(const foe of this.mobs)if(foe.key==='hellHound'&&this.inBreath(foe,cone)){
+        const hit=this.roll(20)>=12?Math.ceil(damage/2):damage;
+        foe.hp-=hit;this.recoil(foe,m,hit);
+      }
+      this.cleanup();
+    }
+    get galleryStrike(){return this.s.n===5?this.floor.galleryStrike||null:null;}
+    get galleryPairAlive(){
+      return this.mobs.some(m=>m.key==='drowMage'&&m.hp>0)&&this.mobs.some(m=>m.key==='drowMatron'&&m.hp>0);
+    }
+    get galleryReady(){return this.s.n===5&&!this.floor.gallerySpent&&this.galleryPairAlive;}
+    get galleryDanger(){
+      const mark=this.galleryStrike;
+      return !!mark&&mark.radius-dist(this.p,mark)>1e-9&&this.world.clear(mark,this.p);
+    }
+    suspended(m){return m.key==='drowMatron'&&!!this.galleryStrike;}
+    callGallery(m){
+      if(this.s.n!==5||this.floor.gallerySpent||m.hp>=m.max*root.L5.MATRON.levitateBelowHpFraction||
+          !this.mobs.some(foe=>foe.key==='drowMage'&&foe.hp>0))return;
+      // Channel through the Matron. The original mage stays in her gallery,
+      // with one health pool and one reward. Even a lethal hit can trigger it.
+      m.hp=Math.max(1,m.hp);
+      m.wind=0;m.casting=false;m.walking=false;
+      this.floor.gallerySpent=true;
+      this.floor.galleryStrike={x:this.p.x,y:this.p.y,radius:galleryRadius,duration:galleryDuration,remaining:galleryDuration};
+      this.floor.galleryStrike.shield=this.timers.shield;
+      this.fx.galleryCast=true;
+    }
+    galleryStep(dt,defense){
+      if(this.galleryImpact){
+        this.galleryImpact.remaining-=dt;
+        if(this.galleryImpact.remaining<=0)this.galleryImpact=null;
+      }
+      const mark=this.galleryStrike;
+      if(!mark)return;
+      if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
+      const hit=this.galleryDanger&&!beforeExpiry(mark.remaining,Math.max(defense.shield,defense.evade));
+      delete this.floor.galleryStrike;
+      this.galleryImpact={...mark,duration:.28,remaining:.28};
+      this.fx.galleryImpact=true;
+      if(hit)this.wound(0,this.dice(root.L5.MAGE.level+'d6'));
+    }
+    checkKingMorale(m){
+      // Resolve once after the entire hit. A second real-time rune can land
+      // before a tabletop round has elapsed. A lethal hit never starts flight.
+      const {morale,call}=root.L2.KING;
+      if(m.hp<=0||m.hp>=m.max*morale.belowHpFraction||m.moraleChecked)return;
+      m.moraleChecked=true;
+      const roll=this.roll(100),held=roll<=morale.holdOnOrUnder;
+      this.fx.morale={roll,held,escort:false};
+      if(held)return;
+      // The room already owns its guard. Never summon a replacement.
+      const guards=this.floor.foes[m.ix].filter(a=>a.key==='goblinBoss'&&a.hp>0);
+      for(const guard of guards.slice(0,this.dice(call))){
+        guard.mode='chase';guard.lost=0;
+        this.fx.morale.escort=true;
+      }
+      this.startFlight(m,fleeDelay,fleeLimit);
+    }
+    startFlight(m,delay,remaining){
+      // Stop inside the north throat, before the Hourglass Vault boundary.
+      const hall=this.world.areas[m.ix];
+      m.flee={x:hall.x,y:hall.y-7,delay,remaining};
+      m.moraleChecked=true;m.mode='chase';m.lost=0;
+      m.wind=0;m.casting=false;m.recovery=0;m.resetStep=0;
+    }
+    flightWaypoint(m){
+      // Turn through the hall centre from a side passage, keeping the
+      // visible escape trail on the same route as the King.
+      const hall=this.world.areas[m.ix];
+      // Test body clearance, not just line of sight past a pillar.
+      const clear=to=>{
+        const steps=Math.ceil(dist(m,to)*5);
+        for(let i=1;i<=steps;i++){
+          if(!this.world.free(m.x+(to.x-m.x)*i/steps,m.y+(to.y-m.y)*i/steps,.35))return false;
+        }
+        return true;
+      };
+      if(clear(m.flee))return m.flee;
+      if(clear(hall))return hall;
+      const edge=hall.x+Math.sign(m.x-hall.x)*(hall.size-.55);
+      const aisle={x:edge,y:hall.y};
+      if(clear(aisle))return aisle;
+      const sidestep={x:edge,y:m.y};
+      return clear(sidestep)?sidestep:{x:hall.x,y:m.y};
+    }
+    flightGoal(m,dt){
+      const f=m.flee;
+      const pause=Math.min(dt,f.delay);
+      f.delay-=pause;
+      if(dt<=pause){m.yaw=turnTowards(m.yaw,bearing(m,f),dt,7);return null;}
+      f.remaining-=dt-pause;
+      const goal=this.flightWaypoint(m);
+      const blocking=dist(m,this.p)<1.2&&this.world.clear(m,this.p)&&Math.cos(bearing(m,this.p)-bearing(m,goal))>0;
+      if(blocking||f.remaining<=0||dist(m,f)<.16||m.y<=f.y){
+        delete m.flee;m.cornered=true;m.cd=Math.max(.4,m.cd);
+        this.fx.cornered=true;return null;
+      }
+      return {goal,speed:3.25*(dt-pause)/dt};
     }
     recoil(m,source,amount){
+      if(m===this.emberLord)this.kindle(m);
+      if(m===this.goblinKing)this.checkKingMorale(m);
+      if(m.key==='drowMatron')this.callGallery(m);
       m.flash=.32;m.hitAt=this.time;m.damageTaken=amount;
       // Keep a hit direction in the actor's frame. Never store the attacker
       // itself in the saved enemy (a companion can be targeting this actor).
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
-    receive(m,ranged=false){
+    get maulTarget(){return this.aim(maulReach,maulArc);}
+    inMaulAim(m){
+      return !this.suspended(m)&&dist(this.p,m)<=maulReach&&this.maulTarget===m;
+    }
+    canCounter(m,inAim){
+      const t=this.timers;
+      return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
+        this.p.stamina>=strikeCost&&(inAim??this.inMaulAim(m));
+    }
+    canRiposte(m,inAim){
+      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
+    }
+    defenseHint({attack,spell,guardable,seconds}){
+      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
+      if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
+      if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
+      if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
+      return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
+    }
+    guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
+    guardCost(attack){return attack==='Slam'?24:10;}
+    receive(m,ranged=false,source=m,contact=0,defense=this.timers,player=this.p){
       const t=this.timers,s=this.s;
-      if(t.evade||t.shield){this.fx.block=true;return t.evade?'dodge':'ward';}
-      const block=this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<1.37;
-      if(block&&t.parry){
-        this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
-        if(!ranged)m.stagger=1.05;
-        this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
+      // A bolt may still reach the pool after its owner falls.
+      if(m.key==='emberLord'&&this.inPool(player)){this.fx.quench=true;return 'ward';}
+      // One arrival cue per tick, from the first bolt’s path.
+      if(ranged)this.fx.boltImpact??=source;
+      const dodged=beforeExpiry(contact,defense.evade);
+      if(dodged||beforeExpiry(contact,defense.shield)&&!this.inGaze(player,this.eyeGaze)){
+        if(!dodged||ranged)this.fx.block=true;
+        return dodged?'dodge':'ward';
       }
-      const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0);
+      // A projectile can reach the guard before the current turn finishes.
+      let yaw=this.p.yaw;
+      if(ranged&&defense.startYaw!=null){
+        yaw=defense.startYaw+(defense.trackingError!=null?
+          trackingDelta(defense.trackingError,contact,6):defense.turnRate*contact);
+      }
+      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
+      if(guarding&&beforeExpiry(contact,defense.parry)){
+        const full=s.focus===3;
+        this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
+        if(ranged&&defense.dt!=null){
+          // A bolt may resolve before its caster takes this step.
+          // Charge only the time after deflection, exactly once.
+          m.cd=countdown(m.cd,defense.dt-contact);
+          (defense.deflected??=new Set()).add(m);
+        }
+        if(!ranged)m.stagger=1.05;
+        this.p.stamina=Math.min(100,this.p.stamina+14);
+        const counter=!ranged&&this.canRiposte(m);
+        this.message=ranged?(full?'Deflected · Runes full':'Deflected · Rune restored'):
+          counter?'Parried · Strike now for double damage':'Parried · Foe staggered';
+        if(counter)this.fx.riposteOffer={target:m,message:this.message};
+        return 'parry';
+      }
+      const bless=s.n===4&&beforeExpiry(contact,m.blessed)?root.L4.SHAMAN.bless.bonus:0;
+      const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0)+bless;
       let i=0;
-      if(!block&&this.rng()<.38){
-        const options=s.party.map((p,j)=>j&&p.up&&p.hp>0?j:0).filter(Boolean);
+      if(!guarding&&this.rng()<.38){
+        // Only deployed spirits can share incoming damage. A peaceful guide
+        // can become a combatant before the next formation update.
+        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this.revivals,j)&&
+          this.company.some(a=>a.ally===j||a.art===kin[j].key)?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
+      // Macar intercepted the blow even if he lacks the stamina to block it.
+      const elapsed=Math.max(0,(defense.dt??contact)-contact);
+      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack),elapsed);
       if(block){
+        // A later impact in this step must see the same empty guard as the next frame.
+        if(this.p.stamina===0)this.guarding=false;
         this.fx.block=true;
-        const cost=m.attack==='Slam'?24:10;
-        if(!this.spend(cost)){t.stun=.56;this.guarding=false;this.message='Guard broken';}
         s.focus=Math.min(3,s.focus+1);
+      }else if(guarding){
+        // Charge the time since impact, including the partial step before a save.
+        t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
+        this.guarding=false;this.message='Guard broken';
       }
-      if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
-        const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+      if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
+        const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
+        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12){
+          // The hit can precede the end of this simulation step.
+          const elapsed=Math.max(0,(defense.dt??0)-contact);
+          t.poison=s.poisonSeconds=4-elapsed;
+        }
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
     }
-    think(m,dt){
-      const p=this.p,t=this.time,d=dist(m,p),w=this.world;
-      m.walking=false;
-      m.stagger=Math.max(0,(m.stagger||0)-dt);
-      if(d>26&&m.mode==='idle')return;
-      if(m.mode==='chase'&&!m.wind&&!m.recovery){
-        const yaw=m.yaw??bearing(m,p);
-        m.yaw=angle(yaw+clamp(angle(bearing(m,p)-yaw),-dt*7,dt*7));
+    // Fan out around Macar until each hunter has a clear approach.
+    // Sum both shoulders so the middle hunter in a line can run straight.
+    packAngle(m){
+      const from=bearing(this.p,m);
+      let turn=0;
+      for(const mate of this.mobs){
+        if(mate===m||mate.hp<=0||mate.mode!=='chase'||dist(m,mate)>4||!pounces(mate))continue;
+        const gap=angle(bearing(this.p,mate)-from);
+        if(Math.abs(gap)>=1.15||!this.world.clear(m,mate))continue;
+        const side=Math.sign(gap)||(this.mobs.indexOf(mate)>this.mobs.indexOf(m)?1:-1);
+        turn+=side*(1.15-Math.abs(gap));
       }
-      m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
+      return clamp(turn,-.8,.8);
+    }
+    // Keep facing Macar. When backed against a wall, try the open shoulder
+    // instead of turning away or walking into the stone.
+    retreatStep(m,d,dt,clearance){
+      const face=bearing(m,this.p),x=m.x,y=m.y;
+      const step=Math.min(1.65*dt,clearance-d);
+      if(step>0){
+        const side=m.hits%2?1:-1;
+        for(const offset of [Math.PI,side*Math.PI/2,-side*Math.PI/2]){
+          this.slide(m,Math.sin(face+offset)*step,-Math.cos(face+offset)*step,.35);
+          // An oblique retreat can slide a few millimetres along a wall.
+          // Reject that partial step and try a full sidestep instead.
+          if(Math.hypot(m.x-x,m.y-y)>=step*.5)break;
+          m.x=x;m.y=y;
+        }
+      }
+      locomotion(m,x,y,dt,face,7);
+    }
+    think(m,dt,defense=this.timers){
+      const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
+      if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
+      m.stagger=countdown(m.stagger,dt);
+      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
+      if(d>26&&m.mode==='idle')return;
+      m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);
+      if(!defense.deflected?.has(m))m.cd=countdown(m.cd,dt);
+      if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
-      if(m.mode!=='chase'&&sight&&d<(this.sneak?3.1:this.running?11:7.1))this.alert(m.ix);
-      let goal,velocity;
-      if(m.mode==='chase'){
+      // A returning foe can see the player just beyond its patrol range.
+      // Let it walk home instead of rolling initiative every frame.
+      const withdrawing=m.mode==='return'&&(beyondPursuit(m,m)||beyondPursuit(m,p));
+      if(m.mode!=='chase'&&!withdrawing&&sight){
+        // Leave roughly half a second of quiet walking inside maul reach.
+        // Patrols already alerted and entire boss rooms retain their vigilance.
+        const quiet=this.sneak&&this.ambushable(m);
+        const detection=quiet?1.9:this.sneak?3.1:this.running?11:7.1;
+        if(d<detection)this.alert(m.ix);
+      }
+      if((m===this.chief&&m.roar>0)||(m===this.shaman&&this.chiefRally)){
+        m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+      }
+      if(m===this.dragon&&m.breath){
+        m.yaw=turnTowards(m.yaw,m.breath.yaw,dt,7);return;
+      }
+      let goal,velocity,flankAngle=0;
+      if(m===this.goblinKing&&m.flee){
+        const flight=this.flightGoal(m,dt);
+        if(!flight)return;
+        goal=flight.goal;velocity=flight.speed;
+      }else if(m.mode==='chase'){
         m.lost=sight?0:(m.lost||0)+dt;
-        if(m.lost>5||d>18||Math.hypot(m.sx-m.x,m.sy-m.y)>19){
-          m.mode='return';m.wind=0;return;
+        if(m.lost>5||d>18||beyondPursuit(m,m)){
+          m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
-        const ranged=m.boss||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+        const ranged=this.canLaunchBolt(m);
         // Leave room for the complete silhouette and the player's response.
-        const reach=m.boss?2.52:m.size<1.3?1.65:2.22;
+        const reach=meleeReach(m);
         if(m.wind>0){
-          m.wind=Math.max(0,m.wind-dt);
+          const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
+          m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
-            if(!m.casting)this.fx.impact=m;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
-            const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
-            if(m.casting){this.launch(m);m.outcome='cast';}
-            else if(d<reach+(m.attack==='Slam' ? .22:.5)&&sight&&Math.abs(angle(bearing(m,p)-m.aim))<arc)m.outcome=this.receive(m);
-            else {this.fx.miss=true;m.outcome=this.timers.evade?'dodge':'miss';}
+            if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
+            else{
+              m.outcome=sight&&inSwing(m,p,d)?this.receive(m,false,m,windRemaining,defense):
+                beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';
+              // A missed roll and a clean evasion both carry through air.
+              if(m.outcome==='miss'||m.outcome==='dodge')this.fx.miss=true;
+              else this.fx.impact=m;
+            }
+            // The riposte window opens on contact, not at the end of this step.
+            const elapsed=dt-windRemaining;
+            if(m.outcome==='parry'){
+              m.stagger=countdown(m.stagger,elapsed);
+              m.cd=countdown(m.cd,elapsed);
+            }
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
-            m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
+            m.recovery=countdown(.46,dt-windRemaining);m.hits++;
+            // Existing cooldowns already advanced at the start of think.
+            const cooldown=(m.boss?1.4:1.86)+this.rng()*.58;
+            m.cd=Math.max(m.cd,countdown(cooldown,elapsed));
           }
           return;
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // Hold the central eye still. A close fighter can still be bitten.
+        // Leave time for a complete eye-ray windup before reopening.
+        if(m===this.tyrant&&m.gaze){
+          if(m.gaze.open&&(d>reach||!this.suppressed)){
+            m.yaw=turnTowards(m.yaw,m.gaze.yaw,dt,7);return;
+          }
+          if(!m.gaze.open&&d>reach&&!m.cd&&m.gaze.remaining<=castDuration+dt)return;
+        }
+        // A dodge may end inside the giant's stance. Give ground during
+        // cooldown without interrupting a crossing or delaying the next hit.
+        if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
+          this.retreatStep(m,d,dt,giantClearance);return;
+        }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
           const step=Math.min(dt,m.resetStep),face=bearing(m,p);
           const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
@@ -728,37 +2362,67 @@
           this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
             (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
           m.resetStep-=step;
-          const moved=Math.hypot(m.x-x,m.y-y);
-          m.walking=moved>.0001;m.travelled=(m.travelled||0)+moved;
+          const moved=locomotion(m,x,y,dt,face,7);
+          // Count only resolved backwards strides. A blocked retreat or
+          // sideways slide must not advance the reverse walk cycle.
+          if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
           m.strafe=m.walking?Math.sign(side):0;
           return;
         }
         m.strafe=0;m.resetStep=0;
+        const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
+        const beast=pounces(m);
         if(sight&&!m.cd&&(d<reach||ranged&&d<10.5)){
+          // Finish turning before committing a telegraph. An actor coming out
+          // of a flank must not snap instantly to face a new target bearing.
+          const targetYaw=bearing(m,p);
+          m.yaw=turnTowards(m.yaw,targetYaw,dt,7);
+          if(Math.abs(angle(targetYaw-m.yaw))>1e-7)return;
           const cast=ranged&&d>reach;
-          const heavy=m.boss||/orc|ogre|giant|hulk|guard|stone|king|chief|duergar/i.test(m.key);
-          const beast=/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
-          const attack=cast?'Cast':beast?'Pounce':heavy&&!(m.hits%2)?'Slam':'Sweep';
-          const duration=cast ? .84 : attack==='Slam' ? .91 : beast ? .52 : .58;
+          // Punish a raised guard with a slower, costlier blow. A timed
+          // parry or sidestep still counters it after the windup begins.
+          const slam=heavy&&(!(m.hits%2)||(!ranged&&this.guardsAgainst(m)));
+          const attack=cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
+          const duration=windupSeconds(attack);
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
-          if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
-              (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+          if(!cast&&overlapsMelee(m,duration,this.mobs,defense))return;
+          // A close ambush can reach windup without a pursuit step.
+          m.turnToChase=false;
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
-        if(sight&&d<reach-.24)return;
+        if(sight&&ranged&&!m.boss&&m.cd&&d<8){
+          this.retreatStep(m,d,dt,5);return;
+        }
+        if(sight&&d<reach-.24){
+          m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+        }
+        if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         goal=sight?p:m.last||p;
-        velocity=m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
+        velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
+        if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
+        if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
       }else{
-        goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
+        if(m.mode==='return'){
+          // Rejoin a stable slot before following the moving patrol target.
+          goal={x:m.sx,y:m.sy};
+          const home=w.areas[m.ix];
+          // Aim through the doorway before turning toward a flank, even in small rooms.
+          // Re-evaluating the route on the way out can reverse every step.
+          if(!m.crossedHall){
+            if(dist(m,home)<=home.size*.53||dist(m,goal)<=2)m.crossedHall=true;
+            else goal=home;
+          }
+        }else goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;
         if(dist(m,goal)<.1){m.mode='idle';return;}
       }
-      const dir=bearing(m,goal);
+      let dir=bearing(m,goal);
+      if(flankAngle&&w.free(m.x+Math.sin(dir+flankAngle)*.65,m.y-Math.cos(dir+flankAngle)*.65,.35))dir+=flankAngle;
       let vx=Math.sin(dir),vy=-Math.cos(dir);
       // When another attacker occupies the direct line, steer around
       // its near shoulder instead of continually pushing into its back.
@@ -778,7 +2442,7 @@
         const repel=Math.max(0,space+.14-len)*1.7/len;
         vx-=x*repel;vy-=y*repel;
         const across=dx*y-dy*x;
-        if(m.mode!=='chase'||x*dx+y*dy<.1||Math.abs(across)>space)continue;
+        if((m.mode!=='chase'&&m.mode!=='return')||x*dx+y*dy<.1||Math.abs(across)>space)continue;
         if(obstructed)continue;
         let side=m.flank||(across>0?-1:1);
         if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35))side=-side;
@@ -797,56 +2461,151 @@
       const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
-      const moved=Math.hypot(m.x-x,m.y-y);
-      if(moved>.0001){
-        m.walking=true;
-        m.travelled=(m.travelled||0)+moved;
-        if(m.mode!=='chase'){
-          const dir=Math.atan2(m.x-x,y-m.y);
-          m.yaw=angle((m.yaw??dir)+clamp(angle(dir-(m.yaw??dir)),-dt*4,dt*4));
-        }
-      }
+      const rate=m.mode==='chase'?7:4;
+      // A surprised patrol plants for its first turn. Once underway,
+      // leave combat sidesteps, knockback recovery and pursuit free.
+      // Hits count lifetime attacks, including fights before returning home.
+      const opening=m.turnToChase===true&&!m.flee;
+      const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
+      if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
+      locomotion(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
     incoming(){
-      const p=this.p;
+      const p=this.p,gaze=this.eyeGaze;
+      // A blink can end while a strike is winding up or a ray is in flight.
+      // Only the dodge is certain to protect Macar past the next opening.
+      const shield=this.suppressed?0:this.timers?.shield||0;
+      const protectedUntil=Math.max(this.timers?.evade||0,
+        gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
-      const consider=(from,spell,seconds,span)=>{
-        if(best&&best.seconds<=seconds)return;
+      const consider=(from,spell,seconds,span,attacker=from)=>{
+        // An absorbed hit must not hide the next attack after protection ends.
+        if(beforeExpiry(seconds,protectedUntil))return;
+        if(best){
+          const delta=seconds-best.seconds;
+          if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
+        }
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={seconds,spell,sector,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        best={seconds,spell,sector,venom:venomous(attacker),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
-        if(!m.wind||m.hp<=0||dist(m,p)>(m.casting?11:3.3)||!this.world.clear(m,p))continue;
-        if(m.casting)consider(m,true,m.wind+(dist(m,p)-.52)/5.5,2.8);
-        else consider(m,false,m.wind,m.duration||.58);
+        if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
+        if(m.casting){
+          const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
+          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8,m);
+        }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
-        const dx=p.x-b.x,dy=p.y-b.y,sq=b.vx*b.vx+b.vy*b.vy;
-        if(!sq)continue;
-        const t=(dx*b.vx+dy*b.vy)/sq;
-        const miss2=(dx-b.vx*t)**2+(dy-b.vy*t)**2;
-        if(t<0||miss2>.52**2||!this.world.clear(b,p))continue;
-        const seconds=Math.max(0,t-Math.sqrt((.52**2-miss2)/sq));
-        if(seconds<=b.life)consider(b,true,seconds,2.8);
+        if(b.owner?.key==='emberLord'&&this.quenched)continue;
+        const seconds=boltContact(b,p,b);
+        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8,b.owner);
       }
       return best;
     }
-    launch(m){
-      const t=m.aim;
-      this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
-        vx:Math.sin(t)*5.5,vy:-Math.cos(t)*5.5,owner:m,life:3});
+    canLaunchBolt(m){
+      return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
     }
-    projectiles(dt){
-      this.shots=this.shots.filter(b=>{
-        b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-        b.z+=(this.eyeZ-.2-b.z)*Math.min(1,dt*2.2);
-        if(b.life<=0||!this.world.free(b.x,b.y,.02))return false;
-        if(dist(b,this.p)<.52){this.receive(b.owner,true);return false;}
-        return true;
-      });
+    fallenCaster(b,owners){
+      const {fallen,ix,key,sx,sy,serial,life}=b;
+      if(!Number.isSafeInteger(fallen)||fallen<0||!Number.isSafeInteger(ix)||
+        !Number.isFinite(sx)||!Number.isFinite(sy)||typeof key!=='string')return;
+      const body=this.floor.remains[fallen],stamp=body?.flight,room=this.rooms[ix];
+      // Never grant a flight from the bolt alone. Match the original patrol
+      // and the releases still airborne when this particular caster fell.
+      if(!stamp||!room||body.key!==key||stamp.ix!==ix||stamp.sx!==sx||stamp.sy!==sy||
+        this.world.cell(sx,sy)!==this.world.areas[ix]||
+        !Number.isSafeInteger(stamp.hits)||!Array.isArray(stamp.releases)||stamp.releases.length>2||
+        !stamp.releases.some(r=>r&&r.serial===serial&&r.life===life)||
+        !(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key)||
+        this.mobs.some(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy))return;
+      if(!owners.has(fallen)){
+        // Derive damage and boss status from the campaign. This owner never
+        // joins the living encounter, grants XP or acts again.
+        const m=this.monster(key);
+        if(m.art!==body.art||key==='orcChief')return;
+        const blessed=this.s.n===4&&key.startsWith('orc')&&Number.isFinite(stamp.blessed)?
+          clamp(stamp.blessed,0,root.L4.SHAMAN.bless.rounds):0;
+        owners.set(fallen,{...m,hp:0,ix,sx,sy,hits:stamp.hits,blessed});
+      }
+      return owners.get(fallen);
+    }
+    restoreBolts(combat){
+      const saved=combat.bolts;
+      delete combat.bolts;
+      if(!Array.isArray(saved)||saved.length>(this.mobs.length+this.floor.remains.length)*2)return;
+      const owners=new Map();
+      for(const b of saved){
+        if(!b)continue;
+        const {x,y,z,vx,vy,life,ix,key,sx,sy,serial}=b;
+        if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
+          Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
+          Math.abs(z-this.world.floorAt(x,y))>10)continue;
+        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0):
+          this.fallenCaster(b,owners);
+        if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
+          this.shots.some(shot=>shot.ix===ix&&shot.key===key&&shot.sx===sx&&shot.sy===sy&&
+            (shot.owner!==owner||shot.serial===serial)))continue;
+        // Reject paths that could only have reached this position through cover.
+        const origin=boltEndpoint(b,b,life-boltLife);
+        if(!this.world.free(origin.x,origin.y,.02)||!this.world.clear(origin,b))continue;
+        const shot=flyingBolt(owner,{x,y,z,vx,vy,life},serial);
+        if(b.fallen!=null)shot.fallen=b.fallen;
+        this.shots.push(shot);
+      }
+      if(this.shots.length)combat.bolts=this.shots;
+    }
+    launch(m,firstStep){
+      this.shots.push(flyingBolt(m,{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
+        ...boltVelocity(m.aim),life:boltLife,firstStep},m.hits+1));
+    }
+    projectiles(dt,defense=this.timers,before=Infinity){
+      if(!this.shots.length||this.s.dead||this.s.won)return;
+      // Plan without moving any bolt. A lethal impact freezes all remaining shots.
+      const impacts=[],moves=before===Infinity?new Map():null;
+      for(const b of this.shots){
+        if(b.life<=0)continue;
+        // A new bolt only travels for the part of this tick after release.
+        const flight=b.firstStep??dt;
+        const contact=strideContact(b,this.p,dt,flight,defense);
+        const hit=contact<=flight&&beforeExpiry(contact,b.life);
+        const at=dt-flight+contact;
+        // Before a melee contact, resolve only strictly earlier hits. Leave
+        // ties to melee and advance surviving bolts once at the end of the tick.
+        if(!moves&&(!hit||before-at<=1e-9))continue;
+        const elapsed=hit?contact:Math.min(flight,b.life);
+        const end=boltEndpoint(b,b,elapsed);
+        // Cover beyond a valid impact must not swallow the hit.
+        if(!clearBoltPath(this.world,b,end))continue;
+        if(hit)impacts.push({b,at});
+        else if(beforeExpiry(elapsed,b.life))moves.set(b,{end,elapsed});
+      }
+      // Include release delays in the impact order. Keep launch order on ties.
+      impacts.sort((a,b)=>a.at-b.at);
+      let resolved=0;
+      for(const {b,at} of impacts){
+        // Water and gaze protection depend on position at impact.
+        const player=this.eyeGaze?.open||b.owner.key==='emberLord'?
+          stridePoint(defense,this.p,dt,at):this.p;
+        this.receive(b.owner,true,boltSource(this.p,b),at,defense,player);
+        resolved++;
+        if(this.s.dead||this.s.won)break;
+      }
+      if(!moves||this.s.dead||this.s.won){
+        if(resolved){
+          const spent=new Set(impacts.slice(0,resolved).map(hit=>hit.b));
+          this.shots=this.shots.filter(shot=>!spent.has(shot));
+        }
+        return;
+      }
+      this.shots=Array.from(moves.keys());
+      for(const [b,{end,elapsed}] of moves){
+        b.firstStep=undefined;
+        b.x=end.x;b.y=end.y;b.life-=elapsed;
+        b.z+=(this.eyeZ-.2-b.z)*Math.min(1,elapsed*2.2);
+      }
     }
     cleanup(){
       const dead=this.mobs.filter(m=>m.hp<=0);
@@ -855,95 +2614,443 @@
           if(this.locked===m)this.locked=null;
           const body={key:m.key,art:m.art,x:m.x,y:m.y,size:m.size,yaw:m.yaw??bearing(m,this.p),
             fallDir:bearing(this.p,m),flash:0};
+          for(const b of this.shots)if(b.owner===m)b.fallen=this.floor.remains.length;
           this.floor.remains.push(body);
           this.corpses.push({...body,fallenAt:this.time});
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
+        if(this.emberLord&&this.emberLord.hp<=0){
+          delete this.emberLord.flare;delete this.fx.flareCast;this.emberLord=null;
+        }
+        if(this.goblinKing&&this.goblinKing.hp<=0){delete this.goblinKing.flee;this.goblinKing=null;}
+        if(this.chiefRally&&(this.chief.hp<=0||this.shaman.hp<=0))this.breakRally();
+        if(this.chief&&this.chief.hp<=0)this.chief=null;
+        if(this.shaman&&this.shaman.hp<=0)this.shaman=null;
+        if(this.tyrant&&this.tyrant.hp<=0)this.tyrant=null;
+        if(this.dragon&&this.dragon.hp<=0)this.dragon=null;
+        if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
         for(const m of dead){
-          const f=this.floor,ix=m.ix;
-          f.foes[ix]=f.foes[ix].filter(e=>e.hp>0);
-          if(f.foes[ix].length||f.cleared.includes(ix)||m.guard&&f.guard)continue;
+          const f=this.floor,ix=m.ix,group=f.foes[ix];
+          f.foes[ix]=group.filter(e=>e.hp>0);
+          // The ruby encounter owns its lever independently of ordinary room clears.
+          if(f.foes[ix].length||(m.guard?f.guard:f.cleared.includes(ix)))continue;
           if(m.guard)f.guard=true;else f.cleared.push(ix);
           if(this.s.n===10&&f.boss&&this.rooms[ix].action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-this.s.xp));
           this.s.bag.rations+=this.roll(3)===1?1:0;
           this.fx.victory=true;
-          this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+dead.reduce((n,e)=>n+e.xp,0)+' XP');
+          this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+group.reduce((n,e)=>n+e.xp,0)+' XP');
         }
         this.refresh();
       }
+      if(this.s.combat){
+        // Keep the release record only while the flight exists. A later
+        // checkpoint must not be able to replay a spent bolt.
+        for(const b of this.s.combat.bolts||[])if(b.fallen!=null)delete this.floor.remains[b.fallen].flight;
+        for(const b of this.shots)if(b.fallen!=null){
+          const {ix,sx,sy,hits,blessed}=b.owner;
+          const stamp=this.floor.remains[b.fallen].flight??={ix,sx,sy,hits,blessed,releases:[]};
+          stamp.releases.push({serial:b.serial,life:b.life});
+        }
+        if(this.shots.length)this.s.combat.bolts=this.shots;
+        else if(this.s.combat.bolts)delete this.s.combat.bolts;
+      }
       if(this.s.combat&&!this.shots.length&&!this.mobs.some(m=>m.mode==='chase')){
         this.s.combat=null;
+        this.recordShield();
         if(!dead.length)this.message='You slipped out of sight.';
       }
     }
+    // Resolve the ward per victim before applying damage, so hitting a
+    // nearby wight with an area rune cannot bypass the King's defence.
+    runeDamage(foe,base){
+      if(this.suspended(foe))return 0;
+      const damage=base+2*this.s.talents.lore;
+      if(foe.key!=='king'||this.s.n!==10)return damage;
+      const guarded=foe.runeGuard>0;
+      foe.runeGuard=runeGuardDuration;
+      if(!guarded)return damage;
+      this.fx.runeGuard=true;
+      return Math.ceil(damage/2);
+    }
+    ambushable(m){
+      return !this.s.combat&&!this.floor.awake[m.ix]&&m.mode==='idle'&&!m.guard&&!m.boss&&!this.world.areas[m.ix]?.boss;
+    }
+    get ambushTarget(){
+      const t=this.timers;
+      if(!this.sneak||this.s.dead||this.s.won||t.swing||t.evade||t.stun||this.p.stamina<strikeCost)return null;
+      const m=this.maulTarget;
+      return m&&this.ambushable(m)?m:null;
+    }
+    get needsHealing(){return this.s.party.some(p=>p.up&&p.hp<p.max);}
+    get strikeDelay(){return guardDelay(this.timers);}
+    get staminaRate(){return 20+4*this.s.talents.vigor;}
+    get heldStrikeDelay(){
+      const missing=strikeCost-this.p.stamina;
+      if(missing<=0)return this.strikeDelay;
+      return Math.max(this.strikeDelay,this.timers.regen+missing/this.staminaRate);
+    }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
-      if(t.swing||t.evade||t.stun)return;
+      if(s.dead||s.won)return;
+      const wait=this.strikeDelay;
+      if(wait){
+        if(cast)this.message='Wait '+(Math.ceil(wait*10)/10).toFixed(1)+' s before casting.';
+        return;
+      }
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
       }
-      const m=this.aim(cast?14:2.78,cast ? .35:.63),support=rune===3||rune===4;
-      if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
-      if(!cast&&!this.spend(9)){this.message='Catch your breath.';return;}
-      t.swing=cast ? .74:.57;this.guarding=false;
-      this.fx.swing=true;
-      if(!m&&!support){
-        if(this.aim(14))this.message='Close the distance or cast a rune.';
+      if(rune===4&&!this.needsHealing){
+        this.message='Company at full health · No rune spent';return;
+      }
+      const ambush=cast?null:this.ambushTarget;
+      const support=rune===3||rune===4;
+      const m=support?null:cast?this.aim(this.runeReach,.35):ambush||this.maulTarget;
+      if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
+      // Alert the eye before spending focus, including an opening ranged shot.
+      if(cast&&this.tyrant){
+        if(!support&&m?.ix===this.tyrant.ix&&this.tyrant.mode!=='chase')this.alert(m.ix);
+        if(this.suppressed){
+          this.fx.suppressed=true;
+          this.message='Gaze blocked the spell · No rune spent';
+          return;
+        }
+      }
+      if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
+      if(!cast&&!this.spend(strikeCost)){
+        this.message='Strike requires '+strikeCost+' stamina.'+(this.guarding?' Release Block to recover.':'');
         return;
       }
-      const before=new Map(this.mobs.map(e=>[e,e.hp]));
-      const surprise=m&&this.sneak&&m.mode!=='chase';
-      if(m&&!support)this.alert(m.ix);
-      if(cast){
-        const victims=this.enemies;
-        if(!this.power(rune))return;
-        t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
-        if(rune===3)t.shield=4.5;
-        if(!support){
-          const hitList=rune===1?[m]:victims;
-          const extra=2*s.talents.lore;
-          if(extra)this.message+=' · +'+extra+' per target';
-          for(const foe of hitList){
-            foe.hp-=extra;
-            this.alert(foe.ix);foe.flash=.24;
-            if(rune===2){foe.wind=0;foe.cd=2.8;}
+      this.interruptedDig=t.dig;
+      t.dig=0; // A committed attack supersedes any remaining excavation strokes.
+      t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
+      this.swingKind=cast?'rune':'maul';
+      if(cast)s.castSeconds=t.swing;
+      if(!cast){
+        // Commit one target and direction at windup; never retarget mid-swing.
+        this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
+          surprise:!!ambush,remaining:maulTiming.contact};
+        if(m)this.alert(m.ix);
+        else if(this.aim(this.runeReach))this.message='Close the distance or cast a rune.';
+        return;
+      }
+      this.fx.swing=true;
+      // Damage, interrupts and recoil all use the same committed targets.
+      if(m)this.alert(m.ix);
+      const victims=support?[]:rune===1?[m]:this.runeTargets(m);
+      const before=victims.map(foe=>foe.hp);
+      if(!this.power(rune,victims))return;
+      t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
+      if(rune===3){
+        t.shield=shieldDuration;
+        this.recordShield();
+      }
+      if(!support){
+        if(this.fx.runeGuard)this.message+=' · Rune damage to King halved';
+        for(const foe of victims){
+          if(this.suspended(foe))continue;
+          this.alert(foe.ix);foe.flash=.24;
+          if(foe===this.shaman&&this.chiefRally&&(foe===m||rune===2))this.breakRally();
+          if(rune===2){
+            foe.wind=0;foe.cd=2.8;
+            if(foe===this.dragon&&foe.breath){
+              delete foe.breath;delete this.fx.breathCast;
+              foe.breathCooldown=breathInterval;
+            }
           }
         }
-      }else{
-        const dealt=this.blow(0,m,false);
-        if(dealt){
-          m.flash=.21;
-          if(m.stagger){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
-          else if(surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
-          s.focus=Math.min(3,s.focus+1);
-        }
       }
-      if(m&&!support){
-        s.combat.round++;
-        if(s.flags.crownChoice==='wear')m.hp-=2;
-      }
-      for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
+      if(m&&!support)s.combat.round++;
+      const assist=m&&!support?this.crownAssist(m):null;
+      victims.forEach((foe,i)=>{
+        if(foe.hp<before[i])this.recoil(foe,this.p,before[i]-Math.max(0,foe.hp));
+      });
+      this.finishStrike(assist);
+    }
+    finishStrike(assist){
       this.cleanup();
+      // A room-clear notice replaces the initial hit or miss.
+      if(assist)this.message+=' · '+assist;
+    }
+    crownAssist(target){
+      if(this.s.flags.crownChoice!=='wear')return;
+      const dealt=Math.min(2,target.hp);
+      target.hp-=2;
+      if(dealt>0){
+        const caption='Crown thrall · '+dealt+' damage';
+        this.note(caption+' · '+target.name);
+        return caption;
+      }
+    }
+    meleeStep(dt,wardAtStart=this.pendingStrike?.target?.runeGuard){
+      const attack=this.pendingStrike;
+      if(!attack)return;
+      if(this.s.dead||this.s.won||attack.world!==this.world||this.timers.stun){
+        this.pendingStrike=null;return;
+      }
+      const contact=attack.remaining;
+      attack.remaining-=dt;
+      if(attack.remaining>1e-9)return;
+      this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
+      if(this.timers.swing>0)this.s.maulRecovery=this.timers.swing;
+      this.fx.swing=true;
+      const m=attack.target,p=this.p,s=this.s;
+      if(!m||m.hp<=0||this.suspended(m)||!this.mobs.includes(m))return;
+      const direction=bearing(p,m),d=dist(p,m);
+      const side=Math.abs(angle(direction-attack.yaw)),facing=Math.abs(angle(direction-p.yaw));
+      const h=this.world.floorAt(m.x,m.y);
+      const look=clamp(attack.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+      const viewLook=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
+      const cone=maulArc+Math.atan2(.36,d);
+      if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
+        this.message='The maul finds only air.';return;
+      }
+      const hp=m.hp,dealt=this.blow(0,m,false);
+      if(dealt){
+        this.fx.maulPan=Math.sin(direction-p.yaw);
+        m.flash=.21;
+        if(m===this.shaman&&this.chiefRally)this.breakRally();
+        // Enemy timers still reflect the start of the step at maul contact.
+        if(beforeExpiry(contact,m.stagger)){m.stagger=0;m.hp-=dealt;this.message='Riposte · '+(dealt*2)+' damage';}
+        else if(attack.surprise){m.hp-=dealt;this.message='Ambush · '+(dealt*2)+' damage';}
+        if(beforeExpiry(contact,wardAtStart)){
+          m.runeGuard=0;
+          this.message+=' · Ward broken';
+        }
+        s.focus=Math.min(3,s.focus+1);
+      }
+      if(s.combat)s.combat.round++;
+      const assist=this.crownAssist(m);
+      if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
+      this.finishStrike(assist);
+    }
+    enemyStep(m,dt,defense){
+      if(this.shots.length&&!m.casting&&windDue(m.wind,dt)){
+        this.projectiles(dt,defense,m.wind);
+        if(this.s.dead||this.s.won)return;
+      }
+      this.think(m,dt,defense);
     }
     tick(dt,input={}){
-      if(this.s.dead||this.s.won)return;
+      if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
       this.fx={};this.message='';
+      // Resolve movement and earlier contacts up to the next field transition.
+      // Share feedback across both intervals and sample attack only once.
+      const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
+      // A held attack starts its next windup at recovery, even between frames.
+      const ready=input.attack&&!input.block?this.heldStrikeDelay:0;
+      const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
+      const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
+      const first=Math.min(attackAt,fieldAt),last=Math.max(attackAt,fieldAt);
+      this.stepToContact(first,input,first===attackAt);
+      if(first===dt||this.s.dead||this.s.won)return;
+      if(last>first){
+        this.stepToContact(last-first,input,last===attackAt);
+        if(this.s.dead||this.s.won)return;
+      }
+      if(last<dt)this.stepToContact(dt-last,input,false);
+    }
+    waitingForGuard(input){
+      const stamina=this.p.stamina;
+      return !!input.block&&stamina<1&&(this.refillingGuard||stamina===0);
+    }
+    stepToContact(dt,input,allowAttack){
+      // Snapshot deadlines before advancing. Movement after an impact cannot
+      // change reach or guard angle, and a cancelled attack cannot stall time.
+      let contacts;
+      // Resume an exhausted sprint at the first stamina mark, even mid-frame.
+      if(this.winded&&input.run&&input.forward>0&&!input.sneak&&!input.block&&this.p.stamina<strikeCost){
+        const restart=this.timers.regen+(strikeCost-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(restart,dt))contacts=[restart];
+      }
+      // Poison resolves before other actions in advanceStep. Even at rest,
+      // split out earlier contacts so a later dose cannot cancel them.
+      const dose=nextDose(this.timers.poison);
+      const doseDue=!beforeExpiry(dt,dose);
+      if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
+        const strike=this.pendingStrike;
+        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))(contacts??=[]).push(strike.remaining);
+        if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
+          // Release a spell before a pending dose so its flight can reach Macar first.
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&foe.mode==='chase'&&!this.suspended(foe)&&
+              (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
+            (contacts??=[]).push(foe.wind);
+        }
+      }
+      // Split at the first visible stamina point so Block stops regeneration
+      // at the same instant across frame rates.
+      if(this.waitingForGuard(input)){
+        const ready=this.timers.regen+(1-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(ready,dt))(contacts??=[]).push(ready);
+      }
+      // Stop the movement path at the dose. A later step must not change
+      // whether a flying spell arrived before poison.
+      if(this.shots.length&&beforeExpiry(dose,dt))(contacts??=[]).push(dose);
+      let elapsed=0;
+      if(contacts){
+        if(contacts.length>1)contacts.sort((a,b)=>a-b);
+        for(const contact of contacts){
+          if(contact<=elapsed)continue;
+          this.advanceStep(contact-elapsed,input,false);
+          if(this.s.dead||this.s.won)return;
+          elapsed=contact;
+        }
+      }
+      this.advanceStep(dt-elapsed,input,allowAttack);
+    }
+    applyPoisonDose(){
+      this.fx.poisonDamage=2;
+      this.wound(0,this.fx.poisonDamage);
+    }
+    advanceStep(dt,input,allowAttack){
+      const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
+      const flare=this.emberFlare||this.flareImpact;
+      const rally=this.chiefRally;
+      const gaze=this.eyeGaze;
+      const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
-      const t=this.timers,oldPoison=Math.ceil(t.poison/2);
-      for(const k in t)t[k]=Math.max(0,t[k]-dt);
-      if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
-      this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
-      this.walk(dt,input,dashDt);
+      const stunDt=Math.min(dt,this.timers.stun);
+      const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
+      const dose=nextDose(t.poison);
+      // A hit may land before a defense expires in the same tick.
+      const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
+      // Only the part of this step after the swing can show a queued scoop.
+      const scoopDt=Math.max(0,dt-t.swing);
+      const recoveryDelay=t.regen;
+      // Clear roundoff before action checks, HUD countdowns and save writes.
+      for(const k in t){
+        const elapsed=k==='dig'?scoopDt:dt;
+        t[k]=beforeExpiry(elapsed,t[k])?t[k]-elapsed:0;
+      }
+      if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
+      else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
+      if(this.s.maulRecovery!==undefined){
+        if(t.swing>0)this.s.maulRecovery=t.swing;
+        else delete this.s.maulRecovery;
+      }
+      if(t.stun>0)this.s.stunSeconds=t.stun;
+      else if(this.s.stunSeconds!==undefined)delete this.s.stunSeconds;
+      if(t.brew>0)this.s.brewSeconds=t.brew;
+      else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
+      if(this.p.dodgeState){
+        if(t.evade>0)this.p.dodgeState.remaining=t.evade;
+        else delete this.p.dodgeState;
+      }
+      this.recordShield();
+      // Roundoff must not defer a dose to the next frame or save a
+      // fractional remainder after the final tick.
+      if(t.poison>0){
+        const boundary=(oldPoison-1)*2;
+        if(t.poison>boundary&&!beforeExpiry(boundary,t.poison))t.poison=boundary;
+      }
+      if(t.poison>0)this.s.poisonSeconds=t.poison;
+      else if(this.s.poisonSeconds!==undefined)delete this.s.poisonSeconds;
+      const doseDue=Math.ceil(t.poison/2)<oldPoison;
+      // Keep the immediate stop on lethal poison for distant bolts. Even
+      // a head-on dodge can close at most 10 m/s plus the spell's speed.
+      const checkBolts=doseDue&&this.shots.some(b=>b.life>0&&
+        dist(b,this.p)<=boltRadius+(10+Math.hypot(b.vx,b.vy))*dose);
+      if(doseDue&&!checkBolts)this.applyPoisonDose();
+      if(this.s.dead||this.s.won)return;
+      defense.startYaw=this.p.yaw;
+      defense.turnRate=(input.turn||0)*turnSpeed;
+      this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
+      const startX=this.p.x,startY=this.p.y;
+      // A dodge can end between frames. Even with no movement input, the
+      // bolt path needs the instant Macar stopped, not an averaged velocity.
+      const splitDash=dashDt>0&&beforeExpiry(dashDt,dt);
+      const resumeStride=splitDash&&(input.forward||input.side);
+      if(resumeStride)this.walk(dashDt,input,dashDt);
+      else this.walk(dt,input,dashDt,stunDt,defense.guardFrom);
+      if(splitDash){
+        defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
+        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt),defense.guardFrom-dashDt);
+      }
+      if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
+      // Lower the maul during recovery. Raise it only for the portion of
+      // this step when Block is available, even across a split dodge.
+      const lowered=this.guarding?Math.min(dt,defense.guardFrom):dt;
+      this.guardPose=Math.min(1,Math.max(0,this.guardPose-lowered/.12)+(dt-lowered)/.12);
+      if(this.s.dead||this.s.won)return;
+      if(t.regen>0)this.s.regenSeconds=t.regen;
+      else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
+      // Movement may have spent stamina and restarted the delay.
+      // Recovery ends when a queued guard rises, even partway through a frame.
+      const recoveryDt=Math.max(0,lowered-recoveryDelay);
+      if(recoveryDt&&!t.regen){
+        const rate=this.staminaRate;
+        this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
+      }
       if(input.turn||input.tilt)this.locked=null;
-      this.track(dt);
-      if(input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=9)this.strike();
-      for(const m of this.mobs)this.think(m,dt);
-      this.projectiles(dt);
+      this.track(dt,defense);
+      // A queued guard only starts when the swing, stun or dodge ends.
+      if(heldParry===null&&this.guarding){
+        defense.parry=defense.guardFrom+t.parry;
+        t.parry=Math.max(0,defense.parry-dt);
+      }
+      if(checkBolts){
+        // Use the actual stride and guard angle. Poison wins ties and
+        // surviving shots advance just once in the normal projectile pass.
+        this.projectiles(dt,defense,dose);
+        if(this.s.dead||this.s.won)return;
+        // An earlier drow hit can replace the old poison with a fresh
+        // four-second timer. Match a hit resolved on the preceding frame.
+        if(t.poison<=2)this.applyPoisonDose();
+        if(this.s.dead||this.s.won)return;
+      }
+      // Resolve earlier blows and releases before the maul removes its
+      // target. Macar still wins exact ties. Only advance each hunter once.
+      const contact=this.pendingStrike?.remaining;
+      // A King who swings first advances his timers before meleeStep.
+      // Compare contact and ward expiry from the same instant.
+      const wardAtStart=this.pendingStrike?.target?.runeGuard;
+      let early;
+      if(contact<=dt+1e-9){
+        early=this.mobs.filter(m=>m.wind>0&&beforeExpiry(m.wind,contact)).sort((a,b)=>a.wind-b.wind);
+        for(const m of early){
+          this.enemyStep(m,dt,defense);
+          if(this.s.dead||this.s.won)return;
+        }
+        if(this.shots.length)this.projectiles(dt,defense,contact);
+        if(this.s.dead||this.s.won)return;
+      }
+      this.meleeStep(dt,wardAtStart);
+      if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
+      defense.enemyOrder=attackOrder(this.mobs,dt);
+      for(const m of defense.enemyOrder){
+        if(early?.includes(m))continue;
+        this.enemyStep(m,dt,defense);
+        if(this.s.dead||this.s.won)return;
+      }
+      this.projectiles(dt,defense);
+      if(this.s.dead||this.s.won)return;
       this.scoutStep(dt);
       this.kinStep(dt);
+      this.revivalStep();
       if(this.s.combat)this.cleanup();
+      // A kill through this instant cancels the mark. A new cast made
+      // during this interval must still receive its full warning time.
+      if(flare)this.flareStep(dt,defense);
+      if(gallery)this.galleryStep(dt,defense);
+      if(breath)this.breathStep(dt,defense);
+      if(gaze)this.gazeStep(dt,gaze);
+      if(this.s.n===4)this.rallyStep(dt,rally);
+    }
+    finishCamp(){
+      // Nothing started before rest should move Macar or land a hit at dawn.
+      for(const key in this.timers)this.timers[key]=0;
+      for(const key of ['peacefulShieldSeconds','poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
+      this.p.stamina=100;
+      delete this.p.dodgeState;
+      this.dash={x:0,y:0};
+      this.pendingStrike=null;
+      this.swingKind=null;
+      this.interruptedDig=0;
+      this.guarding=false;
+      this.guardPose=0;
+      this.bolt=null;
     }
     command(cmd,arg){
       const s=this.s;
@@ -959,26 +3066,24 @@
         case 'power':this.strike(+arg);break;
         case 'dodge':this.dodge(arg.side,arg.forward);break;
         case 'check':this.tryApproach();break;
+        case 'bait':this.baitPack(arg);break;
         case 'pin':
           if(arg===s.ix||this.floor.pin===arg)delete this.floor.pin;
           else this.floor.pin=arg;
           this.guidance();break;
         case 'potion':case 'ale':
-          if(!this.timers.brew&&this.drink(cmd))this.timers.brew=1.45;
+          if(this.timers.brew)this.message='Wait '+(Math.ceil(this.timers.brew*10)/10).toFixed(1)+' s before drinking again.';
+          else if(this.drink(cmd))this.timers.brew=s.brewSeconds=drinkDelay;
           break;
-        case 'search':
-          if(s.combat){this.message='Lose your pursuers first.';break;}
-          this.search();
-          if(this.area.secret&&!this.floor.open[s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[this.area.secret.d].toLowerCase()+' wall.';
-          break;
+        case 'search':this.search();break;
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
           if(s.combat)break;
           super.act(cmd,arg);
-          if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;}
+          if(cmd==='camp')this.finishCamp();
           this.refresh();this.scoutStep(0);break;
       }
     }
   }
-  const api={Expedition,axes,gap,stride,offset,dist,angle,bearing,clamp};
+  const api={Expedition,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);

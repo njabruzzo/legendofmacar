@@ -25,17 +25,15 @@ function gathered(g){
 for(const order of [[1,4,2,3],[3,2,4,1]]){
   let g=new Expedition(book);
   for(const ix of order){
-    const item=g.items.find(o=>o.ix===ix&&o.spirit);
-    const area=g.world.areas[ix];
-    g.s.ix=ix;
-    const dir=bearing(item,area);
-    Object.assign(g.p,{x:item.x+1.55*Math.sin(dir),y:item.y-1.55*Math.cos(dir)});
+    const item=g.items.find(o=>o.origin===ix&&o.spirit);
+    assert.equal(item.ix,0);
+    Object.assign(g.p,{x:item.x,y:item.y+1.3});
     g.p.yaw=bearing(g.p,item);
     assert(g.world.free(g.p.x,g.p.y));
     assert.equal(g.nearby().act,item.act);
     g.command('use');
     assert(g.fx.speech);
-    assert(!g.items.some(o=>o.spirit&&o.ix===ix));
+    assert(!g.items.some(o=>o.spirit&&o.origin===ix));
     gathered(g);
     for(let i=0;i<90;i++)g.tick(1/60);
     check(g);
@@ -44,11 +42,21 @@ for(const order of [[1,4,2,3],[3,2,4,1]]){
   g=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
   check(g);
   for(let i=1;i<=4;i++){
+    const previous=g.company.find(a=>a.art===kin[i].key);
     g.command('scout',i);check(g);
+    assert.equal(dist(previous,g.scout),0,'Changing guides must not teleport a visible brother');
+    assert.equal(g.scout.travelled,previous.travelled);
+    assert.equal(g.scout.yaw,previous.yaw);
     assert.equal(g.scout.art,kin[i].key);
   }
   g.s.combat={round:0};g.scoutStep(.02);check(g);
   g.s.combat=null;g.tick(.02,{sneak:true});check(g);
+  const follower=g.company.find(a=>a.ally===g.s.scout);
+  const start={...follower};
+  g.tick(.02);
+  const stride=dist(start,g.scout);
+  assert(stride>0&&stride<=4.45*.02+1e-9,'Leave stealth with one normal walking step');
+  assert(Math.abs(g.scout.travelled-start.travelled-stride)<1e-9,'Keep the gait through a role change');
   g.s.party[2].hp=0;g.tick(.02);check(g);
   g.s.party[2].hp=15;g.tick(.02);check(g);
   g.command('scout',0);assert.equal(g.company.length,0);

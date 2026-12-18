@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-15T10:10:58+00:00",
+  "checked_at": "2026-12-18T17:46:05+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -9,22 +9,29 @@
   "integrity_note": "AP coverage is NOT a count of independent incidents. Link source publications to an underlying event ID only after review. GDELT is not an official AP API.",
   "feeds": {
     "uap": {
-      "status": "error",
-      "checked_at": "2026-12-15T10:10:58+00:00",
-      "last_success_at": "2026-12-14T03:52:23+00:00",
+      "status": "ok",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
       "returned_this_check": 0,
-      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts.",
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-15T10:10:58+00:00",
-      "last_success_at": "2026-12-15T10:10:58+00:00",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-0e99d01441ef4ff591c6",
+          "category": "cyber",
+          "title": "Cybercrime",
+          "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE5wTGtpcWw4MzhIT3B1N1BSV2k0eXJZZjctdW5OTHd2cm93SEZHNmR1ckZHbkc5YWhjMHFkN0t2WUpVaTlKbGxMQg?oc=5",
+          "indexed_date": "2026-12-16",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-f30ebd5d6b8c67a11a40",
           "category": "cyber",
@@ -251,21 +258,77 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 10,
+      "returned_this_check": 2,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-15T10:10:58+00:00",
-      "last_success_at": "2026-12-15T10:10:58+00:00",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-ee8cdee960aef5effe6d",
+          "category": "natural",
+          "title": "AP reporter explored how Venezuelans banded together to search for loved ones in earthquake ruins",
+          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOR1FqRHFPY1M3X1daMXh4OThUUlo0cFVNOVhSUVF3a01zTG9CZVl1MloxRkd2V3A4MHBBOUNlUFgybkZNSjBnNnIyQXFmMWNJa1BPYUFGU0xZVWthMURUM3BRMnlWS1JVRmZXRFFEQ1pFQzhWR3MzMURLcHBHbHF5WVBjb3kwUHhSTnVCclB4b18taXFmS0hITGJBM2E2R012Y25nVUNnRmhMUFEtaWZROVVuTG4?oc=5",
+          "indexed_date": "2026-12-17",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-b5b67d8c57238463fa4b",
+          "category": "natural",
+          "title": "AP reporter explores how Venezuelans banded together to search for loved ones in earthquake ruins",
+          "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNdHNBellzbGFtaG9VWUJsQV9Rem9JZ1cxWk80VWNONTUxQkRQSExZY2FDdmx1ZE9oVlZJR2Z2QVBTZUZDdUY5RVYxTkVuN3dFLU1pMldkVjJGS2l0ZWY4b25RdXJsa0lac3lnMHkwU1NvSS1DLTdUc0VZWUZfWGNnWXVJNnI2TXJzbGE2SGwxQVBod2V0TkdEMlF6MnpTNlFxMUVuemhGNksxcVVraEtyLW5UNVZYMzJfNXFCRDU3ZjVLdG5zVVZmT1RVa3A3ckIyTTZxUElseXloSWRfX2ZZU1lpeXRXVjhhYXhZ?oc=5",
+          "indexed_date": "2026-12-17",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-3f583e0ce043f9bd71d9",
+          "category": "natural",
+          "title": "AP explores how Venezuelans banded together to search for loved ones in earthquake ruins",
+          "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNdHNBellzbGFtaG9VWUJsQV9Rem9JZ1cxWk80VWNONTUxQkRQSExZY2FDdmx1ZE9oVlZJR2Z2QVBTZUZDdUY5RVYxTkVuN3dFLU1pMldkVjJGS2l0ZWY4b25RdXJsa0lac3lnMHkwU1NvSS1DLTdUc0VZWUZfWGNnWXVJNnI2TXJzbGE2SGwxQVBod2V0TkdEMlF6MnpTNlFxMUVuemhGNksxcVVraEtyLW5UNVZYMzJfNXFCRDU3ZjVLdG5zVVZmT1RVa3A3ckIyTTZxUElseXloSWRfX2ZZU1lpeXRXVjhhYXhZ?oc=5",
+          "indexed_date": "2026-12-17",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-85fc8a0dec7b9c65617f",
           "category": "natural",
           "title": "Strong earthquake in northwest China kills at least 62 as rescuers largely complete their search",
           "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUW9TYWhnLU5JSF9KVXZFY3c4VTJNUm1qY3M4b19tRnNrcThDQlI2ZHZ5NmFEM3Vid3hEaTNJdkFMcXB5a1NpdmRLbjR0Y3NheGIzLVV4TnBwdDIxM25lNldFdWw0Y3NjVG1mLTZtZ2djSXJDd085OTN4MHFzS3FOeXZOd1o3WGRxQlE?oc=5",
           "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-7758ad59782135bcf4ee",
+          "category": "natural",
+          "title": "Strong earthquake in northwest China kills at least 62",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNdzNES1ZaclI2XzU2X2xZSTNkc0JsUzFoUXRlc0JMVUlyTjE0MFhBdThvTWtrS1Y4eU1XVHBYNEpnY3A0WkZ0dGdCN3pYQUZKeGNhRV9WVm9fSVlWMm9PdEp2X19BMkVhakxieG5QS0NxaGZJbWRyWFhrQ2FOMUNSRXI5RUdjYTRzaGpRcmk2WFdsbWIxRzBOR285eExpZy1qdGZoaVAzRGhLMm9vTXdSeVJ3?oc=5",
+          "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-3877ddcc75b9b09c51c4",
+          "category": "natural",
+          "title": "Thousands face freezing temperatures after deadly earthquake devastates villages in northwest China",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWEhsQ1dSbkdYOE1GV0ZnVTZVcDUyd2RjcUsza3ZmMWJ5dG9Kd3N5c0FmdFdRNFBLV2NKbldXT3FBQ2lKWEgwaXVyazhtVDB1RDJJUTcxTTlPUE1yTzMwc25QR1Rra3drOGpLd2U2Nm56UUM0YW5EUkp4eEhzRkIyMm42MkNKVFZtcDNrT0RwT2tBZUZJ?oc=5",
+          "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-2ab4e9cc75095334563a",
+          "category": "natural",
+          "title": "Thousands displaced by earthquake in northwestern China face freezing temperatures",
+          "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOUTh3am0yWFpDZG1MVjlZemx1QnFvRVkzQkw5VHM5QnVtY3V1OEJZWmNUdXVqRnR2SFNTM19abFE5T05HeDRfZjZuX0FYRHZReU96dzlmQ2NfTVQ0NUdWWVA5enNrWGNVRGpFNHBNRjE5SzNDUHlYRlNiVVNOLWxtejkwOVBZbXVpYlpOSjd3amFKWEFIS2xKb2JJRlF1aGRzZDczLWgtMDZqWTZwUHpMYjdaM0stSTdMdWJJWEhtREhnZTNWSEJYRDdMUFI1a3NsaWFyTUJrMA?oc=5",
+          "indexed_date": "2026-12-15",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-f688890c7ffa16393d6a",
+          "category": "natural",
+          "title": "Strong earthquake strikes northwestern China’s Gansu province, killing at least 61",
+          "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOTFc3M29rakl5ZWV0NVJYUU4xbENXbzFHcVFxUmtoaWcyOU1Rd295THUxLWNvRDFiQzNHOTE2U2Q1Nkx5N0d5Q1BtYXUwUVEwb0I5OHh2VDJuanA5UUpnTHJ0LW4tc0YwdHZZeHJwaXoxMHJicFptR1dwRlNfVjdsQll2N3lCV1BQYS1lS29jbkdwUHB0NFhUTUpMTXNTODNKYk11UDJUYVRVMFpwd2E1VlVFWkNjTDVmOGpfbWgySkZTRF92M1B1VlVQMnBsVUdzZklFOQ?oc=5",
+          "indexed_date": "2026-12-14",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -277,10 +340,18 @@
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
+          "id": "ap-google-5f6ce14a4edec0c0c717",
+          "category": "natural",
+          "title": "Watch as Cyclone Kaani makes rare landfall in Maldives",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQQVpnMlBNM01jWk9PTWRVcHlEb0hJUnFMUzNYajZ5ODlYOGs1WTFQcVY2QThHOVJkU3Z3X182TDBraDJvVDZvdkFGdC13UENJY01yenZZMWJvbkZ6UWttSnJEZi1ta0EycEdpblN2S0RoTzkyUk5VSmp4bW9Dd3gzbUdQMEVwNERkcmtGdFZ2aWZlcUp1SEN1UmZOS2hxRndQT0N5Rjc2V3B0VnFWME1LUm5B?oc=5",
+          "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
           "id": "ap-google-19627cf93f88902652e9",
           "category": "natural",
           "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
-          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
+          "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxOal8wQjJkbXNuQV9UMHV3UjZJcDI0WTk4LWUzQkJiVXBkYkRsU1cxMzVtdFJIRHF4RHFKNC1GV3RkUDRXNUpock9Jam9ORkVSdFpuTzdwTEJya3FNdDQ2eGZUWEI1S3ZNaVgzR3BwR3JiRlhmT3AtMzNZM2ZIWjh3d0VfTGNRSURFeXUwWlU3aUdmaUNCVmo1ZlFOT2dQVXdFblgtMTVEZ283SUsybjBVdDVlelA5QkcyZjRuTUZiUjZJdTlvWWRHY0l0MjAyRm9DT3htSllQQkNqNFRZTzdEMTBB?oc=5",
           "indexed_date": "2026-12-11",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -321,6 +392,14 @@
           "category": "natural",
           "title": "Tornado whips through small city in northwestern Arkansas",
           "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQbzZURlF6aEVHR2RlS0xJUjlJSFE3MGhOQ0Z0c1dVT2xiczFhaFJJaGFHajhNcUFjdnNZc1F1cjRfSjNkMGNzWU84WHMxSFdkZVpPemZ4aVBjZXJJVTJNbXB1VThLRU81aGRQblZpaXA1blh6ek9jX1VtQlBvYVZ3eTZpWXBUQTJKSjJwQ1JyV1VWaktMN2djSExrcW16eTZzQ3RETjVFMzA3bDFXeGgwNndvcXRRQQ?oc=5",
+          "indexed_date": "2026-12-06",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-745bfd851aeff52c161c",
+          "category": "natural",
+          "title": "Tornado injures at least 25 in Arkansas as dangerous storm system pushes across South",
+          "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPXzIxbUJqRlNXdkhaU2tUQk51dFFFbnJ4TXdVQUVobmFia0UyMkV0SnFrSzBNUDVtb2F3alB6ay1ueWQ4YjNORDZ3T2tXRmROa3V6T04tZHVmcEJvRld0N0ZDUFB5eHhabUc3aF9GR3FPeW9EZmd4LWxSVG15eGRmVjg1X2djVm5jSGduSUJB?oc=5",
           "indexed_date": "2026-12-06",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -670,7 +749,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 2,
+      "returned_this_check": 11,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }

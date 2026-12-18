@@ -1,0 +1,102 @@
+# Current development state
+
+18 December · GroupWindup checks the 120 ms warning and 320 ms impact gaps for grouped melee at nine exact frame rates and both update orders at 14 rates. PortraitDrag checks the last turn on pointer release while preserving cancellation and capture loss. Verify the miniature on a physical touch device and compare crowded attacks at variable refresh rates.
+
+PoisonPreview reproduces fatal poison on the first frame after explicit checkpoint loads from the menu and defeat screen. Both now offer camp before time resumes outside combat. Rest costs one ration in the fixture and leaves the manual checkpoint intact. Automatic boot behavior is unchanged.
+
+## Book I · 18 December 2026
+
+- QuestCompass checks that a pulled lever and an empty guardian group restore the ruby lift when a save loses the guard flag. A living group prevents this repair.
+
+- BoltAudio checks the maul impact pan for left, center and right contacts after a target moves during windup. Compare hits and misses on headphones in the entrance hall. The automated check measures Web Audio parameters only.
+
+- CameraSettle checks the walk response at 100 ms and both maul grip positions at seven rates. The 30 Hz start now matches the 60 Hz reference. Compare starting and stopping on a phone with motion enabled and reduced.
+
+- Skeleton swords now catch light along opposing steel bevels. SkeletonBladeContact checks the bevels and contact point through the swing. Blind Canvas and software WebGL review favored the steel against torchlight. Next check blade visibility in the Chapel of Teeth on a physical phone, especially edge-on.
+
+- CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.
+
+- RuneCountdown checks keyboard and touch guidance while recovering from a cast. The Rune and Drink controls share countdown formatting. Verify that both timers remain legible on a narrow phone.
+
+- AutosaveStatus exercises primary and backup quota failures and recovery. The room label shows failed or paused saves during exploration. A menu badge and accessible name carry the warning into combat when the room label is hidden. Verify narrow phone readability on hardware.
+
+Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
+
+- MaulContactStride reproduced a retreat losing a valid hit at 30 and 60 Hz. Resolve contact before the remaining stride or turn. All five focused checks passed, including the 120 Hz comparison and misses before impact. The same boundary affected enemy sweeps. Six cases failed at 30 and 60 Hz on late approach, retreat and turning during a parry. SweepContact covers all three at 30, 60 and 120 Hz. MeleeCues now checks exact recovery time after moving through impact. Combined staging passed 1,153 checks with an unchanged encounter matrix. Check slow devices while backing through a doorway.
+- Held sprint after exhaustion now recovers to the first stamina mark before restarting. The first recovered sprint lasted 16, 32 and 63 frames at 30, 60 and 120 Hz in a cleared hall with base vigor. SprintRestart also covers maximum vigor.
+- Chrome run 50247786823 reached the talent button at 320 × 568 with five portraits. The party cleared the link by 8 CSS pixels and the movement stick by 27.2. Physical touch remains unverified.
+- RuneAim counts one aim scan per offensive spell and none for healing or shielding in a four-orc encounter. Previously these casts scanned three or four times. The encounter matrix matched the local baseline. Frame timing remains unmeasured.
+- Queued Block previously raised both grips during the last frame of a swing, stun or dodge. QueuedGuardPose checks the same grip positions at 30, 60 and 120 Hz after recovery, including reduced motion. Check the transition under real touch input.
+- From the south, walking toward tools stalled against a brazier on II, VIII and IX. Ordinary movement now follows the rim when both axes block a glancing step. GlancingWalk failed before and passed after at 30, 50, 60 and 120 Hz. Combined local staging with the candle route and barrel feedback passed 1,100 tests with identical encounter matrix output. Check stick feel on a physical phone.
+- Clue panels give heading and exit count (#708, Pages 50242592562). Pose and doorway checks are recorded in #709 (Pages 50242730477).
+- Holding Strike and pressing right click queues Block (#702, Pages 50240343711). After a guard break, sprint now costs stamina only for the recovered fraction of a stride (#704, Pages 50240911443). Five rates from 30 to 144 Hz and a dodge overlap are covered.
+- Saved windups face their locked aim immediately (#707). Local comparisons matched all 32 restored orc meshes against healthy saves, with reversed headings as negative controls. Physical display and controller checks remain open.
+- Successful camps clear pending attacks and movement (#696, Pages 50237935594). Dodge help covers the stationary backstep (#697, Pages 50238395236).
+- Dismissed choices cannot assign the ring, switch formation or spend supplies and talents (#698–700). Combined staging passed 1,074 checks with unchanged encounter results. Browser fixtures simulate a delayed activation after cancel, then exercise a valid selection. Check physical touch and assistive input separately.
+- Two-handed casting passed both Chrome motion settings (#690, Pages 50235155125). King ward guidance now considers range, stamina and a committed maul blow (#691, Pages 50236000291).
+- Reload preserves the rune brace, stamina delay and active dodge (#692–694). SavedGuardBreak covers immediate, partial and expired stuns. CombinedRecovery checks two consecutive page hides against uninterrupted play across 36 timing and input combinations. The Chrome fixture reconstructs a serialized expedition during a dodge. Physical device suspension remains open.
+- Camp lists returning brothers and capped dawn HP (#686, Pages 50233795884). Portraits account for empty runes and recovery after battle (#687, bd084c5). Chrome CI 50233526981 checked revival and cue removal on laptop and emulated phone. Physical touch remains open.
+- Poison persists during guard and companion chatter (#688, baca60f). The stamina meter rounds down and marks Strike and Dodge costs (#689, 74c5e3c). CI 50234038454 checked both thresholds on laptop and emulated phone.
+- Entrance interactions awaken four fallen brothers. Reloads retain the roster and selected guide. Chrome run 50217745324 confirmed guide markers on laptop and emulated phone.
+- The two-handed maul blends between excavation, guard and strike. Chrome 50221029284 sampled both grips and the head through a dig interruption with full and reduced motion. Queued scoops now wait for swing recovery.
+- Restored combat tolerates damaged round and initiative fields. Chrome 50223304872 exercised maul and rune contacts and the Bone Crown assist on both viewports. Recheck recovery after changes to encounter state.
+- Pack crafting and saved costs passed Chrome 50224141601. Keyboard brewing kept focus until supplies ran out in 50224481390. Recheck Tab, Enter and ingredient counts after modal changes.
+- Physical touch, sustained hardware pacing, speaker and headphone listening, full blind comparisons and long-session compatibility remain open. Browser automation and software rendering times do not establish production quality.
+
+## Recent verification
+
+[Pages 50229892453](https://github.com/njabruzzo/legendofmacar/actions/runs/50229892453) deployed `f278219` through #673. The Pack shows healing and drink recovery. Chrome 50228237667 checked both in landscape at 844 × 390. Rest previews dawn HP and warns about renewed dragon breath. Shield wall leaves poison visible.
+
+REL-01 now covers canceled reset and checkpoint actions, malformed ending and recruitment flags, boss and ruby guardian roles, melee wards and creature pounce rendering. SavedGuardianRole exercises all ten floors. SavedWard and Creatures reproduced separate TypeErrors before recovery.
+
+[Pages 50232144035](https://github.com/njabruzzo/legendofmacar/actions/runs/50232144035) deployed `4c94b59` through #681. This includes royal ward feedback, Stone prayer totals, dodge movement and recovery, audio retry, tracking and graphics retry. Chrome 50231008769 verified the camp warning fit after 112 px overflow. Chrome 50231543377 exercised simulated graphics retry on laptop and emulated phone. Physical device failures and live file comparison remain open.
+
+#682 limits opening pivots to ordinary patrols. All 480 arena records matched. One of six campaign runs took 612 instead of 613 paces. Subsequent staging passed 1,029 checks including dismissed choices, lift confirmations and negative spirit health. NegativeSpiritHealth reproduced missing portrait controls before clamping damaged HP to zero. Verify pending CI and Pages separately.
+
+## History
+
+[Full development record through cc4da5f](docs/PROGRESS-through-cc4da5f.md) preserves the release history, measurements, earlier limits and test evidence. Check later entries before treating an older open item as current.
+
+- REL-01 · SavedPoison reproduced a second fight during poison overwriting the peaceful fallback with a combat checkpoint. Reuse needsRetry at the safe write boundary. The primary keeps its checkpoint. Combined local suite passed 1,196 tests with unchanged encounter matrix. Verify recovery after an interrupted second fight on device.
+
+- Patrol return · Offset starts at ±0.65 and ±1.3 left 25/24/24 foes away from patrol after 30 seconds at 30/60/120 Hz. With doorway approach and fixed return slots, no failures across 456 offset packs, 114 centered packs and 232 offset solo starts per rate. HallReturn covers four regression routes. Check retreat past the floor II shaman in play.
+
+- Spell flight · A save 351 ms before contact lost a shaman bolt on reload at 30, 60 and 120 Hz. BoltResume verifies warning timing, single impact, malformed records and active defenses. Only shots tied to a living caster resume. Verify imminent unguarded contacts on a physical device before considering changes to reaction time.
+
+- FIGHT-01 · InterceptionHud reproduced an unnamed six-point loss when only Pordum was hit. Damage notices now name a single wounded brother and label mixed damage as a party total, including simultaneous poison. FIGHT-02 spatial rules and probability are unchanged.
+
+- FIGHT-01 · PoisonOrder reproduced a stationary 5 ms maul strike disappearing under a 12 ms lethal dose at 30 and 60 Hz. On dose frames, resolve earlier melee contacts even while stationary. Ties still favor poison. Checked both doses with and without movement at 30, 60, 120 and 240 Hz.
+
+- CampTales · A text ID for Fendur replayed his story and delayed Talpor. Both numeric and text IDs now count as heard. Checked all 1,296 party and story combinations and reloaded between rests through Pordum’s final tale. Unknown entries remain intact.
+
+- BoltWarning · A bolt on a clear 17.02 m line from the entrance hit at 144 and 240 Hz on its exact expiry. Windup, flight, impact and removal now agree at 24–480 Hz. The regression checks one millisecond before and after the boundary as well as ties.
+
+- StaminaMeter · A second of recovery from two stamina could leave the meter at 21 and reject Dodge. Ten frame rates now agree on 22 and a zero balance after Dodge. Checked 144 cost boundaries including fractional balances 0.001 above and below each threshold.
+
+- CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. The browser smoke now checks a mixed pair after JSON restoration on laptop and emulated phone. Verify an actual slot reload on hardware.
+
+- RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
+
+- RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.
+
+- MixerFailure · Mute and volume settings survive a rejected gain ramp. Direct application is best effort if the device also rejects level writes. Verify audible output and settings persistence after switching audio routes on hardware.
+
+GalleryFallback checks the painted hero portrait and closing the sheet after failed initial rendering or rotation. Verify on hardware after a graphics context interruption.
+
+ExperienceRecovery reproduced loss of 9,999 XP on loading a text counter. Both slots now retain 18,000 and grant the next level once at 18,001. Verify journal progress on a device after resuming.
+
+ReadyFrame verifies Rune and Drink labels clear on the first usable frame after a cooldown. Check badge timing during combat on touch hardware.
+
+EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impact position for water protection. Check the quench cue when strafing out of the pool on hardware.
+
+MaulMaterial found a missing quadratic path operation when integrating #803 df930aa with #798. All 80 material assertions pass with the updated recorder. Native canvas drew 132 nonempty frames at each of two widths.
+
+18 December visual review · Two independent AI reviewers per comparison saw randomized static pairs. Both preferred the production grip over #803 at five desktop and portrait poses for thumb and fingertip separation. Both preferred the production spirit fade over #796 across four exploration distances for clearer floor and doorway visibility. The combat control matched pixel for pixel. Retain both production versions pending revised candidates and full motion review.
+
+MaulCombat checks held strikes starting at the stamina threshold after weapon recovery. Test guard transitions and continuous Strike on hardware at low stamina.
+
+- SprintRestart verifies distance and remaining stamina after exhaustion at seven frame rates and two Vigor ranks. Check simultaneous Block and sprint on hardware.
+
+- DeflectionCooldown checks caster recovery when a poison dose follows a parried bolt in the same frame. Both event orders now match split ticks in local tests.
+
+- Bronze tooth · Restoring a carried tooth repairs missing pickup history before a sale. TradeFlags verifies that the tooth stays sold across reload and that uncollected teeth remain available.

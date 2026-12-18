@@ -74,10 +74,11 @@ for(const outcome of ['stand','sidestep','retreat','cover']){
   if(outcome==='sidestep'){g.p.x=m.x+1.4;g.p.y=m.y;}
   if(outcome==='retreat')g.p.y+=1.4;
   if(outcome==='cover')g.world.clear=()=>false;
+  assert.equal(!!g.incoming(),outcome==='stand',outcome+' warning before impact');
   g.think(m,.011);
   assert.equal(hits,outcome==='stand'?1:0);
   assert.equal(m.aim,aim);
-  assert.equal(m.recovery,.46);
+  assert(Math.abs(m.recovery-.459)<1e-9,'One millisecond elapsed after impact');
   m.cd=0;
   g.think(m,.4);
   assert.equal(m.wind,0);
@@ -86,6 +87,7 @@ for(const outcome of ['stand','sidestep','retreat','cover']){
 {
   const g=encounter(2),p=g.p,[a,b]=g.mobs;
   a.wind=.42;b.wind=.21;b.x=p.x-1.5;b.y=p.y;
+  a.aim=bearing(a,p);b.aim=bearing(b,p);
   assert.equal(g.incoming().sector,6);
   p.yaw=Math.PI/2;
   assert.equal(g.incoming().sector,4);
@@ -104,5 +106,47 @@ for(const outcome of ['stand','sidestep','retreat','cover']){
   assert.equal(g.incoming(),null);
   a.casting=true;a.wind=.5;a.aim=bearing(a,p);
   assert(g.incoming().spell);
+  p.x+=.7;
+  // The earlier outbound bolt now overlaps Macar after the sidestep.
+  assert.equal(g.incoming().seconds,0,'An overlapping live bolt is an immediate threat');
+  g.shots=[]; // Isolate the committed cast from the earlier bolt fixture.
+  assert.equal(g.incoming(),null,'Sidestepped cast should clear before launch');
+  p.x-=.4;
+  const cue=g.incoming();
+  assert(cue.spell,'Re-entering the bolt path restores the cue');
+  g.launch(a);
+  a.wind=0;
+  assert(Math.abs(cue.seconds-.5-g.incoming().seconds)<1e-8,'No timer jump at launch');
+}
+{
+  const g=encounter(2),p=g.p,[slam,sweep]=g.mobs;
+  for(const m of [slam,sweep]){
+    Object.assign(m,{x:p.x,y:p.y-1.4,wind:.3,aim:Math.PI});
+  }
+  slam.attack='Slam';slam.wind=.1;sweep.attack='Sweep';
+  assert.equal(g.incoming().attack,'Slam');
+  p.x+=1;
+  assert.equal(g.incoming().attack,'Sweep','A missed slam must not mask a wider sweep');
+  p.x-=1;
+  assert.equal(g.incoming().attack,'Slam');
+}
+// Play the same windup through impact with and without evasive movement.
+for(const hz of [30,60,90])for(const key of ['orc','goblin','wolf','shaman'])for(const move of [false,true]){
+  const g=new Expedition(book,null,()=>.65);
+  g.mobs=[];
+  g.spawn(0,[key],false);
+  const [m]=g.mobs,p=g.p;
+  Object.assign(m,{x:p.x,y:p.y-(key==='shaman'?5:1.4),mode:'chase',cd:0,yaw:Math.PI});
+  g.s.combat={round:0};
+  let hits=0;
+  g.receive=()=>{hits++;return 'hit';};
+  g.tick(1/hz);
+  assert(g.incoming(),key);
+  const evade=key==='goblin'?{forward:-1}:{side:1};
+  for(let i=0;i<Math.ceil(hz*.39);i++)g.tick(1/hz,move?evade:{});
+  const warned=!!g.incoming();
+  assert.equal(warned,!move,key+' warning at '+hz+' Hz');
+  for(let i=0;i<hz*1.7;i++)g.tick(1/hz);
+  assert.equal(hits,Number(warned),key+' impact at '+hz+' Hz');
 }
 console.log('Melee spacing, flank access, committed swings, dodges, recovery and earliest incoming threat passed');

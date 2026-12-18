@@ -6,12 +6,13 @@ const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},close
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100},actor={x:0,y:-2,art:'orbo',spirit:true,size:1.54,yaw:0};
-let groups;
+let groups,renderedYaw,guideLight;
 const env={
+  MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(t,a,b)=>Math.min(b,Math.max(a,t))},
-  MacarFigures:{catalog:{orbo:true},draw:()=>[{key:'iron'},{key:'gold'}]},
-  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;}})
+  MacarFigures:{catalog:{orbo:true},draw:(actor,z,time,quiet,yaw)=>{renderedYaw=yaw;return [{key:'iron'},{key:'gold'}];}},
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,dynamic){groups=dynamic;guideLight=cam.lamps[31];}})
 };
 run('Stonework',env);
 env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
@@ -23,16 +24,52 @@ const game={s:{n:1,ix:0},area,room:area,world:{cell:()=>area,areas:[area],floorA
 function sample(side,depth=2,style='Hybrid'){
   actor.x=side;actor.y=-depth;
   env.MacarView.render(game,true,style);
-  assert.equal(groups.length,style==='Painted'?2:3);
+  assert.equal(groups.length,env.MacarFigures.catalog.orbo?3:2);
   const opacity=groups[0].opacity??1;
   for(const part of groups)assert.equal(part.opacity??1,opacity,'Body, shield and glow must fade together');
   return opacity;
 }
 assert.equal(sample(0),1);
+// Turning back into the company should fade the whole spirit at the camera,
+// not pop a full-size shield into view at the near cutoff.
+game.scout=actor;
+let previous=0;
+for(let i=0;i<=80;i++){
+  const opacity=sample(0,.921+i/100);
+  assert(opacity>=previous&&opacity-previous<.025,'Smooth fade at camera');
+  assert(Math.abs(guideLight+.56*opacity)<1e-6,'Scout light fades with the guide');
+  previous=opacity;
+}
+assert.equal(previous,1);
+// Close exploration silhouettes recover contrast sooner, but the existing
+// smoothness bound above still applies and the guide light tracks opacity.
+assert(sample(0,1.2)>.44,'Close exploration spirit is readable');
+assert(Math.abs(sample(0,1.52)-1)<1e-9,'Exploration fade fully recovers at 1.52m');
+assert(Math.abs(guideLight+.56)<1e-6,'Guide light fully recovers with the spirit');
+
+// Starting and ending combat must not dim an unobstructed flank or
+// change the guide's light. An actor in the reticle still fades for aim.
+const radius=1.37,flankDepth=Math.sqrt(radius*radius-1);
+const flank=sample(1,flankDepth),lamp=guideLight;
+game.s.combat={};
+assert.equal(sample(1,flankDepth),flank,'Unobstructed guide stays visible on entering combat');
+assert.equal(guideLight,lamp);
+const blocked=(radius-.92)/.8;
+assert(Math.abs(sample(0,radius)-.37*blocked*blocked*(3-2*blocked))<1e-9);
+assert.equal(guideLight,lamp,'Aiming through the guide does not dim the room');
+game.s.combat=null;
+assert.equal(sample(1,flankDepth),flank,'Unobstructed guide stays visible on leaving combat');
+assert.equal(guideLight,lamp);
+game.scout=null;
 game.s.combat={};
 const center=sample(.17);
 assert(center>.3&&center<.45);
+actor.yaw=Math.PI/2;
 assert.equal(sample(-.17,2,'Painted'),center);
+assert.equal(renderedYaw,actor.yaw,'Painted enemies must not lock companions to the camera');
+delete env.MacarFigures.catalog.orbo;
+assert.equal(sample(-.17,2,'Painted'),center,'Missing models retain the spectral fallback');
+env.MacarFigures.catalog.orbo=true;
 assert.equal(sample(0,5),1);
 assert.equal(sample(1.5),1);
 let last=center;
@@ -43,6 +80,54 @@ for(let i=0;i<=120;i++){
 }
 game.s.combat=null;
 assert.equal(sample(0),1,'Return to the original appearance after combat');
+
+// The last rise frame and the first party frame share all glow geometry,
+// particle phase, depth opacity and guide light, even at arm's length.
+for(const quiet of [false,true])for(const guide of [false,true])for(const depth of [.9,1.32,2.3]){
+  Object.assign(actor,{x:0,y:-depth,phase:1.73});
+  game.scout=guide?actor:null;
+  const ghost={...actor,z:0,phase:undefined,risingAt:0,riseDuration:1.4};
+  game.time=quiet ? .1 : 1.4;
+  game.revivals=[ghost];
+  env.MacarView.render(game,quiet);
+  const rise=groups,light=guideLight;
+  game.revivals=[];
+  env.MacarView.render(game,quiet);
+  assert.deepEqual(groups,rise);
+  assert.equal(guideLight,light);
+  if(depth<=.92)assert.equal(groups.length,0,'Invisible spirits leave no depth mask');
+  else assert.ok(groups.length>0);
+}
+game.scout=null;
+
+// Dormant brothers show a low blue light, never a standing ghost.
+// The landmark disappears when the awakening takes over.
+game.company=[];
+const remains={...actor,z:0,dormant:true};
+game.items=[remains];
+function wisp(depth,quiet=true){
+  remains.y=-depth;
+  env.MacarView.render(game,quiet);
+  assert.deepEqual(Array.from(groups,b=>b.key),['aura']);
+  const data=groups[0].data;
+  assert(data.every(Number.isFinite));
+  return data;
+}
+const distant=wisp(14),near=wisp(2);
+assert(near[5]>distant[5],'The wisp brightens as Macar approaches');
+game.time+=.5;
+assert.deepEqual(wisp(2),near,'Reduced motion keeps the wisp steady');
+assert.notDeepEqual(wisp(2,false),near,'The wisp moves in normal mode');
+const other={...remains,x:1};
+game.items.push(other);
+env.MacarView.render(game,true);
+assert.equal(groups[0].data.length,near.length*2,'Each fallen brother has a separate marker');
+game.items=[other];
+env.MacarView.render(game,true);
+assert.equal(groups[0].data.length,near.length,'Awakening one leaves the other marker intact');
+game.items=[];
+env.MacarView.render(game,true);
+assert.equal(groups.length,0,'No residual wisp after recruitment');
 
 // The software pass must retain the opaque backdrop and apply alpha once,
 // even where two surfaces of the same ghost overlap.
@@ -67,4 +152,4 @@ for(const key of ['soul-iron','aura']){
   if(key!=='aura')assert.equal(draw(key,center,2),faded);
   assert.equal(draw(key,undefined,1),full);
 }
-console.log('Combat-only companion fade, shield, aura, painted fallback and depth blending passed.');
+console.log('Near-camera and combat companion fade, shield, aura, painted fallback and depth blending passed.');

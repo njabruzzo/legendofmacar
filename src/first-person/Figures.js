@@ -17,9 +17,14 @@
     orc:[423,450,226,1,440,137,244,83,253],
     duergar:[419,466,224,18,446,139,261,130,283]
   };
+  // Optional models use the original atlas and stay out of the Hybrid roster.
+  const prototypeCatalog={elf:[360,378,206,11,369,93,169,124,186]};
   const cache=new Map(),actors=new WeakMap();
+  const fallDuration=.76;
+  // Parent-before-child traversal is invariant across all model poses.
+  const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
-    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art];
+    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
     const scale=1/(sole-top);
     function joint(name,x,y,d=0){
@@ -36,8 +41,8 @@
       const count=low?Math.max(3,n>>1):n;
       const boneId=Object.keys(pivots).indexOf(bone);
       if(boneId<0)throw Error('Unknown joint '+bone);
-      const crest=Object.keys(catalog).indexOf(art);
-      const tile=({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
+      const crest=art==='elf'?5:Object.keys(catalog).indexOf(art);
+      const tile=art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
         arm:14,off:14,braid:crest<2?12:13,left:9,right:9,shin:8,boot:8})[bone];
       const gap=rows.at(-1)[0]-rows[0][0]||1;
       const material=(s,t)=>[(tile%4+.025+.95*s)*W/4,(Math.floor(tile/4)+.025+.95*t)*H/4];
@@ -47,7 +52,10 @@
       };
       for(let side=1;side>=-1;side-=2){
         // The rear and top caps use the shared clothing atlas.
-        const indices=side===1?front:back;
+        // The drow painting overlaps the cloak with the sword and guard.
+        // Use the same cloth on both sides to avoid an extra painted weapon.
+        const painted=side===1&&!(art==='elf'&&bone==='cape');
+        const indices=painted?front:back;
         let last;
         for(let k=0;k<rows.length;k++){
           const [y,l,r,depth,center=0]=rows[k],ring=[];
@@ -56,7 +64,7 @@
             const fold=bone==='cape'?Math.sin(nx*19)*8:0;
             const d=center+side*f*depth+fold;
             const shade=side===1 ? .66+.37*f-.08*nx:.73+.31*f-.12*nx+fold*.011;
-            const [s,t]=side===1?[x,y]:material(.5+nx*.5,(y-rows[0][0])/gap);
+            const [s,t]=painted?[x,y]:material(.5+nx*.5,(y-rows[0][0])/gap);
             ring.push(vertex(x,y,d,s,t,shade));
           }
           if(last)for(let i=0;i<count;i++){
@@ -222,6 +230,41 @@
       shape('tool',[[243,64,91,18,90],[275,82,119,25,100],[309,98,151,14,108],
         [352,31,121,12,117],[384,30,83,9,118],[428,42,48,2,119]]);
     }
+    if(art==='elf'){
+      // A high, narrow waist and staggered greaves follow the drow painting.
+      // The spell hand is already raised, with the sword hanging at the hip.
+      joint('arm',149,101,29);joint('off',257,112,26);
+      joint('left',173,196);joint('right',242,196);
+      joint('shin',159,271,18);joint('boot',272,267,5);
+      shape('cape',[[111,139,259,22,-28],[175,96,280,26,-54],
+        [216,25,325,33,-63],[251,14,339,29,-66],[276,42,327,14,-64]],10);
+      limb('left',175,191,166,272,32,7);
+      limb('right',237,191,275,266,28,-18);
+      shape('shin',[[253,143,192,27,22],[280,127,176,26,33],
+        [323,111,147,22,43],[349,96,144,41,60],[369,98,143,42,60]]);
+      shape('boot',[[248,245,295,25],[269,256,291,23],[312,254,284,19],
+        [333,265,312,32,11],[345,262,319,37,13]]);
+      shape('body',[[81,173,244,32],[112,149,270,61],[156,165,256,50],
+        [185,158,254,53],[218,129,270,56],[242,144,262,44]],10);
+      shape('body',[[159,209,249,16,52],[207,214,241,21,72],[284,217,252,14,78],[315,218,253,9,79]],6);
+      limb('arm',157,82,137,153,29,29);
+      oval('arm',152,94,42,29,40,43);
+      limb('arm',144,132,121,184,20,61);fist(124,186,'arm',91,20);
+      limb('off',254,95,279,143,24,11);
+      shape('off',[[91,278,310,21,76],[117,265,316,27,55],[143,255,293,20,43]]);
+      shape('off',[[65,292,302,7,83],[91,285,318,17,91],
+        [105,276,334,21,85],[122,279,310,17,75]],6);
+      shape('head',[[12,207,217,11],[29,181,231,33,15],[56,179,233,42,23],
+        [79,188,228,36,30],[94,201,218,24,36]],10);
+      for(const [x,s] of [[180,-1],[231,1]]){
+        shape('head',[[32,x+s*19-2,x+s*19+2,2,25],[53,x-8,x+8,9,25],[62,x-5,x+5,6,25]],5);
+      }
+      shape('braid',[[34,168,197,13,10],[49,131,194,24,6],[72,82,146,21,-8],
+        [99,70,114,10,-21],[114,60,77,4,-22]],6);
+      shape('tool',[[174,137,150,9,89],[198,87,152,13,95],[220,85,151,10,100]],6);
+      shape('tool',[[205,109,137,13,97],[243,81,114,12,109],
+        [298,49,78,9,130],[363,17,20,2,145]],6);
+    }
     if(art==='duergar'){
       cloak(103,50,392,407);legs(153,312,295,125,313,54);body(120,326,105,382);
       limb('arm',118,129,86,231,46,18);limb('arm',90,212,129,288,40,54);fist(130,285,'arm',112);
@@ -240,15 +283,17 @@
       if(span>outer){outer=span;marker=i;}
     }
     const contact=pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
-    return {contact,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
+    const palm=art==='elf'?[(301-X)*scale,111*scale,(sole-95)*scale]:null;
+    return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
       split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
   function pose(m,time,quiet){
-    const dead=m.fallenAt!=null,phase=(m.phase||0)+time*2.27;
+    const rising=m.risingAt!=null,dead=m.fallenAt!=null||rising,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
-    const fall=dead?(quiet?1:smooth((time-m.fallenAt)/.76)):0;
+    const fall=rising?(quiet?0:1-smooth((time-m.risingAt)/(m.riseDuration||1.4))):
+      dead?(quiet?1:smooth((time-m.fallenAt)/fallDuration)):0;
     const still=quiet||dead;
     const wind=!still&&m.wind>0?clamp(1-m.wind/(m.duration||.58)):0;
     const recovery=!still&&m.recovery>0?clamp(m.recovery/.46):0;
@@ -268,7 +313,13 @@
     const flinch=still?0:smooth((1-hit)/.22)*smooth(hit/.78);
     const twist=flinch*(m.hitSide||.45);
     const gait=still||!m.walking?0:(m.travelled||0)*6.2;
-    const pace=sin(gait)*(m.mode==='chase' ? .53:.36);
+    const strideWave=sin(gait)*(m.mode==='chase' ? .53:.36);
+    const pace=strideWave*(m.moveForward??1);
+    const sidePace=strideWave*(m.moveSide||0);
+    // Keep the support foot on the same gait phase while steering. A
+    // diagonal reversal of the dominant axis must not swap knees mid-step.
+    const step=strideWave*Math.min(1,Math.hypot(m.moveForward??1,m.moveSide||0));
+    const leftStep=Math.max(0,-step),rightStep=Math.max(0,step);
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
     const plant=cast?0:smooth((wind-.51)/.42)+smooth(recovery/.8);
     const stride=smooth((wind-.51)/.42);
@@ -289,10 +340,10 @@
         [1.22*w+.81*c-.52*pace+.049*sway+.81*bounce+.17*flinch-.25*follow,
           -.38*w+.55*c-.29*bounce+.51*follow,.57*w-.12*c+.64*bounce+.25*stagger,0,0,0],
         [.68*w-.25*c+.52*pace-.043*breath+.26*bounce,-.18*w,-.16*w-.32*c-.32*stagger,0,0,0],
-        [pace+.39*plant,0,0,0,0,Math.max(0,-pace)*.08+stepLift],
-        [-pace-.12*w,0,0,0,0,Math.max(0,pace)*.08],
-        [-Math.max(0,-pace)*.55-.24*plant,0,0,0,0,0],
-        [-Math.max(0,pace)*.55+.09*w,0,0,0,0,0]
+        [pace+.39*plant,0,-sidePace,0,0,leftStep*.08+stepLift],
+        [-pace-.12*w,0,sidePace,0,0,rightStep*.08],
+        [-leftStep*.55-.24*plant,0,0,0,0,0],
+        [-rightStep*.55+.09*w,0,0,0,0,0]
       ]};
     const joints=config.joints;
     const upright=m.art==='goblin'||m.art==='pordoom'||m.art==='macar';
@@ -305,6 +356,33 @@
       joints[6][0]+=-.51*w+.54*c;
       joints[2][0]+=.27*w-.29*c;
       joints[2][1]+=.95*w;
+      if(m.art==='orc'&&(w||c||plant)){
+        // Raise the striking arm to bring the cleaver through the guard.
+        joints[5][0]+=.36*c;
+        joints[5][1]-=.25*c;
+        joints[2][0]+=.1*c;
+        // Deflect a guarded chop away from the camera during the rebound.
+        if(!parried)joints[2][2]-=1.15*bounce;
+        // Brace the rear boot. Counter-rotate the lead shin and lower the
+        // hip by the knee's vertical arc so the sole lands flat on contact.
+        const pitch=.56*plant;
+        joints[8][0]=-pace;
+        joints[10][0]=-rightStep*.55;
+        joints[7][0]=pace+pitch;
+        joints[9][0]=-leftStep*.55-pitch;
+        // The orc sculpt places the knee 107 px down and 13 px forward
+        // of the hip on a 439 px figure.
+        joints[7][5]-=(107*(1-cos(pitch))+13*sin(pitch))/439;
+      }
+    }else if(cast&&m.art==='elf'){
+      // Gather at the shoulder and extend the open hand on release.
+      joints[5][0]=.18*w+.11*c-.35*pace;
+      joints[5][1]=-.13*w+.18*c;
+      joints[5][2]=.18*w-.11*c;
+      joints[2][0]=.14*w+.23*c;
+      joints[6][0]=.77*w+.14*c;
+      joints[6][1]=-.19*w+.28*c;
+      joints[6][4]=.02*w+.15*c;
     }else if(cast){
       joints[5][0]=1.76*w+1.14*c;
       joints[6][0]=1.85*w+1.22*c;
@@ -317,23 +395,23 @@
     }
     return config;
   }
-  function matrix([a,b,c,x,y,z],[px,py,pz],parent){
+  function matrix([a,b,c,x,y,z],[px,py,pz],parent,out,scratch){
     const ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b),cc=cos(c),sc=sin(c);
     // Right, forward and up. Positive pitch tips the torso forward.
-    const r=[cb*cc+sb*sa*sc,sb*ca,cb*sc-sb*sa*cc,0,
-      -sb*cc+cb*sa*sc,cb*ca,-sb*sc-cb*sa*cc,0,-ca*sc,sa,ca*cc,0];
+    const r=parent?scratch:out;
+    r[0]=cb*cc+sb*sa*sc;r[1]=sb*ca;r[2]=cb*sc-sb*sa*cc;
+    r[4]=-sb*cc+cb*sa*sc;r[5]=cb*ca;r[6]=-sb*sc-cb*sa*cc;
+    r[8]=-ca*sc;r[9]=sa;r[10]=ca*cc;
     r[3]=px+x-r[0]*px-r[1]*py-r[2]*pz;
     r[7]=py+y-r[4]*px-r[5]*py-r[6]*pz;
     r[11]=pz+z-r[8]*px-r[9]*py-r[10]*pz;
-    if(!parent)return r;
-    const out=[];
+    if(!parent)return;
     for(let i=0;i<12;i+=4)for(let j=0;j<4;j++)
-      out.push(parent[i]*r[j]+parent[i+1]*r[j+4]+parent[i+2]*r[j+8]+(j===3?parent[i+3]:0));
-    return out;
+      out[i+j]=parent[i]*r[j]+parent[i+1]*r[j+4]+parent[i+2]*r[j+8]+(j===3?parent[i+3]:0);
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
@@ -342,12 +420,30 @@
     if(!buf||buf.model!==model){
       const stream=new Float32Array(8*tri.length);
       buf={model,points:new Float32Array(3*bones.length),stream,
+        transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
         rear:{key:'mantles',data:stream.subarray(model.split*8)}};
       actors.set(m,buf);
     }
     const {batch,points,rear}=buf;
-    if(batch.settled)return [batch,rear];
+    // Static living figures in reduced motion need no joint transforms
+    // until their position, scale, direction or tint changes. Leave casts,
+    // contact poses, falls and recruit awakenings on the full update path.
+    const fixed=quiet&&m.fallenAt==null&&m.risingAt==null&&!m.wind&&!m.recovery;
+    const cached=buf.quietAt;
+    if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
+      cached.yaw===yaw&&cached.size===(m.size||m.h)&&cached.spirit===m.spirit&&
+      cached.hit===clamp((m.flash||0)/.32))return [batch,rear];
+    // A settled corpse can be reused only at the same world transform.
+    // A revival or restored actor must never inherit a frozen corpse mesh.
+    const settled=buf.settledAt;
+    // Reduced motion settles immediately; normal motion may still be mid-fall.
+    if(batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
+      (quiet||time-m.fallenAt>=fallDuration)&&
+      settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
+      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
+      return [batch,rear];
+    const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet);
     if(fall){
       // Let the limbs settle independently as the torso rolls onto its side.
@@ -358,10 +454,11 @@
       joints[4][4]=.103*fall;joints[0][4]=-.07*fall;
       yaw+=fall*1.05;
     }
-    const transforms=[];
-    for(const i of [1,0,3,4,5,6,2,7,8,9,10]){
-      const parent=[1,-1,5,0,1,1,1,-1,-1,7,8][i];
-      transforms[i]=matrix(joints[i],pivots[i],transforms[parent]);
+    // Reuse the actor's joint matrices instead of allocating on every pose.
+    const {transforms,scratch}=buf;
+    for(const i of jointOrder){
+      const parent=jointParents[i];
+      matrix(joints[i],pivots[i],transforms[parent],transforms[i],scratch);
     }
     const size=(m.size||m.h)*.94,cs=cos(yaw),sn=sin(yaw),cf=cos(fall*PI/2),sf=sin(fall*PI/2);
     let floor=Infinity;
@@ -376,21 +473,36 @@
       floor=Math.min(floor,points[k+2]);
     }
     const raise=z-floor;
-    if(m.recovery&&!m.casting){
-      const b=transforms[2],[u,f,w]=model.contact;
+    const palm=m.casting&&m.wind&&model.palm;
+    // Contacts belong to the current pose, not a previous attack or cast.
+    buf.contact=undefined;
+    if(m.fallenAt==null&&m.risingAt==null&&(palm||m.recovery&&!m.casting)){
+      const b=transforms[palm?6:2],[u,f,w]=palm||model.contact;
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
-    const out=buf.stream,r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
-    for(let i=0,k=0;i<tri.length;i++){
-      const idx=tri[i],p=3*idx,q=6*idx,tone=v[q+5];
-      out[k++]=points[p];out[k++]=points[p+1];out[k++]=points[p+2]+raise;
-      out[k++]=v[q+3];out[k++]=v[q+4];
-      out[k++]=r*tone;out[k++]=g*tone;out[k++]=b*tone;
+    const out=buf.stream;
+    // The model fixes UVs and tone. A moving actor only needs positions
+    // refreshed unless its hit flash or spirit tint changed.
+    const shade=buf.hit!==hit||buf.spirit!==m.spirit;
+    const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
+    for(let i=0,k=0;i<tri.length;i++,k+=8){
+      const idx=tri[i],p=3*idx;
+      out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
+      if(shade){
+        const q=6*idx,tone=v[q+5];
+        out[k+3]=v[q+3];out[k+4]=v[q+4];
+        out[k+5]=r*tone;out[k+6]=g*tone;out[k+7]=b*tone;
+      }
     }
-    rear.settled=batch.settled=fall===1;
+    buf.hit=hit;buf.spirit=m.spirit;
+    buf.quietAt=fixed?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,spirit:m.spirit,hit}:null;
+    rear.revision=batch.revision=(batch.revision||0)+1;
+    rear.settled=batch.settled=fall===1&&m.risingAt==null;
+    buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
+      spirit:m.spirit,fallenAt:m.fallenAt}:null;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
 })(globalThis);

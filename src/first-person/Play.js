@@ -1,6 +1,8 @@
 /* Input, character sheets, audio and browser storage for Book I. */
 (function () {
   'use strict';
+  const startup=window.MacarStartup;
+  if(startup?.failed)return;
   const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
@@ -9,34 +11,204 @@
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
-  function read(key){
-    try{return JSON.parse(localStorage.getItem(key));}catch(e){storageOK=false;return null;}
+  let preserveSave=false,retryKind='beforeFight';
+  const unread=new Set(),failedWrites=new Set();
+  let pausedRead=false,expectedSave,saveConflict=false;
+  const conflictWarning='Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.';
+  const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
+  const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  function rawRead(key){
+    try{
+      const raw=localStorage.getItem(key);
+      unread.delete(key);
+      return raw;
+    }catch(e){unread.add(key);return null;}
   }
+  function decode(text){
+    try{return JSON.parse(text);}catch(e){return null;}
+  }
+  function read(key){return decode(rawRead(key));}
+  // Poison can still kill Macar after pursuit ends. Keep the existing
+  // retry until the last tick resolves or camp clears the effect.
+  function needsRetry(state){return state.combat||state.dead||state.poisonSeconds>0;}
   function store(key,obj){
-    try{localStorage.setItem(key,JSON.stringify(obj));}catch(e){storageOK=false;}
+    // A second fight can start before poison clears, with no valid retry.
+    if(key===saveId+'.safe'&&(!record(obj)||obj.won||needsRetry(obj)))return false;
+    const automatic=key===saveId||key===saveId+'.safe';
+    // When recovery is paused, the safe slot may be the only readable save.
+    if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
+    try{
+      // Compare before either write, including pagehide before a storage event arrives.
+      if(automatic&&expectedSave!==undefined&&
+        (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
+        if(!saveConflict){
+          saveConflict=true;
+          notify(conflictWarning);
+        }
+        return false;
+      }
+      // Keep a fight and its retry history in the same atomic storage write.
+      const saved=(key===saveId||key===checkpoint)&&needsRetry(obj)?
+        {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
+      const encoded=JSON.stringify(saved);
+      // A renderer can still see its old snapshot after a peer saves.
+      // Never replay an unchanged primary on a timer, blur or pagehide.
+      if(key===saveId&&encoded===expectedSave){
+        failedWrites.delete(key);
+        return true;
+      }
+      localStorage.setItem(key,encoded);
+      if(key===saveId)expectedSave=encoded;
+      if(automatic)failedWrites.delete(key);
+      return true;
+    }catch(e){
+      // Manual saves and preferences report their failures independently.
+      // Refusing one of those writes does not imply autosaves are unavailable.
+      if(automatic)failedWrites.add(key);
+      return false;
+    }
+  }
+  function equipped(id,kind){
+    return typeof id==='string'&&Object.hasOwn(gear,id)&&gear[id][1]===kind;
+  }
+  // Combat matches keys and formats names on the first live frame.
+  // Keep legacy omissions and custom names, but never coerce saved objects.
+  function validFoe(m){
+    return record(m)&&(m.key==null||typeof m.key==='string')&&
+      (m.name==null||typeof m.name==='string');
   }
   function valid(s){
-    return s&&s.version===1&&s.party?.length===kin.length&&s.floors?.[s.n]&&s.n>=1&&s.n<=10&&
-      Number.isInteger(s.ix)&&s.ix>=0&&s.ix<Chambers.layout(s.n,book).length&&s.bag&&Array.isArray(s.log);
+    if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
+      !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
+      !Array.isArray(s.party)||s.party.length!==kin.length||
+      !s.party.every(p=>record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.max)&&
+        Array.isArray(p.stats)&&p.stats.length===6&&p.stats.every(Number.isFinite))||
+      (s.combat&&!record(s.combat))||
+      !record(s.floors)||!record(s.bag)||!record(s.flags)||
+      !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
+      !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||
+      !equipped(s.weapon,'hammer')||!equipped(s.armor,'shield'))return false;
+    return Object.values(s.floors).every(f=>record(f)&&
+      ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
+      // Legacy slots can omit these maps. Primitives throw on the first room update.
+      ['open','vaults','traps','awake'].every(k=>f[k]==null||typeof f[k]==='object')&&
+      (f.remains==null||Array.isArray(f.remains))&&
+      record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(validFoe)))&&
+      record(s.floors[s.n]);
   }
-  const opts=read(tools)||{sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  function cleanState(state){
+    const copy={...state};delete copy._retry;return copy;
+  }
+  function loadState(state){
+    try{return valid(state)?new Expedition(book,cleanState(state)):null;}catch(e){return null;}
+  }
+  function rememberSafe(state,kind='beforeFight'){
+    lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
+  }
+  function selectRetry(state,fromCheckpoint=false,safe=null){
+    if(!needsRetry(g.s)){rememberSafe(g.s);return;}
+    const retry=state?._retry,kind=retry?.kind;
+    const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
+    if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
+      (kind==='checkpoint'||!needsRetry(target.s))){
+      rememberSafe(target.s,kind);return;
+    }
+    const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
+    if(legacyPrimary&&unread.has(saveId+'.safe')){
+      // Legacy fights depend on the separate safe slot. A fabricated fresh
+      // retry would otherwise be written into a perfectly valid primary.
+      pausedRead=true;retryKind='unread';lastSafe=null;return;
+    }
+    // Only legacy primary saves without embedded retry history use the separate safe slot.
+    const backup=legacyPrimary?loadState(safe):null;
+    if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
+    // A living fight or lingering poison can be retried from this exact
+    // save, including its remaining danger, without inventing a safe past.
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    else{retryKind='missing';lastSafe=null;}
+  }
+  function resume(){
+    const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
+    expectedSave=raw;
+    let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
+    if(!restored){
+      selected=safe;restored=loadState(safe);
+      // If the primary is absent, the rejected safe slot may be the only
+      // recoverable autosave. Preserve its original bytes before replacing it.
+      const bothRejected=!restored&&raw!==null&&safeRaw!==null;
+      const rejected=raw??(restored?null:safeRaw);
+      if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
+      // A failed read is not an empty slot. Saving even to a missing primary
+      // would hide an unread fallback on the next launch.
+      pausedRead=unread.has(saveId)||unread.has(saveId+'.safe')||unread.has(checkpoint);
+      if(!pausedRead&&rejected!==null){
+        // Retain the exact rejected payload before autosave can replace it.
+        // If a previous backup exists or storage is full, leave primary intact.
+        preserveSave=true;
+        try{
+          const safeArchive=saveId+'.safe.recovery';
+          if(localStorage.getItem(saveId+'.recovery')===null&&
+             (!bothRejected||localStorage.getItem(safeArchive)===null)){
+            if(bothRejected)localStorage.setItem(safeArchive,safeRaw);
+            localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
+          }
+        }catch(e){storageOK=false;}
+        message=restored?'Recovered your saved expedition from a backup.':
+          'The saved expedition could not be loaded. Its original data has been retained; a new expedition is open.';
+        if(preserveSave)message+=' Autosave is paused to protect the original. Save a checkpoint to keep this session.';
+      }else if(restored)message='Recovered your saved expedition from a backup.';
+    }
+    g=restored||new Expedition(book);
+    selectRetry(selected,fromCheckpoint,safe);
+    if(pausedRead){storageOK=false;return readWarning;}
+    return message;
+  }
+  const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const opts=record(savedOptions)?{...defaults,...savedOptions}:defaults;
+  for(const key of ['sound','quiet'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
+  // Options are persisted independently of saves; only known display values
+  // may enter the menu markup or the renderer/input mode selectors.
+  if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
+  if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
-  opts.levels={music:72,ambience:65,effects:85,...opts.levels};
+  const levels=record(opts.levels)?opts.levels:{};
+  opts.levels={music:72,ambience:65,effects:85};
+  for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.max(0,Math.min(100,levels[key]));
   let air,pan,grain,drip=4,score,nextCall=0;
   function mix(){
     if(!master)return;
-    master.gain.setTargetAtTime(opts.sound ? .22 : 0,sound.currentTime,.022);
+    function applyGain(param,value,delay){
+      try{param.setTargetAtTime(value,sound.currentTime,delay);}
+      catch(error){
+        // Let startup discard an incomplete graph. During play, keep the
+        // remaining channels and saved settings usable if automation fails.
+        if(!score)throw error;
+        droppedCue(error);
+        try{param.cancelScheduledValues?.(sound.currentTime);}catch{}
+        try{param.value=value;}catch{}
+      }
+    }
+    applyGain(master.gain,opts.sound ? .22 : 0,.022);
     for(const key of Object.keys(channels)){
-      buses[key].gain.setTargetAtTime(opts.levels[key]/100,sound.currentTime,.035);
+      applyGain(buses[key].gain,opts.levels[key]/100,.035);
     }
   }
   function music(){
     if(!score||!opts.sound||document.hidden||!g)return;
     score.update(MacarScore.theme(g));
   }
+  let settingsWarning='',showingSettingsWarning=false;
+  function saveOptions(){
+    settingsWarning=store(tools,opts)?'':'Settings not saved. Changes last until reload.';
+    const status=panel==='menu'&&modal.querySelector('[data-settings-status]');
+    if(status&&status.textContent!==settingsWarning)status.textContent=settingsWarning;
+    if(!panel&&settingsWarning)notify(settingsWarning,{settings:true});
+    else if(!settingsWarning&&showingSettingsWarning)notify('');
+  }
   function mixer(){
-    return '<fieldset class="mixer"><legend>Sound levels</legend>'+Object.entries(channels).map(([key,title])=>
+    return '<fieldset class="mixer"><legend>Sound levels</legend>'+
+      '<span role="status" data-settings-status>'+settingsWarning+'</span>'+Object.entries(channels).map(([key,title])=>
       '<label>'+title+'<input type="range" data-level="'+key+'" min="0" max="100" value="'+opts.levels[key]+'" aria-label="'+title+' volume"><output>'+opts.levels[key]+'%</output></label>'
     ).join('')+'</fieldset>';
   }
@@ -45,56 +217,82 @@
     if(!Object.hasOwn(channels,key))return;
     opts.levels[key]=+e.target.value;
     e.target.nextElementSibling.textContent=e.target.value+'%';
-    mix();store(tools,opts);
+    mix();saveOptions();
   });
   function ambience(){
-    if(!sound.createStereoPanner)return;
+    // Keep the wind, footsteps and combat cues on devices without stereo panning.
     const n=sound.sampleRate*2;
     grain=sound.createBuffer(1,n,sound.sampleRate);
     const data=grain.getChannelData(0);
     for(let i=0;i<n;i++)data[i]=Math.random()*2-1;
     const noise=sound.createBufferSource(),filter=sound.createBiquadFilter();
-    air=sound.createGain();pan=sound.createStereoPanner();
+    air=sound.createGain();pan=sound.createStereoPanner?.();
     noise.buffer=grain;noise.loop=true;
     filter.type='lowpass';filter.frequency.value=390;air.gain.value=.07;
-    noise.connect(filter).connect(air).connect(pan).connect(buses.ambience);noise.start();
+    pan?.connect(buses.ambience);
+    noise.connect(filter).connect(air).connect(pan||buses.ambience);noise.start();
+  }
+  // A device can stop accepting voices after the audio graph starts.
+  // Drop the failed cue and let the next one try again.
+  let audioWarning=false;
+  function droppedCue(error){
+    if(!audioWarning)console.warn('Dungeon audio cue unavailable',error);
+    audioWarning=true;
   }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(!grain||!opts.sound||!sound)return;
-    const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner();
-    src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;place.pan.value=clamp(x,-1,1);
-    const now=sound.currentTime;
-    gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
-    gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-    src.connect(eq).connect(gain).connect(place).connect(bus);
-    src.start(now,Math.random());src.stop(now+duration+.02);
+    try{
+      const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
+      src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
+      if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
+      const now=sound.currentTime;
+      gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
+      gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+      src.connect(eq).connect(gain).connect(place||bus);
+      src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place?.disconnect();};
+      src.start(now,Math.random());src.stop(now+duration+.02);
+    }catch(error){droppedCue(error);}
   }
   function soundscape(){
     if(!air||!g||!opts.sound)return;
-    const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
-    const distance=secret?dist(g.p,secret):10;
-    const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
-    air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
-    pan.pan.setTargetAtTime(side,sound.currentTime,.12);
-    if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
-      const spirit=g.items.find(o=>o.spirit&&o.ix===g.guide?.ix);
-      if(spirit&&dist(g.p,spirit)<20){
-        const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
-        MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
-        nextCall=g.time+12;
+    try{
+      const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
+      const distance=secret?dist(g.p,secret):10;
+      const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
+      air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
+      pan?.pan.setTargetAtTime(side,sound.currentTime,.12);
+      if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
+        // Four fallen brothers share the entrance room. Follow the exact
+        // compass goal, not the first spirit in that room.
+        const spirit=g.guide?.goal;
+        if(spirit?.dormant&&dist(g.p,spirit)<20){
+          const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
+          nextCall=g.time+12;
+          MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
+        }
       }
-    }
-    if(g.time>drip&&!g.s.combat){
-      noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
-      drip=g.time+3+Math.random()*6;
+      if(g.time>drip&&!g.s.combat){
+        noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
+        drip=g.time+3+Math.random()*6;
+      }
+    }catch(error){droppedCue(error);}
+  }
+  async function setAudioActive(active){
+    try{
+      if(active)await sound.resume();
+      else await sound.suspend();
+    }catch(error){droppedCue(error);}
+  }
+  function resumeAudio(){
+    // Some devices report an interruption after an audio route change.
+    // A queued input must never undo the hidden tab's suspension.
+    if(!document.hidden&&(sound.state==='suspended'||sound.state==='interrupted')){
+      setAudioActive(true);
     }
   }
   function audioStart(){
-    if(!opts.sound||!window.AudioContext)return;
-    if(sound){
-      if(sound.state==='suspended')sound.resume().catch(()=>{});
-      return;
-    }
+    if(!opts.sound||document.hidden||!window.AudioContext)return;
+    if(sound){resumeAudio();return;}
     try{
       sound=new AudioContext();
       master=sound.createGain();master.gain.value=0;master.connect(sound.destination);
@@ -103,25 +301,42 @@
         node.gain.value=opts.levels[key]/100;node.connect(master);
       }
       mix();
+      // Finish the synchronous audio graph before starting the score.
+      // A failed device must not leave an unusable context to be resumed.
+      ambience();
       score=MacarScore.create(sound,buses.music);
       music();
+      resumeAudio();
       window.setInterval(music,100);
-      ambience();
-      if(sound.state==='suspended')sound.resume().catch(()=>{});
-    }catch(e){air=null;console.warn('Could not start dungeon audio',e);}
+    }catch(e){
+      const failed=sound;
+      sound=master=air=pan=grain=score=null;
+      for(const key of Object.keys(channels))delete buses[key];
+      try{failed?.close?.().catch(()=>{});}catch{}
+      console.warn('Could not start dungeon audio',e);
+    }
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
-    if(sound.state==='suspended')sound.resume().catch(()=>{});
-    for(const [i,f] of notes.entries()){
-      const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
-      osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
-      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);osc.start(t);osc.stop(t+duration+.05);
-    }
+    try{
+      if(sound.state!=='running')resumeAudio();
+      for(const [i,f] of notes.entries()){
+        const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
+        osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
+        gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
+        osc.onended=()=>{osc.disconnect();gain.disconnect();};
+        osc.start(t);osc.stop(t+duration+.05);
+      }
+    }catch(error){droppedCue(error);}
   }
   function chime(fx){
-    if(fx.speech?.brother){
-      if(sound&&opts.sound)MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);
+    if(fx.brazier)play([220,440,659.25],.58);
+    else if(fx.awaken)play([146.83,220,293.66,440],1.1);
+    else if(fx.speech?.brother){
+      if(sound&&opts.sound){
+        try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
+        catch(error){droppedCue(error);}
+      }
     }else if(fx.victory||fx.speech||fx.loot)play([293.66,440,587.33,880],.65);
     else if(fx.magic||fx.heal)play([440,659.25,880],.5);
     else if(fx.swing)play([112,fx.hit?63:160,54],.19,'triangle');
@@ -145,23 +360,52 @@
   };
   const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
   const image=k=>paths[k]?svg(k):pic(k);
-  function button(cmd,inner,label,cl='',arg='',disabled=false,hint=''){
-    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
+  function button(cmd,inner,label,cl='',arg='',disabled=false,hint='',description=cmd==='dodge'?hint:''){
+    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(description?' aria-description="'+attr(description)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
   }
   const simple=(cmd,t,arg='',cl='',disabled=false)=>button(cmd,t,t,'choice '+cl,arg,disabled);
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>';
   const badge=(art,t)=>'<div class="badge">'+pic(art)+'<span>'+t+'</span></div>';
-  const runes=()=>'<span class="pips" aria-label="'+g.s.focus+' of 3 runes">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
+  const runeCount=()=>g.s.focus+' of 3 runes';
+  const runes=()=>'<span class="pips" aria-label="'+runeCount()+'">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
   const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
-  function party(){
-    return kin.map((k,i)=>{
+  function revivalHint(){
+    if(g.s.combat)return dispersedHelp();
+    const cleric=g.s.party[4];
+    if(!cleric.up||cleric.hp<=0)return 'Rest to revive';
+    if(!g.s.focus)return 'Rest or recover a rune for Stone prayer';
+    if(g.suppressed)return 'Rest or leave the gaze before Stone prayer';
+    if(g.strikeDelay)return 'Rest or '+runeRecoveryAction()+' before Stone prayer';
+    return 'Stone prayer or rest to revive';
+  }
+  function updateParty(){
+    const members=$('party').querySelectorAll('[data-cmd="hero"]');
+    const mounted=members.length===kin.length;
+    const markup=kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
-      const title=k.name+' · '+(fallen?'Fallen':down?'Rest to revive':k.job);
-      const label=fallen?'Fallen':down?'Dispersed':p.hp+' / '+p.max;
-      return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio"><strong>'+k.name+'</strong>'+
-        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes())+'</span>',
-        title,'member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':''),i,false,title+' · View character');
+      const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · '+revivalHint():k.job);
+      const label=down?'Dispersed':p.hp+' / '+p.max;
+      const leads=!fallen&&!down&&g.s.scout===i&&(i>0||g.allies>0);
+      const role=leads?(i?' · Current guide':' · Walking alone'):'';
+      const name=title+role+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
+      const style='member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':leads?'route-leader':'');
+      const hint=title+role+' · View character';
+      const member=mounted&&members[i];
+      if(member&&member.getAttribute('aria-label')===name)return '';
+      const bio='<strong>'+k.name+'</strong>'+
+        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes());
+      if(member){
+        member.className=style;
+        member.setAttribute('aria-label',name);
+        member.dataset.hint=hint;
+        if(member===hoveredHint&&!$('tip').hidden&&$('tip').textContent!==hint)showHint(member);
+        member.querySelector('.bio').innerHTML=bio;
+        return '';
+      }
+      return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio">'+bio+'</span>',
+        name,style,i,false,hint);
     }).join('');
+    if(!mounted)html('party',markup+'<div class="breath" style="--strike:'+MacarWorld.strikeCost+'%;--dodge:'+MacarWorld.dodgeCost+'%"><i id="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"></i></div>');
   }
   function tool(cmd,art,label,k){
     return button(cmd,image(art),label,'tool','',false,label+'  ['+k+']');
@@ -171,33 +415,49 @@
       name,'hot',arg,disabled,hint);
   }
   const {Expedition,clamp,angle,bearing,dist,stride}=MacarWorld;
-  const pad={forward:0,side:0},held=new Set(),mouse={};
+  const pad={forward:0,side:0},held=new Map(),mouse={};
+  // A fast Block press and release can both land between two frames.
+  // Track its source so cancelling a touch cannot drop a keyboard tap.
+  const pendingGuard=new Set();
   const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
   const visible={};
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
-  let manualLook=false,ignoreUnlock=false,relock=false;
+  let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
   function set(id,value){
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
-  function inputs(){
+  const sneakHeld=()=>held.has('c')||!!thumb?.sneak;
+  function inputs(consumeTaps=false){
+    const guardTap=consumeTaps&&pendingGuard.size>0;
+    if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
-      run:k('shift')||pad.forward>.9,sneak:k('c')||mouse.sneak,
+      run:k('shift')||pad.forward>.9,sneak:sneakHeld(),
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
-      attack:mouse.attack||k('1'),block:mouse.block||k('2')};
+      attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
   function clearInput(){
-    held.clear();mouse.attack=mouse.block=mouse.sneak=false;
+    pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
+    mouse.promptTap=null;mouse.padTap=null;stick.className='';
+    mouse.track=null;
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
   }
   function release(){
     clearInput();
-    if(document.pointerLockElement===game){ignoreUnlock=true;document.exitPointerLock?.();}
+    if(document.pointerLockElement===game&&document.exitPointerLock){
+      ignoreUnlock=true;
+      // Keep the pause dialog keyboard-accessible if the browser retains capture.
+      try{document.exitPointerLock();}catch{ignoreUnlock=false;}
+    }
     $('tip').hidden=true;
   }
+  const headings=['north','northeast','east','southeast','south','southwest','west','northwest'];
+  const turns=['ahead','ahead right','right','behind right','behind','behind left','left','ahead left'];
+  const sectorOf=radians=>(Math.round(radians*4/Math.PI)%8+8)%8;
   function compass(){
     const p=g.p,guide=g.guide;
+    let label='Facing '+headings[sectorOf(p.yaw)]+'.';
     const y=Math.round(p.yaw*180/Math.PI);
     let str='<div class="scale">';
     for(let k=Math.floor(y/15)-5;k<=Math.ceil(y/15)+5;k++){
@@ -208,87 +468,433 @@
     if(guide){
       const delta=angle(bearing(p,guide.towards)-p.yaw);
       str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
-      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.goal))+' m'+(delta>1.4?' ›':'')+'</span>';
+      const turn=turns[sectorOf(delta)];
+      if(g.s.combat)label+=' Marker '+turn+'.';
+      else{
+        const metres=Math.ceil(dist(p,guide.waypoint)+guide.remaining);
+        label+=' '+guide.name+', '+turn+', '+metres+(metres===1?' metre.':' metres.');
+        str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+metres+' m'+(delta>1.4?' ›':'')+'</span>';
+      }
     }
+    const compassElement=$('compass');
+    if(compassElement.ariaLabel!==label)compassElement.ariaLabel=label;
     return str;
   }
   function toolbar(){
-    return hot('attack','hammer','Strike','1','Hold left click to strike')+
-      hot('guard','shield','Block','2','Hold right click to block. Time the block for a parry.')+
+    return hot('attack','hammer','Strike','1',coarse?'Hold Strike to keep swinging':'Hold left click to strike')+
+      hot('guard','shield','Block','2',coarse?'Hold Block. Time it for a parry.':'Hold right click to block. Time the block for a parry.')+
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
       hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
-      hot('dodge','bolts','Dodge','␣','Dodge while moving');
+      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
+  }
+  let parryNotice=null;
+  function settleParryNotice(){
+    $('notice').innerHTML=parryNotice.settled;
+    parryNotice=null;
   }
   function notify(t,fx={}){
+    parryNotice=null;
+    showingSettingsWarning=!!fx.settings;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     if(!t)return;
-    el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
-    noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
+    const markup=text=>die+'<span>'+attr(text)+'</span>';
+    el.innerHTML=markup(t);
+    if(fx.riposteOffer){
+      // Retain simultaneous damage and level feedback when the opening closes.
+      const {target,message}=fx.riposteOffer;
+      parryNotice={target,settled:markup(t.replace(message,'Parried'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let partyState='',gearState='',guideUntil=0;
-  function guidePrompt(){
+  function countdown(cmd,label,wait){
+    const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
+    if(!control)return 0;
+    const seconds=(wait/10).toFixed(1);
+    if(wait)control.setAttribute('data-wait',seconds);
+    else control.removeAttribute('data-wait');
+    control.setAttribute('aria-label',wait?label+' in '+seconds+' seconds':label);
+    return wait;
+  }
+  let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
+  function guidePrompt(distantKin,nearKin){
+    const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
-    return button('dismissGuide','<b>Split stone unlocked</b> &nbsp; '+casting+'<br>Follow the compass diamond. &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss Pordum’s directions','directions');
+    const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
+      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. Follow the compass diamond next.':
+      g.floor.pin!=null?'Compass follows your map pin.':
+      g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
+    const unlocked=brother.power+' unlocked';
+    return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
+      unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  function hud(){
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
+  const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
+  function gazeHint(){
+    const gaze=g.eyeGaze;
+    if(!gaze)return '';
+    if(g.suppressed)return 'Magic blocked · Strike or flank';
+    if(!g.s.focus)return 'Land a hit or block to restore a rune';
+    const opening=gaze.open?'Outside the gaze':'Eye shut';
+    if(g.strikeDelay)return opening+' · Recovering';
+    if(g.aim(g.runeReach,.35))return opening+' · Cast now';
+    const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
+    const action=dist(g.p,g.tyrant)>g.runeReach?'Move closer':'Aim at the Eye';
+    return opening+' · '+directionArrows[(sector+8)%8]+' '+action;
+  }
+  // Field effects and rituals stay visible if Macar turns away. Keep
+  // these separate from attack cues so escorts still give fair warning.
+  function fieldCue(){
+    const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
+    const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
+    if(exit){
+      const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
+      const action=dist(g.p,exit)<1?'Hold the north passage':
+        directionArrows[(sector+8)%8]+' Cut him off at the north passage';
+      return {label:action,style:'opening'};
+    }
+    const rally=g.chiefRally;
+    if(rally){
+      const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
+      return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
+    }
+    if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
+    if(g.emberFlare){
+      const danger=g.flareDanger;
+      const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
+      return bar(g.emberFlare,label,danger);
+    }
+    if(g.quenched&&g.emberLord?.hp>0)
+      return {label:'Water blocks the Ember Lord',style:'arcane'};
+    if(g.dragonBreath){
+      const danger=g.breathDanger;
+      const escape=g.canDodge?'Dragon fire · Sidestep or dodge':'Dragon fire · Sidestep';
+      return bar(g.dragonBreath,danger?escape:'Dragon fire · Stay clear',danger);
+    }
+    if(g.galleryStrike){
+      const danger=g.galleryDanger;
+      return bar(g.galleryStrike,danger?'Lightning · Step out of the circle':'Lightning · Stay clear',danger);
+    }
+    return null;
+  }
+  function fieldMarkup({effect,label,style}){
+    const elapsed=effect?Math.round(100*(1-effect.remaining/effect.duration)):0;
+    const meter=effect?'<i style="width:'+elapsed+'%"></i>':'';
+    return '<div class="warn '+style+'">'+label+meter+'</div>';
+  }
+  function pursuerHint(){
+    const p=g.p;
+    let nearest=g.runeReach,foe;
+    for(const m of g.mobs){
+      if(m.mode!=='chase'||m.hp<=0||g.suspended(m))continue;
+      const d=dist(p,m);
+      if(d>=nearest||!g.world.clear(p,m))continue;
+      nearest=d;foe=m;
+    }
+    if(!foe)return '';
+    const delta=angle(bearing(p,foe)-p.yaw);
+    const turn=Math.abs(delta)>7*Math.PI/8?'Turn around':
+      Math.abs(delta)<.28?'Adjust your aim':delta<0?'Turn left':'Turn right';
+    return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
+  }
+  let menuWarning='';
+  function updateSaveWarning(warning){
+    if(warning===menuWarning)return;
+    const menu=$('tools').querySelector('[data-cmd="menu"]');
+    if(!menu)return;
+    menuWarning=warning;
+    if(warning)menu.dataset.saveWarning=warning;
+    else delete menu.dataset.saveWarning;
+    const label=warning?'Game menu · '+warning:'Game menu';
+    menu.setAttribute('aria-label',label);
+    menu.dataset.hint=label+'  [Esc]';
+  }
+  let displayedEnemy=null;
+  function updateEncounter(enemy,markup){
+    // Equal names, health and rounded range can hide a target change.
+    if(enemy!==displayedEnemy)visible.focus=undefined;
+    if(visible.focus!==markup){
+      // A moving health bar or windup replaces the Track button. Keep
+      // keyboard control only while it still belongs to the same foe.
+      const tracking=enemy&&enemy===displayedEnemy&&document.activeElement?.dataset?.cmd==='lock';
+      set('focus',markup);
+      if(tracking)$('focus').querySelector('[data-cmd="lock"]')?.focus({preventScroll:true});
+    }
+    displayedEnemy=enemy;
+  }
+  let shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
-    game.className=(b?'battle ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
-    set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
+    shownDoses=Math.ceil(t.poison/2);
+    shownShield=t.shield>0&&!g.suppressed;
+    const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
+      failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
+    const saveLabel=saveWarning||'Legend of Macar';
+    set('place','<div class="crest">'+svg('rune')+'</div><div><small>'+saveLabel+' &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&g.allies===0?'Find Pordum in the cave-in':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
-    const status=s.party.map(a=>a.up?a.hp:0).join(' ')+'.'+s.focus+'.'+s.lv;
+    const points=g.points;
+    const available=points+' talent '+(points===1?'point':'points');
+    const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
+      'Train Macar · '+available,'talent',0):'';
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+training);
+    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+
+      (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
     if(status!==partyState){
       partyState=status;
-      html('party',party()+'<div class="breath"><i id="energy"></i></div>');
+      updateParty();
     }
     const energy=$('energy');
-    if(energy)energy.style.width=Math.round(p.stamina)+'%';
-    const bar=[s.focus,s.bag.potion,opts.sound].join(' ');
-    if(bar!==gearState){
-      gearState=bar;html('actions',toolbar());
-      html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
-        tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
+    const stamina=String(Math.floor(p.stamina));
+    if(energy&&energy.ariaValueNow!==stamina){
+      energy.ariaValueNow=stamina;
+      energy.style.width=stamina+'%';
     }
-    const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true),interact=g.nearby(),check=g.approach();
-    const threat=g.incoming();
-    let danger='';
+    const bar=[s.focus,s.bag.potion].join(' ');
+    if(bar!==gearState){
+      // Keep focused and pressed navigation buttons mounted across resource changes.
+      if(!gearState)html('tools',tool('map','map','Map','M')+tool('pack','pack','Pack','I')+
+        tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
+      const actions=$('actions');
+      const rune=actions.querySelector('[data-cmd="power"] b');
+      const potion=actions.querySelector('[data-cmd="potion"]');
+      if(!rune||!potion)html('actions',toolbar());
+      else{
+        rune.textContent=s.focus;
+        potion.querySelector('b').textContent=s.bag.potion;
+        potion.disabled=!s.bag.potion;
+      }
+      // Explicit action labels hide the badge text from accessible names.
+      // Keep counts separate so cooldown labels can change independently.
+      const cast=actions.querySelector('[data-cmd="power"]');
+      const drink=actions.querySelector('[data-cmd="potion"]');
+      if(cast)cast.ariaDescription=runeCount();
+      if(drink)drink.ariaDescription=s.bag.potion+(s.bag.potion===1?' healing potion':' healing potions');
+      gearState=bar;
+    }
+    updateSaveWarning(saveWarning);
+    // Only touch the mounted button when the displayed tenth changes.
+    const wait=s.bag.potion?Math.ceil(t.brew*10):0;
+    if(wait!==drinkWait)drinkWait=countdown('potion','Drink',wait);
+    const castingWait=s.focus&&!g.suppressed?Math.ceil(g.strikeDelay*10):0;
+    if(castingWait!==runeWait)runeWait=countdown('power','Rune',castingWait);
+    let distantKin;
+    const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
+    const target=g.maulTarget;
+    const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
+    riposteTarget=null;
+    const defense=threat&&g.defenseHint(threat);
+    shownThreat=threat;shownDefense=defense;
+    let danger='',nearbyOpening=false;
     if(threat){
+      // Keep the notice consistent with the incoming attack warning.
+      if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const cue=spell?'Spell · Dodge':threat.attack+(sector>=2&&sector<=6?' · Dodge':threat.attack==='Slam'?' · Parry or dodge':' · Block');
+      const move=spell?'Spell':threat.attack;
+      const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        ['↑','↗','→','↘','↓','↙','←','↖'][sector]+'</span> '+where+' · '+cue+
+        directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&e.stagger>0&&dist(p,e)<2.78){
-      danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&dist(p,e)<2.78){
-      danger='<div class="warn opening">Opening · Strike</div>';
+    }else if(reachable){
+      if(g.canRiposte(target,true))riposteTarget=target;
+      if(riposteTarget||(target.recovery>0&&g.canCounter(target,true))){
+        nearbyOpening=!inAim;
+        const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
+        const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
+        const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
+        danger='<div class="warn opening">'+where+cue+'</div>';
+      }
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
-    const enemy=e?'<div class="enemy"><h2>'+e.name+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span><span> AC '+e.ac+' &nbsp; · &nbsp; '+dist(e,p).toFixed(1)+' m</span></div>'+
-      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'" style="color:var(--ice);font-size:14px;padding:5px 22px">'+lock+'</button>':'')+'</div>':'';
-    set('focus',enemy+danger);
-    const prompt=(cmd,key,t)=>button(cmd,'<kbd>'+key+'</kbd>'+t,t,'interact');
-    set('prompt',check?prompt('approach','B',check.name):interact&&(!b||interact.act==='trap')?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
-    const hintLine=b?(g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':e&&dist(p,e)>2.78?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge'):
+    const ward=e?.runeGuard>0
+      ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
+    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+dist(e,p).toFixed(1)+' m</span></div>'+
+      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
+    updateEncounter(e,enemy+danger);
+    const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
+    // Older cached world scripts know only the combat restriction.
+    const guarded=interact&&(g.interactionGuarded?.(interact.act)??
+      (b&&interact.act!=='trap'&&interact.act!=='brazier'));
+    const usable=interact&&!guarded;
+    const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
+    // A sentry in sight must not hide a usable stair or trap on touch.
+    // Keep the full accessible names on the compact pair of buttons.
+    const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
+      check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
+    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
+      check?prompt('approach','B',check.name):
+      digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
+      usable?prompt('use','E',interact.label):'');
+    $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
+    const cue=fieldCue();
+    shownField=cue?.label;
+    if(cue){
+      guideUntil=0;
+      set('hint',fieldMarkup(cue));
+      return;
+    }
+    if(b&&t.stun>0){
+      set('hint',g.canDodge?'Guard broken · Dodge':'Guard broken · Step clear');
+      return;
+    }
+    // Poison keeps ticking after pursuit ends, even without a visible enemy.
+    const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
+    if(!b&&poisonHint){
+      set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
+      return;
+    }
+    if(!b&&g.revivals.length){
+      guideUntil=0;
+      set('hint',kin[g.revivals[0].origin].name+'’s spirit rises');
+      return;
+    }
+    const inspect=!b&&!interact&&!check;
+    const spent=inspect&&g.floor.spentBraziers?.[s.ix]===true;
+    const searched=inspect&&g.floor.searched.includes(s.ix);
+    const usedProp=(spent||searched)&&g.area.props.find(prop=>
+      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
+    const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
+    const distance=e?dist(p,e):0,atRange=distance>2.78;
+    const lowGuard=p.stamina<g.guardCost('Strike');
+    let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    if(g.guarding&&threat?.guardable){
+      const cost=g.guardCost(threat.attack);
+      if(defense==='Parry')guardHint='Parry ready · Hold Block';
+      else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
+    }
+    const shieldHint=shownShield?
+      'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
+    if(b&&poisonHint){
+      guideUntil=0;
+      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
+      return;
+    }
+    const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
+    const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
+      nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
+      e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
+      ward&&p.stamina<MacarWorld.strikeCost?'Step back to recover stamina':
+      ward&&atRange?'Move closer for a maul hit':
+      ward?'Break the ward with a maul hit':
+      e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
+      lowGuard?'Step back to recover stamina':
+      offTarget?offTarget:
+      !s.focus?'Land a hit or block to restore a rune':
+      distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
+      atRange&&castingWait?'Rune recovery · '+(castingWait/10).toFixed(1)+' s':
+      !atRange&&!g.canDodge?'Step clear':
+      coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
+      atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+    const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
+      g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
+      distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      guarded&&!check?'Guarded · Clear the hall first':
+      digStep?'':
+      usedProp?.brazier?'Both fires share one rune · Already drawn':
+      usedProp?'Supplies already searched':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
+      coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
-    set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+  }
+  const traces=[
+    '',
+    'Under three pick marks on a miner’s brass tally, you find a name.',
+    'A greasy thumbprint hides the price on a goblin receipt. The delivery address is clear.',
+    'You tease a charcoal map out of the silk. Only one room is labelled.',
+    'An orc sentry scratched the name of his post inside a broken helm.',
+    'Silver thread spells out a chamber name on the cuff of a drow glove.',
+    'One line survives on the fire-blackened slate of a forge clerk.',
+    'A surveyor carved a chamber name deep into a chip of granite.',
+    'On a folded map, a single eye watches over a chamber name.',
+    'A goldsmith’s ledger names the room where the last chest went.',
+    'A pilgrim drew a tiny door beside one name in the temple register.'
+  ];
+  // The pens and guard posts share names but occupy different columns.
+  function mapName(ix){
+    const room=g.rooms[ix],matches=g.rooms.filter(r=>r.name===room.name);
+    if(matches.length===1)return room.name;
+    const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
+    return room.name+' · '+(west?'West':east?'East':'Central');
+  }
+  function routeHint(ix){
+    if(ix==null||ix===g.s.ix)return '';
+    const path=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+    if(!path)return '';
+    const direction=cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase();
+    const count=path.length-1;
+    return count+(count===1?' passage':' passages')+' away · Take the '+direction+' exit';
+  }
+  function trailClue({ix,wall,open,reader,kind},candle=false){
+    const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(ix===null&&kind)return '<p>The last note fades. No ore, buried caches or unsearched supplies remain on this floor.</p>'+leave;
+    if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
+    if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
+    const here=ix===g.s.ix,pinned=g.floor.pin===ix;
+    const name=attr(mapName(ix));
+    const hint=kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
+      kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
+      kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
+      candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
+      open?'The passage in the '+wall+' wall is open. The chest is still inside.':
+      reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
+      reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
+      g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
+      'Look for a blue seal. Search the room for a draught to find the right wall.';
+    const mark=here&&kind==='supplies'?simple('stoneSearch','Search this room',ix,'primary'):
+      here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
+    const directions=routeHint(ix);
+    const route=directions?'<p class="sub">'+directions+'</p>':'';
+    const clue=kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
+      kind==='dig'?'The stone answers with a hollow knock from beneath the floor.':
+      kind==='supplies'?'Something rattles in answer. A store of supplies, perhaps.':
+      candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
+    return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+hint+'</p>'+
+      (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
+      '<div class="choices">'+mark+leave+'</div>';
+  }
+  function mapVisible(area,visited){
+    return area.ix===g.s.ix||area.ix===g.floor.pin||visited(area.ix)||area.exits.some(visited);
+  }
+  function offersPin(ix){
+    if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
+    if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
+    if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
+    return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
   function mapView(){
     const {s,p,world,floor}=g;
-    const cols=Math.max(...g.rooms.map(r=>r.x))+1,rows=Math.max(...g.rooms.map(r=>r.y))+1;
-    const locate=v=>100*(v/stride+.5),here=v=>floor.visited.includes(v);
-    let halls='',rooms='',labels='';
-    for(const a of world.areas){
+    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
+    function exitLabel(room){
+      // Use the reverse passage from a known room without naming the destination.
+      const current=room.exits.indexOf(s.ix);
+      const side=current>=0?current:room.exits.findIndex(ix=>ix>=0&&here(ix));
+      if(side<0)return 'unexplored room';
+      return 'unexplored room · '+cardinal[(side+2)%4]+' of '+mapName(room.exits[side]);
+    }
+    const visible=world.areas.filter(a=>mapVisible(a,here));
+    // Keep the same coordinate frame for the map, player and clickable labels.
+    const xs=visible.map(a=>locate(a.x)),ys=visible.map(a=>locate(a.y));
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const rows=Math.max(2.5,1+(bottom-top)/100);
+    const cols=Math.max(2.5,rows*.8,1+(right-left)/100);
+    const x0=(left+right-cols*100)/2,y0=(top+bottom-rows*100)/2;
+    // Shift the whole column together so the player and neighbouring labels stay clear.
+    // Percentage margins scale with atlas width, just like the cells.
+    const above=p.y>g.area.y;
+    const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
+    let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
+    let explored=0;
+    for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
-      if(!known&&!a.exits.some(here))continue;
+      if(known)explored++;
       if(known)for(const j of a.exits){
         const b=world.areas[j];if(!b)continue;
         halls+='<path d="M'+x+' '+y+' L'+locate(b.x)+' '+locate(b.y)+'" stroke="'+(here(j)?'#79603c':'#41372b')+'" stroke-width="17"/>';
@@ -297,24 +903,72 @@
       rooms+='<rect x="'+(x-d)+'" y="'+(y-d)+'" width="'+2*d+'" height="'+2*d+'" rx="2" stroke="'+(known?'#c09159':'#635749')+'" fill="'+(known?'#49372b':'#211f20')+'"/>';
       if(known){
         for(const post of a.posts)rooms+='<rect x="'+(locate(post.x)-3)+'" y="'+(locate(post.y)-3)+'" width="6" height="6" fill="#130f0c"/>';
-        if(floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
+        if(a.secret&&floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
       const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
-      const name=known||a.ix===g.guide?.ix?r.name:'?';
-      labels+=button('pin',marker+name,'Mark '+name,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
-        .replace('<button ','<button style="top:'+y/rows+'%;left:'+x/cols+'%;width:'+92/cols+'%;" ');
+      const name=known||a.ix===g.guide?.ix?mapName(a.ix):'?';
+      // A room search reveals the wall, never the vault contents.
+      const draught=known&&a.secret&&floor.searched.includes(a.ix)&&!floor.open[a.ix];
+      const wall=draught?cardinal[a.secret.d]+' wall':'';
+      if(draught){
+        hasDraught=true;
+        if(a.ix===s.ix)wallHere=wall;
+      }
+      const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
+      const offset=a.x===g.area.x?columnStyle:'';
+      const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
+      const description=action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:'');
+      if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
+      labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+        .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
+    const directions=routeHint(floor.pin);
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
-    return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+floor.visited.length+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
-      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="0 0 '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
-      '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
+    return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
+      (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
+        hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
+      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
+      (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
+        '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  function runeAvailable(i){
+    const p=g.s.party[i];
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay;
+  }
+  function gazeNote(){
+    return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
+  }
+  const recoveryTime=seconds=>(Math.ceil(seconds*10)/10).toFixed(1)+' s of play remaining';
+  function runeRecoveryAction(){
+    const delay=g.strikeDelay;
+    if(g.timers.stun===delay)return 'recover from the stun';
+    return g.timers.evade===delay?'finish dodging':'finish your attack';
+  }
+  function runeNote(){
+    if(!g.strikeDelay)return gazeNote();
+    const action=runeRecoveryAction();
+    return '<p class="sub">Resume play to '+action+' before casting a rune. '+recoveryTime(g.strikeDelay)+'.</p>'+gazeNote();
+  }
+  function powerInfo(i){
+    return i===4&&!g.needsHealing?'Company at full health. '+kin[i].info:kin[i].info;
+  }
+  function dispersedHelp(){
+    if(runeAvailable(4))return 'Cast Stone prayer to revive.';
+    const cleric=g.s.party[4];
+    if(cleric.up&&cleric.hp>0)return g.s.focus?
+      'Revive with Stone prayer when runes are available.':'Recover a rune for Stone prayer.';
+    return g.s.combat?'Leave combat and make camp to revive.':'Make camp to revive.';
+  }
   function powers(){
-    return '<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>'+kin.map((k,i)=>{
+    return (runeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
-      return button('power',pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+k.info+'</span>',k.power,'row',i,!p.hp||!g.s.focus);
+      const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
+      const help=i&&p.hp===0?'Dispersed · '+dispersedHelp():'';
+      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+(help||powerInfo(i))+'</span>',help?k.power+' · '+help:k.power,'row',i,!runeAvailable(i));
     }).join('');
   }
   function talents(){
@@ -322,57 +976,147 @@
     const rows=[['might','Hammer lore','+1 to attack rolls and melee damage','hammer'],
       ['vigor','Iron lungs','+6 max HP and faster stamina recovery','shield'],
       ['lore','Rune carving','+2 damage to each target of an offensive rune','crystal']];
-    return '<h3>Talents · '+g.points+' available</h3>'+rows.map(([id,name,desc,art])=>
-      button('train',pic(art)+'<span><b>'+name+' · '+t[id]+'/3</b>'+desc+'</span><strong>'+(t[id]===3?'Mastered':g.points?'Train':'')+'</strong>',name,'row',id,!g.points||t[id]===3||!!g.s.combat)).join('');
+    const points=g.points,locked=!!g.s.combat;
+    const note=locked&&points?'<p class="sub">Train after combat.</p>':'';
+    return '<h3>Talents · '+points+' available</h3>'+note+rows.map(([id,name,desc,art])=>{
+      const rank=name+' · '+t[id]+'/3';
+      const action=t[id]===3?'Mastered':points&&!locked?'Train':'';
+      return button('train',pic(art)+'<span><b>'+rank+'</b>'+desc+'</span><strong>'+action+'</strong>',
+        rank+' · '+desc,'row',id,!points||t[id]===3||locked);
+    }).join('');
+  }
+  function guideChoice(i){
+    const {party,combat,scout}=g.s;
+    if(!i||!party[i]?.up||party[i].hp<=0)return null;
+    if(combat&&scout!==0)return null;
+    return scout===i?0:i;
   }
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
-    const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':'Rest at camp to call this spirit back.';
+    const guide=guideChoice(i);
+    const dispersed=i>0&&p.up&&p.hp===0;
+    const prayerKnown=dispersed&&s.party[4].up&&s.party[4].hp>0;
+    const revive=dispersed&&runeAvailable(4);
+    const prayerHint=prayerKnown&&!revive?
+      (!s.focus?'Hit or block to recover a rune for Stone prayer. ':'Stone prayer is temporarily blocked. '):'';
+    const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':
+      revive?'Talpor can call this spirit back and heal the company.':
+      s.combat?'Leave combat and rest at camp to call this spirit back.':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return '<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
-      '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
-      (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
-      (s.combat?simple('power',k.power,i,'primary',!p.up||!p.hp||!s.focus):simple('pack','View pack'));
+    return (s.combat||prayerKnown?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+      '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
+      (guide!==null&&!s.combat?simple('guide',guide===0?'Walk alone':'Let '+k.name+' lead',guide):'')+
+      (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
+        s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):'')+
+      (s.combat&&guide!==null?simple('guide','Call the company back · '+k.name+' leads after combat',guide):'')+
+      (dispersed&&!s.combat?simple('camp','Make camp'):'')+
+      (s.combat?'':simple('pack','View pack'));
   }
   function pack(){
-    const s=g.s,b=s.bag;
-    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.teeth+' teeth')+'</div>'+
-      '<h3>Equipment</h3>'+s.gear.map(id=>{
+    const s=g.s,b=s.bag,waiting=g.timers.brew>0;
+    const missing=s.party[0].max-s.party[0].hp;
+    const drinkButton=type=>{
+      const {count,sides,bonus}=g.drinkFormula(type);
+      const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
+      const amount=low===high?low:low+'–'+high;
+      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'');
+      return simple(type,label,'','',waiting||!missing||!b[type]);
+    };
+    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+      '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
-        return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+(wear?'Equipped':'Equip')+'</strong>',name,'row',id,wear||!!s.combat);
-      }).join('')+'<div class="choices">'+simple('ale','Drink ale · 1d10','','',!b.ale||s.party[0].hp===s.party[0].max)+
-      simple('potion','Drink potion','','',!b.potion||s.party[0].hp===s.party[0].max)+'</div>'+
-      line('Rations',b.rations)+line('Holy Anvil',s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
+        const action=wear?'Equipped':'Equip';
+        return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
+          name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
+      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
+      '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
+      line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
-      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
+      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+  }
+  function ringChoiceOpen(){
+    return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
   }
   function keepsake(){
-    if(g.ring)return line('Mam’s ring',g.ring.effect);
+    if(g.ring)return line('Mam’s ring',(g.s.flags.ring==='kin'?'Pordum':'Macar')+' wears it · '+g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
     if(!g.canChooseRing)return '';
-    return '<h3>Mam’s ring</h3>'+Object.entries(ring).map(([id,r],i)=>
+    return '<h3>Mam’s ring</h3><p class="sub">This choice lasts for the rest of the expedition.</p>'+Object.entries(ring).map(([id,r],i)=>
       button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
     ).join('');
+  }
+  function journalRoutes(){
+    const s=g.s,f=g.floor;
+    const lifts=(s.n>1?line('Arrival lift','Choose any visited floor'):'')+
+      line('Ruby lift',f.lever?'Ready':f.guard?'Throw the lever':'Touch the ruby and defeat its guard');
+    if(s.n<10)return lifts+line('Stair',g.stair?'Open':g.stairRequirement);
+    const altar=!f.boss?'Defeat the Undying King':g.riteLift?'Relics incomplete':
+      s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
+    return lifts+line('Grond’s altar',altar);
+  }
+  function toothWarning(){
+    return g.unclaimedTooth?'The tooth left here will return to Grond’s altar. ':'';
+  }
+  function descentWarning(n){
+    if(g.s.floors[n])return '';
+    if(n===5)return '<blockquote>The Matron’s orders to the Mage Gallery · “Hold your lightning until I rise. Shield me and strike at the intruder’s feet.”</blockquote>';
+    if(n!==10)return '';
+    const {party,scout}=g.s;
+    if(scout!==0&&party[3].up&&party[3].hp>0)
+      return '<blockquote>Orbo · “A rune hit raises the King’s ward. I’d let it fade. Knowing you, brother, you’ll break it with your maul.”</blockquote>';
+    return '<blockquote>A miner’s warning · “Strike the King with a rune and he raises a ward. Let it fade or break it with your maul.”</blockquote>';
+  }
+  function poolAdvice(){
+    const lord=g.emberLord;
+    if(!lord)return '';
+    const escort=g.mobs.some(m=>m.ix===lord.ix&&m.key==='salamander'&&m.hp>0);
+    return '<p>In Ember Hall, stand in the northwest quenching pool to escape the Ember Lord’s attacks, even his flare.'+
+      (escort?' The salamander can still strike you in the water.':'')+'</p>';
   }
   function journal(){
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
-      keepsake()+'<p>Four brothers died in the cave-in. Call their spirits back and lead them down to the throne of the Undying King.</p>'+
+      (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
+        simple('pin','Track quest',s.ix))+
+      (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      poolAdvice()+
+      (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
+      (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
+      keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
+        'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
-      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.teeth+' / '+s.altar.length)+line('Lift',g.floor.lever?'Ready':g.floor.guard?'Throw the lever':'Touch the ruby and defeat its guard')+
-      line('Stair',g.stair?'Open':s.n===1?'Throw the lever':'Defeat the '+g.data.boss.name)+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
-      '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>'<p>'+attr(t)+'</p>').join('')+'</div>';
+      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
+      journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
+      '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
   function forge(){
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
-    return '<p class="sub">Choose a recipe. Each material shows how many you have and how many you need.</p>'+
+    const {potion,ale}=g.s.bag;
+    return '<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
       recipeIds.map(id=>{
-        const r=CraftingEngine.get(id),owned=g.s.gear.includes(id),ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
+        const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
+        const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
         const costs=Object.entries(r.ingredients).map(([k,v])=>k+' '+(g.s.bag[k]||0)+'/'+v).join(' · ');
-        return button('craft',pic(gear[id]?.[1]||(id==='cave_ale'?'ale':'potion'))+'<span><b>'+labels[id]+'</b>'+costs+'</span><strong>'+(owned?'Owned':ok?'Craft':'Missing')+'</strong>',labels[id],'row',id,owned||!ok);
-      }).join('');
+        let fit='',status=owned?'Owned':ok?'Craft':'Missing';
+        if(gear[id]){
+          const {current,upgrade}=g.gearFit(id);
+          if(id===current)status='Equipped';
+          else if(!owned)fit=(upgrade?'Replaces ':'Weaker than ')+gear[current][0];
+        }
+        const icon=gear[id]?.[1]||(id==='cave_ale'?'ale':'potion');
+        const label=[labels[id],fit,costs,status].filter(Boolean).join(' · ');
+        return button('craft',pic(icon)+'<span><b>'+labels[id]+'</b>'+
+          (fit?'<strong>'+fit+'</strong><br>':'')+costs+'</span><strong>'+status+'</strong>',
+          label,'row',id,owned||!ok);
+      }).join('')+simple('pack','View pack');
+  }
+  function resetSnapshot(){
+    // Read without changing the recovery locks if the player cancels.
+    return [saveId,saveId+'.safe'].map(key=>{
+      try{return localStorage.getItem(key);}catch{return undefined;}
+    });
   }
   function show(kind,arg){
     if(kind==='close'){close();return;}
@@ -387,24 +1131,43 @@
       case 'powers':title='Rune abilities';t=powers();eyebrow=s.focus+' of 3 runes';break;
       case 'approach':{
         const a=g.approach();
-        title=a.name;eyebrow='Ability check · '+a.ability;
+        detail=a.ix;
+        title=a.name;eyebrow=(a.bait?g.rooms[a.ix].name:'Ability check')+' · '+a.ability;
         t='<p>'+a.text+'</p>'+line('Best chance',a.actor)+line('Roll','1d20 '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus))+line('Difficulty',a.dc)+
-          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die','','primary')+simple('close','Reconsider');
+          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die',a.ix,'primary');
+        if(a.bait){
+          t+='<p>Spend 1 ration to slip past without a roll. You earn the same XP but no hides.</p>'+
+            simple('bait','Toss 1 ration · '+s.bag.rations+' in pack',a.ix,'',!s.bag.rations);
+        }
+        t+=simple('close','Reconsider');
         break;}
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
-      case 'camp':
-        title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
-        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
+      case 'camp':{
+        const fire=g.spentDragonBreaths,hero=s.party[0];
+        const returning=s.party.flatMap((p,i)=>i&&p.up&&p.hp===0?
+          [kin[i].name+' · '+g.restoredHealth(p,s.bag.rations>0)+' HP']:[]);
+        title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+(s.bag.rations===1?' ration':' rations');
+        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+'</p>'+
+          (fatalPoison(g.timers.poison,hero.hp)?'<p class="warn">Leaving camp without resting can be fatal. Poison resumes immediately.</p>':'')+
+          (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
+          (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
+          (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
+          simple('rest','Rest until dawn','','primary');break;
+      }
+      case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
+      case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
+      case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
         title=arg.name;eyebrow='From the Deep Seam';
         if(arg.brother){
           const k=kin[arg.brother],choice=arg.brother===1&&g.canChooseRing;
+          const reply=choice?'Decide later in the journal':arg.brother===4?'“Talpor.”':'Continue';
           eyebrow=k.job+' · '+k.power;
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
             (choice?keepsake():'')+
-            simple('close',choice?'Decide later in the journal · E':arg.brother===4?'“Talpor.” · E':'Continue · E','','primary')+
-            (g.allies===4?'<p class="sub">'+(g.floor.guard?g.objective()[1]:'Seek the Chapel of Teeth beyond the Ruby Door.')+'</p>':
+            simple('close',coarse?reply:reply+' · E','','primary')+
+            (g.allies===4?'<p class="sub">'+g.objective()[1]+'</p>':
               choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
@@ -413,40 +1176,93 @@
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
-          simple('trade','Potion · 10 gold','potion','',s.bag.gp<10)+simple('trade','Rations · 5 gold','rations','',s.bag.gp<5)+simple('trade','Starmetal · 25 gold','starmetal','',s.bag.gp<25)+(s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
+          MacarFirst.tradeGoods.map(({id,name,cost})=>
+            simple('trade',name+' · '+cost+' gold · In pack '+s.bag[id],id,'',s.bag.gp<cost)).join('')+
+          (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
       case 'travel':
-        title='The lift';t='<p>Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
+        title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+floors.map((name,n)=>n&&Object.hasOwn(s.floors,n)?simple('go',roman(n)+' · '+name,n,'',n===s.n):'').join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
-        t='<p>'+(s.n<=7&&!s.altar.includes(g.data.quest.id)&&!s.found.includes(g.data.quest.id)?'The tooth left here will return to Grond’s altar. ':'')+'You can return to earlier floors from the arrival lift. Look behind you to find it.</p>'+simple('go','Descend',arg,'primary');break;
+        t=descentWarning(arg)+
+          '<p>'+toothWarning()+'Look behind you for the arrival lift. It serves every floor you’ve visited.</p>'+simple('go','Descend',arg,'primary');break;
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
-        const saved=read(checkpoint);
-        t='<p class="sub">'+(storageOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this game open to retain progress.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally','Gather company · X','','',!g.allies||!!s.combat)+simple('scout',g.s.scout?'Guide · '+kin[g.s.scout].name:'Call a guide',null,'',!g.allies)+simple('search','Search room','','',!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',!storageOK)+simple('load','Load checkpoint','','',!valid(saved))+
+        detail=rawRead(checkpoint);
+        const readable=valid(decode(detail)),blocked=pausedRead||unread.has(checkpoint);
+        const searched=g.floor.searched.includes(s.ix);
+        const next=g.nextScout();
+        const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
+          next===0?'Walk alone':'Let '+kin[next].name+' lead';
+        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+
+          (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
+          simple('close','Resume','','primary')+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
-        t='<p>Walk toward the blue light and call Pordum from the rubble. Find Fendur in the west cut, Orbo in the east and Talpor on Lantern Bridge. The diamond on the compass points to the next passage.</p>'+
+        t='<p>Approach each body in the entrance hall. Face a fallen brother and interact to raise his spirit. The diamond on the compass points to the next passage.</p>'+
+          (coarse?
+            '<p>Drag with your left thumb to move and your right to look. Push the stick all the way forward to sprint.</p>'+
+            '<p><b>Sneak</b> · Tap the stick, then immediately touch it again and drag. Keep your thumb down and tap Strike with the other hand to ambush. Lift your thumb to stop sneaking.</p>'+
+            '<p>Tap a prompt to interact or Track to follow a foe. Hold Strike to keep attacking. Hold Block to guard or move and tap Dodge. Tap Rune for a ranged attack or Spells for other powers.</p>'+
+            '<p>Open the menu to search a room, make camp or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo. During a solo fight, tap a living companion’s portrait to call the company back.</p>':
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
-          '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view. On touch screens, move with the left thumb and look with the right.</p>'+
+          '<p>Hold 1 to keep striking. Hold 2 to block.</p>'+
+          '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
+          '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
-          '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. A hit or a block restores a rune. Kin follow up automatically. Rest away from enemies to restore the party.</p>'+
-          '<p>Press G to cycle through your living companions and solo travel. Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. Press X or choose Gather company to see everyone together. Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Search for hidden walls. Press the glowing blue seals, step around hot plates, and search for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
+          '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
+          'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound the glowing crystals to trace ore, buried caches or supplies. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+      case 'resetChanged':
+        title='Expedition unchanged';
+        t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
       case 'reset':
-        title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition','','primary')+simple('close','Cancel');break;
-      case 'load':
-        title='Return to your checkpoint?';t='<p>Progress since your manual save will be replaced.</p>'+simple('restore','Load checkpoint','','primary')+simple('close','Cancel');break;
-      case 'dead':
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+simple('retry','Retry from before the fight','','primary')+simple('restore','Load checkpoint','','',!valid(read(checkpoint)))+simple('reset','New expedition');break;
-      case 'won':
+        detail=resetSnapshot();
+        title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
+      case 'checkpointChanged':
+        title='Checkpoint not loaded';
+        t='<p>'+arg+' Your current expedition is unchanged.</p>'+
+          (s.won?simple('close','Return to ending','','primary'):
+            s.dead?simple('close','Return to retry options','','primary'):
+            simple('menu','Check again')+simple('close','Return to game','','primary'));break;
+      case 'load':{
+        detail=rawRead(checkpoint);
+        const preview=loadState(decode(detail)),saved=preview?.s;
+        if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
+        if(!saved){
+          const reason=unread.has(checkpoint)?'Storage is unavailable.':
+            detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
+          return show('checkpointChanged',reason);
+        }
+        const summary=line('Floor '+roman(saved.n),attr(preview.room.name))+
+          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':''));
+        title='Return to your checkpoint?';
+        t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
+          simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
+      }
+      case 'dead':{
+        detail=rawRead(checkpoint);
+        const saved=loadState(decode(detail))?.s;
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
+          (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
+            checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
+          simple('reset','New expedition');break;
+      }
+      case 'won':{
+        const saved=loadState(decode(rawRead(checkpoint)))?.s;
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
-          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+simple('reset','Begin another expedition');break;
+          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
+          (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
+            saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
+          simple('reset','Begin another expedition');break;
+      }
       default:return;
     }
     $('tip').hidden=true;
@@ -458,50 +1274,125 @@
       const figure=modal.querySelector('.turntable');
       if(figure){
         const range=figure.querySelector('input'),canvas=figure.querySelector('canvas');
-        const paint=()=>V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);
+        const paint=()=>{
+          let ready=false;
+          try{ready=V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);}
+          catch(error){console.warn('Miniature unavailable',error);}
+          figure.hidden=!ready;
+          figure.nextElementSibling.hidden=!!ready;
+          return ready;
+        };
         if(paint()){
-          figure.hidden=false;figure.nextElementSibling.hidden=true;
           range.addEventListener('input',paint);
-          let start;
+          let start,owner=null;
           canvas.addEventListener('pointerdown',e=>{
+            if(owner!==null||!canvas.clientWidth)return;
+            try{canvas.setPointerCapture(e.pointerId);}catch{return;}
+            owner=e.pointerId;
             start=e.clientX-range.value*canvas.clientWidth/360;
-            canvas.setPointerCapture(e.pointerId);
           });
-          canvas.addEventListener('pointermove',e=>{
-            if(!canvas.hasPointerCapture(e.pointerId))return;
+          const rotate=e=>{
+            if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
-            range.value=d-360*Math.round(d/360);
-            paint();
-          });
+            const previous=+range.value;
+            const next=d-360*Math.round(d/360);
+            // The slider's endpoints show the same pose. Avoid wrapping a
+            // stationary tap or a sub-step drag to the opposite end.
+            if(Math.abs(previous)===180&&180-Math.abs(next)<(Number(range.step)||1)/2)return;
+            range.value=next;
+            if(+range.value!==previous)paint();
+          };
+          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          canvas.addEventListener('pointermove',rotate);
+          canvas.addEventListener('pointerup',e=>{rotate(e);releaseDrag(e);});
+          canvas.addEventListener('pointercancel',releaseDrag);
+          canvas.addEventListener('lostpointercapture',releaseDrag);
         }
       }
     }
     modal.scrollTop=0;
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
+  let sceneLost=false,graphicsRetry=false;
+  function fatalPoison(seconds,hp){
+    return seconds>0&&2*Math.ceil(seconds/2)>=hp;
+  }
+  function checkpointPoison(saved){
+    const seconds=saved?.poisonSeconds;
+    if(!Number.isFinite(seconds)||seconds<=0||seconds>4||saved.dead||saved.won)return '';
+    const loss=2*Math.ceil(seconds/2);
+    return '<p class="sub">Checkpoint poison · '+loss+' HP at risk'+
+      (loss>=saved.party[0].hp?' · Can be fatal':'')+'</p>';
+  }
   function close(){
+    if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
-    const teach=panel==='speech'&&detail?.brother===1;
+    const brother=panel==='speech'&&detail?.brother;
     panel='';modal.close();tickAt=0;clearInput();
-    if(teach){guideUntil=g.time+12;hud();}
+    if(brother&&(brother===1||g.allies===1)){
+      guideBrother=brother;guideUntil=g.time+12;hud();
+    }
     if(relock){relock=false;capture();}
   }
-  function replace(state){
+  function replace(state,fromCheckpoint=false){
     panel='';modal.close();clearInput();
-    g=new Expedition(book,state);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    if(!g.s.combat&&!g.s.dead){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
-    store(saveId,g.s);notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    if(fromCheckpoint)selectRetry(state,true);
+    // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
+    // costs and a cancel choice before the simulation resumes.
+    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&
+      fatalPoison(g.timers.poison,g.s.party[0].hp);
+    const resumeLook=relock;
+    if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
+    // Advance the fallback only after the primary write succeeds.
+    const saved=store(saveId,g.s);
+    if(!needsRetry(g.s)){
+      rememberSafe(g.s);
+      if(saved)store(saveId+'.safe',g.s);
+    }
+    let notice=state?'':opening;
+    if(saveConflict)notice=conflictWarning;
+    else if(pausedRead)notice=readWarning;
+    else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
+    else if(fromCheckpoint)notice=ringReminder();
+    notify(notice,{story:true});hud();
+    // Open an ending before drawing so a failure cannot lose its retry control.
+    if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
+    if(!drawScene())return;
+    if(offerCamp){show('camp');relock=resumeLook;}
+  }
+  function ringReminder(){
+    // A save can capture recruitment before Pordum finishes rising.
+    if(g.s.n!==1||g.s.ix!==0||!g.canChooseRing||g.timers.poison)return '';
+    return (coarse?'Tap Journal':'Press J to open the journal')+' to choose who wears Mam’s ring.';
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
-    if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
-    if(immediate||fx.battle||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
-    if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))lastSafe=JSON.stringify(s);
+    if(fx.morale&&g.goblinKing?.hp>0){
+      const {roll,held}=fx.morale,lines=L2.DIALOGUE.king;
+      const cry='Goblin King · “'+(held?lines.hurt:lines.flee)+'”';
+      g.note(cry+' · Morale d100 '+roll+' · '+(held?'Holds':'Flees'));
+      g.message=g.message?cry+' · '+g.message:cry;
+    }
+    // An opening hit can interrupt Bless in the same instant as the roar.
+    if((fx.roar||fx.blessBroken)&&g.chief?.hp>0){
+      const cry=fx.blessBroken?'Chief · “Where’s my blessing?”':'Chief · “Keep him off the shaman!”';
+      g.note(cry);
+      g.message=g.message?cry+' · '+g.message:cry;
+    }
+    if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won){
+      if(store(saveId,s)&&fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
+    }
+    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
       play([s.steps%2?73:63,43],.096,'triangle');
     }
-    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,.31);
+    if(fx.dig){
+      noise(.23,310+fx.dig.stage*80,.62);
+      play([87,58],.13,'triangle');
+    }
+    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,fx.maulPan??.31);
     if(fx.kin){
       const {actor:a,amount,restore}=fx.kin;
       const side=Math.sin(bearing(g.p,a)-g.p.yaw);
@@ -517,52 +1408,193 @@
       noise(m.attack==='Slam' ? .39:.19,m.attack==='Slam'?295:1220,.88,side);
       if(m.attack==='Slam')play([79,51],.31,'triangle');
     }
+    if(fx.roar){
+      noise(.58,215,.64);
+      play([98,73.42,65.41],.46,'triangle');
+    }
+    if(fx.blessBroken)play([392,185,98],.28,'triangle');
+    else if(fx.bless)play([146.83,220,293.66],.54);
+    if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
+    if(fx.gazeBlink)play([329.63,493.88],.22);
+    if(fx.suppressed)noise(.16,280,.35);
+    if(fx.flareCast){
+      noise(.54,370,.5);
+      play([110,146.83,220],.33,'triangle');
+    }
+    if(fx.flareImpact)noise(.4,130,.62);
+    if(fx.quench){
+      noise(.48,3200,.37);
+      play([659.25,523.25,392],.22);
+    }
+    if(fx.breathCast){
+      noise(.86,420,.46);
+      play([73.42,87.31,110],.62,'triangle');
+    }
+    if(fx.breathImpact){
+      noise(.74,165,.84);
+      noise(.36,930,.58);
+    }
+    if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
+    if(fx.galleryImpact){
+      noise(.17,3600,.58);
+      noise(.56,180,.66);
+    }
+    if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31);
     if(fx.block)play([550,820,215],.18,'triangle');
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');
     else if(fx.dodge)play([155,110,66],.1,'triangle');
-    else if(fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
+    else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
-    else if(g.message||fx.hurt||fx.level)notify((g.message||'')+(fx.hurt?'  −'+fx.hurt+' HP':'')+(fx.level?'  ·  Level '+fx.level:''),fx);
+    else if(g.message||fx.hurt||fx.level||fx.reroll){
+      const recipient=fx.partyBreath||fx.partyFlare||fx.sharedDamage?'Party total ':
+        fx.hurtTarget?kin[fx.hurtTarget].name+' ':'';
+      const damage=fx.hurt?recipient+'−'+fx.hurt+' HP':'';
+      const cause=fx.poisonDamage?(fx.hurt===fx.poisonDamage?'Poison':'Includes poison'):'';
+      const level=fx.level?'Level '+fx.level:'';
+      const dust=fx.reroll?'Pixie dust '+fx.reroll.miss+' → '+fx.reroll.die:'';
+      notify([dust,g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
+    }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
-    if(fx.speech){guideUntil=0;show('speech',fx.speech);}
+    if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
+    else if(fx.stone){guideUntil=0;show('stone',fx.stone);}
+    else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
+    else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
+  const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
   function dispatch(cmd,arg){
-    if(!g)return;
+    if(cmd==='retryGraphics'){
+      if(sceneLost&&graphicsRetry)restoreScene();
+      return;
+    }
+    if(!g||sceneLost)return;
+    // A delayed activation must still belong to the open encounter.
+    if(cmd==='check'||cmd==='bait'){
+      if(panel!=='approach'||arg!==detail)return;
+      const offer=g.approach();
+      if(!offer||offer.ix!==arg||(cmd==='bait'&&!offer.bait))return;
+    }
+    if(cmd==='go'){
+      const descend=panel==='descend'&&arg===detail;
+      const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
+      if(!descend&&!revisit)return;
+    }
+    if(cmd==='stoneSearch'){
+      // A delayed clue must never search a different room or grant a second roll.
+      if(panel!=='stone'||detail?.kind!=='supplies'||detail.ix!==arg||arg!==g.s.ix||
+        g.s.combat||g.floor.searched.includes(arg))return;
+      cmd='search';
+    }
+    if(cmd==='pin'&&!offersPin(arg))return;
+    if(cmd==='use'&&g.revivals.length)return;
+    if(cmd==='sound'){
+      // Apply a first mute before unlocking audio. Keep the focused button
+      // or slider in place so the next Enter cannot activate Resume.
+      opts.sound=!opts.sound;
+      audioStart();mix();music();saveOptions();
+      const control=panel==='menu'&&modal.querySelector('[data-cmd="sound"]');
+      if(control){
+        control.textContent='Sound '+(opts.sound?'on':'off');
+        control.setAttribute('aria-label',control.textContent);
+      }
+      return;
+    }
     audioStart();
     if(cmd==='dismissGuide'){guideUntil=0;hud();return;}
     if(cmd==='ring'){
+      if(!ringChoiceOpen())return;
       if(g.chooseRing(arg)){close();play(arg==='kin'?[196,294,392]:[294,220,147],.8);event(true);hud();}
       return;
     }
-    if(cmd==='guide'){g.command('scout',arg);close();event(true);hud();return;}
-    if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
-    if(cmd==='style'){
-      opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
-      store(tools,opts);show('menu');return;
+    if(cmd==='guide'){
+      if(panel!=='hero'||arg==null||guideChoice(detail)!==arg)return;
+      g.command('scout',arg);close();event(true);hud();return;
     }
-    if(cmd==='sound'||cmd==='motion'||cmd==='speed'){
-      if(cmd==='sound'){
-        opts.sound=!opts.sound;audioStart();
-        mix();music();
-      }else if(cmd==='motion')opts.quiet=!opts.quiet;
-      else opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
-      store(tools,opts);hud();if(panel==='menu')show('menu');return;
+    if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
+    if(cmd==='style'||cmd==='motion'||cmd==='speed'){
+      let label;
+      if(cmd==='style'){
+        opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
+        label='Creatures · '+opts.creatures;
+      }else if(cmd==='motion'){
+        opts.quiet=!opts.quiet;
+        label='Motion '+(opts.quiet?'reduced':'full');
+      }else{
+        opts.speed=({Normal:'Fast',Fast:'Slow',Slow:'Normal'})[opts.speed||'Normal'];
+        label='Look speed · '+opts.speed;
+      }
+      saveOptions();
+      if(cmd!=='style')hud();
+      // The setting button is already mounted. Updating its label avoids
+      // rebuilding the dialog and moving keyboard focus to Resume.
+      const control=panel==='menu'&&modal.querySelector('[data-cmd="'+cmd+'"]');
+      if(control){
+        control.textContent=label;
+        control.setAttribute('aria-label',label);
+      }else if(panel==='menu'||cmd==='style')show('menu');
+      return;
     }
     if(cmd==='full'){
-      if(document.fullscreenElement)document.exitFullscreen?.();
-      else if(game.requestFullscreen)game.requestFullscreen().catch(()=>notify('Use your browser’s fullscreen control.'));
-      else notify('Use your browser’s fullscreen control.');
+      const fallback=()=>notify('Use your browser’s fullscreen control.');
+      const exiting=!!document.fullscreenElement;
+      const target=exiting?document:game;
+      const toggle=exiting?document.exitFullscreen:game.requestFullscreen;
+      try{
+        if(toggle)Promise.resolve(toggle.call(target)).catch(fallback);
+        else fallback();
+      }catch{fallback();}
       close();return;
     }
     if(cmd==='close'){close();return;}
-    if(cmd==='fresh'){replace(null);return;}
-    if(cmd==='retry'){replace(JSON.parse(lastSafe));return;}
-    if(cmd==='save'){store(checkpoint,g.s);close();notify(storageOK?'Checkpoint saved.':'Storage is unavailable.');return;}
-    if(cmd==='restore'){const c=read(checkpoint);if(valid(c))replace(c);return;}
+    if(cmd==='fresh'){
+      if(panel!=='reset')return;
+      if(resetSnapshot().some((value,i)=>value!==detail[i])){
+        saveConflict=true;
+        show('resetChanged');
+        return;
+      }
+      // Only this confirmed action authorizes replacing unread autosaves.
+      unread.delete(saveId);unread.delete(saveId+'.safe');
+      const previous=expectedSave;
+      expectedSave=undefined;saveConflict=false;
+      preserveSave=pausedRead=false;storageOK=true;
+      try{replace(null);}
+      finally{if(expectedSave===undefined)expectedSave=previous;}
+      return;
+    }
+    if(cmd==='checkCheckpoint'){
+      if(panel==='dead'&&g.s.dead)show('dead');
+      else if(panel==='won'&&g.s.won)show('won');
+      return;
+    }
+    if(cmd==='retry'){if(panel==='dead'&&g.s.dead&&lastSafe)replace(JSON.parse(lastSafe));return;}
+    if(cmd==='save'){
+      if(panel!=='menu')return;
+      // A second tab may have saved progress while this menu was open.
+      if(!pausedRead&&!unread.has(checkpoint)){
+        const current=rawRead(checkpoint);
+        if(!unread.has(checkpoint)&&current!==detail){
+          close();notify('Checkpoint not saved. It changed while the menu was open. Reopen the menu to retry.');
+          return;
+        }
+      }
+      const saved=!pausedRead&&store(checkpoint,g.s);
+      close();notify(saved?'Checkpoint saved.':'Checkpoint not saved. Storage is unavailable.');return;
+    }
+    if(cmd==='restore'){
+      if(panel!=='load'&&panel!=='dead')return;
+      const raw=rawRead(checkpoint);
+      if(unread.has(checkpoint))return show('checkpointChanged','Storage is unavailable.');
+      if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
+      if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
+      const c=decode(raw);
+      if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
+      replace(c,true);
+      return;
+    }
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
     if(['camp','forge'].includes(cmd)&&g.s.combat){notify('Lose your pursuers first.');return;}
@@ -570,43 +1602,136 @@
       show(cmd,arg);return;
     }
     if(g.s.won||g.s.dead)return;
-    if(cmd==='guard')return;
-    if(cmd==='dodge')arg=inputs();
-    if(cmd==='rest')cmd='camp';
+    // A zero-detail native click can come from a keyboard or assistive
+    // technology. Pointer presses already have their own guard owner.
+    if(cmd==='guard'){
+      if(!panel&&!g.s.dead&&!g.s.won)pendingGuard.add('assistive');
+      return;
+    }
+    // Strike commits its target immediately, before the next movement tick.
+    if(cmd==='attack')g.sneak=sneakHeld();
+    if(cmd==='dodge'&&!arg)arg=inputs();
+    // Ignore confirmations after the originating dialog was dismissed.
+    if(cmd==='rest'){
+      if(panel!=='camp')return;
+      cmd='camp';
+    }
     if(cmd==='go')cmd='travel';
-    if(cmd==='chooseCrown')cmd='crown';
-    const keep=['trade','craft','equip','train'].includes(cmd);
+    if(cmd==='chooseCrown'){
+      if(panel!=='crown')return;
+      cmd='crown';
+    }
+    const keep=Object.hasOwn(actionPanel,cmd);
+    if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
     if(panel&&!keep)close();
+    if(cmd==='lock')(turn||mouse).track=null;
+    const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     g.command(cmd,arg);
+    if(firstHoardVisit&&g.s.n===9){
+      g.say('You remember Pordum’s advice. “When a dragon draws breath, run sideways. Fire wins a straight race.”');
+      g.fx.story=true;
+    }
     event(true);hud();
-    if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
+    if(keep&&panel){
+      const y=modal.scrollTop,active=document.activeElement?.dataset;
+      const same=active?.cmd===cmd&&active.arg===String(arg);
+      show(panel,detail);
+      modal.scrollTop=y;
+      if(same){
+        const previous=Array.from(modal.querySelectorAll('button[data-cmd]')).find(b=>
+          !b.disabled&&b.dataset.cmd===cmd&&b.dataset.arg===active.arg);
+        previous?.focus({preventScroll:true});
+      }
+    }
+  }
+  function staminaTier(){
+    const amount=g.p.stamina;
+    if(amount>=g.guardCost('Slam'))return 4;
+    if(amount>=MacarWorld.dodgeCost)return 3;
+    if(amount>=g.guardCost('Strike'))return 2;
+    return amount>=MacarWorld.strikeCost?1:0;
   }
   function frame(now){
     requestAnimationFrame(frame);
-    if(document.hidden||!g||panel){tickAt=0;return;}
+    if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
-    V.adapt(elapsed*1000);tickAt=now;
-    const input=inputs();
+    try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
+    tickAt=now;
+    // Ignore zero-time frames and other input reads, such as dodge direction.
+    const tier=staminaTier(),guarding=g.guarding;
+    const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
-      const dt=Math.min(elapsed,1/50);
+      // A sub-millisecond tail can erase the walking pose just before render.
+      // Share that time across the last two ticks without exceeding 20 ms.
+      const dt=elapsed>.02&&elapsed<.021?elapsed/2:Math.min(elapsed,.02);
       g.tick(dt,input);
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
     }
     if(now-autosave>2250){
-      autosave=now;store(saveId,g.s);
-      if(!g.s.combat&&!g.s.dead&&!g.s.won){lastSafe=JSON.stringify(g.s);store(saveId+'.safe',g.s);}
+      autosave=now;
+      const saved=store(saveId,g.s);
+      if(!needsRetry(g.s)&&!g.s.won){
+        rememberSafe(g.s);
+        if(saved)store(saveId+'.safe',g.s);
+      }
     }
+    if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
-    V.render(g,opts.quiet,opts.creatures);
+    // Clear stale cooldown labels immediately when the action becomes usable.
+    else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
+    else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(guarding!==g.guarding||tier!==staminaTier())hud();
+    else if(shownDoses!==Math.ceil(g.timers.poison/2)||
+      shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
+    // Crossing a hazard boundary changes the safe action immediately.
+    // Keep progress-only redraws on the ordinary HUD timer.
+    else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
+    else if(g.s.combat||shownThreat){
+      // A short pounce must not lose its first or last frame to the HUD timer.
+      // Keep the normal cadence for progress alone.
+      const next=g.incoming();
+      if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
+        next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+    }
+    drawScene();
+  }
+  function offerGraphicsRetry(){
+    graphicsRetry=true;
+    modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+      '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
+    modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+  }
+  function graphicsFailure(error){
+    console.error(error);
+    sceneLost=true;
+    clearInput();
+    if(!panel)show('menu');
+    offerGraphicsRetry();
+  }
+  // Keep boot and explicit retries on their own error paths.
+  function drawScene(resize=false){
+    try{
+      if(resize)V.resize();
+      V.render(g,opts.quiet,opts.creatures);
+      return true;
+    }catch(error){
+      graphicsFailure(error);
+      return false;
+    }
+  }
+  function activateButton(button){
+    if(button.disabled)return;
+    let {cmd,arg}=button.dataset;
+    if(/^-?\d+$/.test(arg))arg=+arg;
+    dispatch(cmd,arg);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
-    let {cmd,arg}=b.dataset;
+    const {cmd}=b.dataset;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
-    if(/^-?\d+$/.test(arg))arg=+arg;
-    dispatch(cmd,arg);
+    activateButton(b);
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
@@ -615,31 +1740,81 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
   document.addEventListener('keydown',e=>{
+    // Input methods use number keys to select candidates. Keep keyup active
+    // so movement pressed before composition can still stop.
+    if(e.isComposing||e.keyCode===229)return;
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
-    const k=e.key.toLowerCase();audioStart();
-    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',v:'sound',e:'use',' ':'dodge',enter:'use',
-      x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
-    if(panel){
-      if(e.repeat)return;
-      if((panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
-      else if(panel===keys[k]&&k!=='escape')close();
-      else if(k==='e'&&panel==='speech')close();
-      else if(panel==='powers'&&/^[1-5]$/.test(k))dispatch('power',+k-1);
+    // Shift changes the printed digits during a sprint. Keep the number
+    // row active for combat and the rune picker, never for story choices.
+    const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):!panel&&/^Digit[1-4]$/.test(e.code);
+    const k=digit?e.code.slice(-1):e.key.toLowerCase();
+    // Shift+Tab enters HUD navigation. Keep plain Tab as the pack shortcut
+    // until focus reaches a control, then allow movement in both directions.
+    if(!panel&&k==='tab'&&(e.shiftKey||e.target?.matches?.('button[data-cmd]:focus-visible')))return;
+    // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
+    // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
+    if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
+      if(e.repeat)e.preventDefault();
       return;
     }
-    if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
+    if(k==='v'){
+      e.preventDefault();
+      if(!e.repeat)dispatch('sound');
+      return;
+    }
+    audioStart();
+    const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
+      x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+    if(panel){
+      // A held Enter can otherwise activate a newly focused confirmation
+      // or repeat a purchase through the browser's default button click.
+      if(e.repeat&&k==='enter')e.preventDefault();
+      // Tab belongs to native dialog focus navigation, including Shift+Tab.
+      if(e.repeat||k==='tab')return;
+      if(ringChoiceOpen()&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
+      // In the rune picker, 3 selects Deadeye before the general panel toggle.
+      else if(panel==='powers'&&/^[1-5]$/.test(k)){
+        if(runeAvailable(+k-1))dispatch('power',+k-1);
+      }else if(panel===keys[k]&&k!=='escape')close();
+      else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
+      else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'||panel==='stone'))close();
+      return;
+    }
+    if(!e.repeat&&guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
     if(['w','s','a','d','arrowleft','arrowright','arrowup','pagedown','pageup','arrowdown','shift','c','1','2'].includes(k)){
-      e.preventDefault();held.add(k);
-      if(k==='1'&&!e.repeat)dispatch('attack');
+      e.preventDefault();
+      // A key held across pause or focus loss must be released before rearming.
+      if(e.repeat)return;
+      if(!held.has(k))held.set(k,new Set());
+      held.get(k).add(e.code||k);
+      if(k==='2')pendingGuard.add('key');
+      if(k==='1')dispatch('attack');
     }else if(keys[k]){
       e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
     }
   });
-  document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+  document.addEventListener('keyup',e=>{
+    // Shift can turn a held 1 into ! before release. Match the physical key.
+    const code=e.code||e.key.toLowerCase();
+    for(const [key,codes] of held){
+      if(codes.delete(code)&&!codes.size)held.delete(key);
+    }
+  });
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
-    if(g.locked){if(Math.hypot(dx,dy)*scale<.055)return;g.locked=null;}
+    if(g.locked){
+      // Use net motion within this drag or pointer-lock sweep. A mouse
+      // reporting many small deltas must work just like one large delta.
+      const owner=turn||mouse;
+      // Only captured mouse sweeps lack an explicit gesture boundary.
+      if(!owner.track||(!turn&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
+      const drift=owner.track;
+      drift.x+=dx;drift.y+=dy;drift.at=g.time;
+      if(Math.hypot(drift.x,drift.y)*scale<.055)return;
+      dx=drift.x;dy=drift.y;
+      owner.track=null;g.locked=null;
+    }
     g.face(dx*scale,-dy*scale);
   }
   function freeLook(){manualLook=true;}
@@ -663,44 +1838,137 @@
   });
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
+    // A new down starts a new contact. Chorded mouse buttons arrive as moves.
+    // Discard a missed release only for the reused ID, without firing a tap.
+    const id=e.pointerId;
+    if(id!=null&&(id===turn?.id||id===thumb?.id||id===mouse.promptTap?.id||
+      id===attackPointer||id===blockPointer))up({type:'pointercancel',pointerId:id});
+    // An inverted stylus reports eraser contact as button 5.
+    if(e.pointerType==='pen'&&e.button===5)return;
     audioStart();
-    const cmd=e.target.closest('[data-cmd]')?.dataset.cmd;
-    if(cmd==='lock'){dispatch('lock');return;}
+    // Only the very next contact can complete a tap-and-hold. A second
+    // finger may look or attack without stealing an active sneak.
+    // A new primary touch starts a fresh contact sequence. An old secondary
+    // tap may have lost both release and cancellation outside the document.
+    if(e.pointerType==='touch'&&e.isPrimary){
+      mouse.promptTap=null;
+      // Only a touch can own the stick. A new primary starts a fresh gesture.
+      if(thumb)up({type:'pointercancel',pointerId:thumb.id});
+      if(turn?.touch)turn=null;
+      if(mouse.touchAttack&&attackPointer!=null)up({type:'pointercancel',pointerId:attackPointer});
+      if(mouse.touchGuard&&blockPointer!=null)up({type:'pointercancel',pointerId:blockPointer});
+    }
+    const tap=mouse.padTap;
+    mouse.padTap=null;
+    if(thumb)thumb.canTap=false;
+    const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
+    // Only the primary touch gets a native click. Keep a second finger
+    // free to tap actions while the first steers or holds sneak.
+    if(e.pointerType==='touch'&&e.isPrimary===false&&
+      (cmd==='use'||cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd))){
+      if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
+      return;
+    }
+    if(cmd==='lock'){
+      // Only primary pointer activation toggles tracking; secondary buttons
+      // on the HUD must not unexpectedly change the camera target.
+      if(e.pointerType==='touch'||e.button===0)dispatch('lock');
+      return;
+    }
     if(cmd&&cmd!=='attack'&&cmd!=='guard')return;
+    if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
-      mouse.block=true;blockPointer=e.pointerId;return;
+      if(blockPointer!=null&&blockPointer!==e.pointerId)return;
+      mouse.touchGuard=e.pointerType==='touch';
+      pendingGuard.add(e.pointerId);mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
+      if(attackPointer!=null&&attackPointer!==e.pointerId)return;
+      mouse.touchAttack=e.pointerType==='touch';
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
     }
     const x=e.clientX,y=e.clientY;
-    if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32&&!thumb){
-      thumb={id:e.pointerId,x,y};
-      stick.style.left=x+'px';stick.style.top=y+'px';return;
+    if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32){
+      if(!thumb){
+        // A new stick owns the direction even if Dodge is still held.
+        if(mouse.promptTap)delete mouse.promptTap.direction;
+        const sneak=!!tap&&e.timeStamp>=tap.at&&e.timeStamp-tap.at<=300&&Math.hypot(x-tap.x,y-tap.y)<=36;
+        thumb={id:e.pointerId,x,y,at:e.timeStamp,sneak,canTap:!sneak};
+        stick.className=sneak?'sneak':'';
+        stick.style.left=x+'px';stick.style.top=y+'px';
+      }
+      return;
     }
-    turn={id:e.pointerId,x,y,amount:0};
+    if(turn)return; // An extra contact must not steal the active look gesture.
+    // A late mouse lock error cannot turn an existing look gesture into a strike.
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',
+      tapAttack:manualLook||e.pointerType==='mouse'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
     }
   });
+  const stickDeadZone=6;
+  function sampleStick(e){
+    const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
+    if(distance>stickDeadZone){
+      thumb.canTap=false;
+      pad.side=u/k;pad.forward=v/k;
+    }else pad.side=pad.forward=0;
+  }
+
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
+    // A stylus can lift its tip while the barrel button stays down, or vice versa.
+    if(e.pointerType==='pen'&&e.buttons!=null){
+      const ownerButton=e.pointerId===blockPointer?blockButton:1;
+      if(!(e.buttons&ownerButton)){
+        if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
+        up(e);
+        return;
+      }
+    }
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
+      // A release outside the document can omit pointerup during drag-look.
+      if(e.pointerId===turn?.id&&!(e.buttons&1)){
+        // Only a real left release while guarding carries a final drag sample.
+        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
+          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+        }
+        turn=null;
+      }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
-      if(e.pointerId===blockPointer&&!(e.buttons&2)){mouse.block=false;blockPointer=null;}
+      if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
+        // An explicit chord release completes a tap. A missing release seen
+        // on a later movement should only clear the stale button state.
+        if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
+        mouse.block=false;blockPointer=null;
+      }
+      // When Block is already held, the left press arrives as a move.
+      if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
+          (e.buttons&3)===3&&document.pointerLockElement!==game){
+        turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
+        return;
+      }
+      const dragging=turn?.id===e.pointerId;
+      if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
+        // Right-click during a look drag consumes the left tap, even if guard ends first.
+        if(dragging)turn.guarded=true;
+        mouse.touchGuard=false;
+        pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
+      }
       if(document.pointerLockElement===game){
-        if(e.button===2&&(e.buttons&2)){blockPointer=e.pointerId;mouse.block=true;}
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
+          mouse.touchAttack=false;
           attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
         }
       }
     }
     if(document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
-      const u=e.clientX-thumb.x,v=thumb.y-e.clientY,k=Math.max(38,Math.hypot(u,v));
-      pad.side=u/k;pad.forward=v/k;
+      sampleStick(e);
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
     }else if(e.pointerId===turn?.id){
@@ -708,61 +1976,145 @@
       turn.x=e.clientX;turn.y=e.clientY;turn.amount+=Math.abs(x)+Math.abs(y);look(x,y,e.pointerType==='touch');
     }
   });
+  function persistentTouchAction(cmd){
+    return ['dodge','power','powers','potion','menu','map','pack','journal','hero'].includes(cmd);
+  }
   function up(e){
+    const tap=mouse.promptTap;
+    if(tap&&tap.id===e.pointerId){
+      mouse.promptTap=null;
+      if(e.type!=='pointerup'||panel)return;
+      const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cmd]');
+      const {cmd,arg}=tap.button.dataset;
+      // Focus and potion counts can rebuild the toolbar during a tap.
+      // Context prompts still require the original target.
+      if(hit===tap.button||(persistentTouchAction(cmd)&&
+         hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
+        if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
+        else activateButton(hit);
+      }
+      return;
+    }
     if(e.pointerId===thumb?.id){
-      thumb=null;pad.forward=pad.side=0;
+      // The movement finger can lift just before the Dodge finger.
+      // Commit only on a valid button release and never reuse the vector.
+      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge'){
+        // The last movement sample can arrive on release.
+        sampleStick(e);
+        tap.direction={side:pad.side,forward:pad.forward};
+      }
+      // Track the complete drag, including a return to the starting point.
+      if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
+         Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=stickDeadZone){
+        mouse.padTap={x:thumb.x,y:thumb.y,at:e.timeStamp};
+      }
+      thumb=null;pad.forward=pad.side=0;stick.className='';
       stick.querySelector('span')?.style.removeProperty('transform');
       stick.style.removeProperty('left');stick.style.removeProperty('top');
     }
-    if(e.pointerId===attackPointer)mouse.attack=false;
-    if(e.pointerId===blockPointer)mouse.block=false;
+    if(e.pointerId===attackPointer){mouse.attack=false;attackPointer=null;}
+    if(e.pointerId===blockPointer){
+      if(e.type==='pointercancel')pendingGuard.delete(e.pointerId);
+      mouse.block=false;blockPointer=null;
+    }
     if(e.pointerId===turn?.id){
-      if(turn.amount<6&&e.type==='pointerup'&&manualLook&&!panel)dispatch('attack');
+      if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
+        // A short drag can end before the browser delivers its next move.
+        const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
+          if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
+        }
+        else if(dx||dy)look(dx,dy,e.pointerType==='touch');
+      }
       turn=null;
     }
   }
   document.addEventListener('pointerup',up);
   document.addEventListener('pointercancel',up);
-  document.addEventListener('pointerover',e=>{
-    if(e.pointerType!=='mouse'||document.pointerLockElement)return;
-    const b=e.target.closest('[data-hint]'),tip=$('tip');
+  let hoveredHint=null;
+  function showHint(b){
+    const tip=$('tip');
     tip.hidden=!b||modal.open;
     if(tip.hidden)return;
     const r=b.getBoundingClientRect();
     tip.textContent=b.dataset.hint;
     tip.style.top=(r.top<95?r.bottom+10:r.top-tip.offsetHeight-12)+'px';
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,r.left+(r.width-tip.offsetWidth)*.5))+'px';
+  }
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='mouse'||document.pointerLockElement)return;
+    hoveredHint=e.target.closest('[data-hint]');
+    showHint(hoveredHint);
   });
-  document.addEventListener('pointerout',()=>{$('tip').hidden=true;});
+  document.addEventListener('pointerout',()=>{hoveredHint=null;$('tip').hidden=true;});
+  function saveOnLeave(){
+    const confirming=panel==='reset'&&detail[0]===expectedSave;
+    if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
+  }
   function pause(){
     if(!g)return;
-    clearInput();store(saveId,g.s);if(!panel)show('menu');
+    clearInput();saveOnLeave();if(!panel)show('menu');
   }
   window.addEventListener('blur',pause);
-  window.addEventListener('pagehide',()=>{if(g)store(saveId,g.s);});
+  window.addEventListener('pagehide',e=>{
+    // A back/forward-cache entry keeps the same game and input state alive.
+    // Require deliberate resume even if blur or visibilitychange did not run.
+    if(e?.persisted)pause();else if(g)saveOnLeave();
+  });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();
     if(!sound)return;
-    if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
+    if(document.hidden)setAudioActive(false);else if(opts.sound)setAudioActive(true);
   });
-  window.addEventListener('resize',()=>{if(g){V.resize();V.render(g,opts.quiet,opts.creatures);}});
-  $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();});
-  $('scene').addEventListener('webglcontextrestored',()=>{V.prepare();V.render(g,opts.quiet,opts.creatures);});
+  window.addEventListener('resize',()=>{if(g&&!sceneLost)drawScene(true);});
+  $('scene').addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    sceneLost=true;graphicsRetry=false;
+    pause();
+    modal.querySelector('[data-recovery]')?.remove();
+    modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+      '<small data-recovery>Graphics paused. Waiting for the scene to return.</small>');
+  });
+  function restoreScene(){
+    if(!sceneLost)return;
+    modal.querySelector('[data-recovery]')?.remove();
+    try{
+      V.prepare();
+      if(g)V.render(g,opts.quiet,opts.creatures);
+    }catch(error){
+      offerGraphicsRetry();
+      return;
+    }
+    sceneLost=false;
+    if(graphicsRetry)modal.querySelector('[data-cmd="close"]')?.focus({preventScroll:true});
+    graphicsRetry=false;
+  }
+  $('scene').addEventListener('webglcontextrestored',restoreScene);
+  let loadingAssets=true;
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
+    loadingAssets=false;
     V.prepare();
-    const saved=read(saveId),safe=read(saveId+'.safe');
-    g=new Expedition(book,valid(saved)?saved:null);
-    lastSafe=JSON.stringify(valid(safe)?safe:g.s.combat||g.s.dead?new Expedition(book).s:g.s);
+    const recovery=resume();
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
-    if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
+    if(recovery)notify(recovery);
+    else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});
+    else{
+      const reminder=ringReminder();
+      if(reminder)notify(reminder,{story:true});
+    }
     requestAnimationFrame(frame);
+    startup?.finish();
   }
   boot().catch(e=>{
     console.error(e);
-    $('loading').innerHTML='<h1>The mine could not open</h1><p>Reload the page or open the standalone edition with all artwork included.</p>';
+    // A failed first draw must never autosave on blur, reload or pagehide.
+    g=null;
+    const message=loadingAssets?'The map or artwork could not load.':'The dungeon view could not start.';
+    if(startup)startup.fail(message);
+    else $('loading').textContent=message+' Reload the page to try again.';
   });
 })();

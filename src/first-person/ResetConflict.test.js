@@ -1,0 +1,53 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+const id='legendofmacar.underworld.book1.v2';
+
+for(const slot of [id,id+'.safe']){
+  test('New expedition confirmation protects a changed '+slot,async()=>{
+    const data=new Map();
+    const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+    const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+    h.game.s.days=9;
+    h.frame(3000);
+    click('menu');click('reset');
+    const newer=JSON.stringify({...h.game.s,days:27});
+    data.set(slot,newer);
+    const before=new Map(data);
+    click('fresh');
+    assert.equal(h.game.s.days,9);
+    assert.match(h.elements.modal.innerHTML,/changed/i);
+    h.listeners.pagehide({});
+    assert.deepEqual(data,before);
+    click('close');click('menu');click('reset');click('fresh');
+    assert.equal(h.game.s.days,1);
+    assert.equal(JSON.parse(data.get(slot)).days,1);
+  });
+}
+
+test('This tab can save on blur while confirmation stays open',async()=>{
+  const data=new Map();
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  h.game.s.days=9;
+  click('menu');click('reset');
+  h.listeners.blur();
+  assert.equal(JSON.parse(data.get(id)).days,9);
+  click('fresh');
+  assert.equal(h.game.s.days,1);
+  assert.equal(JSON.parse(data.get(id)).days,1);
+});
+
+test('A delayed confirmation after cancellation cannot replace the expedition',async()=>{
+  const data=new Map();
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  h.game.s.days=9;
+  h.listeners.pagehide({});
+  click('menu');click('reset');click('close');
+  const before=new Map(data);
+  click('fresh');
+  assert.equal(h.game.s.days,9);
+  assert.deepEqual(data,before);
+});

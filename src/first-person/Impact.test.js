@@ -14,6 +14,52 @@ function duel(key='orc'){
   g.think(m,.01);
   return [g,m];
 }
+// Advice must account for the cost of the suggested defense.
+{
+  const [g]=duel();
+  const front={sector:0,guardable:true,attack:'Sweep',seconds:.1};
+  // Non-guardable attacks still require a paid dodge; frontal spell blocks
+  // now have their own exact-arc coverage in BoltGuard.test.js.
+  for(const threat of [{...front,spell:true,sector:4,guardable:false},{...front,sector:4,guardable:false}]){
+    g.p.stamina=21;
+    assert.equal(g.defenseHint(threat),'Step clear');
+    g.dodge();
+    assert.equal(g.timers.evade,0);
+    g.p.stamina=22;
+    assert.equal(g.defenseHint(threat),'Dodge');
+  }
+  g.p.stamina=10;
+  assert.equal(g.defenseHint(front),'Block');
+  const slam={...front,attack:'Slam'};
+  assert.equal(g.defenseHint(slam),'Step clear');
+  g.guarding=true;
+  g.timers.parry=.2;
+  assert.equal(g.defenseHint(slam),'Parry');
+  assert.equal(g.defenseHint({...slam,seconds:.3}),'Step clear');
+}
+// Hold past the parry window. Only a paid block can mitigate the
+// impact, restore a rune and trigger the attacker's reset step.
+for(const [key,cost] of [['orc',24],['goblin',10]]){
+  for(const paid of [false,true]){
+    const [g,m]=duel(key);
+    g.s.focus=0;
+    g.p.stamina=paid?cost:cost-1;
+    g.roll=()=>20;
+    g.dice=()=>10;
+    const hp=g.s.party[0].hp;
+    while(m.wind)g.tick(1/60,{block:true});
+    assert.equal(m.outcome,paid?'block':'hit',key+' guard outcome');
+    assert.equal(hp-g.s.party[0].hp,paid?3:10);
+    assert.equal(g.s.focus,paid?1:0);
+    assert.equal(!!g.fx.block,paid);
+    assert.equal(!!m.resetStep,paid);
+    assert.equal(!!g.timers.stun,!paid);
+    if(!paid){
+      assert.equal(g.message,'Guard broken');
+      assert(!g.guarding);
+    }
+  }
+}
 for(const hz of [30,60,90]){
   for(const [key,outcome] of [['orc','miss'],['wolf','miss'],['goblin','hit']]){
     const [g,m]=duel(key);

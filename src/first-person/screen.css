@@ -49,11 +49,24 @@ small{font-weight:bold;color:var(--gold);font-size:clamp(10px,1.3vh,14px);text-t
 .member:before{content:"";position:absolute;inset:6% -29% 6% 13%;background:linear-gradient(90deg,#0c0b0cf5 15%,#100c0cd9 53%,transparent);z-index:-1}
 .portrait{width:var(--face);aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse,#4c4e42,#122022) padding-box,var(--frame) border-box;box-shadow:0 0 0 2px #160c05,0 0 0 3px #bd884c,0 4px 13px #000c}
 .portrait:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #211401,inset 0 0 7px 3px #0007}
+.route-leader .portrait::before{
+  content:"";position:absolute;z-index:1;bottom:8%;left:50%;pointer-events:none;
+  width:clamp(7px,24%,13px);aspect-ratio:1;transform:translateX(-50%) rotate(45deg);
+  background:var(--ice);border:1px solid #173638;box-shadow:0 0 0 1px #081113,0 0 5px #91edff;
+}
 .portrait img{width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
 .captain .portrait{width:calc(var(--face)*1.25);box-shadow:0 0 0 2px #271009,0 0 0 4px #d19845,0 0 0 6px #281908,0 4px 15px #000c}
 .member:not(.captain){margin-left:calc(var(--face)*.12)}
 .captain{margin-bottom:7px}
-.fallen .portrait img,.down .portrait img{filter:saturate(.72) brightness(.91)}
+.fallen .portrait img{filter:saturate(.72) brightness(.91)}
+/* Compact party layouts hide health text. Keep the revival cue on the portrait. */
+.member.down .portrait img{filter:grayscale(1) brightness(.51)}
+.member.down .portrait::before{
+  content:"";position:absolute;inset:24%;z-index:1;pointer-events:none;
+  background:linear-gradient(var(--ice),var(--ice)) center/100% 27% no-repeat,
+    linear-gradient(var(--ice),var(--ice)) center/27% 100% no-repeat;
+  filter:drop-shadow(0 1px 2px #051117);
+}
 .bio{position:relative;display:flex;flex-direction:column;gap:3px;width:clamp(90px,8vw,155px)}
 .bio strong{font-size:clamp(16px,1.43vw,24px);font-weight:normal;font-variant:small-caps;letter-spacing:.06em}
 .captain .bio strong{font-size:clamp(19px,1.64vw,28px)}
@@ -69,7 +82,9 @@ small{font-weight:bold;color:var(--gold);font-size:clamp(10px,1.3vh,14px);text-t
 #actions{bottom:max(env(safe-area-inset-bottom),2.4vh);display:flex;align-items:center;gap:clamp(10px,1.12vw,22px)}
 #actions:before{content:"";position:absolute;z-index:-1;inset:-12% -15% -30%;background:radial-gradient(ellipse,#090909 14%,#070709e6 49%,transparent 72%)}
 .hot{position:relative;display:grid;justify-items:center;gap:7px;color:#fce7bc;font-weight:bold;text-shadow:0 2px 4px #000;letter-spacing:.035em;font-variant:small-caps;font-size:clamp(14px,1.17vw,21px)}
-.hot:disabled .sprite{filter:saturate(.46) brightness(.73)}
+.suppressed .hot[data-cmd="power"] .sprite,.hot:disabled .sprite{filter:saturate(.46) brightness(.73)}
+.touch .hot[data-wait]::after{top:clamp(9px,calc(var(--tile) - 29px),calc(var(--tile) / 2))}
+.hot[data-wait]::after{content:attr(data-wait);position:absolute;top:calc(var(--tile) / 2);left:50%;transform:translate(-50%,-50%);padding:1px 4px;background:#170f09ed;color:#ffe3a8;border-radius:4px;font:700 13px/1.2 Georgia,serif;font-variant-numeric:tabular-nums;pointer-events:none}
 .frame{border-radius:8px;width:var(--tile);aspect-ratio:1}
 .frame img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 3px 3px #000)}
 .frame svg{width:57%;height:57%}
@@ -81,11 +96,15 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 .interact:before,.interact:after{content:"";position:absolute;width:8px;height:8px;background:#087177;border:2px solid #e6b766;transform:rotate(45deg);box-shadow:0 0 0 2px #140e09;right:-7px}
 .interact:before{left:-7px}
 .interact kbd{font-size:.71em}
+.interact.dig{width:15em;max-width:100%}
+.touch .interact.dig{width:13em;min-height:44px}
 .interact svg{width:1em;height:1em}
 #focus{top:10.5vh}
 .enemy{min-width:clamp(230px,24vw,420px);padding:10px 30px;background:linear-gradient(90deg,transparent,#090c10df 20%,#090c10df 80%,transparent)}
+.enemy button{color:var(--ice);font-size:14px;padding:5px 22px}
 .enemy h2{margin:4px 0 7px;letter-spacing:.05em;color:#fff2cc;font-size:clamp(20px,2.2vw,36px);font-variant:small-caps}
 .numbers{display:flex;justify-content:space-between;font-weight:bold;font-size:13px;padding:5px 0}
+.numbers .ward{color:#ffd482;margin-inline:5px}
 .warn{position:relative;width:max-content;max-width:88vw;margin:4px auto 0;padding:4px 16px 6px;background:linear-gradient(90deg,transparent,#260e07ed 12% 88%,transparent);color:#ffcea0;font-weight:bold;font-size:clamp(12px,1.18vw,17px);text-shadow:0 1px 3px #000}
 .warn span{font-size:1.24em;line-height:1}
 .warn i{display:block;position:absolute;bottom:0;height:2px;left:50%;transform:translateX(-50%);background:currentColor;box-shadow:0 0 7px currentColor}
@@ -105,6 +124,7 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 dialog{color:#f2e6d1;padding:0;background:linear-gradient(137deg,#1d2224 1%,#0c171a 48%,#161113 100%) padding-box,var(--frame) border-box;border:3px solid transparent;width:min(550px,94vw);max-height:89dvh;border-radius:9px;box-shadow:0 0 0 3px #0d0d0c,0 0 0 4px #ba884a,0 18px 55px #000b,inset 0 0 70px #050509b5;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826542 #171411}
 dialog::backdrop{background:#03030aab;backdrop-filter:blur(5px)}
 dialog.map{width:min(670px,94vw)}
+dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
 .inner>small{display:block;padding:0 14px;margin-bottom:9px}
 .inner h1,.inner h2,.inner h3{font-variant:small-caps;font-weight:normal;color:var(--light)}
@@ -190,6 +210,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .captain{margin-bottom:3px;gap:12px}
 .captain .portrait{width:calc(var(--face)*1.18)}
 .breath{position:absolute;bottom:-5px;left:calc(var(--face)*1.18 + 12px);width:clamp(87px,9.5vw,155px);height:5px;background:#050807;transform:skewX(-12deg);box-shadow:0 0 0 1px #937344}
+.breath::before,.breath::after{content:"";position:absolute;inset-block:0;left:var(--strike);width:1px;background:#ffedc8;box-shadow:0 0 1px #000;pointer-events:none}
+.breath::after{left:var(--dodge)}
 .breath i{display:block;height:100%;background:linear-gradient(#d9ed7b,#58914b)}
 #actions{bottom:2.3vh;gap:clamp(8px,.92vw,19px)}
 .frame{border-radius:5px;border-width:1px}
@@ -204,13 +226,16 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 #stick{display:none;top:72%;left:16%;transform:translate(-50%,-50%);width:92px;height:92px;background:#04080861;border:2px solid #ecdba89c;border-radius:50%;box-shadow:0 1px 4px #000a}
 #stick span{display:block;width:38px;height:38px;border:1px solid #f3e2bddd;border-radius:50%;background:#455359b0;box-shadow:0 0 7px #0006}
 .touch #stick{display:grid;place-items:center}
+#stick.sneak{border-color:#8ce8d9;box-shadow:inset 0 0 12px #47c9c06b,0 1px 4px #000a}
+#stick.sneak span{border-color:#c8fff3;background:#286b68df}
 .touch kbd{display:none}
 dialog{touch-action:pan-y;cursor:auto}
-.atlas{position:relative;margin:16px auto;min-width:205px}
+.atlas{position:relative;margin:28px auto;min-width:205px}
 .atlas>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #000)}
 .atlas button{position:absolute;transform:translate(-50%,0);font-size:clamp(10px,1.15vw,14px);color:#efcf9f;line-height:1.06;background:#0d0c0bcc;padding:4px 2px;border-radius:2px}
 .atlas button.current{color:var(--ice);top:0;background:transparent;text-shadow:0 0 4px #000;transform:translate(-50%,10px)}
 .atlas button:hover{color:#fff}
+@media(max-width:359px){dialog.map .inner{padding-inline:6px}}
 @media(max-width:960px){
   #quest{font-size:11px} #place small{font-size:9px}
   #tools{gap:6px}
@@ -254,6 +279,21 @@ dialog{touch-action:pan-y;cursor:auto}
   .sheet>.sprite{width:36%}
   .row{gap:8px}
   .row img.sprite{height:36px;width:36px}
+}
+/* Let a wrapped objective or talent link set the party's starting line.
+   Combat has its own positioning for enemy warnings. */
+@media(max-aspect-ratio:1/1) and (max-height:860px){
+  #game:not(.battle) #hud{
+    --face:clamp(30px,min(10vw,5.5vh),54px);
+    display:grid;
+    grid-template-columns:var(--edge) max-content minmax(0,1fr) var(--edge);
+    grid-template-rows:calc(10% + 63px) auto 1fr;
+    align-items:start;
+  }
+  #game:not(.battle) #quest{position:static;grid-area:2/1/3/-1;justify-self:center;transform:none}
+  #game:not(.battle) #party{position:relative;inset:auto;grid-area:3/2;margin-top:8px;gap:clamp(2px,calc(5vh - 25px),4px)}
+  #game:not(.battle) .captain{margin-bottom:4px}
+  #game:not(.battle) #notice{position:static;grid-area:3/3;justify-self:end;max-width:calc(100% - 8px);margin-top:8px}
 }
 @media(max-height:580px) and (orientation:landscape){
   :root{--tile:min(7vw,11vh);--face:8vh;--edge:2.5vw}
@@ -333,5 +373,110 @@ dialog.speech{width:min(570px,94vw)}
 @media(max-aspect-ratio:1/1){
   .battle #place{display:none}
   .battle #focus{top:9.5vh}
-  .battle #notice{top:32vh}
+  /* Reserve space for the attack warning above Macar on short phones. */
+  .battle #party{top:max(25vh,calc(9.5vh + 128px))}
+  .battle #notice{top:max(32vh,calc(9.5vh + 128px));max-width:min(67vw,calc(97vw - var(--edge) - var(--face) - 90px))}
+}
+
+@media (orientation:portrait), (max-width:539px){
+  .numbers:has(.ward){flex-wrap:wrap}
+  .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
+}
+@media (orientation:portrait){
+  /* Keep the damage roll away from the target and the guard cue. */
+  .battle.giant #notice{top:61vh}
+  /* Reserve the ward row and incoming spell cue below the target. */
+  .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
+}
+
+/* Reserve the resting stick and an 8px gap beside the first power lesson. */
+@media (orientation:portrait) and (max-height:960px){
+  .touch #hint:has(.directions){
+    left:calc(16% + 54px);right:max(var(--edge),env(safe-area-inset-right));
+    width:auto;transform:none;white-space:normal
+  }
+  .touch #hint .directions{max-width:100%}
+}
+@media (orientation:portrait) and (max-height:620px){
+  .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
+  .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
+}
+
+/* A single camera-space rig keeps both hands registered at every aspect ratio. */
+#world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
+
+/* Keep both grips above the portrait bar and leave room for the full swing. */
+@media (orientation:portrait){
+  #world #maul.hand{inset:auto 0 0 auto;width:125%;transform:none}
+}
+
+/* A landscape phone needs room for the action labels and the home indicator.
+   Both fists fit in the top 72% of the rig. Put the remaining 28% behind
+   the controls, keeping the sleeve ends at or below the viewport edge. */
+@media (orientation:landscape) and (max-height:580px){
+  :root{--action-bottom:max(2.3vh,env(safe-area-inset-bottom,0px))}
+  #actions{bottom:var(--action-bottom)}
+  .hot{line-height:12px}
+  #hint,.battle:not(.touch) #hint{bottom:calc(var(--action-bottom) + var(--tile) + 21px)}
+  #world #maul.hand{
+    /* The lowest fist leaves 21% of the rig width below it. When the bar
+       needs more space, scale the rig and crop only the empty left margin. */
+    --bar-height:calc(var(--action-bottom) + var(--tile) + 16px);
+    width:clamp(min(100vw,132vh),calc(5 * var(--bar-height)),min(120vw,156vh));
+    transform:translate(min(-50%,calc(50vw - 100%)),max(0px,calc(28% - var(--action-bottom) - var(--tile) - 38px)))
+  }
+}
+
+/* A Fire Giant or the King fills the upper centre. Keep the face
+   clear and the tracking button stationary as he closes the gap. */
+@media (orientation:landscape) and (min-width:540px){
+  .battle.giant #focus{
+    left:max(env(safe-area-inset-left),var(--edge));
+    top:calc(max(env(safe-area-inset-top),3.2vh) + clamp(28px,2.5vw,40px));
+    transform:none;width:clamp(216px,29vw,350px)
+  }
+  .giant #focus .enemy{
+    display:grid;grid-template-columns:1fr auto;align-items:center;
+    min-width:0;padding:2px 10px 6px;
+    background:linear-gradient(90deg,#090c10e8,#090c10b3);
+    border-top:1px solid #d9b4808a
+  }
+  .giant #focus h2{text-align:left;margin:0;font-size:clamp(16px,1.6vw,23px)}
+  .giant #focus .hp,.giant #focus .numbers{grid-column:1/-1}
+  .giant #focus .numbers:has(.ward){font-size:clamp(10px,1.25vw,13px)}
+  .giant #focus button{grid-area:1/2;min-height:32px;padding-inline:5px}
+  .giant #focus .warn{max-width:100%;padding-inline:6px;text-wrap:balance}
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:580px){
+  .battle.giant.touch #party{top:max(154px,30vh)}
+}
+
+@media (orientation:landscape) and (min-width:540px) and (max-height:350px){
+  .battle.giant.touch #stick{top:82%}
+  .battle.giant:not(.touch) #party{display:grid;grid-template-columns:auto auto;gap:4px;bottom:10vh}
+  .battle.giant:not(.touch) .captain{grid-column:1/-1;grid-row:3;justify-self:start}
+}
+
+/* On landscape tablets, the full party runs down the left edge. Leave
+   the resting stick clear of the health bars and their decorative shadows. */
+@media (orientation:landscape) and (min-height:581px){
+  .touch .member:before{pointer-events:none}
+  .touch{--stick-x:max(16%,calc(max(var(--edge),env(safe-area-inset-left)) + var(--face) + 120px))}
+  .touch #stick{top:75%;left:var(--stick-x)}
+  /* Leave the entire 92px stick free while the first power guide is open. */
+  @media (max-width:960px){
+    .touch #hint:has(.directions){
+      left:calc(var(--stick-x) + 54px);right:max(var(--edge),env(safe-area-inset-right));
+      transform:none;white-space:normal
+    }
+    .touch #hint .directions{max-width:100%}
+  }
+}
+
+/* Combat can hide the location header. Keep the menu hit area unchanged. */
+.tool[data-save-warning]{position:relative}
+.tool[data-save-warning]::after{
+  content:"!";position:absolute;top:-3px;right:-3px;pointer-events:none;
+  width:16px;height:16px;border-radius:50%;background:#851d13;color:#fff4d6;
+  box-shadow:0 0 0 1px #ffce7a;font:bold 14px/16px sans-serif;text-align:center;
 }

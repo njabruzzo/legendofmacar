@@ -4,15 +4,15 @@
 
 Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
-Walk north into the blue light. Get within a few steps of Pordum and press **E**. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
+Pordum is within reach as you enter. Step toward the blue lights and aim directly at a brother to choose him when several are close. If a body is out of reach, move closer until the prompt appears. Check the name in the prompt and press **E** to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
 | Control | Action |
 | --- | --- |
 | W A S D | Move forward, strafe left, back up and strafe right |
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |
-| X | Gather the company in front of Macar. Move to set out again. |
-| G | Cycle through recruited guides and solo exploration |
+| X | Gather the company. In a tight corner, look to the sides for brothers who had to spread out. Move to set out again. |
+| G | Cycle through recruited guides and solo exploration. A nearby follower walks from his current spot to take the lead. |
 | L or a party portrait | Open a character sheet. In Hybrid mode with WebGL, drag the figure or use the rotation slider. |
 | Z or tap Track below a foe’s name | Track a visible enemy while strafing or dodging. Press again to release. Turning away, losing sight, defeating the foe or leaving range also releases tracking. |
 | Shift, C, Space | Sprint, sneak, dodge in the current movement direction |
@@ -24,6 +24,14 @@ Walk north into the blue light. Get within a few steps of Pordum and press **E**
 | T, K, V | Camp, craft, toggle sound |
 | H, Escape | Show controls, pause or release the mouse |
 
+A brass and teal band marks unsearched supplies. Outside combat, face either barrel and press **E** to search the group, or press **F** to search the room. Both share one roll. The band disappears after you search. In rooms with discarded tools, face the pile and choose **Search tools**. The pile disappears after the same room search, including when you use **F**.
+
+Face a pile of bones in a cleared chamber and press **E** to inspect it. The clue names the nearest chamber with an unclaimed vault. Pordum or Fendur can read the wall markings. Choose **Mark on compass** to follow the trail, or leave to keep your current destination.
+
+In a clear hall, face a tall candle stand and press **E** or tap **Read the flames**. The candles reveal the nearest chamber with a charged brazier. Choose **Mark on compass** to follow the trail. Reading the flames leaves your existing marker and runes alone.
+
+When a rune is missing, face a glowing brazier and press **E** to restore one rune, even during combat. Both braziers in a room share a single charge. The rune vanishes when spent. The fire still burns.
+
 On a touchscreen, move with the left thumb and drag on the right to look. Use the painted buttons for attacks, blocks, spells and dodging. The menu includes crafting, resting, talents, searching and look sensitivity.
 
 ## Campaign
@@ -31,6 +39,18 @@ On a touchscreen, move with the left thumb and drag on the right to look. Use th
 The game adapts the existing campaign across ten floors and 137 connected chambers. You start as a level 3 fighter. Reunite with four spirits, recover the seven electrum teeth, take the Holy Hammer and Holy Anvil from the eighth and ninth lords and perform the last rite in the Temple of Grond. A tooth left behind goes to the altar. You must return for missing holy relics. The first floor’s six Thin Ones guard the lever. Subsequent floors offer a choice between the ruby guardian and the floor boss.
 
 Enemies patrol in world space. Sprinting draws attention. Crouching reduces detection range and doubles the damage of an opening hit. Some groups have an alternative d20 ability check before they notice you. Use cover, interrupt attacks, parry, dodge spells or break line of sight to escape. Companions assist automatically. Hits and blocks replenish runes. Each level after third grants a point for Hammer lore, Iron lungs or Rune carving. Blue seals hide vaults, pressure plates call for a Dexterity check and searching a room can reveal supplies.
+
+### Digging
+
+Walk north from the entrance into the Cave-In. Look down to the right for a low mound of loose earth with a warm glint. Face it and press **E** or tap the interaction prompt three times. Each pass clears more earth. The third gives one ironstone and gold equal to five plus the floor number. Progress survives reloading, and the empty excavation stays visible.
+
+There is one optional cache on each of floors 1, 2, 3, 4, 7 and 8. Clear any hostiles in the room before digging.
+
+### Reading an encounter
+
+- Wolves and other pouncing creatures split around you when they hunt together. A narrow passage limits their flanking room.
+- Spellcasters such as shamans back away while recharging and try a sidestep when cornered. Move off the line of a cast once they commit.
+- Heavy melee enemies close the gap after a hit. Holding a frontal guard invites a slam. Time a parry or step aside.
 
 ## Rendering and rules
 
@@ -51,9 +71,9 @@ Every awakened brother with health remaining has a separate actor. One leads tow
 
 ## Spirit combat
 
-Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
+Pordum and Orbo move into close range. Orbo can interrupt an ordinary enemy mid-swing. Fendur shoots from the flank and Talpor casts or heals an injured party member. Spirits attack active enemies on independent timers and favour a locked target. They cannot strike through a wall. Walk alone disables their automatic attacks and prevents hidden companions from intercepting incoming damage. Only deployed, living spirits can share a hit; a bite intercepted by a spirit does not poison Macar. Party members who are out of health must be revived. **X** recalls a hidden party after combat.
 
-Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking a slam costs 24 stamina. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
+Watch for a sweep, a two-handed slam, a pounce or a spell. Blocking costs 10 stamina, or 24 for a slam. With too little stamina, a held guard breaks and leaves Macar exposed without restoring a rune. Watch for **Step clear** on the threat arrow. Start blocking just before a melee hit to parry it, then land a melee strike during the opening for double damage. The party's actions appear near the hotbar.
 
 ## Sound
 
@@ -92,11 +112,13 @@ Run `node src/first-person/Passages.test.js` to check eye-height openings in the
 
 ## Combat and release testing
 
+Run the tests in `src/first-person` with Node. `Dig.test.js` covers discovery, rewards and persistence. `DigView.test.js` checks the mound and chest geometry. `Tactics.test.js` exercises pack movement, caster spacing and heavy attacks. `Maul.test.js` samples the two grips, forearms, swing and digging poses.
+
 Run `node src/first-person/SpiritCombat.test.js` for autonomous attacks, healing, stagger, contact timing, attack poses and counters.
 
 Run `node src/first-person/Company.test.js` for recruitment, formation, saves, guide changes and revival. Run `node src/first-person/Score.test.js` for music scheduling, resume and transitions. The Chrome smoke test checks a four-brother save, all five portraits, mesh draws, a non-silent music signal and independent music mute.
 
-Vanguard follows Passages (`0c6f0cb`). The arrow shows the direction of the next impact. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
+Vanguard follows Passages (`0c6f0cb`). The arrow points toward the earliest attack that can hit your current position. Step clear of a swing or spell path and the arrow shifts to the next threat or disappears. Block a frontal attack or dodge a spell or flank attack. Moving out of the attack arc during the windup can also avoid a melee hit. Watch for the opening while the attacker recovers.
 
 Run `node src/first-person/Melee.test.js` to check five attackers at 30, 50 and 90 simulation steps per second, cover, sidestepping, strike timing and the priority of projectile warnings. The first-person suites and 24 seeded playthroughs passed locally. Run `npm test` for the full repository. The Chrome smoke test in `src/qa/protected-assets-render-smoke.js` exercises the default game and classic mode at laptop and phone sizes.
 
@@ -117,6 +139,12 @@ The capture starts at the entrance and walks forward. It then stages five isolat
 3. Reproduce that issue, change one thing, capture again and have a new reviewer compare. Run `node src/qa/run-tests.js`, rebuild the standalone edition, and check the exact revision in CI before merging.
 
 The first comparison against the Iron Host build favored the new route lighting and windups. The commercial reference was stronger on weight and depth. The second review found drifting parry sparks, so the burst now stays at the original contact point. The chosen reunion mix keeps the two-note answer and varies the cadence by brother. Next check the wolf materials, side views of melee contact, and the skeleton family. Keep testing full encounters with multiple spirits.
+
+## Recruitment and counter checks
+
+Walk up to each body, press **E** and watch it rise. Reload after the fourth awakening. Press **X** in open ground and again in the northeast entrance corner. Turn in place to inspect all four spirits. Expect five party portraits including Macar. The Chrome smoke test uses scripted walking, keyboard interaction, reload and rally. The placement tests cover the corner separately.
+
+After a melee parry, start a maul swing early enough to hit before the stagger ends. The double damage prompt closes when a new swing would land too late. Damage still depends on hitting the target. Check a short and late response with the same foe.
 
 ## Remaining quality checks
 

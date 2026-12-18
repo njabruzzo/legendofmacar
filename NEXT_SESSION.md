@@ -1,0 +1,40 @@
+# Resume development
+
+FloorFlags checks missing boss markers on floors II–X with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
+
+EntranceAim checks aligned fallen brothers and all 24 awakening orders. On a phone, line up Pordum and Orbo from either side. Confirm the prompt names the nearer brother and the other stays fallen after interaction.
+
+ModalKeyboard checks Shift+Tab and focused HUD buttons. Chrome CI 50353277093 passed bidirectional navigation on laptop and emulated phone. SneakHelp checks the desktop Controls text and excludes keyboard hints on touch. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
+
+CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
+
+TrackingFocus checks identical enemies at equal range. Verify keyboard focus stays on Track for the same foe and clears when another opponent takes the reticle.
+
+SkeletonRibs checks the curved rib cage, sternum and face budget of both skeletons in 64 poses. Compare the Chapel of Teeth on a phone and desktop. The blade can blend into torchlight during windup, especially with the software renderer. Check edge contrast next.
+
+QueuedGuardPose checks the final partial sprint stride during maul recovery at five frame rates. Verify on hardware that Block stays down when sprint drains the last stamina before the maul is ready.
+
+PortraitDrag checks the first finger keeps control of the rotating hero model until release, cancellation or lost capture. On a phone, move a second finger across the miniature while holding the first still, then release both and rotate again.
+
+DragLook checks both mouse release orders. With pointer lock unavailable, hold right-click first, then left-drag to track a foe. Release either button first and confirm no unintended Strike.
+
+Floor IX · DragonBreath checks entry at the exact breath cooldown and just before it at seven frame rates. Verify the cone and retreat cue on a phone when Macar steps into range as the second breath becomes available.
+
+PrayerRecovery checks Talpor’s choice at seven frame rates. With Macar below half health, verify the heal cue and HP when prayer becomes available on Talpor’s action frame.
+
+QueuedGuardPose checks walk, sneak, sprint and sprint exhaustion when Block is held through maul recovery at 30–240 Hz. Verify on touch hardware that holding forward and Block after a strike slows Macar as the guard rises. Check that a depleted stamina bar cannot parry.
+
+Verify on a narrow phone that a checkpoint with three HP and two remaining poison ticks warns of fatal risk on the death screen. Cancel a load and confirm current progress remains intact.
+
+1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Inspect active work, remote main, CI, Pages and live hashes. Preserve #355, classic, protected art, saves and unrelated branches.
+2. Verify the latest Pages run and live files. On a physical phone, cast Shield wall, dodge immediately and background the browser. Check that resuming preserves position, stamina and focus without replaying the cast. On a narrow phone disperse a brother, try Stone during recovery and with no runes, then compare the camp preview with dawn HP. Check poison while guarding, Strike and Dodge at their meter ticks, and both maul grips during casting with reduced motion on and off.
+3. Camera recovery now checks all 137 rooms. SavedAttackCycle verifies orc swing timing at 30, 60 and 120 Hz. SavedWindup covers invalid warnings and committed aim on reload. EmptyHall tests the final ritual after a saved boss victory, including an empty group and surviving escort. All four starting brothers now show the correct spell, compass and gathering controls. Independent checks covered Fendur, Orbo and Pordum in sequence. Verify on a physical touch device with short swipes, taps and a held movement stick. Check guide switching during retreat, speaker output, live hashes and hardware pacing when available.
+4. For each change run focused checks, npm test, standalone build when affected, browser QA, independent review and exact commit CI. Merge through the authorized route, verify Pages and live files and record evidence.
+
+Survey follow-up. DraughtMap covers searched and opened seals on ten floors in both input layouts. RememberedVault tests solo clues after a search. The candle route and first exit reached Pages in #710 (a0e5018, run 50243681310). Chrome previously passed the candle route in both layouts. The expanded smoke test targets a 320 × 568 map pin and stick drag with five portraits. Chrome run 50246297190 exercised marker removal using the 320 × 568 room list. Pages deployed 23c80b0 in run 50247354041. Check the level-up talent link with a full party and wrapped quest text on a physical phone. The touch map now offers a room list with full-width targets. MapList checks available choices against the atlas on every floor before and after exploration. Check a distant pin on a fully explored physical phone, including opening the list and returning to movement. Preserve the existing monitor.
+
+CheckpointChange distinguishes malformed checkpoint data from an empty slot before replacement. Verify the menu warning with a screen reader using disposable storage.
+
+- Patrol turns · ChasePivot covers fresh alerts after one and four previous attacks. Playtest breaking pursuit, waiting for idle patrol and approaching from behind. Check planted feet before the goblin advances.
+- ChasePivot also covers re-engagement during the walk home. Approach from behind before the patrol reaches its idle position and check that it turns before advancing.
+- Awakening · RisingCombat checks 30, 60 and 120 Hz. In a fight at the entrance, check that Pordum finishes rising before his first attack starts.
