@@ -349,6 +349,11 @@
       (m.duration==null||m.duration===duration)){
       m.duration=duration;
       m.casting=m.attack==='Cast';
+      // The first render can precede the next AI tick. Match the locked
+      // hit direction even if a legacy save omitted the body heading.
+      m.yaw=m.aim;
+      m.walking=false;
+      m.moveForward=m.moveSide=0;
       return;
     }
     // Let the AI telegraph a new strike instead of landing an unreadable hit.
