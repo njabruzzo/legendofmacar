@@ -128,22 +128,25 @@
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
-    const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
+    const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
     if(!restored){
       selected=safe;restored=loadState(safe);
+      // If the primary is absent, the rejected safe slot may be the only
+      // recoverable autosave. Preserve its original bytes before replacing it.
+      const rejected=raw??(restored?null:safeRaw);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
       // A failed read is not an empty slot. Saving even to a missing primary
       // would hide an unread fallback on the next launch.
       pausedRead=unread.has(saveId)||unread.has(saveId+'.safe')||unread.has(checkpoint);
-      if(!pausedRead&&raw!==null){
+      if(!pausedRead&&rejected!==null){
         // Retain the exact rejected payload before autosave can replace it.
         // If a previous backup exists or storage is full, leave primary intact.
         preserveSave=true;
         try{
           if(localStorage.getItem(saveId+'.recovery')===null){
-            localStorage.setItem(saveId+'.recovery',raw);preserveSave=false;
+            localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
         message=restored?'Recovered your saved expedition from a backup.':

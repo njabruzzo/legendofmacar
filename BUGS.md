@@ -428,3 +428,5 @@ StaminaDelay reproduced missing recovery on the frame a rune finishes with Block
 StaminaMeter checks crossing both Strike and Dodge marks in either direction within the HUD refresh interval. Verify meter and action hints while alternating sprint and recovery on hardware.
 
 DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
+
+StorageRecovery covers a missing primary and truncated safe slot. Preserve the original safe bytes before autosaving, or pause writes if recovery is occupied. Check recovery messaging in a disposable browser profile.

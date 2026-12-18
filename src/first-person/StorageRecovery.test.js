@@ -72,4 +72,25 @@ for(const failure of ['write',null]){
   const old=clone(safe);delete old.talents;delete old.eye;delete old.floors[1].remains;
   const {api}=harness({[id]:JSON.stringify(old)});assert.equal(api.resume(),'');assert.equal(api.g.s.steps,42);
 }
+// An interrupted write may leave a rejected safe slot as the only autosave.
+for(const existing of [false,true])for(const manual of [false,true]){
+  const rejected='{"version":1,"bag":{"gp":217},';
+  const entries={[id+'.safe']:rejected};
+  if(existing)entries[id+'.recovery']='prior recovery';
+  if(manual)entries[checkpoint]=JSON.stringify(safe);
+  const {api,data}=harness(entries);
+  const message=api.resume();
+  if(manual)assert.equal(api.g.s.steps,42);
+  api.store(id,api.g.s);
+  api.store(id+'.safe',api.g.s);
+  if(existing){
+    assert.match(message,/Autosave is paused/);
+    assert.equal(data.has(id),false);
+    assert.equal(data.get(id+'.safe'),rejected);
+    assert.equal(data.get(id+'.recovery'),'prior recovery');
+  }else{
+    assert.equal(data.get(id+'.recovery'),rejected);
+    assert.equal(JSON.parse(data.get(id)).steps,api.g.s.steps);
+  }
+}
 console.log('Storage recovery: invalid options, exact corrupt-save preservation, safe/checkpoint fallback, precedence and storage failures passed');
