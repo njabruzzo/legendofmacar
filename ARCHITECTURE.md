@@ -70,3 +70,7 @@ When the original save cannot be backed up, pause writes to both automatic slots
 ### Touch stick center
 
 Use the same six-pixel tolerance for movement and tap recognition. A resting thumb cannot redirect the default backward dodge. Leaving the center cancels tap recognition for the whole gesture. Returning to center immediately stops movement. Simulated touch checks cover six and seven pixels and tap-to-sneak.
+
+### Drink recovery
+
+Optional `brewSeconds` holds remaining simulation time shared by ale and healing potions, in or out of combat. Accept only finite numbers above zero through 1.45 seconds. Missing and invalid values start ready. Rest and expiry remove the field. SavedDrink covers pagehide, reload, stock conservation and camp. The save version is unchanged.
