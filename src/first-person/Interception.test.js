@@ -24,12 +24,17 @@ function contact(g,m,ranged){
   }else{g.think(m,.02);assert.equal(m.outcome,'hit');assert.equal(m.hits,1);}
 }
 for(const ranged of [false,true]){
-  for(const scenario of ['walk-alone','no-actors','deployed','guide','down','unrecruited','stale-walk-alone','probability-miss']){
+  for(const scenario of ['walk-alone','no-actors','deployed','guide','rising','down','unrecruited','stale-walk-alone','probability-miss']){
     const {g,m}=encounter();
     if(scenario==='walk-alone')g.command('scout',0);
     if(scenario==='no-actors')g.company=[];
     if(scenario==='stale-walk-alone')g.s.scout=0;
     if(scenario==='guide')g.company=[{art:kin[1].key,x:g.p.x,y:g.p.y}];
+    if(scenario==='rising'){
+      g.company=g.company.filter(a=>a.art===kin[1].key);
+      assert.equal(g.company.length,1);
+      g.revivals=[{origin:1,art:kin[1].key}];
+    }
     if(scenario==='down'){g.company=g.company.filter(a=>a.ally===1);g.s.party[1].hp=0;}
     if(scenario==='unrecruited'){g.company=g.company.filter(a=>a.ally===1);g.s.party[1].up=false;}
     if(scenario==='probability-miss')g.rng=()=>.5;
