@@ -169,3 +169,21 @@ for(const art of [...Object.keys(catalog),...Object.keys(globalThis.MacarFigures
     assert.equal(contact(),undefined,label+' ended cast');
   }
 }
+
+// Reusing joint matrices must not leak transforms between actors or poses.
+for(const art of [...Object.keys(catalog),...Object.keys(globalThis.MacarFigures.prototypeCatalog)]){
+  for(const low of [false,true]){
+    const actor={art,x:1,y:2,size:1.8,phase:.3};
+    const other={art,x:-3,y:4,size:1.1,phase:.8};
+    for(const change of [{walking:true,travelled:.3,moveSide:.4},
+        {walking:false,wind:.2,attack:'Slam'}, {wind:0,recovery:.4,outcome:'parry'},
+        {recovery:0,flash:.16},{fallenAt:6},{risingAt:7},
+        {fallenAt:null,risingAt:null,flash:0,casting:true,wind:.2,attack:'Cast'}]){
+      Object.assign(actor,change);
+      draw(other,.1,7.4,false,-1.3,low);
+      const actual=draw(actor,.5,7.5,false,.8,low);
+      const fresh=draw({...actor},.5,7.5,false,.8,low);
+      actual.forEach((batch,i)=>assert.deepEqual(batch.data,fresh[i].data,art+' reused matrices'));
+    }
+  }
+}
