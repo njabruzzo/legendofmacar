@@ -1469,9 +1469,14 @@
       return;
     }
     if(cmd==='full'){
-      if(document.fullscreenElement)document.exitFullscreen?.();
-      else if(game.requestFullscreen)game.requestFullscreen().catch(()=>notify('Use your browser’s fullscreen control.'));
-      else notify('Use your browser’s fullscreen control.');
+      const fallback=()=>notify('Use your browser’s fullscreen control.');
+      const exiting=!!document.fullscreenElement;
+      const target=exiting?document:game;
+      const toggle=exiting?document.exitFullscreen:game.requestFullscreen;
+      try{
+        if(toggle)Promise.resolve(toggle.call(target)).catch(fallback);
+        else fallback();
+      }catch{fallback();}
       close();return;
     }
     if(cmd==='close'){close();return;}
