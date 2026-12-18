@@ -85,7 +85,38 @@ function explore(){
   approach.rng=()=>.99;approach.command('check');assert(approach.floor.cleared.includes(7));
   assert.equal(approach.s.kills,0);
 }
-function campaign(seed=482,onArrival,{solo=false}={}){
+function resumeExpedition(g){
+  return new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+}
+function lootFloorVaults(g){
+  for(const {ix,secret} of g.world.areas){
+    if(!secret)continue;
+    const where='Floor '+g.s.n+' · '+g.rooms[ix].name;
+    traverse(g,ix);
+    assert.equal(g.s.ix,ix,where);
+    g.command('search');
+    g=resumeExpedition(g);
+    assert(g.floor.searched.includes(ix),where);
+    use(g,'panel');
+    assert(g.floor.open[ix],where);
+    // Let the stone slide away before reaching through the opening.
+    for(let t=0;t<34;t++)g.tick(.025);
+    clear(g);
+    const metal=g.s.bag.starmetal;
+    use(g,'vault');
+    assert(g.floor.vaults[ix]&&g.s.bag.starmetal>metal,where);
+    const reward={...g.s.bag},xp=g.s.xp;
+    g=resumeExpedition(g);
+    assert(!g.items.some(item=>item.ix===ix&&item.act==='vault'),where);
+    g.command('search');
+    assert.deepEqual(g.s.bag,reward,where);
+    assert.equal(g.s.xp,xp,where);
+    walk(g,g.area);
+  }
+  return g;
+}
+
+function campaign(seed=482,onArrival,{solo=false,allVaults=false}={}){
   let g=fresh(seed),count=0;
   for(let n=1;n<=10;n++){
     assert.equal(g.s.n,n);
@@ -104,6 +135,7 @@ function campaign(seed=482,onArrival,{solo=false}={}){
       assert.equal(g.allies,4);
       if(solo)g.command('scout',0);
     }
+    if(allVaults)g=lootFloorVaults(g);
     const item=g.rooms.find(r=>['crown','tooth','hammer','anvil','ritual'].includes(r.action));
     traverse(g,item.ix);
     if(n===1){use(g);assert.equal(g.fx.panel,'crown');g.command('crown','wear');}
@@ -123,7 +155,7 @@ function campaign(seed=482,onArrival,{solo=false}={}){
     traverse(g,exit.ix);
     if(lift){
       use(g);assert(g.s.combat);assert.equal(g.floor.foes[exit.ix].length,n===1?6:1);
-      g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+      g=resumeExpedition(g);
       if(solo)assert.equal(g.s.scout,0);
       clear(g);assert(g.floor.guard);use(g);assert(g.floor.lever);
     }

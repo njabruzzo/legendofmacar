@@ -11,3 +11,7 @@ Each floor starts with a fresh solo expedition at the floor’s entry level. The
 The full journeys use the shared campaign test with seeds 482, 22 and 777. They recruit the party, traverse all ten floors, alternate exit types, reload during combat and require seven teeth and seven strikes. The Lore variant trains on arrival. Its route and fighting policy otherwise match the untrained journey.
 
 To replay an individual case, run `node -e "console.log(require('./src/qa/encounter-matrix').fight(9,173,'lore'))"`. Check any unusual result in the browser with the same party, positioning and controls before tuning the encounter.
+
+## Guarded vault journey
+
+Run `node --test src/first-person/VaultJourney.test.js` to take a recruited party through all 52 vaults and the Book I ending on seed 482. The route uses movement, combat, camping and interactions from the campaign test. It reloads after each room search and chest, then checks that the chest stays gone and another search grants no supplies or experience. It uses known map coordinates, so it measures reachability and save continuity without testing human discovery or difficulty.
