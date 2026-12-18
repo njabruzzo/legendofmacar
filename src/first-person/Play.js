@@ -786,10 +786,16 @@
     return '<h3>Talents · '+g.points+' available</h3>'+rows.map(([id,name,desc,art])=>
       button('train',pic(art)+'<span><b>'+name+' · '+t[id]+'/3</b>'+desc+'</span><strong>'+(t[id]===3?'Mastered':g.points?'Train':'')+'</strong>',name,'row',id,!g.points||t[id]===3||!!g.s.combat)).join('');
   }
+  function guideChoice(i){
+    const {party,combat,scout}=g.s;
+    if(!i||!party[i]?.up||party[i].hp<=0)return null;
+    if(combat&&scout!==0)return null;
+    return scout===i?0:i;
+  }
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
-    const recall=s.combat&&s.scout===0&&i>0&&p.up&&p.hp>0;
+    const guide=guideChoice(i);
     const dispersed=i>0&&p.up&&p.hp===0;
     const prayerKnown=dispersed&&s.party[4].up&&s.party[4].hp>0;
     const revive=dispersed&&runeAvailable(4);
@@ -802,10 +808,10 @@
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
     return (s.combat||prayerKnown?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
-      (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
+      (guide!==null&&!s.combat?simple('guide',guide===0?'Walk alone':'Let '+k.name+' lead',guide):'')+
       (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
         s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):'')+
-      (recall?simple('guide','Call the company back · '+k.name+' leads after combat',i):'')+
+      (s.combat&&guide!==null?simple('guide','Call the company back · '+k.name+' leads after combat',guide):'')+
       (dispersed&&!s.combat?simple('camp','Make camp'):'')+
       (s.combat?'':simple('pack','View pack'));
   }
@@ -1221,7 +1227,10 @@
       if(g.chooseRing(arg)){close();play(arg==='kin'?[196,294,392]:[294,220,147],.8);event(true);hud();}
       return;
     }
-    if(cmd==='guide'){g.command('scout',arg);close();event(true);hud();return;}
+    if(cmd==='guide'){
+      if(panel!=='hero'||arg==null||guideChoice(detail)!==arg)return;
+      g.command('scout',arg);close();event(true);hud();return;
+    }
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
     if(cmd==='style'||cmd==='motion'||cmd==='speed'){
       let label;
