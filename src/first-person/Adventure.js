@@ -232,7 +232,12 @@
     // Keep both acquisition lists intact for revisits and older saves.
     // Preparing the altar places all seven teeth there, including missed ones.
     get carriedTeeth(){return this.s.flags.set?0:this.teeth;}
-    get altarTeeth(){return this.s.flags.set?Math.max(0,L10.RITUAL.teeth-this.s.smashes):this.s.altar.length;}
+    get altarTeeth(){
+      const {flags,smashes,altar,found}=this.s;
+      if(flags.set)return Math.max(0,L10.RITUAL.teeth-smashes);
+      // An overlapping legacy entry already counts in the pack.
+      return L10.RITUAL.toothIds.filter(id=>altar.includes(id)&&!found.includes(id)).length;
+    }
     get bonus(){return gear[this.s.weapon][3];}
     get ring(){return validRing(this.s.flags.ring)?ring[this.s.flags.ring]:null;}
     get canChooseRing(){return this.s.party[1].up&&!this.ring&&!this.s.combat&&!this.s.dead&&!this.s.won;}
