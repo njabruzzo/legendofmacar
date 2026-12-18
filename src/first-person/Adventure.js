@@ -107,24 +107,20 @@
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
-    // A text counter still carries progress between level thresholds.
-    if(typeof state.xp==='string'&&/^\d+$/.test(state.xp)){
-      // A stale counter must not let the next award replay an earned level.
-      const xp=Number(state.xp);
-      const level=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10?state.lv:levelFromBrothers(state.party);
-      const minimum=Table.FIGHTER_XP['F'+level]??startingXP;
-      if(Number.isSafeInteger(xp)&&xp>=minimum)state.xp=xp;
-    }
-    const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
-    if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
-      state.lv=hasXP?3:levelFromBrothers(state.party);
-      if(hasXP){
-        while(state.lv<10&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
-      }
-    }
-    if(!hasXP){
-      state.xp=Table.FIGHTER_XP['F'+state.lv]??startingXP;
-    }
+    // Apply the same earned minimum to numeric and legacy text counters.
+    // A missing level can otherwise replay HP awards on the next XP gain.
+    const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
+    const rosterLevel=levelFromBrothers(state.party);
+    const level=validLevel?state.lv:rosterLevel;
+    const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    // Legacy starting rosters can have numeric XP below the level III floor.
+    const minimum=level===3&&typeof state.xp==='number'?0:threshold;
+    state.xp=Number.isSafeInteger(xp)&&xp>=minimum?xp:threshold;
+    state.lv=level;
+    // Only correct an intact level when XP and every brother agree.
+    const limit=validLevel?rosterLevel:10;
+    while(state.lv<limit&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
   }
   const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
   function savedCount(value,minimum=0){
