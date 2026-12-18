@@ -436,6 +436,14 @@
         [key,Number.isFinite(talents[key])?clamp(Math.floor(talents[key]),0,3):0]));
       f.open??={}; f.vaults??={}; f.traps??={}; f.awake??={};
       this.world=plan(this);
+      // A claimed chest proves its seal was opened. Repair the passage
+      // before checking whether the saved camera is inside solid rock.
+      for(const {ix,secret} of this.world.areas){
+        if(!secret)continue;
+        const claimed=f.vaults[ix],open=f.open[ix];
+        if(claimed===true||claimed===1)f.open[ix]=true;
+        else if(open!=null&&open!==true&&open!==1&&open!==0)f.open[ix]=false;
+      }
       this.pool=s.n===6?this.world.areas.find(a=>a.pool)?.pool:null;
       // Older saves know their room but have no continuous camera. Resume in
       // that room; spawning at the entrance would leave rules and space apart.

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Vault position after reload · P1 · 18 December
+
+A lost seal map closed a claimed vault and displaced Macar to room center. Recover the passage from a confirmed chest claim before validating the camera. Unrecognized seal values alone cannot unlock an unclaimed vault. VaultPositionRecovery reproduced both failures and passed after repair. Check the map and return walk on a physical device.
+
 - REL-01 • CrownChoiceRecovery reproduced a skipped Bone Crown decision from malformed saved flags. Preserve wear and break, reject unknown commands and retain existing tooth checks. Combined staging passed 887 tests with unchanged encounter results. Verify Chrome CI and Pages.
 
 ## Enemy encounter ownership · P0 · 17 December
