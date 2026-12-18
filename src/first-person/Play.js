@@ -523,7 +523,7 @@
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
-      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach.':
+      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. Follow the compass diamond next.':
       g.floor.pin!=null?'Compass follows your map pin.':
       g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
     const unlocked=brother.power+' unlocked';
