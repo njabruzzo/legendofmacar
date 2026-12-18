@@ -1379,7 +1379,7 @@
       noise(.23,310+fx.dig.stage*80,.62);
       play([87,58],.13,'triangle');
     }
-    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,.31);
+    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,fx.maulPan??.31);
     if(fx.kin){
       const {actor:a,amount,restore}=fx.kin;
       const side=Math.sin(bearing(g.p,a)-g.p.yaw);

@@ -2741,6 +2741,7 @@
       }
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
+        this.fx.maulPan=Math.sin(direction-p.yaw);
         m.flash=.21;
         if(m===this.shaman&&this.chiefRally)this.breakRally();
         // Enemy timers still reflect the start of the step at maul contact.
