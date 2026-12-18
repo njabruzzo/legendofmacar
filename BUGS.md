@@ -302,3 +302,7 @@ SavedBossRole reproduced false victory after killing a reloaded escort on floors
 ### Movement after dodge
 
 DodgeStride reproduced lost movement at 30, 50, 60, 120 and 144 Hz. Split the final step at dodge expiry. SprintRecovery verifies no sprint charge during the dodge and proportional cost afterward. Combined staging passed 1004 checks with unchanged encounters.
+
+### Graphics restoration retry
+
+ContextLoss reproduced two exceptions after a simulated WebGL restoration event. An interrupted prepare or render previously left the game paused indefinitely. Both now recover through Retry graphics and deliberate Resume. Physical device loss remains unverified.
