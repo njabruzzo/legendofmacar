@@ -1483,7 +1483,8 @@
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
-        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&m.mode==='idle'&&Number.isFinite(m.yaw)&&
+        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&
+          (m.mode==='idle'||m.mode==='return')&&Number.isFinite(m.yaw)&&
           Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
         if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
