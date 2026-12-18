@@ -1,5 +1,7 @@
 # Resume development
 
+ModalKeyboard checks Shift+Tab and focused HUD buttons. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
+
 CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
 
 TrackingFocus checks identical enemies at equal range. Verify keyboard focus stays on Track for the same foe and clears when another opponent takes the reticle.
