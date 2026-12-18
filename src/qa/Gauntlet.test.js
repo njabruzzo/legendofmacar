@@ -134,3 +134,24 @@ test('Awakening capture uses real interactions and completes every distinct revi
   assert(!loaded.items.some(o=>o.spirit));
   assert.equal(loaded.company.length,4);
 });
+
+
+test('Selected maul captures retain a separate world view and the default desktop layout',()=>{
+  const {maulComparisonNames,composeMaul}=require('../../tools/gauntlet');
+  assert.equal(maulComparisonNames.length,13);
+  assert.equal(new Set(maulComparisonNames).size,13);
+  assert(maulComparisonNames.includes('01-arrival')&&maulComparisonNames.includes('hall-084'));
+  const maul={width:1280,height:960};
+  for(const [width,height] of [[560,315],[800,600],[900,400]]){
+    const scene={width,height},calls=[];
+    const canvas={getContext:type=>{assert.equal(type,'2d');return {drawImage:(...args)=>calls.push(args)};}};
+    const output=composeMaul((w,h)=>{assert.equal(w,width);assert.equal(h,height);return canvas;},scene,maul);
+    assert.equal(output,canvas);
+    assert.deepEqual(calls[0],[scene,0,0]);
+    const w=Math.min(width,1.77778*height),h=w*.75;
+    assert.deepEqual(calls[1],[maul,(width-w)/2,height-h*.75,w,h]);
+    assert.equal(calls.length,2);
+    assert.equal(maul.width,1280);
+    assert.equal(maul.height,960);
+  }
+});
