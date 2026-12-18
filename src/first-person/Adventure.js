@@ -370,7 +370,9 @@
       if(s.n>=8 && s.n<10 && !s.found.includes(this.data.quest.id))return ['The sacred forge','Recover the '+(s.n===8?'Holy Hammer':'Holy Anvil')];
       if(s.n===10){
         if(!this.floor.boss)return ['The last king','Defeat the Undying King'];
-        return ['The final rite','Break the teeth of Grond',s.smashes+' / 7'];
+        if(s.won)return ['The final rite','The curse of Grond is broken'];
+        if(!s.flags.set)return ['The final rite','Prepare the altar with both holy relics'];
+        return ['The final rite','Strike the teeth with the Holy Hammer',s.smashes+' / '+L10.RITUAL.teeth];
       }
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
       if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
