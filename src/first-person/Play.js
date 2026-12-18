@@ -1245,6 +1245,7 @@
       mouse.promptTap=null;
       // Only a touch can own the stick. A new primary starts a fresh gesture.
       if(thumb)up({type:'pointercancel',pointerId:thumb.id});
+      if(turn?.touch)turn=null;
     }
     const tap=mouse.padTap;
     mouse.padTap=null;
@@ -1285,7 +1286,7 @@
       return;
     }
     if(turn)return; // An extra contact must not steal the active look gesture.
-    turn={id:e.pointerId,x,y,amount:0};
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
     }
