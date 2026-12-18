@@ -48,7 +48,13 @@ for(const marker of [undefined,null,"broken",{},[]]){
   live.floors[1].lever=true;
   const contested=new Expedition(book,live,()=>.5);
   assert(!contested.floor.guard,'a live guardian prevents inferred completion');
+  assert.equal(contested.stair,false,'the same guardian must keep the stair sealed');
+  contested.s.combat=null;
+  contested.travel(2);
+  assert.equal(contested.s.n,1,'leaving combat does not bypass the ruby encounter');
+  g=contested;
   win(g.s.ix);
+  assert.equal(g.guide.goal.act,'lever');
   use('lever');
   g.floor.guard=marker;
   reload();
