@@ -62,10 +62,9 @@
     return {quad,finish,model};
   }
   const point=(p,z)=>[p.x,p.y,z];
-  // A removable brass-bound enamel seal around the tall cask. Match
+  // Each searchable cask shares the same removable seal batch. Match
   // the eight tapered staves so the inlay stays flush from every approach.
-  function supplySeal(item,z){
-    const {quad,finish}=batches();
+  function supplySeal(quad,item,z){
     const {x,y,h,angle}=item;
     for(let i=0;i<8;i++){
       const a=angle+(i+.5)*Math.PI/4,cs=Math.cos(a),sn=Math.sin(a);
@@ -79,7 +78,6 @@
       const tone=.96+.18*sn-.13*cs;
       quad('gold',at(-1,.75),at(1,.75),at(1,.957),at(-1,.957),tone,.56,.31,.22,.345);
     }
-    return finish()[0];
   }
   function build(g){
     let quad,finish,model;
@@ -476,8 +474,12 @@
       // Keep the seal separate from the room's immutable mesh. Searching
       // removes just this batch without rebuilding or uploading the masonry.
       if(a.tools)dressing.push({...a.tools,z,h:.86,art:'rubble'});
-      const cask=a.props.find(item=>item.name==='Barrel');
-      if(cask)geometry.push({...supplySeal(cask,z),ix:a.ix,seal:true});
+      const casks=a.props.filter(item=>item.name==='Barrel');
+      if(casks.length){
+        const seals=batches();
+        for(const cask of casks)supplySeal(seals.quad,cask,z);
+        geometry.push({...seals.finish()[0],ix:a.ix,seal:true});
+      }
     }
     // Bake a local diffuse field once per room. Every surface samples the same
     // flame positions, including lamps outside the eight live specular slots.

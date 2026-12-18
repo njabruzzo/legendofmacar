@@ -27,17 +27,22 @@ function room(game){
 }
 const fresh=room(g);
 const seals=fresh.filter(b=>b.seal);
-assert.equal(seals.length,1,'One seal marks the pair of barrels');
-const cask=g.area.props.find(item=>item.name==='Barrel');
+assert.equal(seals.length,1,'Both casks share one removable batch');
+const casks=g.area.props.filter(item=>item.name==='Barrel');
+assert.equal(casks.length,2);
 const data=seals[0].data;
 assert(data.every(Number.isFinite)&&data.length);
-for(let i=0;i<data.length;i+=8){
-  const x=(data[i]-cask.x)/cask.h,y=(data[i+1]-cask.y)/cask.h,z=(data[i+2]-g.area.z)/cask.h;
-  assert(z>.73&&z<1,'Between the iron hoop and rim');
-  const radius=Math.hypot(x,y);
-  // Stave bevels project .402 along X and .024 along Y above the hoop.
-  const wood=.402+.024*Math.tan(Math.PI/8)-.24*(z-.73);
-  assert(radius>wood&&radius<wood+.02,'Seal must clear the wood without floating');
+const stride=8*6*8; // Eight staves, six vertices per quad, eight values per vertex.
+assert.equal(data.length,casks.length*stride);
+for(const [index,cask] of casks.entries()){
+  for(let i=index*stride;i<(index+1)*stride;i+=8){
+    const x=(data[i]-cask.x)/cask.h,y=(data[i+1]-cask.y)/cask.h,z=(data[i+2]-g.area.z)/cask.h;
+    assert(z>.73&&z<1,'Between the iron hoop and rim');
+    const radius=Math.hypot(x,y);
+    // Stave bevels project .402 along X and .024 along Y above the hoop.
+    const wood=.402+.024*Math.tan(Math.PI/8)-.24*(z-.73);
+    assert(radius>wood&&radius<wood+.02,'Seal must clear the wood without floating');
+  }
 }
 g.search();
 const spent=room(g),base=fresh.filter(b=>!b.seal);
