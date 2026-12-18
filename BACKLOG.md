@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Controls · UnlockFailure checks pause and recovery after an injected mouse release error. Confirm keyboard navigation with capture retained on desktop.
+
 - Accessibility · Rune and Drink expose badge counts separately from cooldown labels. Check spoken counts and retained focus with VoiceOver after casting or drinking.
 
 - Entrance · AwakeningCompass checks the directions button description with and without a pin on both input layouts. Verify actual speech when focusing the button and after removing a pin.

@@ -438,7 +438,11 @@
   }
   function release(){
     clearInput();
-    if(document.pointerLockElement===game){ignoreUnlock=true;document.exitPointerLock?.();}
+    if(document.pointerLockElement===game&&document.exitPointerLock){
+      ignoreUnlock=true;
+      // Keep the pause dialog keyboard-accessible if the browser retains capture.
+      try{document.exitPointerLock();}catch{ignoreUnlock=false;}
+    }
     $('tip').hidden=true;
   }
   function compass(){
