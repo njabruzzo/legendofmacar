@@ -26,3 +26,24 @@ function check(Expedition,assert){
 }
 check(Expedition,assert);
 console.log('Projectile warning and collision paths agree');
+
+for(const hz of [24,30,50,60,90,120,144,240,480]){
+  for(const offset of [-.001,0,.001]){
+    const g=Object.create(Expedition.prototype);
+    const owner={x:0,y:0,aim:Math.PI/2,wind:.5,hp:5,casting:true,attack:'Cast'};
+    const world={floorAt:()=>0,clear:()=>true,free:()=>true};
+    const p={x:.52+5.5*(3+offset),y:0,yaw:0};
+    let hits=0;
+    Object.assign(g,{p,world,mobs:[owner],shots:[],s:{},receive(){hits++;}});
+    const label=hz+' Hz, offset '+offset;
+    assert.equal(!!g.incoming(),offset<0,label+' windup');
+    owner.wind=0;
+    g.shots=[{x:0,y:0,z:1,vx:5.5,vy:0,life:3,owner}];
+    for(let i=0;i<3*hz;i++){
+      assert.equal(!!g.incoming(),offset<0,label+' flight '+i);
+      g.projectiles(1/hz,{});
+    }
+    assert.equal(hits,Number(offset<0),label+' impact');
+    assert.equal(g.shots.length,0,label+' expired');
+  }
+}

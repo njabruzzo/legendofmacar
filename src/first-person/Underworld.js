@@ -2324,13 +2324,13 @@
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
-          if(flight<boltLife&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
+          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(seconds<b.life&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
+        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
       }
       return best;
     }
@@ -2370,7 +2370,7 @@
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
         const contact=strideContact(b,this.p,dt,flight,defense);
-        const hit=contact<=flight&&contact<b.life;
+        const hit=contact<=flight&&beforeExpiry(contact,b.life);
         const at=dt-flight+contact;
         // Before a melee contact, resolve only strictly earlier hits. Leave
         // ties to melee and advance surviving bolts once at the end of the tick.
@@ -2380,7 +2380,7 @@
         // Cover beyond a valid impact must not swallow the hit.
         if(!clearBoltPath(this.world,b,end))continue;
         if(hit)impacts.push({b,at});
-        else if(elapsed<b.life)moves.set(b,{end,elapsed});
+        else if(beforeExpiry(elapsed,b.life))moves.set(b,{end,elapsed});
       }
       // Include release delays in the impact order. Keep launch order on ties.
       impacts.sort((a,b)=>a.at-b.at);
