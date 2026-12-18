@@ -65,3 +65,24 @@ test('A cached world without brazier support still renders a full-rune HUD',asyn
   frame(100);
   assert.match(elements.prompt.innerHTML,/Pordum/);
 });
+
+for(const coarse of [false,true]){
+  test('Both fires explain their shared spent rune while exploring, coarse='+coarse,async()=>{
+    const {game:g,elements,frame}=await boot({coarse});
+    g.s.ix=6;
+    g.s.focus=1;
+    const pair=g.area.props.filter(p=>p.brazier);
+    assert.equal(pair.length,2);
+    for(const fire of pair){
+      Object.assign(g.p,{x:fire.x,y:fire.y-1.6,yaw:Math.PI});
+      if(fire===pair[0])g.command('use');
+      frame(100);
+      assert.equal(elements.hint.innerHTML,'Both fires share one rune · Already drawn');
+      assert.equal(elements.prompt.innerHTML,'');
+      assert.equal(g.s.focus,2);
+      g.p.yaw=0;
+      frame(100);
+      assert.doesNotMatch(elements.hint.innerHTML,/Already drawn/);
+    }
+  });
+}
