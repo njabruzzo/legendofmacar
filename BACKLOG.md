@@ -128,3 +128,7 @@ The dig prompt now shows the next scoop with the action and announces progress i
 ### Floor IX · Dragon silhouette · 18 December
 
 The dragon’s pale backing showed through the gaps between its spines, legs and wings. Clip these gaps in the shared atlas canvas at preparation. The original sheet, sprite binding and 412 × 387 jaw coordinates stay intact. Chrome checks transparent and retained points. Follow up on fine neck edges and the accompanying giant’s cloak at close range.
+
+### WORLD-01 · Spent brazier pair · 18 December
+
+DrawRune checks the shared charge hint at both fires and its dismissal when turning away on keyboard and touch. Spent barrels retain their separate wording. Discarded tools disappear after a search, so they need no prompt at the empty location. Verify narrow phone wrapping in play.

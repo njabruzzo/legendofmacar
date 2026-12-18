@@ -665,7 +665,12 @@
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
     }
-    const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
+    const inspect=!b&&!interact&&!check&&!g.revivals.length;
+    const spent=inspect&&g.floor.spentBraziers?.[s.ix]===true;
+    const searched=inspect&&g.floor.searched.includes(s.ix);
+    const usedProp=(spent||searched)&&g.area.props.find(prop=>
+      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
+    const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -700,8 +705,8 @@
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
       digStep?'':
-      !interact&&!check&&!g.revivals.length&&g.floor.searched.includes(s.ix)&&
-        g.area.props.some(prop=>prop.name==='Barrel'&&g.canReachProp(prop))?'Supplies already searched':
+      usedProp?.brazier?'Both fires share one rune · Already drawn':
+      usedProp?'Supplies already searched':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
