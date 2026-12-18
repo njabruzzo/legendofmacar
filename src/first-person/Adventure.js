@@ -610,9 +610,13 @@
       const hp=Math.round(row?.hp||block.hp||block.xpFormula?.hp||base[key]||10);
       const damage=guard?String(row.attack).replace(/^2 x /,''):block.attacks?.[0]?.damage||'1d6';
       const name=key==='thinOne'?'Thin One':key==='beholder'?'The Eye Tyrant':row?.name||block.name||C.pretty(key);
+      // Book I expresses the undead wards in words. Use the same minimum
+      // bonus as a +1 ward so the melee comparison also works after reload.
+      const ward=row?.hitOnlyBy||block.hitOnlyBy||0;
       // Convert descending campaign AC to an ascending d20 target.
       return {key,art:C.art[key],name,hp,max:hp,ac:20-(row?.ac??block.ac??7),damage,boss,
-        xp:guard?row.formula.xp:row?.xp||block.xp||25,ward:row?.hitOnlyBy||block.hitOnlyBy||0};
+        xp:guard?row.formula.xp:row?.xp||block.xp||25,
+        ward:ward==='magic'||ward==='silver or magic'?1:ward};
     }
     begin(keys,from,guard,ambushed=false){
       const s=this.s;
@@ -658,9 +662,11 @@
       const dice=i?'1d6':'1d8';
       let amount=hit?this.dice(dice)+(crit?this.dice(dice):0)+(i?1:4+this.bonus):0;
       if(guarding)amount=Math.ceil(amount/2);
-      if(foe.ward>this.bonus && hit)amount=Math.ceil(amount/2);
+      const resisted=hit&&foe.ward>this.bonus;
+      if(resisted)amount=Math.ceil(amount/2);
       foe.hp-=amount;
-      const t=roll+' · '+die+' + '+bonus+' vs '+foe.ac+(amount?' · '+amount+' damage':'');
+      const t=roll+' · '+die+' + '+bonus+' vs '+foe.ac+(amount?' · '+amount+' damage':'')+
+        (resisted?' · Half damage · Needs +'+foe.ward:'');
       this.note(roster[i].name+' → '+foe.name+' · '+t);
       if(!i)this.message=t;
       return amount;

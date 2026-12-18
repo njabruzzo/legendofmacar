@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Throne Room · 18 December. Aim at the barrel before preparing the altar or breaking a tooth. Turn back to continue the rite. An ordinary hit against a Wight or Wraith now reports half damage until the combined weapon and Might bonus reaches +1. Check this feedback during a crowded fight and confirm mobile reset, cancel and retry on hardware.
 - Dragon fire · 18 December. Cross the cone edge in both directions. The warning should change on the crossing frame, including when stamina drops below dodge cost. Check lightning, flares and the shaman arrow on device. Next inspect Floor X boss warnings and ending controls.
 - Eye and relic rooms · 18 December. Verify shield and plate armor at eye-ray contact while crossing the gaze. Turning away during a blink should guide aim. On VIII and IX, search a barrel with a relic behind Macar, reload, then claim it once. Next test these cues on a physical phone and inspect dragon breath near cover.
 - Xorn West · 18 December. Both barrels can be searched with the plate behind Macar. Load the game again and disarm the plate separately. Confirm the supply prompt yields to combat and test on a physical phone. Next review Floor VIII gaze, props and movement under pursuit.
