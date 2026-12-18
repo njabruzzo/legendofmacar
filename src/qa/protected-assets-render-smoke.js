@@ -2046,6 +2046,21 @@ async function checkDragonSilhouette(p){
   });
 }
 
+async function checkRestoredBodies(p,vp){
+  await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const seed=new MacarWorld.Expedition(book);
+    const body={art:'rat',size:1,y:seed.p.y-2,yaw:0};
+    seed.floor.remains=[{...body,x:seed.p.x,key:{toString:0}},{...body,x:seed.p.x+.5,key:'rat'}];
+    const before=JSON.stringify(seed.floor.remains);
+    const game=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(seed.s)));
+    if(game.corpses.length!==2)throw Error('Missing restored bodies');
+    for(const style of ['Hybrid','Prototype','Painted'])MacarView.render(game,false,style);
+    if(JSON.stringify(game.floor.remains)!==before)throw Error('Rendering changed saved bodies');
+  });
+  console.log('PASS '+vp+' restored mixed bodies');
+}
+
 // Observe real WebGL uploads for revised settled meshes; do not substitute GL.
 async function checkSettledUploads(p,vp){
   if(vp!=='laptop')return;
@@ -2219,6 +2234,7 @@ async function runExpedition(base,vp,browser){
     await checkRestoredStrike(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
+    await checkRestoredBodies(p,vp);
     await checkDragonSilhouette(p);
     await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){
