@@ -1,5 +1,7 @@
 # Resume development
 
+DragLook checks both mouse release orders. With pointer lock unavailable, hold right-click first, then left-drag to track a foe. Release either button first and confirm no unintended Strike.
+
 Floor IX · DragonBreath checks entry at the exact breath cooldown and just before it at seven frame rates. Verify the cone and retreat cue on a phone when Macar steps into range as the second breath becomes available.
 
 PrayerRecovery checks Talpor’s choice at seven frame rates. With Macar below half health, verify the heal cue and HP when prayer becomes available on Talpor’s action frame.

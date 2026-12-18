@@ -1822,13 +1822,26 @@
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
-      if(e.pointerId===turn?.id&&!(e.buttons&1))turn=null;
+      if(e.pointerId===turn?.id&&!(e.buttons&1)){
+        // Only a real left release while guarding carries a final drag sample.
+        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
+          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+        }
+        turn=null;
+      }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
       if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
         // An explicit chord release completes a tap. A missing release seen
         // on a later movement should only clear the stale button state.
         if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
         mouse.block=false;blockPointer=null;
+      }
+      // When Block is already held, the left press arrives as a move.
+      if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
+          (e.buttons&3)===3&&document.pointerLockElement!==game){
+        turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
+        return;
       }
       const dragging=turn?.id===e.pointerId;
       if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){

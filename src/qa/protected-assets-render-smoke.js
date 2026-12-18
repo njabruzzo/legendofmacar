@@ -1481,6 +1481,18 @@ async function checkDragRelease(p,vp){
     await p.mouse.up();pressed=false;
     if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard chord fired an attack');
     console.log('PASS '+vp+' right click guards during drag without a tap attack');
+    const priorTurns=await p.evaluate(()=>window.dragProbe.calls);
+    await p.mouse.down({button:'right'});
+    try{
+      await p.mouse.down();pressed=true;
+      await p.mouse.move(point.x+10,point.y+10);
+      await p.waitForFunction(before=>window.dragProbe.calls>before&&window.dragProbe.blocking,
+        {timeout:5000},priorTurns);
+      await p.mouse.up();pressed=false;
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>!window.dragProbe.blocking,{timeout:5000});
+    if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard-first drag fired an attack');
+    console.log('PASS '+vp+' guard-first mouse drag turns without attacking');
     await p.hover('#actions [data-cmd="attack"]');
     await p.mouse.down();pressed=true;
     try{
