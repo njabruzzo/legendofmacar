@@ -62,6 +62,12 @@
   function equipped(id,kind){
     return typeof id==='string'&&Object.hasOwn(gear,id)&&gear[id][1]===kind;
   }
+  // Combat matches keys and formats names on the first live frame.
+  // Keep legacy omissions and custom names, but never coerce saved objects.
+  function validFoe(m){
+    return record(m)&&(m.key==null||typeof m.key==='string')&&
+      (m.name==null||typeof m.name==='string');
+  }
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
@@ -78,7 +84,7 @@
       // Legacy slots can omit these maps. Primitives throw on the first room update.
       ['open','vaults','traps','awake'].every(k=>f[k]==null||typeof f[k]==='object')&&
       (f.remains==null||Array.isArray(f.remains))&&
-      record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(record)))&&
+      record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(validFoe)))&&
       record(s.floors[s.n]);
   }
   function cleanState(state){
