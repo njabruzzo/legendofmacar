@@ -437,7 +437,7 @@
       this.fx.die=d;
       if(d+bonus>=11){
         b.potion++;b.rations++;b.gp+=5+s.n;b.resin++;b.barley++;
-        this.say('Search · '+d+' + '+bonus+' vs 11. A hidden cache! Potion, rations and '+(5+s.n)+' gold.');
+        this.say('Search · '+d+' + '+bonus+' vs 11. Cache · Potion, rations, barley, resin and '+(5+s.n)+' gold.');
       } else {
         b.timber++;this.say('Search · '+d+' + '+bonus+' vs 11. Just a length of sound timber.');
       }
