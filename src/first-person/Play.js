@@ -512,13 +512,14 @@
     const threat=g.incoming(),target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
     riposteTarget=null;
+    const defense=threat&&g.defenseHint(threat);
     let danger='',nearbyOpening=false;
     if(threat){
       // Keep the notice consistent with the incoming attack warning.
       if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const cue=(spell?'Spell':threat.attack)+' · '+g.defenseHint(threat);
+      const cue=(spell?'Spell':threat.attack)+' · '+defense;
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
@@ -564,7 +565,13 @@
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
-    const combatHint=g.guarding?(lowGuard?'Release Block to recover stamina':'Guarding'):t.shield?'Shield wall':t.poison?'Poisoned':
+    let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    if(g.guarding&&threat?.guardable){
+      const cost=g.guardCost(threat.attack);
+      if(defense==='Parry')guardHint='Parry ready · Hold Block';
+      else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
+    }
+    const combatHint=g.guarding?guardHint:t.shield?'Shield wall':t.poison?'Poisoned':
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
