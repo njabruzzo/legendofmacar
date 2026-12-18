@@ -344,3 +344,7 @@ DismissedChoices simulated delayed button commands on desktop and touch. They sp
 ### Keyboard tracking · P1 · 18 December
 
 TrackingChoice reproduces Track switching to a nearby goblin while displaying an orc. Prioritize the displayed foe within 14 m and keep wide acquisition otherwise. Refreshing the incoming warning discarded keyboard focus on Track. TrackingFocus exercises a moving fire giant warning and switching to Release without moving focus away from unrelated controls. Browser QA checks two Enter activations in a pursuit.
+
+### Stale patrol mode during a committed attack · P0 · 18 December
+
+ChaseRecovery reproduced a first autosave replacing the pre-fight retry for both idle and returning orcs with a valid pending Slam and missing combat state. Let a validated windup on a living foe restore pursuit before selecting the retry. Verify that a normal returning patrol still permits camp.
