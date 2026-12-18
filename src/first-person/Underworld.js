@@ -354,7 +354,13 @@
     // Let the AI telegraph a new strike instead of landing an unreadable hit.
     m.wind=0;m.casting=false;
   }
-  const staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  function restoredSeconds(state,key,limit){
+    const value=state[key];
+    if(Number.isFinite(value)&&value>0&&value<=limit)return value;
+    delete state[key];
+    return 0;
+  }
+  const guardBreakDuration=.56,staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const flareDuration=1.3,flareRadius=2; // L6: one tabletop inch.
@@ -432,19 +438,13 @@
       s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
-      if(Number.isFinite(s.regenSeconds)&&s.regenSeconds>0&&s.regenSeconds<=staminaDelay)
-        this.timers.regen=s.regenSeconds;
-      else delete s.regenSeconds;
-      // Ale and potions share one simulation clock, including outside combat.
-      if(Number.isFinite(s.brewSeconds)&&s.brewSeconds>0&&s.brewSeconds<=drinkDelay)
-        this.timers.brew=s.brewSeconds;
-      else delete s.brewSeconds;
-      this.pendingStrike=null;this.swingKind=null;this.interruptedDig=0;this.guardPose=0;
+      this.timers.regen=restoredSeconds(s,'regenSeconds',staminaDelay);
+      this.timers.stun=restoredSeconds(s,'stunSeconds',guardBreakDuration);
+      this.timers.brew=restoredSeconds(s,'brewSeconds',drinkDelay);
       // Rune effects resolve immediately. Resume only the remaining brace.
-      if(Number.isFinite(s.castSeconds)&&s.castSeconds>0&&s.castSeconds<=maulTiming.cast){
-        this.timers.swing=s.castSeconds;
-        this.swingKind='rune';
-      }else delete s.castSeconds;
+      this.timers.swing=restoredSeconds(s,'castSeconds',maulTiming.cast);
+      this.swingKind=this.timers.swing?'rune':null;
+      this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
@@ -1910,7 +1910,7 @@
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
-        t.stun=.56;this.guarding=false;this.message='Guard broken';
+        t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
         const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
@@ -2450,6 +2450,8 @@
       for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
       else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
+      if(t.stun>0)this.s.stunSeconds=t.stun;
+      else if(this.s.stunSeconds!==undefined)delete this.s.stunSeconds;
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
       if(this.p.dodgeState){

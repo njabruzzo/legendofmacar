@@ -4,6 +4,8 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- Two-handed casting passed both Chrome motion settings (#690, Pages 50235155125). King ward guidance now considers range, stamina and a committed maul blow (#691, Pages 50236000291).
+- Reload preserves the rune brace, stamina delay and active dodge (#692–694). SavedGuardBreak covers immediate, partial and expired stuns. CombinedRecovery checks two consecutive page hides against uninterrupted play across 36 timing and input combinations. The Chrome fixture reconstructs a serialized expedition during a dodge. Physical device suspension remains open.
 - Camp lists returning brothers and capped dawn HP (#686, Pages 50233795884). Portraits account for empty runes and recovery after battle (#687, bd084c5). Chrome CI 50233526981 checked revival and cue removal on laptop and emulated phone. Physical touch remains open.
 - Poison persists during guard and companion chatter (#688, baca60f). The stamina meter rounds down and marks Strike and Dodge costs (#689, 74c5e3c). CI 50234038454 checked both thresholds on laptop and emulated phone.
 - Entrance interactions awaken four fallen brothers. Reloads retain the roster and selected guide. Chrome run 50217745324 confirmed guide markers on laptop and emulated phone.
