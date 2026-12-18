@@ -416,3 +416,5 @@ GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and pr
 ## Music fallback · 18 December
 
 ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
+
+FullscreenFailure covers both directions with throws, rejected promises and legacy void results. Verify exit while browser permissions change and confirm Menu reopens on hardware.
