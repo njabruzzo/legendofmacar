@@ -144,8 +144,17 @@
         for(const buffer of buffers){
           const n=Math.min(buffer.length,Math.round(buffer.sampleRate*loopEnd));
           const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
+          let audible=false;
           for(let ch=0;ch<buffer.numberOfChannels;ch++){
             const data=buffer.getChannelData(ch);
+            if(data.length<n||!Number.isFinite(data[0])||!Number.isFinite(data[n-1]))
+              throw Error('Invalid orchestral channel');
+            // A valid-duration decode can still be silent. Both arrangements
+            // must contain signal because either can be soloed by the mix.
+            for(let i=0;i<n&&!audible;i++){
+              const sample=data[i];
+              audible=Number.isFinite(sample)&&Math.abs(sample)>1e-6;
+            }
             const offset=(data[n-1]-data[0])*.5;
             for(let i=0;i<length;i++){
               const correction=offset*(.5+.5*Math.cos(i*Math.PI/length));
@@ -153,6 +162,7 @@
               data[n-1-i]-=correction;
             }
           }
+          if(!audible)throw Error('Silent orchestral loop');
         }
         const when=ctx.currentTime+.05;
         const staged=[];
