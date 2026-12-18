@@ -2302,7 +2302,7 @@
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
-            m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
+            m.recovery=countdown(.46,dt-windRemaining);m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
           }
           return;
         }

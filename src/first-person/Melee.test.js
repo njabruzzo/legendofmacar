@@ -78,7 +78,7 @@ for(const outcome of ['stand','sidestep','retreat','cover']){
   g.think(m,.011);
   assert.equal(hits,outcome==='stand'?1:0);
   assert.equal(m.aim,aim);
-  assert.equal(m.recovery,.46);
+  assert(Math.abs(m.recovery-.459)<1e-9,'One millisecond elapsed after impact');
   m.cd=0;
   g.think(m,.4);
   assert.equal(m.wind,0);

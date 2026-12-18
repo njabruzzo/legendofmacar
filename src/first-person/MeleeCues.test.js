@@ -36,8 +36,8 @@ for(const hz of [30,60,120])for(const key of ['orc','goblin','wolf']){
     assert.equal(!!g.fx.block,['parry','ward','block'].includes(action),label+' guard');
     if(air)assert.equal(g.s.party[0].hp,hp);
     assert.equal(m.hits,1);
-    // Moving frames advance recovery for the portion after contact.
-    const tail=action==='step'||action==='dodge'?dt-untilImpact:0;
+    // Stationary and moving targets share the same recovery clock.
+    const tail=Math.max(0,dt-untilImpact);
     assert(Math.abs(m.recovery-(.46-tail))<1e-9,label+' recovery at contact');
     g.tick(dt);
     assert(!g.fx.impact&&!g.fx.miss&&!g.fx.block&&m.recovery>0,label+' recovery');
