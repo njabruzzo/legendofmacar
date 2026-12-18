@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- King Hall · FloorFlags checks stale stair markers against the King, a surviving guard and a cleared hall. Previously visited Floor III remains unlocked. SettledUpload checks that spirit poses upload once per frame for both WebGL passes. Measure the four-brother fight on a physical phone.
 - Blade impacts · Goblin, orc and duergar parries now flash on weapon geometry in Hybrid and Prototype. FigureStrikeAnchor checks both detail levels and a close goblin sweep. Verify crowded fights on a physical phone.
 - Supplies · Both casks now show the shared search mark. Deliberate aim at tools or a barrel takes priority over a seal or fallen brother behind Macar. SupplyAim and SupplySeal cover targeting, shared depletion and reload. Check both Deep Seam casks and the King’s Stair tools on a phone.
 - Beholder Lair · The Holy Hammer catches light on its rune when the last guard falls and combat ends. HammerLight checks the guarded, pursued, ready and collected states. Check the change on a dim phone display during a full fight.

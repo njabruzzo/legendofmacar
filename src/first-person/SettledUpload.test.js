@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 require('./SkinRat');require('./SkinSpider');require('./SkinWolf');require('./Creatures');require('./Figures');
 const source=fs.readFileSync(require.resolve('./View'),'utf8');
-const start=source.indexOf('    function draw(o,stream){'),end=source.indexOf('\n    }',start)+6;
+const start=source.indexOf('    const spiritBuffers=[];'),end=source.indexOf('    return {reset(){',start);
 const resetStart=source.indexOf('return {reset(){',end)+'return {reset(){'.length;
 const resetEnd=source.indexOf('},draw(cam,stat,dynamic)',resetStart);
 assert(start>=0&&end>start&&resetEnd>resetStart);
@@ -43,3 +43,39 @@ for(const c of cases){
   r.draw(batch);r.draw(batch);assert.equal(r.uploads.length,1);r.reset();assert.equal(r.deleted.length,1);
 }
 console.log('Actual WebGL draw uploads revised creature/figure corpses once, reuses settled buffers, streams motion and resets cleanly');
+
+// Exercise the complete two-pass loop, including overlapping textures.
+{
+  const end=source.indexOf('\n  let slowFrames=',start);
+  assert(end>start);
+  const uploads=[],draws=[],deleted=[];
+  let bound,mask=false,created=0;
+  const gl={
+    createBuffer:()=>({index:++created}),deleteBuffer:id=>deleted.push(id),
+    bindBuffer(_,id){bound=id;},
+    bufferData(_,data){uploads.push(bound);bound.value=data[0];},
+    drawArrays(){draws.push([mask,bound.index,bound.value]);},
+    colorMask(enabled){mask=!enabled;},
+    viewport(){},depthMask(){},clearColor(){},clear(){},depthFunc(){},
+    uniform1f(){},uniform2fv(){},uniform3fv(){},uniform4fv(){},vertexAttribPointer(){}
+  };
+  const ctx={gl,props:[0,1,2],U:{},scene:{},slots:new Map(),bind(){},texture:()=>({kind:5})};
+  const view=vm.runInNewContext('(function(){'+source.slice(start,end)+')()',ctx);
+  const spirit=value=>({key:'soul',data:new Float32Array(24).fill(value)});
+  const a=spirit(1),b=spirit(2);
+  const frame=(...actors)=>view.draw({mist:[0,0,0]},[],actors);
+  frame(a,b);
+  assert.equal(uploads.length,2);
+  assert.deepEqual(draws,[[true,1,1],[true,2,2],[false,1,1],[false,2,2]]);
+  draws.length=0;
+  b.data.fill(3);
+  frame(b);
+  frame();
+  assert.equal(uploads.length,3);
+  assert.equal(created,2);
+  assert.deepEqual(draws,[[true,1,3],[false,1,3]]);
+  view.reset();
+  assert.deepEqual(deleted,uploads.slice(0,2));
+  frame(a);
+  assert.equal(created,3);
+}
