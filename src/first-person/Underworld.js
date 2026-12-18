@@ -380,7 +380,10 @@
       const displaced=[];
       this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
-        if(this.hostile(r)&&!f.foes[r.ix])this.spawn(r.ix,r.foes,false);
+        // A partial roster records real kills. An empty, uncleared encounter
+        // cannot progress, but a recorded boss victory must survive reload.
+        const defeatedBoss=f.boss&&r.foes.includes(this.data.boss?.key);
+        if(this.hostile(r)&&!f.foes[r.ix]?.length&&!defeatedBoss)this.spawn(r.ix,r.foes,false);
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
           // The encounter owns its pursuers even after they cross a doorway.
