@@ -384,6 +384,8 @@ Shields can cover a nearby enemy even when a spirit stands beside it. Fade acros
 
 Across 15 rooms on Floors II–X, pointed hems mark a Field Forge and forked hems mark a Strongroom. Each floor has its own thread colors. A blind review favored the restrained embroidery over the first brighter version. Standards checks UV continuity, cut and unchanged room mesh budget. Chromium captured every affected room in software and SwiftShader WebGL. Verify recognition from moving approaches on target hardware.
 
+In the Floor VIII Strongroom the wall trim crossed both hammer crests. Recessed the molding behind the cloth on solid masonry walls. The depth regression failed on the previous mesh and passes with the repair. Nine approach positions per room passed in both browser renderers. Recheck physical device pacing.
+
 ### Software spirit silhouettes
 
 A blind review of seven matched software stills favored the candidate for clearer helmets and shields in 03-rally and hall-096. The reviewer found web-072 nearly tied and the overlapping spirit hard to identify. Keep that case open. SpiritRim covers grazing light, winding, fade and opaque shading. No target hardware timing or moving comparison yet.

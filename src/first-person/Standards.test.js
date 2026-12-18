@@ -21,6 +21,19 @@ for(let n=2;n<=10;n++){
   assert(size(mesh)<=size(plain),'Floor '+n+' exceeds the room mesh budget');
   for(const {ix,id} of rooms){
     const a=areas[ix],v=mesh.batches.find(b=>b.ix===ix&&b.other==null&&b.key==='cloth').data;
+    if(n===8&&id==='chest'){
+      // Looking south from the entrance, both banners cross the gold wall trim.
+      const trim=mesh.batches.find(b=>b.ix===ix&&b.other==null&&b.key==='gold').data;
+      const depth=(data,height)=>{
+        const values=[];
+        for(let i=0;i<data.length;i+=8){
+          if(Math.abs(data[i+2]-a.z-height)<.001)values.push(data[i+1]-a.y);
+        }
+        return Math.max(...values);
+      };
+      const cloth=depth(v,a.roof-.89),band=depth(trim,3.18);
+      assert(cloth>0&&cloth<band&&band<a.size,'Gold band must sit between cloth and wall');
+    }
     const hem=new Map(),left=new Set(),right=new Set();
     for(let i=0;i<v.length;i+=8){
       const h=v[i+2]-a.z,u=v[i+3],t=v[i+4];
