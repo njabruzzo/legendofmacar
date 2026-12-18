@@ -474,7 +474,7 @@
       this.timers.swing=restoredSeconds(s,'castSeconds',maulTiming.cast);
       this.swingKind=this.timers.swing?'rune':null;
       this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
-      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
+      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
@@ -1515,7 +1515,13 @@
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
       const sprintCost=17*freeDt;
-      const sprint=freeDt>1e-9&&!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&p.stamina>=sprintCost;
+      const held=!!input.run&&dy>0&&!this.sneak;
+      const ready=held&&freeDt>1e-9&&!this.guarding&&!t.stun&&!dashDt&&!t.evade;
+      // A single regenerated frame of sprint resets the recovery delay.
+      // After exhaustion, let a held sprint refill to the first meter tick.
+      if(!held||p.stamina>=strikeCost)this.winded=false;
+      if(ready&&p.stamina<sprintCost)this.winded=true;
+      const sprint=ready&&!this.winded;
       const speed=this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
       const strideLength=.6*stunDt+speed*freeDt;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
