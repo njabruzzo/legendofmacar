@@ -2783,7 +2783,7 @@
       const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
-      const recoveryDt=Math.max(0,dt-t.regen);
+      const recoveryDelay=t.regen;
       // Clear roundoff before action checks, HUD countdowns and save writes.
       for(const k in t){
         const elapsed=k==='dig'?scoopDt:dt;
@@ -2842,7 +2842,9 @@
       if(t.regen>0)this.s.regenSeconds=t.regen;
       else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
       // Movement may have spent stamina and restarted the delay.
-      if(recoveryDt&&!t.regen&&!this.guarding){
+      // Recovery ends when a queued guard rises, even partway through a frame.
+      const recoveryDt=Math.max(0,lowered-recoveryDelay);
+      if(recoveryDt&&!t.regen){
         const rate=20+4*this.s.talents.vigor;
         this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }
