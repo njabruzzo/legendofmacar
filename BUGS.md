@@ -226,3 +226,7 @@ A saved open seal in a room without a secret wall threw during map rendering. Ch
 ### Bronze tooth after reload
 
 Noz paid 50 gold when a saved bronze tooth flag contained the text “false”. Decode the bronze, dust and toy flags alongside altar preparation. TradeFlags checks that two attempts at Noz pay exactly once for a real tooth and never for an absent one.
+
+### Buried cache progress
+
+Text stage “2” incremented to “21” and skipped the reward. Decode saved digit strings before digging. CacheProgress checks each stage across reloads, including completed caches. Previously exhausted records remain spent because reward history is unavailable.

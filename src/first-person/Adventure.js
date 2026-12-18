@@ -134,6 +134,10 @@
     for(let n=1;n<maps.length;n++){
       const floor=floors[n];
       if(!floor)continue;
+      // Digging increments the stage before awarding the cache at exactly three.
+      if(typeof floor.dig==='string'&&/^\d+$/.test(floor.dig)){
+        floor.dig=Math.min(3,Number(floor.dig));
+      }
       // Textual false values must not unlock stairs, vaults or the final ritual.
       for(const key of ['guard','lever','boss']){
         if(typeof floor[key]==='string')floor[key]=recoverFlag(floor[key]);
