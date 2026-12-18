@@ -88,3 +88,40 @@ test('Drow poison replaces an older dose only when the bolt lands first and the 
     }
   }
 });
+
+test('Venom countdown starts at bolt contact and keeps the first dose deadline on reload',()=>{
+  for(const hz of [30,50,60,90,120,144,240]){
+    const g=new Expedition(book,null,()=>.99);
+    g.mobs=[];g.p.yaw=0;g.s.scout=0;
+    const owner={key:'drow',name:'Drow',damage:'1d6'};
+    const contact=.007;
+    g.shots=[{x:g.p.x,y:g.p.y-.52-5.5*contact,z:1,vx:0,vy:5.5,life:1,owner}];
+    let first=true;
+    g.roll=()=>{if(first){first=false;return 20;}return 1;};
+    g.dice=()=>1;
+    for(let i=0;i<hz;i++)g.tick(1/hz);
+    assert(Math.abs(g.s.poisonSeconds-(3+contact))<1e-8,hz+' Hz remaining '+g.s.poisonSeconds);
+    const resumed=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.99);
+    resumed.mobs=[];
+    const hp=resumed.s.party[0].hp;
+    for(let i=0;i<hz;i++)resumed.tick(1/hz);
+    assert.equal(resumed.s.party[0].hp,hp);
+    resumed.tick(contact);
+    assert.equal(resumed.s.party[0].hp,hp-2);
+  }
+});
+
+test('A bite starts the same four-second countdown at contact',()=>{
+  const g=new Expedition(book,null,()=>.99);
+  g.mobs=[];g.s.scout=0;
+  g.spawn(0,['spider'],false);
+  const spider=g.mobs[0];
+  Object.assign(spider,{x:g.p.x,y:g.p.y-1.5,wind:.007,duration:.58,
+    aim:Math.PI,attack:'Sweep',mode:'chase',casting:false});
+  let first=true;
+  g.roll=()=>{if(first){first=false;return 20;}return 1;};
+  g.dice=()=>1;
+  g.tick(.02);
+  assert.equal(spider.outcome,'hit');
+  assert(Math.abs(g.timers.poison-3.987)<1e-9);
+});
