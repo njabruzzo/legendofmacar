@@ -37,6 +37,8 @@ for(const low of [false,true]){
       if(recovery===.46){
         // Standing camera, 16:9, 1.95 m duel. Include the upward hurt kick.
         const {x,y,z}=contact(m);
+        const lateral=x*Math.cos(yaw)+y*Math.sin(yaw);
+        assert(Math.abs(lateral)<.08&&z<1.12,'Cleaver contact stays centred below the face');
         const pitch=.062,depth=1.95-x*Math.sin(yaw)+y*Math.cos(yaw),height=z-1.46;
         const up=height*Math.cos(pitch)-depth*Math.sin(pitch);
         const forward=depth*Math.cos(pitch)+height*Math.sin(pitch);
