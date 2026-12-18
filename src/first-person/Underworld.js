@@ -475,6 +475,8 @@
           }
           restoreWindup(m);
           // A pursuer can resume behind cover before sight refreshes its target.
+          // A flank is a signed side choice, never a steering magnitude.
+          if(m.flank!=null&&m.flank!==1&&m.flank!==-1)m.flank=0;
           if(m.lost!=null&&(!Number.isFinite(m.lost)||m.lost<0))m.lost=0;
           if(m.last!=null&&(!Number.isFinite(m.last.x)||!Number.isFinite(m.last.y)))delete m.last;
           if(m.runeGuard!=null){
