@@ -85,13 +85,22 @@
     colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
     return g;
   }
+  // Cross-sections perpendicular to the projected upper arm, with a
+  // tangent elbow cap. The shoulder remains off screen.
+  function sleeveGeometry(elbow,left){
+    const shoulder={x:elbow.x+(left?-92:92),y:1080};
+    const dx=shoulder.x-elbow.x,dy=shoulder.y-elbow.y;
+    const length=Math.hypot(dx,dy),nx=dy/length,ny=-dx/length;
+    return {near:[elbow.x-nx*60,elbow.y-ny*60],
+      far:[elbow.x+nx*60,elbow.y+ny*60],
+      shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
+      shoulderFar:[shoulder.x+nx*85,shoulder.y+ny*85]};
+  }
   function arm(ctx,hand,left){
     const {elbow,length,angle}=forearm(hand,left);
-    // Keep the upper sleeve pointed down toward the shoulder as the
-    // forearm turns. A rounded elbow covers the joint from either side.
-    const shoulder=elbow.x+(left?-92:92);
-    const sleeve=gradient(ctx,elbow.x-62,0,elbow.x+62,0,['#251719','#75402d','#351f1b']);
-    polygon(ctx,[[elbow.x-59,elbow.y],[elbow.x+59,elbow.y],[shoulder+85,1080],[shoulder-85,1080]],sleeve);
+    const {near:elbowNear,far:elbowFar,shoulderNear,shoulderFar}=sleeveGeometry(elbow,left);
+    const sleeve=gradient(ctx,...elbowNear,...elbowFar,['#251719','#502d25','#87513a','#512e25','#351f1b']);
+    polygon(ctx,[elbowNear,elbowFar,shoulderFar,shoulderNear],sleeve,null);
     ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
@@ -235,6 +244,6 @@
     fist(ctx,rig,0);fist(ctx,rig,1);
     ctx.restore();ctx.restore();
   }
-  const api={timing,pose,point,forearm,gripAnatomy,draw};
+  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
