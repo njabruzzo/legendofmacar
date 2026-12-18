@@ -362,6 +362,24 @@
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
   const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
+  const turnSpeed=2.14;
+  // Integrate each constant-speed part of a turning stride. The camera
+  // already faces the final heading, so measure time back from frame end.
+  function turningStride(player,rate,dt,stun,fast,speed,finish){
+    let right=0,forward=0;
+    function segment(start,duration,pace){
+      if(duration<=0)return;
+      const half=rate*duration*.5;
+      const yaw=player.yaw-rate*(dt-start-duration*.5);
+      const chord=pace*duration*(half?Math.sin(half)/half:1);
+      right+=Math.cos(yaw)*chord;
+      forward+=Math.sin(yaw)*chord;
+    }
+    segment(0,stun,.6);
+    segment(stun,fast,speed);
+    segment(stun+fast,dt-stun-fast,finish);
+    return {right,forward};
+  }
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
   const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
   function attackOrder(mobs,dt){
@@ -644,6 +662,10 @@
           // The patrol path and animation share the phase assigned at spawn.
           if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
+          // Only real booleans can resume a stride or a planted turn.
+          for(const flag of ['walking','pivoting']){
+            if(Object.hasOwn(m,flag)&&typeof m[flag]!=='boolean')m[flag]=false;
+          }
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
@@ -1559,11 +1581,11 @@
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
-    slide(o,x,y,r,glide=false){
+    slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
-          if(this.timers.evade>0)return true;
+          if(dodging)return true;
           for(const m of this.mobs){
             const clearance=m.key==='firegiant'?giantClearance:.61;
             if(Math.abs(m.x-x)>=clearance)continue;
@@ -1604,10 +1626,10 @@
         return;
       }
     }
-    spend(n){
+    spend(n,elapsedSinceCost=0){
       if(this.p.stamina<n)return false;
       this.p.stamina=staminaBalance(this.p.stamina-n);
-      this.timers.regen=this.s.regenSeconds=staminaDelay;
+      this.timers.regen=this.s.regenSeconds=Math.max(this.timers.regen||0,staminaDelay-elapsedSinceCost);
       return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
@@ -1645,19 +1667,37 @@
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
       // Exhaustion may precede the next frame or a queued guard.
       const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
-      const strideLength=.6*stunDt+speed*fastDt+(exhausted?3.62:1.8)*(freeDt-fastDt);
-      const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
-      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
+      const finish=exhausted?3.62:1.8;
+      const x=p.x,y=p.y;
+      // The timer already reflects frame end. Only the dodge segment
+      // passes through actors, including its last fraction of a frame.
+      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29,false,true);
+      else if(dx||dy){
+        let cs,sn,length=1;
+        if(input.turn){
+          const arc=turningStride(p,input.turn*turnSpeed,dt,stunDt,fastDt,speed,finish);
+          cs=arc.right;sn=arc.forward;
+        }else{
+          length=.6*stunDt+speed*fastDt+finish*(freeDt-fastDt);
+          cs=Math.cos(p.yaw);sn=Math.sin(p.yaw);
+        }
+        this.slide(p,(dx*cs+dy*sn)*length/mag,(dx*sn-dy*cs)*length/mag,.29,true);
+      }
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
-        this.spend(exhausted?p.stamina:sprintCost);
+        // Exhaustion or a queued guard can end the sprint before frame end.
+        this.spend(exhausted?p.stamina:sprintCost,freeDt-fastDt);
         if(exhausted){this.guarding=false;this.winded=true;}
       }
       this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
       if(this.guarding&&!wasGuarding)t.parry=.27;
-      this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      // Match the 60 Hz camera response even when a contact splits the frame.
+      const targetBob=moved>0?1:0;
+      // A dodge without held movement can end before this frame does.
+      const active=moved&&dashDt>0?dashDt:dt;
+      if(this.bob!==targetBob)this.bob+=(targetBob-this.bob)*(1-(5/6)**(60*active));
+      if(active<dt)this.bob*=(5/6)**(60*(dt-active));
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;
@@ -2124,7 +2164,8 @@
         if(options.length)i=options[this.roll(options.length)-1];
       }
       // Macar intercepted the blow even if he lacks the stamina to block it.
-      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
+      const elapsed=Math.max(0,(defense.dt??contact)-contact);
+      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack),elapsed);
       if(block){
         // A later impact in this step must see the same empty guard as the next frame.
         if(this.p.stamina===0)this.guarding=false;
@@ -2132,7 +2173,6 @@
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
         // Charge the time since impact, including the partial step before a save.
-        const elapsed=Math.max(0,(defense.dt??contact)-contact);
         t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
         this.guarding=false;this.message='Guard broken';
       }
@@ -2141,7 +2181,11 @@
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
+        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12){
+          // The hit can precede the end of this simulation step.
+          const elapsed=Math.max(0,(defense.dt??0)-contact);
+          t.poison=s.poisonSeconds=4-elapsed;
+        }
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
@@ -2699,6 +2743,7 @@
       }
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
+        this.fx.maulPan=Math.sin(direction-p.yaw);
         m.flash=.21;
         if(m===this.shaman&&this.chiefRally)this.breakRally();
         // Enemy timers still reflect the start of the step at maul contact.
@@ -2830,7 +2875,7 @@
       if(doseDue&&!checkBolts)this.applyPoisonDose();
       if(this.s.dead||this.s.won)return;
       defense.startYaw=this.p.yaw;
-      defense.turnRate=(input.turn||0)*2.14;
+      defense.turnRate=(input.turn||0)*turnSpeed;
       this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
       const startX=this.p.x,startY=this.p.y;
       // A dodge can end between frames. Even with no movement input, the

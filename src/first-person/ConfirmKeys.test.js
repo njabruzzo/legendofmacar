@@ -20,7 +20,11 @@ test('A held Enter cannot activate the next dialog command',async()=>{
 
 for(const [cmd,confirm] of [['reset','fresh'],['load','restore']]){
   test(cmd+' starts on Cancel without disabling the explicit choice',async()=>{
-    const {elements,listeners}=await bootPlay();
+    const data=new Map();
+    const {game,elements,listeners}=await bootPlay({localStorage:{
+      getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)
+    }});
+    if(cmd==='load')data.set('legendofmacar.underworld.book1.v2.checkpoint',JSON.stringify(game.s));
     const modal=elements.modal;
     let focused;
     // Resolve the primary action from the actual markup in the headless dialog.

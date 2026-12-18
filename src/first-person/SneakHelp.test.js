@@ -12,5 +12,9 @@ for(const coarse of [true,false])test('Stealth help follows the active controls,
   listeners.click({target:{closest:()=>({dataset:{cmd:'help'}})},detail:0});
   const help=elements.modal.innerHTML;
   assert.match(help,coarse?/Tap the stick.*drag/:/Shift · C · Space/);
-  if(coarse)assert.doesNotMatch(help,/WASD|Press G|Press X|right mouse/);
+  if(!coarse){
+    assert.match(help,/Shift\+Tab.*Tab.*Enter or Space/);
+    assert.match(help,/Hold 1.*Hold 2/);
+  }
+  if(coarse)assert.doesNotMatch(help,/Shift\+Tab|WASD|Press G|Press X|right mouse/);
 });

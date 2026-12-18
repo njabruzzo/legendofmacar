@@ -17,6 +17,9 @@ function key(key,overrides={}){
 }
 assert.deepEqual(key('Tab'),{prevented:true,calls:[['pack',undefined]]});
 assert.deepEqual(key('Tab',{repeat:true}),{prevented:true,calls:[]});
+assert.deepEqual(key('Tab',{shiftKey:true}),{prevented:false,calls:[]},'Shift+Tab reaches HUD controls');
+const focused={matches:selector=>selector==='button[data-cmd]:focus-visible'};
+assert.deepEqual(key('Tab',{target:focused}),{prevented:false,calls:[]},'Tab moves between HUD buttons');
 for(const panel of ['pack','menu','speech','dead','won']){
   context.panel=panel;
   for(const modifiers of [{},{shiftKey:true},{repeat:true},{shiftKey:true,repeat:true}])

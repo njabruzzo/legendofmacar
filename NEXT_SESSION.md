@@ -1,5 +1,11 @@
 # Resume development
 
+ModalKeyboard checks Shift+Tab and focused HUD buttons. Chrome CI 50353277093 passed bidirectional navigation on laptop and emulated phone. SneakHelp checks the desktop Controls text and excludes keyboard hints on touch. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
+
+CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
+
+TrackingFocus checks identical enemies at equal range. Verify keyboard focus stays on Track for the same foe and clears when another opponent takes the reticle.
+
 SkeletonRibs checks the curved rib cage, sternum and face budget of both skeletons in 64 poses. Compare the Chapel of Teeth on a phone and desktop. The blade can blend into torchlight during windup, especially with the software renderer. Check edge contrast next.
 
 QueuedGuardPose checks the final partial sprint stride during maul recovery at five frame rates. Verify on hardware that Block stays down when sprint drains the last stamina before the maul is ready.

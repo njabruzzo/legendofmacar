@@ -128,22 +128,29 @@
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
-    const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
+    const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
     if(!restored){
       selected=safe;restored=loadState(safe);
+      // If the primary is absent, the rejected safe slot may be the only
+      // recoverable autosave. Preserve its original bytes before replacing it.
+      const bothRejected=!restored&&raw!==null&&safeRaw!==null;
+      const rejected=raw??(restored?null:safeRaw);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
       // A failed read is not an empty slot. Saving even to a missing primary
       // would hide an unread fallback on the next launch.
       pausedRead=unread.has(saveId)||unread.has(saveId+'.safe')||unread.has(checkpoint);
-      if(!pausedRead&&raw!==null){
+      if(!pausedRead&&rejected!==null){
         // Retain the exact rejected payload before autosave can replace it.
         // If a previous backup exists or storage is full, leave primary intact.
         preserveSave=true;
         try{
-          if(localStorage.getItem(saveId+'.recovery')===null){
-            localStorage.setItem(saveId+'.recovery',raw);preserveSave=false;
+          const safeArchive=saveId+'.safe.recovery';
+          if(localStorage.getItem(saveId+'.recovery')===null&&
+             (!bothRejected||localStorage.getItem(safeArchive)===null)){
+            if(bothRejected)localStorage.setItem(safeArchive,safeRaw);
+            localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
         message=restored?'Recovered your saved expedition from a backup.':
@@ -605,6 +612,8 @@
   }
   let displayedEnemy=null;
   function updateEncounter(enemy,markup){
+    // Equal names, health and rounded range can hide a target change.
+    if(enemy!==displayedEnemy)visible.focus=undefined;
     if(visible.focus!==markup){
       // A moving health bar or windup replaces the Track button. Keep
       // keyboard control only while it still belongs to the same foe.
@@ -1136,6 +1145,7 @@
           [kin[i].name+' · '+g.restoredHealth(p,s.bag.rations>0)+' HP']:[]);
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+(s.bag.rations===1?' ration':' rations');
         t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+'</p>'+
+          (fatalPoison(g.timers.poison,hero.hp)?'<p class="warn">Leaving camp without resting can be fatal. Poison resumes immediately.</p>':'')+
           (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
           (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
@@ -1195,6 +1205,8 @@
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
+          '<p>Hold 1 to keep striking. Hold 2 to block.</p>'+
+          '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
           '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
@@ -1217,8 +1229,13 @@
         detail=rawRead(checkpoint);
         const preview=loadState(decode(detail)),saved=preview?.s;
         if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
-        const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
-          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
+        if(!saved){
+          const reason=unread.has(checkpoint)?'Storage is unavailable.':
+            detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
+          return show('checkpointChanged',reason);
+        }
+        const summary=line('Floor '+roman(saved.n),attr(preview.room.name))+
+          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':''));
         title='Return to your checkpoint?';
         t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
@@ -1236,7 +1253,8 @@
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
           line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
-          (saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
+          (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
+            saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
           simple('reset','Begin another expedition');break;
       }
       default:return;
@@ -1283,6 +1301,9 @@
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
   let sceneLost=false,graphicsRetry=false;
+  function fatalPoison(seconds,hp){
+    return seconds>0&&2*Math.ceil(seconds/2)>=hp;
+  }
   function checkpointPoison(saved){
     const seconds=saved?.poisonSeconds;
     if(!Number.isFinite(seconds)||seconds<=0||seconds>4||saved.dead||saved.won)return '';
@@ -1304,10 +1325,10 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // A poison retry can have less than one frame left. Offer normal camp
+    // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
     // costs and a cancel choice before the simulation resumes.
-    const offerCamp=state&&!fromCheckpoint&&!g.s.combat&&g.timers.poison>0&&
-      2*Math.ceil(g.timers.poison/2)>=g.s.party[0].hp;
+    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&
+      fatalPoison(g.timers.poison,g.s.party[0].hp);
     const resumeLook=relock;
     if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
@@ -1358,7 +1379,7 @@
       noise(.23,310+fx.dig.stage*80,.62);
       play([87,58],.13,'triangle');
     }
-    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,.31);
+    if(fx.swing)noise(.27,fx.hit?1540:825,fx.hit ? .88:.47,fx.maulPan??.31);
     if(fx.kin){
       const {actor:a,amount,restore}=fx.kin;
       const side=Math.sin(bearing(g.p,a)-g.p.yaw);
@@ -1533,6 +1554,7 @@
     }
     if(cmd==='checkCheckpoint'){
       if(panel==='dead'&&g.s.dead)show('dead');
+      else if(panel==='won'&&g.s.won)show('won');
       return;
     }
     if(cmd==='retry'){if(panel==='dead'&&g.s.dead&&lastSafe)replace(JSON.parse(lastSafe));return;}
@@ -1708,6 +1730,9 @@
     // row active for combat and the rune picker, never for story choices.
     const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):!panel&&/^Digit[1-4]$/.test(e.code);
     const k=digit?e.code.slice(-1):e.key.toLowerCase();
+    // Shift+Tab enters HUD navigation. Keep plain Tab as the pack shortcut
+    // until focus reaches a control, then allow movement in both directions.
+    if(!panel&&k==='tab'&&(e.shiftKey||e.target?.matches?.('button[data-cmd]:focus-visible')))return;
     // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
     // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
     if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
