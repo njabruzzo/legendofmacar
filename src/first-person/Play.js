@@ -338,6 +338,7 @@
         member.className=style;
         member.setAttribute('aria-label',name);
         member.dataset.hint=hint;
+        if(member===hoveredHint&&!$('tip').hidden&&$('tip').textContent!==hint)showHint(member);
         member.querySelector('.bio').innerHTML=bio;
         return '';
       }
@@ -1558,17 +1559,22 @@
   }
   document.addEventListener('pointerup',up);
   document.addEventListener('pointercancel',up);
-  document.addEventListener('pointerover',e=>{
-    if(e.pointerType!=='mouse'||document.pointerLockElement)return;
-    const b=e.target.closest('[data-hint]'),tip=$('tip');
+  let hoveredHint=null;
+  function showHint(b){
+    const tip=$('tip');
     tip.hidden=!b||modal.open;
     if(tip.hidden)return;
     const r=b.getBoundingClientRect();
     tip.textContent=b.dataset.hint;
     tip.style.top=(r.top<95?r.bottom+10:r.top-tip.offsetHeight-12)+'px';
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,r.left+(r.width-tip.offsetWidth)*.5))+'px';
+  }
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='mouse'||document.pointerLockElement)return;
+    hoveredHint=e.target.closest('[data-hint]');
+    showHint(hoveredHint);
   });
-  document.addEventListener('pointerout',()=>{$('tip').hidden=true;});
+  document.addEventListener('pointerout',()=>{hoveredHint=null;$('tip').hidden=true;});
   function saveOnLeave(){
     const confirming=panel==='reset'&&detail[0]===expectedSave;
     if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
