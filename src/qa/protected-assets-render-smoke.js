@@ -405,6 +405,27 @@ async function checkRemainingKin(p,vp){
       await p.keyboard.press('e');
       await p.waitForFunction(()=>!document.querySelector('#modal').open);
     }
+    // Only the injury is synthetic. Use native hit testing for both actions.
+    const focus=await p.evaluate(()=>{
+      const {s}=window.recruitment.game;
+      s.party[2].hp=0;
+      return s.focus;
+    });
+    for(const selector of [
+      '#party button.down[data-cmd="hero"][data-arg="2"]',
+      '#modal[open] button[data-cmd="power"][data-arg="4"]'
+    ]){
+      await p.waitForSelector(selector,{visible:true,timeout:8000});
+      await p.$eval(selector,el=>el.scrollIntoView({block:'center'}));
+      if(vp==='phone')await p.tap(selector);
+      else await p.click(selector);
+    }
+    await p.waitForFunction(before=>{
+      const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+      return !document.querySelector('#modal[open],#party .down')&&
+        saved.party[2].hp>0&&saved.focus===before-1;
+    },{timeout:8000},focus);
+    console.log('PASS '+vp+' portrait revival saves health and spends one rune');
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.tick=window.recruitment.tick;
