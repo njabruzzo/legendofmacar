@@ -83,6 +83,15 @@ assert.equal(dist(rat,body),0);
 assert.equal(body.yaw,rat.yaw);
 assert.equal(animation(body,restored.time,false)[1],1);
 assert(!restored.mobs.some(m=>m.key==='rat'&&m.ix===0));
+const records=saved.floors[1].remains;
+for(const patch of [{art:undefined},{art:7},{size:null},{x:null},{yaw:'bad'}]){
+  records.push({...records[0],...patch});
+}
+records.push(null);
+const recovered=fresh(saved);
+assert.equal(recovered.corpses.length,1,'Only drawable bodies reach the renderer');
+assert.equal(recovered.floor.remains.length,7,'Keep unrecognized records in the save');
+assert(!recovered.mobs.some(m=>m.key==='rat'&&m.ix===0));
 delete saved.floors[1].remains;
 assert.equal(fresh(saved).corpses.length,0);
 console.log('Creature animation, strike timing, reduced motion, tracking, occlusion, remains and old saves passed');

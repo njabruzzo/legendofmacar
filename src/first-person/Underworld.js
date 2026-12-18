@@ -378,7 +378,13 @@
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
       const displaced=[];
-      this.corpses=f.remains.map(m=>({...m,fallenAt:this.time-2}));this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      // Retain unknown records in the save, but never send a missing texture
+      // key or malformed pose to the renderer on the first frame after load.
+      this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.length>0&&
+        Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.size)&&m.size>0&&
+        (m.yaw==null||Number.isFinite(m.yaw))&&(m.fallDir==null||Number.isFinite(m.fallDir)))
+        .map(m=>({...m,fallenAt:this.time-2}));
+      this.shots=[];this.effects=[];this.dash={x:0,y:0};
       for(const r of this.rooms){
         // Partial groups record real kills. An empty hostile room needs
         // either its encounter or its recorded victory restored.
