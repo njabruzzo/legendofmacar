@@ -60,3 +60,7 @@ A peer could update either automatic slot while confirmation remained open. Comp
 ### Touch menus while steering
 
 Allow a secondary finger to open the menu, map, pack, journal or a portrait while steering. Opening a dialog clears movement. A new primary gesture discards stale secondary taps after lost release and cancellation. Six regressions and 354 integrated checks passed. Physical touch verification remains open.
+
+### Interrupted touch movement
+
+A fresh primary touch after a lost stick release now cancels the abandoned stick. LostStick verifies stopping on look and steering again. Check physical touch interruption and mixed pen input on hardware when available.
