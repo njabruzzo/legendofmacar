@@ -39,8 +39,16 @@ for(const route of ['stair','lift']){
     restored.listeners.keydown({key:'j',preventDefault(){}});
     assert.match(restored.elements.modal.innerHTML,memory);
     assert.equal(restored.game.s.log.filter(t=>memory.test(t)).length,1);
-    click('go','8');
-    click('go','9');
+    for(const floor of [8,9]){
+      const lift=g.items.find(i=>i.act==='return');
+      g.s.ix=lift.ix;
+      const facing=Math.atan2(lift.x-g.area.x,g.area.y-lift.y);
+      Object.assign(g.p,{x:lift.x-1.2*Math.sin(facing),y:lift.y+1.2*Math.cos(facing),yaw:facing});
+      assert.equal(g.nearby(),lift);
+      click('use');
+      click('go',String(floor));
+      assert.equal(g.s.n,floor);
+    }
     assert.equal(g.s.n,9);
     assert.doesNotMatch(elements.notice.innerHTML,memory);
     assert.equal(g.s.log.filter(t=>memory.test(t)).length,1);
