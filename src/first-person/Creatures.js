@@ -76,7 +76,10 @@
   function loopPhase(cycles){
     if(!Number.isFinite(cycles))return 0;
     const fraction=cycles%1;
-    return fraction<0?fraction+1:fraction;
+    if(fraction>=0)return fraction;
+    // Tiny negative offsets can round to exactly 1 when wrapped.
+    const wrapped=fraction+1;
+    return wrapped===1?0:wrapped;
   }
   function animation(m,time,quiet){
     const spec=clips[m.key],model=read(spec.model);
