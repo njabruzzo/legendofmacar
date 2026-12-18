@@ -92,3 +92,5 @@ MaulMaterial found a missing quadratic path operation when integrating #803 df93
 18 December visual review · Two independent AI reviewers per comparison saw randomized static pairs. Both preferred the production grip over #803 at five desktop and portrait poses for thumb and fingertip separation. Both preferred the production spirit fade over #796 across four exploration distances for clearer floor and doorway visibility. The combat control matched pixel for pixel. Retain both production versions pending revised candidates and full motion review.
 
 MaulCombat checks held strikes starting at the stamina threshold after weapon recovery. Test guard transitions and continuous Strike on hardware at low stamina.
+
+- SprintRestart verifies distance and remaining stamina after exhaustion at seven frame rates and two Vigor ranks. Check simultaneous Block and sprint on hardware.
