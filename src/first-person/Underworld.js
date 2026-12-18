@@ -1430,9 +1430,19 @@
       const secret=this.area.secret;
       if(secret&&!this.floor.open[this.s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[secret.d].toLowerCase()+' wall.';
     }
+    interactionGuarded(act){
+      // Traps and braziers work in combat. Supplies can be searched
+      // undetected, even when the room still has a patrol.
+      if(act==='trap'||act==='brazier')return false;
+      if(this.s.combat)return true;
+      return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
+    }
     interact(){
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
       if(!item){this.message='Move closer and face the object.';return;}
+      if(this.interactionGuarded(item.act)){
+        this.message='The approach is guarded. Clear the hall first.';return;
+      }
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'||item.act==='tools'){this.search();return;}
       if(item.act==='brazier'){
@@ -1444,9 +1454,6 @@
         this.fx.magic=this.fx.brazier=true;
         this.say('The marks fade from both flames. One rune restored.');
         return;
-      }
-      if(this.s.combat||this.hostile(this.room)){
-        this.message='The approach is guarded. Clear the hall first.';return;
       }
       if(item.act==='stone'){this.fx.stone=this.stoneClue();return;}
       if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
