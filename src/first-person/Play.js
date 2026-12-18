@@ -492,6 +492,7 @@
     return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions');
   }
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
@@ -659,7 +660,8 @@
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
-    const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':null;
+    const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
+      check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
     set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):

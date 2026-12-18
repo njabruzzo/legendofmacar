@@ -98,3 +98,29 @@ test('Second-finger interaction requires release on the original prompt',async()
   send('pointerdown');send('pointerup');
   assert.match(g.message,/Throw the ruby lever/);
 });
+
+// A second encounter can be visible down the hall after the local fight ends.
+for(const coarse of [false,true])for(const [floor,ix,x,y,yaw,label,effect] of [
+  [1,15,1.5,-1,1.633,'Open chest','loot'],
+  [2,5,14.5,31,-1.648,'Talk to Noz','panel'],
+  [2,23,49.5,14.5,1.663,'Take the tooth','loot'],
+  [3,3,17.5,15,1.633,'Touch the ruby','battle']
+]){
+  test(label+' remains available beside an approach, touch='+coarse,async()=>{
+    const {game:g,frame,elements,listeners}=await bootPlay({coarse});
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=ix;
+    g.floor.cleared.push(ix);
+    g.floor.foes[ix]=[];
+    g.mobs=g.mobs.filter(m=>m.ix!==ix);
+    g.refresh();
+    Object.assign(g.p,{x,y,yaw});
+    frame();frame(80);
+    assert(g.approach());
+    assert(elements.prompt.innerHTML.includes('aria-label="'+label+'"'));
+    assert.match(elements.prompt.innerHTML,/data-cmd="approach"/);
+    if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+    else listeners.keydown({key:'e',preventDefault(){}});
+    assert(g.fx[effect]);
+  });
+}
