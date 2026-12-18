@@ -312,7 +312,7 @@
     const mounted=members.length===kin.length;
     const markup=kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
-      const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · View revival options':k.job);
+      const title=k.name+' · '+(fallen?'Fallen':down?(g.s.party[4].up&&g.s.party[4].hp>0?'Dispersed · Stone prayer or rest to revive':'Dispersed · Rest to revive'):k.job);
       const label=down?'Dispersed':p.hp+' / '+p.max;
       const name=title+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
       const style='member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':'');

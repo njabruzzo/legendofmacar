@@ -35,3 +35,14 @@ for(const reason of ['buried','dispersed','no runes','recovering','unrecruited']
     assert.doesNotMatch(elements.modal.innerHTML,prayer);
   });
 }
+
+test('Portrait labels describe both revival paths while Talpor is standing',async()=>{
+  const {game:g,frame,elements}=await boot();
+  Object.assign(g.s.party[2],{up:true,hp:0});
+  g.s.party[4].up=true;
+  frame(80);
+  assert.match(elements.party.innerHTML,/Fendur · Dispersed · Stone prayer or rest to revive/);
+  g.s.party[4].hp=0;
+  frame(80);
+  assert.match(elements.party.innerHTML,/Fendur · Dispersed · Rest to revive/);
+});
