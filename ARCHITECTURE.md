@@ -62,3 +62,7 @@ Render only text entries in the journal and escape them as usual. Keep unrecogni
 ### Idle patrol reversals
 
 Use the resolved slide direction and the existing planted turn for idle enemies. The pivot keeps the feet still while the body turns at up to four radians per second. Pursuit, returns and combat backsteps retain their own timing. Independent two-minute patrols covered 47.85–47.90 m at 30, 60 and 120 Hz. All 480 encounter records matched baseline. All six campaign runs won, with a one-pace difference on three routes.
+
+### Recovery slot protection
+
+When the original save cannot be backed up, pause writes to both automatic slots. Loading an earlier checkpoint must not overwrite the only readable fallback. Explicit checkpoint saves remain available. Regression checks cover day 42 recovery after a day 7 checkpoint load and after a timer write.

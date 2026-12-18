@@ -27,11 +27,12 @@
   }
   function read(key){return decode(rawRead(key));}
   function store(key,obj){
-    if(unread.has(key)||key===saveId&&preserveSave||
-      pausedRead&&(key===saveId||key===saveId+'.safe'))return false;
+    const automatic=key===saveId||key===saveId+'.safe';
+    // When recovery is paused, the safe slot may be the only readable save.
+    if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
     try{
       // Compare before either write, including pagehide before a storage event arrives.
-      if((key===saveId||key===saveId+'.safe')&&expectedSave!==undefined&&
+      if(automatic&&expectedSave!==undefined&&
         (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
         if(!saveConflict){
           saveConflict=true;
@@ -52,7 +53,7 @@
     }catch(e){
       // Manual saves and preferences report their failures independently.
       // Refusing one of those writes does not imply autosaves are unavailable.
-      if(key===saveId||key===saveId+'.safe')storageOK=false;
+      if(automatic)storageOK=false;
       return false;
     }
   }
