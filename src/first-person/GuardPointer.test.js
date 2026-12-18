@@ -51,6 +51,16 @@ function exercise(source,assert){
    event('pointerup',{button:rightFirst?0:2,buttons:0});
    assert(!mouse.block&&calls.length===1,'a guard chord never becomes a tap attack');
  }
+ for(const rightFirst of [true,false]){
+   const before=calls.length;
+   event('pointerdown',{cmd:'attack'});
+   event('pointermove',{button:2,buttons:3});
+   assert(mouse.attack&&mouse.block,'right-click queues guard while holding Strike');
+   event('pointermove',{button:rightFirst?2:0,buttons:rightFirst?1:2});
+   assert(mouse.attack===rightFirst&&mouse.block!==rightFirst,'each button releases independently');
+   event('pointerup',{button:rightFirst?0:2,buttons:0});
+   assert(!mouse.attack&&!mouse.block&&calls.length===before+1,'no repeated attack or stuck guard');
+ }
  const touch=(type,id,cmd='')=>event(type,{id,cmd,pointerType:'touch',buttons:type==='pointerdown'?1:0});
  for(const action of ['attack','guard']){
    const held=action==='attack'?'attack':'block';
