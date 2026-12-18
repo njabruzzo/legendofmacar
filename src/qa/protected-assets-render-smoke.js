@@ -464,6 +464,37 @@ async function checkRemainingKin(p,vp){
         g.scoutStep(0);
       });
     }
+    if(vp==='phone'){
+      await p.setViewport({...VP.phone,width:844,height:390,deviceScaleFactor:1});
+      try{
+        // Hold the first tenth steady while measuring a real tap on the short toolbar.
+        await p.evaluate(()=>{
+          const g=window.recruitment.game;
+          g.s.party[0].hp=1;
+          g.s.bag.potion=3;
+          g.tick=()=>{};
+        });
+        const drink='#actions [data-cmd="potion"]';
+        await activate(drink);
+        await p.waitForSelector(drink+'[data-wait]',{timeout:5000});
+        const result=await p.$eval(drink,button=>{
+          const counter=getComputedStyle(button,'::after');
+          const count=button.querySelector('b');
+          const top=button.getBoundingClientRect().top+parseFloat(counter.top);
+          const bottom=top+(parseFloat(counter.height)+parseFloat(counter.paddingTop)+parseFloat(counter.paddingBottom))/2;
+          return {gap:count.getBoundingClientRect().top-bottom,count:count.textContent,
+            timer:button.dataset.wait,visible:counter.content!=='none'&&counter.display!=='none'};
+        });
+        if(!(result.gap>=0)||result.count!=='2'||result.timer!=='1.5'||!result.visible)
+          throw Error('Drink countdown layout '+JSON.stringify(result));
+        await p.evaluate(()=>{delete window.recruitment.game.tick;});
+        await p.waitForSelector(drink+':not([data-wait])',{timeout:20000});
+        console.log('PASS landscape Drink countdown clears stock count '+JSON.stringify(result));
+      }finally{
+        await p.evaluate(()=>{delete window.recruitment.game.tick;});
+        await p.setViewport(VP.phone);
+      }
+    }
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.tick=window.recruitment.tick;
