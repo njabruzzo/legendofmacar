@@ -352,3 +352,7 @@ TrackingChoice reproduces Track switching to a nearby goblin while displaying an
 ### Stale patrol mode during a committed attack · P0 · 18 December
 
 ChaseRecovery reproduced a first autosave replacing the pre-fight retry for both idle and returning orcs with a valid pending Slam and missing combat state. Let a validated windup on a living foe restore pursuit before selecting the retry. Verify that a normal returning patrol still permits camp.
+
+### Reconsider an encounter · 18 December
+
+WorgBait reproduced stale actions through Play listeners after dismissal. Require the same open approach and room for a roll or ration. Mismatched actions leave the new offer open. Native delayed click delivery has not been observed.

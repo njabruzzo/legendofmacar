@@ -1049,9 +1049,10 @@
       case 'powers':title='Rune abilities';t=powers();eyebrow=s.focus+' of 3 runes';break;
       case 'approach':{
         const a=g.approach();
+        detail=a.ix;
         title=a.name;eyebrow=(a.bait?g.rooms[a.ix].name:'Ability check')+' · '+a.ability;
         t='<p>'+a.text+'</p>'+line('Best chance',a.actor)+line('Roll','1d20 '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus))+line('Difficulty',a.dc)+
-          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die','','primary');
+          '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die',a.ix,'primary');
         if(a.bait){
           t+='<p>Spend 1 ration to slip past without a roll. You earn the same XP but no hides.</p>'+
             simple('bait','Toss 1 ration · '+s.bag.rations+' in pack',a.ix,'',!s.bag.rations);
@@ -1322,6 +1323,12 @@
       return;
     }
     if(!g||sceneLost)return;
+    // A delayed activation must still belong to the open encounter.
+    if(cmd==='check'||cmd==='bait'){
+      if(panel!=='approach'||arg!==detail)return;
+      const offer=g.approach();
+      if(!offer||offer.ix!==arg||(cmd==='bait'&&!offer.bait))return;
+    }
     if(cmd==='go'){
       const descend=panel==='descend'&&arg===detail;
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
