@@ -66,3 +66,7 @@ Use the resolved slide direction and the existing planted turn for idle enemies.
 ### Recovery slot protection
 
 When the original save cannot be backed up, pause writes to both automatic slots. Loading an earlier checkpoint must not overwrite the only readable fallback. Explicit checkpoint saves remain available. Regression checks cover day 42 recovery after a day 7 checkpoint load and after a timer write.
+
+### Touch stick center
+
+Use the same six-pixel tolerance for movement and tap recognition. A resting thumb cannot redirect the default backward dodge. Leaving the center cancels tap recognition for the whole gesture. Returning to center immediately stops movement. Simulated touch checks cover six and seven pixels and tap-to-sneak.

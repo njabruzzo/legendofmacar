@@ -1265,6 +1265,7 @@
       capture();
     }
   });
+  const stickDeadZone=6;
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
     // Hover after an off-window pen release can arrive without pointerup.
@@ -1297,8 +1298,10 @@
     if(document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
       const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
-      if(distance>6)thumb.canTap=false;
-      pad.side=u/k;pad.forward=v/k;
+      if(distance>stickDeadZone){
+        thumb.canTap=false;
+        pad.side=u/k;pad.forward=v/k;
+      }else pad.side=pad.forward=0;
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
     }else if(e.pointerId===turn?.id){
@@ -1322,7 +1325,7 @@
     if(e.pointerId===thumb?.id){
       // Track the complete drag, including a return to the starting point.
       if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
-         Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=6){
+         Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=stickDeadZone){
         mouse.padTap={x:thumb.x,y:thumb.y,at:e.timeStamp};
       }
       thumb=null;pad.forward=pad.side=0;stick.className='';
