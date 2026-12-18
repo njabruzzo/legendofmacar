@@ -1282,7 +1282,7 @@
       if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){
         const stage=f.dig=item.stage+1;
-        this.timers.dig=maulTiming.dig;
+        this.timers.dig+=maulTiming.dig;
         this.fx.dig={x:item.x,y:item.y,z:item.z,stage};
         if(stage===3){
           const gold=5+this.s.n;
@@ -2240,6 +2240,7 @@
       }
       if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
       if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
+      t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
       if(!cast){
