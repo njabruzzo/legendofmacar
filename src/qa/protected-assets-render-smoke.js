@@ -536,7 +536,21 @@ async function checkCandleRoute(p,vp){
     await p.waitForSelector('#modal[open] .atlas',{visible:true,timeout:8000});
     const fits=await p.$eval('#modal',m=>m.textContent.includes('2 passages away · Take the north exit')&&m.scrollWidth<=m.clientWidth+1);
     if(!fits)throw Error('Missing or overflowing pinned route');
-    await p.keyboard.press('m');
+    if(vp==='phone'){
+      await p.tap('#modal .destinations summary');
+      const remove='#modal .destinations [data-cmd="pin"][data-arg="6"]';
+      await p.waitForSelector(remove,{visible:true,timeout:5000});
+      const usable=await p.$eval(remove,b=>{
+        b.scrollIntoView({block:'center',behavior:'instant'});
+        const r=b.getBoundingClientRect();
+        return b.textContent.includes('Remove compass marker')&&r.height>=44&&
+          b.scrollWidth<=b.clientWidth+1&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
+      if(!usable)throw Error('Room list marker is clipped or unreachable');
+      await p.tap(remove);
+      await p.waitForFunction(()=>window.recruitment.game.floor.pin==null,{timeout:5000});
+      console.log('PASS narrow phone room list removes the compass marker');
+    }else await p.keyboard.press('m');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS '+vp+' candle route and reachable compass marker');
   }finally{
