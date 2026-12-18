@@ -424,6 +424,18 @@ async function checkFirstAwakening(p,vp){
 // Finish recruiting from Pordum's actual save. Use deterministic movement
 // and aim, but send E and X through Chrome's keyboard input.
 async function checkPackCraft(p,vp){
+  const meter=await p.$eval('#energy[role="meter"]',fill=>{
+    const bar=fill.parentElement;
+    const marks=['::before','::after'].map(pseudo=>{
+      const style=getComputedStyle(bar,pseudo);
+      return style.content==='none'?0:parseFloat(style.left)/bar.clientWidth;
+    });
+    return {marks,value:fill.getAttribute('aria-valuenow'),width:fill.style.width};
+  });
+  if(!meter.value||meter.width!==meter.value+'%'||
+     !meter.marks.every((v,i)=>Math.abs(v-[.09,.22][i])<.01))
+    throw Error('Stamina meter '+JSON.stringify(meter));
+  console.log('PASS '+vp+' stamina meter and action thresholds');
   const activate=selector=>vp==='phone'?p.tap(selector):p.click(selector);
   const id='legendofmacar.underworld.book1.v2';
   await p.keyboard.press('i');

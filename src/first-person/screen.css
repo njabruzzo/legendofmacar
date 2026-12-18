@@ -210,6 +210,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .captain{margin-bottom:3px;gap:12px}
 .captain .portrait{width:calc(var(--face)*1.18)}
 .breath{position:absolute;bottom:-5px;left:calc(var(--face)*1.18 + 12px);width:clamp(87px,9.5vw,155px);height:5px;background:#050807;transform:skewX(-12deg);box-shadow:0 0 0 1px #937344}
+.breath::before,.breath::after{content:"";position:absolute;inset-block:0;left:var(--strike);width:1px;background:#ffedc8;box-shadow:0 0 1px #000;pointer-events:none}
+.breath::after{left:var(--dodge)}
 .breath i{display:block;height:100%;background:linear-gradient(#d9ed7b,#58914b)}
 #actions{bottom:2.3vh;gap:clamp(8px,.92vw,19px)}
 .frame{border-radius:5px;border-width:1px}

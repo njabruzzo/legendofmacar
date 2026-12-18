@@ -353,7 +353,7 @@
       return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio">'+bio+'</span>',
         name,style,i,false,hint);
     }).join('');
-    if(!mounted)html('party',markup+'<div class="breath"><i id="energy"></i></div>');
+    if(!mounted)html('party',markup+'<div class="breath" style="--strike:'+MacarWorld.strikeCost+'%;--dodge:'+MacarWorld.dodgeCost+'%"><i id="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"></i></div>');
   }
   function tool(cmd,art,label,k){
     return button(cmd,image(art),label,'tool','',false,label+'  ['+k+']');
@@ -508,7 +508,11 @@
       updateParty();
     }
     const energy=$('energy');
-    if(energy)energy.style.width=Math.round(p.stamina)+'%';
+    const stamina=String(Math.floor(p.stamina));
+    if(energy&&energy.ariaValueNow!==stamina){
+      energy.ariaValueNow=stamina;
+      energy.style.width=stamina+'%';
+    }
     const bar=[s.focus,s.bag.potion].join(' ');
     if(bar!==gearState){
       // Keep focused and pressed navigation buttons mounted across resource changes.
@@ -976,7 +980,7 @@
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
-          '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
+          '<p>An arrow points to the next threat. The bar fills as it nears. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
           (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
