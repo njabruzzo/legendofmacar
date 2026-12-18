@@ -277,6 +277,21 @@ dialog{touch-action:pan-y;cursor:auto}
   .row{gap:8px}
   .row img.sprite{height:36px;width:36px}
 }
+/* Let a wrapped objective or talent link set the party's starting line.
+   Combat has its own positioning for enemy warnings. */
+@media(max-aspect-ratio:1/1) and (max-height:860px){
+  #game:not(.battle) #hud{
+    --face:clamp(30px,min(10vw,5.5vh),54px);
+    display:grid;
+    grid-template-columns:var(--edge) max-content minmax(0,1fr) var(--edge);
+    grid-template-rows:calc(10% + 63px) auto 1fr;
+    align-items:start;
+  }
+  #game:not(.battle) #quest{position:static;grid-area:2/1/3/-1;justify-self:center;transform:none}
+  #game:not(.battle) #party{position:relative;inset:auto;grid-area:3/2;margin-top:8px;gap:clamp(2px,calc(5vh - 25px),4px)}
+  #game:not(.battle) .captain{margin-bottom:4px}
+  #game:not(.battle) #notice{position:static;grid-area:3/3;justify-self:end;max-width:calc(100% - 8px);margin-top:8px}
+}
 @media(max-height:580px) and (orientation:landscape){
   :root{--tile:min(7vw,11vh);--face:8vh;--edge:2.5vw}
   #place,#tools{top:3vh}

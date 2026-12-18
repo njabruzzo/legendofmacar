@@ -1124,6 +1124,21 @@ async function checkDragRelease(p,vp){
 // Synthetic multi-contact PointerEvents in a real phone-sized Chrome page.
 // Physical touch hardware remains a separate acceptance check.
 async function checkPortraitGuide(p){
+  const original=p.viewport();
+  try{
+    await p.setViewport({...original,width:320,height:568});
+    const gap=await p.evaluate(()=>{
+      const box=id=>document.querySelector(id).getBoundingClientRect();
+      const party=box('#party'),quest=box('#quest'),breath=box('.breath');
+      if(!quest.height||!party.height||!breath.height)throw Error('Missing exploration HUD');
+      return {quest:party.top-quest.bottom,stick:box('#stick').top-party.bottom,
+        stamina:breath.top-party.top};
+    });
+    if(Object.values(gap).some(value=>value<0))throw Error('Portrait HUD overlap '+JSON.stringify(gap));
+  }finally{
+    await p.setViewport(original);
+  }
+
   await p.tap('[data-cmd="menu"]');
   await p.waitForSelector('#modal[open] [data-cmd="help"]',{visible:true});
   await p.tap('#modal [data-cmd="help"]');
