@@ -412,7 +412,8 @@
     const gaze=g.eyeGaze;
     if(gaze){
       if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
-      const cast=gaze.open?'Outside the gaze · Cast now':'Eye shut · Cast now';
+      const opening=gaze.open?'Outside the gaze':'Eye shut';
+      const cast=opening+(g.strikeDelay?' · Recovering':' · Cast now');
       return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
     }
     if(g.emberFlare){
