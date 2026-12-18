@@ -8,7 +8,12 @@ const {Expedition}=require('./Underworld');
 const copy=state=>JSON.parse(JSON.stringify(state));
 const g=new Expedition(book,null,()=>.5);
 for(let n=1;n<=10;n++){
-  if(n>1)g.travel(n);
+  if(n>1){
+    if(g.s.n===1)g.floor.lever=true;
+    else g.floor.boss=true;
+    g.travel(n);
+  }
+  assert.equal(g.s.n,n,'Camera checks must reach the requested floor');
   for(const room of g.rooms){
     const saved=copy(g.s);saved.ix=room.ix;delete saved.eye;
     const restored=new Expedition(book,saved,()=>.5);
@@ -17,6 +22,11 @@ for(let n=1;n<=10;n++){
       `legacy camera resumes in saved room ${n}:${room.ix}, not the entrance`);
     assert(restored.world.free(restored.p.x,restored.p.y,.28));
     assert.equal(restored.p.stamina,100);
+    const damaged=copy(saved);
+    damaged.eye={x:99999,y:99999};
+    const repaired=new Expedition(book,damaged,()=>.5);
+    assert.equal(repaired.s.ix,room.ix,`Off-map camera returns to room ${n}:${room.ix}`);
+    assert(repaired.world.free(repaired.p.x,repaired.p.y,.28));
   }
 }
 {
