@@ -98,3 +98,5 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 - CTRL-01 • Pages 50214735293 deployed Drink recovery at 9803dfa. Chrome run 50213795029 measured 3.15 CSS pixels of clearance from stock at 844 × 390 after an emulated tap. DispersedSpell covers recovery instructions in battle and exploration on both layouts. Combined staging passed 823 checks with unchanged encounters.
 
 - CTRL-01 • QuickAmbush reproduced missed surprise after entering sneak and stale surprise after release on both keyboard and touch. Strike now samples the current stance before committing its target. Four red cases passed after correction, 839 combined checks and unchanged encounter results. Pages 50215673390 deployed spell recovery guidance at b981157.
+
+- CTRL-01 • JournalCompass covers saved custom markers and the Track quest action from the journal. Two regressions passed after implementation. Combined staging passed 854 checks with unchanged encounter results. Verify Chrome CI and Pages.
