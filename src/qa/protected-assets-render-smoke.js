@@ -327,6 +327,21 @@ async function checkFirstAwakening(p,vp){
     if(vp==='phone')await p.tap(reply);
     else await p.keyboard.press('e');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    const guide='#hint button[data-cmd="dismissGuide"]';
+    await p.waitForSelector(guide,{visible:true,timeout:5000});
+    const layout=await p.$eval(guide,b=>{
+      const r=b.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,
+        overflow:b.scrollWidth-b.clientWidth,reachable:b.contains(hit),copy:b.innerText};
+    });
+    if(layout.left< -1||layout.right>layout.width+1||layout.top<0||layout.bottom>layout.height+1||
+       layout.overflow>1||!layout.reachable||!layout.copy.includes('Split stone'))
+      throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
+    if(vp==='phone')await p.tap(guide);
+    else await p.click(guide);
+    await p.waitForSelector(guide,{hidden:true,timeout:5000});
+    console.log('PASS '+vp+' awakening directions fit and dismiss on first activation');
     console.log('PASS '+vp+' four fallen portraits, grounded Pordum, rising spirit and saved recruitment');
   }finally{
     await p.evaluate(()=>{MacarFigures.draw=window.firstRise.draw;delete window.firstRise;});
