@@ -19,7 +19,11 @@ for(const manual of [false,true]){
       data.set(id+'.safe',JSON.stringify(active.game.s));
     }
     let h=await boot({localStorage});
-    if(manual){click(h,'menu');click(h,'load');click(h,'restore');}
+    if(manual){
+      click(h,'menu');click(h,'load');click(h,'restore');
+      // Let the simulation process defeat on builds with deferred end screens.
+      h.frame();h.frame();
+    }
     for(let i=0;i<2;i++){
       assert.equal(h.elements.modal.className,'dead');
       assert.doesNotMatch(h.elements.modal.innerHTML,/data-cmd="retry"/);
