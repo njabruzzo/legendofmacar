@@ -486,9 +486,10 @@
       gearState=bar;
     }
     const interact=g.revivals.length?null:g.nearby(),check=g.approach();
-    const threat=g.incoming(),inAim=e&&g.inMaulAim(e);
+    const threat=g.incoming(),target=g.maulTarget;
+    const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
     riposteTarget=null;
-    let danger='';
+    let danger='',nearbyOpening=false;
     if(threat){
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
@@ -496,11 +497,15 @@
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&g.canRiposte(e,inAim)){
-      riposteTarget=e;
-      danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&g.canCounter(e,inAim)){
-      danger='<div class="warn opening">Opening · Strike</div>';
+    }else if(reachable){
+      if(g.canRiposte(target,true))riposteTarget=target;
+      if(riposteTarget||(target.recovery>0&&g.canCounter(target,true))){
+        nearbyOpening=!inAim;
+        const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
+        const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
+        const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
+        danger='<div class="warn opening">'+where+cue+'</div>';
+      }
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
@@ -535,6 +540,7 @@
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     const combatHint=g.guarding?(lowGuard?'Release Block to recover stamina':'Guarding'):t.shield?'Shield wall':t.poison?'Poisoned':
+      nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       lowGuard?'Step back to recover stamina':

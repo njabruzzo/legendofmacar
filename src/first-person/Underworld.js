@@ -1685,8 +1685,9 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
+    get maulTarget(){return this.aim(maulReach,maulArc);}
     inMaulAim(m){
-      return !this.suspended(m)&&dist(this.p,m)<=maulReach&&this.aim(maulReach,maulArc)===m;
+      return !this.suspended(m)&&dist(this.p,m)<=maulReach&&this.maulTarget===m;
     }
     canCounter(m,inAim){
       const t=this.timers;
@@ -2107,7 +2108,7 @@
     get ambushTarget(){
       const t=this.timers;
       if(!this.sneak||this.s.dead||this.s.won||t.swing||t.evade||t.stun||this.p.stamina<strikeCost)return null;
-      const m=this.aim(maulReach,maulArc);
+      const m=this.maulTarget;
       return m&&this.ambushable(m)?m:null;
     }
     get needsHealing(){return this.s.party.some(p=>p.up&&p.hp<p.max);}
@@ -2127,7 +2128,7 @@
         this.message='Company at full health · No rune spent';return;
       }
       const ambush=cast?null:this.ambushTarget;
-      const m=cast?this.aim(this.runeReach,.35):ambush||this.aim(maulReach,maulArc),support=rune===3||rune===4;
+      const m=cast?this.aim(this.runeReach,.35):ambush||this.maulTarget,support=rune===3||rune===4;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       // Alert the eye before spending focus, including an opening ranged shot.
       if(cast&&this.tyrant){
