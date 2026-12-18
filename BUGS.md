@@ -234,3 +234,7 @@ Text stage “2” incremented to “21” and skipped the reward. Decode saved 
 ### Safe slot after a failed primary write
 
 Reset and timed autosave could replace the fallback despite a failed primary save. Battle entry also wrote the fallback first. SafeWriteOrder forces quota errors on all three paths and checks for no fallback writes until storage recovers. This does not make cross-tab writes atomic.
+
+### Damaged retry history
+
+A day 12 defeat with an invalid embedded retry could load a different expedition’s day 30 backup. Only legacy primary saves without retry metadata may use that backup. A living fight with invalid history retries its own checkpoint. A fallen party without a usable retry stays on the defeat screen. InvalidRetry covers both cases across reloads.
