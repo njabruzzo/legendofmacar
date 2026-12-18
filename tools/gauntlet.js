@@ -97,6 +97,24 @@ function awakenCompany(g,frame=()=>{}){
   assert.equal(g.company.length,awakeningOrigins.length);
 }
 
+// Retain the world-only comparisons. For the selected player-action
+// samples, also composite the actual hand canvas in the default desktop
+// layout (screen.css: centred 4:3, bottom-aligned, translated 25%).
+// This excludes DOM HUD and CSS filters; it is not a browser screenshot.
+const maulComparisonNames=Object.freeze([
+  '01-arrival','02-walk',
+  ...Array.from({length:6},(_,i)=>'orc-'+i),
+  'hall-066','hall-072','hall-084','hall-096','hall-120'
+]);
+function composeMaul(createCanvas,scene,maul){
+  const {width,height}=scene;
+  const canvas=createCanvas(width,height),ctx=canvas.getContext('2d');
+  const w=Math.min(width,1.77778*height),h=w*.75;
+  ctx.drawImage(scene,0,0);
+  ctx.drawImage(maul,(width-w)/2,height-h*.75,w,h);
+  return canvas;
+}
+
 async function capture(root,dest){
   const {createCanvas,loadImage}=require('@napi-rs/canvas');
   const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -123,6 +141,10 @@ async function capture(root,dest){
   const frame=(g,name)=>{
     view.render(g,false,'Hybrid');
     fs.writeFileSync(path.join(dest,name+'.png'),elements.scene.toBuffer('image/png'));
+    if(maulComparisonNames.includes(name)){
+      const combined=composeMaul(createCanvas,elements.scene,elements.maul);
+      fs.writeFileSync(path.join(dest,'hands-'+name+'.png'),combined.toBuffer('image/png'));
+    }
   };
   fs.mkdirSync(dest,{recursive:true});
   const game=fresh();
@@ -183,10 +205,10 @@ async function main(){
   // Recheck both roots after the pair, not just after their own captures.
   roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
   fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
-    A:roots[0],B:roots[1],protocol:'software-pose-v5',seed:219,viewport:[560,315],
-    renderer:'software',style:'Hybrid',frameCount,evidence
+    A:roots[0],B:roots[1],protocol:'software-pose-v6',seed:219,viewport:[560,315],
+    renderer:'software',style:'Hybrid',handLayout:'default desktop, no DOM HUD or CSS filters',frameCount,evidence
   },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene,collapseBearings,collapseFrames,collapseScene,awakeningOrigins,awakeningTicks,awakenCompany};
+module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene,collapseBearings,collapseFrames,collapseScene,awakeningOrigins,awakeningTicks,awakenCompany,maulComparisonNames,composeMaul};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
