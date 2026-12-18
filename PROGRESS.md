@@ -1,5 +1,7 @@
 # Current development state
 
+18 December · GroupWindup checks the 120 ms warning and 320 ms impact gaps for grouped melee at nine exact frame rates and both update orders at 14 rates. PortraitDrag checks the last turn on pointer release while preserving cancellation and capture loss. Verify the miniature on a physical touch device and compare crowded attacks at variable refresh rates.
+
 PoisonPreview reproduces fatal poison on the first frame after explicit checkpoint loads from the menu and defeat screen. Both now offer camp before time resumes outside combat. Rest costs one ration in the fixture and leaves the manual checkpoint intact. Automatic boot behavior is unchanged.
 
 ## Book I · 18 December 2026
