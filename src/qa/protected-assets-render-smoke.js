@@ -216,6 +216,8 @@ async function checkMaul(p,vp){
 // Model a delayed activation of a button retained by the closed dialog.
 // The next action in each fixture exercises the valid choice through live input.
 async function checkDismissedChoice(page,selector){
+  // A touch may finish before the browser delivers the resulting click.
+  await page.waitForSelector(selector,{visible:true,timeout:8000});
   await page.$eval(selector,button=>{
     const dialog=button.closest('dialog');
     dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
