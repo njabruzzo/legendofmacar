@@ -28,7 +28,8 @@ async function capture(root,dest){
   // Each encounter starts with the same random stream, even when prior AI decisions diverge.
   const {random,fresh}=scenarioFactory(rng=>new world.Expedition(JSON.parse(read('src/campaign/maps/campaign-levels.json')),null,rng));
   context.random=random;
-  vm.runInContext('Math.random=random',context);
+  // Bind the sandbox's own Math once to avoid VM global proxy reads per pixel.
+  vm.runInContext('const Math=globalThis.Math; Math.random=random;',context);
   for(const [,file] of html.matchAll(/<script src="(src\/[^"]+\.js)"/g)){
     if(file.endsWith('/Play.js'))break;
     vm.runInContext(read(file),context,{filename:file});
