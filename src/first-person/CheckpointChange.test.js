@@ -59,3 +59,36 @@ test('A changed checkpoint returns a fallen player to retry options',async()=>{
   assert.equal(h.game.s.xp,6100);
   assert(!h.game.s.dead);
 });
+
+for(const failure of ['missing','unavailable','invalid']){
+  test('Skip confirmation when checkpoint becomes '+failure+' before preview',async()=>{
+    const data=new Map();
+    let blocked=false;
+    const h=await boot({localStorage:{
+      getItem(key){
+        if(key===cp&&blocked)throw Error('storage unavailable');
+        return data.get(key)??null;
+      },
+      setItem:(key,value)=>data.set(key,value)
+    }});
+    const active=h.game;
+    const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
+    const saved=JSON.stringify({...active.s,xp:6200});
+    data.set(cp,saved);
+    click('menu');
+    if(failure==='missing')data.delete(cp);
+    if(failure==='invalid')data.set(cp,'{');
+    blocked=failure==='unavailable';
+    const before=new Map(data);
+    click('load');
+    assert.equal(h.elements.modal.className,'checkpointChanged');
+    assert.doesNotMatch(h.elements.modal.innerHTML,/data-cmd="restore"/);
+    assert.match(h.elements.modal.innerHTML,/Check again/);
+    assert.strictEqual(h.game,active);
+    assert.deepEqual(data,before);
+    blocked=false;
+    data.set(cp,saved);
+    click('menu');click('load');click('restore');
+    assert.equal(h.game.s.xp,6200);
+  });
+}

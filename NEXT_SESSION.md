@@ -1,5 +1,7 @@
 # Resume development
 
+CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
+
 TrackingFocus checks identical enemies at equal range. Verify keyboard focus stays on Track for the same foe and clears when another opponent takes the reticle.
 
 SkeletonRibs checks the curved rib cage, sternum and face budget of both skeletons in 64 poses. Compare the Chapel of Teeth on a phone and desktop. The blade can blend into torchlight during windup, especially with the software renderer. Check edge contrast next.
