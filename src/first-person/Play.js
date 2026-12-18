@@ -1579,7 +1579,7 @@
         mouse.block=false;blockPointer=null;
       }
       const dragging=turn?.id===e.pointerId;
-      if((dragging||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
+      if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
         // Right-click during a look drag consumes the left tap, even if guard ends first.
         if(dragging)turn.guarded=true;
         mouse.touchGuard=false;
