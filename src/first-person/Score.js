@@ -135,6 +135,16 @@
       parts.forEach(({gain},i)=>gain.setTargetAtTime(1.65*targets[i],now,speed));
       active=next;
     }
+    // Leave initial orchestra errors to the staged-source cleanup below.
+    // Later device errors must not escape the music timer or mute button.
+    let warned=false;
+    function refresh(next){
+      try{update(next);}
+      catch(error){
+        if(!warned)console.warn('Music update unavailable',error);
+        warned=true;
+      }
+    }
     const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
       .then(async buffers=>{
         // Remove codec edge discontinuities over four milliseconds. Keep
@@ -209,10 +219,15 @@
         }
       }).catch(err=>{
         console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
-        backup=synth(ctx,output);backup.update(mode);
+        try{backup=synth(ctx,output);}
+        catch(error){
+          console.warn('Synthesized music unavailable',error);
+          return false;
+        }
+        refresh(mode);
         return false;
       });
-    return {update,ready};
+    return {update:refresh,ready};
   }
   // A miner signals through stone with two close taps and a long third.
   // Answer on the harp with a shared D–A figure. The final brother

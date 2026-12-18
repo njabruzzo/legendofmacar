@@ -412,3 +412,7 @@ EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina n
 ## Guard recovery · 18 December
 
 GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.
+
+## Music fallback · 18 December
+
+ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
