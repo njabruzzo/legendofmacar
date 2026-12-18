@@ -10,6 +10,7 @@ for(const coarse of [false,true]){
       listeners.click({target:{closest:()=>({dataset:{cmd:'dodge'}})},detail:1}):
       listeners.keydown({key:' ',preventDefault(){}});
     frame();
+    assert.match(elements.actions.innerHTML,/aria-description="[^"]*22 stamina[^"]*backward/);
     g.p.stamina=21.9;
     dodge();
     assert.match(elements.notice.innerHTML,/Dodge requires 22 stamina/);
@@ -20,5 +21,7 @@ for(const coarse of [false,true]){
     dodge();
     assert.equal(g.p.stamina,0);
     assert(g.timers.evade>0);
+    assert(Math.abs(g.dash.x+Math.sin(g.p.yaw))<1e-9);
+    assert(Math.abs(g.dash.y-Math.cos(g.p.yaw))<1e-9);
   });
 }
