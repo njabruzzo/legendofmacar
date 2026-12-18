@@ -1714,9 +1714,13 @@
       }
       const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
       if(guarding&&beforeExpiry(contact,defense.parry)){
+        const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
-        this.message=ranged?'Deflected · Rune restored':'Parried · Strike now for double damage';this.p.stamina=Math.min(100,this.p.stamina+14);return 'parry';
+        this.message=ranged?(full?'Deflected · Runes full':'Deflected · Rune restored'):
+          'Parried · Strike now for double damage';
+        this.p.stamina=Math.min(100,this.p.stamina+14);
+        return 'parry';
       }
       const bless=s.n===4&&beforeExpiry(contact,m.blessed)?root.L4.SHAMAN.bless.bonus:0;
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0)+bless;
