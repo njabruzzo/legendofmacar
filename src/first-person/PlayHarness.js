@@ -15,7 +15,7 @@ module.exports=async function bootPlay({coarse=false,audio={},localStorage={getI
   let game,step,now=100;
   const ctx=vm.createContext({
     console,document,addEventListener(name,fn){listeners[name]=fn;},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
-    setTimeout(){},clearTimeout(){},localStorage,...audio,
+    performance:{now:()=>now},setTimeout(){},clearTimeout(){},localStorage,...audio,
     requestAnimationFrame(fn){step=fn;},
     MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
     MacarView:{adapt(){},picture:()=>'',prepare(){},render(g){game=g;}}
