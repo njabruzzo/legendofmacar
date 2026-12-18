@@ -30,3 +30,15 @@ for(const corners of [
   }
 }
 console.log('Software scanline coverage passed both windings, clipped spans and narrow triangles.');
+
+// A subpixel facet can survive the frustum but cover no sample centres.
+// Neither winding should need its UVs or tint.
+for(const points of [[[3.1,1],[3.9,2],[3.4,28]],[[2,5.2],[50,5.3],[7,5.8]]]){
+  for(const order of [points,points.slice().reverse()]){
+    const data=order.flatMap(vertex);
+    for(let i=0;i<data.length;i++)if(i%8>=3){
+      Object.defineProperty(data,i,{get(){assert.fail('Read attributes of an empty span');}});
+    }
+    draw.draw(camera,[],[{key:'white',data}]);
+  }
+}

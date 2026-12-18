@@ -74,3 +74,7 @@ Use the same six-pixel tolerance for movement and tap recognition. A resting thu
 ### Drink recovery
 
 Optional `brewSeconds` holds remaining simulation time shared by ale and healing potions, in or out of combat. Accept only finite numbers above zero through 1.45 seconds. Missing and invalid values start ready. Rest and expiry remove the field. SavedDrink covers pagehide, reload, stock conservation and camp. The save version is unchanged.
+
+### Software lighting and small facets · 18 December
+
+Software.js rejects empty projected bounds before fetching tints and UVs. Near-plane cuts still load all attributes first and preserve the original spirit rim. LightBlend checks additive light and attenuated shadows. Scanline guards empty spans in both windings. Recheck Floor II and IV with still and turning cameras whenever changing these paths. Cloud timings vary, so compare identical pixels and record device measurements separately.

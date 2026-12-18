@@ -36,13 +36,26 @@
       }
       buffers.set(key,info);return info;
     }
-    function drawTriangle(a,b,c,tex,baked,opacity,rim){
+    function loadAttributes(data,n){
+      for(let i=0;i<3;i++){
+        const v=vertices[i],idx=n+8*i;
+        v[3]=data[idx+3];v[4]=data[idx+4];
+        v[5]=data[idx+5];v[6]=data[idx+6];v[7]=data[idx+7];
+      }
+    }
+    function drawTriangle(a,b,c,tex,baked,opacity,rim,source,offset){
       const x0=a[0],x1=b[0],x2=c[0],y0=a[1],y1=b[1],y2=c[1];
       const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2))),right=Math.min(width-1,Math.floor(Math.max(x0,x1,x2)));
       const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2))),bottom=Math.min(height-1,Math.floor(Math.max(y0,y1,y2)));
       if(right<left||bottom<top)return;
       const det=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0);
       if(!det)return;
+      // Fully projected facets may span no pixel centres. Only fetch their
+      // material after rejection. Clipped vertices already carry interpolants.
+      if(source){
+        loadAttributes(source,offset);
+        if(tex.kind===5)rim=spiritRim(source,offset,cam.eye);
+      }
       const bx=(y2-y0)/det,by=(x0-x2)/det,cx=(y0-y1)/det,cy=(x1-x0)/det;
       if(tex.next){
         const uv=(b[3]-a[3])*(c[4]-a[4])-(b[4]-a[4])*(c[3]-a[3]);
@@ -84,7 +97,11 @@
             depth[i]=iz;
           }else if(kind>2){
             const f=data[id+3]*(1-fade)*opacity/255;
-            for(let k=0;k<3;k++)rgba[p+k]=rgba[p+k]*(kind===4?1:1-f)+data[id+k]*f*a[k+5];
+            // Light adds to the backdrop. Shadows attenuate it once per pixel.
+            const prior=kind===4?1:1-f;
+            rgba[p]=rgba[p]*prior+data[id]*f*aR;
+            rgba[p+1]=rgba[p+1]*prior+data[id+1]*f*aG;
+            rgba[p+2]=rgba[p+2]*prior+data[id+2]*f*aB;
           }else{
             depth[i]=iz;
             const lamp=kind===2?1.04:baked?.54+.62/(1+.23*z*z):.52+.89/(1+.18*z*z);
@@ -114,23 +131,18 @@
           outside&=(v[0]<-side?1:0)|(v[0]>side?2:0)|(v[1]<-top?4:0)|(v[1]>top?8:0)|(v[2]>28?16:0);
         }
         if(!front||outside)continue;
-        const rim=tex.kind===5?spiritRim(data,n,eye):0;
-        // Hidden triangles need only positions. Load UVs and lighting once
-        // for the survivors, before interpolating any near-plane cuts.
-        for(let i=0;i<3;i++){
-          const v=vertices[i],idx=n+8*i;
-          v[3]=data[idx+3];v[4]=data[idx+4];
-          v[5]=data[idx+5];v[6]=data[idx+6];v[7]=data[idx+7];
-        }
         // Most triangles are entirely in front. Project those directly
         // instead of copying all eight attributes through the clip buffer.
         if(front===3){
           for(let i=0;i<3;i++){
             const v=vertices[i];v[0]=X+v[0]/v[2];v[1]=Y+v[1]/v[2];
           }
-          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked,opacity,rim);
+          drawTriangle(vertices[0],vertices[1],vertices[2],tex,baked,opacity,0,data,n);
           continue;
         }
+        // A near-plane cut needs all three original UVs and tints.
+        loadAttributes(data,n);
+        const rim=tex.kind===5?spiritRim(data,n,eye):0;
         let count=0;
         for(let i=0;i<3;i++){
           const a=vertices[i],b=vertices[(i+1)%3];

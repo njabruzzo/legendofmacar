@@ -21,3 +21,7 @@ assert.equal(green(5),green(5,1,true));
 assert.equal(green(5,0),0);
 assert(green(5,.37)<green(0),'A faded spirit stays translucent');
 assert.equal(green(5,1,false,2),green(0,1,false,2));
+// The nearest vertex is at the eye. Both clipped triangles must retain
+// the original facet's rim in either winding.
+assert(green(6)>green(0)+20);
+assert.equal(green(6),green(6,1,true));
