@@ -400,3 +400,7 @@ At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. 
 ## Final altar strike count · 18 December
 
 RitualRecovery reproduced six completed strikes resetting to zero when a prepared save held “06”. Read digit strings consistently with other saved counts. Both primary saves and manual checkpoints preserve progress, require the final strike and award victory XP once. Unprepared altars ignore stale counts.
+
+## Empty guard · 18 December
+
+EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina now drops Block immediately, preventing a false stun at 30–60 Hz. Verify two rapid impacts with a held touch guard at 10, 11 and 20 stamina.

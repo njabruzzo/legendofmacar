@@ -2123,6 +2123,8 @@
       // Macar intercepted the blow even if he lacks the stamina to block it.
       const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
       if(block){
+        // A later impact in this step must see the same empty guard as the next frame.
+        if(this.p.stamina===0)this.guarding=false;
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
