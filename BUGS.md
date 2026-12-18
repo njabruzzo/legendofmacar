@@ -270,3 +270,5 @@ A saved yaw of 1e20 made the compass tick index equal to itself plus one. The fi
 - FIGHT-01 • At 23 stamina a held block said Guarding against a 24-cost Slam. At low stamina a timed parry incorrectly advised releasing Block. GuardCostHint covers both layouts and the threshold. Eight failures before correction, 799 combined checks passing afterward with unchanged encounter results. Pages 50212895797 deployed saved actor pose recovery at 6e5f98d.
 
 - NPC movement • ReturnPivot reproduced an immediate backward step at 30, 60 and 120 Hz after pursuit ended. Returning enemies now turn in place on reversals. HallReturn and PursuitReturn still pass alongside combat footwork. Combined staging passed 804 checks with unchanged encounter results. Pages 50213957783 deployed #608 and #610 at 5acdeb2. Local DNS prevented direct live file comparison.
+
+- Maul animation • GuardToMaul reproduced a roughly 188 canvas pixel jump from full guard on attack or cast. The rig now follows guard release through windup and retains 115 units between grips. Eight red cases passed after correction. Combined staging passed 831 checks with unchanged encounters. Browser CI pending.

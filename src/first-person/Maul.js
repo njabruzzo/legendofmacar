@@ -27,6 +27,9 @@
       p=mix(idle,[832,695,-.94],quiet?depth*.08:depth);
       phase='dig';
     }
+    // The simulation lowers the guard over 120 ms. Start the windup or
+    // cast from the current grip instead of snapping back to idle.
+    if(blocking&&remaining>0)p=mix(p,guard,Number(blocking));
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     rig.grips=[point(rig,0,-215),point(rig,0,-100)];
     rig.head=point(rig,0,-390);rig.pommel=point(rig,0,0);
