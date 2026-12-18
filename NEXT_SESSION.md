@@ -1,5 +1,7 @@
 # Resume development
 
+Verify on a narrow phone that a checkpoint with three HP and two remaining poison ticks warns of fatal risk on the death screen. Cancel a load and confirm current progress remains intact.
+
 1. Read AGENTS, PROGRESS, BUGS, BACKLOG and relevant records. Inspect active work, remote main, CI, Pages and live hashes. Preserve #355, classic, protected art, saves and unrelated branches.
 2. Verify the latest Pages run and live files. On a physical phone, cast Shield wall, dodge immediately and background the browser. Check that resuming preserves position, stamina and focus without replaying the cast. On a narrow phone disperse a brother, try Stone during recovery and with no runes, then compare the camp preview with dawn HP. Check poison while guarding, Strike and Dodge at their meter ticks, and both maul grips during casting with reduced motion on and off.
 3. Camera recovery now checks all 137 rooms. SavedAttackCycle verifies orc swing timing at 30, 60 and 120 Hz. SavedWindup covers invalid warnings and committed aim on reload. EmptyHall tests the final ritual after a saved boss victory, including an empty group and surviving escort. All four starting brothers now show the correct spell, compass and gathering controls. Independent checks covered Fendur, Orbo and Pordum in sequence. Verify on a physical touch device with short swipes, taps and a held movement stick. Check guide switching during retreat, speaker output, live hashes and hardware pacing when available.
