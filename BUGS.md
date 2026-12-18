@@ -450,3 +450,5 @@ StorageRecovery covers a missing primary and truncated safe slot. Preserve the o
 LingeringPoison checks the remaining risk on the damage frame, including expiry 6 ms after a HUD update. Verify that the camp hint clears as the final dose lands on a phone.
 
 - Held Block at zero stamina froze regeneration on a different fraction each frame rate. QueuedGuardPose checks the first visible point across seven rates, with and without sprint, and preserves fresh fractional parries. Verify the transition on a touch device.
+
+- Ruby stair · QuestCompass checks that a live guardian blocks a contradictory lever record even with an explicit false or zero guard marker. Check restored stair access after defeating the group and pulling the lever.

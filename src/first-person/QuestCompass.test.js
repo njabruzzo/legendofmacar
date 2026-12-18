@@ -40,7 +40,8 @@ for(const count of [0,1,2,3,4]){
 }
 
 // A pulled lever and empty guard room survive a lost guardian marker.
-for(const marker of [undefined,null,"broken",{},[]]){
+const lostMarkers=[undefined,null,"broken",{},[]];
+for(const marker of [...lostMarkers,0,false,'0','false']){
   g=new Expedition(book,null,()=>.5);
   use('door');
   const live=JSON.parse(JSON.stringify(g.s));
@@ -56,7 +57,8 @@ for(const marker of [undefined,null,"broken",{},[]]){
   win(g.s.ix);
   assert.equal(g.guide.goal.act,'lever');
   use('lever');
-  g.floor.guard=marker;
+  // Only reintroduce damage in the missing-marker recovery cases.
+  if(lostMarkers.includes(marker))g.floor.guard=marker;
   reload();
   assert.equal(g.guide.goal.act,'lift');
   assert.equal(g.objective()[0],'A way down');
