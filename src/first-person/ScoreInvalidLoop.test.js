@@ -7,6 +7,7 @@ async function check(create,invalid,first={}){
   for(const clip of clips)clip.getChannelData=ch=>{
     const data=new Float32Array(clip.length);
     data[0]=clip.samples?.[ch]??clip.sample??.2;
+    if(clip.interior&&ch===clip.interior.channel)data[3]=clip.interior.sample;
     return data;
   };
   let decoded=0,orchestraStarts=0,synthStarts=0;
@@ -32,7 +33,9 @@ async function check(create,invalid,first={}){
   console.warn=()=>{};
   try{
     for(const invalid of [{duration:0,length:0},{duration:.125,length:1},{duration:NaN},{sampleRate:0},
-      {sample:0},{sample:1e-8},{sample:NaN},{numberOfChannels:0}]){
+      {sample:0},{sample:1e-8},{sample:NaN},{numberOfChannels:0},
+      {interior:{channel:0,sample:NaN}},{interior:{channel:0,sample:Infinity}},
+      {numberOfChannels:2,samples:[.2,0],interior:{channel:1,sample:-Infinity}}]){
       const actual=await check(create,invalid);
       assert.equal(actual.ready,false,'Unusable audio should trigger fallback');
       assert.equal(actual.orchestraStarts,0,'Do not start invalid orchestra');
