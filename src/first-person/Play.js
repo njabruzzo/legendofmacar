@@ -493,6 +493,18 @@
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
+  function gazeHint(){
+    const gaze=g.eyeGaze;
+    if(!gaze)return '';
+    if(g.suppressed)return 'Magic blocked · Strike or flank';
+    if(!g.s.focus)return 'Land a hit or block to restore a rune';
+    const opening=gaze.open?'Outside the gaze':'Eye shut';
+    if(g.strikeDelay)return opening+' · Recovering';
+    if(g.aim(g.runeReach,.35))return opening+' · Cast now';
+    const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
+    const action=dist(g.p,g.tyrant)>g.runeReach?'Move closer':'Aim at the Eye';
+    return opening+' · '+directionArrows[(sector+8)%8]+' '+action;
+  }
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
   function fieldCue(){
@@ -513,13 +525,7 @@
       const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
       return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
     }
-    const gaze=g.eyeGaze;
-    if(gaze){
-      if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
-      const opening=gaze.open?'Outside the gaze':'Eye shut';
-      const cast=opening+(g.strikeDelay?' · Recovering':' · Cast now');
-      return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
-    }
+    if(g.eyeGaze)return bar(g.eyeGaze,shownGaze,g.suppressed);
     if(g.emberFlare){
       const danger=g.flareDanger;
       const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
@@ -576,7 +582,7 @@
     }
     displayedEnemy=enemy;
   }
-  let shownThreat=null,shownDefense=null;
+  let shownThreat=null,shownDefense=null,shownGaze='';
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -675,6 +681,7 @@
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
+    shownGaze=gazeHint();
     const cue=fieldCue();
     if(cue){
       guideUntil=0;
@@ -1561,6 +1568,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if((shownGaze||g.eyeGaze)&&gazeHint()!==shownGaze)hud();
     else if(g.s.combat||shownThreat){
       // A short pounce must not lose its first or last frame to the HUD timer.
       // Keep the normal cadence for progress alone.

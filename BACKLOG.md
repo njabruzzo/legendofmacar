@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Eye and relic rooms · 18 December. Verify shield and plate armor at eye-ray contact while crossing the gaze. Turning away during a blink should guide aim. On VIII and IX, search a barrel with a relic behind Macar, reload, then claim it once. Next test these cues on a physical phone and inspect dragon breath near cover.
 - Xorn West · 18 December. Both barrels can be searched with the plate behind Macar. Load the game again and disarm the plate separately. Confirm the supply prompt yields to combat and test on a physical phone. Next review Floor VIII gaze, props and movement under pursuit.
 - Burning Halls · 18 December. Aiming directly at a lit bowl with space for a rune should draw the rune without rolling to disarm the plate behind Macar. Turn back for the plate. Repeat in Forge Watch and the Outer Guard, including a full rune meter. Next check Floor VII combat and supply choices.
 - Priestess Shrine and Matron Hall · 18 December. Aim at the short barrel or candles with the seal behind Macar, then turn back for the vault. During the Matron’s lightning, Rune strike and Deadeye can reach three eligible pursuers. Recheck under pressure on touch hardware. Next inspect Floor VI props near objectives.
