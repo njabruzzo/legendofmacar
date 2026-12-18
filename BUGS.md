@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Touch Dodge · P1 · 18 December
+
+TouchToolbar reproduced an incorrect right dodge when the thumb reversed left or returned to neutral between the last move and release. Sample the final position with the same dead zone as movement. Cancellation still discards the pending direction. Verify both release orders on physical touch hardware.
+
 ## Missing combat record · P0 · 18 December
 
 ChaseRecovery reproduced a safe slot overwrite on the first autosave with a living pursuer and no combat record. Restore combat after validating existing shields. Keep the prior retry and pending slam, forbid camp and leave returning patrols alone. The combined suite passed 1,157 checks after resolving four shield and dodge failures.

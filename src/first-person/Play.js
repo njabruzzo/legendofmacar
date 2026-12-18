@@ -1644,6 +1644,14 @@
     }
   });
   const stickDeadZone=6;
+  function sampleStick(e){
+    const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
+    if(distance>stickDeadZone){
+      thumb.canTap=false;
+      pad.side=u/k;pad.forward=v/k;
+    }else pad.side=pad.forward=0;
+  }
+
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
     // Hover after an off-window pen release can arrive without pointerup.
@@ -1680,11 +1688,7 @@
     }
     if(document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
-      const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
-      if(distance>stickDeadZone){
-        thumb.canTap=false;
-        pad.side=u/k;pad.forward=v/k;
-      }else pad.side=pad.forward=0;
+      sampleStick(e);
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
     }else if(e.pointerId===turn?.id){
@@ -1714,8 +1718,11 @@
     if(e.pointerId===thumb?.id){
       // The movement finger can lift just before the Dodge finger.
       // Commit only on a valid button release and never reuse the vector.
-      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge')
+      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge'){
+        // The last movement sample can arrive on release.
+        sampleStick(e);
         tap.direction={side:pad.side,forward:pad.forward};
+      }
       // Track the complete drag, including a return to the starting point.
       if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
          Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=stickDeadZone){
