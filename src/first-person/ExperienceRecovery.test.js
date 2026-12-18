@@ -102,3 +102,15 @@ test('Digit text preserves progress one XP before a level without replaying HP',
     }
   }
 });
+
+test('Text level with a stale text counter keeps earned HP and level',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  for(const slot of [saveId,checkpoint]){
+    const restored=await resume({...game.s,lv:'5',xp:'18000'},slot);
+    assert.equal(restored.s.lv,5);
+    assert.equal(restored.s.xp,18001);
+    restored.xp(1);
+    assert.equal(restored.s.party[0].max,game.s.party[0].max);
+  }
+});
