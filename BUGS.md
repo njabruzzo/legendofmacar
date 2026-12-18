@@ -214,3 +214,7 @@ A damaged marker could cause a day 27 expedition to load as day 1. Text markers 
 ### Repeated save on tab closure
 
 Chromium run 50188354597 reported a stale pagehide overwrite. Delayed reads reproduced redundant writes on closure, blur and visibility change. Independent QA caught an unchanged first blur too. Compare against the last observed primary before replaying identical snapshots. Quota tests now change the camera or inventory before forcing failure. The two-tab test is unchanged. Integrated subset passed 335 checks. Concurrent changed writes remain a risk.
+
+### Maul aim on small enemies
+
+A rat 1.4 metres away could show an in-range reticle while a level swing missed above it. Resolve maul aim once for the reticle, opening and riposte cues. Mouse and touch simulations verify lock-on brings the rat into reach. A suspended Matron cannot trigger a counter cue.

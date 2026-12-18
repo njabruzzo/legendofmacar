@@ -454,7 +454,7 @@
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
     const interact=g.revivals.length?null:g.nearby(),check=g.approach();
-    const threat=g.incoming();
+    const threat=g.incoming(),inAim=e&&g.inMaulAim(e);
     riposteTarget=null;
     let danger='';
     if(threat){
@@ -464,10 +464,10 @@
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&g.canRiposte(e)){
+    }else if(e&&g.canRiposte(e,inAim)){
       riposteTarget=e;
       danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&g.canCounter(e)){
+    }else if(e&&e.recovery>0&&g.canCounter(e,inAim)){
       danger='<div class="warn opening">Opening · Strike</div>';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -483,7 +483,7 @@
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':null;
     set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    $('reticle').className=(e?(inAim?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
     if(cue){
       guideUntil=0;
@@ -496,11 +496,12 @@
       return;
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
-    const atRange=e&&dist(p,e)>2.78;
+    const distance=e?dist(p,e):0,atRange=distance>2.78;
     const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       !s.focus?'Land a hit or block to restore a rune':
+      distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
@@ -715,6 +716,12 @@
         return button('craft',pic(gear[id]?.[1]||(id==='cave_ale'?'ale':'potion'))+'<span><b>'+labels[id]+'</b>'+costs+'</span><strong>'+(owned?'Owned':ok?'Craft':'Missing')+'</strong>',labels[id],'row',id,owned||!ok);
       }).join('');
   }
+  function resetSnapshot(){
+    // Read without changing the recovery locks if the player cancels.
+    return [saveId,saveId+'.safe'].map(key=>{
+      try{return localStorage.getItem(key);}catch{return undefined;}
+    });
+  }
   function show(kind,arg){
     if(kind==='close'){close();return;}
     const s=g.s;
@@ -796,7 +803,11 @@
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
           (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+      case 'resetChanged':
+        title='Expedition unchanged';
+        t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
       case 'reset':
+        detail=resetSnapshot();
         title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'checkpointChanged':
         title='Checkpoint not loaded';
@@ -1020,6 +1031,11 @@
     }
     if(cmd==='close'){close();return;}
     if(cmd==='fresh'){
+      if(panel==='reset'&&resetSnapshot().some((value,i)=>value!==detail[i])){
+        saveConflict=true;
+        show('resetChanged');
+        return;
+      }
       // Only this confirmed action authorizes replacing unread autosaves.
       unread.delete(saveId);unread.delete(saveId+'.safe');
       const previous=expectedSave;
@@ -1359,15 +1375,19 @@
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,r.left+(r.width-tip.offsetWidth)*.5))+'px';
   });
   document.addEventListener('pointerout',()=>{$('tip').hidden=true;});
+  function saveOnLeave(){
+    const confirming=panel==='reset'&&detail[0]===expectedSave;
+    if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
+  }
   function pause(){
     if(!g)return;
-    clearInput();store(saveId,g.s);if(!panel)show('menu');
+    clearInput();saveOnLeave();if(!panel)show('menu');
   }
   window.addEventListener('blur',pause);
   window.addEventListener('pagehide',e=>{
     // A back/forward-cache entry keeps the same game and input state alive.
     // Require deliberate resume even if blur or visibilitychange did not run.
-    if(e?.persisted)pause();else if(g)store(saveId,g.s);
+    if(e?.persisted)pause();else if(g)saveOnLeave();
   });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();

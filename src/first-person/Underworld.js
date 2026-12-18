@@ -536,8 +536,9 @@
       if(key==='vigor'){s.party[0].max+=6;this.heal(0,6);}
       this.say('Macar masters '+({might:'Hammer lore',vigor:'Iron lungs',lore:'Rune carving'})[key]+' · Rank '+t[key]);
     }
+    get runeReach(){return 14;}
     get enemies(){
-      const target=this.aim(14,.35);
+      const target=this.aim(this.runeReach,.35);
       if(!target)return [];
       return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&this.world.clear(this.p,m))].slice(0,3);
     }
@@ -1674,13 +1675,16 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
-    canCounter(m){
+    inMaulAim(m){
+      return !this.suspended(m)&&dist(this.p,m)<=maulReach&&this.aim(maulReach,maulArc)===m;
+    }
+    canCounter(m,inAim){
       const t=this.timers;
       return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
-        this.p.stamina>=strikeCost&&this.aim(maulReach,maulArc)===m;
+        this.p.stamina>=strikeCost&&(inAim??this.inMaulAim(m));
     }
-    canRiposte(m){
-      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m);
+    canRiposte(m,inAim){
+      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
@@ -2109,7 +2113,7 @@
         this.message='Company at full health · No rune spent';return;
       }
       const ambush=cast?null:this.ambushTarget;
-      const m=cast?this.aim(14,.35):ambush||this.aim(maulReach,maulArc),support=rune===3||rune===4;
+      const m=cast?this.aim(this.runeReach,.35):ambush||this.aim(maulReach,maulArc),support=rune===3||rune===4;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       // Alert the eye before spending focus, including an opening ranged shot.
       if(cast&&this.tyrant){
@@ -2120,7 +2124,7 @@
           return;
         }
       }
-      if(cast&&!m&&!support){this.message='Aim at an enemy within 14 metres.';return;}
+      if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
       if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
       t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
@@ -2129,7 +2133,7 @@
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
           surprise:!!ambush,remaining:maulTiming.contact};
         if(m)this.alert(m.ix);
-        else if(this.aim(14))this.message='Close the distance or cast a rune.';
+        else if(this.aim(this.runeReach))this.message='Close the distance or cast a rune.';
         return;
       }
       this.fx.swing=true;
