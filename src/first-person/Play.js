@@ -595,9 +595,9 @@
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
-    if(!b&&t.poison>0){
-      const risk=2*Math.ceil(t.poison/2);
-      set('hint','Poisoned · '+risk+' HP at risk · '+(coarse?'Menu → Make camp':'T  Make camp'));
+    const poisonHint=t.poison>0?'Poisoned · '+2*Math.ceil(t.poison/2)+' HP at risk':'';
+    if(!b&&poisonHint){
+      set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
@@ -611,7 +611,12 @@
     }
     const shieldHint=t.shield&&!g.suppressed?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
-    const combatHint=g.guarding?guardHint:shieldHint?shieldHint:t.poison?'Poisoned':
+    if(b&&poisonHint){
+      guideUntil=0;
+      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
+      return;
+    }
+    const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
