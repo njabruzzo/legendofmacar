@@ -362,6 +362,24 @@
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
   const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
+  const turnSpeed=2.14;
+  // Integrate each constant-speed part of a turning stride. The camera
+  // already faces the final heading, so measure time back from frame end.
+  function turningStride(player,rate,dt,stun,fast,speed,finish){
+    let right=0,forward=0;
+    function segment(start,duration,pace){
+      if(duration<=0)return;
+      const half=rate*duration*.5;
+      const yaw=player.yaw-rate*(dt-start-duration*.5);
+      const chord=pace*duration*(half?Math.sin(half)/half:1);
+      right+=Math.cos(yaw)*chord;
+      forward+=Math.sin(yaw)*chord;
+    }
+    segment(0,stun,.6);
+    segment(stun,fast,speed);
+    segment(stun+fast,dt-stun-fast,finish);
+    return {right,forward};
+  }
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
   const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
   function attackOrder(mobs,dt){
@@ -1645,10 +1663,20 @@
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
       // Exhaustion may precede the next frame or a queued guard.
       const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
-      const strideLength=.6*stunDt+speed*fastDt+(exhausted?3.62:1.8)*(freeDt-fastDt);
-      const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+      const finish=exhausted?3.62:1.8;
+      const x=p.x,y=p.y;
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
+      else if(dx||dy){
+        let cs,sn,length=1;
+        if(input.turn){
+          const arc=turningStride(p,input.turn*turnSpeed,dt,stunDt,fastDt,speed,finish);
+          cs=arc.right;sn=arc.forward;
+        }else{
+          length=.6*stunDt+speed*fastDt+finish*(freeDt-fastDt);
+          cs=Math.cos(p.yaw);sn=Math.sin(p.yaw);
+        }
+        this.slide(p,(dx*cs+dy*sn)*length/mag,(dx*sn-dy*cs)*length/mag,.29,true);
+      }
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
@@ -2834,7 +2862,7 @@
       if(doseDue&&!checkBolts)this.applyPoisonDose();
       if(this.s.dead||this.s.won)return;
       defense.startYaw=this.p.yaw;
-      defense.turnRate=(input.turn||0)*2.14;
+      defense.turnRate=(input.turn||0)*turnSpeed;
       this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
       const startX=this.p.x,startY=this.p.y;
       // A dodge can end between frames. Even with no movement input, the
