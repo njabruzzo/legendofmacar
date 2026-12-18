@@ -240,7 +240,7 @@
     audioWarning=true;
   }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
-    if(!grain||!opts.sound||!sound)return;
+    if(document.hidden||!grain||!opts.sound||!sound)return;
     try{
       const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
       src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
@@ -254,7 +254,7 @@
     }catch(error){droppedCue(error);}
   }
   function soundscape(){
-    if(!air||!g||!opts.sound)return;
+    if(document.hidden||!air||!g||!opts.sound)return;
     try{
       const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
       const distance=secret?dist(g.p,secret):10;
@@ -317,7 +317,7 @@
     }
   }
   function play(notes,duration=.18,wave='sine'){
-    if(!opts.sound||!sound||!master)return;
+    if(document.hidden||!opts.sound||!sound||!master)return;
     try{
       if(sound.state!=='running')resumeAudio();
       for(const [i,f] of notes.entries()){
@@ -330,6 +330,7 @@
     }catch(error){droppedCue(error);}
   }
   function chime(fx){
+    if(document.hidden)return;
     if(fx.brazier)play([220,440,659.25],.58);
     else if(fx.awaken)play([146.83,220,293.66,440],1.1);
     else if(fx.speech?.brother){
