@@ -1625,7 +1625,7 @@
     spend(n,elapsedSinceCost=0){
       if(this.p.stamina<n)return false;
       this.p.stamina=staminaBalance(this.p.stamina-n);
-      this.timers.regen=this.s.regenSeconds=Math.max(0,staminaDelay-elapsedSinceCost);
+      this.timers.regen=this.s.regenSeconds=Math.max(this.timers.regen||0,staminaDelay-elapsedSinceCost);
       return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
@@ -2153,7 +2153,8 @@
         if(options.length)i=options[this.roll(options.length)-1];
       }
       // Macar intercepted the blow even if he lacks the stamina to block it.
-      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
+      const elapsed=Math.max(0,(defense.dt??contact)-contact);
+      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack),elapsed);
       if(block){
         // A later impact in this step must see the same empty guard as the next frame.
         if(this.p.stamina===0)this.guarding=false;
@@ -2161,7 +2162,6 @@
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
         // Charge the time since impact, including the partial step before a save.
-        const elapsed=Math.max(0,(defense.dt??contact)-contact);
         t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
         this.guarding=false;this.message='Guard broken';
       }

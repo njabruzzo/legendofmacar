@@ -48,3 +48,28 @@ for(const block of [false,true])test('Recovery starts at the last sprint expense
     assert(Math.abs(g.p.stamina-paid-(.6-remaining)*20)<1e-7,hz+' Hz stamina '+g.p.stamina);
   }
 });
+
+test('A blocked bolt starts recovery at impact even across a save',()=>{
+  for(const hz of [30,50,60,90,120,144,240]){
+    const g=fresh();
+    g.mobs=[];g.p.yaw=0;g.guarding=true;g.p.stamina=50;
+    g.timers.parry=0;g.roll=()=>1;
+    const at=.011;
+    g.shots=[{x:g.p.x,y:g.p.y-.52-5.5*at,z:1,vx:0,vy:5.5,life:1,
+      owner:{key:'goblinShaman',damage:'1d6',name:'Shaman'}}];
+    for(let i=0;i/hz<.1;i++)g.tick(Math.min(1/hz,.1-i/hz),{block:true});
+    assert.equal(g.p.stamina,40);
+    assert(Math.abs(g.timers.regen-(.67+at-.1))<1e-9,hz+' Hz delay '+g.timers.regen);
+    const restored=new g.constructor(require('../campaign/maps/campaign-levels.json'),JSON.parse(JSON.stringify(g.s)),()=>.5);
+    assert.equal(restored.timers.regen,g.timers.regen);
+  }
+});
+
+test('Earlier contact processed last cannot shorten the later guard delay',()=>{
+  const g=fresh();
+  g.guarding=true;g.p.stamina=50;g.p.yaw=0;g.roll=()=>1;
+  const m={x:g.p.x,y:g.p.y-1,attack:'Sweep'};
+  for(const at of [.02,.01])g.receive(m,false,m,at,{dt:.03,parry:0,evade:0,shield:0});
+  assert.equal(g.p.stamina,30);
+  assert(Math.abs(g.timers.regen-.66)<1e-9);
+});
