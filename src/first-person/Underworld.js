@@ -1301,7 +1301,7 @@
       if(best&&!rearTooth&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(!rearTrap&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
         if(!best&&tools&&this.canReachProp(tools)){
           if(this.approach())return null;
@@ -1317,7 +1317,7 @@
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      // Only a usable bowl can take priority over disarming a nearby plate.
+      // With no searchable cask, only a usable bowl can override the plate.
       if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
       const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
