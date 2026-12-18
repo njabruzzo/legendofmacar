@@ -97,3 +97,25 @@ test('A roaming warg outside the pens cannot be bought off',async()=>{
   assert.equal(g.s.bag.rations,food);
   assert.equal(g.approach().dc,15);
 });
+
+for(const cmd of ['bait','check'])test('Reconsider cancels the pending '+cmd+' action',async()=>{
+  const {game:g,listeners,elements}=await boot();
+  start(g);
+  approach(g,12);
+  const click=(cmd,arg='')=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:0});
+  const before=JSON.stringify(g.s);
+  g.roll=()=>20;
+  click('approach');
+  click('close');
+  click(cmd,'12');
+  assert.equal(JSON.stringify(g.s)===before,true,'Dismissed decision changed the encounter');
+  click('approach');
+  click(cmd,'14');
+  assert.equal(elements.modal.open,true,'A different pen cannot close this choice');
+  assert.equal(JSON.stringify(g.s)===before,true);
+  assert.match(elements.modal.innerHTML,/data-cmd="check" data-arg="12"/);
+  click(cmd,'12');
+  assert.equal(elements.modal.open,false);
+  assert(g.floor.cleared.includes(12));
+  assert.equal(g.s.bag.rations,JSON.parse(before).bag.rations-(cmd==='bait'?1:0));
+});

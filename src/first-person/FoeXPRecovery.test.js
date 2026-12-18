@@ -26,6 +26,7 @@ test('A damaged pack grants exactly one numeric reward on bait, a check or a kil
       for(const m of game.floor.foes[12])m.hp=0;
       game.cleanup();
     }else{
+      listeners.click({target:{closest:()=>({dataset:{cmd:'approach'}})},detail:0});
       listeners.click({target:{closest:()=>({dataset:{cmd:action,arg:'12'}})},detail:0});
       if(slot!==id)assert.equal(data.get(slot),bytes);
       const reloaded=(await boot({localStorage})).game;
