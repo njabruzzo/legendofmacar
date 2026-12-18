@@ -1321,16 +1321,12 @@
         // The jaw opens through the strike rather than snapping shut at contact.
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
-        bone([0,0,.43],neck,.029);
+        bone([0,0,.43],chest,.029);
+        bone(chest,neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
-        bone([-.17,y,.742],[.17,y,.742],.029);
+        bone([0,y+.073,.742],[0,y*.6+.088,.623],.019,.012);
         for(const side of [-1,1]){
-          for(let i=0;i<4;i++){
-            const h=.709-i*.046,d=y*(h-.45)/.28;
-            const edge=[side*(.146-i*.012),d,h-.013];
-            bone([0,d-.018,h],edge,.016);
-            bone(edge,[0,d+.082,h-.023],.016);
-          }
+          bone([0,y+.073,.74],[side*.166,y,.749],.019);
           const step=side*gait,sideStep=side*lateral;
           const footLift=Math.max(0,side*liftPhase)*.56;
           const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
@@ -1353,6 +1349,41 @@
             const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
             weaponContact={x,y,z};
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
+          }
+        }
+        // Sweep a bevelled strip from the spine around each side. Shared
+        // rings keep the rib continuous without caps at every bend.
+        const ribTones=directions.map(([c,s])=>tint(skin.map(v=>v*(.86+.31*c+.18*s))));
+        const widths=[.105,.132,.144,.141,.126];
+        for(const side of [-1,1]){
+          for(let i=0;i<widths.length;i++){
+            const w=widths[i],h=.722-i*.036;
+            // Lower ribs turn up and stop short of the sternum.
+            const end=i<3?.009:i===3?.043:.073;
+            let last;
+            function ring(x,depth,height,nx,ny,close=false){
+              const center=y*(height-.45)/.28+depth;
+              const next=[];
+              for(let j=0;j<N;j++){
+                const [c,s]=directions[j];
+                next.push(project(side*(x+nx*s*.009),center+ny*s*.009,height+c*.012));
+              }
+              if(last)for(let j=0;j<N;j++){
+                const k=(j+1)%N;
+                quad('bone',last[j],last[k],next[k],next[j],ribTones[j]);
+              }
+              if(close){
+                const cap=project(side*x,center,height);
+                for(let j=0;j<N;j++)quad('bone',cap,next[j],next[(j+1)%N],cap,ribTones[j]);
+              }
+              last=next;
+            }
+            ring(0,-.008,h,0,-1);
+            ring(w*.68,.002,h-.009,.5,-.85);
+            ring(w,.038,h-.025,1,0);
+            ring(w*.89,.074,h-.036,.7,.7);
+            ring((w+end)*.5,.095,h-.031,.25,1);
+            ring(end,i<3?.082:.09,h-.016,0,1,true);
           }
         }
         skull(y,jaw);
