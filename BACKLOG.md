@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.
+
 - Matron · 18 December. GalleryFlag covers eight saved charge values and active lightning on reload. Check that the journal and warning circle agree after resuming mid-strike on Floor V.
 - Startup · 18 December. Check Reload game with keyboard and touch after an interrupted download. A slow map can still open after the 15-second warning. Verify the primary save and checkpoint survive a failed first view on a physical phone.
 - Throne Room · 18 December. Aim at the barrel before preparing the altar or breaking a tooth. Turn back to continue the rite. An ordinary hit against a Wight or Wraith now reports half damage until the combined weapon and Might bonus reaches +1. Check this feedback during a crowded fight and confirm mobile reset, cancel and retry on hardware.
