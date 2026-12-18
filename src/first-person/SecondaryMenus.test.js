@@ -31,3 +31,23 @@ for(const cmd of ['menu','map','pack','journal','hero']){
     assert(!g.running);
   });
 }
+
+test('A new primary touch retires a lost secondary release',async()=>{
+  const {listeners:l,document,elements}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+  const button={dataset:{cmd:'menu'}};
+  const target={closest:()=>button};
+  document.elementFromPoint=()=>target;
+  function send(type,id,primary){
+    l[type]({type,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,
+      clientX:primary?100:730,clientY:primary?280:60,target:primary?{closest:()=>null}:target});
+  }
+  send('pointerdown',1,true);
+  send('pointerdown',2,false);
+  send('pointerup',1,true);
+  // Neither up nor cancel reached the document for contact 2.
+  send('pointerdown',3,true);
+  send('pointerdown',4,false);
+  send('pointerup',4,false);
+  assert(elements.modal.open);
+  assert.equal(elements.modal.className,'menu');
+});

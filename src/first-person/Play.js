@@ -1236,6 +1236,9 @@
     audioStart();
     // Only the very next contact can complete a tap-and-hold. A second
     // finger may look or attack without stealing an active sneak.
+    // A new primary touch starts a fresh contact sequence. An old secondary
+    // tap may have lost both release and cancellation outside the document.
+    if(e.pointerType==='touch'&&e.isPrimary)mouse.promptTap=null;
     const tap=mouse.padTap;
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;

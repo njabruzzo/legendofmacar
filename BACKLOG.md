@@ -59,4 +59,4 @@ A peer could update either automatic slot while confirmation remained open. Comp
 
 ### Touch menus while steering
 
-Allow a secondary finger to open the menu, map, pack, journal or a portrait while the movement thumb remains down. Opening a dialog clears movement. Five deterministic regressions passed and a different portrait on release was ignored. Next test recovery if both release and cancellation are lost, preserving toolbar redraws.
+Allow a secondary finger to open the menu, map, pack, journal or a portrait while steering. Opening a dialog clears movement. A new primary gesture discards stale secondary taps after lost release and cancellation. Six regressions and 354 integrated checks passed. Physical touch verification remains open.
