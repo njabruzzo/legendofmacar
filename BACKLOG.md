@@ -76,3 +76,7 @@ One blinded reviewer sampled five of 51 software frame pairs comparing local 211
 ### REL-01 saved remains
 
 A visible saved body with no art key crashed the first software frame at View.texture (startsWith). Reproduced with a real saved expedition modified in the local Node canvas harness. Filter malformed poses from the render list while preserving saved records and kill state. The same frame rendered after the fix. Creatures checks one valid and six malformed records. Combined staging passed 440 checks with unchanged encounter results.
+
+### ROUTE-01 ring decision
+
+The first awakening and journal now explain that the ring decision lasts for the expedition. The journal identifies the wearer alongside the existing armor effect after reload. Four PlayHarness cases cover both choices, keyboard and simulated touch layouts, deferral, key repeat and shifted symbols. Combined staging passed 470 checks and unchanged encounter results.
