@@ -13,6 +13,11 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
+  function foeSize(k,boss,guard){
+    if(typeof k!=='string'||!Object.hasOwn(root.Chambers.art,k))return 1.95;
+    return boss?3.4:guard&&k!=='thinOne'?2.7:
+      ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+  }
   const meleeReach=m=>m.boss?2.52:m.size<1.3?1.65:2.22;
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
@@ -391,6 +396,12 @@
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
           m.ix=r.ix;
+          // Rebuild missing render and collision data without rerolling combat.
+          if(typeof m.art!=='string'||!m.art){
+            const art=root.Chambers.art;
+            m.art=typeof m.key==='string'&&Object.hasOwn(art,m.key)?art[m.key]:'goblin';
+          }
+          if(!Number.isFinite(m.size)||m.size<=0)m.size=foeSize(m.key,m.boss,m.guard);
           // Both combat and peaceful encounters sum saved rewards. Repair
           // malformed values without rerolling a foe or losing a variant.
           if(!Number.isSafeInteger(m.xp)||m.xp<0){
@@ -522,8 +533,7 @@
       this.floor.foes[ix]=keys.map((k,i)=>{
         const m=this.monster(k);
         const {x,y}=this.spawnPoint(a,k,i,keys.length,guard);
-        const size=m.boss?3.4:guard&&k!=='thinOne'?2.7:
-          ({rat:.7,beetle:.77,centipede:.59,wolf:1.2,spider:1.1,spiderHuge:1.85,spiderGiant:2.26,phasespider:1.61,warg:1.49,hellHound:1.58,kobold:1.4,goblin:1.48,firegiant:3.1,ogress:2.7}[k]||1.95);
+        const size=foeSize(k,m.boss,guard);
         return Object.assign(m,{ix,x,y,sx:x,sy:y,guard,size,phase:i*1.51+ix,mode:'idle',cd:.4+i*.17,wind:0,hits:0,flash:0});
       });
       this.mobs.push(...this.floor.foes[ix]);
