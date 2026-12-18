@@ -79,3 +79,19 @@ Protocol v1.0; exact main [1426871](https://github.com/njabruzzo/legendofmacar/c
 | Performance / stability | unknown / n/a / — | Exact Pages deployment succeeded. Joint matrix reuse is an optimization, not a measured frame-time improvement. No new hardware measurements. |
 
 Coverage 0/8; total and deltas unknown. HOLD. Next: run #617 on the exact integrated base, check continuous diagonal steering, planted turns and reversed strides in native footage, then independent motion/combat review. Keep the commercial references and scenario protocol fixed. Local Git DNS failed; this cycle used repository reads and isolated candidate branches. No separately launched Codex worker or independent reviewer is claimed. Watchdog record at 02:45 UTC indicated live development and no recovery launch; active PRs were left to their owners.
+
+### Evidence checkpoint: 0ea75c3 (17 December 2026 local / 18 December UTC)
+Protocol v1.0; exact main [0ea75c3](https://github.com/njabruzzo/legendofmacar/commit/0ea75c3c5065fa89da81ea0a9ceb0291c7b80a01) deployed by [Pages 50223134704](https://github.com/njabruzzo/legendofmacar/actions/runs/50223134704) (build, report and deploy jobs successful). Main push QA [50223136482](https://github.com/njabruzzo/legendofmacar/actions/runs/50223136482) in progress at inspection. Fixed baseline and benchmark references unchanged.
+
+| Dimension | Score / confidence / delta | New evidence and limitation |
+| --- | --- | --- |
+| Visuals / lighting | unknown / n/a / — | #647 dragon silhouette cleanup is a candidate, not yet deployed at inspection. PR records software and SwiftShader captures; this author did not inspect the raw evidence or establish reviewer independence. |
+| Models / animation | unknown / n/a / — | #617 merged; #641 blends a dig stroke into maul and rune attacks. New candidate #651 fixes procedural skeleton support-foot swaps under steering: 172 failures before and 0 after over 18,537 assertions in actual-source isolated JS with assertion/file shim; 256 new knee/ankle checks. No native comparison or independent judging for #651. |
+| Combat feel | unknown / n/a / — | #643 exposes Bone Crown damage; #646 corrects malformed restored rounds. No matched independent play judgment. |
+| Enemy / companion AI | unknown / n/a / — | No new independent actor-trace comparison. |
+| Audio | unknown / n/a / — | #621 constant-signal fallback merged. No matched listening capture. |
+| Exploration / level design | unknown / n/a / — | #640 clarifies altar preparation and ritual strike guidance, #645 restores invalid Bone Crown choices. No commercial route comparison. |
+| UI / immersion | unknown / n/a / — | #634 guards during drag-look and #635 separates mobile quest text and controls; no physical-device usability review here. |
+| Performance / stability | unknown / n/a / — | #644 optimizes software rendering; no new physical hardware benchmark reviewed. Deployment succeeded. |
+
+Coverage 0/8; total and deltas unknown. HOLD. New provenance candidate makes the private gauntlet key contain exact clean checkout SHAs, per-frame SHA-256 hashes and matching scenario counts, rejecting dirty/moving roots and output within a checkout. It does not itself capture or score benchmark evidence. Next: execute full paired capture on native clean worktrees and independent review; verify #651 plus fresh main in native QA before merge. Watchdog at 03:44 UTC verified live work, no recovery launched. No separately dispatched workers or independent judges by this author; local Git network DNS failed.

@@ -4,13 +4,34 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const {randomInt}=require('node:crypto');
+const {randomInt,createHash}=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
 function scenarioFactory(create,seed=219){
   let state=seed;
   const random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
   const fresh=()=>{state=seed;return create(random)};
   return {random,fresh};
+}
+
+// Keep provenance outside the blind review directory. Refuse to identify
+// dirty or moving worktrees as immutable commits.
+function cleanRevision(root){
+  const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
+  const sha=git('rev-parse','HEAD');
+  assert(/^[0-9a-f]{40}$/.test(sha),'Expected a full commit SHA');
+  assert.equal(git('status','--porcelain','--untracked-files=normal'),'','Dirty capture checkout: '+root);
+  return sha;
+}
+function frameHashes(dir){
+  return Object.fromEntries(fs.readdirSync(dir).filter(name=>name.endsWith('.png')).sort().map(name=>
+    [name,createHash('sha256').update(fs.readFileSync(path.join(dir,name))).digest('hex')]));
+}
+function matchedFrames(a,b){
+  const names=Object.keys(a);
+  assert(names.length>0,'No captured frames');
+  assert.deepEqual(names,Object.keys(b),'Capture scenarios do not match');
+  return names.length;
 }
 
 async function capture(root,dest){
@@ -92,10 +113,30 @@ async function main(){
   const roots=[a,b].map(p=>fs.realpathSync(p));
   assert.notEqual(roots[0],roots[1]);
   if(randomInt(2))roots.reverse();
-  fs.mkdirSync(out);
-  for(const [i,root] of roots.entries())await capture(root,path.join(out,'review','AB'[i]));
-  fs.writeFileSync(path.join(out,'key.json'),JSON.stringify({A:roots[0],B:roots[1]},null,2));
+  const target=path.resolve(out);
+  const dest=path.join(fs.realpathSync(path.dirname(target)),path.basename(target));
+  for(const root of roots){
+    const relative=path.relative(root,dest);
+    assert(relative==='..'||relative.startsWith('..'+path.sep)||path.isAbsolute(relative),
+      'Output must be outside both checkouts');
+  }
+  const revisions=roots.map(cleanRevision);
+  fs.mkdirSync(dest);
+  const evidence={};
+  for(const [i,root] of roots.entries()){
+    const label='AB'[i],dir=path.join(dest,'review',label);
+    await capture(root,dir);
+    assert.equal(cleanRevision(root),revisions[i],'Checkout changed during capture');
+    evidence[label]={sha:revisions[i],frames:frameHashes(dir)};
+  }
+  const frameCount=matchedFrames(evidence.A.frames,evidence.B.frames);
+  // Recheck both roots after the pair, not just after their own captures.
+  roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
+  fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
+    A:roots[0],B:roots[1],protocol:'software-pose-v1',seed:219,viewport:[560,315],
+    renderer:'software',style:'Hybrid',frameCount,evidence
+  },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-module.exports={scenarioFactory};
+module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
