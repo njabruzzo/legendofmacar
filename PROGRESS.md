@@ -433,3 +433,5 @@ At 1.35 seconds the combat notice outlasted the 0.85-second window to start a ri
 - CTRL-01 • SecondaryDirections reproduced an ignored second-finger tap on the awakening guide while steering. Require release on the same guide and retain the movement thumb. Combined staging passed 840 checks with unchanged encounter results. Chrome two-touch verification pending. Pages 50215976034 deployed guard release at 31870d6.
 
 - CTRL-01 • GuidePortrait checks a leader switch, solo travel and automatic succession on both input layouts. The portrait cache now tracks guide changes. Combined staging passed 852 checks and unchanged encounter results. Verify Chrome diamond after reload. Pages 50216965429 deployed #622 and #624 at 96bcd6a.
+
+- REL-01 • MapHeadingRecovery reproduced a crash and stale headings before the first tick. #630 derives the map direction from restored yaw. CI 50217929843 passed at e0c2662. Pages 50218748363 deployed de50ce3. #627 Chrome run 50217745324 confirmed saved guide diamonds on laptop and emulated phone. Combined staging including #629 passed 860 first-person checks with unchanged encounter results.
