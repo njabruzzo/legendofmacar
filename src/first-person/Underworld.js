@@ -417,6 +417,18 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
+  function overlapsMelee(m,duration,mobs,step){
+    // Earlier hunters have already advanced. Project only later windups
+    // to this same instant, without moving their actual contact or timers.
+    let pending=0;
+    for(const other of step.enemyOrder||mobs){
+      if(other===m){pending=step.enemyOrder?step.dt:0;continue;}
+      if(other.hp<=0||!other.wind||other.casting)continue;
+      const wind=countdown(other.wind,pending);
+      if(wind&&(beforeExpiry(other.duration-wind,.12)||beforeExpiry(Math.abs(wind-duration),.32)))return true;
+    }
+    return false;
+  }
   const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
@@ -1356,18 +1368,18 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A nearby altar, seal, relic or trap behind Macar is a fallback. Only deliberate
+      // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
-      const rearQuest=best&&supplyFallbacks.has(best.act);
+      const rearQuest=best&&(best.dormant||supplyFallbacks.has(best.act));
       const rearTrap=best?.act==='trap';
       if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
-        if(!best&&tools&&this.canReachProp(tools)){
-          if(this.approach())return null;
+        if(tools&&this.canReachProp(tools)&&aimed(tools)){
+          if(this.approach())return best;
           return {...tools,act:'tools',label:'Search tools'};
         }
         const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
@@ -2375,8 +2387,7 @@
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
-          if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
-              (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+          if(!cast&&overlapsMelee(m,duration,this.mobs,defense))return;
           // A close ambush can reach windup without a pursuit step.
           m.turnToChase=false;
           m.casting=cast;m.attack=attack;
@@ -3007,7 +3018,8 @@
       }
       this.meleeStep(dt,wardAtStart);
       if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
-      for(const m of attackOrder(this.mobs,dt)){
+      defense.enemyOrder=attackOrder(this.mobs,dt);
+      for(const m of defense.enemyOrder){
         if(early?.includes(m))continue;
         this.enemyStep(m,dt,defense);
         if(this.s.dead||this.s.won)return;
