@@ -1284,6 +1284,8 @@
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
+        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&m.mode==='idle'&&Number.isFinite(m.yaw)&&
+          Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
         if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
@@ -2112,8 +2114,11 @@
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
       const rate=m.mode==='chase'?7:4;
-      // Plant on patrol and on the way home. Combat backsteps stay free.
-      const pivot=m.mode==='idle'||m.mode==='return'?plantForTurn(m,x,y,dt,rate):undefined;
+      // A surprised patrol plants for its first turn. Once underway,
+      // leave combat sidesteps, knockback recovery and pursuit free.
+      const opening=m.turnToChase===true&&!m.flee&&!m.hits;
+      const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
+      if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
