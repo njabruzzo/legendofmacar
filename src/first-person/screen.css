@@ -453,7 +453,7 @@ dialog.speech{width:min(570px,94vw)}
   .touch #hint .directions{max-width:100%}
 }
 @media (orientation:portrait) and (max-height:620px){
-  .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 8px)}
+  .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
   .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
 }
 

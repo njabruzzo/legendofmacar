@@ -446,9 +446,10 @@ async function checkFirstAwakening(p,vp){
           const clearance=await p.$eval(guide,b=>{
             const stick=document.querySelector('#stick').getBoundingClientRect();
             const box=b.getBoundingClientRect();
-            return {gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
+            const actions=document.querySelector("#actions").getBoundingClientRect();
+            return {actionsGap:actions.top-box.bottom,gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
           });
-          if(clearance.gap<0||clearance.right<0||clearance.overflow>1)
+          if(clearance.actionsGap<0||clearance.gap<0||clearance.right<0||clearance.overflow>1)
             throw Error('Guide obstructs movement '+JSON.stringify({width,height,...clearance}));
           console.log('PASS awakening guide clears joystick',JSON.stringify({width,height,...clearance}));
         }
