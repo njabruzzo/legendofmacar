@@ -1279,9 +1279,9 @@ async function checkResetKeyboard(p,vp){
 }
 // Simulate a failed first draw on a healthy canvas. Do not destroy the
 // actual GPU context or rebuild resources during this UI recovery check.
-async function checkGraphicsRetry(p,vp){
+async function checkGraphicsRetry(p,vp,live=false){
   const selector='#modal [data-cmd="retryGraphics"]';
-  await p.evaluate(()=>{
+  await p.evaluate(live=>{
     const scene=document.getElementById('scene');
     const {prepare,render}=MacarView;
     window.graphicsProbe={prepare,render,attempts:0};
@@ -1290,9 +1290,11 @@ async function checkGraphicsRetry(p,vp){
       if(++window.graphicsProbe.attempts===1)throw Error('Simulated first draw failure');
       return render(...args);
     };
-    scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
-    scene.dispatchEvent(new Event('webglcontextrestored'));
-  });
+    if(!live){
+      scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+      scene.dispatchEvent(new Event('webglcontextrestored'));
+    }
+  },live);
   try{
     await p.waitForSelector(selector,{visible:true,timeout:5000});
     if(!await p.$eval(selector,b=>document.activeElement===b))throw Error('Retry graphics lost focus');
@@ -1302,7 +1304,7 @@ async function checkGraphicsRetry(p,vp){
       !document.querySelector('[data-recovery]'),{timeout:5000});
     await p.click('#modal [data-cmd="close"]');
     await p.waitForFunction(()=>window.graphicsProbe.attempts>2&&!document.querySelector('#modal').open,{timeout:5000});
-    console.log('PASS '+vp+' simulated graphics retry waits for explicit resume');
+    console.log('PASS '+vp+(live?' live draw':' simulated graphics')+' retry waits for explicit resume');
   }finally{
     await p.evaluate(()=>{
       const {prepare,render}=window.graphicsProbe;
@@ -2219,6 +2221,7 @@ async function runExpedition(base,vp,browser){
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
     await checkGraphicsRetry(p,vp);
+    await checkGraphicsRetry(p,vp,true);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
