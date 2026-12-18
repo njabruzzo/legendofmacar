@@ -625,9 +625,11 @@
     }
     displayedEnemy=enemy;
   }
-  let shownThreat=null,shownDefense=null,shownField;
+  let shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
+    shownDoses=Math.ceil(t.poison/2);
+    shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
@@ -742,7 +744,7 @@
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
-    const poisonHint=t.poison>0?'Poisoned · '+2*Math.ceil(t.poison/2)+' HP at risk':'';
+    const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     if(!b&&poisonHint){
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
@@ -766,7 +768,7 @@
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
       else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
     }
-    const shieldHint=t.shield&&!g.suppressed?
+    const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
     if(b&&poisonHint){
       guideUntil=0;
@@ -1673,6 +1675,8 @@
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(guarding!==g.guarding||tier!==staminaTier())hud();
+    else if(shownDoses!==Math.ceil(g.timers.poison/2)||
+      shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
     // Crossing a hazard boundary changes the safe action immediately.
     // Keep progress-only redraws on the ordinary HUD timer.
     else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
