@@ -68,8 +68,9 @@
   const startingXP=4001,brotherHPGain=5;
   const levelHP=i=>i?brotherHPGain:8;
   function recoverFlag(value){
-    if(value==='false'||value==='0'||value===0)return false;
-    if(value==='true'||value==='1'||value===1)return true;
+    const flag=typeof value==='string'?value.trim().toLowerCase():value;
+    if(flag==='false'||flag==='0'||flag===0)return false;
+    if(flag==='true'||flag==='1'||flag===1)return true;
     return value;
   }
   function recoverHealthLimits(state){

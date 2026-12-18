@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 const id='legendofmacar.underworld.book1.v2';
 
-for(const field of ['dead','won','set'])for(const value of ['false','0']){
+for(const field of ['dead','won','set'])for(const value of ['false','0',' False ',' 0 ']){
   test('Text '+field+'='+value+' does not end an expedition or prepare the altar',async()=>{
     const {game}=await boot();
     const s=game.s;

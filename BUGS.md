@@ -242,3 +242,7 @@ Reset and timed autosave could replace the fallback despite a failed primary sav
 ### Dispersed combat guide
 
 Cycling after a guide fell in battle selected solo travel because the missing guide had no index in the living roster. Resume with the first living brother. CombatGuideCycle verifies keyboard and simulated touch selection, retained fighters and explicit solo travel.
+
+### Legacy save flags
+
+A padded or mixed-case false value could send a live expedition to the death or victory screen, prepare the altar or unlock stairs. Normalize recognized Boolean strings while retaining unknown values. Seven checks failed before the fix. All 438 first-person checks passed afterward with an unchanged encounter matrix.
