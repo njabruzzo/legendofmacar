@@ -207,3 +207,25 @@ test('Malformed charge time cannot lock the Lord or force damage during load',()
   assert.ok(h.emberLord.wind>0);
   assert.ok(!h.fx.flareImpact);
 });
+
+for(const direction of [-1,1])for(const ms of [5,15]){
+  test('Ember bolt checks the pool at '+ms+' ms while '+(direction===1?'leaving':'entering'),()=>{
+    for(const hz of [30,60,120,240]){
+      const g=lair(()=>.99),owner=g.emberLord;
+      const edge=g.pool.x+g.pool.half;
+      const velocity=direction*3.62,at=ms/1000;
+      Object.assign(g.p,{x:edge-velocity*.01,y:g.pool.y,yaw:0});
+      g.mobs=[];
+      g.shots=[{x:g.p.x+velocity*at,y:g.p.y-.52-5.5*at,z:1,vx:0,vy:5.5,life:1,owner}];
+      const receive=g.receive.bind(g);
+      let contact;
+      g.receive=(m,r,source,t,...rest)=>{
+        contact=g.time-1/hz+t;
+        return receive(m,r,source,t,...rest);
+      };
+      for(let i=0;i<Math.ceil(hz*.02)&&g.shots.length;i++)g.tick(1/hz,{side:direction});
+      assert(Math.abs(contact-at)<1e-8,'contact at '+contact);
+      assert.equal(!!g.fx.quench,velocity*(at-.01)<0,hz+' Hz');
+    }
+  });
+}
