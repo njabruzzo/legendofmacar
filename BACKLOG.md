@@ -29,6 +29,10 @@ The first awakening and journal now explain that the ring decision lasts for the
 
 A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Chrome run 50241539578 passed retreat during a maul swing and doorway cover on laptop and emulated phone.
 
+### ROUTE-01 · Pin detours · 18 December
+
+Following the compass from behind a chest on II or stairs on IV, VII and VIII stalled on 38 of 20,337 sampled routes. The new approach waypoint cleared every sampled route at 30 ms steps on cleared floors. PinDetour exercises those four starting positions at three tick rates with walking and sprint input. Check the visible guide on a guarded route next.
+
 ### WORLD-01 · 17 December
 
 Movement and prompt audit on 997ea70 reached 349 props across ten floors from cleared room centers. Of these, 327 responded along the straight approach and 22 needed a sidestep in this script. Tested 147 barrels, 51 stands, 45 bone piles, 40 tool piles and 66 braziers with one rune available. This does not cover travel between rooms, live combat, visual legibility or reward outcomes.

@@ -59,7 +59,7 @@
       if(!solidItem(item,g.s.ix))continue;
       const x=item.x-p.x,y=item.y-p.y;
       const t=(x*dx+y*dy)/length2;
-      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return true;
+      if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return item;
     }
     return false;
   }
@@ -871,8 +871,20 @@
       const area=this.world.areas[this.s.ix];
       const across=towards.x===area.x?'x':'y';
       if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
-        this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
+        const approach={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
           afterTurn:next,across};
+        this.guide=approach;
+        // A player pinning a room from behind a chest or stair needs
+        // a clear first step before heading back to the central aisle.
+        const obstacle=itemInPath(this,area);
+        if(obstacle){
+          const dx=area.x-this.p.x,dy=area.y-this.p.y;
+          const side=dx*(obstacle.y-this.p.y)-dy*(obstacle.x-this.p.x)>0?-1:1;
+          const scale=side/dist(area,this.p);
+          const via={x:obstacle.x-dy*scale,y:obstacle.y+dx*scale};
+          if(this.world.free(via.x,via.y)&&!itemInPath(this,via))
+            this.guide={...approach,towards:via,waypoint:via,remaining:dist(via,area)+approach.remaining,via:approach};
+        }
       }else this.guide=next;
     }
     nextScout(){
@@ -1525,7 +1537,9 @@
         this.guidance();
       }
       const guide=this.guide;
-      if(guide?.afterTurn){
+      if(guide?.via){
+        if(!itemInPath(this,a))this.guide=guide.via;
+      }else if(guide?.afterTurn){
         // Allow an early turn into the clear lane without sending the
         // player back to the centre if they cut the corner themselves.
         const lateral=Math.abs(p[guide.across]-a[guide.across]);
