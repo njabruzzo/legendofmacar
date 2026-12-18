@@ -66,3 +66,20 @@ for(const [timer,hint] of [['swing','finish your attack'],['evade','finish dodgi
     assert.doesNotMatch(elements.modal.innerHTML,new RegExp(hint));
   });
 }
+
+for(const count of [0,1,2])test('Prayer reports capped healing and actual revivals, count='+count,async()=>{
+  const {game:g,listeners,elements}=await boot({coarse:count===2});
+  const party=g.s.party;
+  party[4].up=true;
+  party[0].hp=party[0].max-1;
+  for(let i=1;i<=count;i++)Object.assign(party[i],{up:true,hp:0});
+  const before=party.map(p=>p.hp);
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  click('powers');
+  click('power','4');
+  const hp=party.reduce((sum,p,i)=>sum+p.hp-before[i],0);
+  assert.equal(party[0].hp,party[0].max);
+  const result='Stone prayer · +'+hp+' HP'+(count?' · '+count+' revived':'');
+  assert.equal(g.s.log[0],result);
+  assert.ok(elements.notice.innerHTML.includes(result));
+});

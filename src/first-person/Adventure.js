@@ -656,8 +656,19 @@
       if(i===0)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d8')+s.lv));
       if(i===1){hurt(e,this.dice('3d8'));e.ac=Math.max(7,e.ac-3);}
       if(i===2)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d6')));
-      if(i===4){s.party.forEach((p,j)=>this.heal(j,this.dice('2d8')+s.lv));this.fx.heal=true;}
-      this.say(roster[i].power+' · '+(i===4?'The company recovers.':i===3?'Enemy attacks blocked.':total+' damage'));
+      let result=i===3?'Enemy attacks blocked.':total+' damage';
+      if(i===4){
+        let restored=0,revived=0;
+        s.party.forEach((p,j)=>{
+          const before=p.hp;
+          this.heal(j,this.dice('2d8')+s.lv);
+          restored+=p.hp-before;
+          if(before<=0&&p.hp>0)revived++;
+        });
+        this.fx.heal=true;
+        result='+'+restored+' HP'+(revived?' · '+revived+' revived':'');
+      }
+      this.say(roster[i].power+' · '+result);
       return true;
     }
     retaliate(guarding,opening=false){
