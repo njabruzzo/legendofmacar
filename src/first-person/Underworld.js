@@ -422,7 +422,7 @@
       if(Number.isFinite(s.brewSeconds)&&s.brewSeconds>0&&s.brewSeconds<=drinkDelay)
         this.timers.brew=s.brewSeconds;
       else delete s.brewSeconds;
-      this.pendingStrike=null;this.swingKind=null;this.guardPose=0;
+      this.pendingStrike=null;this.swingKind=null;this.interruptedDig=0;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
@@ -2250,8 +2250,9 @@
       }
       if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
       if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
+      this.interruptedDig=t.dig;
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
-      t.swing=cast ? .74:maulTiming.duration;this.guarding=false;
+      t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
       if(!cast){
         // Commit one target and direction at windup; never retarget mid-swing.
