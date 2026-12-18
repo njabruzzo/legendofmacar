@@ -1168,6 +1168,11 @@
       return;
     }
     if(!g||sceneLost)return;
+    if(cmd==='go'){
+      const descend=panel==='descend'&&arg===detail;
+      const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
+      if(!descend&&!revisit)return;
+    }
     if(cmd==='use'&&g.revivals.length)return;
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button

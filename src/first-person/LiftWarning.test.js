@@ -98,3 +98,31 @@ test('Arrival lift lists only reached campaign floors and preserves unknown reco
   assert.equal(g.s.n,1);
   for(const key of extra)assert.ok(Object.hasOwn(g.s.floors,key));
 });
+
+test('Stale travel never sends an unclaimed tooth to the altar',async()=>{
+  const {g,use,click}=await expedition();
+  g.floor.guard=g.floor.lever=true;
+  g.refresh();
+  const first=g.data.quest.id;
+  use('lift');
+  click('close');
+  click('go',2);
+  assert.equal(g.s.n,1);
+  assert.ok(!g.s.altar.includes(first));
+  use('lift');
+  click('go',2);
+  const second=g.data.quest.id;
+  g.floor.guard=g.floor.lever=true;
+  g.refresh();
+  use('return');
+  click('go',3);
+  assert.equal(g.s.n,2,'Arrival lift cannot visit a new floor');
+  assert.ok(!g.s.altar.includes(second));
+  click('close');
+  use('lift');
+  click('go',1);
+  assert.equal(g.s.n,2,'Descend cannot accept an old arrival lift destination');
+  click('go',3);
+  assert.equal(g.s.n,3);
+  assert.equal(g.s.altar.filter(id=>id===second).length,1);
+});
