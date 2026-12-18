@@ -1102,6 +1102,29 @@ async function checkDragRelease(p,vp){
         if(window.dragProbe.calls!==count+1)throw Error(pointerType+' missed release displacement');
       }
     });
+    await p.evaluate(()=>{
+      const proto=MacarWorld.Expedition.prototype,probe=window.dragProbe;
+      probe.tick=proto.tick;probe.command=proto.command;
+      probe.attacks=0;probe.blockFrames=0;
+      proto.tick=function(dt,input){
+        if(input?.block)probe.blockFrames++;
+        probe.blocking=!!input?.block;
+        return probe.tick.apply(this,arguments);
+      };
+      proto.command=function(cmd){
+        if(cmd==='attack')probe.attacks++;
+        return probe.command.apply(this,arguments);
+      };
+    });
+    await p.mouse.down();pressed=true;
+    try{
+      await p.mouse.down({button:'right'});
+      await p.waitForFunction(()=>window.dragProbe.blockFrames>=2,{timeout:5000});
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>!window.dragProbe.blocking,{timeout:5000});
+    await p.mouse.up();pressed=false;
+    if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard chord fired an attack');
+    console.log('PASS '+vp+' right click guards during drag without a tap attack');
     console.log('PASS '+vp+' release displacement turns without a move event');
     console.log('PASS '+vp+' synthetic pen hover stops drag');
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
@@ -1114,6 +1137,10 @@ async function checkDragRelease(p,vp){
         const probe=window.dragProbe,game=document.querySelector('#game');
         window.removeEventListener('pointermove',probe.move,true);
         MacarWorld.Expedition.prototype.face=probe.face;
+        if(probe.tick){
+          MacarWorld.Expedition.prototype.tick=probe.tick;
+          MacarWorld.Expedition.prototype.command=probe.command;
+        }
         if(probe.lock)Object.defineProperty(game,'requestPointerLock',probe.lock);
         else delete game.requestPointerLock;
         delete window.dragProbe;
