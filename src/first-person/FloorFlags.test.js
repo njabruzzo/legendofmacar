@@ -53,3 +53,23 @@ for(const escort of [false,true]){
   const restored=new Expedition(book,saved,()=>.5);
   assert.equal(restored.stair,true);
 }
+
+// A missing victory marker cannot strand a cleared encounter or respawn its boss.
+for(const stage of ['alive','escort','cleared'])for(const absent of [null,undefined]){
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;
+  game.travel(2);
+  const boss=game.mobs.find(m=>m.boss);
+  if(stage!=='alive'){
+    for(const m of game.floor.foes[boss.ix])if(m.boss||stage==='cleared')m.hp=0;
+    game.cleanup();
+  }
+  game.floor.boss=absent;
+  const restored=new Expedition(book,copy(game.s),()=>.5);
+  assert.equal(!!restored.stair,stage!=='alive',stage+' stair after loss of boss flag');
+  assert.equal(restored.mobs.some(m=>m.boss),stage==='alive');
+  if(stage!=='alive'){
+    restored.travel(3);
+    assert.equal(restored.s.n,3);
+  }
+}
