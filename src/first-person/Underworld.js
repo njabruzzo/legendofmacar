@@ -2597,7 +2597,8 @@
         for(const m of dead){
           const f=this.floor,ix=m.ix,group=f.foes[ix];
           f.foes[ix]=group.filter(e=>e.hp>0);
-          if(f.foes[ix].length||f.cleared.includes(ix)||m.guard&&f.guard)continue;
+          // The ruby encounter owns its lever independently of ordinary room clears.
+          if(f.foes[ix].length||(m.guard?f.guard:f.cleared.includes(ix)))continue;
           if(m.guard)f.guard=true;else f.cleared.push(ix);
           if(this.s.n===10&&f.boss&&this.rooms[ix].action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-this.s.xp));
           this.s.bag.rations+=this.roll(3)===1?1:0;
