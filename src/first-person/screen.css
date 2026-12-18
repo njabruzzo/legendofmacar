@@ -457,3 +457,11 @@ dialog.speech{width:min(570px,94vw)}
     .touch #hint .directions{max-width:100%}
   }
 }
+
+/* Combat can hide the location header. Keep the menu hit area unchanged. */
+.tool[data-save-warning]{position:relative}
+.tool[data-save-warning]::after{
+  content:"!";position:absolute;top:-3px;right:-3px;pointer-events:none;
+  width:16px;height:16px;border-radius:50%;background:#851d13;color:#fff4d6;
+  box-shadow:0 0 0 1px #ffce7a;font:bold 14px/16px sans-serif;text-align:center;
+}

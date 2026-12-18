@@ -538,12 +538,25 @@
       Math.abs(delta)<.28?'Adjust your aim':delta<0?'Turn left':'Turn right';
     return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
   }
+  let menuWarning='';
+  function updateSaveWarning(warning){
+    if(warning===menuWarning)return;
+    const menu=$('tools').querySelector('[data-cmd="menu"]');
+    if(!menu)return;
+    menuWarning=warning;
+    if(warning)menu.dataset.saveWarning=warning;
+    else delete menu.dataset.saveWarning;
+    const label=warning?'Game menu · '+warning:'Game menu';
+    menu.setAttribute('aria-label',label);
+    menu.dataset.hint=label+'  [Esc]';
+  }
   function hud(){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
-    const saveLabel=saveConflict||preserveSave||pausedRead?'Autosave paused':
-      failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'Legend of Macar';
+    const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
+      failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
+    const saveLabel=saveWarning||'Legend of Macar';
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>'+saveLabel+' &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
@@ -580,6 +593,7 @@
       }
       gearState=bar;
     }
+    updateSaveWarning(saveWarning);
     // Only touch the mounted button when the displayed tenth changes.
     const wait=s.bag.potion?Math.ceil(t.brew*10):0;
     if(wait!==drinkWait){
