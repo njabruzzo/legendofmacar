@@ -471,7 +471,9 @@
     }
     const raise=z-floor;
     const palm=m.casting&&m.wind&&model.palm;
-    if(palm||m.recovery&&!m.casting){
+    // Contacts belong to the current pose, not a previous attack or cast.
+    buf.contact=undefined;
+    if(m.fallenAt==null&&m.risingAt==null&&(palm||m.recovery&&!m.casting)){
       const b=transforms[palm?6:2],[u,f,w]=palm||model.contact;
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
