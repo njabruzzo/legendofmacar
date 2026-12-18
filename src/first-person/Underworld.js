@@ -729,7 +729,9 @@
     }
     get runeReach(){return 14;}
     get enemies(){
-      const target=this.aim(this.runeReach,.35);
+      return this.runeTargets(this.aim(this.runeReach,.35));
+    }
+    runeTargets(target){
       if(!target)return [];
       return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&this.world.clear(this.p,m))].slice(0,3);
     }
@@ -2359,7 +2361,8 @@
         this.message='Company at full health · No rune spent';return;
       }
       const ambush=cast?null:this.ambushTarget;
-      const m=cast?this.aim(this.runeReach,.35):ambush||this.maulTarget,support=rune===3||rune===4;
+      const support=rune===3||rune===4;
+      const m=support?null:cast?this.aim(this.runeReach,.35):ambush||this.maulTarget;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       // Alert the eye before spending focus, including an opening ranged shot.
       if(cast&&this.tyrant){
@@ -2389,19 +2392,19 @@
         return;
       }
       this.fx.swing=true;
-      const before=new Map(this.mobs.map(e=>[e,e.hp]));
-      if(m&&!support)this.alert(m.ix);
-      const victims=this.enemies;
-      if(!this.power(rune))return;
+      // Damage, interrupts and recoil all use the same committed targets.
+      if(m)this.alert(m.ix);
+      const victims=support?[]:rune===1?[m]:this.runeTargets(m);
+      const before=victims.map(foe=>foe.hp);
+      if(!this.power(rune,victims))return;
       t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
       if(rune===3){
         t.shield=shieldDuration;
         this.recordShield();
       }
       if(!support){
-        const hitList=rune===1?[m]:victims;
         if(this.fx.runeGuard)this.message+=' · Rune damage to King halved';
-        for(const foe of hitList){
+        for(const foe of victims){
           if(this.suspended(foe))continue;
           this.alert(foe.ix);foe.flash=.24;
           if(foe===this.shaman&&this.chiefRally&&(foe===m||rune===2))this.breakRally();
@@ -2416,7 +2419,9 @@
       }
       if(m&&!support)s.combat.round++;
       const assist=m&&!support?this.crownAssist(m):null;
-      for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
+      victims.forEach((foe,i)=>{
+        if(foe.hp<before[i])this.recoil(foe,this.p,before[i]-Math.max(0,foe.hp));
+      });
       this.finishStrike(assist);
     }
     finishStrike(assist){
