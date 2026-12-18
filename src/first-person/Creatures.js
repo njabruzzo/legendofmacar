@@ -166,7 +166,7 @@
   // in the bind frame, where local -Y faces forward and +Z is up.
   function queenMesh(spider){
     const xyz=[...spider.xyz],rest=[...spider.rest],tri=[...spider.tri];
-    const head=26,scale=51,fang=new Set();
+    const head=26,scale=51,fang=new Set(),fangSockets=[];
     for(let i=0;i<xyz.length/3;i++){
       if(spider.bone[i*4]===head&&Math.abs(xyz[3*i])*scale<.12&&
           xyz[3*i+2]*scale<.30&&-xyz[3*i+1]*scale>.32)fang.add(i);
@@ -184,6 +184,8 @@
       // Curved ivory hooks with a dark root and a bevel along the blade.
       const ring=(x,h,z,r)=>[point(x-r,h,z,true),point(x,h,z+r,true),point(x+r,h,z,true),point(x,h,z-r,true)];
       const root=ring(.066,.30,.36,.063),base=ring(.072,.23,.399,.051);
+      // Front of each bevel, below the eyes and attached to the moving hook.
+      fangSockets.push(base[1]*3);
       const bend=ring(.085,.181,.427,.026),tip=point(.014,.166,.461,true);
       for(let i=0;i<4;i++){
         const j=(i+1)%4;
@@ -220,7 +222,7 @@
     const hooks=new Uint8Array(xyz.length/3);
     for(const i of fang)hooks[i]=1;
     const model={...spider,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
-      tri:Uint16Array.from(tri),bone,weight,hooks,hingeX:.065/scale,hingeZ:.337/scale};
+      tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,hingeX:.065/scale,hingeZ:.337/scale};
     // Pigment the existing lenses so the pupils never detach as the head
     // tips back. The two pairs have different radii in the bind pose.
     const coat=model.coat=markings(model,clips.spiderQueen);
@@ -265,6 +267,7 @@
     if(!buf){
       buf={points:new Float32Array(xyz.length),palette:new Float32Array(stride),
         batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
+      if(model.fangSockets)buf.batch.fangs=model.fangSockets.map(()=>({}));
       buffers.set(m,buf);
       // Render-only state must stay out of encounter saves.
       Object.defineProperty(m,'muzzle',{value:{},configurable:true});
@@ -358,6 +361,10 @@
       for(let i=2;i<pts.length;i+=3)floor=Math.min(floor,pts[i]);
       const air=floor-z,correction=clamp(air/.12)*.12-air;
       for(let i=2;i<pts.length;i+=3)pts[i]+=correction;
+    }
+    if(model.fangSockets)for(let i=0;i<model.fangSockets.length;i++){
+      const at=model.fangSockets[i],socket=buf.batch.fangs[i];
+      socket.x=pts[at];socket.y=pts[at+1];socket.z=pts[at+2];
     }
     let x=0,y=0,h=0;
     for(const i of model.face){x+=pts[i];y+=pts[i+1];h+=pts[i+2];}

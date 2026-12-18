@@ -373,7 +373,9 @@ dialog.speech{width:min(570px,94vw)}
 @media(max-aspect-ratio:1/1){
   .battle #place{display:none}
   .battle #focus{top:9.5vh}
-  .battle #notice{top:32vh}
+  /* Reserve space for the attack warning above Macar on short phones. */
+  .battle #party{top:max(25vh,calc(9.5vh + 128px))}
+  .battle #notice{top:max(32vh,calc(9.5vh + 128px));max-width:min(67vw,calc(97vw - var(--edge) - var(--face) - 90px))}
 }
 
 @media (orientation:portrait), (max-width:539px){

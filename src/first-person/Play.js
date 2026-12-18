@@ -573,7 +573,8 @@
     }
     displayedEnemy=enemy;
   }
-  function hud(){
+  let shownThreat=null,shownDefense=null;
+  function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
@@ -624,17 +625,19 @@
     if(castingWait!==runeWait)runeWait=countdown('power','Rune',castingWait);
     let distantKin;
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
-    const threat=g.incoming(),target=g.maulTarget;
+    const target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
     riposteTarget=null;
     const defense=threat&&g.defenseHint(threat);
+    shownThreat=threat;shownDefense=defense;
     let danger='',nearbyOpening=false;
     if(threat){
       // Keep the notice consistent with the incoming attack warning.
       if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const cue=(spell?'Spell':threat.attack)+' · '+defense;
+      const move=spell?'Spell':threat.attack;
+      const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
@@ -1555,6 +1558,13 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(g.s.combat||shownThreat){
+      // A short pounce must not lose its first or last frame to the HUD timer.
+      // Keep the normal cadence for progress alone.
+      const next=g.incoming();
+      if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
+        next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+    }
     V.render(g,opts.quiet,opts.creatures);
   }
   function activateButton(button){
