@@ -216,6 +216,10 @@
         ix===0?offset(a,2,a.secret?.d===2?2.18:0,size-1.35):
         r.action==='pordoom'?offset(a,2,.6,size-1.35):
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
+      // Match Stonework’s lit shards without adding a solid obstacle.
+      if(a.anchor.d==null&&(cave||['forge','palace','mine'].includes(scene))){
+        a.crystals=[-1,1].map(side=>({x:a.x+side*(size-.49),y:a.y+side*2.53,r:0}));
+      }
       // One searchable bundle against the east wall, clear of the passage.
       // Casks and wall objectives already have their own visual landmarks.
       if(a.anchor.d==null&&!a.props.some(p=>p.name==='Barrel')){
@@ -1313,7 +1317,9 @@
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
       if(this.s.combat||this.hostile(this.room))return null;
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop));
-      return stand&&!this.approach()?{...stand,ix,act:'candle',label:'Read the flames'}:null;
+      if(stand)return this.approach()?null:{...stand,ix,act:'candle',label:'Read the flames'};
+      const crystal=this.area.crystals?.find(c=>this.canReachProp(c));
+      return crystal&&!this.approach()?{...crystal,ix,act:'stone',label:'Sound the stone'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
@@ -1327,6 +1333,13 @@
         }
       }
       return null;
+    }
+    stoneClue(){
+      const site=this.items.find(o=>o.act==='ore')||this.items.find(o=>o.act==='dig');
+      if(site)return {ix:site.ix,kind:site.act};
+      const ix=this.nearestChamber(a=>!this.floor.searched.includes(a.ix)&&
+        (a.tools||a.props.some(p=>p.name==='Barrel')));
+      return {ix,kind:'supplies'};
     }
     candleClue(){
       const spent=this.floor.spentBraziers;
@@ -1428,6 +1441,7 @@
       if(this.s.combat||this.hostile(this.room)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
+      if(item.act==='stone'){this.fx.stone=this.stoneClue();return;}
       if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
       if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){

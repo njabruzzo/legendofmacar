@@ -145,3 +145,5 @@ RingResume checks a reload before Pordum finishes rising, journal selection and 
 - FIGHT-01 · BoltStride reproduced a grazing spell missing at 30 and 60 Hz. Resolved contact now agrees at 3.977 ms through 240 Hz. Verify diagonal dodges against casters at doorways. The solver uses resolved straight segments and splits at dodge expiry, so curved wall slides remain an approximation.
 
 - CTRL-01 · FreshContact reproduced held attacks, guard and camera jumps when a pointer returned without a release or hover. All nine mouse, pen and secondary touch cases now pass in the input harness. On hardware, drag outside the game and press again while a second finger steers. Check that steering continues and the camera starts from the new press.
+
+- WORLD-01 · Sound the stone. All 116 lit clusters across Book I have a reachable angle. The note points to unmined starmetal, then buried earth, then nearby unsearched tools or casks. The player chooses whether to change the compass. Recheck oblique aiming behind posts on physical touchscreens. Clearance and existing actions take priority.
