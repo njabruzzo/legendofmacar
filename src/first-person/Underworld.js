@@ -1638,12 +1638,14 @@
       // A single regenerated frame of sprint resets the recovery delay.
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
-      if(ready&&p.stamina+1e-9<sprintCost)this.winded=true;
+      if(ready&&p.stamina<=0)this.winded=true;
       const sprint=ready&&!this.winded;
       const speed=this.sneak?1.68:sprint?6.55:3.62;
       // Exhaustion at the transition leaves no stamina to raise Block.
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
-      const strideLength=.6*stunDt+speed*openDt+(exhausted?3.62:1.8)*(freeDt-openDt);
+      // Exhaustion may precede the next frame or a queued guard.
+      const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
+      const strideLength=.6*stunDt+speed*fastDt+(exhausted?3.62:1.8)*(freeDt-fastDt);
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
@@ -1651,7 +1653,7 @@
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
         this.spend(exhausted?p.stamina:sprintCost);
-        if(exhausted)this.guarding=false;
+        if(exhausted){this.guarding=false;this.winded=true;}
       }
       this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
       if(this.guarding&&!wasGuarding)t.parry=.27;
