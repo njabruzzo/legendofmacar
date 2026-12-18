@@ -554,10 +554,13 @@
           delete m.fallenAt;
           delete m.risingAt;
           for(const field of ['hitSide','moveForward','moveSide']){
-            if(m[field]!=null&&!Number.isFinite(m[field]))delete m[field];
+            if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>1))delete m[field];
           }
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
-          if(m.travelled!=null&&!Number.isFinite(m.travelled))m.travelled=0;
+          // Distance drives the gait phase; an impossible saved distance
+          // can overflow that phase before the first simulation tick.
+          if(m.travelled!=null&&(!Number.isFinite(m.travelled)||m.travelled<0||
+            m.travelled>Number.MAX_SAFE_INTEGER))m.travelled=0;
           this.mobs.push(m);
         }
       }
