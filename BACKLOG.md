@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Chapel of Teeth · The crown now rests on the stone brow. Wearing or breaking it reveals the collectible tooth in the jaws. ChapelRelics checks both choices and pickup. Check visibility on dim phone displays during the hardware pass.
+
 - Recovery · StorageRecovery covers two truncated autosaves with a valid checkpoint. A second-write quota failure keeps both slots intact across reload. Review recovery export UX before adding any archive cleanup.
 
 - Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
