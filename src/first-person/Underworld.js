@@ -16,6 +16,8 @@
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
+  // Telegraph the same poison risk used by an unblocked hit.
+  const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   function savedHealth(value){
@@ -864,8 +866,8 @@
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
-        }else if(a.anchor.d!=null&&f.looted.includes(a.ix)){
-          // Retain only the scar. Older saves already record the room loot.
+        }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
+          // Render the torn web from the same rescue flag used by active().
           const web=r.action==='pixie';
           out.push({...a.anchor,ix:a.ix,z:a.z,h:web?1.25:1.4,act:web?'cutWeb':'mined',spent:true});
         }
@@ -1290,22 +1292,26 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A seal within arm’s reach can be behind Macar in the Bronze Hall.
-      // Only a deliberate aim at a usable brazier overrides that fallback.
-      if(best&&(best.act!=='panel'||Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2))return best;
+      // A close seal or tooth behind Macar is a fallback. Only deliberate
+      // aim at the corresponding usable prop can override it.
+      if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      const rearTooth=best?.act==='tooth';
+      if(best&&!rearTooth&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(!best&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if((!best||rearTooth)&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
-        if(tools&&this.canReachProp(tools)){
+        if(!best&&tools&&this.canReachProp(tools)){
           if(this.approach())return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
-        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b));
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&
+          (!rearTooth||Math.abs(angle(bearing(p,b)-p.yaw))<.15));
         if(cask){
-          if(this.approach())return null;
+          if(this.approach())return best;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
+      if(rearTooth)return best;
       const {focus,ix}=this.s;
       const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       if(best&&(!fire||Math.abs(angle(bearing(p,fire)-p.yaw))>=.15))return best;
@@ -1701,6 +1707,15 @@
       // Six one-second combat rounds. A blow already in flight uses the
       // blessing at contact, before the clock advances at the end of a step.
       for(const m of this.mobs)if(m.blessed)m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+      // A fallen caster can still have a spell in flight. Count its blessing
+      // down once per owner, even if two bolts are travelling together.
+      let fallen;
+      for(const b of this.shots)if(b.fallen!=null&&b.owner.blessed&&!fallen?.has(b.owner)){
+        const m=b.owner;
+        (fallen??=new Set()).add(m);
+        m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+        this.floor.remains[b.fallen].flight.blessed=m.blessed;
+      }
       if(!r||this.chiefRally!==r)return;
       if(beforeExpiry(dt,r.remaining)){
         r.remaining-=dt;
@@ -2099,7 +2114,7 @@
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
+        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
@@ -2336,7 +2351,7 @@
       const protectedUntil=Math.max(this.timers?.evade||0,
         gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
-      const consider=(from,spell,seconds,span)=>{
+      const consider=(from,spell,seconds,span,attacker=from)=>{
         // An absorbed hit must not hide the next attack after protection ends.
         if(beforeExpiry(seconds,protectedUntil))return;
         if(best){
@@ -2345,42 +2360,71 @@
         }
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={seconds,spell,sector,guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        best={seconds,spell,sector,venom:venomous(attacker),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
-          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8);
+          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8,m);
         }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8);
+        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8,b.owner);
       }
       return best;
     }
     canLaunchBolt(m){
       return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
     }
+    fallenCaster(b,owners){
+      const {fallen,ix,key,sx,sy,serial,life}=b;
+      if(!Number.isSafeInteger(fallen)||fallen<0||!Number.isSafeInteger(ix)||
+        !Number.isFinite(sx)||!Number.isFinite(sy)||typeof key!=='string')return;
+      const body=this.floor.remains[fallen],stamp=body?.flight,room=this.rooms[ix];
+      // Never grant a flight from the bolt alone. Match the original patrol
+      // and the releases still airborne when this particular caster fell.
+      if(!stamp||!room||body.key!==key||stamp.ix!==ix||stamp.sx!==sx||stamp.sy!==sy||
+        this.world.cell(sx,sy)!==this.world.areas[ix]||
+        !Number.isSafeInteger(stamp.hits)||!Array.isArray(stamp.releases)||stamp.releases.length>2||
+        !stamp.releases.some(r=>r&&r.serial===serial&&r.life===life)||
+        !(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key)||
+        this.mobs.some(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy))return;
+      if(!owners.has(fallen)){
+        // Derive damage and boss status from the campaign. This owner never
+        // joins the living encounter, grants XP or acts again.
+        const m=this.monster(key);
+        if(m.art!==body.art||key==='orcChief')return;
+        const blessed=this.s.n===4&&key.startsWith('orc')&&Number.isFinite(stamp.blessed)?
+          clamp(stamp.blessed,0,root.L4.SHAMAN.bless.rounds):0;
+        owners.set(fallen,{...m,hp:0,ix,sx,sy,hits:stamp.hits,blessed});
+      }
+      return owners.get(fallen);
+    }
     restoreBolts(combat){
       const saved=combat.bolts;
       delete combat.bolts;
-      if(!Array.isArray(saved)||saved.length>this.mobs.length*2)return;
+      if(!Array.isArray(saved)||saved.length>(this.mobs.length+this.floor.remains.length)*2)return;
+      const owners=new Map();
       for(const b of saved){
         if(!b)continue;
         const {x,y,z,vx,vy,life,ix,key,sx,sy,serial}=b;
         if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
           Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
           Math.abs(z-this.world.floorAt(x,y))>10)continue;
-        const owner=this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0);
+        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0):
+          this.fallenCaster(b,owners);
         if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
-          this.shots.some(shot=>shot.owner===owner&&shot.serial===serial))continue;
+          this.shots.some(shot=>shot.ix===ix&&shot.key===key&&shot.sx===sx&&shot.sy===sy&&
+            (shot.owner!==owner||shot.serial===serial)))continue;
         // Reject paths that could only have reached this position through cover.
         const origin=boltEndpoint(b,b,life-boltLife);
         if(!this.world.free(origin.x,origin.y,.02)||!this.world.clear(origin,b))continue;
-        this.shots.push(flyingBolt(owner,{x,y,z,vx,vy,life},serial));
+        const shot=flyingBolt(owner,{x,y,z,vx,vy,life},serial);
+        if(b.fallen!=null)shot.fallen=b.fallen;
+        this.shots.push(shot);
       }
       if(this.shots.length)combat.bolts=this.shots;
     }
@@ -2438,6 +2482,7 @@
           if(this.locked===m)this.locked=null;
           const body={key:m.key,art:m.art,x:m.x,y:m.y,size:m.size,yaw:m.yaw??bearing(m,this.p),
             fallDir:bearing(this.p,m),flash:0};
+          for(const b of this.shots)if(b.owner===m)b.fallen=this.floor.remains.length;
           this.floor.remains.push(body);
           this.corpses.push({...body,fallenAt:this.time});
         }
@@ -2466,6 +2511,14 @@
         this.refresh();
       }
       if(this.s.combat){
+        // Keep the release record only while the flight exists. A later
+        // checkpoint must not be able to replay a spent bolt.
+        for(const b of this.s.combat.bolts||[])if(b.fallen!=null)delete this.floor.remains[b.fallen].flight;
+        for(const b of this.shots)if(b.fallen!=null){
+          const {ix,sx,sy,hits,blessed}=b.owner;
+          const stamp=this.floor.remains[b.fallen].flight??={ix,sx,sy,hits,blessed,releases:[]};
+          stamp.releases.push({serial:b.serial,life:b.life});
+        }
         if(this.shots.length)this.s.combat.bolts=this.shots;
         else if(this.s.combat.bolts)delete this.s.combat.bolts;
       }

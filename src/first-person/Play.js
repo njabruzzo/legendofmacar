@@ -509,7 +509,10 @@
       return '<div class="warn opening">'+action+'</div>';
     }
     const rally=g.chiefRally;
-    if(rally)return bar(rally,'Target the shaman to stop Bless');
+    if(rally){
+      const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
+      return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
+    }
     const gaze=g.eyeGaze;
     if(gaze){
       if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
@@ -573,7 +576,8 @@
     }
     displayedEnemy=enemy;
   }
-  function hud(){
+  let shownThreat=null,shownDefense=null;
+  function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
@@ -624,17 +628,19 @@
     if(castingWait!==runeWait)runeWait=countdown('power','Rune',castingWait);
     let distantKin;
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
-    const threat=g.incoming(),target=g.maulTarget;
+    const target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
     riposteTarget=null;
     const defense=threat&&g.defenseHint(threat);
+    shownThreat=threat;shownDefense=defense;
     let danger='',nearbyOpening=false;
     if(threat){
       // Keep the notice consistent with the incoming attack warning.
       if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const cue=(spell?'Spell':threat.attack)+' · '+defense;
+      const move=spell?'Spell':threat.attack;
+      const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
@@ -965,7 +971,7 @@
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
       line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
-      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First miss each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
@@ -1337,13 +1343,14 @@
     else if(fx.dodge)play([155,110,66],.1,'triangle');
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
-    else if(g.message||fx.hurt||fx.level){
+    else if(g.message||fx.hurt||fx.level||fx.reroll){
       const recipient=fx.partyBreath||fx.partyFlare||fx.sharedDamage?'Party total ':
         fx.hurtTarget?kin[fx.hurtTarget].name+' ':'';
       const damage=fx.hurt?recipient+'−'+fx.hurt+' HP':'';
       const cause=fx.poisonDamage?(fx.hurt===fx.poisonDamage?'Poison':'Includes poison'):'';
       const level=fx.level?'Level '+fx.level:'';
-      notify([g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
+      const dust=fx.reroll?'Pixie dust '+fx.reroll.miss+' → '+fx.reroll.die:'';
+      notify([dust,g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
@@ -1554,6 +1561,13 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(g.s.combat||shownThreat){
+      // A short pounce must not lose its first or last frame to the HUD timer.
+      // Keep the normal cadence for progress alone.
+      const next=g.incoming();
+      if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
+        next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+    }
     V.render(g,opts.quiet,opts.creatures);
   }
   function activateButton(button){
