@@ -1039,7 +1039,7 @@
     modal.scrollTop=0;
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
-  let sceneLost=false;
+  let sceneLost=false,graphicsRetry=false;
   function close(){
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
@@ -1163,6 +1163,10 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   function dispatch(cmd,arg){
+    if(cmd==='retryGraphics'){
+      if(sceneLost&&graphicsRetry)restoreScene();
+      return;
+    }
     if(!g||sceneLost)return;
     if(cmd==='use'&&g.revivals.length)return;
     if(cmd==='sound'){
@@ -1635,17 +1639,30 @@
   window.addEventListener('resize',()=>{if(g&&!sceneLost){V.resize();V.render(g,opts.quiet,opts.creatures);}});
   $('scene').addEventListener('webglcontextlost',e=>{
     e.preventDefault();
-    sceneLost=true;
+    sceneLost=true;graphicsRetry=false;
     pause();
+    modal.querySelector('[data-recovery]')?.remove();
     modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
       '<small data-recovery>Graphics paused. Waiting for the scene to return.</small>');
   });
-  $('scene').addEventListener('webglcontextrestored',()=>{
-    V.prepare();
-    if(g)V.render(g,opts.quiet,opts.creatures);
-    sceneLost=false;
+  function restoreScene(){
+    if(!sceneLost)return;
     modal.querySelector('[data-recovery]')?.remove();
-  });
+    try{
+      V.prepare();
+      if(g)V.render(g,opts.quiet,opts.creatures);
+    }catch(error){
+      graphicsRetry=true;
+      modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+        '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
+      modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+      return;
+    }
+    sceneLost=false;
+    if(graphicsRetry)modal.querySelector('[data-cmd="close"]')?.focus({preventScroll:true});
+    graphicsRetry=false;
+  }
+  $('scene').addEventListener('webglcontextrestored',restoreScene);
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);

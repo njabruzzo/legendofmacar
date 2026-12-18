@@ -30,5 +30,5 @@ module.exports=async function bootPlay({coarse=false,audio={},localStorage={getI
   run('src/first-person/Play.js');
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(elements.loading.hidden&&game&&step,'game booted');
-  return {get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
+  return {view:ctx.MacarView,get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
 };
