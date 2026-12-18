@@ -270,10 +270,10 @@
       for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
         seed=(Math.imul(1664525,seed)+1013904223)>>>0;
         const u=x/c.width,v=y/c.height,i=4*(y*c.width+x);
-        const grain=(seed/4294967296-.5)*22;
-        const mottling=12*Math.sin(17*u+2*Math.sin(13*v))+7*Math.cos(31*v-4*u);
-        const pores=Math.max(0,Math.sin(47*u+6*Math.sin(19*v))+.55*Math.cos(41*v+u))**4;
-        const shade=Math.max(156,Math.min(255,239+grain+mottling-9*pores));
+        const grain=(seed/4294967296-.5)*5;
+        const mottling=8*Math.sin(6*u+1.3*Math.sin(5*v))+4*Math.cos(9*v-4*u);
+        const pores=Math.max(0,Math.sin(13*u+2*Math.sin(7*v))+.55*Math.cos(11*v+u))**4;
+        const shade=Math.max(156,Math.min(255,242+grain+mottling-4*pores));
         pixels[i]=pixels[i+1]=pixels[i+2]=shade;pixels[i+3]=255;
       }
       ctx.putImageData(img,0,0);
