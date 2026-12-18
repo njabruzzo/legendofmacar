@@ -4,6 +4,8 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- Successful camps clear pending attacks and movement (#696, Pages 50237935594). Dodge help covers the stationary backstep (#697, Pages 50238395236).
+- Dismissed choices cannot assign the ring, switch formation or spend supplies and talents (#698–700). Combined staging passed 1,074 checks with unchanged encounter results. Browser fixtures simulate a delayed activation after cancel, then exercise a valid selection. Check physical touch and assistive input separately.
 - Two-handed casting passed both Chrome motion settings (#690, Pages 50235155125). King ward guidance now considers range, stamina and a committed maul blow (#691, Pages 50236000291).
 - Reload preserves the rune brace, stamina delay and active dodge (#692–694). SavedGuardBreak covers immediate, partial and expired stuns. CombinedRecovery checks two consecutive page hides against uninterrupted play across 36 timing and input combinations. The Chrome fixture reconstructs a serialized expedition during a dodge. Physical device suspension remains open.
 - Camp lists returning brothers and capped dawn HP (#686, Pages 50233795884). Portraits account for empty runes and recovery after battle (#687, bd084c5). Chrome CI 50233526981 checked revival and cue removal on laptop and emulated phone. Physical touch remains open.

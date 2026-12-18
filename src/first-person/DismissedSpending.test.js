@@ -36,3 +36,32 @@ for(const coarse of [false,true]){
     assert.equal(g.s.talents.might,1);
   });
 }
+
+for(const coarse of [false,true]){
+  test('Trade and equipment require their own menus, touch='+coarse,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse});
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    const floor=g.maps.findIndex(rooms=>rooms?.some(r=>r.action==='noz'));
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    const trader=g.items.find(item=>item.act==='noz');
+    g.s.ix=trader.ix;
+    g.floor.cleared.push(trader.ix);
+    Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
+    g.s.bag.gp=20;
+    g.addGear('star_hammer');
+    g.s.weapon='iron';
+    click('use');
+    assert.match(elements.modal.innerHTML,/Noz the trader/);
+    click('equip','star_hammer');
+    assert.equal(g.s.weapon,'iron');
+    const potions=g.s.bag.potion;
+    click('trade','potion');
+    assert.equal(g.s.bag.potion,potions+1);
+    click('close');
+    click('pack');
+    click('trade','potion');
+    assert.equal(g.s.bag.gp,10);
+    click('equip','star_hammer');
+    assert.equal(g.s.weapon,'star_hammer');
+  });
+}
