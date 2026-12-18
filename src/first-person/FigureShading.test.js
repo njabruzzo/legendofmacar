@@ -30,7 +30,6 @@ for(const low of [true,false,true]){
 }
 console.log('Figure stream avoids unchanged shading writes and preserves tint transitions');
 
- 
 // A hit or spirit transition changes RGB, never the model's fixed UVs.
 for(const low of [true,false]){
   const actor={art:'orc',x:2,y:3,size:1.8,walking:true};
