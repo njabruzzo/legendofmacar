@@ -20,3 +20,22 @@ for(const coarse of [false,true])for(const clearAtCurrent of [false,true]){
     assert(!elements.modal.open);
   });
 }
+
+test('Unexplored exits have distinct compass labels without revealing room names',async()=>{
+  const {game:g,elements,listeners:l}=await boot();
+  g.floor.visited=[0,1];
+  g.s.ix=1;
+  const room=g.world.areas[1];
+  Object.assign(g.p,{x:room.x,y:room.y});
+  g.guidance();
+  l.keydown({key:'m',preventDefault(){}});
+  const html=elements.modal.innerHTML;
+  for(const [ix,direction] of [[4,'North'],[6,'East'],[16,'West']]){
+    const label=html.split('data-cmd="pin" data-arg="'+ix+'" aria-label="')[1].split('"')[0];
+    assert.equal(label,'Mark unexplored room · '+direction+' of The Cave-In');
+    assert(!label.includes(g.rooms[ix].name));
+  }
+  l.click({target:{closest:()=>({dataset:{cmd:'pin',arg:'6'}})},detail:1});
+  assert.equal(g.guide.ix,6);
+  assert.equal(g.guide.towards.x,g.world.areas[6].x);
+});
