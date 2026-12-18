@@ -2579,7 +2579,11 @@
       // Snapshot deadlines before advancing. Movement after an impact cannot
       // change reach or guard angle, and a cancelled attack cannot stall time.
       let contacts;
-      if(input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
+      // Poison resolves before other actions in advanceStep. Even at rest,
+      // split out earlier contacts so a later dose cannot cancel them.
+      const poison=this.timers.poison;
+      const doseDue=poison>0&&!beforeExpiry(dt,poison-(Math.ceil(poison/2)-1)*2);
+      if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
