@@ -716,6 +716,7 @@
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
+    const recall=s.combat&&s.scout===0&&i>0&&p.up&&p.hp>0;
     const dispersed=i>0&&p.up&&p.hp===0;
     const prayerKnown=dispersed&&s.party[4].up&&s.party[4].hp>0;
     const revive=dispersed&&runeAvailable(4);
@@ -731,6 +732,7 @@
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
       (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
         s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):'')+
+      (recall?simple('guide','Call the company back · '+k.name+' leads after combat',i):'')+
       (dispersed&&!s.combat?simple('camp','Make camp'):'')+
       (s.combat?'':simple('pack','View pack'));
   }
@@ -888,7 +890,7 @@
             '<p>Drag with your left thumb to move and your right to look. Push the stick all the way forward to sprint.</p>'+
             '<p><b>Sneak</b> · Tap the stick, then immediately touch it again and drag. Keep your thumb down and tap Strike with the other hand to ambush. Lift your thumb to stop sneaking.</p>'+
             '<p>Tap a prompt to interact or Track to follow a foe. Hold Strike to keep attacking. Hold Block to guard or move and tap Dodge. Tap Rune for a ranged attack or Spells for other powers.</p>'+
-            '<p>Open the menu to search a room, make camp or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo.</p>':
+            '<p>Open the menu to search a room, make camp or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo. During a solo fight, tap a living companion’s portrait to call the company back.</p>':
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+

@@ -424,21 +424,46 @@ async function checkRemainingKin(p,vp){
       s.party[2].hp=0;
       return s.focus;
     });
-    for(const selector of [
-      '#party button.down[data-cmd="hero"][data-arg="2"]',
-      '#modal[open] button[data-cmd="power"][data-arg="4"]'
-    ]){
+    async function activate(selector){
       await p.waitForSelector(selector,{visible:true,timeout:8000});
       await p.$eval(selector,el=>el.scrollIntoView({block:'center'}));
       if(vp==='phone')await p.tap(selector);
       else await p.click(selector);
     }
+    await activate('#party button.down[data-cmd="hero"][data-arg="2"]');
+    await activate('#modal[open] button[data-cmd="power"][data-arg="4"]');
     await p.waitForFunction(before=>{
       const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
       return !document.querySelector('#modal[open],#party .down')&&
         saved.party[2].hp>0&&saved.focus===before-1;
     },{timeout:8000},focus);
     console.log('PASS '+vp+' portrait revival saves health and spends one rune');
+    // Freeze the empty encounter so combat cleanup cannot dismiss it during hit testing.
+    await p.evaluate(()=>{
+      const g=window.recruitment.game;
+      g.tick=()=>{};
+      g.s.combat={round:1};
+      g.chooseScout(0);
+      if(g.company.length)throw Error('Solo mode retained fighters');
+    });
+    try{
+      await activate('#party button[data-cmd="hero"][data-arg="2"]');
+      await activate('#modal[open] button[data-cmd="guide"][data-arg="2"]');
+      await p.waitForFunction(before=>{
+        const g=window.recruitment.game;
+        const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+        return !document.querySelector('#modal[open]')&&g.company.length===4&&
+          saved.scout===2&&saved.focus===before-1;
+      },{timeout:8000},focus);
+      console.log('PASS '+vp+' solo portrait recall deploys four fighters without spending a rune');
+    }finally{
+      await p.evaluate(()=>{
+        const g=window.recruitment.game;
+        g.s.combat=null;
+        delete g.tick;
+        g.scoutStep(0);
+      });
+    }
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.tick=window.recruitment.tick;
