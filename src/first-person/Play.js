@@ -1,6 +1,8 @@
 /* Input, character sheets, audio and browser storage for Book I. */
 (function () {
   'use strict';
+  const startup=window.MacarStartup;
+  if(startup?.failed)return;
   const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
@@ -1931,9 +1933,11 @@
     graphicsRetry=false;
   }
   $('scene').addEventListener('webglcontextrestored',restoreScene);
+  let loadingAssets=true;
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
+    loadingAssets=false;
     V.prepare();
     const recovery=resume();
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
@@ -1946,9 +1950,14 @@
       if(reminder)notify(reminder,{story:true});
     }
     requestAnimationFrame(frame);
+    startup?.finish();
   }
   boot().catch(e=>{
     console.error(e);
-    $('loading').innerHTML='<h1>The mine could not open</h1><p>Reload the page or open the standalone edition with all artwork included.</p>';
+    // A failed first draw must never autosave on blur, reload or pagehide.
+    g=null;
+    const message=loadingAssets?'The map or artwork could not load.':'The dungeon view could not start.';
+    if(startup)startup.fail(message);
+    else $('loading').textContent=message+' Reload the page to try again.';
   });
 })();
