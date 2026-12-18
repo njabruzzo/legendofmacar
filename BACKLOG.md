@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Combat · MaulCombat checks the fourth held strike lands on the first frame at or after 1.91 seconds at seven rates. Check impact audio and maul pose while holding Strike through repeated windups on hardware.
+
 - Controls · UnlockFailure checks pause and recovery after an injected mouse release error. Confirm keyboard navigation with capture retained on desktop.
 
 - Accessibility · Rune and Drink expose badge counts separately from cooldown labels. Check spoken counts and retained focus with VoiceOver after casting or drinking.
