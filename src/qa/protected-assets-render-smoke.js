@@ -507,6 +507,39 @@ async function checkPackCraft(p,vp){
   console.log('PASS '+vp+' pack crafting round trip and saved ingredients');
 }
 
+async function checkTouchTraining(p){
+  const original=p.viewport();
+  const level=await p.evaluate(()=>{
+    const g=window.recruitment.game;
+    const previous=g.s.lv;
+    g.s.lv=10;
+    return previous;
+  });
+  try{
+    await p.setViewport({...original,width:320,height:568,deviceScaleFactor:1});
+    const selector='#quest .talent';
+    await p.waitForSelector(selector,{visible:true,timeout:8000});
+    const layout=await p.$eval(selector,b=>{
+      const rect=b.getBoundingClientRect();
+      const party=document.querySelector('#party').getBoundingClientRect();
+      const stick=document.querySelector('#stick').getBoundingClientRect();
+      return {members:document.querySelectorAll('#party .member:not(.fallen)').length,
+        above:party.top-rect.bottom,below:stick.top-party.bottom,
+        reachable:b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))};
+    });
+    if(layout.members!==5||layout.above<0||layout.below<0||!layout.reachable)
+      throw Error('Narrow talent control or party obstructed '+JSON.stringify(layout));
+    await p.tap(selector);
+    await p.waitForSelector('#modal[open].hero [data-cmd="train"][data-arg="vigor"]:not(:disabled)',{timeout:5000});
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
+  }finally{
+    await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
+    await p.setViewport(original);
+  }
+}
+
 async function checkCandleRoute(p,vp){
   const original=p.viewport();
   const previous=await p.evaluate(()=>{
@@ -745,6 +778,7 @@ async function checkRemainingKin(p,vp){
         await p.setViewport(VP.phone);
       }
     }
+    if(vp==='phone')await checkTouchTraining(p);
     await checkCandleRoute(p,vp);
   }finally{
     await p.evaluate(()=>{
