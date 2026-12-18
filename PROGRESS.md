@@ -4,6 +4,8 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- Camp lists returning brothers and capped dawn HP (#686, Pages 50233795884). Portraits account for empty runes and recovery after battle (#687, bd084c5). Chrome CI 50233526981 checked revival and cue removal on laptop and emulated phone. Physical touch remains open.
+- Poison persists during guard and companion chatter (#688, baca60f). The stamina meter rounds down and marks Strike and Dodge costs (#689, 74c5e3c). CI 50234038454 checked both thresholds on laptop and emulated phone.
 - Entrance interactions awaken four fallen brothers. Reloads retain the roster and selected guide. Chrome run 50217745324 confirmed guide markers on laptop and emulated phone.
 - The two-handed maul blends between excavation, guard and strike. Chrome 50221029284 sampled both grips and the head through a dig interruption with full and reduced motion. Queued scoops now wait for swing recovery.
 - Restored combat tolerates damaged round and initiative fields. Chrome 50223304872 exercised maul and rune contacts and the Bone Crown assist on both viewports. Recheck recovery after changes to encounter state.
