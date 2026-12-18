@@ -96,3 +96,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - SprintRestart verifies distance and remaining stamina after exhaustion at seven frame rates and two Vigor ranks. Check simultaneous Block and sprint on hardware.
 
 - DeflectionCooldown checks caster recovery when a poison dose follows a parried bolt in the same frame. Both event orders now match split ticks in local tests.
+
+- Bronze tooth · Restoring a carried tooth repairs missing pickup history before a sale. TradeFlags verifies that the tooth stays sold across reload and that uncollected teeth remain available.

@@ -237,6 +237,16 @@
         for(const key of ['set','bronze','dust','toy']){
           if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key])===true;
         }
+        // Selling the bronze tooth clears ownership. Restore its pickup
+        // record first so a missing room marker cannot fund another sale.
+        if(state.flags.bronze){
+          for(let level=1;level<this.maps.length;level++){
+            const loot=state.floors[level]?.looted;
+            if(!Array.isArray(loot))continue;
+            const room=this.maps[level].find(r=>r.action==='bronze');
+            if(room&&!loot.includes(room.ix))loot.push(room.ix);
+          }
+        }
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
           member.up=recoverFlag(member.up)===true;
