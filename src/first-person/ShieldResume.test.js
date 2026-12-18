@@ -66,3 +66,24 @@ test('A protected gallery impact keeps the remaining shield on immediate reload'
   g.reload();
   assert.equal(g.timers.shield,remaining);
 });
+
+test('Casting before a fight retains remaining shield and spent focus across reloads',async()=>{
+  const id='legendofmacar.underworld.book1.v2';
+  let state;
+  const resume=async()=> (await boot({localStorage:{getItem:k=>k===id?state:null,setItem(){}}})).game;
+  let g=fresh();
+  g.s.party[3].up=true;
+  g.command('power',3);
+  assert.equal(g.s.focus,2);
+  for(let i=1;i<=2;i++){
+    for(let frame=0;frame<60;frame++)g.tick(1/60,{});
+    assert(!g.s.combat);
+    state=JSON.stringify(g.s);
+    g=await resume();
+    assert.equal(g.s.focus,2);
+    assert(Math.abs(g.timers.shield-(4.5-i))<1e-6);
+  }
+  g.command('camp');
+  state=JSON.stringify(g.s);
+  assert.equal((await resume()).timers.shield,0);
+});

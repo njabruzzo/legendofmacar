@@ -652,6 +652,9 @@
         if(this.validShield(remaining))this.timers.shield=remaining;
         else delete s.combat.orboSeconds;
       }
+      if(!s.combat&&!this.pendingAreaAttack&&this.validShieldTime(s.peacefulShieldSeconds)){
+        this.timers.shield=s.peacefulShieldSeconds;
+      }else delete s.peacefulShieldSeconds;
       // Check saved protection against the original record before repairing
       // the counter used by both weapon and rune contacts.
       if(s.combat){
@@ -1752,12 +1755,17 @@
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
     validShield(seconds){
-      const {party,combat}=this.s;
-      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&
-        party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
+      const {combat}=this.s;
+      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&this.validShieldTime(seconds);
+    }
+    validShieldTime(seconds){
+      const {party}=this.s;
+      return party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
     }
     recordShield(){
       const {combat}=this.s,mark=this.pendingAreaAttack,seconds=this.timers.shield;
+      if(!combat&&!mark&&seconds>0)this.s.peacefulShieldSeconds=seconds;
+      else if(this.s.peacefulShieldSeconds!==undefined)delete this.s.peacefulShieldSeconds;
       if(mark)mark.shield=seconds;
       if(!combat)return;
       // A warning can resolve later this tick, before the next save.
@@ -2349,6 +2357,7 @@
       }
       if(this.s.combat&&!this.shots.length&&!this.mobs.some(m=>m.mode==='chase')){
         this.s.combat=null;
+        this.recordShield();
         if(!dead.length)this.message='You slipped out of sight.';
       }
     }
@@ -2663,7 +2672,7 @@
     finishCamp(){
       // Nothing started before rest should move Macar or land a hit at dawn.
       for(const key in this.timers)this.timers[key]=0;
-      for(const key of ['poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
+      for(const key of ['peacefulShieldSeconds','poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
       this.p.stamina=100;
       delete this.p.dodgeState;
       this.dash={x:0,y:0};
