@@ -16,7 +16,7 @@ async function verify(){
           start(){this.playing=true;},stop(){this.playing=false;}};
       }
       const ctx={currentTime:0,async decodeAudioData(){
-        const data=new Float32Array(64);
+        const data=new Float32Array(64);data[1]=.2;
         return {duration:64,length:64,sampleRate:1,numberOfChannels:1,getChannelData:()=>data};
       },createBufferSource(){
         const source=node(),i=sources.length;

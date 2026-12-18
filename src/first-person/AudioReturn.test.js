@@ -25,7 +25,9 @@ async function setup(){
     }
     decodeAudioData(){
       return new Promise(resolve=>decoders.push(()=>resolve({duration:64,sampleRate:1000,length:64000,
-        numberOfChannels:1,getChannelData:()=>new Float32Array(64000)})));
+        numberOfChannels:1,getChannelData:()=>{
+          const data=new Float32Array(64000);data[1]=.2;return data;
+        }})));
     }
   }
   const h=await bootPlay({audio:{AudioContext,atob,MACAR_TRACKS:{'deep-oath':'AA==','iron-host':'AA=='},

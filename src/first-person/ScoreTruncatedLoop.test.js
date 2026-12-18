@@ -4,7 +4,7 @@ const {create}=require('./Score');
 async function exercise(create,durationA,durationB){
   const sampleRate=1000;
   const clips=[durationA,durationB].map(duration=>{
-    const data=new Float32Array(Math.round(duration*sampleRate));
+    const data=new Float32Array(Math.round(duration*sampleRate));data[1]=.2;
     return {duration,length:data.length,sampleRate,numberOfChannels:1,getChannelData:()=>data};
   });
   const orchestral=[],notes=[];
