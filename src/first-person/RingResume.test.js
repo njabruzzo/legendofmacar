@@ -1,0 +1,32 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+const id='legendofmacar.underworld.book1.v2';
+
+for(const coarse of [false,true])test('Interrupted Pordum awakening points to the journal, touch='+coarse,async()=>{
+  const data=new Map();
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const click=(h,cmd,arg)=>h.listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:0});
+  const first=await boot({coarse,localStorage});
+  click(first,'use');
+  assert.equal(first.game.revivals.length,1);
+  first.listeners.pagehide({});
+  const pending=data.get(id);
+  const h=await boot({coarse,localStorage});
+  assert(h.game.canChooseRing);
+  assert.equal(h.game.revivals.length,0);
+  assert.match(h.elements.notice?.innerHTML||'',/Mam’s ring/);
+  assert.match(h.elements.notice.innerHTML,coarse?/Tap Journal/:/Press J/);
+  assert.equal(data.get(id),pending);
+  click(h,'journal');
+  assert.match(h.elements.modal.innerHTML,/This choice lasts/);
+  click(h,'ring','kin');
+  const chosen=await boot({coarse,localStorage});
+  assert.equal(chosen.game.s.flags.ring,'kin');
+  assert.doesNotMatch(chosen.elements.notice?.innerHTML||'',/Mam’s ring/);
+  data.set(id+'.checkpoint',pending);
+  click(chosen,'menu');click(chosen,'load');click(chosen,'restore');
+  assert.match(chosen.elements.notice.innerHTML,/Mam’s ring/);
+  assert.equal(chosen.game.s.xp,first.game.s.xp);
+});

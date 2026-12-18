@@ -245,6 +245,10 @@ async function checkCompany(p,vp){
   await p.reload({waitUntil:'load',timeout:60000});
   await p.removeScriptToEvaluateOnNewDocument(companySeed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  const reminder=await p.$eval('#notice',node=>node.textContent);
+  if(!reminder.includes('Mam’s ring')||!reminder.includes(vp==='phone'?'Tap Journal':'Press J'))
+    throw Error('Missing ring reminder on entrance reload: '+reminder);
+  console.log('PASS '+vp+' journal reminder for undecided ring');
   if(vp==='phone'){
     // Use actual CSS layout after rotation, including labels and bottom insets.
     const clearance=await p.evaluate(()=>{

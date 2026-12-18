@@ -136,3 +136,7 @@ DrawRune checks the shared charge hint at both fires and its dismissal when turn
 ### FIGHT-01 · Maul recovery after impact · 18 December
 
 SavedMaulRecovery reproduced a missing 370 ms recovery after contact at 30, 60 and 120 Hz. Save only the remaining recovery after the hit or miss. Never replay a swing. Check phone background and resume after a strike, including a missed swing and a return to camp.
+
+### ROUTE-01 · Interrupted awakening · 18 December
+
+RingResume checks a reload before Pordum finishes rising, journal selection and restoring the undecided checkpoint. The reminder is limited to safe entrance loads, including players who deferred the choice. Confirm Journal is easy to locate on a physical phone.
