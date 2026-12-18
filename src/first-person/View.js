@@ -896,7 +896,9 @@
       }else figures.push(...batch);
       return true;
     }
-    for(const body of g.kinRemains||[])if(visible(body)){
+    // Recruitment replaces the fallen body with its rising spirit. Keep the
+    // source record for save recovery and revival placement, not a second mesh.
+    for(const body of g.kinRemains||[])if(!g.s.party?.[body.origin]?.up&&visible(body)){
       shadow(body,body.z+.025,.78,.86);
       if(!miniature(body,body.z,body.yaw)){
         pose(body,body.z+.07,0,1,.76,{x:0,y:0},.71,Math.PI/2);
