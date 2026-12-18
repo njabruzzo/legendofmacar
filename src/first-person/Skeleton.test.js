@@ -356,3 +356,19 @@ for(const key of ['skeleton','fangedSkeleton'])for(const soft of [false,true]){
     }
   }
 }
+
+
+// Keep the lower jaw moving through the sword contact and recovery,
+// including on the fanged variant and low-detail renderer. Inspect the
+// actual chin vertex in world space instead of duplicating a pose-only helper.
+for(const key of ['skeleton','fangedSkeleton'])for(const soft of [false,true]){
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2])for(const [wind,strike] of [[0,0],[1,0],[.3,.7],[0,1],[0,.4]]){
+    const points=render(key,0,wind,strike,yaw,0,0,soft);
+    const H=1.8*.88,x=.038,d=-.10*wind+.14*strike+.089;
+    const h=.844-.026*wind-.038*strike-.009;
+    const expected=[H*(Math.cos(yaw)*x+Math.sin(yaw)*d),H*(Math.sin(yaw)*x-Math.cos(yaw)*d),H*h];
+    let found=false;
+    for(let i=0;i<points.length;i+=3)if(expected.every((v,k)=>Math.abs(points[i+k]-v)<1e-8))found=true;
+    assert.ok(found,'Jaw follows contact and recovery: '+key+' '+wind+' '+strike+' '+yaw+' '+soft);
+  }
+}

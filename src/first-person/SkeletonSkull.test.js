@@ -30,8 +30,10 @@ for(const soft of [true,false])for(const key of ['skeleton','fangedSkeleton']){
       return Math.min(...points.filter(([,d])=>d>.08).map(([,,z])=>z));
     }
     const idle=capture(0,0,0);
-    assert(capture(1,0,0)<idle-.02,'Jaw opens in attack windup');
-    assert.equal(capture(0,1,0),idle);
+    const windup=capture(1,0,0),impact=capture(0,1,0),recovery=capture(0,.4,0);
+    assert(windup<idle-.02,'Jaw opens in attack windup');
+    assert(impact<windup,'Jaw stays open through contact');
+    assert(recovery>impact&&recovery<idle,'Jaw closes progressively during recovery');
     assert.equal(capture(0,0,1),idle);
   }
 }
