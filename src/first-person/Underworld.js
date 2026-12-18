@@ -1659,7 +1659,10 @@
       if(this.guarding&&!wasGuarding)t.parry=.27;
       // Match the 60 Hz camera response even when a contact splits the frame.
       const targetBob=moved>0?1:0;
-      if(this.bob!==targetBob)this.bob+=(targetBob-this.bob)*(1-(5/6)**(60*dt));
+      // A dodge without held movement can end before this frame does.
+      const active=moved&&dashDt>0?dashDt:dt;
+      if(this.bob!==targetBob)this.bob+=(targetBob-this.bob)*(1-(5/6)**(60*active));
+      if(active<dt)this.bob*=(5/6)**(60*(dt-active));
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;

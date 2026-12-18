@@ -38,3 +38,12 @@ for(const hz of [30,50,60,90,120,144,240]){
   advance({});
   assert(Math.abs(g.bob-(1-decay)*decay)<1e-10,hz+' Hz stop '+g.bob);
 }
+
+for(const hz of [30,50,60,90,120,144,240]){
+  const g=new Expedition(book,null,()=>.5);
+  g.mobs=[];
+  g.dodge(1,0);
+  for(let i=0;i/hz<.35;i++)g.tick(Math.min(1/hz,.35-i/hz));
+  const expected=(1-(5/6)**(.27*60))*(5/6)**(.08*60);
+  assert(Math.abs(g.bob-expected)<1e-10,hz+' Hz dodge settle '+g.bob+' expected '+expected);
+}
