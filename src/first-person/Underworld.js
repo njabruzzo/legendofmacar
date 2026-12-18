@@ -1528,7 +1528,7 @@
     }
     revivalStep(){
       // Simulation time makes the transition deterministic and pauses it with the game.
-      const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
+      const ready=this.revivals.find(a=>!beforeExpiry(this.time-a.risingAt,a.riseDuration));
       if(!ready)return;
       // The formation may have moved while its rising member was hidden.
       // Hand the visible pose to that actor at the body, then let the normal

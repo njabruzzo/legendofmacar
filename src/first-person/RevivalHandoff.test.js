@@ -1,14 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const source=fs.readFileSync(require.resolve('./Underworld'),'utf8');
-// Exercise the actual handoff method, with only world visibility and the
-// party state controlled, so the test cannot pass on a copied algorithm.
-const start=source.indexOf('    revivalStep(){');
-const end=source.indexOf('    pressure(manual)',start);
-assert(start>=0&&end>start);
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const step=new Function('dist','return ({'+source.slice(start,end)+'}).revivalStep')(dist);
+const {fresh}=require('./Underworld.test');
+const {Expedition}=require('./Underworld');
+const step=Expedition.prototype.revivalStep;
 for(const art of ['pordoom','fendur','orbo','talpor']){
   for(const scout of [false,true])for(const condition of ['near','far','wall','blocked','combat','absent']){
     const actor={art,x:2,y:4,yaw:1,travelled:3,walking:true,pivoting:true,moveForward:1,moveSide:.5,next:12};
@@ -32,3 +26,20 @@ for(const art of ['pordoom','fendur','orbo','talpor']){
   }
 }
 console.log('48 revival handoffs preserve the visible pose or existing safe formation.');
+
+for(const hz of [30,50,60,90,120,144,240])for(const art of ['pordoom','fendur','orbo','talpor']){
+  const g=fresh(),item=g.items.find(a=>a.act===art);
+  Object.assign(g.p,{x:item.x,y:item.y+1.2,yaw:0});
+  g.command('use');
+  const [ghost]=g.revivals;
+  assert.equal(ghost.art,art);
+  const frames=Math.ceil(1.4*hz);
+  for(let i=0;i<frames;i++){
+    assert.equal(g.revivals.length,1);
+    for(let left=1/hz;left>0&&g.revivals.length;left-=.02)g.tick(Math.min(left,.02));
+  }
+  assert.equal(g.revivals.length,0,art+' at '+hz+' Hz');
+  assert.equal(g.fx.speech,ghost.speech);
+  const actor=g.company.find(a=>a.art===art);
+  assert.deepEqual([actor.x,actor.y,actor.yaw],[ghost.x,ghost.y,ghost.yaw]);
+}
