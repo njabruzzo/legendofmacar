@@ -543,6 +543,16 @@ async function checkRemainingKin(p,vp){
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   const portraits=await p.evaluate(()=>document.querySelectorAll('#party .member:not(.fallen)').length);
   if(portraits!==5)throw Error('Restored party has '+portraits+' portraits');
+  const marked=await p.$$eval('#party .route-leader',buttons=>{
+    if(buttons.length!==1)return false;
+    const button=buttons[0],portrait=button.querySelector('.portrait');
+    const diamond=getComputedStyle(portrait,'::before');
+    const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+    return saved.scout===2&&button.dataset.arg==='2'&&button.getAttribute('aria-label').includes('Current guide')&&
+      portrait.getBoundingClientRect().width>0&&parseFloat(diamond.width)>=7&&diamond.content!=='none';
+  });
+  if(!marked)throw Error('Restored guide diamond missing from Fendur');
+  console.log('PASS '+vp+' saved portrait guide diamond');
   await p.keyboard.press('x');
   await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Company gathered'));
   console.log('PASS '+vp+' four entrance interactions, saved roster and rally after reload');

@@ -49,6 +49,11 @@ small{font-weight:bold;color:var(--gold);font-size:clamp(10px,1.3vh,14px);text-t
 .member:before{content:"";position:absolute;inset:6% -29% 6% 13%;background:linear-gradient(90deg,#0c0b0cf5 15%,#100c0cd9 53%,transparent);z-index:-1}
 .portrait{width:var(--face);aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse,#4c4e42,#122022) padding-box,var(--frame) border-box;box-shadow:0 0 0 2px #160c05,0 0 0 3px #bd884c,0 4px 13px #000c}
 .portrait:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #211401,inset 0 0 7px 3px #0007}
+.route-leader .portrait::before{
+  content:"";position:absolute;z-index:1;bottom:8%;left:50%;pointer-events:none;
+  width:clamp(7px,24%,13px);aspect-ratio:1;transform:translateX(-50%) rotate(45deg);
+  background:var(--ice);border:1px solid #173638;box-shadow:0 0 0 1px #081113,0 0 5px #91edff;
+}
 .portrait img{width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
 .captain .portrait{width:calc(var(--face)*1.25);box-shadow:0 0 0 2px #271009,0 0 0 4px #d19845,0 0 0 6px #281908,0 4px 15px #000c}
 .member:not(.captain){margin-left:calc(var(--face)*.12)}
