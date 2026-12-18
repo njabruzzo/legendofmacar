@@ -46,3 +46,23 @@ test('Portrait labels describe both revival paths while Talpor is standing',asyn
   frame(80);
   assert.match(elements.party.innerHTML,/Fendur · Dispersed · Rest to revive/);
 });
+
+for(const [timer,hint] of [['swing','finish your attack'],['evade','finish dodging'],['stun','recover from the stun'],[null,'Hit or block']]){
+  test('Dispersed portrait explains how to regain Stone prayer access via '+hint,async()=>{
+    const {game:g,listeners,elements}=await boot();
+    Object.assign(g.s.party[2],{up:true,hp:0});
+    g.s.party[4].up=true;
+    if(timer)g.timers[timer]=.3;
+    else g.s.focus=0;
+    const inspect=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'hero',arg:'2'}})},detail:1});
+    inspect();
+    assert.match(elements.modal.innerHTML,new RegExp(hint));
+    assert.match(elements.modal.innerHTML,/Stone prayer/);
+    assert.doesNotMatch(elements.modal.innerHTML,prayer);
+    if(timer)g.timers[timer]=0;
+    g.s.focus=1;
+    inspect();
+    assert.match(elements.modal.innerHTML,prayer);
+    assert.doesNotMatch(elements.modal.innerHTML,new RegExp(hint));
+  });
+}
