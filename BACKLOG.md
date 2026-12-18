@@ -76,3 +76,7 @@ One blinded reviewer sampled five of 51 software frame pairs comparing local 211
 ### REL-01 saved remains
 
 A visible saved body with no art key crashed the first software frame at View.texture (startsWith). Reproduced with a real saved expedition modified in the local Node canvas harness. Filter malformed poses from the render list while preserving saved records and kill state. The same frame rendered after the fix. Creatures checks one valid and six malformed records. Combined staging passed 440 checks with unchanged encounter results.
+
+### ROUTE-01 entrance approach
+
+Aiming directly at a fallen brother four metres away previously left generic controls on screen. The entrance now names the intended brother and shows the movement control until Awaken becomes available. Uses the existing sight and aim selection without widening interaction reach. Both input layouts passed all four approaches, including turning away and attempting use out of range. Combined staging passed 465 checks and unchanged encounter results. Physical touch testing remains open.
