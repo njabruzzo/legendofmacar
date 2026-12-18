@@ -1454,6 +1454,28 @@ async function checkDoorwayStrike(p,vp){
   console.log('PASS '+vp+' retreat during maul swing and doorway cover');
 }
 
+async function checkDragonSilhouette(p){
+  await p.evaluate(async()=>{
+    const holder=document.createElement('div');
+    holder.innerHTML=MacarView.picture('dragon');
+    const img=holder.firstElementChild;
+    await img.decode();
+    const c=document.createElement('canvas');
+    c.width=img.naturalWidth;c.height=img.naturalHeight;
+    if(c.width!==412||c.height!==387)throw Error('Dragon atlas bounds changed');
+    const ctx=c.getContext('2d');
+    ctx.drawImage(img,0,0);
+    const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+    const alpha=(x,y)=>pixels[(y*c.width+x)*4+3];
+    for(const [x,y] of [[162,141],[290,144],[269,293],[59,250],[320,245],[351,251],[357,303]]){
+      if(alpha(x,y)>0)throw Error('Opaque dragon wing gap at '+x+', '+y);
+    }
+    for(const [x,y] of [[245,128],[50,210],[340,210],[96,335],[289,335]]){
+      if(alpha(x,y)<240)throw Error('Dragon detail lost at '+x+', '+y);
+    }
+  });
+}
+
 // Observe real WebGL uploads for revised settled meshes; do not substitute GL.
 async function checkSettledUploads(p,vp){
   if(vp!=='laptop')return;
@@ -1620,6 +1642,7 @@ async function runExpedition(base,vp,browser){
     await checkSprintReturn(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
+    await checkDragonSilhouette(p);
     await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){
       const error=await p.evaluate(()=>document.querySelector('#scene').getContext('webgl').getError());

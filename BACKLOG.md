@@ -104,3 +104,7 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 ### WORLD-01 · Excavation controls · 18 December
 
 The dig prompt now shows the next scoop with the action and announces progress in its accessible name. Keep the target steady across all three stages. DigPrompt checks recovery after each input. A 320×568 portrait capture also exposed quest text overlapping Macar’s name. Separate those HUD regions and check a full party beside the stick.
+
+### Floor IX · Dragon silhouette · 18 December
+
+The dragon’s pale backing showed through the gaps between its spines, legs and wings. Clip these gaps in the shared atlas canvas at preparation. The original sheet, sprite binding and 412 × 387 jaw coordinates stay intact. Chrome checks transparent and retained points. Follow up on fine neck edges and the accompanying giant’s cloak at close range.

@@ -29,6 +29,36 @@
     // Both grip positions are derived from the rigid shaft's transform.
     lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
   }
+  function prepareDragon(){
+    // The sheet retains pale backing between the wing tips, spines and tail.
+    // Clip just those openings in the original 412 × 387 anchor space.
+    const [sheet,x,y,width,height]=atlas.get('dragon');
+    const tile=document.createElement('canvas');
+    tile.width=width;tile.height=height;
+    const pen=tile.getContext('2d');
+    pen.beginPath();
+    function outline(x,y,...points){
+      pen.moveTo(x,y);
+      for(let i=0;i<points.length;i+=2)pen.lineTo(points[i],points[i+1]);
+      pen.closePath();
+    }
+    outline(0,0,width,0,width,height,0,height);
+    // Open spaces between the neck spines and the shoulders.
+    outline(147,107,160,104,167,107,158,121);
+    outline(153,138,169,128,166,155,151,147,160,146);
+    outline(289,104,308,106,305,111,292,117);
+    outline(282,119,296,125,298,138,303,136,288,153,281,138,284,132,279,126);
+    outline(272,278,275,296,260,302,266,291);
+    // Wing membranes and tail.
+    outline(67,233,72,235,76,252,65,261,72,265,54,277,61,280,47,292,
+      51,301,42,310,34,310,32,299,41,264,49,252,54,253);
+    outline(319,232,327,234,332,261,325,267,322,250,315,254,314,244);
+    outline(350,245,356,247,366,273,366,294,361,307,352,306,347,302,
+      338,306,337,301,326,303,336,290,328,282,336,265);
+    pen.clip('evenodd');
+    pen.drawImage(sheet,x,y,width,height,0,0,width,height);
+    atlas.set('dragon',[tile,0,0,width,height]);
+  }
   function prepare(){
     // Context restoration reuses this module. Check for collisions only
     // among the sprite and material names registered in this pass.
@@ -40,6 +70,7 @@
         atlas.set(name,[image,x[col],y[row],x[col+1]-x[col],y[row+1]-y[row]]);
       });
     }
+    prepareDragon();
     const fabric=$('sheet-mantles');
     atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
