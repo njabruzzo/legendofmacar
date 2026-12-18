@@ -96,8 +96,7 @@
       shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
       shoulderFar:[shoulder.x+nx*85,shoulder.y+ny*85]};
   }
-  function arm(ctx,hand,left){
-    const {elbow,length,angle}=forearm(hand,left);
+  function arm(ctx,hand,left,{elbow,length,angle}){
     const {near:elbowNear,far:elbowFar,shoulderNear,shoulderFar}=sleeveGeometry(elbow,left);
     const sleeve=gradient(ctx,...elbowNear,...elbowFar,['#251719','#502d25','#87513a','#512e25','#351f1b']);
     polygon(ctx,[elbowNear,elbowFar,shoulderFar,shoulderNear],sleeve,null);
@@ -154,25 +153,27 @@
   }
   // Finger pads stay locked around the shaft while the palm heel follows
   // its own forearm, including when the guard changes the projected angle.
-  function gripAnatomy(rig,index){
+  // The four pads have fixed shaft-local dimensions, independent of wrist angle.
+  const fingers=[21,26,24,18].map((tip,i)=>{
+    const h=-29+i*15,root=-24+i*1.5;
+    return Object.freeze([[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
+      [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]].map(Object.freeze));
+  });
+  Object.freeze(fingers);
+  function gripAnatomy(rig,index,projection){
     const hand=rig.grips[index],left=index===0;
-    const {elbow,length}=forearm(hand,left);
+    const {elbow,length}=projection||forearm(hand,left);
     const ux=(elbow.x-hand.x)/length,uy=(elbow.y-hand.y)/length;
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle),mirror=left?1:-1;
     const x=(ux*c+uy*s)*mirror,y=-ux*s+uy*c;
     const wrist=[x*36,y*36],nx=-y,ny=x;
     const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
       [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
-    const fingers=[21,26,24,18].map((tip,i)=>{
-      const h=-29+i*15,root=-24+i*1.5;
-      return [[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
-        [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]];
-    });
     return {wrist,heel,fingers};
   }
-  function fist(ctx,rig,index){
+  function fist(ctx,rig,index,projection){
     const left=index===0,y=left?-215:-100;
-    const {heel,fingers}=gripAnatomy(rig,index);
+    const {heel,fingers}=gripAnatomy(rig,index,projection);
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
     polygon(ctx,heel,palm,'#422820',1.5);
@@ -219,10 +220,11 @@
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
-    arm(ctx,rig.grips[0],true);arm(ctx,rig.grips[1],false);
+    const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
+    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
     paintWeapon(ctx);
-    fist(ctx,rig,0);fist(ctx,rig,1);
+    fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
   }
   const paintWeapon=retainedLayer(128,464,264,480,drawWeapon);
