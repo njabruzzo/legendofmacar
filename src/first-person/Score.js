@@ -115,10 +115,12 @@
     return response.arrayBuffer();
   }
   function scanSamples(data,start,end,audible){
+    // A constant DC offset contains no musical signal, even if nonzero.
+    const first=data[0];
     for(let i=start;i<end;i++){
       const sample=data[i];
       if(!Number.isFinite(sample))throw Error('Invalid orchestral sample');
-      if(!audible&&Math.abs(sample)>1e-6)audible=true;
+      if(!audible&&Math.abs(sample-first)>1e-6)audible=true;
     }
     return audible;
   }
