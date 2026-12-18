@@ -101,6 +101,10 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 
 - CTRL-01 • JournalCompass covers saved custom markers and the Track quest action from the journal. Two regressions passed after implementation. Combined staging passed 854 checks with unchanged encounter results. Verify Chrome CI and Pages.
 
+### FIGHT-01 · Pixie dust · 18 December
+
+PixieReroll covers natural rolls, the pack label and spent charges across saves and subsequent encounters. Six failures reproduced before repair. Combined staging passed 910 checks with unchanged encounters. Verify Chrome CI and Pages.
+
 ### WORLD-01 · Excavation controls · 18 December
 
 The dig prompt now shows the next scoop with the action and announces progress in its accessible name. Keep the target steady across all three stages. DigPrompt checks recovery after each input. A 320×568 portrait capture also exposed quest text overlapping Macar’s name. Separate those HUD regions and check a full party beside the stick.
