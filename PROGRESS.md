@@ -431,3 +431,5 @@ At 1.35 seconds the combat notice outlasted the 0.85-second window to start a ri
 - NPC movement • FrameStride reproduced a moving patrol switching to its standing pose at 20.001, 40.001, 60.1, 100.001 and 140.001 ms. The frame loop now shares a sub-millisecond remainder across the final two ticks. Tests preserve total time, step count and the 20 ms ceiling. Combined staging passed 819 checks with unchanged encounters. Browser CI and physical pacing checks pending.
 
 - CTRL-01 • SecondaryDirections reproduced an ignored second-finger tap on the awakening guide while steering. Require release on the same guide and retain the movement thumb. Combined staging passed 840 checks with unchanged encounter results. Chrome two-touch verification pending. Pages 50215976034 deployed guard release at 31870d6.
+
+- CTRL-01 • GuidePortrait checks a leader switch, solo travel and automatic succession on both input layouts. The portrait cache now tracks guide changes. Combined staging passed 852 checks and unchanged encounter results. Verify Chrome diamond after reload. Pages 50216965429 deployed #622 and #624 at 96bcd6a.
