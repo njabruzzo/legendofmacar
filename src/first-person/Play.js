@@ -1083,7 +1083,9 @@
       if((panel==='load'||panel==='dead')&&raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
       const c=decode(raw);
       if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
-      replace(c,true);return;
+      replace(c,true);
+      if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
+      return;
     }
     if(cmd==='leader'){show('hero',0);return;}
     if(cmd==='approach'&&!g.approach())return;
