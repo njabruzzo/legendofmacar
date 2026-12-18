@@ -507,6 +507,48 @@ async function checkPackCraft(p,vp){
   console.log('PASS '+vp+' pack crafting round trip and saved ingredients');
 }
 
+async function checkCandleRoute(p,vp){
+  const previous=await p.evaluate(()=>{
+    const g=window.recruitment.game;
+    const previous={pin:g.floor.pin,pose:{x:g.p.x,y:g.p.y,yaw:g.p.yaw,pitch:g.p.pitch}};
+    Object.assign(g.p,{x:31.12,y:59.78,yaw:-Math.PI/2,pitch:-.15});
+    if(g.nearby()?.act!=='candle')throw Error('Candle route needs the entry stand');
+    return previous;
+  });
+  try{
+    await p.keyboard.press('e');
+    const selector='#modal[open] [data-cmd="pin"][data-arg="6"]';
+    await p.waitForSelector(selector,{visible:true,timeout:8000});
+    const valid=await p.$eval(selector,button=>{
+      const dialog=button.closest('dialog');
+      button.scrollIntoView({block:'center',behavior:'instant'});
+      const r=button.getBoundingClientRect();
+      return dialog.textContent.includes('2 passages away · Take the north exit')&&
+        dialog.scrollWidth<=dialog.clientWidth+1&&
+        button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+    if(!valid)throw Error('Candle route or reachable pin missing');
+    if(vp==='phone')await p.tap(selector);else await p.click(selector);
+    await p.waitForFunction(()=>!document.querySelector('#modal').open&&window.recruitment.game.floor.pin===6);
+    await p.keyboard.press('m');
+    await p.waitForSelector('#modal[open] .atlas',{visible:true,timeout:8000});
+    const fits=await p.$eval('#modal',m=>m.textContent.includes('2 passages away · Take the north exit')&&m.scrollWidth<=m.clientWidth+1);
+    if(!fits)throw Error('Missing or overflowing pinned route');
+    await p.keyboard.press('m');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS '+vp+' candle route and reachable compass marker');
+  }finally{
+    await p.evaluate(previous=>{
+      const g=window.recruitment.game;
+      Object.assign(g.p,previous.pose);
+      if(previous.pin==null)delete g.floor.pin;
+      else g.floor.pin=previous.pin;
+      g.guidance();
+      window.dispatchEvent(new Event('pagehide'));
+    },previous);
+  }
+}
+
 async function checkRemainingKin(p,vp){
   await p.evaluate(()=>{
     const tick=MacarWorld.Expedition.prototype.tick;
@@ -686,6 +728,7 @@ async function checkRemainingKin(p,vp){
         await p.setViewport(VP.phone);
       }
     }
+    await checkCandleRoute(p,vp);
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.tick=window.recruitment.tick;

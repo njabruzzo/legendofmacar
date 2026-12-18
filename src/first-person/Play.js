@@ -663,6 +663,14 @@
     const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
     return room.name+' · '+(west?'West':east?'East':'Central');
   }
+  function routeHint(ix){
+    if(ix==null||ix===g.s.ix)return '';
+    const path=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+    if(!path)return '';
+    const direction=cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase();
+    const count=path.length-1;
+    return count+(count===1?' passage':' passages')+' away · Take the '+direction+' exit';
+  }
   function trailClue({ix,wall,open,reader},candle=false){
     const leave=simple('close',coarse?'Leave':'Leave · E');
     if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
@@ -676,9 +684,8 @@
       g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
     const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
-    const path=here?null:MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
-    const direction=path?cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase():'';
-    const route=path?'<p class="sub">'+(path.length-1)+(path.length===2?' passage':' passages')+' away · Take the '+direction+' exit</p>':'';
+    const directions=routeHint(ix);
+    const route=directions?'<p class="sub">'+directions+'</p>':'';
     const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
     return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+hint+'</p>'+
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
@@ -735,8 +742,10 @@
       labels+=button('pin',marker+name+arrow,action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
+    const directions=routeHint(floor.pin);
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
