@@ -788,7 +788,8 @@
     }
     runeTargets(target){
       if(!target)return [];
-      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&this.world.clear(this.p,m))].slice(0,3);
+      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&
+        !this.suspended(m)&&this.world.clear(this.p,m))].slice(0,3);
     }
     get target(){return this.enemies[0];}
     get area(){return this.world.areas[this.s.ix];}
@@ -1292,20 +1293,21 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A close seal or tooth behind Macar is a fallback. Only deliberate
+      // A close seal, tooth or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
       const rearTooth=best?.act==='tooth';
-      if(best&&!rearTooth&&best.act!=='panel')return best;
+      const rearTrap=best?.act==='trap';
+      if(best&&!rearTooth&&!rearTrap&&best.act!=='panel')return best;
+      const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if((!best||rearTooth)&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
         if(!best&&tools&&this.canReachProp(tools)){
           if(this.approach())return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
-        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&
-          (!rearTooth||Math.abs(angle(bearing(p,b)-p.yaw))<.15));
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
         if(cask){
           if(this.approach())return best;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
@@ -1313,9 +1315,11 @@
       }
       if(rearTooth)return best;
       const {focus,ix}=this.s;
-      const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
-      if(best&&(!fire||Math.abs(angle(bearing(p,fire)-p.yaw))>=.15))return best;
-      if(fire&&this.approach())return null;
+      const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      const fire=bowl&&aimed(bowl)?bowl:null;
+      // With no searchable cask, only a usable bowl can override the plate.
+      if(rearTrap&&!fire)return best;
+      if(fire&&this.approach())return rearTrap?best:null;
       const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         // The left bowl and bones can line up. Keep level controls usable
@@ -1329,9 +1333,10 @@
         }
       }
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
-      if(this.s.combat||this.hostile(this.room))return null;
-      const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop));
-      if(stand)return this.approach()?null:{...stand,ix,act:'candle',label:'Read the flames'};
+      if(this.s.combat||this.hostile(this.room))return best;
+      const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
+      if(stand)return this.approach()?best:{...stand,ix,act:'candle',label:'Read the flames'};
+      if(best)return best;
       const crystal=this.area.crystals?.find(c=>this.canReachProp(c));
       return crystal&&!this.approach()?{...crystal,ix,act:'stone',label:'Sound the stone'}:null;
     }
