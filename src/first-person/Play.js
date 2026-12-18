@@ -1885,7 +1885,9 @@
       return;
     }
     if(turn)return; // An extra contact must not steal the active look gesture.
-    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch'};
+    // A late mouse lock error cannot turn an existing look gesture into a strike.
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',
+      tapAttack:manualLook||e.pointerType==='mouse'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
     }
@@ -2004,7 +2006,7 @@
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
         if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
-          if(manualLook&&!turn.guarded)dispatch('attack');
+          if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
         }
         else if(dx||dy)look(dx,dy,e.pointerType==='touch');
       }
