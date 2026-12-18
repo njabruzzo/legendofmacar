@@ -61,4 +61,4 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 
 - StaminaMeter · A second of recovery from two stamina could leave the meter at 21 and reject Dodge. Ten frame rates now agree on 22 and a zero balance after Dodge. Checked 144 cost boundaries including fractional balances 0.001 above and below each threshold.
 
-- CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. Verify a restored mixed scene in a browser.
+- CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. The browser smoke now checks a mixed pair after JSON restoration on laptop and emulated phone. Verify an actual slot reload on hardware.
