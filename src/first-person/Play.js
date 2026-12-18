@@ -301,16 +301,31 @@
   const runeCount=()=>g.s.focus+' of 3 runes';
   const runes=()=>'<span class="pips" aria-label="'+runeCount()+'">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
   const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
-  function party(){
-    return kin.map((k,i)=>{
+  function updateParty(){
+    const members=$('party').querySelectorAll('[data-cmd="hero"]');
+    const mounted=members.length===kin.length;
+    const markup=kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
       const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · Rest to revive':k.job);
       const label=down?'Dispersed':p.hp+' / '+p.max;
       const name=title+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
-      return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio"><strong>'+k.name+'</strong>'+
-        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes())+'</span>',
-        name,'member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':''),i,false,title+' · View character');
+      const style='member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':'');
+      const hint=title+' · View character';
+      const member=mounted&&members[i];
+      if(member&&member.getAttribute('aria-label')===name)return '';
+      const bio='<strong>'+k.name+'</strong>'+
+        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes());
+      if(member){
+        member.className=style;
+        member.setAttribute('aria-label',name);
+        member.dataset.hint=hint;
+        member.querySelector('.bio').innerHTML=bio;
+        return '';
+      }
+      return button('hero','<span class="portrait">'+pic('face'+i)+'</span><span class="bio">'+bio+'</span>',
+        name,style,i,false,hint);
     }).join('');
+    if(!mounted)html('party',markup+'<div class="breath"><i id="energy"></i></div>');
   }
   function tool(cmd,art,label,k){
     return button(cmd,image(art),label,'tool','',false,label+'  ['+k+']');
@@ -445,7 +460,7 @@
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv;
     if(status!==partyState){
       partyState=status;
-      html('party',party()+'<div class="breath"><i id="energy"></i></div>');
+      updateParty();
     }
     const energy=$('energy');
     if(energy)energy.style.width=Math.round(p.stamina)+'%';
