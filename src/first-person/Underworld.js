@@ -1435,7 +1435,6 @@
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       this.running=sprint&&moved>0&&this.spend(sprintCost);
-      if(!t.regen&&!this.guarding)p.stamina=Math.min(100,p.stamina+dt*(20+4*s.talents.vigor));
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
@@ -2415,6 +2414,7 @@
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
+      const recoveryDt=Math.max(0,dt-t.regen);
       for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
@@ -2427,6 +2427,11 @@
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
       this.walk(dt,input,dashDt);
       if(this.s.dead||this.s.won)return;
+      // Movement may have spent stamina and restarted the delay.
+      if(recoveryDt&&!t.regen&&!this.guarding){
+        const rate=20+4*this.s.talents.vigor;
+        this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
+      }
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);
       // Resolve earlier blows and releases before the maul removes its
