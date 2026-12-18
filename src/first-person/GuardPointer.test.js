@@ -17,7 +17,7 @@ function exercise(source,assert){
  `);
  env(document,game,mouse,calls);
  function event(type,{button=0,buttons=1,cmd='',id=1,pointerType='mouse'}={}){
-   listeners[type]({type,pointerType,pointerId:id,button,buttons,target:{closest:()=>cmd?{dataset:{cmd}}:null}});
+   listeners[type]({type,clientX:10,clientY:10,pointerType,pointerId:id,button,buttons,target:{closest:()=>cmd?{dataset:{cmd}}:null}});
  }
  event('pointerdown',{cmd:'guard',button:1,buttons:4});
  assert(!mouse.block,'middle mouse does not activate guard');
@@ -42,6 +42,15 @@ function exercise(source,assert){
  assert(!mouse.attack,'attack releases');
  assert(calls.length===1&&calls[0]==='attack','guard never dispatches an attack');
  document.pointerLockElement=null;
+ for(const rightFirst of [true,false]){
+   event('pointerdown',{});
+   event('pointermove',{button:2,buttons:3});
+   assert(mouse.block,'right click guards during drag-look');
+   event('pointermove',{button:rightFirst?2:0,buttons:rightFirst?1:2});
+   assert(mouse.block===!rightFirst,'only the right release ends guard');
+   event('pointerup',{button:rightFirst?0:2,buttons:0});
+   assert(!mouse.block&&calls.length===1,'a guard chord never becomes a tap attack');
+ }
  const touch=(type,id,cmd='')=>event(type,{id,cmd,pointerType:'touch',buttons:type==='pointerdown'?1:0});
  for(const action of ['attack','guard']){
    const held=action==='attack'?'attack':'block';
