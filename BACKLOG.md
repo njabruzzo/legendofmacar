@@ -27,11 +27,13 @@ The first awakening and journal now explain that the ring decision lasts for the
 
 ### Doorway cover · P1 · 17 December
 
-A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Verify integrated CI and playtest fighting across a doorway.
+A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Chrome run 50241539578 passed retreat during a maul swing and doorway cover on laptop and emulated phone.
 
 ### WORLD-01 · 17 December
 
-Movement and prompt audit on 997ea70 reached 349 props across ten floors from cleared room centers. Of these, 327 responded along the straight approach and 22 needed a sidestep in this script. Tested 147 barrels, 51 stands, 45 bone piles, 40 tool piles and 66 braziers with one rune available. This does not cover travel between rooms, live combat, visual legibility or reward outcomes. Check the most obstructed approaches from actual entrances next.
+Movement and prompt audit on 997ea70 reached 349 props across ten floors from cleared room centers. Of these, 327 responded along the straight approach and 22 needed a sidestep in this script. Tested 147 barrels, 51 stands, 45 bone piles, 40 tool piles and 66 braziers with one rune available. This does not cover travel between rooms, live combat, visual legibility or reward outcomes.
+
+PropApproach now walks in from cleared corridors and uses the target. All 885 doorway and prop pairs passed. The probe reached 851 directly, another 31 through an equivalent shared barrel and three tool piles after a right sidestep from the south (floors II, VIII and IX, rooms 9, 7 and 5). Aiming at a spent barrel now explains that supplies were already searched. Next check visibility and guarded approaches in play.
 
 ### REL-01 · Room history after reload
 
