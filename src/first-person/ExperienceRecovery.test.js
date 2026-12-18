@@ -127,3 +127,15 @@ test('Stale numeric XP cannot replay earned health after a reload',async()=>{
     assert.deepEqual(Array.from(restored.s.party,member=>member.max),health);
   }
 });
+
+test('A stale level cannot replay an award corroborated by XP and all four brothers',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  const limits=Array.from(game.s.party,m=>m.max);
+  for(const slot of [saveId,checkpoint])for(const xp of [18001,'18001']){
+    const restored=await resume({...game.s,lv:4,xp},slot);
+    assert.equal(restored.s.lv,5);
+    restored.xp(1);
+    assert.deepEqual(Array.from(restored.s.party,m=>m.max),limits);
+  }
+});
