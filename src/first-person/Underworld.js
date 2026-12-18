@@ -2174,7 +2174,7 @@
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       m.stagger=countdown(m.stagger,dt);
-      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=Math.max(0,m.breathCooldown-dt);
+      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
       m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
