@@ -831,6 +831,9 @@
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First miss each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
   }
+  function ringChoiceOpen(){
+    return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
+  }
   function keepsake(){
     if(g.ring)return line('Mam’s ring',(g.s.flags.ring==='kin'?'Pordum':'Macar')+' wears it · '+g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
     if(!g.canChooseRing)return '';
@@ -1214,6 +1217,7 @@
     audioStart();
     if(cmd==='dismissGuide'){guideUntil=0;hud();return;}
     if(cmd==='ring'){
+      if(!ringChoiceOpen())return;
       if(g.chooseRing(arg)){close();play(arg==='kin'?[196,294,392]:[294,220,147],.8);event(true);hud();}
       return;
     }
@@ -1416,7 +1420,7 @@
       if(e.repeat&&k==='enter')e.preventDefault();
       // Tab belongs to native dialog focus navigation, including Shift+Tab.
       if(e.repeat||k==='tab')return;
-      if((panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
+      if(ringChoiceOpen()&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');
       // In the rune picker, 3 selects Deadeye before the general panel toggle.
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);

@@ -33,3 +33,27 @@ for(const coarse of [false,true])for(const who of ['kin','macar']){
     assert.doesNotMatch(html,/data-cmd="ring"/);
   });
 }
+
+for(const coarse of [false,true])test('Dismissed ring choices cannot commit a permanent vow, touch='+coarse,async()=>{
+  const {game,listeners,elements,frame}=await boot({coarse});
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  frame();
+  click('use');
+  for(let i=0;i<34&&!elements.modal.open;i++)frame();
+  assert.match(elements.modal.innerHTML,/data-cmd="ring"/);
+  click('close');
+  click('ring','kin');
+  assert(game.canChooseRing);
+  click('journal');
+  click('close');
+  click('pack');
+  const pack=elements.modal.innerHTML;
+  click('ring','macar');
+  assert(game.canChooseRing);
+  assert(elements.modal.open);
+  assert.equal(elements.modal.innerHTML,pack);
+  click('close');
+  click('journal');
+  click('ring','kin');
+  assert.equal(game.s.flags.ring,'kin');
+});
