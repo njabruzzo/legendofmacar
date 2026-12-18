@@ -194,3 +194,5 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 
 - Enemy recovery · MeleeCues checks stationary and moving impacts at 30, 60 and 120 Hz. Compare follow-through after standing and stepping aside. Combined matrix repeated identically with mixed seed 22 taking 613 paces instead of 612. All 480 encounters matched and all six campaigns won.
 - ContactCooldown checks normal and parried attacks at four rates. Combined staging passed 1547 tests with the same matrix as the recovery change. Check the next windup after a parry on hardware.
+
+- Input methods · CompositionKeys covers candidate selection, pause and movement release. Verify a physical keyboard with an active input method and confirm normal potion use resumes after composition.
