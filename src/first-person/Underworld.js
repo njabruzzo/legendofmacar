@@ -2288,12 +2288,25 @@
           }
         }
       }
-      if(m&&!support){
-        s.combat.round++;
-        if(s.flags.crownChoice==='wear')m.hp-=2;
-      }
+      if(m&&!support)s.combat.round++;
+      const assist=m&&!support?this.crownAssist(m):null;
       for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
+      this.finishStrike(assist);
+    }
+    finishStrike(assist){
       this.cleanup();
+      // A room-clear notice replaces the initial hit or miss.
+      if(assist)this.message+=' · '+assist;
+    }
+    crownAssist(target){
+      if(this.s.flags.crownChoice!=='wear')return;
+      const dealt=Math.min(2,target.hp);
+      target.hp-=2;
+      if(dealt>0){
+        const caption='Crown thrall · '+dealt+' damage';
+        this.note(caption+' · '+target.name);
+        return caption;
+      }
     }
     meleeStep(dt,wardAtStart=this.pendingStrike?.target?.runeGuard){
       const attack=this.pendingStrike;
@@ -2331,9 +2344,9 @@
         s.focus=Math.min(3,s.focus+1);
       }
       if(s.combat)s.combat.round++;
-      if(s.flags.crownChoice==='wear')m.hp-=2;
+      const assist=this.crownAssist(m);
       if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
-      this.cleanup();
+      this.finishStrike(assist);
     }
     enemyStep(m,dt,defense){
       if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
