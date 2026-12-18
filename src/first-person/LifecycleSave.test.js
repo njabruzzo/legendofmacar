@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 const id='legendofmacar.underworld.book1.v2';
 
-for(const event of ['pagehide','visibilitychange','blur']){
-  test('A second '+event+' cannot replay an unchanged save during storage propagation',async()=>{
+for(const event of ['pagehide','visibilitychange','blur','first blur']){
+  test('Lifecycle event '+event+' cannot replay an unchanged save during storage propagation',async()=>{
     const data=new Map();
     let writes=0;
     const localStorage={getItem:k=>data.get(k)??null,setItem(k,v){
@@ -13,7 +13,7 @@ for(const event of ['pagehide','visibilitychange','blur']){
       data.set(k,v);
     }};
     const h=await boot({localStorage});
-    h.listeners.blur();
+    if(event==='first blur')h.listeners.pagehide({});else h.listeners.blur();
     const prior=data.get(id);
     const latest=JSON.stringify({...JSON.parse(prior),days:42});
     data.set(id,latest);
@@ -21,7 +21,7 @@ for(const event of ['pagehide','visibilitychange','blur']){
     localStorage.getItem=k=>k===id?prior:data.get(k)??null;
     const before=writes;
     h.document.hidden=true;
-    h.listeners[event]({});
+    h.listeners[event==='first blur'?'blur':event]({});
     assert.equal(writes,before);
     assert.equal(data.get(id),latest);
   });

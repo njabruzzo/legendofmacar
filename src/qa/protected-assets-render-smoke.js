@@ -531,6 +531,15 @@ async function checkStaleTab(p,ctx,base){
 async function checkManualRecovery(p){
   const id='legendofmacar.underworld.book1.v2';
   await p.evaluate(key=>{
+    // Make a real camera change before testing quota failure. A clean pause
+    // can legitimately skip the write when the previous save is identical.
+    const game=document.querySelector('#game');
+    for(const type of ['pointerdown','pointermove','pointerup']){
+      game.dispatchEvent(new PointerEvent(type,{
+        bubbles:true,pointerType:'pen',pointerId:94,button:0,buttons:type==='pointerup'?0:1,
+        clientX:innerWidth*.6+(type==='pointerdown'?0:100),clientY:innerHeight*.5
+      }));
+    }
     const write=Storage.prototype.setItem;
     let rejected=false;
     try{
