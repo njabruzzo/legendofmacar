@@ -1236,13 +1236,18 @@
         if(paint()){
           figure.hidden=false;figure.nextElementSibling.hidden=true;
           range.addEventListener('input',paint);
-          let start;
+          let start,owner=null;
           canvas.addEventListener('pointerdown',e=>{
+            if(owner!==null||!canvas.clientWidth)return;
+            try{canvas.setPointerCapture(e.pointerId);}catch{return;}
+            owner=e.pointerId;
             start=e.clientX-range.value*canvas.clientWidth/360;
-            canvas.setPointerCapture(e.pointerId);
           });
+          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          for(const event of ['pointerup','pointercancel','lostpointercapture'])
+            canvas.addEventListener(event,releaseDrag);
           canvas.addEventListener('pointermove',e=>{
-            if(!canvas.hasPointerCapture(e.pointerId))return;
+            if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
             range.value=d-360*Math.round(d/360);
             paint();
