@@ -75,7 +75,7 @@ function collapseScene(g,foe,heading,frame){
 // Exercise real recruitment, rather than setting party flags on an untouched
 // entrance. Keep a fixed view of each body through its complete revival.
 const awakeningOrigins=Object.freeze([1,2,3,4]);
-const awakeningTicks=Object.freeze([0,21,42,63,90]);
+const awakeningTicks=Object.freeze([0,21,42,63,82,83,84,85,86,90]);
 function awakenCompany(g,frame=()=>{}){
   for(const origin of awakeningOrigins){
     const item=g.items.find(o=>o.spirit&&o.origin===origin);
@@ -183,7 +183,7 @@ async function main(){
   // Recheck both roots after the pair, not just after their own captures.
   roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
   fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
-    A:roots[0],B:roots[1],protocol:'software-pose-v4',seed:219,viewport:[560,315],
+    A:roots[0],B:roots[1],protocol:'software-pose-v5',seed:219,viewport:[560,315],
     renderer:'software',style:'Hybrid',frameCount,evidence
   },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
