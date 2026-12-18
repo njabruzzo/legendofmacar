@@ -1476,11 +1476,14 @@
         if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
         mouse.block=false;blockPointer=null;
       }
+      const dragging=turn?.id===e.pointerId;
+      if((dragging||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
+        // Right-click during a look drag consumes the left tap, even if guard ends first.
+        if(dragging)turn.guarded=true;
+        mouse.touchGuard=false;
+        pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
+      }
       if(document.pointerLockElement===game){
-        if(e.button===2&&(e.buttons&2)&&blockPointer==null){
-          mouse.touchGuard=false;
-          pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
-        }
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
           mouse.touchAttack=false;
           attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
@@ -1537,7 +1540,7 @@
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
         if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
-          if(manualLook)dispatch('attack');
+          if(manualLook&&!turn.guarded)dispatch('attack');
         }
         else if(dx||dy)look(dx,dy,e.pointerType==='touch');
       }
