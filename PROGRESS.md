@@ -4,6 +4,8 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- From the south, walking toward tools stalled against a brazier on II, VIII and IX. Ordinary movement now follows the rim when both axes block a glancing step. GlancingWalk failed before and passed after at 30, 50, 60 and 120 Hz. Combined local staging with the candle route and barrel feedback passed 1,100 tests with identical encounter matrix output. Check stick feel on a physical phone.
+- Clue panels give heading and exit count (#708, Pages 50242592562). Pose and doorway checks are recorded in #709 (Pages 50242730477).
 - Holding Strike and pressing right click queues Block (#702, Pages 50240343711). After a guard break, sprint now costs stamina only for the recovered fraction of a stride (#704, Pages 50240911443). Five rates from 30 to 144 Hz and a dodge overlap are covered.
 - Saved windups face their locked aim immediately (#707). Local comparisons matched all 32 restored orc meshes against healthy saves, with reversed headings as negative controls. Physical display and controller checks remain open.
 - Successful camps clear pending attacks and movement (#696, Pages 50237935594). Dodge help covers the stationary backstep (#697, Pages 50238395236).
