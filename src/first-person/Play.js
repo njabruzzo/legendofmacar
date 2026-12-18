@@ -206,39 +206,50 @@
     pan?.connect(buses.ambience);
     noise.connect(filter).connect(air).connect(pan||buses.ambience);noise.start();
   }
+  // A device can stop accepting voices after the audio graph starts.
+  // Drop the failed cue and let the next one try again.
+  let audioWarning=false;
+  function droppedCue(error){
+    if(!audioWarning)console.warn('Dungeon audio cue unavailable',error);
+    audioWarning=true;
+  }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(!grain||!opts.sound||!sound)return;
-    const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
-    src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
-    if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
-    const now=sound.currentTime;
-    gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
-    gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-    src.connect(eq).connect(gain).connect(place||bus);
-    src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place?.disconnect();};
-    src.start(now,Math.random());src.stop(now+duration+.02);
+    try{
+      const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
+      src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
+      if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
+      const now=sound.currentTime;
+      gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
+      gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+      src.connect(eq).connect(gain).connect(place||bus);
+      src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place?.disconnect();};
+      src.start(now,Math.random());src.stop(now+duration+.02);
+    }catch(error){droppedCue(error);}
   }
   function soundscape(){
     if(!air||!g||!opts.sound)return;
-    const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
-    const distance=secret?dist(g.p,secret):10;
-    const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
-    air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
-    pan?.pan.setTargetAtTime(side,sound.currentTime,.12);
-    if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
-      // Four fallen brothers share the entrance room. Follow the exact
-      // compass goal, not the first spirit in that room.
-      const spirit=g.guide?.goal;
-      if(spirit?.dormant&&dist(g.p,spirit)<20){
-        const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
-        MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
-        nextCall=g.time+12;
+    try{
+      const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
+      const distance=secret?dist(g.p,secret):10;
+      const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
+      air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
+      pan?.pan.setTargetAtTime(side,sound.currentTime,.12);
+      if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
+        // Four fallen brothers share the entrance room. Follow the exact
+        // compass goal, not the first spirit in that room.
+        const spirit=g.guide?.goal;
+        if(spirit?.dormant&&dist(g.p,spirit)<20){
+          const x=Math.sin(bearing(g.p,spirit)-g.p.yaw);
+          nextCall=g.time+12;
+          MacarScore.signal(sound,buses.ambience,0,x,1.05-dist(g.p,spirit)*.025);
+        }
       }
-    }
-    if(g.time>drip&&!g.s.combat){
-      noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
-      drip=g.time+3+Math.random()*6;
-    }
+      if(g.time>drip&&!g.s.combat){
+        noise(.23,1380,.095,Math.random()*2-1,buses.ambience);
+        drip=g.time+3+Math.random()*6;
+      }
+    }catch(error){droppedCue(error);}
   }
   function resumeAudio(){
     // Some devices report an interruption after an audio route change.
@@ -275,20 +286,25 @@
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
-    if(sound.state!=='running')resumeAudio();
-    for(const [i,f] of notes.entries()){
-      const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
-      osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
-      gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
-      osc.onended=()=>{osc.disconnect();gain.disconnect();};
-      osc.start(t);osc.stop(t+duration+.05);
-    }
+    try{
+      if(sound.state!=='running')resumeAudio();
+      for(const [i,f] of notes.entries()){
+        const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
+        osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
+        gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
+        osc.onended=()=>{osc.disconnect();gain.disconnect();};
+        osc.start(t);osc.stop(t+duration+.05);
+      }
+    }catch(error){droppedCue(error);}
   }
   function chime(fx){
     if(fx.brazier)play([220,440,659.25],.58);
     else if(fx.awaken)play([146.83,220,293.66,440],1.1);
     else if(fx.speech?.brother){
-      if(sound&&opts.sound)MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);
+      if(sound&&opts.sound){
+        try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
+        catch(error){droppedCue(error);}
+      }
     }else if(fx.victory||fx.speech||fx.loot)play([293.66,440,587.33,880],.65);
     else if(fx.magic||fx.heal)play([440,659.25,880],.5);
     else if(fx.swing)play([112,fx.hit?63:160,54],.19,'triangle');

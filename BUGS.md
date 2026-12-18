@@ -1,8 +1,12 @@
 # Defects and investigations
 
+## Audio device failure during awakening · 18 December
+
+A simulated oscillator failure after startup interrupted the first awakening input. AudioFailure now reaches the ring dialog, saves the choice and verifies that later cues retry with one diagnostic. Hardware interruption remains untested.
+
 ## Dodge release order · P1 · 18 December
 
-With two fingers down, releasing movement before Dodge lost the last direction. TouchToolbar now checks reversal mid-drag, releasing movement first, cancellation and a later stationary dodge. The harness passed all six cases. Check on a physical phone during a windup.
+With two fingers down, releasing movement before Dodge lost the last direction. TouchToolbar now checks reversal mid-drag, releasing movement first, cancellation and a later stationary dodge. The harness passed all six cases. Chrome run 50248195618 also recorded the forward Dodge input with the movement thumb released first. Check on a physical phone during a windup.
 
 ## Replayed compass input · P1 · 18 December
 
