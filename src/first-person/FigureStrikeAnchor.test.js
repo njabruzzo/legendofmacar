@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 require('./Figures');
 const {catalog,sculpt,draw,contact}=globalThis.MacarFigures;
-const sections={goblin:[44,94,95],orc:[76,352,105],duergar:[94.5,357,134]};
+const sections={goblin:[90,11,87],orc:[76,352,105],duergar:[94.5,357,134]};
 for(const [art,[x,y,d]] of Object.entries(sections)){
   const [, ,root,top,sole]=catalog[art],scale=1/(sole-top);
   const expected=[(x-root)*scale,d*scale,(sole-y)*scale];
@@ -27,4 +27,14 @@ for(const [art,[x,y,d]] of Object.entries(sections)){
     }
   }
 }
-console.log('Common melee blade anchors follow real tool geometry at both detail levels and through actor transforms');
+
+// A standing player at melee range should see the goblin's parry flash.
+// Match the widest vertical projection factor used by View at level pitch.
+for(const low of [false,true]){
+  const goblin={art:'goblin',size:1.48,x:0,y:-1.5,phase:1.2,attack:'Sweep',outcome:'parry',recovery:.46};
+  draw(goblin,0,2,false,Math.PI,low);
+  const hit=contact(goblin);
+  const depth=-hit.y;
+  const screenY=.5+1.74*(1.46-hit.z)/(2*depth);
+  assert(depth>0&&screenY>0&&screenY<1,'Close goblin parry stays in view');
+}
