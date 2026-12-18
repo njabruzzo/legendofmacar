@@ -457,6 +457,9 @@
               this.monster(m.key).name:'Foe';
           }
           m.ix=r.ix;
+          // The campaign identifies the boss by key at spawn. Rebuild the
+          // same role before combat, rewards or rendering can read it.
+          if(typeof m.key==='string')m.boss=m.key===this.data.boss?.key;
           // Only the fourth floor has Bless. Rebuild casting poses from
           // the shared rally clock before the first HUD and render pass.
           if(s.n!==4)delete m.blessed;
