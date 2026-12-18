@@ -73,7 +73,7 @@ for(const [pitch,stamina,expectedPitch,expectedStamina] of [[-5,-20,-1.08,0],[5,
   const restored=new Expedition(book,saved,()=>.5);
   assert.equal(restored.p.pitch,expectedPitch);assert.equal(restored.p.stamina,expectedStamina);
 }
-console.log('Saved spatial continuity: all ten floors, legacy eye migration, invalid position fallback and room reconciliation passed');
+
 
 // Saves made before a boss hall's braziers moved may trap either foe.
 for(const [floor,id] of [[2,'king-hall'],[6,'ember-hall'],[9,'dragon-lair'],[10,'throne-room']]){
@@ -112,3 +112,19 @@ for(const [floor,id] of [[2,'king-hall'],[6,'ember-hall'],[9,'dragon-lair'],[10,
   assert(Math.hypot(resumed.x-stranded.x,resumed.y-stranded.y)<.81,'Missing spawn returns to the nearest clear ground');
   assert.deepEqual(repaired.floor.foes[hall.ix][1],foes[1]);
 }
+
+// Extreme finite bearings can defeat k++ in the compass before the first tick.
+// Check the step directly so a regression fails without hanging the test runner.
+for(const yaw of [1e20,-1e20,Number.MAX_VALUE,-Number.MAX_VALUE,5*Math.PI,.4,-Math.PI]){
+  const saved=copy(new Expedition(book,null,()=>.5).s);
+  saved.eye.yaw=yaw;
+  const restored=new Expedition(book,saved,()=>.5);
+  const heading=restored.p.yaw;
+  const tick=Math.floor(Math.round(heading*180/Math.PI)/15)-5;
+  assert(tick+1>tick,'The initial compass must advance');
+  assert(Math.abs(heading)<=Math.PI);
+  assert(Math.abs(Math.sin(yaw)-Math.sin(heading))<1e-12);
+  assert(Math.abs(Math.cos(yaw)-Math.cos(heading))<1e-12);
+  if(Math.abs(yaw)<=Math.PI)assert.equal(heading,yaw);
+}
+console.log('Saved spatial continuity: all ten floors, legacy eye migration, invalid position fallback and room reconciliation passed');

@@ -399,6 +399,9 @@
       if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
         Object.assign(p,{x:a.x,y:a.y});
       p.yaw=Number.isFinite(p.yaw)?p.yaw:0;
+      // The compass walks integer ticks before the first movement update.
+      // At extreme bearings a one-tick increment can round back to itself.
+      if(Math.abs(p.yaw)>Math.PI)p.yaw=angle(p.yaw);
       p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
       p.stamina=Number.isFinite(p.stamina)?clamp(p.stamina,0,100):100;
       s.ix=this.world.cell(p.x,p.y).ix;
