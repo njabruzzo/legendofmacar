@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Enemy recovery · 18 December
+
+SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
+
 ## Spell and poison order · 18 December
 
 DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
