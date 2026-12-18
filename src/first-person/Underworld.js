@@ -553,6 +553,10 @@
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
           restoreWindup(m);
+          // Missing patrol state must not disable stealth or skip a turn.
+          // A validated attack still owns its committed aim and warning.
+          if(m.mode!=='idle'&&m.mode!=='return'&&m.mode!=='chase')
+            m.mode=m.wind>0?'chase':'idle';
           // A pursuer can resume behind cover before sight refreshes its target.
           // A flank is a signed side choice, never a steering magnitude.
           if(m.flank!=null&&m.flank!==1&&m.flank!==-1)m.flank=0;
