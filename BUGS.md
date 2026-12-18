@@ -306,3 +306,7 @@ DodgeStride reproduced lost movement at 30, 50, 60, 120 and 144 Hz. Split the fi
 ### Graphics restoration retry
 
 ContextLoss reproduced two exceptions after a simulated WebGL restoration event. An interrupted prepare or render previously left the game paused indefinitely. Both now recover through Retry graphics and deliberate Resume. Physical device loss remains unverified.
+
+### Canceled Rest and Bone Crown actions
+
+DismissedChoices simulated delayed button commands on desktop and touch. They spent a ration or broke the crown after closing the dialog. Require the corresponding dialog before applying either choice. Four local cases pass. Native stale event delivery remains unconfirmed.

@@ -1281,9 +1281,16 @@
     // Strike commits its target immediately, before the next movement tick.
     if(cmd==='attack')g.sneak=sneakHeld();
     if(cmd==='dodge')arg=inputs();
-    if(cmd==='rest')cmd='camp';
+    // Ignore confirmations after the originating dialog was dismissed.
+    if(cmd==='rest'){
+      if(panel!=='camp')return;
+      cmd='camp';
+    }
     if(cmd==='go')cmd='travel';
-    if(cmd==='chooseCrown')cmd='crown';
+    if(cmd==='chooseCrown'){
+      if(panel!=='crown')return;
+      cmd='crown';
+    }
     const keep=['trade','craft','equip','train'].includes(cmd);
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
