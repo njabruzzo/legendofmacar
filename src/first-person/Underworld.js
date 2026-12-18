@@ -80,11 +80,35 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // Solve contact in the player's moving frame. Cover still uses the
+  // world-space bolt segment, including a release partway through a step.
+  function strideContact(b,p,dt,flight,path){
+    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    const release=dt-flight;
+    function segment(start,end,from,to){
+      if(release>=to)return Infinity;
+      const vx=(end.x-start.x)/(to-from),vy=(end.y-start.y)/(to-from);
+      const flightStart=Math.max(0,from-release);
+      const elapsed=Math.max(0,release-from);
+      const origin=flightStart?boltEndpoint(b,b,flightStart):b;
+      const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
+      const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
+      return t+flightStart<=to-release?t+flightStart:Infinity;
+    }
+    if(!path.corner)return segment(path,p,0,dt);
+    const first=segment(path,path.corner,0,path.split);
+    return first!==Infinity?first:segment(path.corner,p,path.split,dt);
+  }
   // A flying spell keeps its approach direction even when its caster moves.
   const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
   const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
   function clearBoltPath(world,from,end){
     return world.free(end.x,end.y,.02)&&world.clear(from,end);
+  }
+  // Save the caster's patrol slot, never a second copy of its combat stats.
+  function flyingBolt(owner,flight,serial){
+    const {ix,key,sx,sy}=owner;
+    return Object.defineProperty({...flight,ix,key,sx,sy,serial},'owner',{value:owner});
   }
   // Track at the speed limit until exponential easing can take over.
   // A frame crossing that boundary spends only its remaining time easing.
@@ -652,6 +676,9 @@
         if(this.validShield(remaining))this.timers.shield=remaining;
         else delete s.combat.orboSeconds;
       }
+      if(!s.combat&&!this.pendingAreaAttack&&this.validShieldTime(s.peacefulShieldSeconds)){
+        this.timers.shield=s.peacefulShieldSeconds;
+      }else delete s.peacefulShieldSeconds;
       // Check saved protection against the original record before repairing
       // the counter used by both weapon and rune contacts.
       if(s.combat){
@@ -662,6 +689,7 @@
       // record. A live pursuit cannot be promoted to the safe save slot.
       if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
         s.combat={round:0,initiative:0,dust:false};
+      if(s.combat?.bolts)this.restoreBolts(s.combat);
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -775,7 +803,7 @@
       this.locked=m;
       this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
     }
-    track(dt){
+    track(dt,defense){
       const m=this.locked;
       if(!m)return;
       const p=this.p,d=dist(p,m);
@@ -787,7 +815,9 @@
       const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
         m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
-      this.face(trackingDelta(angle(bearing(p,m)-p.yaw),dt,6),
+      const error=angle(bearing(p,m)-p.yaw);
+      if(defense)defense.trackingError=error;
+      this.face(trackingDelta(error,dt,6),
         trackingDelta(pitch-p.pitch,dt,3));
     }
     aim(range,arc=.35,acquiring=false){
@@ -1581,6 +1611,9 @@
       p.hp=Math.max(0,p.hp-amount);
       const actor=i&&this.company.find(a=>a.ally===i);
       if(actor)actor.flash=.32;
+      // Several contacts can land before the HUD reads this frame.
+      if(this.fx.hurtTarget==null)this.fx.hurtTarget=i;
+      else if(this.fx.hurtTarget!==i)this.fx.sharedDamage=true;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
@@ -1752,12 +1785,17 @@
       return this.s.n===9?this.dragonBreath:this.s.n===5?this.galleryStrike:null;
     }
     validShield(seconds){
-      const {party,combat}=this.s;
-      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&
-        party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
+      const {combat}=this.s;
+      return combat&&Number.isInteger(combat.round)&&combat.round>=0&&this.validShieldTime(seconds);
+    }
+    validShieldTime(seconds){
+      const {party}=this.s;
+      return party[3].up===true&&party[3].hp>0&&Number.isFinite(seconds)&&seconds>0&&seconds<=shieldDuration;
     }
     recordShield(){
       const {combat}=this.s,mark=this.pendingAreaAttack,seconds=this.timers.shield;
+      if(!combat&&!mark&&seconds>0)this.s.peacefulShieldSeconds=seconds;
+      else if(this.s.peacefulShieldSeconds!==undefined)delete this.s.peacefulShieldSeconds;
       if(mark)mark.shield=seconds;
       if(!combat)return;
       // A warning can resolve later this tick, before the next save.
@@ -1957,7 +1995,7 @@
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
-    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
+    guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m,contact=0,defense=this.timers){
       const t=this.timers,s=this.s;
@@ -1970,7 +2008,13 @@
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
-      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
+      // A projectile can reach the guard before the current turn finishes.
+      let yaw=this.p.yaw;
+      if(ranged&&defense.startYaw!=null){
+        yaw=defense.startYaw+(defense.trackingError!=null?
+          trackingDelta(defense.trackingError,contact,6):defense.turnRate*contact);
+      }
+      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
@@ -2001,7 +2045,8 @@
         t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
-        const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+        const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
         if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
@@ -2077,7 +2122,7 @@
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
-        const ranged=(m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+        const ranged=this.canLaunchBolt(m);
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
@@ -2266,9 +2311,32 @@
       }
       return best;
     }
+    canLaunchBolt(m){
+      return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+    }
+    restoreBolts(combat){
+      const saved=combat.bolts;
+      delete combat.bolts;
+      if(!Array.isArray(saved)||saved.length>this.mobs.length*2)return;
+      for(const b of saved){
+        if(!b)continue;
+        const {x,y,z,vx,vy,life,ix,key,sx,sy,serial}=b;
+        if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
+          Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
+          Math.abs(z-this.world.floorAt(x,y))>10)continue;
+        const owner=this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0);
+        if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
+          this.shots.some(shot=>shot.owner===owner&&shot.serial===serial))continue;
+        // Reject paths that could only have reached this position through cover.
+        const origin=boltEndpoint(b,b,life-boltLife);
+        if(!this.world.free(origin.x,origin.y,.02)||!this.world.clear(origin,b))continue;
+        this.shots.push(flyingBolt(owner,{x,y,z,vx,vy,life},serial));
+      }
+      if(this.shots.length)combat.bolts=this.shots;
+    }
     launch(m,firstStep){
-      this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
-        ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
+      this.shots.push(flyingBolt(m,{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
+        ...boltVelocity(m.aim),life:boltLife,firstStep},m.hits+1));
     }
     projectiles(dt,defense=this.timers,before=Infinity){
       if(!this.shots.length||this.s.dead||this.s.won)return;
@@ -2278,7 +2346,7 @@
         if(b.life<=0)continue;
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
-        const contact=boltContact(b,this.p,b);
+        const contact=strideContact(b,this.p,dt,flight,defense);
         const hit=contact<=flight&&contact<b.life;
         const at=dt-flight+contact;
         // Before a melee contact, resolve only strictly earlier hits. Leave
@@ -2347,8 +2415,13 @@
         }
         this.refresh();
       }
+      if(this.s.combat){
+        if(this.shots.length)this.s.combat.bolts=this.shots;
+        else if(this.s.combat.bolts)delete this.s.combat.bolts;
+      }
       if(this.s.combat&&!this.shots.length&&!this.mobs.some(m=>m.mode==='chase')){
         this.s.combat=null;
+        this.recordShield();
         if(!dead.length)this.message='You slipped out of sight.';
       }
     }
@@ -2533,7 +2606,11 @@
       // Snapshot deadlines before advancing. Movement after an impact cannot
       // change reach or guard angle, and a cancelled attack cannot stall time.
       let contacts;
-      if(input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
+      // Poison resolves before other actions in advanceStep. Even at rest,
+      // split out earlier contacts so a later dose cannot cancel them.
+      const poison=this.timers.poison;
+      const doseDue=poison>0&&!beforeExpiry(dt,poison-(Math.ceil(poison/2)-1)*2);
+      if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
@@ -2597,13 +2674,21 @@
         this.wound(0,this.fx.poisonDamage);
       }
       if(this.s.dead||this.s.won)return;
-      this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
-      // A held stride resumes at the end of a dodge, even when it ends
-      // between frames. Resolve both paths separately for collision and cost.
-      if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
-        this.walk(dashDt,input,dashDt);
-        if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
-      }else this.walk(dt,input,dashDt,stunDt);
+      defense.startYaw=this.p.yaw;
+      defense.turnRate=(input.turn||0)*2.14;
+      this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
+      const startX=this.p.x,startY=this.p.y;
+      // A dodge can end between frames. Even with no movement input, the
+      // bolt path needs the instant Macar stopped, not an averaged velocity.
+      const splitDash=dashDt>0&&beforeExpiry(dashDt,dt);
+      const resumeStride=splitDash&&(input.forward||input.side);
+      if(resumeStride)this.walk(dashDt,input,dashDt);
+      else this.walk(dt,input,dashDt,stunDt);
+      if(splitDash){
+        defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
+        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
+      }
+      if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.
       const lowered=this.guarding?Math.min(dt,defense.guardFrom):dt;
@@ -2617,7 +2702,7 @@
         this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
       }
       if(input.turn||input.tilt)this.locked=null;
-      this.track(dt);
+      this.track(dt,defense);
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;
@@ -2663,7 +2748,7 @@
     finishCamp(){
       // Nothing started before rest should move Macar or land a hit at dawn.
       for(const key in this.timers)this.timers[key]=0;
-      for(const key of ['poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
+      for(const key of ['peacefulShieldSeconds','poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
       this.p.stamina=100;
       delete this.p.dodgeState;
       this.dash={x:0,y:0};

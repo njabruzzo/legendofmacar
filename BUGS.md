@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Dodge release · P1 · 18 December
+
+A spell could hit after Macar released movement during a dodge because collision spread his dash across the entire frame. Record the stop time even when he stands still afterward. BoltStride checks both sides of the dodge deadline at 30, 60, 120, 240 and 480 Hz. Verify the same release on a physical phone.
+
+## Missing Holy Hammer · 18 December
+
+InventoryRecovery reproduced a missing Holy Hammer after the floor VIII pickup was spent and only its gear entry was lost. Restore it once from the quest record, keeping the chosen weapon, existing pack order and XP through a second reload.
+
 ## Lingering poison · 18 December
 
 SavedPoison reproduced a premature safe slot update after combat and a missing poison timer on reload. Preserve the original retry until camp or expiry. Check that a lethal last dose retries without poison and invalid timers are discarded. A second fight with missing retry history must never write null into the safe slot. Across reloads, fractional seconds delayed poison by one frame at 30, 60 and 120 Hz. After the timing correction both doses landed on time in ten simulations spanning 24–240 Hz.
@@ -358,3 +366,13 @@ ChaseRecovery reproduced a first autosave replacing the pre-fight retry for both
 WorgBait reproduced stale actions through Play listeners after dismissal. Require the same open approach and room for a roll or ration. Mismatched actions leave the new offer open. Native delayed click delivery has not been observed.
 
 - CTRL-01 · Holding Dodge across a stick release and regrip kept the earlier direction. TouchToolbar reproduced a wrong-way roll and stale direction after cancellation. New stick contact clears the snapshot. Check on a physical phone by reversing the stick before releasing Dodge.
+
+- Shield wall · Reloading outside combat after casting lost protection while keeping the focus cost. ShieldResume now checks consecutive reloads and rest. Peaceful saves carry remaining seconds separately from combat and area warnings. Check on phone after backgrounding between cast and first enemy contact.
+
+- CTRL-01 · A distant approach replaced the local touch prompt for the chest, Noz, the second tooth and the ruby even after clearing the room. PropPriority checks both keyboard and touch actions at all four positions. Confirm paired buttons fit on a narrow physical phone.
+
+- WORLD-01 · Numeric or textual spent flags could relight both braziers after reload, granting a second rune. BrazierRune checks spent and available pairs. All 33 chambers across ten floors agreed with candle directions for eight flag encodings.
+
+## Poison after a fight without retry history · 18 December
+
+MissingRetry reproduced losing the only living autosave after a fatal dose. Keep the loaded state as Retry checkpoint when no history or eligible backup exists. Both primary and manual fixtures retain two HP, one second of poison and day 16 after defeat and reload. A one-millisecond dose killed Macar again before any input. Retry now opens the ordinary camp choice outside combat when remaining poison could kill him. Time and supplies stay unchanged until confirmation. Tested both ration states and 16 cancellation and retry paths from 30 to 240 Hz. Verify on a phone that the camp choice is reachable.

@@ -168,11 +168,15 @@
         floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
           floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
-      for(const key of ['open','vaults','traps','awake']){
+      for(const key of ['open','vaults','traps','awake','spentBraziers']){
         const flags=floor[key];
         if(!flags||typeof flags!=='object')continue;
         for(let ix=0;ix<maps[n].length;ix++){
-          if(typeof flags[ix]==='string')flags[ix]=recoverFlag(flags[ix]);
+          // Fire prompts, light rendering and candle trails require a boolean.
+          const value=flags[ix];
+          if(typeof value==='string'||(key==='spentBraziers'&&(value===0||value===1))){
+            flags[ix]=recoverFlag(value);
+          }
         }
       }
       for(const field of ['visited','searched','cleared','looted']){
@@ -201,6 +205,10 @@
         for(const id of [state.weapon,state.armor]){
           if(Array.isArray(state.gear)&&typeof id==='string'&&Object.hasOwn(gear,id)&&!state.gear.includes(id))state.gear.push(id);
         }
+        // The quest record prevents a second pickup. Repair the pack without
+        // auto-equipping the hammer over the player's chosen weapon.
+        if(Array.isArray(state.found)&&state.found.includes('holy_hammer')&&
+          Array.isArray(state.gear)&&!state.gear.includes('holy_hammer'))state.gear.push('holy_hammer');
         // Decode before health recovery and ritual progress read these flags.
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
         state.dead=recoverFlag(state.dead)===true;
@@ -280,7 +288,8 @@
     get campTale(){
       const s=this.s;
       if(this.ring&&!s.flags.tales?.includes('ring'))return ['ring',this.ring.camp];
-      return fireside.find(([i])=>s.party[i].up&&!s.flags.tales?.includes(i));
+      const heard=s.flags.tales;
+      return fireside.find(([i])=>s.party[i].up&&!heard?.includes(i)&&!heard?.includes(String(i)));
     }
     get campStory(){return this.campTale?.[1];}
     roll(sides){return 1+Math.floor(this.rng()*sides);}

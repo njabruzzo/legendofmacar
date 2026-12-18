@@ -79,4 +79,27 @@ for(const item of ['unknown_saved_item','constructor','__proto__',null,12,true,{
   for(const [name] of Object.values(gear))assert(modal.innerHTML.includes(name));
   assert(!data.has('save.recovery'));
 }
+
+// The floor VIII pickup is spent once the quest record contains the hammer.
+// Losing only the pack entry must not leave the weapon unusable until the rite.
+{
+  const g=new Expedition(book,null,()=>.5);
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=g.rooms.find(r=>r.action==='hammer').ix;
+  g.use();
+  assert(g.s.found.includes('holy_hammer'));
+  g.command('equip','iron');
+  g.s.gear=g.s.gear.filter(id=>id!=='holy_hammer');
+  const original=g.s.gear.slice(),xp=g.s.xp;
+  const {api,modal,data}=boot(g.s,safe);
+  assert.equal(api.g.s.weapon,'iron');
+  assert.deepEqual(Array.from(api.g.s.gear),[...original,'holy_hammer']);
+  assert(modal.innerHTML.includes('Holy Hammer'));
+  api.save();
+  const loaded=boot(JSON.parse(data.get('save')),safe).api.g;
+  assert.equal(loaded.s.gear.filter(id=>id==='holy_hammer').length,1);
+  loaded.command('equip','holy_hammer');
+  assert.equal(loaded.s.weapon,'holy_hammer');
+  assert.equal(loaded.s.xp,xp);
+}
 console.log('Inventory recovery: invalid IDs preserve rejected data and open recovered pack; valid IDs and duplicates retained');

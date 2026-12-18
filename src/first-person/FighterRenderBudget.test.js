@@ -33,7 +33,7 @@ for(const soft of [false,true]){
           // Skeletons emit 33 tube segments followed by the sculpted skull.
           // The skull shares the geometry budget but has no tapered rings.
           const skull=art==='skeleton'&&faces>=33*5*(soft?4:6);
-          if(skull)assert.equal(material,'plain');
+          if(skull)assert(material==='bone'||material==='plain');
           else switch(faces%5){
             case 0: ring[0]=a; break;
             case 1: ring[1]=a; break;
@@ -68,3 +68,40 @@ for(const [heading,expected] of [[{},1],[{fallDir:0},0]]){
   assert.equal(calls,expected,'Only resolve a missing heading');
 }
 console.log('96 fighter poses: finite geometry, matching ring offsets and bounded trigonometry');
+
+// The bone material is deterministic, opaque and neutral; the actor tint
+// supplies its color. Eye embers and socket hollows keep the plain material.
+{
+  const textureSource=source.slice(source.indexOf('  function texture(key)'),source.indexOf('  const vertex='));
+  const material=()=>{
+    const c={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:img=>{c.pixels=img.data;}})};
+    const texture=new Function('textures','atlas','materials','document',textureSource+';return texture;')
+      (new Map(),new Map(),[],{createElement:()=>c});
+    const result=texture('bone');
+    assert.equal(result.kind,0);
+    assert.equal(result.c.width,96);
+    assert.equal(result.c.height,96);
+    const data=result.c.pixels;
+    const tones=new Set();
+    for(let i=0;i<data.length;i+=4){
+      assert.equal(data[i],data[i+1]);assert.equal(data[i],data[i+2]);
+      assert.equal(data[i+3],255);assert(data[i]>=156);
+      tones.add(data[i]);
+    }
+    assert(tones.size>30,'Visible tonal variation');
+    assert.equal(texture('bone'),result,'Reuse baked texture');
+    return data;
+  };
+  assert.deepEqual(material(),material());
+  for(const soft of [false,true]){
+    let bones=0,eyes=0;
+    const fighter=build(Math,{x:0,y:2},{soft},(key,a,b,c,d,tone)=>{
+      if(key==='bone')bones++;
+      if(tone[0]>1&&key==='plain')eyes++;
+    });
+    fighter({art:'skeleton',key:'fangedSkeleton',size:1.8,x:0,y:0,yaw:0},0);
+    assert(bones>600,'Body and skull use the textured bone material');
+    assert(eyes>0,'Eye embers retain untextured emissive tint');
+  }
+}
