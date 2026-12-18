@@ -2648,6 +2648,12 @@
     }
     get needsHealing(){return this.s.party.some(p=>p.up&&p.hp<p.max);}
     get strikeDelay(){return guardDelay(this.timers);}
+    get staminaRate(){return 20+4*this.s.talents.vigor;}
+    get heldStrikeDelay(){
+      const missing=strikeCost-this.p.stamina;
+      if(missing<=0)return this.strikeDelay;
+      return Math.max(this.strikeDelay,this.timers.regen+missing/this.staminaRate);
+    }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
       if(s.dead||s.won)return;
@@ -2797,7 +2803,7 @@
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
       // A held attack starts its next windup at recovery, even between frames.
-      const ready=input.attack&&!input.block?this.strikeDelay:0;
+      const ready=input.attack&&!input.block?this.heldStrikeDelay:0;
       const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
       const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
       const first=Math.min(attackAt,fieldAt),last=Math.max(attackAt,fieldAt);
@@ -2923,7 +2929,7 @@
       // Recovery ends when a queued guard rises, even partway through a frame.
       const recoveryDt=Math.max(0,lowered-recoveryDelay);
       if(recoveryDt&&!t.regen){
-        const rate=20+4*this.s.talents.vigor;
+        const rate=this.staminaRate;
         this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }
       if(input.turn||input.tilt)this.locked=null;
