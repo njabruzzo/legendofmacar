@@ -21,3 +21,19 @@ for(const coarse of [false,true]){
     assert.equal(writes,0);
   });
 }
+
+test('Resource updates retain action buttons and toggle potion availability',async()=>{
+  const {game,elements,frame}=await boot();
+  frame();
+  const rune={},count={},potion={querySelector:()=>count};
+  const actions=elements.actions;
+  actions.querySelector=selector=>selector.includes('power')?rune:potion;
+  Object.defineProperty(actions,'innerHTML',{set:()=>assert.fail('Replaced the action buttons')});
+  for(const amount of [0,2]){
+    game.s.focus=game.s.bag.potion=amount;
+    frame();frame();
+    assert.equal(Number(rune.textContent),amount);
+    assert.equal(Number(count.textContent),amount);
+    assert.equal(potion.disabled,!amount);
+  }
+});
