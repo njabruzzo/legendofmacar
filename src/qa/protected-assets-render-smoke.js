@@ -442,13 +442,25 @@ async function checkRemainingKin(p,vp){
       if(vp==='phone')await p.tap(selector);
       else await p.click(selector);
     }
-    await activate('#party button.down[data-cmd="hero"][data-arg="2"]');
+    const injured='#party button.down[data-cmd="hero"][data-arg="2"]';
+    await p.waitForSelector(injured,{visible:true,timeout:8000});
+    const mark=await p.$eval(injured,button=>{
+      const portrait=button.querySelector('.portrait'),box=portrait.getBoundingClientRect();
+      const layer=getComputedStyle(portrait,'::before');
+      return {size:parseFloat(layer.width),paint:layer.backgroundImage.includes('linear-gradient'),
+        reachable:button.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))};
+    });
+    if(!(mark.size>=9&&mark.paint&&mark.reachable))throw Error('Missing revival cue '+JSON.stringify(mark));
+    await activate(injured);
     await activate('#modal[open] button[data-cmd="power"][data-arg="4"]');
     await p.waitForFunction(before=>{
       const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
       return !document.querySelector('#modal[open],#party .down')&&
         saved.party[2].hp>0&&saved.focus===before-1;
     },{timeout:8000},focus);
+    if(await p.$eval('#party [data-arg="2"] .portrait',el=>getComputedStyle(el,'::before').content!=='none'))
+      throw Error('Revival cue remained after healing');
+    console.log('PASS '+vp+' revival cue clears after healing',JSON.stringify(mark));
     console.log('PASS '+vp+' portrait revival saves health and spends one rune');
     // Freeze the empty encounter so combat cleanup cannot dismiss it during hit testing.
     await p.evaluate(()=>{

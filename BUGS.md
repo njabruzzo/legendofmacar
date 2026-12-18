@@ -272,3 +272,5 @@ A saved yaw of 1e20 made the compass tick index equal to itself plus one. The fi
 - NPC movement • ReturnPivot reproduced an immediate backward step at 30, 60 and 120 Hz after pursuit ended. Returning enemies now turn in place on reversals. HallReturn and PursuitReturn still pass alongside combat footwork. Combined staging passed 804 checks with unchanged encounter results. Pages 50213957783 deployed #608 and #610 at 5acdeb2. Local DNS prevented direct live file comparison.
 
 - Maul animation • GuardToMaul reproduced a roughly 188 canvas pixel jump from full guard on attack or cast. The rig now follows guard release through windup and retains 115 units between grips. Eight red cases passed after correction. Combined staging passed 831 checks with unchanged encounters. Browser CI pending.
+
+- CTRL-01 • Compact party layouts hide companion health text and bars. A CSS healing cross now identifies dispersed spirits without modifying artwork. Browser cue and tap checks pending. Chrome 50215995895 confirmed both hands and the maul head remained visible through guard, windup, release, contact and recovery on laptop and emulated phone.

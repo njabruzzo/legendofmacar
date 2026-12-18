@@ -53,7 +53,15 @@ small{font-weight:bold;color:var(--gold);font-size:clamp(10px,1.3vh,14px);text-t
 .captain .portrait{width:calc(var(--face)*1.25);box-shadow:0 0 0 2px #271009,0 0 0 4px #d19845,0 0 0 6px #281908,0 4px 15px #000c}
 .member:not(.captain){margin-left:calc(var(--face)*.12)}
 .captain{margin-bottom:7px}
-.fallen .portrait img,.down .portrait img{filter:saturate(.72) brightness(.91)}
+.fallen .portrait img{filter:saturate(.72) brightness(.91)}
+/* Compact party layouts hide health text. Keep the revival cue on the portrait. */
+.member.down .portrait img{filter:grayscale(1) brightness(.51)}
+.member.down .portrait::before{
+  content:"";position:absolute;inset:24%;z-index:1;pointer-events:none;
+  background:linear-gradient(var(--ice),var(--ice)) center/100% 27% no-repeat,
+    linear-gradient(var(--ice),var(--ice)) center/27% 100% no-repeat;
+  filter:drop-shadow(0 1px 2px #051117);
+}
 .bio{position:relative;display:flex;flex-direction:column;gap:3px;width:clamp(90px,8vw,155px)}
 .bio strong{font-size:clamp(16px,1.43vw,24px);font-weight:normal;font-variant:small-caps;letter-spacing:.06em}
 .captain .bio strong{font-size:clamp(19px,1.64vw,28px)}
