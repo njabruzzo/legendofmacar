@@ -56,3 +56,7 @@ Retry and Load checkpoint now request mouse capture again when the game held it 
 ### New expedition confirmation
 
 A peer could update either automatic slot while confirmation remained open. Compare both slots before replacement and account for this tab’s own blur writes. Three deterministic checks cover peer changes and a normal tab switch. Simultaneous writes still require caution.
+
+### Touch menus while steering
+
+Allow a secondary finger to open the menu, map, pack, journal or a portrait while the movement thumb remains down. Opening a dialog clears movement. Five deterministic regressions passed and a different portrait on release was ignored. Next test recovery if both release and cancellation are lost, preserving toolbar redraws.
