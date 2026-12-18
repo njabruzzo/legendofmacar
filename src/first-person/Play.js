@@ -397,13 +397,26 @@
       hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
       hot('dodge','bolts','Dodge','␣','Dodge while moving');
   }
+  let parryNotice=null;
+  function settleParryNotice(){
+    $('notice').innerHTML=parryNotice.settled;
+    parryNotice=null;
+  }
   function notify(t,fx={}){
+    parryNotice=null;
     showingSettingsWarning=!!fx.settings;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     if(!t)return;
-    el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
-    noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
+    const markup=text=>die+'<span>'+attr(text)+'</span>';
+    el.innerHTML=markup(t);
+    if(fx.riposteOffer){
+      // Retain simultaneous damage and level feedback when the opening closes.
+      const {target,message}=fx.riposteOffer;
+      parryNotice={target,settled:markup(t.replace(message,'Parried'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   let partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
   function guidePrompt(){
@@ -492,6 +505,8 @@
     riposteTarget=null;
     let danger='',nearbyOpening=false;
     if(threat){
+      // Keep the notice consistent with the incoming attack warning.
+      if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const cue=(spell?'Spell':threat.attack)+' · '+g.defenseHint(threat);
@@ -1193,6 +1208,7 @@
         if(saved)store(saveId+'.safe',g.s);
       }
     }
+    if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     V.render(g,opts.quiet,opts.creatures);
