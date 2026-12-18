@@ -15,8 +15,9 @@ function resume(fields){
   return g;
 }
 test('Corrupt windups restart with a full warning before impact',()=>{
-  for(const fields of [{wind:{toString:null}},{wind:1000},{aim:null},{duration:-1}]){
+  for(const fields of [{wind:{toString:null}},{wind:1000},{aim:null},{aim:{toString:null}},{duration:-1}]){
     const g=resume(fields),[m]=g.mobs;
+    assert(m.aim==null||Number.isFinite(m.aim));
     g.enemyStep(m,1/60);
     assert.equal(m.wind,.91);
     assert.equal(m.hits,0);
@@ -34,4 +35,13 @@ test('Intact and legacy windups retain their committed aim and remaining time',(
     assert.equal(m.hits,1);
     assert.equal(m.outcome,'miss');
   }
+});
+
+test('Reload retains legacy casts and discards stale casting flags on melee attacks',()=>{
+  const [cast]=resume({attack:undefined,casting:true,duration:undefined}).mobs;
+  assert.equal(cast.duration,.84);
+  assert.equal(cast.casting,true);
+  assert.equal(cast.wind,.25);
+  const [melee]=resume({casting:'false'}).mobs;
+  assert.equal(melee.casting,false);
 });

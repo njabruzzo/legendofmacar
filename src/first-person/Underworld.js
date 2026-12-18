@@ -305,11 +305,14 @@
   const maulReach=2.78,maulArc=.63;
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
   function restoreWindup(m){
+    if(!Number.isFinite(m.aim))delete m.aim;
     if(!m.wind){m.wind=0;return;}
+    if(m.attack==null&&m.casting===true)m.attack='Cast';
     const duration=windupSeconds(m.attack);
     if(Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
       (m.duration==null||m.duration===duration)){
       m.duration=duration;
+      m.casting=m.attack==='Cast';
       return;
     }
     // Let the AI telegraph a new strike instead of landing an unreadable hit.
