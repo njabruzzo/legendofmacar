@@ -710,7 +710,8 @@
   function sheet(i){
     const k=kin[i],s=g.s,p=s.party[i];
     const stats=['Str','Dex','Con','Int','Wis','Cha'].map((v,n)=>'<span>'+v+'<b>'+(!i&&!n?'18/76':p.stats[n])+'</b></span>').join('');
-    const revive=p.up&&p.hp===0&&runeAvailable(4);
+    const dispersed=i>0&&p.up&&p.hp===0;
+    const revive=dispersed&&runeAvailable(4);
     const status=!p.up?'Buried in the Deep Seam':p.hp? p.hp+' / '+p.max+' HP':
       revive?'Talpor can call this spirit back and heal the company.':
       s.combat?'Leave combat and rest at camp to call this spirit back.':'Rest at camp to call this spirit back.';
@@ -721,6 +722,7 @@
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
       (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
         s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):'')+
+      (dispersed&&!s.combat?simple('camp','Make camp'):'')+
       (s.combat?'':simple('pack','View pack'));
   }
   function pack(){
