@@ -519,6 +519,10 @@
       set('hint',cue);
       return;
     }
+    if(b&&t.stun>0){
+      set('hint',g.canDodge?'Guard broken · Dodge':'Guard broken · Step clear');
+      return;
+    }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
     if(!b&&t.poison>0){
       set('hint',coarse?'Poisoned · Menu → Make camp':'Poisoned · T  Make camp');
