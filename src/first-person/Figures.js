@@ -282,7 +282,14 @@
       const span=Math.abs(vertices[i*6+2]-pivots.tool[2]);
       if(span>outer){outer=span;marker=i;}
     }
-    const contact=pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
+    // The three common melee enemies have curved or broad striking heads.
+    // Select an authored point on their painted blade's section instead
+    // of interpolating toward an arbitrary vertically distant mesh vertex.
+    // The coordinates are actual section centres from the tool profiles above.
+    const strikeSection={goblin:[90,11,87],orc:[76,352,105],duergar:[94.5,357,134]}[art];
+    const contact=strikeSection?
+      [(strikeSection[0]-X)*scale,strikeSection[2]*scale,(sole-strikeSection[1])*scale]:
+      pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
     const palm=art==='elf'?[(301-X)*scale,111*scale,(sole-95)*scale]:null;
     return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
       split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
