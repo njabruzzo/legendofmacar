@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const first of ['ale','potion'])test('Drink button counts down after '+first+' and pauses with the game',async()=>{
+  const {game:g,frame,listeners,elements}=await boot({coarse:first==='ale'});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  frame();
+  const attrs=new Map(),count={textContent:g.s.bag.potion};
+  const potion={querySelector:()=>count,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+  elements.actions.querySelector=selector=>selector.includes('power')?{}:potion;
+  Object.defineProperty(elements.actions,'innerHTML',{set:()=>assert.fail('Lost action focus')});
+  g.s.party[0].hp=1;
+  g.s.bag.potion=3;
+  g.rng=()=>0;
+  click('pack');click(first);
+  frame(75);
+  assert.equal(attrs.get('data-wait'),'1.5');
+  assert.match(attrs.get('aria-label'),/Drink.*1.5/);
+  const remaining=g.s.bag.potion;
+  click('menu');frame(3000);
+  assert.equal(attrs.get('data-wait'),'1.5');
+  click('close');frame(75);frame(100);
+  assert.equal(attrs.get('data-wait'),'1.4');
+  for(let i=0;i<16;i++)frame(100);
+  assert.equal(attrs.has('data-wait'),false);
+  assert.equal(attrs.get('aria-label'),'Drink');
+  assert.equal(g.s.bag.potion,remaining);
+  assert.equal(Number(count.textContent),remaining);
+});
