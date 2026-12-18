@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Spell and poison order · 18 December
+
+DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
+
 ## Dodge release · P1 · 18 December
 
 A spell could hit after Macar released movement during a dodge because collision spread his dash across the entire frame. Record the stop time even when he stands still afterward. BoltStride checks both sides of the dodge deadline at 30, 60, 120, 240 and 480 Hz. Verify the same release on a physical phone.
