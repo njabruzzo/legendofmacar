@@ -3,7 +3,9 @@ const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('const rigged='),source.indexOf('for(const m of g.corpses',source.indexOf('const rigged=')));
 function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false,travelled=Math.PI/12.4){
-  const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw,travelled};
+  const stride=Math.sin(travelled*6.2)*.075;
+  const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw,travelled,
+    moveForward:stride?gait/stride:0,moveSide:stride?lateral/stride:0};
   function quad(tex,a,b,c,d){points.push(...a,...b,...c,...d);}
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
   const api=load(quad,{x:0,y:2},'Hybrid',{soft});
