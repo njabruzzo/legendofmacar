@@ -2059,14 +2059,14 @@
         if(this.dragon&&this.dragon.hp<=0)this.dragon=null;
         if(this.galleryStrike&&!this.galleryPairAlive)delete this.floor.galleryStrike;
         for(const m of dead){
-          const f=this.floor,ix=m.ix;
-          f.foes[ix]=f.foes[ix].filter(e=>e.hp>0);
+          const f=this.floor,ix=m.ix,group=f.foes[ix];
+          f.foes[ix]=group.filter(e=>e.hp>0);
           if(f.foes[ix].length||f.cleared.includes(ix)||m.guard&&f.guard)continue;
           if(m.guard)f.guard=true;else f.cleared.push(ix);
           if(this.s.n===10&&f.boss&&this.rooms[ix].action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-this.s.xp));
           this.s.bag.rations+=this.roll(3)===1?1:0;
           this.fx.victory=true;
-          this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+dead.reduce((n,e)=>n+e.xp,0)+' XP');
+          this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+group.reduce((n,e)=>n+e.xp,0)+' XP');
         }
         this.refresh();
       }
