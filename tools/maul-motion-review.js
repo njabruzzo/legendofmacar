@@ -22,6 +22,34 @@ function layout(width,height,portrait){
   return [portrait?width-w:(width-w)/2,height-h*(portrait?1:.75),w,h];
 }
 function digest(file){return createHash('sha256').update(fs.readFileSync(file)).digest('hex');}
+function timingSummary(samples){
+  assert(samples.length>0&&samples.every(x=>Number.isFinite(x)&&x>=0));
+  const sorted=samples.slice().sort((a,b)=>a-b);
+  const percentile=p=>sorted[Math.ceil(sorted.length*p)-1];
+  return {frames:sorted.length,medianMs:percentile(.5),p95Ms:percentile(.95),
+    p99Ms:percentile(.99),maxMs:sorted[sorted.length-1]};
+}
+// Isolate pose + native hand-canvas draw from PNG/video encoding. Warm
+// both builds, alternate their order, and retain per-round variability.
+function profileMaul(draws,now=()=>performance.now()){
+  const labels=['A','B'],rounds=4;
+  const states=Array.from({length:frameCount},(_,i)=>sampleState(i));
+  const samples={A:[],B:[]},byRound={A:[],B:[]};
+  for(const label of labels)for(const state of states)draws[label](state);
+  for(let round=0;round<rounds;round++){
+    for(const label of round%2?['B','A']:labels){
+      const measured=[];
+      for(const state of states){
+        const start=now();draws[label](state);measured.push(now()-start);
+      }
+      samples[label].push(...measured);byRound[label].push(timingSummary(measured));
+    }
+  }
+  return {protocol:'native-maul-pose-draw-v1',canvas:[1280,960],
+    rounds,warmupFrames:frameCount,includes:'pose and isolated canvas draw; no compositing, encoding or browser FPS',
+    builds:Object.fromEntries(labels.map(label=>[label,{...timingSummary(samples[label]),rounds:byRound[label]}]))};
+}
+
 async function main(){
   const output=path.resolve(process.argv[2]);
   const key=JSON.parse(fs.readFileSync(path.join(output,'key.json'),'utf8'));
@@ -30,6 +58,15 @@ async function main(){
   const background=await loadImage(backgroundFile);
   const evidence={protocol:'isolated-maul-motion-v1',fps,frameCount,
     backgroundHash:digest(backgroundFile),viewports,inputs:Array.from({length:frameCount},(_,i)=>sampleState(i)),builds:{}};
+  const draws={};
+  for(const label of ['A','B']){
+    const root=key[label];
+    assert.equal(cleanRevision(root),key.evidence[label].sha);
+    const api=require(path.join(root,'src/first-person/Maul.js'));
+    const canvas=createCanvas(1280,960);
+    draws[label]=state=>api.draw(canvas,api.pose(state));
+  }
+  evidence.frameCost=profileMaul(draws);
   // Use the same background for both candidates to isolate the arms.
   for(const label of ['A','B']){
     const root=key[label],sha=cleanRevision(root);
@@ -71,5 +108,5 @@ async function main(){
   assert.deepEqual(Object.keys(evidence.builds.A.hashes),Object.keys(evidence.builds.B.hashes));
   fs.writeFileSync(path.join(output,'motion-evidence.json'),JSON.stringify(evidence,null,2));
 }
-module.exports={fps,frameCount,viewports,sampleState,layout};
+module.exports={fps,frameCount,viewports,sampleState,layout,timingSummary,profileMaul};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
