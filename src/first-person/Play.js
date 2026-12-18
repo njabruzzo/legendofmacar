@@ -1241,7 +1241,11 @@
     // finger may look or attack without stealing an active sneak.
     // A new primary touch starts a fresh contact sequence. An old secondary
     // tap may have lost both release and cancellation outside the document.
-    if(e.pointerType==='touch'&&e.isPrimary)mouse.promptTap=null;
+    if(e.pointerType==='touch'&&e.isPrimary){
+      mouse.promptTap=null;
+      // Only a touch can own the stick. A new primary starts a fresh gesture.
+      if(thumb)up({type:'pointercancel',pointerId:thumb.id});
+    }
     const tap=mouse.padTap;
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
