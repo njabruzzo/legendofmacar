@@ -1292,22 +1292,26 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A seal within arm’s reach can be behind Macar in the Bronze Hall.
-      // Only a deliberate aim at a usable brazier overrides that fallback.
-      if(best&&(best.act!=='panel'||Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2))return best;
+      // A close seal or tooth behind Macar is a fallback. Only deliberate
+      // aim at the corresponding usable prop can override it.
+      if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      const rearTooth=best?.act==='tooth';
+      if(best&&!rearTooth&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(!best&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if((!best||rearTooth)&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
-        if(tools&&this.canReachProp(tools)){
+        if(!best&&tools&&this.canReachProp(tools)){
           if(this.approach())return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
-        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b));
+        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&
+          (!rearTooth||Math.abs(angle(bearing(p,b)-p.yaw))<.15));
         if(cask){
-          if(this.approach())return null;
+          if(this.approach())return best;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
+      if(rearTooth)return best;
       const {focus,ix}=this.s;
       const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       if(best&&(!fire||Math.abs(angle(bearing(p,fire)-p.yaw))>=.15))return best;

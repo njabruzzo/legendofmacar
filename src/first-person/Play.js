@@ -509,7 +509,10 @@
       return '<div class="warn opening">'+action+'</div>';
     }
     const rally=g.chiefRally;
-    if(rally)return bar(rally,'Target the shaman to stop Bless');
+    if(rally){
+      const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
+      return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
+    }
     const gaze=g.eyeGaze;
     if(gaze){
       if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');

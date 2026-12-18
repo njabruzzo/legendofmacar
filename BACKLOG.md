@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Hall Of Names · 18 December. Aim at the short barrel before collecting the tooth behind Macar. Turn back or finish the search to take it. During the Chief’s roar the Bless arrow follows the shaman. Open P1 · a bolt already airborne when the shaman dies loses its owner on reload, and an uninterrupted flight can retain expired Bless. Preserve valid flights without accepting forged owners.
 - Queen Hall · 18 December. Venom warnings now track the attacker through a cast and flight. Paired amber glints mark the Queen’s bite in Hybrid and Painted. Check close pounces on a physical phone, including reduced motion and a full party. Next audit Floor IV rally cues under pursuit.
 - North Web · 18 December. Treat the permanent pixie blessing as the rescue record, independent of a stale room marker or spent combat charge. Verify the captive and torn silk on either side of reload. On a first miss, show both dice even when the riposte or kill replaces the attack message. Repeat on narrow hardware during a crowded fight.
 - Awakening · 18 December. A private v5 comparison of c850a3b and 41415b0 rendered 137 frames each. A fresh reviewer preferred the latter across the eight sampled frames of Pordum and Orbo at ticks 83 and 85 for consistent glow. Review additional angles and the remaining two brothers before signoff.
