@@ -213,6 +213,17 @@ async function checkMaul(p,vp){
 
 // Exercise a restored full party in an isolated browser context. Capture
 // actual mesh submissions and sample only the music bus, excluding UI sounds.
+// Model a delayed activation of a button retained by the closed dialog.
+// The next action in each fixture exercises the valid choice through live input.
+async function checkDismissedChoice(page,selector){
+  await page.$eval(selector,button=>{
+    const dialog=button.closest('dialog');
+    dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
+    if(dialog.open)throw Error('Dialog did not dismiss');
+    button.click();
+  });
+}
+
 async function checkCompany(p,vp){
   const save=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -290,6 +301,12 @@ async function checkCompany(p,vp){
   const who=vp==='phone'?'kin':'macar';
   const option='#modal button[data-cmd="ring"][data-arg="'+who+'"]';
   await p.waitForSelector(option,{visible:true,timeout:12000});
+  await checkDismissedChoice(p,option);
+  if(await p.evaluate(()=>JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2')).flags.ring))
+    throw Error('Dismissed ring choice persisted');
+  await p.keyboard.press('j');
+  await p.waitForSelector(option,{visible:true,timeout:12000});
+  console.log('PASS '+vp+' dismissed ring choice remains open for later');
   if(vp==='phone'){
     await p.$eval(option,b=>b.scrollIntoView({block:'center'}));
     await p.tap(option);
@@ -470,7 +487,15 @@ async function checkPackCraft(p,vp){
   const bag=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).bag,id);
   const before=await bag();
   await activate('#modal.pack[open] [data-cmd="forge"]');
-  await activate('#modal.forge[open] [data-cmd="craft"][data-arg="healing_potion"]:enabled');
+  const recipe='#modal.forge[open] [data-cmd="craft"][data-arg="healing_potion"]:enabled';
+  await checkDismissedChoice(p,recipe);
+  const dismissed=await bag();
+  if(['barley','resin','potion'].some(key=>dismissed[key]!==before[key]))
+    throw Error('Dismissed recipe changed saved inventory');
+  console.log('PASS '+vp+' dismissed recipe preserves ingredients');
+  await p.keyboard.press('i');
+  await activate('#modal.pack[open] [data-cmd="forge"]');
+  await activate(recipe);
   await activate('#modal.forge[open] [data-cmd="pack"]');
   await p.waitForFunction(count=>document.querySelector('#modal.pack[open]')?.textContent.includes(count+' potions'),
     {timeout:5000},before.potion+1);
@@ -591,7 +616,13 @@ async function checkRemainingKin(p,vp){
     });
     try{
       await activate('#party button[data-cmd="hero"][data-arg="2"]');
-      await activate('#modal[open] button[data-cmd="guide"][data-arg="2"]');
+      const recall='#modal[open] button[data-cmd="guide"][data-arg="2"]';
+      await checkDismissedChoice(p,recall);
+      if(await p.evaluate(()=>window.recruitment.game.company.length))
+        throw Error('Dismissed guide choice recalled the company');
+      console.log('PASS '+vp+' dismissed guide choice preserves solo combat');
+      await activate('#party button[data-cmd="hero"][data-arg="2"]');
+      await activate(recall);
       await p.waitForFunction(before=>{
         const g=window.recruitment.game;
         const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
