@@ -1301,6 +1301,19 @@ async function checkModalKeyboard(p,vp){
   await p.keyboard.press('i');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
+  const menu='#tools [data-cmd="menu"]';
+  await p.focus(menu);
+  await p.keyboard.down('Shift');
+  try{await p.keyboard.press('Tab');}
+  finally{await p.keyboard.up('Shift');}
+  if(!await p.evaluate(()=>!document.querySelector('#modal').open&&
+    document.activeElement.matches('button[data-cmd]:focus-visible')))
+    throw Error('Shift+Tab failed to reach a neighboring HUD button');
+  await p.keyboard.press('Tab');
+  if(!await p.evaluate(selector=>!document.querySelector('#modal').open&&
+    document.activeElement.matches(selector),menu))
+    throw Error('Tab failed to return to the HUD menu');
+  console.log('PASS '+vp+' bidirectional HUD navigation');
   await p.keyboard.press('k');
   await p.keyboard.press('i');
   await p.waitForSelector('#modal.pack[open]',{timeout:5000});

@@ -1728,6 +1728,9 @@
     // row active for combat and the rune picker, never for story choices.
     const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):!panel&&/^Digit[1-4]$/.test(e.code);
     const k=digit?e.code.slice(-1):e.key.toLowerCase();
+    // Shift+Tab enters HUD navigation. Keep plain Tab as the pack shortcut
+    // until focus reaches a control, then allow movement in both directions.
+    if(!panel&&k==='tab'&&(e.shiftKey||e.target?.matches?.('button[data-cmd]:focus-visible')))return;
     // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
     // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
     if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
