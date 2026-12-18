@@ -313,12 +313,17 @@
   const runeCount=()=>g.s.focus+' of 3 runes';
   const runes=()=>'<span class="pips" aria-label="'+runeCount()+'">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
   const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
+  function revivalHint(){
+    if(g.s.combat)return dispersedHelp();
+    const cleric=g.s.party[4];
+    return cleric.up&&cleric.hp>0?'Stone prayer or rest to revive':'Rest to revive';
+  }
   function updateParty(){
     const members=$('party').querySelectorAll('[data-cmd="hero"]');
     const mounted=members.length===kin.length;
     const markup=kin.map((k,i)=>{
       const p=g.s.party[i],fallen=!p.up,down=p.up&&!p.hp;
-      const title=k.name+' · '+(fallen?'Fallen':down?(g.s.party[4].up&&g.s.party[4].hp>0?'Dispersed · Stone prayer or rest to revive':'Dispersed · Rest to revive'):k.job);
+      const title=k.name+' · '+(fallen?'Fallen':down?'Dispersed · '+revivalHint():k.job);
       const label=down?'Dispersed':p.hp+' / '+p.max;
       const leads=!fallen&&!down&&g.s.scout===i&&(i>0||g.allies>0);
       const role=leads?(i?' · Current guide':' · Walking alone'):'';
@@ -487,7 +492,8 @@
     set('compass',compass());
     const [,hint,pro]=g.objective();
     set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
-    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout;
+    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+
+      (b&&s.party.some(a=>a.up&&!a.hp)?'.combat.'+runeAvailable(4):'');
     if(status!==partyState){
       partyState=status;
       updateParty();
