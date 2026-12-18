@@ -384,6 +384,10 @@ CompassActions checks clearing a pin by selecting the current room or the destin
 
 Shields can cover a nearby enemy even when a spirit stands beside it. Fade across the width of the shield and soften a direct overlap at the reticle. A blind reviewer preferred the revised web-072, web-084 and hall-066 software captures. The shield bearer loses some armor detail in web-096. CompanionOverlap covers both flanks, cover and defeated enemies. Check the transition on physical devices.
 
+### Movement at lightning impact
+
+Floor V patrols lost their stride when the Matron’s strike left a fraction of a millisecond in a tick. Scale the distance threshold for those short steps across walking, pivoting and guide recovery. ImpactStride checks three impact offsets, travel distance and a turn with planted feet. Verify moving encounters on hardware. Attack order and timing stay unchanged.
+
 ### Preview crafted equipment
 
 The Star-Peen Hammer costs starmetal even when a better hammer is equipped. Recipes now show what the new gear replaces or which stronger item stays equipped. The preview and automatic equipment change use the same comparison. Accessible names include costs and availability. On load, a valid worn item missing from the pack is restored so it cannot be crafted twice. ForgePreview covers both slots, keyboard and touch, and repeat spending. Chromium exercised all eight stations on desktop and a simulated 360 px phone. Check legibility on physical phones.
