@@ -529,11 +529,14 @@
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
     const distance=e?dist(p,e):0,atRange=distance>2.78;
-    const combatHint=g.guarding?'Guarding':t.shield?'Shield wall':t.poison?'Poisoned':
+    const lowGuard=p.stamina<g.guardCost('Strike');
+    const combatHint=g.guarding?(lowGuard?'Release Block to recover stamina':'Guarding'):t.shield?'Shield wall':t.poison?'Poisoned':
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
+      lowGuard?'Step back to recover stamina':
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
+      !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
