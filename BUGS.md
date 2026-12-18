@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Missing combat record · P0 · 18 December
+
+ChaseRecovery reproduced a safe slot overwrite on the first autosave with a living pursuer and no combat record. Restore combat after validating existing shields. Keep the prior retry and pending slam, forbid camp and leave returning patrols alone. The combined suite passed 1,157 checks after resolving four shield and dodge failures.
+
 ## Audio device failure during awakening · 18 December
 
 A simulated oscillator failure after startup interrupted the first awakening input. AudioFailure now reaches the ring dialog, saves the choice and verifies that later cues retry with one diagnostic. Hardware interruption remains untested.

@@ -648,6 +648,10 @@
         s.combat.round=combatCounter(s.combat.round);
         s.combat.initiative=combatCounter(s.combat.initiative,20);
       }
+      // Restore combat only after validating defenses against the original
+      // record. A live pursuit cannot be promoted to the safe save slot.
+      if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
+        s.combat={round:0,initiative:0,dust:false};
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -2512,7 +2516,7 @@
       if(input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
-        if(this.s.combat)for(const foe of this.mobs){
+        if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
           if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
             (contacts??=[]).push(foe.wind);
         }
