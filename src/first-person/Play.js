@@ -353,8 +353,8 @@
   };
   const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
   const image=k=>paths[k]?svg(k):pic(k);
-  function button(cmd,inner,label,cl='',arg='',disabled=false,hint=''){
-    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(cmd==='dodge'?' aria-description="'+attr(hint)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
+  function button(cmd,inner,label,cl='',arg='',disabled=false,hint='',description=cmd==='dodge'?hint:''){
+    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(description?' aria-description="'+attr(description)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
   }
   const simple=(cmd,t,arg='',cl='',disabled=false)=>button(cmd,t,t,'choice '+cl,arg,disabled);
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>';
@@ -501,8 +501,10 @@
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const route=g.floor.pin!=null?'Compass follows your map pin.':
       g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
-    return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions');
+    const unlocked=brother.power+' unlocked';
+    return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
+      unlocked+'. '+casting+'. '+route+' '+gather);
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
