@@ -1291,15 +1291,18 @@
             owner=e.pointerId;
             start=e.clientX-range.value*canvas.clientWidth/360;
           });
-          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
-          for(const event of ['pointerup','pointercancel','lostpointercapture'])
-            canvas.addEventListener(event,releaseDrag);
-          canvas.addEventListener('pointermove',e=>{
+          const rotate=e=>{
             if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
+            const previous=+range.value;
             range.value=d-360*Math.round(d/360);
-            paint();
-          });
+            if(+range.value!==previous)paint();
+          };
+          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          canvas.addEventListener('pointermove',rotate);
+          canvas.addEventListener('pointerup',e=>{rotate(e);releaseDrag(e);});
+          canvas.addEventListener('pointercancel',releaseDrag);
+          canvas.addEventListener('lostpointercapture',releaseDrag);
         }
       }
     }

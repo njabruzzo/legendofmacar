@@ -25,10 +25,13 @@ for(const end of ['pointerup','pointercancel','lostpointercapture']){
     send('pointercancel',1);
     send('pointermove',0,55);
     assert.equal(+range.value,45);
-    send(end,0);
+    // The last delta can arrive with pointerup, after the final move.
+    send(end,0,76);
+    const angle=end==='pointerup'?66:45;
+    assert.equal(+range.value,angle);
     captured.delete(0);
     send('pointerdown',2,100);
     send('pointermove',2,130);
-    assert.equal(+range.value,75);
+    assert.equal(+range.value,angle+30);
   });
 }

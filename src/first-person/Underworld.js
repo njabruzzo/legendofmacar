@@ -2376,7 +2376,7 @@
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
           if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
-              (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+              (beforeExpiry(a.duration-a.wind,.12)||beforeExpiry(Math.abs(a.wind-duration),.32))))return;
           // A close ambush can reach windup without a pursuit step.
           m.turnToChase=false;
           m.casting=cast;m.attack=attack;
