@@ -519,10 +519,11 @@
     return wait;
   }
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
-  function guidePrompt(distantKin){
+  function guidePrompt(distantKin,nearKin){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
+      nearKin&&Math.abs(angle(bearing(g.p,nearKin)-g.p.yaw))<.15?kin.find(k=>k.key===nearKin.act).name+' is within reach.':
       g.floor.pin!=null?'Compass follows your map pin.':
       g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
     const unlocked=brother.power+' unlocked';
@@ -799,7 +800,7 @@
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
-    set('hint',guideUntil>g.time?guidePrompt(distantKin):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[
     '',

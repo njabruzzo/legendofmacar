@@ -49,6 +49,14 @@ for(const coarse of [true,false])test('Awakening directions respect a different 
   assert.match(elements.hint.innerHTML,/Split stone unlocked/);
   assert.match(elements.hint.innerHTML,/aria-description="[^"]*Move closer to Talpor/);
   assert.doesNotMatch(elements.hint.innerHTML,/Fendur/);
+  const start={x:g.p.x,y:g.p.y};
+  g.p.x=body.x-2*Math.sin(g.p.yaw);
+  g.p.y=body.y+2*Math.cos(g.p.yaw);
+  frame(80);
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.match(elements.hint.innerHTML,/Talpor is within reach/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Fendur|Move closer/);
+  Object.assign(g.p,start);
   g.p.yaw=initial;
   frame(80);
   assert.match(elements.hint.innerHTML,/compass diamond to Fendur/);
