@@ -1033,9 +1033,16 @@
       if(!visible(scout,8)||ahead(scout)<-.8)continue;
       spirit(scout,scout,source.floorAt(scout.x,scout.y));
     }
+    // The ground warning can fall below the viewport at bite range.
+    // Keep the two amber glints attached to the hooks even in reduced motion.
+    function fangLight(at,size,charge){
+      const r=size*.053;
+      card('glare',at,at.z-r,r*2,r*2,.92+.9*charge,.045);
+      card('glare',at,at.z-r*.51,r*1.02,r*.29,[1.6,2,4],.048);
+    }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     let dragonJaw;
-    function pose(m,z,lean,stretch,width,shift,tone,fall=0){
+    function pose(m,z,lean,stretch,width,shift,tone,fall=0,wind=0){
       // Keep tall rulers' faces and staff tips in frame during close swings.
       const king=m.art==='undying',matron=m.key==='drowMatron',dragon=m.art==='dragon',eye=m.art==='eye';
       const chief=m.key==='orcChief',goblin=m.art==='goblinKing',ember=m.art==='ember';
@@ -1067,6 +1074,9 @@
         return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
       }
       if(m.fallenAt==null){
+        if(m.key==='spiderQueen'&&m.wind&&!m.casting){
+          for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);
+        }
         if(ember){
           // Keep the warning in the open palms of the 412 × 401 painting.
           const hand=anchor(57,190,412,401);
@@ -1737,7 +1747,9 @@
       const release=clamp((wind-.64)/.36,0,1);
       const impact=m.wind?release*release*(3-2*release):follow;
       const coil=anticipation*(1-impact);
-      const motion=quiet?0:impact*(m.casting ? .18 : m.attack==='Pounce' ? .8 : .5)-coil*.23-hit*.22;
+      // Keep the painted Queen’s fangs clear of the camera during a point-blank pounce.
+      const lunge=m.key==='spiderQueen'?clamp(d-1.35,0,.8):.8;
+      const motion=quiet?0:impact*(m.casting ? .18 : m.attack==='Pounce' ? lunge : .5)-coil*.23-hit*.22;
       const shift={x:dx/d*motion,y:dy/d*motion};
       const gait=quiet?0:Math.sin(phase)*(m.mode==='chase' ? .075 : .018);
       const slam=m.attack==='Slam',sweep=m.attack==='Sweep';
@@ -1761,11 +1773,12 @@
           }
         }else{
           const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='ember'&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye'&&m.art!=='goblinKing' ? .17*coil : 0;
-          castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02);
+          castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02,0,wind);
         }
       }
       if(m.flee&&m.art==='goblinKing')flightTrail(m);
       if(m.wind&&!m.casting)card('attack',stance,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
+      if(m.wind&&!m.casting&&modeled?.fangs)for(const at of modeled.fangs)fangLight(at,size,wind);
       if(m.stagger)card('glare',stance,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
