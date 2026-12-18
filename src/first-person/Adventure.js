@@ -263,11 +263,16 @@
     }
     note(t){this.s.log.unshift(t); this.s.log.length=Math.min(100,this.s.log.length); return t;}
     say(t){this.message=this.note(t);}
+    gearFit(id){
+      const slot=gear[id][1]==='hammer'?'weapon':'armor';
+      const current=this.s[slot];
+      return {slot,current,upgrade:gear[id][3]>gear[current][3]};
+    }
     addGear(id){
       const s=this.s;
       if(!s.gear.includes(id))s.gear.push(id);
-      const slot=gear[id][1]==='hammer'?'weapon':'armor';
-      if(gear[id][3]>gear[s[slot]][3])s[slot]=id;
+      const {slot,upgrade}=this.gearFit(id);
+      if(upgrade)s[slot]=id;
     }
     xp(amount){
       const s=this.s;

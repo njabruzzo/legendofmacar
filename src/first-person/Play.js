@@ -804,9 +804,20 @@
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     return '<p class="sub">Choose a recipe. Each material shows how many you have and how many you need.</p>'+
       recipeIds.map(id=>{
-        const r=CraftingEngine.get(id),owned=g.s.gear.includes(id),ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
+        const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
+        const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
         const costs=Object.entries(r.ingredients).map(([k,v])=>k+' '+(g.s.bag[k]||0)+'/'+v).join(' · ');
-        return button('craft',pic(gear[id]?.[1]||(id==='cave_ale'?'ale':'potion'))+'<span><b>'+labels[id]+'</b>'+costs+'</span><strong>'+(owned?'Owned':ok?'Craft':'Missing')+'</strong>',labels[id],'row',id,owned||!ok);
+        let fit='',status=owned?'Owned':ok?'Craft':'Missing';
+        if(gear[id]){
+          const {current,upgrade}=g.gearFit(id);
+          if(id===current)status='Equipped';
+          else if(!owned)fit=(upgrade?'Replaces ':'Weaker than ')+gear[current][0];
+        }
+        const icon=gear[id]?.[1]||(id==='cave_ale'?'ale':'potion');
+        const label=[labels[id],fit,costs,status].filter(Boolean).join(' · ');
+        return button('craft',pic(icon)+'<span><b>'+labels[id]+'</b>'+
+          (fit?'<strong>'+fit+'</strong><br>':'')+costs+'</span><strong>'+status+'</strong>',
+          label,'row',id,owned||!ok);
       }).join('');
   }
   function resetSnapshot(){
