@@ -1324,13 +1324,38 @@
         bone([0,0,.43],chest,.029);
         bone(chest,neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
+        bone([0,y+.073,.742],[0,y*.6+.088,.623],.019,.012);
+        for(const side of [-1,1]){
+          bone([0,y+.073,.74],[side*.166,y,.749],.019);
+          const step=side*gait,sideStep=side*lateral;
+          const footLift=Math.max(0,side*liftPhase)*.56;
+          const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
+          const foot=[side*.105+sideStep*.65,step,.042+footLift];
+          bone([side*.09,0,.45],knee,.033);
+          bone(knee,foot,.026);
+          bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
+          const arm=side===1,raise=arm?wind:.24*wind;
+          const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
+          const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+(arm?.30:.215)*strike];
+          bone([side*.16,y,.74],elbow,.027);
+          bone(elbow,hand,.022);
+          bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
+          if(arm){
+            // Fold the blade toward the fallen body so it cannot pierce the floor.
+            const angle=(.32-1.12*raise+1.10*strike)*fallCos;
+            const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
+            part(hand,tip,.032,.014,'iron',metal);
+            // Use the striking section of the blade, as for textured rigs.
+            const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
+            weaponContact={x,y,z};
+            part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
+          }
+        }
         // Sweep a bevelled strip from the spine around each side. Shared
         // rings keep the rib continuous without caps at every bend.
         const ribTones=directions.map(([c,s])=>tint(skin.map(v=>v*(.86+.31*c+.18*s))));
         const widths=[.105,.132,.144,.141,.126];
-        bone([0,y+.073,.742],[0,y*.6+.088,.623],.019,.012);
         for(const side of [-1,1]){
-          bone([0,y+.073,.74],[side*.166,y,.749],.019);
           for(let i=0;i<widths.length;i++){
             const w=widths[i],h=.722-i*.036;
             // Lower ribs turn up and stop short of the sternum.
@@ -1359,29 +1384,6 @@
             ring(w*.89,.074,h-.036,.7,.7);
             ring((w+end)*.5,.095,h-.031,.25,1);
             ring(end,i<3?.082:.09,h-.016,0,1,true);
-          }
-          const step=side*gait,sideStep=side*lateral;
-          const footLift=Math.max(0,side*liftPhase)*.56;
-          const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
-          const foot=[side*.105+sideStep*.65,step,.042+footLift];
-          bone([side*.09,0,.45],knee,.033);
-          bone(knee,foot,.026);
-          bone(foot,[foot[0],step+.116,foot[2]],.045,.031);
-          const arm=side===1,raise=arm?wind:.24*wind;
-          const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
-          const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+(arm?.30:.215)*strike];
-          bone([side*.16,y,.74],elbow,.027);
-          bone(elbow,hand,.022);
-          bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
-          if(arm){
-            // Fold the blade toward the fallen body so it cannot pierce the floor.
-            const angle=(.32-1.12*raise+1.10*strike)*fallCos;
-            const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
-            part(hand,tip,.032,.014,'iron',metal);
-            // Use the striking section of the blade, as for textured rigs.
-            const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
-            weaponContact={x,y,z};
-            part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }
         }
         skull(y,jaw);
