@@ -353,7 +353,7 @@
     // Let the AI telegraph a new strike instead of landing an unreadable hit.
     m.wind=0;m.casting=false;
   }
-  const drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  const staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const flareDuration=1.3,flareRadius=2; // L6: one tabletop inch.
@@ -431,6 +431,9 @@
       s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      if(Number.isFinite(s.regenSeconds)&&s.regenSeconds>0&&s.regenSeconds<=staminaDelay)
+        this.timers.regen=s.regenSeconds;
+      else delete s.regenSeconds;
       // Ale and potions share one simulation clock, including outside combat.
       if(Number.isFinite(s.brewSeconds)&&s.brewSeconds>0&&s.brewSeconds<=drinkDelay)
         this.timers.brew=s.brewSeconds;
@@ -1420,7 +1423,9 @@
     }
     spend(n){
       if(this.p.stamina<n)return false;
-      this.p.stamina-=n;this.timers.regen=.67;return true;
+      this.p.stamina-=n;
+      this.timers.regen=this.s.regenSeconds=staminaDelay;
+      return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
     dodge(dx=0,dy=0){
@@ -2453,6 +2458,8 @@
         if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0);
       }else this.walk(dt,input,dashDt);
       if(this.s.dead||this.s.won)return;
+      if(t.regen>0)this.s.regenSeconds=t.regen;
+      else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
       // Movement may have spent stamina and restarted the delay.
       if(recoveryDt&&!t.regen&&!this.guarding){
         const rate=20+4*this.s.talents.vigor;
