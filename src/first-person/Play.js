@@ -358,12 +358,13 @@
   function set(id,value){
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
+  const sneakHeld=()=>held.has('c')||!!thumb?.sneak;
   function inputs(consumeTaps=false){
     const guardTap=consumeTaps&&pendingGuard.size>0;
     if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
-      run:k('shift')||pad.forward>.9,sneak:k('c')||!!thumb?.sneak,
+      run:k('shift')||pad.forward>.9,sneak:sneakHeld(),
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
       attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
@@ -1232,6 +1233,8 @@
       if(!panel&&!g.s.dead&&!g.s.won)pendingGuard.add('assistive');
       return;
     }
+    // Strike commits its target immediately, before the next movement tick.
+    if(cmd==='attack')g.sneak=sneakHeld();
     if(cmd==='dodge')arg=inputs();
     if(cmd==='rest')cmd='camp';
     if(cmd==='go')cmd='travel';
