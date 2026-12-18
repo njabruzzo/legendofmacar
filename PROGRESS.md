@@ -1,5 +1,7 @@
 # Current development state
 
+PoisonPreview reproduces fatal poison on the first frame after explicit checkpoint loads from the menu and defeat screen. Both now offer camp before time resumes outside combat. Rest costs one ration in the fixture and leaves the manual checkpoint intact. Automatic boot behavior is unchanged.
+
 ## Book I · 18 December 2026
 
 - Skeleton swords now catch light along opposing steel bevels. SkeletonBladeContact checks the bevels and contact point through the swing. Blind Canvas and software WebGL review favored the steel against torchlight. Next check blade visibility in the Chapel of Teeth on a physical phone, especially edge-on.
