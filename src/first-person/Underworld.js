@@ -83,6 +83,15 @@
   function clearBoltPath(world,from,end){
     return world.free(end.x,end.y,.02)&&world.clear(from,end);
   }
+  // Track at the speed limit until exponential easing can take over.
+  // A frame crossing that boundary spends only its remaining time easing.
+  function trackingDelta(error,dt,rate){
+    const distance=Math.abs(error),ease=14;
+    const fastTime=Math.max(0,distance/rate-1/ease);
+    if(dt<=fastTime)return Math.sign(error)*rate*dt;
+    const remaining=Math.min(distance,rate/ease)*Math.exp(-ease*(dt-fastTime));
+    return Math.sign(error)*(distance-remaining);
+  }
   // Actor headings use the same north-zero, clockwise convention as the camera.
   // Resolve the shortest arc once per simulation step, including across ±PI.
   function turnTowards(yaw,target,dt,rate=6){
@@ -704,9 +713,8 @@
       const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
         m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
-      const smooth=1-Math.exp(-14*dt);
-      this.face(clamp(angle(bearing(p,m)-p.yaw)*smooth,-dt*6,dt*6),
-        clamp((pitch-p.pitch)*smooth,-dt*3,dt*3));
+      this.face(trackingDelta(angle(bearing(p,m)-p.yaw),dt,6),
+        trackingDelta(pitch-p.pitch,dt,3));
     }
     aim(range,arc=.35,acquiring=false){
       const p=this.p;
