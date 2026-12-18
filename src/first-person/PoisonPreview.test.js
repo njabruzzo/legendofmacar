@@ -42,6 +42,7 @@ for(const dead of [false,true])test('Explicit checkpoint load pauses before leth
   click('restore');
   h.frame();h.frame();
   assert.equal(h.elements.modal.className,'camp');
+  assert.match(h.elements.modal.innerHTML,/Leaving camp without resting can be fatal/);
   assert.equal(h.game.timers.poison,.001);
   assert.equal(h.game.s.bag.rations,1);
   click('rest');

@@ -1141,6 +1141,7 @@
           [kin[i].name+' · '+g.restoredHealth(p,s.bag.rations>0)+' HP']:[]);
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+(s.bag.rations===1?' ration':' rations');
         t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+'</p>'+
+          (fatalPoison(g.timers.poison,hero.hp)?'<p class="warn">Leaving camp without resting can be fatal. Poison resumes immediately.</p>':'')+
           (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
           (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
@@ -1293,6 +1294,9 @@
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
   let sceneLost=false,graphicsRetry=false;
+  function fatalPoison(seconds,hp){
+    return seconds>0&&2*Math.ceil(seconds/2)>=hp;
+  }
   function checkpointPoison(saved){
     const seconds=saved?.poisonSeconds;
     if(!Number.isFinite(seconds)||seconds<=0||seconds>4||saved.dead||saved.won)return '';
@@ -1316,8 +1320,8 @@
     if(fromCheckpoint)selectRetry(state,true);
     // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
     // costs and a cancel choice before the simulation resumes.
-    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&g.timers.poison>0&&
-      2*Math.ceil(g.timers.poison/2)>=g.s.party[0].hp;
+    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&
+      fatalPoison(g.timers.poison,g.s.party[0].hp);
     const resumeLook=relock;
     if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
