@@ -139,3 +139,21 @@ for(const key of Object.keys(clips)){
     assert.deepEqual(first.data,draw({...m},0,5,true,.38,3,.9).data);
   }
 }
+
+// A signed remainder on restored animation offsets must not select a frame
+// before the start of its own clip. Valid positive cycles remain unchanged.
+for(const key of Object.keys(clips)){
+  for(const walking of [false,true]){
+    for(const phase of [-1e-18,-.125,-1.375,-Number.MAX_VALUE,0,.125,1.375,Number.MAX_VALUE]){
+      const actor={key,size:1.1,x:1,y:2,phase,walking,travelled:0,mode:'chase'};
+      const [clip,u]=animation(actor,0,false);
+      assert(walking?['Run','Walk'].includes(clip):clip==='Idle',key+' clip');
+      assert(Number.isFinite(u)&&u>=0&&u<1,key+' bounded cycle '+phase);
+      if(walking&&Math.abs(phase)<2){
+        const expected=phase===-1e-18?0:phase-Math.floor(phase);
+        assert.equal(u,expected,key+' wrapped phase');
+      }
+      assert(draw(actor,0,0,false,.38).data.every(Number.isFinite),key+' finite restored mesh');
+    }
+  }
+}

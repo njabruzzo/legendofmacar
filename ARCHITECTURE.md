@@ -87,3 +87,6 @@ Skeleton foot lift derives the stride sign by projecting forward and lateral ste
 Saved direction components allow eight machine epsilons of roundoff around ±1. Normalizing a backstep and projecting it onto the facing axes can produce −1.0000000000000002. Preserve that sign for the first frame. Discard impossible components and reset invalid travel distances before the renderer computes gait phase. RestoredFoeGait covers both detail levels and valid and damaged saves.
 
 During a validated attack windup, saved aim determines the body heading and hit direction. Plant the feet before rendering and retain travel distance for the next stride. Invalid windups still restart their warning. SavedWindup compares copied vertex buffers because the figure renderer reuses storage.
+
+### Looping creature clips
+Idle, walk and run sample a fraction in [0, 1) within their own clip. Preserve ordinary positive remainders. Wrap negative cycles and use the first frame if addition rounds to one or the cycle overflows. One-shot attacks, flinches and deaths can still reach their final frame. Creatures.test.js checks the packed skins.

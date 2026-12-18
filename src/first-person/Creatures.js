@@ -71,6 +71,16 @@
     }
     return paint;
   }
+  // JavaScript remainder is signed; a restored negative phase must never
+  // index frames belonging to the previous clip. Reject non-finite cycles.
+  function loopPhase(cycles){
+    if(!Number.isFinite(cycles))return 0;
+    const fraction=cycles%1;
+    if(fraction>=0)return fraction;
+    // Tiny negative offsets can round to exactly 1 when wrapped.
+    const wrapped=fraction+1;
+    return wrapped===1?0:wrapped;
+  }
   function animation(m,time,quiet){
     const spec=clips[m.key],model=read(spec.model);
     if(m.fallenAt!=null)return ['Death',quiet?1:clamp((time-m.fallenAt)/model.clips.Death[2])];
@@ -78,9 +88,9 @@
     if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/(m.duration||.58))];
     if(m.recovery>0)return ['Attack',1-(1-spec.contact)*clamp(m.recovery/.46)];
     if(m.flash>0&&model.clips.Flinch)return ['Flinch',clamp(1-m.flash/.32)];
-    if(!m.walking)return ['Idle',((time+(m.phase||0))/model.clips.Idle[2])%1];
+    if(!m.walking)return ['Idle',loopPhase((time+(m.phase||0))/model.clips.Idle[2])];
     const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
-    return [key,((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))%1];
+    return [key,loopPhase((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))];
   }
   const smooth=x=>{const u=clamp(x);return u*u*(3-2*u)};
   function wolfPose(M,dip,turn){
