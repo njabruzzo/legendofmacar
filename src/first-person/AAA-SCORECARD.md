@@ -47,3 +47,19 @@ Coverage 0/8 scored; total unknown. Release HOLD. Prioritize P0 entrance, compan
 ## Version history and handoff
 Append one dated record per reviewed build: protocol version, exact commit, baseline, source URLs and clip time ranges, evidence paths/digests, dimensions with scores/confidence/delta, measurable outcomes, reviewers, blockers and next assignment. Use immutable revision links, not only main links. No score until evidence exists. Store original footage/screenshots as trusted CI artifacts or private review files, link from this record. If review is not possible, add unknown status only when there is substantive new evidence; do not manufacture progress. Do not change the benchmark set mid-series; a protocol change starts a separate baseline.
 - 17 Dec 2026: baseline pinned and scorecard created; deterministic scene initialization candidate. Actual modified factory evaluated in isolated JavaScript runtime with four seeds and unequal prior consumption; pre-fix direct-source reproduction diverged. Full capture, native tests, independent scoring and integrated CI not yet run by this author. Next owner: QA to execute node --test src/qa/Gauntlet.test.js, full suites/build, paired capture and native benchmark scenes; integration lead verifies exact main+candidate and CI before merge. No worker or independent reviewer launched by this author. Local Git DNS unavailable. Original development branch diverges; preserve it and use isolated candidate branch.
+
+### Evidence checkpoint: d91377f (17 December 2026 local / 18 December UTC)
+Protocol v1.0; production build [d91377f](https://github.com/njabruzzo/legendofmacar/commit/d91377f952e912b10ef75878b954c365a05b2773), deployed by [Pages 50207115631](https://github.com/njabruzzo/legendofmacar/actions/runs/50207115631) (success). Fixed baseline unchanged. No matched commercial captures reviewed by this author; no scores, confidence grades or deltas awarded.
+
+| Dimension | Score / confidence / delta | New evidence and limitation |
+| --- | --- | --- |
+| Visuals / lighting | unknown / n/a / — | #584 adds distinct forge and strongroom banners; [candidate QA 50206333010](https://github.com/njabruzzo/legendofmacar/actions/runs/50206333010) passed native tests and Chrome render smoke. PROGRESS.md reports 15 affected rooms captured in software and SwiftShader and a blind preference for restrained colors; raw captures and reviewer independence not verified here. |
+| Models / animation | unknown / n/a / — | #562 merged, giant sword contact mechanism; no new matched motion or commercial review. #589 remains candidate only. |
+| Combat feel | unknown / n/a / — | No matched independent play judgment collected. |
+| Enemy / companion AI | unknown / n/a / — | No new matched actor traces collected. |
+| Audio | unknown / n/a / — | No new listening capture. |
+| Exploration / level design | unknown / n/a / — | #584 differentiates room types across floors II–X; no live route-recognition benchmark. |
+| UI / immersion | unknown / n/a / — | #583 names the fallen brother under the reticle before interaction range; [candidate QA 50206299080](https://github.com/njabruzzo/legendofmacar/actions/runs/50206299080) passed tests and Chrome smoke. Physical touch and independent play not verified. |
+| Performance / stability | unknown / n/a / — | Exact Pages deployment succeeded. Main push QA 50207117163 was running at inspection. No physical frame-time measurement. |
+
+Coverage 0/8; total and deltas unknown. HOLD. Next: capture moving approaches and group combat on fixed devices, then blind matched review. Candidate #589 compares 864 exact source poses and 252 additional actor-isolation assertions in an isolated JS runtime; no native FPS claim. Keep review separate from builder evidence. No independent reviewer was dispatched in this session.
