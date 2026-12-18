@@ -2523,6 +2523,20 @@
       if(gaze)this.gazeStep(dt,gaze);
       if(this.s.n===4)this.rallyStep(dt,rally);
     }
+    finishCamp(){
+      // Nothing started before rest should move Macar or land a hit at dawn.
+      for(const key in this.timers)this.timers[key]=0;
+      for(const key of ['brewSeconds','castSeconds','regenSeconds','stunSeconds'])delete this.s[key];
+      this.p.stamina=100;
+      delete this.p.dodgeState;
+      this.dash={x:0,y:0};
+      this.pendingStrike=null;
+      this.swingKind=null;
+      this.interruptedDig=0;
+      this.guarding=false;
+      this.guardPose=0;
+      this.bolt=null;
+    }
     command(cmd,arg){
       const s=this.s;
       this.fx={};this.message='';
@@ -2550,7 +2564,7 @@
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
           if(s.combat)break;
           super.act(cmd,arg);
-          if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;this.timers.brew=0;delete s.brewSeconds;}
+          if(cmd==='camp')this.finishCamp();
           this.refresh();this.scoutStep(0);break;
       }
     }
