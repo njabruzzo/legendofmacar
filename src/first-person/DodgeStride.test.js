@@ -17,3 +17,17 @@ for(const hz of [30,50,60,120,144])for(const run of [false,true]){
     assert.ok(Math.abs(g.p.stamina-(78-(run?17*walking:0)))<1e-7);
   });
 }
+
+test('The last dodge segment crosses a body before normal collision resumes',()=>{
+  for(const hz of [30,50,60,90,120,144,240]){
+    const g=fresh(),x=g.p.x;
+    const foe={key:'goblin',x:x+2.85,y:g.p.y,hp:1};
+    g.mobs=[foe];
+    g.enemyStep=()=>{};
+    g.dodge(1,0);
+    for(let i=0;i/hz<.30;i++)g.tick(Math.min(1/hz,.30-i/hz),{side:1});
+    assert(Math.abs(g.p.x-x-2.7)<1e-8,hz+' Hz dodge distance '+(g.p.x-x));
+    g.tick(1/hz,{side:-1});
+    assert(g.p.x<x+2.7,'can step out of the landing overlap');
+  }
+});

@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Movement · DodgeStride checks the final dodge segment beside a stationary foe at seven rates. Check a sideways dodge beside a moving enemy and a narrow doorway on a phone. Verify the wall still stops Macar and he can walk away on landing.
+
 - Recovery · StorageRecovery covers two truncated autosaves with a valid checkpoint. A second-write quota failure keeps both slots intact across reload. Review recovery export UX before adding any archive cleanup.
 
 - Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
