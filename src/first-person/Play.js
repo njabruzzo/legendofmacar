@@ -1246,6 +1246,8 @@
       // Only a touch can own the stick. A new primary starts a fresh gesture.
       if(thumb)up({type:'pointercancel',pointerId:thumb.id});
       if(turn?.touch)turn=null;
+      if(mouse.touchAttack&&attackPointer!=null)up({type:'pointercancel',pointerId:attackPointer});
+      if(mouse.touchGuard&&blockPointer!=null)up({type:'pointercancel',pointerId:blockPointer});
     }
     const tap=mouse.padTap;
     mouse.padTap=null;
@@ -1268,11 +1270,13 @@
     if(cmd==='guard'&&e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
     if(cmd==='guard'||e.button===2){
       if(blockPointer!=null&&blockPointer!==e.pointerId)return;
+      mouse.touchGuard=e.pointerType==='touch';
       pendingGuard.add(e.pointerId);mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(cmd==='attack'||document.pointerLockElement===game){
       if(attackPointer!=null&&attackPointer!==e.pointerId)return;
+      mouse.touchAttack=e.pointerType==='touch';
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
     }
     const x=e.clientX,y=e.clientY;
@@ -1314,9 +1318,11 @@
       }
       if(document.pointerLockElement===game){
         if(e.button===2&&(e.buttons&2)&&blockPointer==null){
+          mouse.touchGuard=false;
           pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
         }
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
+          mouse.touchAttack=false;
           attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
         }
       }
