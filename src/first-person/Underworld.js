@@ -86,14 +86,17 @@
     return angle(yaw+clamp(angle(target-yaw),-Math.max(0,dt)*rate,Math.max(0,dt)*rate));
   }
   const followerTurn=6,guideTurn=5;
+  // A field impact can leave less than a millisecond in a tick. Keep
+  // the same movement test for turning, walking and catch-up decisions.
+  const tookStep=(distance,dt)=>distance>Math.min(.0001,dt*.1);
   // Slide first so a wall can redirect a stride. Plant the feet if even
   // the next turn would leave the step behind the actor, then turn toward
   // the reachable direction. A narrower release angle prevents jitter.
-  function plantForTurn(actor,x,y,turnStep){
+  function plantForTurn(actor,x,y,dt,rate){
     const dx=actor.x-x,dy=actor.y-y;
     const heading=Math.atan2(dx,-dy);
-    const threshold=actor.pivoting?Math.PI/4:Math.min(2*Math.PI/3,Math.PI/2+turnStep);
-    actor.pivoting=Math.hypot(dx,dy)>.0001&&Math.abs(angle(heading-actor.yaw))>threshold;
+    const threshold=actor.pivoting?Math.PI/4:Math.min(2*Math.PI/3,Math.PI/2+rate*dt);
+    actor.pivoting=tookStep(Math.hypot(dx,dy),dt)&&Math.abs(angle(heading-actor.yaw))>threshold;
     if(!actor.pivoting)return;
     actor.x=x;actor.y=y;
     return heading;
@@ -103,7 +106,7 @@
   // is reserved for intentional combat strafes, backsteps and stationary looks.
   function locomotion(actor,oldX,oldY,dt,facing,rate=6){
     const dx=actor.x-oldX,dy=actor.y-oldY,moved=Math.hypot(dx,dy);
-    actor.walking=moved>.0001;
+    actor.walking=tookStep(moved,dt);
     actor.travelled=(actor.travelled||0)+moved;
     const direction=actor.walking?Math.atan2(dx,-dy):actor.yaw;
     actor.yaw=turnTowards(actor.yaw,facing??direction,dt,rate);
@@ -1013,16 +1016,16 @@
         const moving=d>.11&&!a.wind&&!a.recovery;
         const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
         if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
-        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,followerTurn*dt):undefined;
+        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,dt,followerTurn):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         // Sight can clear a post too narrow for the body. Retry with the
         // normal regroup next frame only after an actual failed stride.
-        a.returnBlocked=!!(canReturn&&pivot===undefined&&step>.0001&&moved<=.0001);
+        a.returnBlocked=!!(canReturn&&pivot===undefined&&step>.0001&&!tookStep(moved,dt));
         // Follow the threat while strafing or backing into a combat slot.
         // A short rank adjustment must not turn a brother away from the fight.
         const facing=a.wind||a.recovery?a.aim??a.yaw:
-          front?bearing(a,front):pivot!==undefined?pivot:moved>.0001?undefined:form?bearing(a,p):undefined;
+          front?bearing(a,front):pivot!==undefined?pivot:tookStep(moved,dt)?undefined:form?bearing(a,p):undefined;
         locomotion(a,oldX,oldY,dt,facing,followerTurn);
         members.push(a);
       }
@@ -1083,9 +1086,9 @@
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
         const moved=Math.hypot(x-a.x,y-a.y);
-        pivot=plantForTurn(a,x,y,guideTurn*dt);
-        a.walking=moved>.0001&&pivot===undefined;
-        if(pace>.0001&&moved<=.0001&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
+        pivot=plantForTurn(a,x,y,dt,guideTurn);
+        a.walking=tookStep(moved,dt)&&pivot===undefined;
+        if(pace>.0001&&!tookStep(moved,dt)&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
           a.x=p.x;a.y=p.y;a.next=0;
         }
       }else a.pivoting=false;
@@ -2065,7 +2068,7 @@
       this.slide(m,vx*k,vy*k,.35);
       const rate=m.mode==='chase'?7:4;
       // Plant on patrol and on the way home. Combat backsteps stay free.
-      const pivot=m.mode==='idle'||m.mode==='return'?plantForTurn(m,x,y,rate*dt):undefined;
+      const pivot=m.mode==='idle'||m.mode==='return'?plantForTurn(m,x,y,dt,rate):undefined;
       locomotion(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
