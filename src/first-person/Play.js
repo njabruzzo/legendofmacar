@@ -454,7 +454,7 @@
         tool('journal','book','Journal','J')+tool('menu','menu','Game menu','Esc'));
     }
     const interact=g.revivals.length?null:g.nearby(),check=g.approach();
-    const threat=g.incoming();
+    const threat=g.incoming(),inAim=e&&g.inMaulAim(e);
     riposteTarget=null;
     let danger='';
     if(threat){
@@ -464,10 +464,10 @@
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
         directionArrows[sector]+'</span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
-    }else if(e&&g.canRiposte(e)){
+    }else if(e&&g.canRiposte(e,inAim)){
       riposteTarget=e;
       danger='<div class="warn opening">Riposte · Double damage</div>';
-    }else if(e&&e.recovery>0&&g.canCounter(e)){
+    }else if(e&&e.recovery>0&&g.canCounter(e,inAim)){
       danger='<div class="warn opening">Opening · Strike</div>';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -483,7 +483,7 @@
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':null;
     set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(dist(p,e)<2.78?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    $('reticle').className=(e?(inAim?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
     if(cue){
       guideUntil=0;

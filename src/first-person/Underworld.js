@@ -1674,13 +1674,16 @@
       const side=Math.sin(bearing(m,source)-(m.yaw??bearing(m,this.p)));
       m.hitSide=Math.abs(side)>.14?side:(m.hitSide>0?-.45:.45);
     }
-    canCounter(m){
+    inMaulAim(m){
+      return !this.suspended(m)&&dist(this.p,m)<=maulReach&&this.aim(maulReach,maulArc)===m;
+    }
+    canCounter(m,inAim){
       const t=this.timers;
       return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
-        this.p.stamina>=strikeCost&&this.aim(maulReach,maulArc)===m;
+        this.p.stamina>=strikeCost&&(inAim??this.inMaulAim(m));
     }
-    canRiposte(m){
-      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m);
+    canRiposte(m,inAim){
+      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
     defenseHint({attack,spell,guardable,seconds}){
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
