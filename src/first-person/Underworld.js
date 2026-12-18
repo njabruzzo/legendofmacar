@@ -1590,6 +1590,9 @@
       p.hp=Math.max(0,p.hp-amount);
       const actor=i&&this.company.find(a=>a.ally===i);
       if(actor)actor.flash=.32;
+      // Several contacts can land before the HUD reads this frame.
+      if(this.fx.hurtTarget==null)this.fx.hurtTarget=i;
+      else if(this.fx.hurtTarget!==i)this.fx.sharedDamage=true;
       this.fx.hurt=(this.fx.hurt||0)+amount;this.timers.hurt=.34;
       if(!this.s.party[0].hp){this.s.dead=true;this.pendingStrike=null;}
     }
