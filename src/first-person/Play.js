@@ -846,7 +846,8 @@
   }
   function forge(){
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
-    return '<p class="sub">Choose a recipe. Each material shows how many you have and how many you need.</p>'+
+    const {potion,ale}=g.s.bag;
+    return '<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
