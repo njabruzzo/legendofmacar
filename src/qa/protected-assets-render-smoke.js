@@ -559,6 +559,23 @@ async function checkRemainingKin(p,vp){
         });
         if(!(result.gap>=0)||result.count!=='2'||result.timer!=='1.5'||!result.visible)
           throw Error('Drink countdown layout '+JSON.stringify(result));
+        await p.keyboard.press('i');
+        await p.waitForSelector('#modal.pack[open]',{timeout:5000});
+        const pack=await p.$eval('#modal.pack',modal=>{
+          const potion=modal.querySelector('[data-cmd="potion"]');
+          const ale=modal.querySelector('[data-cmd="ale"]');
+          return {
+            paused:modal.textContent.includes('1.5 s of play remaining'),
+            disabled:potion.disabled&&ale.disabled,
+            preview:potion.textContent.includes(' HP'),
+            overflow:modal.scrollWidth-modal.clientWidth
+          };
+        });
+        if(!pack.paused||!pack.disabled||!pack.preview||pack.overflow>1)
+          throw Error('Landscape Pack recovery '+JSON.stringify(pack));
+        await p.keyboard.press('i');
+        await p.waitForFunction(()=>!document.querySelector('#modal').open);
+        console.log('PASS landscape Pack shares drink recovery and shows healing preview');
         await p.evaluate(()=>{delete window.recruitment.game.tick;});
         await p.waitForSelector(drink+':not([data-wait])',{timeout:20000});
         console.log('PASS landscape Drink countdown clears stock count '+JSON.stringify(result));
