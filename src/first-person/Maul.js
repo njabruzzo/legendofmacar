@@ -108,11 +108,31 @@
       shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
       shoulderFar:[shoulder.x+nx*85,shoulder.y+ny*85]};
   }
+  // Project a padded, tailored sleeve rather than a straight tube. The
+  // bicep has fullness above the elbow; its bent cloth compresses near
+  // the joint. The rounded cap overlaps the forearm at every pose.
+  function sleeveProfile(elbow,{near,far,shoulderNear,shoulderFar}){
+    const sx=(shoulderNear[0]+shoulderFar[0])/2-elbow.x;
+    const sy=(shoulderNear[1]+shoulderFar[1])/2-elbow.y;
+    const length=Math.hypot(sx,sy);
+    const nx=(far[0]-near[0])/120,ny=(far[1]-near[1])/120;
+    const at=(t,w)=>[elbow.x+sx*t+nx*w,elbow.y+sy*t+ny*w];
+    const cap=(along,across)=>at(-along/length,across);
+    return {
+      outline:[near,at(.20,-66),at(.48,-89),at(.72,-96),shoulderNear,
+        shoulderFar,at(.72,88),at(.48,82),at(.20,64),far,
+        cap(30,52),cap(52,30),cap(60,0),cap(52,-30),cap(30,-52)],
+      fold:[at(.09,-58),at(.17,-18),at(.13,25),at(.06,58),
+        at(.12,47),at(.22,24),at(.26,-20)]
+    };
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
     const {near:elbowNear,far:elbowFar,shoulderNear,shoulderFar}=sleeveGeometry(elbow,left);
     const sleeve=gradient(ctx,...elbowNear,...elbowFar,['#251719','#502d25','#87513a','#512e25','#351f1b']);
-    polygon(ctx,[elbowNear,elbowFar,shoulderFar,shoulderNear],sleeve,null);
-    ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
+    const {outline,fold}=sleeveProfile(elbow,{near:elbowNear,far:elbowFar,shoulderNear,shoulderFar});
+    polygon(ctx,outline,sleeve,null);
+    // The compressed elbow fold follows the limb rather than the camera.
+    polygon(ctx,fold,'#28171955',null);
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
@@ -302,6 +322,6 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,draw};
+  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,sleeveProfile,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
