@@ -25,6 +25,19 @@ for(const key of ['fendur','pordoom']){
   pair.face(bearing(pair.p,target)-pair.p.yaw);
   assert.equal(pair.nearby()?.act,key==='fendur'?undefined:key);
 }
+// At the same bearing, the front body obscures the one behind it.
+for(const near of names)for(const far of names){
+  const g=fresh(),a=g.items.find(m=>m.act===near),b=g.items.find(m=>m.act===far);
+  const d=dist(a,b);
+  if(!d||d>2.3)continue;
+  Object.assign(g.p,{x:a.x+(a.x-b.x)/d,y:a.y+(a.y-b.y)/d});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  g.p.yaw=bearing(g.p,b);
+  assert.equal(g.nearby()?.act,near,'front body before '+far);
+  g.command('use');
+  assert(g.items.some(m=>m.act===far&&m.dormant));
+  assert.equal(g.allies,1);
+}
 function orders(keys){
   return keys.length?keys.flatMap(k=>orders(keys.filter(x=>x!==k)).map(tail=>[k,...tail])):[[]];
 }

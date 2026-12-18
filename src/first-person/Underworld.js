@@ -1305,6 +1305,10 @@
     }
     nearby(onDistantKin){
       const p=this.p;
+      // Collinear bodies can differ by a few rounding bits. Prefer the
+      // visible front brother when the aim angles are indistinguishable.
+      const closerAim=(diff,score,d,other)=>diff+1e-9<score||
+        (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
       let beyondAngle=Infinity,distant=null;
       let best=null,score=Infinity;
       for(const item of this.items){
@@ -1316,7 +1320,7 @@
         if(d>reach){
           // Aiming at another fallen brother should prompt an approach,
           // never summon a different one just inside the wider use cone.
-          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item)){
+          if(diff<.15&&closerAim(diff,beyondAngle,d,distant)&&this.world.clear(p,item)){
             beyondAngle=diff;distant=item;
           }
           continue;
@@ -1324,7 +1328,8 @@
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
-        if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
+        const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
+        if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
         onDistantKin?.(distant);
