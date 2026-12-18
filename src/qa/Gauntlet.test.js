@@ -81,3 +81,26 @@ test('Both skeleton variants have six matched windup, impact and recovery captur
     assert.equal(frames[5].hits,1);
   }
 });
+
+test('Skeleton collapse captures preserve corpse identity and heading at every phase',()=>{
+  const {Expedition}=require('../first-person/Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const {collapseBearings,collapseFrames,collapseScene}=require('../../tools/gauntlet');
+  const {fresh}=scenarioFactory(rng=>new Expedition(book,null,rng));
+  assert.deepEqual(collapseBearings.map(([label])=>label),['front','side','rear']);
+  assert.deepEqual(collapseFrames,[0,.18,.42,.76,1]);
+  for(const foe of ['skeleton','fangedSkeleton'])for(const [,heading] of collapseBearings){
+    const samples=[];
+    collapseScene(fresh(),foe,heading,(g,i)=>{
+      const body=g.corpses.find(c=>c.key===foe);
+      assert(body);
+      assert.equal(body.art,'skeleton');
+      assert.equal(body.yaw,heading);
+      assert.equal(g.time-body.fallenAt,collapseFrames[i]);
+      assert(!g.mobs.some(m=>m.key===foe));
+      assert(g.floor.remains.some(m=>m.key===foe&&m.yaw===heading));
+      samples.push(i);
+    });
+    assert.deepEqual(samples,[0,1,2,3,4]);
+  }
+});

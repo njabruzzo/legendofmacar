@@ -52,6 +52,26 @@ function attackScene(g,foe,frame){
   assert(m.hits===1,'Missing impact for '+foe);
 }
 
+// Fix the camera and sample front, side and rear silhouettes of a real corpse.
+// A scripted lethal fixture uses the normal cleanup path; it is not a damage test.
+const collapseBearings=Object.freeze([['front',Math.PI],['side',Math.PI/2],['rear',0]]);
+const collapseFrames=Object.freeze([0,.18,.42,.76,1]);
+function collapseScene(g,foe,heading,frame){
+  Object.assign(g.p,{x:32,y:66.4,yaw:0,pitch:-.31});
+  g.mobs=[];g.spawn(0,[foe],false);
+  const m=g.mobs[0];
+  Object.assign(m,{x:32,sx:32,y:64.28,sy:64.28,yaw:heading,hp:0});
+  g.cleanup();
+  const body=g.corpses.find(c=>c.key===foe);
+  assert(body&&body.fallenAt===g.time,'Missing new corpse for '+foe);
+  assert(!g.mobs.includes(m),'Defeated foe still active');
+  const start=g.time;
+  for(const [i,elapsed] of collapseFrames.entries()){
+    g.time=start+elapsed;
+    frame(g,i);
+  }
+}
+
 async function capture(root,dest){
   const {createCanvas,loadImage}=require('@napi-rs/canvas');
   const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -85,6 +105,8 @@ async function capture(root,dest){
   for(let i=0;i<96;i++)game.tick(1/60,{forward:1});
   frame(game,'02-walk');
   for(const foe of attackCases)attackScene(fresh(),foe,frame);
+  for(const foe of ['skeleton','fangedSkeleton'])for(const [label,heading] of collapseBearings)
+    collapseScene(fresh(),foe,heading,(g,i)=>frame(g,foe+'-fall-'+label+'-'+i));
   // A full company against a mixed pack. Match the player input and
   // clock across builds even when hit rolls or AI decisions diverge.
   for(const [label,pack] of [['hall',['goblin','orc','duergar']],['web',['wolf','spiderHuge','phasespider']]]){
@@ -136,10 +158,10 @@ async function main(){
   // Recheck both roots after the pair, not just after their own captures.
   roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
   fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
-    A:roots[0],B:roots[1],protocol:'software-pose-v2',seed:219,viewport:[560,315],
+    A:roots[0],B:roots[1],protocol:'software-pose-v3',seed:219,viewport:[560,315],
     renderer:'software',style:'Hybrid',frameCount,evidence
   },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene};
+module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene,collapseBearings,collapseFrames,collapseScene};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
