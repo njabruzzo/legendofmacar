@@ -30,3 +30,27 @@ for(const [key,gap,attack] of [['orc',.12,'Slam'],['goblin',.32,'Sweep']]){
     });
   }
 }
+
+// Each hunter gets a turn, but the warning and impact gaps are measured
+// at the end of a shared simulation step regardless of traversal order.
+for(const [key,gap,attack] of [['orc',.12,'Slam'],['goblin',.32,'Sweep']]){
+  for(const hz of [25,30,50,60,75,90,100,120,144,165,175,200,225,240])for(const reversed of [false,true]){
+    test(attack+' starts on the first eligible tick at '+hz+' Hz, reversed='+reversed,()=>{
+      const g=fresh(),[first,next]=g.mobs.filter(m=>m.key==='goblin');
+      g.mobs=reversed?[next,first]:[first,next];
+      Object.assign(g.p,{x:(first.x+next.x)/2,y:first.y});
+      g.alert(first.ix);
+      const dt=1/hz;
+      Object.assign(first,{yaw:-Math.PI/2,cd:0});
+      Object.assign(next,{key,yaw:Math.PI/2,cd:2*dt});
+      g.tick(dt);
+      assert.equal(first.attack,'Sweep');
+      const frame=Math.ceil(hz*gap);
+      for(let i=1;i<frame;i++)g.tick(dt);
+      assert.equal(next.wind,0);
+      g.tick(dt);
+      assert.equal(next.attack,attack);
+      assert.equal(next.wind,next.duration);
+    });
+  }
+}

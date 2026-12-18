@@ -1295,7 +1295,11 @@
             if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
             const previous=+range.value;
-            range.value=d-360*Math.round(d/360);
+            const next=d-360*Math.round(d/360);
+            // The slider's endpoints show the same pose. Avoid wrapping a
+            // stationary tap or a sub-step drag to the opposite end.
+            if(Math.abs(previous)===180&&180-Math.abs(next)<(Number(range.step)||1)/2)return;
+            range.value=next;
             if(+range.value!==previous)paint();
           };
           const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
