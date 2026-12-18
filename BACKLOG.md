@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Entrance · AwakeningCompass checks the directions button description with and without a pin on both input layouts. Verify actual speech when focusing the button and after removing a pin.
+
 - Entrance · RisingHint checks each brother’s name during the rise, including waking Fendur while Pordum’s directions are still present. Check legibility on a narrow phone in reduced motion.
 
 - Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.
