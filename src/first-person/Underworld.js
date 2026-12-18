@@ -569,7 +569,7 @@
         if(this.timers.swing)this.swingKind='maul';
       }
       this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
-      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;
+      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
@@ -1670,7 +1670,10 @@
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
-      this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
+      // Only a Block held from exhaustion waits for a full point.
+      // A fresh press with fractional stamina can still parry immediately.
+      this.refillingGuard=this.waitingForGuard(input);
+      this.guarding=!!input.block&&!this.refillingGuard&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
       this.sneak=!!input.sneak;
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
@@ -1683,7 +1686,7 @@
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
       if(ready&&p.stamina<=0)this.winded=true;
-      const sprint=ready&&!this.winded;
+      const sprint=ready&&!this.winded&&!this.refillingGuard;
       const speed=this.sneak?1.68:sprint?6.55:3.62;
       // Exhaustion at the transition leaves no stamina to raise Block.
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
@@ -2815,6 +2818,10 @@
       }
       if(last<dt)this.stepToContact(dt-last,input,false);
     }
+    waitingForGuard(input){
+      const stamina=this.p.stamina;
+      return !!input.block&&stamina<1&&(this.refillingGuard||stamina===0);
+    }
     stepToContact(dt,input,allowAttack){
       // Snapshot deadlines before advancing. Movement after an impact cannot
       // change reach or guard angle, and a cancelled attack cannot stall time.
@@ -2837,6 +2844,12 @@
               (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
             (contacts??=[]).push(foe.wind);
         }
+      }
+      // Split at the first visible stamina point so Block stops regeneration
+      // at the same instant across frame rates.
+      if(this.waitingForGuard(input)){
+        const ready=this.timers.regen+(1-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(ready,dt))(contacts??=[]).push(ready);
       }
       // Stop the movement path at the dose. A later step must not change
       // whether a flying spell arrived before poison.
