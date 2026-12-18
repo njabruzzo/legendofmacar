@@ -143,3 +143,5 @@ SavedMaulRecovery reproduced a missing 370 ms recovery after contact at 30, 60 a
 RingResume checks a reload before Pordum finishes rising, journal selection and restoring the undecided checkpoint. The reminder is limited to safe entrance loads, including players who deferred the choice. Confirm Journal is easy to locate on a physical phone.
 
 - FIGHT-01 · BoltStride reproduced a grazing spell missing at 30 and 60 Hz. Resolved contact now agrees at 3.977 ms through 240 Hz. Verify diagonal dodges against casters at doorways. The solver uses resolved straight segments and splits at dodge expiry, so curved wall slides remain an approximation.
+
+- CTRL-01 · FreshContact reproduced held attacks, guard and camera jumps when a pointer returned without a release or hover. All nine mouse, pen and secondary touch cases now pass in the input harness. On hardware, drag outside the game and press again while a second finger steers. Check that steering continues and the camera starts from the new press.

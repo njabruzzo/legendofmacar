@@ -20,3 +20,22 @@ for(const history of [true,42,{},'broken',['ring',2]]){
     assert.deepEqual(Array.from(g.s.flags.tales),Array.isArray(history)?history:[2]);
   });
 }
+
+test('Mixed tale ids skip heard brothers and preserve the next story across saves',async()=>{
+  const {game}=await boot();
+  for(const member of game.s.party)member.up=true;
+  game.s.flags.ring='kin';
+  game.s.flags.tales=['ring','2',3,'future'];
+  const reload=async state=>{
+    const raw=JSON.stringify(state);
+    return (await boot({localStorage:{getItem:k=>k===id?raw:null,setItem(){}}})).game;
+  };
+  let g=await reload(game.s);
+  for(const name of [/Talpor/,/Pordum/]){
+    assert.match(g.campStory,name);
+    g.command('camp');
+    g=await reload(g.s);
+  }
+  assert.equal(g.campStory,undefined);
+  assert.deepEqual(Array.from(g.s.flags.tales),['ring','2',3,'future',4,1]);
+});

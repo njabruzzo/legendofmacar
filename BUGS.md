@@ -372,3 +372,7 @@ WorgBait reproduced stale actions through Play listeners after dismissal. Requir
 - CTRL-01 · A distant approach replaced the local touch prompt for the chest, Noz, the second tooth and the ruby even after clearing the room. PropPriority checks both keyboard and touch actions at all four positions. Confirm paired buttons fit on a narrow physical phone.
 
 - WORLD-01 · Numeric or textual spent flags could relight both braziers after reload, granting a second rune. BrazierRune checks spent and available pairs. All 33 chambers across ten floors agreed with candle directions for eight flag encodings.
+
+## Poison after a fight without retry history · 18 December
+
+MissingRetry reproduced losing the only living autosave after a fatal dose. Keep the loaded state as Retry checkpoint when no history or eligible backup exists. Both primary and manual fixtures retain two HP, one second of poison and day 16 after defeat and reload. A one-millisecond dose killed Macar again before any input. Retry now opens the ordinary camp choice outside combat when remaining poison could kill him. Time and supplies stay unchanged until confirmation. Tested both ration states and 16 cancellation and retry paths from 30 to 240 Hz. Verify on a phone that the camp choice is reachable.

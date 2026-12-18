@@ -54,3 +54,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - FIGHT-01 · InterceptionHud reproduced an unnamed six-point loss when only Pordum was hit. Damage notices now name a single wounded brother and label mixed damage as a party total, including simultaneous poison. FIGHT-02 spatial rules and probability are unchanged.
 
 - FIGHT-01 · PoisonOrder reproduced a stationary 5 ms maul strike disappearing under a 12 ms lethal dose at 30 and 60 Hz. On dose frames, resolve earlier melee contacts even while stationary. Ties still favor poison. Checked both doses with and without movement at 30, 60, 120 and 240 Hz.
+
+- CampTales · A text ID for Fendur replayed his story and delayed Talpor. Both numeric and text IDs now count as heard. Checked all 1,296 party and story combinations and reloaded between rests through Pordum’s final tale. Unknown entries remain intact.

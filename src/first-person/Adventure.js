@@ -288,7 +288,8 @@
     get campTale(){
       const s=this.s;
       if(this.ring&&!s.flags.tales?.includes('ring'))return ['ring',this.ring.camp];
-      return fireside.find(([i])=>s.party[i].up&&!s.flags.tales?.includes(i));
+      const heard=s.flags.tales;
+      return fireside.find(([i])=>s.party[i].up&&!heard?.includes(i)&&!heard?.includes(String(i)));
     }
     get campStory(){return this.campTale?.[1];}
     roll(sides){return 1+Math.floor(this.rng()*sides);}
