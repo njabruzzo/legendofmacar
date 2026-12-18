@@ -470,22 +470,29 @@
   // Smooth distance and bearing curves keep turns independent of frame rate.
   function companionOpacity(depth,side,{p,mobs,world},scout){
     if(depth<=0)return 1;
-    let t=clamp(Math.max((Math.abs(side)-.18*depth)/(.38+.18*depth),(depth-2.65)/1.65),0,1);
+    const aimClearance=clamp(Math.max((Math.abs(side)-.18*depth)/(.38+.18*depth),(depth-2.65)/1.65),0,1);
+    let foeClearance=1;
     // A flank can also cover a close foe. Measure the spirit's distance
     // along and across the sightline, so turning alone cannot break overlap.
     const x=scout.x-p.x,y=scout.y-p.y;
     for(const m of mobs){
-      if(t===0)break;
+      if(foeClearance===0)break;
       if(m.hp<=0)continue;
       const d=dist(p,m);
       if(d<=0||d>=4.3)continue;
       const u=(m.x-p.x)/d,v=(m.y-p.y)/d;
       const along=x*u+y*v,across=Math.abs(x*v-y*u);
-      if(along<=0||along>=d)continue;
-      const edge=Math.max(0,(across-.12)/.48,1-(d-along)/.22,(d-3.15)/1.15);
-      if(edge<t&&world.clear(p,m))t=edge;
+      // Shields and outstretched arms can still cross a foe when both
+      // actors stand abreast. Ease out only once the shield is behind it.
+      if(along<=0||along>=d+.36)continue;
+      const edge=Math.max(0,(across-.30)/.62,(along-d+.04)/.40,(d-3.15)/1.15);
+      if(edge<foeClearance&&world.clear(p,m))foeClearance=edge;
     }
-    return .37+.63*t*t*(3-2*t);
+    // Keep the stronger fade for a foe directly behind the aim point.
+    // Away from the reticle leave enough of the spirit to read its pose.
+    const t=Math.min(aimClearance,foeClearance);
+    const cover=1-Math.max(aimClearance,foeClearance);
+    return .37+.63*t*t*(3-2*t)-.17*cover*cover*(3-2*cover);
   }
   // Work in the wall frame. The outer strands and the rock skirt meet
   // the masonry while the centre stands proud of it, even from the side.

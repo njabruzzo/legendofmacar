@@ -376,6 +376,10 @@ Pages succeeded through #554 at 083282d (50198008695). #553 subsequently merged 
 
 CompassActions checks clearing a pin by selecting the current room or the destination. Four keyboard and simulated touch cases passed. Physical touch verification remains open.
 
+### Close combat sightlines
+
+Shields can cover a nearby enemy even when a spirit stands beside it. Fade across the width of the shield and soften a direct overlap at the reticle. A blind reviewer preferred the revised web-072, web-084 and hall-066 software captures. The shield bearer loses some armor detail in web-096. CompanionOverlap covers both flanks, cover and defeated enemies. Check the transition on physical devices.
+
 ### Software spirit silhouettes
 
 A blind review of seven matched software stills favored the candidate for clearer helmets and shields in 03-rally and hall-096. The reviewer found web-072 nearly tied and the overlapping spirit hard to identify. Keep that case open. SpiritRim covers grazing light, winding, fade and opaque shading. No target hardware timing or moving comparison yet.
