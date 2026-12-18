@@ -24,6 +24,12 @@
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
       if(quiet)p=mix(idle,contact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+    }else if(casting&&remaining>0&&remaining<timing.cast){
+      // Absorb the rune discharge through both grips without crossing the reticle.
+      const elapsed=timing.cast-remaining;
+      const brace=elapsed<.16?elapsed/.16:remaining/(timing.cast-.16);
+      p=mix(idle,[966,684,-.4],quiet?brace*.16:brace);
+      phase='brace';
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
       // Each accepted dig adds one stroke without restarting the current one.
