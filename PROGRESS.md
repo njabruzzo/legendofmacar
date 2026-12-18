@@ -4,6 +4,8 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- Holding Strike and pressing right click queues Block (#702, Pages 50240343711). After a guard break, sprint now costs stamina only for the recovered fraction of a stride (#704, Pages 50240911443). Five rates from 30 to 144 Hz and a dodge overlap are covered.
+- Saved windups face their locked aim immediately (#707). Local comparisons matched all 32 restored orc meshes against healthy saves, with reversed headings as negative controls. Physical display and controller checks remain open.
 - Successful camps clear pending attacks and movement (#696, Pages 50237935594). Dodge help covers the stationary backstep (#697, Pages 50238395236).
 - Dismissed choices cannot assign the ring, switch formation or spend supplies and talents (#698–700). Combined staging passed 1,074 checks with unchanged encounter results. Browser fixtures simulate a delayed activation after cancel, then exercise a valid selection. Check physical touch and assistive input separately.
 - Two-handed casting passed both Chrome motion settings (#690, Pages 50235155125). King ward guidance now considers range, stamina and a committed maul blow (#691, Pages 50236000291).

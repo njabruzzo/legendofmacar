@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
+require('./Figures');
 const {Expedition}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
@@ -82,3 +83,22 @@ for(const [attack,duration] of [['Slam',.91],['Sweep',.58],['Cast',.84],['Pounce
     }
   });
 }
+
+test('Restored orc windups match the first visible mesh at both detail levels',()=>{
+  const aim=-.73;
+  for(const [attack,duration] of [['Slam',.91],['Sweep',.58],['Cast',.84],['Pounce',.52]]){
+    const fields={attack,duration,aim,walking:false,yaw:aim};
+    const [reference]=resume(fields).mobs;
+    for(const low of [false,true])for(const quiet of [false,true]){
+      // Copy the buffers before the renderer can reuse them for another pose.
+      const mesh=m=>globalThis.MacarFigures.draw(m,0,0,quiet,m.yaw,low).map(part=>part.data.slice());
+      const expected=mesh(reference);
+      assert(expected[0].length>0);
+      assert.notDeepEqual(mesh({...reference,yaw:aim+Math.PI}),expected);
+      for(const yaw of [undefined,Math.PI]){
+        const [actor]=resume({...fields,yaw,walking:true,moveForward:1,travelled:2}).mobs;
+        assert.deepEqual(mesh(actor),expected,attack+' low='+low+' quiet='+quiet);
+      }
+    }
+  }
+});
