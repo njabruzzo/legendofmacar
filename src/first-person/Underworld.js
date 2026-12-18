@@ -339,7 +339,7 @@
     // Let the AI telegraph a new strike instead of landing an unreadable hit.
     m.wind=0;m.casting=false;
   }
-  const strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
+  const drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
   const flareDuration=1.3,flareRadius=2; // L6: one tabletop inch.
@@ -415,6 +415,10 @@
       s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
+      // Ale and potions share one simulation clock, including outside combat.
+      if(Number.isFinite(s.brewSeconds)&&s.brewSeconds>0&&s.brewSeconds<=drinkDelay)
+        this.timers.brew=s.brewSeconds;
+      else delete s.brewSeconds;
       this.pendingStrike=null;this.swingKind=null;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
@@ -2359,6 +2363,8 @@
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       for(const k in t)t[k]=Math.max(0,t[k]-dt);
+      if(t.brew>0)this.s.brewSeconds=t.brew;
+      else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
       this.recordShield();
       if(Math.ceil(t.poison/2)<oldPoison)this.wound(0,2);
       if(this.s.dead||this.s.won)return;
@@ -2430,13 +2436,13 @@
           this.guidance();break;
         case 'potion':case 'ale':
           if(this.timers.brew)this.message='Wait '+(Math.ceil(this.timers.brew*10)/10).toFixed(1)+' s before drinking again.';
-          else if(this.drink(cmd))this.timers.brew=1.45;
+          else if(this.drink(cmd))this.timers.brew=s.brewSeconds=drinkDelay;
           break;
         case 'search':this.search();break;
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
           if(s.combat)break;
           super.act(cmd,arg);
-          if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;}
+          if(cmd==='camp'){this.p.stamina=100;this.timers.poison=0;this.timers.brew=0;delete s.brewSeconds;}
           this.refresh();this.scoutStep(0);break;
       }
     }
