@@ -288,3 +288,5 @@ At 320×568 the opening objective overlapped Macar by 22.8 px. Let quest lines a
 - REL-01 • AltarCount reproduced a journal reading of five altar teeth instead of one from a restored list with duplicates, overlap and invalid entries. Count distinct known teeth outside the pack before ritual preparation. Preserve both saved lists. Combined staging passed 866 checks with unchanged encounters. Verify Chrome CI and Pages.
 
 - CTRL-01 • QueuedScoop reproduced invisible digging when the input landed during a longer attack or rune. Delay only the animation clock until the swing ends. Six regressions passed at 30, 60 and 120 Hz. Combined staging passed 876 checks with unchanged encounter results. Verify Chrome and Pages.
+
+- REL-01 • ResetConflict reproduced an out-of-context reset command overwriting progress in the input harness. Accept it only in the reset dialog. Native stale event delivery remains unconfirmed. All 11 focused checks passed, including quota failure and changed saves. Verify Chrome CI and deployment.

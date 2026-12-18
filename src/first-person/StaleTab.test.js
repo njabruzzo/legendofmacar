@@ -48,6 +48,7 @@ test('Failed reset cannot leave future autosaves unguarded',async()=>{
   h.game.s.days=9;
   h.listeners.pagehide({});
   blocked=true;
+  h.listeners.click({target:{closest:()=>({dataset:{cmd:'reset'}})},detail:1});
   h.listeners.click({target:{closest:()=>({dataset:{cmd:'fresh'}})},detail:1});
   assert.equal(h.game.s.days,1);
   blocked=false;

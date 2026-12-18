@@ -38,3 +38,16 @@ test('This tab can save on blur while confirmation stays open',async()=>{
   assert.equal(h.game.s.days,1);
   assert.equal(JSON.parse(data.get(id)).days,1);
 });
+
+test('A delayed confirmation after cancellation cannot replace the expedition',async()=>{
+  const data=new Map();
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  h.game.s.days=9;
+  h.listeners.pagehide({});
+  click('menu');click('reset');click('close');
+  const before=new Map(data);
+  click('fresh');
+  assert.equal(h.game.s.days,9);
+  assert.deepEqual(data,before);
+});
