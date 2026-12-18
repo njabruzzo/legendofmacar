@@ -394,19 +394,19 @@
     }
     return config;
   }
-  function matrix([a,b,c,x,y,z],[px,py,pz],parent){
+  function matrix([a,b,c,x,y,z],[px,py,pz],parent,out,scratch){
     const ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b),cc=cos(c),sc=sin(c);
     // Right, forward and up. Positive pitch tips the torso forward.
-    const r=[cb*cc+sb*sa*sc,sb*ca,cb*sc-sb*sa*cc,0,
-      -sb*cc+cb*sa*sc,cb*ca,-sb*sc-cb*sa*cc,0,-ca*sc,sa,ca*cc,0];
+    const r=parent?scratch:out;
+    r[0]=cb*cc+sb*sa*sc;r[1]=sb*ca;r[2]=cb*sc-sb*sa*cc;
+    r[4]=-sb*cc+cb*sa*sc;r[5]=cb*ca;r[6]=-sb*sc-cb*sa*cc;
+    r[8]=-ca*sc;r[9]=sa;r[10]=ca*cc;
     r[3]=px+x-r[0]*px-r[1]*py-r[2]*pz;
     r[7]=py+y-r[4]*px-r[5]*py-r[6]*pz;
     r[11]=pz+z-r[8]*px-r[9]*py-r[10]*pz;
-    if(!parent)return r;
-    const out=[];
+    if(!parent)return;
     for(let i=0;i<12;i+=4)for(let j=0;j<4;j++)
-      out.push(parent[i]*r[j]+parent[i+1]*r[j+4]+parent[i+2]*r[j+8]+(j===3?parent[i+3]:0));
-    return out;
+      out[i+j]=parent[i]*r[j]+parent[i+1]*r[j+4]+parent[i+2]*r[j+8]+(j===3?parent[i+3]:0);
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
@@ -419,6 +419,7 @@
     if(!buf||buf.model!==model){
       const stream=new Float32Array(8*tri.length);
       buf={model,points:new Float32Array(3*bones.length),stream,
+        transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
         rear:{key:'mantles',data:stream.subarray(model.split*8)}};
       actors.set(m,buf);
@@ -452,10 +453,11 @@
       joints[4][4]=.103*fall;joints[0][4]=-.07*fall;
       yaw+=fall*1.05;
     }
-    const transforms=[];
+    // Reuse the actor's joint matrices instead of allocating on every pose.
+    const {transforms,scratch}=buf;
     for(const i of jointOrder){
       const parent=jointParents[i];
-      transforms[i]=matrix(joints[i],pivots[i],transforms[parent]);
+      matrix(joints[i],pivots[i],transforms[parent],transforms[i],scratch);
     }
     const size=(m.size||m.h)*.94,cs=cos(yaw),sn=sin(yaw),cf=cos(fall*PI/2),sf=sin(fall*PI/2);
     let floor=Infinity;
