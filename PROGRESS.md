@@ -2,6 +2,8 @@
 
 ## Book I · 18 December 2026
 
+- CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.
+
 - RuneCountdown checks keyboard and touch guidance while recovering from a cast. The Rune and Drink controls share countdown formatting. Verify that both timers remain legible on a narrow phone.
 
 - AutosaveStatus exercises primary and backup quota failures and recovery. The room label shows failed or paused saves during exploration. A menu badge and accessible name carry the warning into combat when the room label is hidden. Verify narrow phone readability on hardware.

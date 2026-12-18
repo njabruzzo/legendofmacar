@@ -604,6 +604,8 @@
           // can overflow that phase before the first simulation tick.
           if(m.travelled!=null&&(!Number.isFinite(m.travelled)||m.travelled<0||
             m.travelled>Number.MAX_SAFE_INTEGER))m.travelled=0;
+          if(m.backstepDistance!=null&&(!Number.isFinite(m.backstepDistance)||
+            m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;
           this.mobs.push(m);
         }
       }
@@ -2123,7 +2125,10 @@
           this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
             (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
           m.resetStep-=step;
-          locomotion(m,x,y,dt,face,7);
+          const moved=locomotion(m,x,y,dt,face,7);
+          // Count only resolved backwards strides. A blocked retreat or
+          // sideways slide must not advance the reverse walk cycle.
+          if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
           m.strafe=m.walking?Math.sign(side):0;
           return;
         }
