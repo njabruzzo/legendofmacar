@@ -716,12 +716,20 @@
   function powerInfo(i){
     return i===4&&!g.needsHealing?'Company at full health. '+kin[i].info:kin[i].info;
   }
+  function dispersedHelp(){
+    if(runeAvailable(4))return 'Cast Stone prayer to revive.';
+    const cleric=g.s.party[4];
+    if(cleric.up&&cleric.hp>0)return g.s.focus?
+      'Revive with Stone prayer when runes are available.':'Recover a rune for Stone prayer.';
+    return g.s.combat?'Leave combat and make camp to revive.':'Make camp to revive.';
+  }
   function powers(){
     return (runeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
-      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+powerInfo(i)+'</span>',k.power,'row',i,!runeAvailable(i));
+      const help=i&&p.hp===0?'Dispersed · '+dispersedHelp():'';
+      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+(help||powerInfo(i))+'</span>',help?k.power+' · '+help:k.power,'row',i,!runeAvailable(i));
     }).join('');
   }
   function talents(){
