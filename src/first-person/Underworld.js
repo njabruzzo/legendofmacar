@@ -2289,10 +2289,20 @@
       }
       if(m&&!support){
         s.combat.round++;
-        if(s.flags.crownChoice==='wear')m.hp-=2;
+        this.crownAssist(m);
       }
       for(const [foe,hp] of before)if(foe.hp<hp)this.recoil(foe,this.p,hp-Math.max(0,foe.hp));
       this.cleanup();
+    }
+    crownAssist(target){
+      if(this.s.flags.crownChoice!=='wear')return;
+      const dealt=Math.min(2,target.hp);
+      target.hp-=2;
+      if(dealt>0){
+        const caption='Crown thrall · '+dealt+' damage';
+        this.note(caption+' · '+target.name);
+        this.message+=' · '+caption;
+      }
     }
     meleeStep(dt,wardAtStart=this.pendingStrike?.target?.runeGuard){
       const attack=this.pendingStrike;
@@ -2330,7 +2340,7 @@
         s.focus=Math.min(3,s.focus+1);
       }
       if(s.combat)s.combat.round++;
-      if(s.flags.crownChoice==='wear')m.hp-=2;
+      this.crownAssist(m);
       if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
       this.cleanup();
     }
