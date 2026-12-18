@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true])test('Sounding a crystal offers one local search, touch='+coarse,async()=>{
+  const {game:g,elements,listeners}=await boot({coarse});
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  g.s.combat=null;
+  g.mobs=[];
+  g.floor.cleared=g.rooms.map(r=>r.ix);
+  g.refresh();
+  const room=g.world.areas.find(a=>a.crystals&&(a.tools||a.props.some(p=>p.name==='Barrel')));
+  g.s.ix=room.ix;
+  const c=room.crystals[0];
+  Object.assign(g.p,{x:c.x,y:c.y+1.8,yaw:0});
+  const ix=room.ix;
+  g.floor.pin=ix===1?2:1;
+  const pin=g.floor.pin;
+  assert.equal(g.nearby()?.act,'stone');
+  click('use');
+  assert.match(elements.modal.innerHTML,/Search this room/);
+  assert(!g.floor.searched.includes(ix));
+  click('close');
+  click('stoneSearch',String(ix));
+  assert(!g.floor.searched.includes(ix));
+  click('use');
+  click('stoneSearch',String(ix+1));
+  assert(!g.floor.searched.includes(ix));
+  click('stoneSearch',String(ix));
+  assert.equal(elements.modal.open,false);
+  assert(g.floor.searched.includes(ix));
+  assert.equal(g.floor.pin,pin);
+  const saved=JSON.stringify(g.s);
+  click('stoneSearch',String(ix));
+  assert.equal(JSON.stringify(g.s),saved);
+  click('use');
+  assert.doesNotMatch(elements.modal.innerHTML,/Search this room/);
+  assert.match(elements.modal.innerHTML,/Replace compass marker|Already marked/);
+});

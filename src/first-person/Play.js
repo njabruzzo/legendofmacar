@@ -655,17 +655,20 @@
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
-    const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
+    // Older cached world scripts know only the combat restriction.
+    const guarded=interact&&(g.interactionGuarded?.(interact.act)??
+      (b&&interact.act!=='trap'&&interact.act!=='brazier'));
+    const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
-    set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
+    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(inAim?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
+    $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
     if(cue){
       guideUntil=0;
@@ -722,6 +725,7 @@
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp?'Supplies already searched':
@@ -766,16 +770,17 @@
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
     const here=ix===g.s.ix,pinned=g.floor.pin===ix;
     const name=attr(mapName(ix));
-    const hint=kind==='ore'?'Look for starmetal in the south wall. Strike the seam to free it.':
+    const hint=kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
-      kind==='supplies'?'Search the tools or the barrel for supplies.':
+      kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
       candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
       open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
       reader==='Fendur'?'Fendur grins. “See that little notch? Push the blue seal on the '+wall+' wall.”':
       g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
-    const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
+    const mark=here&&kind==='supplies'?simple('stoneSearch','Search this room',ix,'primary'):
+      here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
     const directions=routeHint(ix);
     const route=directions?'<p class="sub">'+directions+'</p>':'';
     const clue=kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
@@ -1365,6 +1370,12 @@
       const descend=panel==='descend'&&arg===detail;
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
+    }
+    if(cmd==='stoneSearch'){
+      // A delayed clue must never search a different room or grant a second roll.
+      if(panel!=='stone'||detail?.kind!=='supplies'||detail.ix!==arg||arg!==g.s.ix||
+        g.s.combat||g.floor.searched.includes(arg))return;
+      cmd='search';
     }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
