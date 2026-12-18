@@ -1152,10 +1152,10 @@
       }
       case 'dead':{
         detail=rawRead(checkpoint);
-        const saved=decode(detail),canRestore=valid(saved);
+        const saved=loadState(decode(detail))?.s;
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
-            (canRestore?checkpointPoison(saved):'')+simple('restore','Load checkpoint','','',!canRestore))+
+            checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
       case 'won':
