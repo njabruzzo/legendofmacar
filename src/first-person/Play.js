@@ -622,7 +622,8 @@
       }
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=a.x===g.area.x?columnStyle:'';
-      labels+=button('pin',marker+name+arrow,'Mark '+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+      const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
+      labels+=button('pin',marker+name+arrow,action+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
@@ -630,7 +631,8 @@
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
-      '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
+      (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
+        '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
   function runeAvailable(i){
