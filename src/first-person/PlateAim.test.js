@@ -39,3 +39,27 @@ for(const [floor,ix,side,x,y] of cases){
     assert(g.floor.traps[ix]);
   });
 }
+
+for(const [index,x,y] of [[0,.60,28.31],[1,.75,28.11]]){
+  test('Search Xorn West barrel '+index+' without attempting to disarm the plate',()=>{
+    const g=new Expedition(book,null,()=>.5);
+    for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=4;
+    g.passUnseen(4);
+    const barrel=g.area.props.filter(o=>o.name==='Barrel')[index],plate=g.area.trap;
+    Object.assign(g.p,{x,y,yaw:bearing({x,y},plate)});
+    assert(g.world.free(x,y,.29)&&dist(g.p,plate)>.68);
+    assert.equal(g.nearby().act,'trap');
+    g.p.yaw=bearing(g.p,barrel);
+    assert(g.canReachProp(barrel));
+    assert.equal(g.nearby().act,'barrel');
+    g.command('use');
+    assert(g.floor.searched.includes(4));
+    assert(!g.floor.traps[4]);
+    assert.equal(g.nearby().act,'trap');
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+    assert.equal(restored.nearby().act,'trap');
+    restored.command('use');
+    assert(restored.floor.traps[4]);
+  });
+}
