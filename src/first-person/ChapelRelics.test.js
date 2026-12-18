@@ -21,19 +21,23 @@ load('Models');load('Stonework');
 env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
 load('View');env.MacarView.prepare();
 
+function approach(g,site){
+  g.s.ix=site.ix;
+  for(const m of g.mobs)m.hp=0;
+  g.cleanup();
+  Object.assign(g.p,{x:site.x,y:site.y+2,yaw:0,pitch:-.3});
+  return function sample(){
+    const items=g.items.filter(a=>a.ix===site.ix);
+    env.MacarView.render({s:g.s,p:g.p,world:g.world,area:g.area,room:g.room,eyeZ:g.eyeZ,
+      time:1,bob:0,pace:0,timers:g.timers,company:[],items,mobs:[],shots:[]},true);
+    return batches;
+  };
+}
+
 for(const choice of ['wear','break']){
   test('The chapel swaps the crown for a tooth on the same altar after '+choice,()=>{
     const g=fresh(),site=g.items.find(a=>a.act==='crown');
-    g.s.ix=site.ix;
-    for(const m of g.mobs)m.hp=0;
-    g.cleanup();
-    Object.assign(g.p,{x:site.x,y:site.y+2,yaw:0,pitch:-.3});
-    function sample(){
-      const items=g.items.filter(a=>a.ix===site.ix);
-      env.MacarView.render({s:g.s,p:g.p,world:g.world,area:g.area,room:g.room,eyeZ:g.eyeZ,
-        time:1,bob:0,pace:0,timers:g.timers,company:[],items,mobs:[],shots:[]},true);
-      return batches;
-    }
+    const sample=approach(g,site);
     const locked=sample();
     assert.ok(locked.altar&&locked.crown&&!locked.tooth,'Only the crown sits on the altar');
     g.command('use');
@@ -58,3 +62,26 @@ for(const choice of ['wear','break']){
     assert.ok(!empty.tooth&&!empty.crown,'No relic remains after pickup');
   });
 }
+
+test('The bronze tooth on floor II is a trade good and gives no ritual credit',()=>{
+  const g=fresh();
+  g.floor.lever=true;
+  g.command('travel',2);
+  const site=g.items.find(a=>a.act==='bronze');
+  const sample=approach(g,site);
+  assert.equal(g.nearby()?.act,'bronze');
+  const before=sample();
+  assert.ok(before.altar&&before.tooth&&!before.crown,'The bronze tooth sits on the altar without a crown');
+  // Stonework stores RGB after the position and UV of each vertex.
+  const [red,green,blue]=before.tooth.slice(5,8);
+  assert.ok(red>green&&green>blue,'The tooth has a warm bronze tint');
+  const carried=g.carriedTeeth,altar=g.altarTeeth;
+  g.command('use');
+  assert.equal(g.s.flags.bronze,true);
+  assert.equal(g.carriedTeeth,carried);
+  assert.equal(g.altarTeeth,altar);
+  assert.ok(g.unclaimedTooth,'The real tooth remains unclaimed');
+  assert.ok(!g.items.some(a=>a.act==='bronze'));
+  const empty=sample();
+  assert.ok(!empty.tooth&&!empty.crown,'No relic remains after pickup');
+});
