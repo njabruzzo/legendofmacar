@@ -1204,6 +1204,9 @@
         const bone=(a,b,r,w=r)=>part(a,b,r,w,'plain',skin);
         const y=chest[1],jaw=.844-.026*wind;
         let weaponContact;
+        // The travelled phase chooses the support foot; steering only
+        // changes the direction and magnitude of the stride.
+        const liftPhase=Math.sign(Math.sin((m.travelled||0)*6.2))*Math.min(.075,Math.hypot(gait,lateral));
         bone([0,0,.43],neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
         bone([-.17,y,.742],[.17,y,.742],.029);
@@ -1215,8 +1218,7 @@
             bone(edge,[0,d+.082,h-.023],.016);
           }
           const step=side*gait,sideStep=side*lateral;
-          const lift=Math.abs(step)>=Math.abs(sideStep)?step:sideStep;
-          const footLift=Math.max(0,lift)*.56;
+          const footLift=Math.max(0,side*liftPhase)*.56;
           const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
           const foot=[side*.105+sideStep*.65,step,.042+footLift];
           bone([side*.09,0,.45],knee,.033);
