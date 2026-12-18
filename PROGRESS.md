@@ -369,3 +369,9 @@ The combat hint recommended Rune strike at 15 metres despite its 14-metre reach.
 Pages run 50194416207 succeeded on f6a5ebf through #541. Fresh touch sequences release abandoned movement, look, attack and guard contacts. Physical device verification remains open. Exact QA passed for #542 and #543, merged at 6ae7398 and a35f167. They preserve spent brazier history and buried cache payouts on reload. Verify descendant Pages before announcing those changes.
 
 A deflected bolt at full focus previously claimed a rune was restored. Deflection checks cover zero, two and three charges and the melee counter cue. Combined staging with the hall and chronicle fixes passed 380 tests and matched the encounter matrix.
+
+### December 18 UTC · Recovery and navigation
+
+Pages succeeded through #554 at 083282d (50198008695). #553 subsequently merged at 0f8e001 after passing corrected exact CI. Combined save code matched the staged source. Retry history, terminal saves and fallback failures have deterministic regressions. Concurrent writes can still race. Verify descendant Pages.
+
+CompassActions checks clearing a pin by selecting the current room or the destination. Four keyboard and simulated touch cases passed. Physical touch verification remains open.

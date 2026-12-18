@@ -591,7 +591,14 @@
   }
   function mapView(){
     const {s,p,world,floor}=g;
-    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>visited.has(v);
+    const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
+    function exitLabel(room){
+      // Use the reverse passage from a known room without naming the destination.
+      const current=room.exits.indexOf(s.ix);
+      const side=current>=0?current:room.exits.findIndex(ix=>ix>=0&&here(ix));
+      if(side<0)return 'unexplored room';
+      return 'unexplored room · '+cardinal[(side+2)%4]+' of '+mapName(room.exits[side]);
+    }
     const visible=world.areas.filter(a=>a.ix===s.ix||here(a.ix)||floor.pin===a.ix||a.exits.some(here));
     // Keep the same coordinate frame for the map, player and clickable labels.
     const xs=visible.map(a=>locate(a.x)),ys=visible.map(a=>locate(a.y));
@@ -629,7 +636,8 @@
       }
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=a.x===g.area.x?columnStyle:'';
-      labels+=button('pin',marker+name+arrow,'Mark '+name+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+      const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
+      labels+=button('pin',marker+name+arrow,action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
@@ -637,7 +645,8 @@
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
-      '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>';
+      (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
+        '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
   function runeAvailable(i){
