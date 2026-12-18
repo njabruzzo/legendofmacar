@@ -1318,7 +1318,10 @@ async function checkDragRelease(p,vp){
       proto.tick=function(dt,input){
         if(input?.block)probe.blockFrames++;
         probe.blocking=!!input?.block;
-        return probe.tick.apply(this,arguments);
+        probe.attacking=!!input?.attack;
+        const result=probe.tick.apply(this,arguments);
+        probe.guarding=this.guarding;
+        return result;
       };
       proto.command=function(cmd){
         if(cmd==='attack')probe.attacks++;
@@ -1334,6 +1337,20 @@ async function checkDragRelease(p,vp){
     await p.mouse.up();pressed=false;
     if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard chord fired an attack');
     console.log('PASS '+vp+' right click guards during drag without a tap attack');
+    await p.hover('#actions [data-cmd="attack"]');
+    await p.mouse.down();pressed=true;
+    try{
+      await p.mouse.down({button:'right'});
+      await p.waitForFunction(()=>{
+        const probe=window.dragProbe;
+        return probe.attacking&&probe.blocking&&probe.guarding;
+      },{timeout:8000});
+      await p.mouse.up();pressed=false;
+      await p.waitForFunction(()=>!window.dragProbe.attacking&&window.dragProbe.guarding,{timeout:5000});
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>!window.dragProbe.guarding&&!window.dragProbe.blocking,{timeout:5000});
+    if(await p.evaluate(()=>window.dragProbe.attacks!==1))throw Error('Strike chord repeated attack input');
+    console.log('PASS '+vp+' right click guards through Strike release');
     console.log('PASS '+vp+' release displacement turns without a move event');
     console.log('PASS '+vp+' synthetic pen hover stops drag');
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
