@@ -1003,9 +1003,9 @@
     function spirit(a,actor,floor,progress=1){
       const rise=progress*progress*(3-2*progress);
       const blend=spiritBlend(progress);
-      // Outside combat, restore a readable spectral silhouette sooner.
-      // Preserve the full combat clearance envelope and near-camera cutoff.
-      const proximity=clamp((dist(p,a)-.92)/(g.s.combat ? .8 : .48),0,1);
+      // Outside combat, restore spectral contrast a little sooner without
+      // changing the near-camera cutoff or combat clearance envelope.
+      const proximity=clamp((dist(p,a)-.92)/(g.s.combat ? .8 : .6),0,1);
       const nearFade=proximity*proximity*(3-2*proximity);
       const side=(a.x-p.x)*cs+(a.y-p.y)*sn;
       const target=actor?nearFade*(g.s.combat?companionOpacity(ahead(a),side,g,actor):1):0;
