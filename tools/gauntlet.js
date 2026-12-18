@@ -34,6 +34,24 @@ function matchedFrames(a,b){
   return names.length;
 }
 
+// Keep the original five encounters unchanged and add both skeleton variants.
+const attackCases=Object.freeze(['orc','wolf','spiderHuge','goblin','duergar','skeleton','fangedSkeleton']);
+function attackScene(g,foe,frame){
+  Object.assign(g.p,{x:32,y:66.4,yaw:0,pitch:['orc','duergar','skeleton','fangedSkeleton'].includes(foe)?-.202:foe==='goblin'?-.31:-.43});
+  g.mobs=[];g.spawn(0,[foe],false);
+  const m=g.mobs[0],y=g.p.y-(foe==='wolf'?1.6:2.12);
+  Object.assign(m,{x:g.p.x,sx:g.p.x,y,sy:y,yaw:Math.PI,cd:0});
+  g.alert(0);m.cd=0;g.tick(.01);
+  assert(m.wind>0,'Expected '+foe+' to wind up');
+  const contact=Math.ceil(m.wind*80);
+  const times=[0,Math.round(.55*contact),Math.round(.84*contact),contact,contact+8,contact+20];
+  for(let i=0;i<=times.at(-1);i++){
+    if(times.includes(i))frame(g,foe+'-'+times.indexOf(i));
+    g.tick(1/80,{block:i>contact-10});
+  }
+  assert(m.hits===1,'Missing impact for '+foe);
+}
+
 async function capture(root,dest){
   const {createCanvas,loadImage}=require('@napi-rs/canvas');
   const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -66,22 +84,7 @@ async function capture(root,dest){
   frame(game,'01-arrival');
   for(let i=0;i<96;i++)game.tick(1/60,{forward:1});
   frame(game,'02-walk');
-  for(const foe of ['orc','wolf','spiderHuge','goblin','duergar']){
-    const g=fresh();
-    Object.assign(g.p,{x:32,y:66.4,yaw:0,pitch:foe==='orc'||foe==='duergar'?-.202:foe==='goblin'?-.31:-.43});
-    g.mobs=[];g.spawn(0,[foe],false);
-    const m=g.mobs[0],y=g.p.y-(foe==='wolf'?1.6:2.12);
-    Object.assign(m,{x:g.p.x,sx:g.p.x,y,sy:y,yaw:Math.PI,cd:0});
-    g.alert(0);m.cd=0;g.tick(.01);
-    assert(m.wind>0,'Expected '+foe+' to wind up');
-    const contact=Math.ceil(m.wind*80);
-    const times=[0,Math.round(.55*contact),Math.round(.84*contact),contact,contact+8,contact+20];
-    for(let i=0;i<=times.at(-1);i++){
-      if(times.includes(i))frame(g,foe+'-'+times.indexOf(i));
-      g.tick(1/80,{block:i>contact-10});
-    }
-    assert(m.hits===1,'Missing impact for '+foe);
-  }
+  for(const foe of attackCases)attackScene(fresh(),foe,frame);
   // A full company against a mixed pack. Match the player input and
   // clock across builds even when hit rolls or AI decisions diverge.
   for(const [label,pack] of [['hall',['goblin','orc','duergar']],['web',['wolf','spiderHuge','phasespider']]]){
@@ -133,10 +136,10 @@ async function main(){
   // Recheck both roots after the pair, not just after their own captures.
   roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
   fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
-    A:roots[0],B:roots[1],protocol:'software-pose-v1',seed:219,viewport:[560,315],
+    A:roots[0],B:roots[1],protocol:'software-pose-v2',seed:219,viewport:[560,315],
     renderer:'software',style:'Hybrid',frameCount,evidence
   },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames};
+module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
