@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Enemy recovery · 18 December
+
+SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
+
 ## Enemy contact · 18 December
 
 WindDeadline caught delayed melee and spell releases from floating-point residue. Snap contact within one nanosecond of frame end. All seven rates from 30 to 240 Hz passed locally. Check guard timing against a restored windup on hardware.
