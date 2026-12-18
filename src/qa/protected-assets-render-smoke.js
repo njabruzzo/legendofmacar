@@ -404,6 +404,25 @@ async function checkFirstAwakening(p,vp){
 
 // Finish recruiting from Pordum's actual save. Use deterministic movement
 // and aim, but send E and X through Chrome's keyboard input.
+async function checkPackCraft(p,vp){
+  const activate=selector=>vp==='phone'?p.tap(selector):p.click(selector);
+  const id='legendofmacar.underworld.book1.v2';
+  await p.keyboard.press('i');
+  const bag=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).bag,id);
+  const before=await bag();
+  await activate('#modal.pack[open] [data-cmd="forge"]');
+  await activate('#modal.forge[open] [data-cmd="craft"][data-arg="healing_potion"]:enabled');
+  await activate('#modal.forge[open] [data-cmd="pack"]');
+  await p.waitForFunction(count=>document.querySelector('#modal.pack[open]')?.textContent.includes(count+' potions'),
+    {timeout:5000},before.potion+1);
+  const after=await bag();
+  if(after.potion!==before.potion+1||after.barley!==before.barley-1||after.resin!==before.resin-1)
+    throw Error('Unexpected saved potion or ingredient count');
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' pack crafting round trip and saved ingredients');
+}
+
 async function checkRemainingKin(p,vp){
   await p.evaluate(()=>{
     const tick=MacarWorld.Expedition.prototype.tick;
@@ -1650,6 +1669,7 @@ async function runExpedition(base,vp,browser){
     await checkKinCall(p,vp);
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
+    await checkPackCraft(p,vp);
     await checkTabletStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
