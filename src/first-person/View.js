@@ -1015,6 +1015,14 @@
         const glow=bronze?.32:quiet?.65:.65+.13*Math.sin(t*3);
         card('glare',a,base-size*.25,size*1.5,size*1.5,glow,.012);
         card(crowned?'crown':'tooth',a,base,size,size,bronze?[1.25,.76,.43]:1.18,.024);
+      }else if(a.act==='hammer'){
+        // The lair can be visible before the party steps inside.
+        const guarded=g.s.combat||g.hostile(g.rooms[a.ix]);
+        const across=u=>({x:a.x+cs*k*u,y:a.y+sn*k*u});
+        shadow(a,a.z+.025,k*.59,k*.23);
+        shadow(across(-.30),a.z+.027,k*.14,k*.12);
+        card(a.art,a,a.z-.044,k,k,guarded?[.74,.78,.86]:1.08);
+        if(!guarded)card('glare',across(.21),a.z+k*.51,k*.30,k*.30,.62,.012);
       }else if(a.act==='trap'){
         const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
         quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);

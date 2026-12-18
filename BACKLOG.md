@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Beholder Lair · The Holy Hammer catches light on its rune when the last guard falls and combat ends. HammerLight checks the guarded, pursued, ready and collected states. Check the change on a dim phone display during a full fight.
+
 - Dragon Lair · The Holy Anvil now uses the gold relic painting. AnvilIdentity checks pickup, reload, the Field Forge and all seven final strikes. Check silhouette and floor contact on a phone during the dragon encounter.
 
 - Hourglass Vault · The bronze trade tooth now sits in the altar jaws with a steady copper glint. ChapelRelics covers its removal and separation from the seven ritual teeth. Check bronze and electrum readability on dim phone displays.
