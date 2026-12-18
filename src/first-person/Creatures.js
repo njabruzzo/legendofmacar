@@ -290,7 +290,8 @@
     const wolf=spec.model==='Wolf',rat=spec.model==='Rat';
     const center=rat?.59:wolf?.39:.13;
     const reach=sz*(wolf?.74:rat?1.19:1.69);
-    const room=(m.strikeDistance??2.1)-reach-(wolf?.55:.38);
+    const strikeDistance=Number.isFinite(m.strikeDistance)&&m.strikeDistance>=0?m.strikeDistance:2.1;
+    const room=strikeDistance-reach-(wolf?.55:.38);
     const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
     // Give the viewer room to read the hooks. Pull back along the line
     // of sight, independent of the locked pounce direction. Ease the
