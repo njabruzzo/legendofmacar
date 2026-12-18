@@ -86,6 +86,11 @@
   function clearBoltPath(world,from,end){
     return world.free(end.x,end.y,.02)&&world.clear(from,end);
   }
+  // Save the caster's patrol slot, never a second copy of its combat stats.
+  function flyingBolt(owner,flight,serial){
+    const {ix,key,sx,sy}=owner;
+    return Object.defineProperty({...flight,ix,key,sx,sy,serial},'owner',{value:owner});
+  }
   // Track at the speed limit until exponential easing can take over.
   // A frame crossing that boundary spends only its remaining time easing.
   function trackingDelta(error,dt,rate){
@@ -662,6 +667,7 @@
       // record. A live pursuit cannot be promoted to the safe save slot.
       if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
         s.combat={round:0,initiative:0,dust:false};
+      if(s.combat?.bolts)this.restoreBolts(s.combat);
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -2077,7 +2083,7 @@
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
-        const ranged=(m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+        const ranged=this.canLaunchBolt(m);
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
@@ -2266,9 +2272,32 @@
       }
       return best;
     }
+    canLaunchBolt(m){
+      return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
+    }
+    restoreBolts(combat){
+      const saved=combat.bolts;
+      delete combat.bolts;
+      if(!Array.isArray(saved)||saved.length>this.mobs.length*2)return;
+      for(const b of saved){
+        if(!b)continue;
+        const {x,y,z,vx,vy,life,ix,key,sx,sy,serial}=b;
+        if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
+          Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
+          Math.abs(z-this.world.floorAt(x,y))>10)continue;
+        const owner=this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0);
+        if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
+          this.shots.some(shot=>shot.owner===owner&&shot.serial===serial))continue;
+        // Reject paths that could only have reached this position through cover.
+        const origin=boltEndpoint(b,b,life-boltLife);
+        if(!this.world.free(origin.x,origin.y,.02)||!this.world.clear(origin,b))continue;
+        this.shots.push(flyingBolt(owner,{x,y,z,vx,vy,life},serial));
+      }
+      if(this.shots.length)combat.bolts=this.shots;
+    }
     launch(m,firstStep){
-      this.shots.push({x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
-        ...boltVelocity(m.aim),owner:m,life:boltLife,firstStep});
+      this.shots.push(flyingBolt(m,{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.61,
+        ...boltVelocity(m.aim),life:boltLife,firstStep},m.hits+1));
     }
     projectiles(dt,defense=this.timers,before=Infinity){
       if(!this.shots.length||this.s.dead||this.s.won)return;
@@ -2346,6 +2375,10 @@
           this.say(m.guard?'The ruby goes dark. The lever is free.':this.rooms[ix].name+' cleared · +'+group.reduce((n,e)=>n+e.xp,0)+' XP');
         }
         this.refresh();
+      }
+      if(this.s.combat){
+        if(this.shots.length)this.s.combat.bolts=this.shots;
+        else if(this.s.combat.bolts)delete this.s.combat.bolts;
       }
       if(this.s.combat&&!this.shots.length&&!this.mobs.some(m=>m.mode==='chase')){
         this.s.combat=null;

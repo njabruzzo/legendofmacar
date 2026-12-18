@@ -1637,6 +1637,24 @@ async function checkTouchCombatOwnership(p,vp){
 }
 // Synthetic cover fixtures exercise the real threat calculation and HUD together.
 async function checkSpellCue(p,vp){
+  await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    g.spawn(0,['goblinShaman'],false);
+    const caster=g.floor.foes[0][0];
+    Object.assign(caster,{x:g.p.x,y:g.p.y-3,mode:'chase',aim:Math.PI,attack:'Cast',wind:.1,duration:.84,casting:true});
+    g.s.combat={round:1};
+    g.mobs=[caster];
+    for(let i=0;i<12;i++)g.tick(1/60,{});
+    const loaded=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+    if(loaded.shots.length!==1||!loaded.incoming()||loaded.incoming().seconds!==g.incoming().seconds)
+      throw Error('Lost an incoming spell during reload');
+    let hits=0;
+    loaded.receive=()=>{hits++;};
+    for(let i=0;i<30;i++)loaded.tick(1/60,{});
+    if(hits!==1||loaded.shots.length)throw Error('Expected one restored spell contact');
+  });
+  console.log('PASS '+vp+' restored bolt warning and single impact');
   await p.evaluate(()=>{
     const proto=MacarWorld.Expedition.prototype;
     window.originalIncoming=proto.incoming;window.spellCover='beyond';
