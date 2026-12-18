@@ -1691,6 +1691,17 @@ async function checkPursuitAutosave(p,vp){
   },id,fixture.safe);
   if(!kept)throw Error('Pursuit autosave lost the pre-fight retry or current progress');
   console.log('PASS '+vp+' pursuit autosave keeps pre-fight retry');
+  const track='#focus [data-cmd="lock"]';
+  await p.waitForSelector(track,{visible:true,timeout:5000});
+  await p.focus(track);
+  for(const pressed of ['true','false']){
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((selector,value)=>{
+      const button=document.querySelector(selector);
+      return button&&button===document.activeElement&&button.getAttribute('aria-pressed')===value;
+    },{timeout:5000},track,pressed);
+  }
+  console.log('PASS '+vp+' keyboard focus survives tracking and release');
 }
 
 // A restored encounter must keep its own retry history across a death reload.
