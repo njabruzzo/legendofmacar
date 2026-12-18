@@ -1250,7 +1250,8 @@
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
           line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
-          (saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
+          (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
+            saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
           simple('reset','Begin another expedition');break;
       }
       default:return;
@@ -1547,6 +1548,7 @@
     }
     if(cmd==='checkCheckpoint'){
       if(panel==='dead'&&g.s.dead)show('dead');
+      else if(panel==='won'&&g.s.won)show('won');
       return;
     }
     if(cmd==='retry'){if(panel==='dead'&&g.s.dead&&lastSafe)replace(JSON.parse(lastSafe));return;}
