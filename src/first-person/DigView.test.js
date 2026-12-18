@@ -7,13 +7,13 @@ const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},close
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100};
-let batches;
+let batches,camera;
 const env={
   MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:{dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),
     offset:(o,d,u,v)=>d===3?{x:o.x-v,y:o.y-u}:{x:o.x-u,y:o.y+v}},
-  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){camera=cam;batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
 };
 const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
 load('Models');load('Stonework');
@@ -80,4 +80,18 @@ const beforeRestore=sample(0);
 for(let i=0;i<2;i++){
   env.MacarView.prepare();
   assert.deepEqual(sample(0),beforeRestore);
+}
+
+ // The same camera uniform feeds the WebGL and software paths. Reduced
+ // motion keeps ambient illumination fixed without changing standard mode.
+{
+  site.stage=0;
+  const steady=[],normal=[];
+  for(const time of [0,.17,.4,.73,1.12,1.8]){
+    game.time=time;
+    env.MacarView.render(game,true);steady.push(camera.flicker);
+    env.MacarView.render(game,false);normal.push(camera.flicker);
+  }
+  assert(steady.every(v=>v===.96),'Reduced motion removes ambient light flicker');
+  assert(new Set(normal).size>1,'Standard torch illumination still flickers');
 }
