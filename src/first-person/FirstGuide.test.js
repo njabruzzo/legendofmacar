@@ -27,3 +27,24 @@ for(const coarse of [false,true])for(const [art,name,power] of [
     assert(!elements.hint.innerHTML.includes('unlocked'));
   });
 }
+
+test('Holding E past the first reply keeps directions until a fresh press',async()=>{
+  const {game:g,listeners,elements,frame}=await boot();
+  const press=(repeat=false)=>listeners.keydown({key:'e',code:'KeyE',repeat,preventDefault(){}});
+  frame();
+  press();
+  for(let i=0;i<34&&!elements.modal.open;i++)frame();
+  assert(elements.modal.open);
+  press();
+  assert.match(elements.hint.innerHTML,/Split stone unlocked/);
+  const target=g.items.find(o=>o.act==='fendur');
+  g.p.yaw=Math.atan2(target.x-g.p.x,g.p.y-target.y);
+  assert.equal(g.nearby(),null);
+  press(true);
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Split stone unlocked/);
+  listeners.keyup({key:'e',code:'KeyE'});
+  press();
+  assert.doesNotMatch(elements.hint.innerHTML,/unlocked/);
+  assert.equal(g.allies,1);
+});

@@ -1266,7 +1266,7 @@
       else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'))close();
       return;
     }
-    if(guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
+    if(!e.repeat&&guideUntil>g.time&&k==='e'&&!g.nearby()){dispatch('dismissGuide');return;}
     if(['w','s','a','d','arrowleft','arrowright','arrowup','pagedown','pageup','arrowdown','shift','c','1','2'].includes(k)){
       e.preventDefault();
       // A key held across pause or focus loss must be released before rearming.
