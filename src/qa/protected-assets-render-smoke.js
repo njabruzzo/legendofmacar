@@ -1862,6 +1862,28 @@ async function checkPursuitAutosave(p,vp){
     },{timeout:5000},track,pressed);
   }
   console.log('PASS '+vp+' keyboard focus survives tracking and release');
+  // Swap identity only. Reuse the same stats, name and position.
+  const detached=await p.evaluate(async selector=>{
+    const proto=MacarWorld.Expedition.prototype,original=proto.encounterTarget;
+    const first=document.querySelector(selector);
+    let sampled=false;
+    proto.encounterTarget=function(){
+      const target=original.call(this);
+      sampled=!!target;
+      return target?{...target}:target;
+    };
+    try{
+      await new Promise(resolve=>{
+        let frames=0;
+        const check=()=>sampled||++frames>60?resolve():requestAnimationFrame(check);
+        requestAnimationFrame(check);
+      });
+      const next=document.querySelector(selector);
+      return sampled&&!!next&&!first.isConnected&&document.activeElement!==next;
+    }finally{proto.encounterTarget=original;}
+  },track);
+  if(!detached)throw Error('A different foe inherited the focused Track button');
+  console.log('PASS '+vp+' identical opponents release Track focus');
 }
 
 // Use a synthetic retreat in the disposable checkpoint test context.
