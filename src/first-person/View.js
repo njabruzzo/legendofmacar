@@ -1201,7 +1201,8 @@
     // Animated animal meshes share lighting and depth with the room.
     const animalBatches=[];
     function animal(m,z){
-      if(style==='Painted'||!root.MacarCreatures.clips[m.key])return false;
+      // Legacy remains may lack a usable key. Keep the ordinary art fallback.
+      if(style==='Painted'||typeof m.key!=='string'||!Object.hasOwn(root.MacarCreatures.clips,m.key))return false;
       const bearing=Math.atan2(p.x-m.x,m.y-p.y);
       const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing);
       animalBatches.push(batch);

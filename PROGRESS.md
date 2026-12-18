@@ -60,3 +60,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - BoltWarning · A bolt on a clear 17.02 m line from the entrance hit at 144 and 240 Hz on its exact expiry. Windup, flight, impact and removal now agree at 24–480 Hz. The regression checks one millisecond before and after the boundary as well as ties.
 
 - StaminaMeter · A second of recovery from two stamina could leave the meter at 21 and reject Dodge. Ten frame rates now agree on 22 and a zero balance after Dodge. Checked 144 cost boundaries including fractional balances 0.001 above and below each threshold.
+
+- CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. Verify a restored mixed scene in a browser.
