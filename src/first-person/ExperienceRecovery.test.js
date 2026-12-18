@@ -81,3 +81,24 @@ test('All four brothers preserve earned levels when both experience fields are l
   assert.equal(repaired.s.xp,4001);
   assert.equal(repaired.s.lv,3);
 });
+
+test('Digit text preserves progress one XP before a level without replaying HP',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18000-game.s.xp);
+  const hp=game.s.party[0].max;
+  for(const slot of [saveId,checkpoint]){
+    for(const lv of [4,'4',undefined]){
+      const restored=await resume({...game.s,xp:'18000',lv},slot);
+      assert.equal(restored.s.xp,18000);
+      assert.equal(restored.s.lv,4);
+      assert.equal(restored.s.party[0].max,hp);
+      restored.xp(1);
+      assert.equal(restored.s.xp,18001);
+      assert.equal(restored.s.lv,5);
+      assert.equal(restored.s.party[0].max,hp+8);
+    }
+    for(const xp of ['4001','1e5','18000.5','9007199254740992','']){
+      assert.equal((await resume({...game.s,xp},slot)).s.xp,8001);
+    }
+  }
+});

@@ -107,6 +107,12 @@
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
+    // A text counter still carries progress between level thresholds.
+    if(typeof state.xp==='string'&&/^\d+$/.test(state.xp)){
+      const xp=Number(state.xp);
+      const minimum=Number.isInteger(state.lv)?Table.FIGHTER_XP['F'+state.lv]??startingXP:startingXP;
+      if(Number.isSafeInteger(xp)&&xp>=minimum)state.xp=xp;
+    }
     const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
     if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
       state.lv=hasXP?3:levelFromBrothers(state.party);
