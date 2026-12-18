@@ -66,3 +66,13 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
 
 - RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.
+
+- MixerFailure · Mute and volume settings survive a rejected gain ramp. Direct application is best effort if the device also rejects level writes. Verify audible output and settings persistence after switching audio routes on hardware.
+
+GalleryFallback checks the painted hero portrait and closing the sheet after failed initial rendering or rotation. Verify on hardware after a graphics context interruption.
+
+ExperienceRecovery reproduced loss of 9,999 XP on loading a text counter. Both slots now retain 18,000 and grant the next level once at 18,001. Verify journal progress on a device after resuming.
+
+ReadyFrame verifies Rune and Drink labels clear on the first usable frame after a cooldown. Check badge timing during combat on touch hardware.
+
+EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impact position for water protection. Check the quench cue when strafing out of the pool on hardware.

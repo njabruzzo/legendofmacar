@@ -1,5 +1,13 @@
 # Resume development
 
+SkeletonRibs checks the curved rib cage, sternum and face budget of both skeletons in 64 poses. Compare the Chapel of Teeth on a phone and desktop. The blade can blend into torchlight during windup, especially with the software renderer. Check edge contrast next.
+
+QueuedGuardPose checks the final partial sprint stride during maul recovery at five frame rates. Verify on hardware that Block stays down when sprint drains the last stamina before the maul is ready.
+
+PortraitDrag checks the first finger keeps control of the rotating hero model until release, cancellation or lost capture. On a phone, move a second finger across the miniature while holding the first still, then release both and rotate again.
+
+DragLook checks both mouse release orders. With pointer lock unavailable, hold right-click first, then left-drag to track a foe. Release either button first and confirm no unintended Strike.
+
 Floor IX · DragonBreath checks entry at the exact breath cooldown and just before it at seven frame rates. Verify the cone and retreat cue on a phone when Macar steps into range as the second breath becomes available.
 
 PrayerRecovery checks Talpor’s choice at seven frame rates. With Macar below half health, verify the heal cue and HP when prayer becomes available on Talpor’s action frame.

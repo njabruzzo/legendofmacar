@@ -1,5 +1,15 @@
 # Prioritized backlog
 
+- Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
+
+- Combat · MaulCombat checks the fourth held strike lands on the first frame at or after 1.91 seconds at seven rates. Check impact audio and maul pose while holding Strike through repeated windups on hardware.
+
+- Controls · UnlockFailure checks pause and recovery after an injected mouse release error. Confirm keyboard navigation with capture retained on desktop.
+
+- Accessibility · Rune and Drink expose badge counts separately from cooldown labels. Check spoken counts and retained focus with VoiceOver after casting or drinking.
+
+- Entrance · AwakeningCompass checks the directions button description with and without a pin on both input layouts. Verify actual speech when focusing the button and after removing a pin.
+
 - Entrance · RisingHint checks each brother’s name during the rise, including waking Fendur while Pordum’s directions are still present. Check legibility on a narrow phone in reduced motion.
 
 - Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.

@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const end of ['pointerup','pointercancel','lostpointercapture']){
+  test('Miniature follows one touch until '+end,async()=>{
+    const {view,elements,listeners,document}=await boot({coarse:true});
+    const canvas=document.getElementById('preview'),range=document.getElementById('rotation');
+    range.value='0';
+    canvas.clientWidth=360;
+    const captured=new Set();
+    canvas.setPointerCapture=id=>captured.add(id);
+    canvas.hasPointerCapture=id=>captured.has(id);
+    const figure={nextElementSibling:{},querySelector:q=>q==='input'?range:canvas};
+    elements.modal.querySelector=q=>q==='.turntable'?figure:null;
+    view.gallery=()=>true;
+    listeners.click({target:{closest:()=>({dataset:{cmd:'hero',arg:'0'}})},detail:1});
+    const send=(type,pointerId,clientX)=>canvas.events[type]?.({pointerId,clientX});
+    send('pointerdown',0,10);
+    captured.add(1); // Touch gets implicit capture even without a request.
+    send('pointerdown',1,160);
+    send('pointermove',1,190);
+    assert.equal(+range.value,0);
+    send('pointercancel',1);
+    send('pointermove',0,55);
+    assert.equal(+range.value,45);
+    send(end,0);
+    captured.delete(0);
+    send('pointerdown',2,100);
+    send('pointermove',2,130);
+    assert.equal(+range.value,75);
+  });
+}

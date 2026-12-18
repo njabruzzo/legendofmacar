@@ -408,3 +408,21 @@ RitualRecovery reproduced six completed strikes resetting to zero when a prepare
 ## Empty guard · 18 December
 
 EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina now drops Block immediately, preventing a false stun at 30–60 Hz. Verify two rapid impacts with a held touch guard at 10, 11 and 20 stamina.
+
+## Guard recovery · 18 December
+
+GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.
+
+## Music fallback · 18 December
+
+ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
+
+FullscreenFailure covers both directions with throws, rejected promises and legacy void results. Verify exit while browser permissions change and confirm Menu reopens on hardware.
+
+PenRelease checks that lifting the tip ends an attack, guard or camera drag with the barrel held. Verify both release orders using a physical stylus.
+
+TalentRecovery reproduced lost training when all three ranks were stored as single digits in text. Verify Iron lungs remains capped after loading a rank-three checkpoint. Existing numeric ranks are unchanged.
+
+StaminaDelay reproduced missing recovery on the frame a rune finishes with Block held. Check the meter stops when the maul rises on a low-refresh display.
+
+StaminaMeter checks crossing both Strike and Dodge marks in either direction within the HUD refresh interval. Verify meter and action hints while alternating sprint and recovery on hardware.

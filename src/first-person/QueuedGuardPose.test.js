@@ -50,3 +50,15 @@ test('A final sprint step cannot raise Block on floating point stamina residue',
     assert(!g.guarding&&!g.timers.parry);
   }
 });
+
+for(const block of [false,true])test('Sprint uses the last partial stride before exhaustion, block='+block,()=>{
+  for(const hz of [30,50,60,120,240]){
+    const g=fresh(),start=g.p.y;
+    g.timers.swing=.015;
+    g.p.stamina=.011*17;
+    for(let i=0;i<hz/10;i++)g.tick(1/hz,{block,forward:1,run:true});
+    assert(Math.abs(start-g.p.y-(.011*6.55+.089*3.62))<1e-9,hz+' Hz distance '+(start-g.p.y));
+    assert.equal(g.p.stamina,0);
+    assert(!g.running&&!g.guarding&&!g.timers.parry);
+  }
+});

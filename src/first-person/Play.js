@@ -171,9 +171,20 @@
   let air,pan,grain,drip=4,score,nextCall=0;
   function mix(){
     if(!master)return;
-    master.gain.setTargetAtTime(opts.sound ? .22 : 0,sound.currentTime,.022);
+    function applyGain(param,value,delay){
+      try{param.setTargetAtTime(value,sound.currentTime,delay);}
+      catch(error){
+        // Let startup discard an incomplete graph. During play, keep the
+        // remaining channels and saved settings usable if automation fails.
+        if(!score)throw error;
+        droppedCue(error);
+        try{param.cancelScheduledValues?.(sound.currentTime);}catch{}
+        try{param.value=value;}catch{}
+      }
+    }
+    applyGain(master.gain,opts.sound ? .22 : 0,.022);
     for(const key of Object.keys(channels)){
-      buses[key].gain.setTargetAtTime(opts.levels[key]/100,sound.currentTime,.035);
+      applyGain(buses[key].gain,opts.levels[key]/100,.035);
     }
   }
   function music(){
@@ -342,8 +353,8 @@
   };
   const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
   const image=k=>paths[k]?svg(k):pic(k);
-  function button(cmd,inner,label,cl='',arg='',disabled=false,hint=''){
-    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(cmd==='dodge'?' aria-description="'+attr(hint)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
+  function button(cmd,inner,label,cl='',arg='',disabled=false,hint='',description=cmd==='dodge'?hint:''){
+    return '<button type="button" class="'+cl+'" data-cmd="'+cmd+'" data-arg="'+arg+'" aria-label="'+attr(label)+'"'+(hint?' data-hint="'+attr(hint)+'"':'')+(description?' aria-description="'+attr(description)+'"':'')+(disabled?' disabled':'')+'>'+inner+'</button>';
   }
   const simple=(cmd,t,arg='',cl='',disabled=false)=>button(cmd,t,t,'choice '+cl,arg,disabled);
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>';
@@ -427,11 +438,19 @@
   }
   function release(){
     clearInput();
-    if(document.pointerLockElement===game){ignoreUnlock=true;document.exitPointerLock?.();}
+    if(document.pointerLockElement===game&&document.exitPointerLock){
+      ignoreUnlock=true;
+      // Keep the pause dialog keyboard-accessible if the browser retains capture.
+      try{document.exitPointerLock();}catch{ignoreUnlock=false;}
+    }
     $('tip').hidden=true;
   }
+  const headings=['north','northeast','east','southeast','south','southwest','west','northwest'];
+  const turns=['ahead','ahead right','right','behind right','behind','behind left','left','ahead left'];
+  const sectorOf=radians=>(Math.round(radians*4/Math.PI)%8+8)%8;
   function compass(){
     const p=g.p,guide=g.guide;
+    let label='Facing '+headings[sectorOf(p.yaw)]+'.';
     const y=Math.round(p.yaw*180/Math.PI);
     let str='<div class="scale">';
     for(let k=Math.floor(y/15)-5;k<=Math.ceil(y/15)+5;k++){
@@ -442,8 +461,16 @@
     if(guide){
       const delta=angle(bearing(p,guide.towards)-p.yaw);
       str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
-      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.waypoint)+guide.remaining)+' m'+(delta>1.4?' ›':'')+'</span>';
+      const turn=turns[sectorOf(delta)];
+      if(g.s.combat)label+=' Marker '+turn+'.';
+      else{
+        const metres=Math.ceil(dist(p,guide.waypoint)+guide.remaining);
+        label+=' '+guide.name+', '+turn+', '+metres+(metres===1?' metre.':' metres.');
+        str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+metres+' m'+(delta>1.4?' ›':'')+'</span>';
+      }
     }
+    const compassElement=$('compass');
+    if(compassElement.ariaLabel!==label)compassElement.ariaLabel=label;
     return str;
   }
   function toolbar(){
@@ -490,8 +517,10 @@
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const route=g.floor.pin!=null?'Compass follows your map pin.':
       g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
-    return button('dismissGuide','<b>'+brother.power+' unlocked</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions');
+    const unlocked=brother.power+' unlocked';
+    return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
+      unlocked+'. '+casting+'. '+route+' '+gather);
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
@@ -627,6 +656,12 @@
         potion.querySelector('b').textContent=s.bag.potion;
         potion.disabled=!s.bag.potion;
       }
+      // Explicit action labels hide the badge text from accessible names.
+      // Keep counts separate so cooldown labels can change independently.
+      const cast=actions.querySelector('[data-cmd="power"]');
+      const drink=actions.querySelector('[data-cmd="potion"]');
+      if(cast)cast.ariaDescription=runeCount();
+      if(drink)drink.ariaDescription=s.bag.potion+(s.bag.potion===1?' healing potion':' healing potions');
       gearState=bar;
     }
     updateSaveWarning(saveWarning);
@@ -1215,17 +1250,28 @@
       const figure=modal.querySelector('.turntable');
       if(figure){
         const range=figure.querySelector('input'),canvas=figure.querySelector('canvas');
-        const paint=()=>V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);
+        const paint=()=>{
+          let ready=false;
+          try{ready=V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);}
+          catch(error){console.warn('Miniature unavailable',error);}
+          figure.hidden=!ready;
+          figure.nextElementSibling.hidden=!!ready;
+          return ready;
+        };
         if(paint()){
-          figure.hidden=false;figure.nextElementSibling.hidden=true;
           range.addEventListener('input',paint);
-          let start;
+          let start,owner=null;
           canvas.addEventListener('pointerdown',e=>{
+            if(owner!==null||!canvas.clientWidth)return;
+            try{canvas.setPointerCapture(e.pointerId);}catch{return;}
+            owner=e.pointerId;
             start=e.clientX-range.value*canvas.clientWidth/360;
-            canvas.setPointerCapture(e.pointerId);
           });
+          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          for(const event of ['pointerup','pointercancel','lostpointercapture'])
+            canvas.addEventListener(event,releaseDrag);
           canvas.addEventListener('pointermove',e=>{
-            if(!canvas.hasPointerCapture(e.pointerId))return;
+            if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
             range.value=d-360*Math.round(d/360);
             paint();
@@ -1458,9 +1504,14 @@
       return;
     }
     if(cmd==='full'){
-      if(document.fullscreenElement)document.exitFullscreen?.();
-      else if(game.requestFullscreen)game.requestFullscreen().catch(()=>notify('Use your browser’s fullscreen control.'));
-      else notify('Use your browser’s fullscreen control.');
+      const fallback=()=>notify('Use your browser’s fullscreen control.');
+      const exiting=!!document.fullscreenElement;
+      const target=exiting?document:game;
+      const toggle=exiting?document.exitFullscreen:game.requestFullscreen;
+      try{
+        if(toggle)Promise.resolve(toggle.call(target)).catch(fallback);
+        else fallback();
+      }catch{fallback();}
       close();return;
     }
     if(cmd==='close'){close();return;}
@@ -1558,6 +1609,13 @@
       }
     }
   }
+  function staminaTier(){
+    const amount=g.p.stamina;
+    if(amount>=g.guardCost('Slam'))return 4;
+    if(amount>=MacarWorld.dodgeCost)return 3;
+    if(amount>=g.guardCost('Strike'))return 2;
+    return amount>=MacarWorld.strikeCost?1:0;
+  }
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
@@ -1565,6 +1623,7 @@
     try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
+    const tier=staminaTier(),guarding=g.guarding;
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
@@ -1584,7 +1643,10 @@
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    // Clear stale cooldown labels immediately when the action becomes usable.
+    else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(guarding!==g.guarding||tier!==staminaTier())hud();
     // Crossing a hazard boundary changes the safe action immediately.
     // Keep progress-only redraws on the ordinary HUD timer.
     else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
@@ -1812,23 +1874,38 @@
 
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
-    // Hover after an off-window pen release can arrive without pointerup.
-    // Cancel only this stylus, without turning the hover into a tap.
-    if(e.pointerType==='pen'&&e.buttons===0){
-      pendingGuard.delete(e.pointerId);
-      up(e);
-      return;
+    // A stylus can lift its tip while the barrel button stays down, or vice versa.
+    if(e.pointerType==='pen'&&e.buttons!=null){
+      const ownerButton=e.pointerId===blockPointer?blockButton:1;
+      if(!(e.buttons&ownerButton)){
+        if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
+        up(e);
+        return;
+      }
     }
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
-      if(e.pointerId===turn?.id&&!(e.buttons&1))turn=null;
+      if(e.pointerId===turn?.id&&!(e.buttons&1)){
+        // Only a real left release while guarding carries a final drag sample.
+        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
+          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+        }
+        turn=null;
+      }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
       if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
         // An explicit chord release completes a tap. A missing release seen
         // on a later movement should only clear the stale button state.
         if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
         mouse.block=false;blockPointer=null;
+      }
+      // When Block is already held, the left press arrives as a move.
+      if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
+          (e.buttons&3)===3&&document.pointerLockElement!==game){
+        turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
+        return;
       }
       const dragging=turn?.id===e.pointerId;
       if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){

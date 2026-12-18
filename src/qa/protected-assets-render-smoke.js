@@ -387,6 +387,9 @@ async function checkCompany(p,vp){
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
 async function checkFirstAwakening(p,vp){
+  await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
+    {timeout:5000});
+  console.log('PASS '+vp+' compass names Pordum');
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
@@ -682,6 +685,37 @@ async function checkRemainingKin(p,vp){
     });
     if(!(mark.size>=9&&mark.paint&&mark.reachable))throw Error('Missing revival cue '+JSON.stringify(mark));
     await activate(injured);
+    // Phone coverage deliberately disables WebGL and uses painted portraits.
+    if(vp==='laptop'){
+      const canvas='#modal.hero[open] .turntable canvas';
+      const angle=()=>p.$eval('#modal.hero .turntable input',el=>el.valueAsNumber);
+      const {x,y,step}=await p.$eval(canvas,el=>{
+        el.scrollIntoView({block:'center'});
+        const r=el.getBoundingClientRect();
+        return {x:r.left+r.width/2,y:r.top+r.height/2,step:Math.round(r.width/5)};
+      });
+      if(step<10)throw Error('Hero miniature unavailable for touch rotation');
+      const client=await p.createCDPSession();
+      await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+      const first=await p.touchscreen.touchStart(x-step,y);
+      try{
+        const second=await p.touchscreen.touchStart(x,y);
+        try{
+          await second.move(x+step,y);
+          if(await angle()!==0)throw Error('Second contact rotated the hero');
+        }finally{await second.end();}
+        await first.move(x,y);
+        await p.waitForFunction(()=>{
+          const degrees=document.querySelector('#modal.hero .turntable input').valueAsNumber;
+          return degrees>55&&degrees<90;
+        },{timeout:5000});
+      }finally{
+        await first.end();
+        await client.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+        await client.detach();
+      }
+      console.log('PASS WebGL miniature follows the first touch');
+    }
     await activate('#modal.hero[open] button[data-cmd="camp"]');
     const preview=await p.$eval('#modal.camp[open]',modal=>{
       const {s}=window.recruitment.game;
@@ -712,6 +746,8 @@ async function checkRemainingKin(p,vp){
       g.chooseScout(0);
       if(g.company.length)throw Error('Solo mode retained fighters');
     });
+    // Let the HUD reflect the synthetic solo state before hit-testing a portrait.
+    await p.waitForSelector('#party .captain.route-leader',{visible:true,timeout:8000});
     try{
       await activate('#party button[data-cmd="hero"][data-arg="2"]');
       const recall='#modal[open] button[data-cmd="guide"][data-arg="2"]';
@@ -750,6 +786,7 @@ async function checkRemainingKin(p,vp){
         await activate(drink);
         await p.waitForSelector(drink+'[data-wait]',{timeout:5000});
         const result=await p.$eval(drink,button=>{
+          if(button.getAttribute('aria-description')!=='2 healing potions')throw Error('Stale potion count during cooldown');
           const counter=getComputedStyle(button,'::after');
           const count=button.querySelector('b');
           const top=button.getBoundingClientRect().top+parseFloat(counter.top);
@@ -1481,6 +1518,18 @@ async function checkDragRelease(p,vp){
     await p.mouse.up();pressed=false;
     if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard chord fired an attack');
     console.log('PASS '+vp+' right click guards during drag without a tap attack');
+    const priorTurns=await p.evaluate(()=>window.dragProbe.calls);
+    await p.mouse.down({button:'right'});
+    try{
+      await p.mouse.down();pressed=true;
+      await p.mouse.move(point.x+10,point.y+10);
+      await p.waitForFunction(before=>window.dragProbe.calls>before&&window.dragProbe.blocking,
+        {timeout:5000},priorTurns);
+      await p.mouse.up();pressed=false;
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>!window.dragProbe.blocking,{timeout:5000});
+    if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard-first drag fired an attack');
+    console.log('PASS '+vp+' guard-first mouse drag turns without attacking');
     await p.hover('#actions [data-cmd="attack"]');
     await p.mouse.down();pressed=true;
     try{
@@ -2266,6 +2315,15 @@ async function runExpedition(base,vp,browser){
     await checkGraphicsRetry(p,vp);
     await checkGraphicsRetry(p,vp,true);
     await checkPauseRepeat(p,vp);
+    await p.evaluate(()=>{
+      const cast=document.querySelector('#actions [data-cmd="power"]');
+      const drink=document.querySelector('#actions [data-cmd="potion"]');
+      const count=drink.querySelector('b').textContent;
+      if(cast.getAttribute('aria-description')!==cast.querySelector('b').textContent+' of 3 runes'||
+        drink.getAttribute('aria-description')!==count+(count==='1'?' healing potion':' healing potions'))
+        throw Error('Action descriptions disagree with the resource badges');
+    });
+    console.log('PASS '+vp+' rune and potion descriptions');
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
     await checkTouchCombatOwnership(p,vp);

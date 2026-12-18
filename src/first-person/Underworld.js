@@ -1638,12 +1638,14 @@
       // A single regenerated frame of sprint resets the recovery delay.
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
-      if(ready&&p.stamina+1e-9<sprintCost)this.winded=true;
+      if(ready&&p.stamina<=0)this.winded=true;
       const sprint=ready&&!this.winded;
       const speed=this.sneak?1.68:sprint?6.55:3.62;
       // Exhaustion at the transition leaves no stamina to raise Block.
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
-      const strideLength=.6*stunDt+speed*openDt+(exhausted?3.62:1.8)*(freeDt-openDt);
+      // Exhaustion may precede the next frame or a queued guard.
+      const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
+      const strideLength=.6*stunDt+speed*fastDt+(exhausted?3.62:1.8)*(freeDt-fastDt);
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
@@ -1651,7 +1653,7 @@
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
         this.spend(exhausted?p.stamina:sprintCost);
-        if(exhausted)this.guarding=false;
+        if(exhausted){this.guarding=false;this.winded=true;}
       }
       this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
       if(this.guarding&&!wasGuarding)t.parry=.27;
@@ -2085,7 +2087,7 @@
     receive(m,ranged=false,source=m,contact=0,defense=this.timers,player=this.p){
       const t=this.timers,s=this.s;
       // A bolt may still reach the pool after its owner falls.
-      if(m.key==='emberLord'&&this.quenched){this.fx.quench=true;return 'ward';}
+      if(m.key==='emberLord'&&this.inPool(player)){this.fx.quench=true;return 'ward';}
       // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
@@ -2129,7 +2131,10 @@
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
-        t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
+        // Charge the time since impact, including the partial step before a save.
+        const elapsed=Math.max(0,(defense.dt??contact)-contact);
+        t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
+        this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
         const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
@@ -2479,7 +2484,9 @@
       impacts.sort((a,b)=>a.at-b.at);
       let resolved=0;
       for(const {b,at} of impacts){
-        const player=this.eyeGaze?.open?stridePoint(defense,this.p,dt,at):this.p;
+        // Water and gaze protection depend on position at impact.
+        const player=this.eyeGaze?.open||b.owner.key==='emberLord'?
+          stridePoint(defense,this.p,dt,at):this.p;
         this.receive(b.owner,true,boltSource(this.p,b),at,defense,player);
         resolved++;
         if(this.s.dead||this.s.won)break;
@@ -2721,12 +2728,18 @@
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
-      if(impact>0&&beforeExpiry(impact,dt)){
-        this.stepToContact(impact,input,false);
+      // A held attack starts its next windup at recovery, even between frames.
+      const ready=input.attack&&!input.block?this.strikeDelay:0;
+      const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
+      const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
+      const first=Math.min(attackAt,fieldAt),last=Math.max(attackAt,fieldAt);
+      this.stepToContact(first,input,first===attackAt);
+      if(first===dt||this.s.dead||this.s.won)return;
+      if(last>first){
+        this.stepToContact(last-first,input,last===attackAt);
         if(this.s.dead||this.s.won)return;
-        dt-=impact;
       }
-      this.stepToContact(dt,input,true);
+      if(last<dt)this.stepToContact(dt-last,input,false);
     }
     stepToContact(dt,input,allowAttack){
       // Snapshot deadlines before advancing. Movement after an impact cannot
@@ -2777,10 +2790,10 @@
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
-      const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
+      const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
-      const recoveryDt=Math.max(0,dt-t.regen);
+      const recoveryDelay=t.regen;
       // Clear roundoff before action checks, HUD countdowns and save writes.
       for(const k in t){
         const elapsed=k==='dig'?scoopDt:dt;
@@ -2839,7 +2852,9 @@
       if(t.regen>0)this.s.regenSeconds=t.regen;
       else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
       // Movement may have spent stamina and restarted the delay.
-      if(recoveryDt&&!t.regen&&!this.guarding){
+      // Recovery ends when a queued guard rises, even partway through a frame.
+      const recoveryDt=Math.max(0,lowered-recoveryDelay);
+      if(recoveryDt&&!t.regen){
         const rate=20+4*this.s.talents.vigor;
         this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }

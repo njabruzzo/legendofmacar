@@ -107,6 +107,14 @@
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
+    // A text counter still carries progress between level thresholds.
+    if(typeof state.xp==='string'&&/^\d+$/.test(state.xp)){
+      // A stale counter must not let the next award replay an earned level.
+      const xp=Number(state.xp);
+      const level=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10?state.lv:levelFromBrothers(state.party);
+      const minimum=Table.FIGHTER_XP['F'+level]??startingXP;
+      if(Number.isSafeInteger(xp)&&xp>=minimum)state.xp=xp;
+    }
     const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
     if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
       state.lv=hasXP?3:levelFromBrothers(state.party);
@@ -237,6 +245,11 @@
         // Preserve legacy digit strings but never refill unreadable charges.
         const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
         state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
+        // Decode saved ranks before both health recovery and point accounting.
+        for(const key of ['might','vigor','lore']){
+          const rank=state.talents?.[key];
+          if(typeof rank==='string'&&/^[0-3]$/.test(rank))state.talents[key]=Number(rank);
+        }
         recoverHealthLimits(state);
         // Victory and its XP belong to the last strike. A damaged counter
         // must leave that strike playable without replaying a completed rite.
