@@ -90,7 +90,9 @@
     if(m.flash>0&&model.clips.Flinch)return ['Flinch',clamp(1-m.flash/.32)];
     if(!m.walking)return ['Idle',loopPhase((time+(m.phase||0))/model.clips.Idle[2])];
     const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
-    return [key,loopPhase((m.travelled||0)/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))];
+    // Subtract twice because total travel already includes the retreat.
+    const strideDistance=(m.travelled||0)-2*(m.backstepDistance||0);
+    return [key,loopPhase(strideDistance/(m.size*(key==='Run'?1.31:.85))+(m.phase||0))];
   }
   const smooth=x=>{const u=clamp(x);return u*u*(3-2*u)};
   function wolfPose(M,dip,turn){
