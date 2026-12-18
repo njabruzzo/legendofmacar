@@ -48,4 +48,16 @@ assert.deepEqual(resume({might:-4,vigor:8,lore:1.9}).s.talents,{might:0,vigor:3,
   const g=new Expedition(book);g.s.talents={might:NaN,vigor:Infinity,lore:-Infinity};
   g.reload();assert.deepEqual(g.s.talents,{might:0,vigor:0,lore:0});
 }
+
+for(const checkpoint of [false,true]){
+  const trained=resume({might:1,vigor:3,lore:2},checkpoint);
+  const restored=resume({might:'1',vigor:'3',lore:'2'},checkpoint);
+  assert.deepEqual(restored.s.talents,trained.s.talents);
+  assert.equal(restored.points,trained.points);
+  const max=restored.s.party[0].max;
+  restored.train('vigor');
+  assert.equal(restored.s.party[0].max,max,'Maximum vigor cannot award health twice');
+  assert.deepEqual(resume({might:'4',vigor:'2.5',lore:'1e0'},checkpoint).s.talents,
+    {might:0,vigor:0,lore:0});
+}
 console.log('Talent recovery: actual primary/checkpoint resume, finite stamina/damage, dodge, legacy migration and 64 valid combinations passed');
