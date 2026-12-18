@@ -397,6 +397,12 @@
     delete state[key];
     return 0;
   }
+  // Keep fractional movement costs, but remove drift at whole stamina
+  // points so the meter, guard and action checks see the same balance.
+  function staminaBalance(value){
+    const whole=Math.round(value);
+    return Math.abs(value-whole)<1e-9?whole:value;
+  }
   const guardBreakDuration=.56,staminaDelay=.67,drinkDelay=1.45,strikeCost=9,dodgeCost=22,guardArc=1.37,castDuration=.84;
   const fleeDelay=.55,fleeLimit=6;
   const roarDuration=.8,blessRange=10; // L4's five tabletop inches, two metres each.
@@ -492,7 +498,7 @@
       // The map can open before the first movement tick after a restore.
       s.dir=cardinalIndex(p.yaw);
       p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
-      p.stamina=Number.isFinite(p.stamina)?clamp(p.stamina,0,100):100;
+      p.stamina=Number.isFinite(p.stamina)?staminaBalance(clamp(p.stamina,0,100)):100;
       s.ix=this.world.cell(p.x,p.y).ix;
       s.look=undefined;
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
@@ -1553,7 +1559,7 @@
     }
     spend(n){
       if(this.p.stamina<n)return false;
-      this.p.stamina-=n;
+      this.p.stamina=staminaBalance(this.p.stamina-n);
       this.timers.regen=this.s.regenSeconds=staminaDelay;
       return true;
     }
@@ -2736,7 +2742,7 @@
       // Movement may have spent stamina and restarted the delay.
       if(recoveryDt&&!t.regen&&!this.guarding){
         const rate=20+4*this.s.talents.vigor;
-        this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
+        this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt,defense);

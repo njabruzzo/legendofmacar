@@ -16,3 +16,20 @@ for(const coarse of [false,true])test('Stamina never advertises a strike or dodg
   listeners.keydown({key:'h',preventDefault(){}});
   assert.match(elements.modal.innerHTML,/9 for Strike and 22 for Dodge/);
 });
+for(const hz of [30,50,60,90,100,120,144,200,240,300]){
+  test('One second of recovery makes Dodge affordable at '+hz+' Hz',async()=>{
+    const {game:g,frame,elements}=await boot();
+    g.mobs=[];
+    g.p.stamina=2;
+    g.s.talents.vigor=0;
+    for(let i=1;i<hz;i++)g.tick(1/hz);
+    assert(!g.canDodge);
+    g.tick(1/hz);
+    frame(80);
+    assert.equal(elements.energy.ariaValueNow,'22');
+    assert(g.canDodge);
+    g.dodge(1,0);
+    assert.equal(g.p.stamina,0);
+    assert(g.timers.evade>0);
+  });
+}
