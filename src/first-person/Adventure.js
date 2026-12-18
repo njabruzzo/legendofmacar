@@ -568,7 +568,7 @@
           s.smashes++;this.fx.swing=true;
           if(s.smashes===L10.RITUAL.teeth){
             this.xp(L10.RITUAL.xpOnce);s.won=true;this.say('The seventh tooth shatters. The curse of Grond is broken.');
-          }else this.say((draw?'You draw the Holy Hammer. ':'')+'A brazier goes dark. '+
+          }else this.say((draw?'You draw the Holy Hammer. ':'')+'A tooth splits. Its flame dies. '+
             (this.altarTeeth===1?'One tooth remains.':this.altarTeeth+' teeth remain.'));
           return;
         }

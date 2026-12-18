@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Floor X ritual · 18 December. Seven brass sockets on the anvil track the remaining teeth after every strike and reload. A presentation-only hammer follow-through leaves combat recovery and save data unchanged. Chromium touch emulation at 320×568 and SwiftShader at 960×600 covered both reloads and victory. Check framing on physical phones and native GPUs next.
 - Skeleton material · 18 December. Compare front and rear collapse silhouettes against debris and review fangs on physical hardware. The 24-frame Chromium pan of a fanged skeleton used 0.0006 radian steps. Broader shading reduced mean absolute red-channel changes in the central crop from 3.80 to 2.42 in software and 3.35 to 2.24 in SwiftShader. This checks temporal variation only. The original untextured baseline measured 2.11 and 2.02.
 - Device follow-up · Disconnect headphones during the entrance conversation, choose the kin ring, background the tab and resume. Confirm the ring persists and sound returns on a working route. AudioFailure simulates throwing device transitions and checks the saved ring.
 

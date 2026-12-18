@@ -155,6 +155,27 @@
       for(const [width,color] of [[10,'#ff70002b'],[5,'#ff9b2259'],[2,'#ffe197']]){
         ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
       }
+    }else if(key==='riteCoal'){
+      // Faceted brass collar, a dark recessed coal and a single chipped edge.
+      // Bake once. The fire above each socket is a separate additive pass.
+      ctx.translate(48,48);
+      function face(radius,colors){
+        const ramp=ctx.createLinearGradient(-18,-radius,18,radius);
+        colors.forEach((color,i)=>ramp.addColorStop(i/(colors.length-1),color));
+        ctx.beginPath();
+        for(let i=0;i<8;i++){
+          const angle=(i+.5)*Math.PI/4;
+          ctx.lineTo(radius*Math.cos(angle),radius*Math.sin(angle));
+        }
+        ctx.closePath();ctx.fillStyle=ramp;ctx.fill();
+      }
+      face(48,['#4e301c','#130e12']);
+      face(43,['#fff0b2','#d68736','#6f3718','#d49647']);
+      face(36,['#381914','#97511e','#f8c35e']);
+      face(30,['#080708','#211624','#514148']);
+      ctx.strokeStyle='#120d10';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-25,10);ctx.lineTo(-4,1);
+      ctx.lineTo(4,-16);ctx.lineTo(18,-22);ctx.stroke();
     }else if(key==='focusRune'){
       // Echo the faceted stone in the centre of the brazier's iron plinth.
       // Cut its brass setting from the existing atlas once, at texture creation.
@@ -725,6 +746,20 @@
       }
     }
   }
+  // Follow the seven voussoirs of the painted furnace in billboard space.
+  // Each strike leaves a spent socket. The room's rune braziers stay separate.
+  function altarFires(a,remaining,t,cs,sn,card){
+    for(let i=0;i<7;i++){
+      const angle=(i-3)*.46,side=.33*Math.sin(angle)-.009;
+      const socket={x:a.x+cs*side,y:a.y+sn*side};
+      const z=a.z+.565+.282*Math.cos(angle);
+      card('riteCoal',socket,z-.056,.112,.112,1,.013);
+      if(i>=remaining)continue;
+      const heat=Math.sin(t*9+i*2.4)*.08+Math.sin(t*17+i)*.04;
+      card('glare',socket,z-.095,.21,.21,[1.24+heat,.77,.34],.021);
+      card('wildfire',socket,z-.049,.196+heat*.21,.113,[1.72,1.63,1.37],.026);
+    }
+  }
   // Local wick tips on the 1.9 m stand, relative to its central light.
   const candleWicks=[[.392,0,-.21],[-.392,0,-.211],[0,.376,-.199],[0,-.376,-.21]];
   function render(g,quiet=false,style="Hybrid"){
@@ -948,6 +983,7 @@
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
         card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }
     for(const ghost of g.revivals||[])if(visible(ghost)){
@@ -1937,8 +1973,12 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    paintMaul($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
-      casting:g.swingKind==='rune',time:t,walk,sway,quiet}));
+    // Ease aside on approach, independent of aim and Use range.
+    const altar=g.s.n===10&&g.s.flags?.set&&g.items.find(a=>a.act==='smash');
+    const rite=altar?clamp((4.7-dist(p,altar))/2,0,1):0;
+    paintMaul($('maul'),root.MacarMaul.pose({rite,
+      remaining:tm.swing||tm.rite,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
+      casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }

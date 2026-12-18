@@ -1477,6 +1477,8 @@
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
         if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        // The tooth breaks on Use. Show the follow-through without starting combat recovery.
+        if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
           this.s.scout=kin.findIndex(k=>k.key===item.act);
           this.fx.speech.tail+=' I’ll lead you to the compass marker. Press G to switch guides or walk alone.';
