@@ -794,7 +794,7 @@
         const action=wear?'Equipped':'Equip';
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
           name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
-      }).join('')+(waiting?'<p class="sub">Resume play before drinking again.</p>':'')+
+      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+(Math.ceil(g.timers.brew*10)/10).toFixed(1)+' s of play remaining.</p>':'')+
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
       line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
