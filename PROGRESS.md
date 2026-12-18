@@ -20,6 +20,10 @@ The combined first-person staging suite passed 937 checks, including the reset g
 
 Malformed death, victory, altar and recruitment flags failed 28 new EndingFlags and RecruitmentFlags cases. After requiring explicit true values, all 974 combined staging checks passed with unchanged encounters. Check exact commit CI and Pages before reporting deployment.
 
+## Melee recovery · REL-01
+
+SavedWard reproduced a TypeError in melee damage for Macar and a companion after loading a malformed ward. Both checks passed after recovery. Combined staging reached 988 checks with unchanged encounter output. Verify the exact commit and Pages before reporting release.
+
 ## History
 
 [Full development record through cc4da5f](docs/PROGRESS-through-cc4da5f.md) preserves the release history, measurements, earlier limits and test evidence. Check later entries before treating an older open item as current.
