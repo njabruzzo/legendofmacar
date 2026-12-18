@@ -531,7 +531,7 @@ async function checkRemainingKin(p,vp){
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   const portraits=await p.evaluate(()=>document.querySelectorAll('#party .member:not(.fallen)').length);
   if(portraits!==5)throw Error('Restored party has '+portraits+' portraits');
-  const marked=await p.$eval('#party .route-leader',buttons=>{
+  const marked=await p.$$eval('#party .route-leader',buttons=>{
     if(buttons.length!==1)return false;
     const button=buttons[0],portrait=button.querySelector('.portrait');
     const diamond=getComputedStyle(portrait,'::before');
