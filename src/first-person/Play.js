@@ -693,6 +693,15 @@
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
       '<div class="choices">'+mark+leave+'</div>';
   }
+  function mapVisible(area,visited){
+    return area.ix===g.s.ix||area.ix===g.floor.pin||visited(area.ix)||area.exits.some(visited);
+  }
+  function offersPin(ix){
+    if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
+    if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
+    if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
+    return (panel==='candle'||panel==='remains')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -703,7 +712,7 @@
       if(side<0)return 'unexplored room';
       return 'unexplored room · '+cardinal[(side+2)%4]+' of '+mapName(room.exits[side]);
     }
-    const visible=world.areas.filter(a=>a.ix===s.ix||here(a.ix)||floor.pin===a.ix||a.exits.some(here));
+    const visible=world.areas.filter(a=>mapVisible(a,here));
     // Keep the same coordinate frame for the map, player and clickable labels.
     const xs=visible.map(a=>locate(a.x)),ys=visible.map(a=>locate(a.y));
     const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
@@ -1225,6 +1234,7 @@
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
     }
+    if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button

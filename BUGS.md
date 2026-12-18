@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Replayed compass input · P1 · 18 December
+
+Replaying a map choice cleared a new pin or dismissed an unrelated menu. PinDialog reproduced this through the input harness. Validate against the choices offered by the current view. The four cases passed locally after repair. Native duplicate delivery remains unconfirmed.
+
 ## Patrol movement after reload · P1 · 18 December
 
 A missing patrol mode blocked stealth and skipped the opening turn. PatrolRecovery covers four malformed values, all three valid modes and a committed slam. The combined local suite passed 1,111 checks with unchanged encounter results.
