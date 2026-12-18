@@ -199,6 +199,10 @@ Opening the rune picker during a maul swing, dodge or stun showed enabled abilit
 
 Q and the Rune button silently ignored a cast during a swing, dodge or stun. Report the longest remaining delay rounded up to a tenth of a second. Keep held attacks quiet and leave focus untouched. QuickRune tests both controls, overlapping delays and normal targeting after recovery.
 
+### Poison after retreat
+
+The poison warning vanished when combat ended even though damage continued. Display the camp shortcut until the effect clears and explain the cure in the camp dialog. Keyboard and simulated touch checks cover a two-HP retreat with and without a ration. No change to poison or healing rules.
+
 ### Damaged camp story history
 
 Non-array tale history could throw during camp preview or rest. Reset only malformed history on load. Four damaged saves and one valid history passed camp checks, including no duplicate Fendur tale. Local subset passed 276 checks and encounter matrix matched baseline.
