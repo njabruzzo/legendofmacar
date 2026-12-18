@@ -372,3 +372,23 @@ for(const key of ['skeleton','fangedSkeleton'])for(const soft of [false,true]){
     assert.ok(found,'Jaw follows contact and recovery: '+key+' '+wind+' '+strike+' '+yaw+' '+soft);
   }
 }
+
+// Prototype humanoids must also preserve their supporting foot through
+// direction changes. Inspect actual ankle-cap vertices, not a pose helper.
+{
+  const load=new Function('quad','p','style','renderer',code+';return fighter');
+  for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar','giant'])
+    for(const soft of [false,true])for(const phase of [1,-1])
+      for(const [f,l] of [[1,0],[-1,0],[0,1],[0,-1],[.72,-.69],[.69,-.72],[-.72,.69],[-.69,.72]]){
+        const gait=phase*.075*f,lateral=phase*.075*l,points=[];
+        const fighter=load((key,a,b,c,d)=>points.push(a,b,c,d),{x:0,y:8},'Prototype',{soft});
+        fighter({art,key:art,x:0,y:0,size:1,yaw:0,moveForward:f,moveSide:l},0,0,0,0,0,gait,lateral);
+        for(const side of [-1,1]){
+          const step=side*gait*.95,sideStep=side*lateral;
+          const lift=side===phase?.35*.95*Math.min(.075,Math.hypot(gait,lateral)):0;
+          const expected=[.88*(side*(art==='giant'?.15:.12)+sideStep*.65),.88*step*.7,.88*(.06+lift)];
+          assert.ok(points.some(p=>p.every((v,i)=>Math.abs(v-expected[i])<1e-8)),
+            'Prototype support foot '+art+' '+soft+' '+phase+' '+f+' '+l+' '+side);
+        }
+      }
+}
