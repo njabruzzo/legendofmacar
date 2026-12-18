@@ -575,7 +575,7 @@
       rooms+='<rect x="'+(x-d)+'" y="'+(y-d)+'" width="'+2*d+'" height="'+2*d+'" rx="2" stroke="'+(known?'#c09159':'#635749')+'" fill="'+(known?'#49372b':'#211f20')+'"/>';
       if(known){
         for(const post of a.posts)rooms+='<rect x="'+(locate(post.x)-3)+'" y="'+(locate(post.y)-3)+'" width="6" height="6" fill="#130f0c"/>';
-        if(floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
+        if(a.secret&&floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
       const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
       const name=known||a.ix===g.guide?.ix?mapName(a.ix):'?';
