@@ -338,6 +338,19 @@ async function checkFirstAwakening(p,vp){
     if(layout.left< -1||layout.right>layout.width+1||layout.top<0||layout.bottom>layout.height+1||
        layout.overflow>1||!layout.reachable||!layout.copy.includes('Split stone'))
       throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
+    if(vp==='phone'){
+      try{
+        await p.setViewport({...VP.phone,width:800,height:600,deviceScaleFactor:1});
+        const clearance=await p.$eval(guide,b=>{
+          const stick=document.querySelector('#stick').getBoundingClientRect();
+          const box=b.getBoundingClientRect();
+          return {gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
+        });
+        if(clearance.gap<0||clearance.right<0||clearance.overflow>1)
+          throw Error('Tablet guide obstructs movement '+JSON.stringify(clearance));
+        console.log('PASS tablet awakening guide clears joystick',JSON.stringify(clearance));
+      }finally{await p.setViewport(VP.phone);}
+    }
     if(vp==='phone')await p.tap(guide);
     else await p.click(guide);
     await p.waitForSelector(guide,{hidden:true,timeout:5000});
