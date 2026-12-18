@@ -7,6 +7,10 @@
   const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  function combatCounter(value,limit=Number.MAX_SAFE_INTEGER){
+    const count=typeof value==='string'&&/^[0-9]+$/.test(value)?Number(value):value;
+    return Number.isSafeInteger(count)&&count>=0&&count<=limit?count:0;
+  }
   const cardinalIndex=yaw=>(4+Math.round(yaw*2/Math.PI))%4;
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -567,9 +571,8 @@
       // Check saved protection against the original record before repairing
       // the counter used by both weapon and rune contacts.
       if(s.combat){
-        const raw=s.combat.round;
-        const round=typeof raw==='string'&&/^[0-9]+$/.test(raw)?Number(raw):raw;
-        s.combat.round=Number.isSafeInteger(round)&&round>=0?round:0;
+        s.combat.round=combatCounter(s.combat.round);
+        s.combat.initiative=combatCounter(s.combat.initiative,20);
       }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.

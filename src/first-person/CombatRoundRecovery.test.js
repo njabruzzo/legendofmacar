@@ -21,3 +21,17 @@ for(const rune of [false,true])for(const [round,after] of [[{toString:null},1],[
     assert.equal(g.s.combat.round,after);
   });
 }
+
+for(const [initiative,delay] of [[{toString:null},.25],['9',.85],[8,.25],[20,.85],[21,.25]]){
+  test('Another group can join restored combat with initiative '+JSON.stringify(initiative),()=>{
+    const original=fresh();
+    original.spawn(0,['orc'],false);
+    original.s.combat={round:1,initiative};
+    const g=new Expedition(book,JSON.parse(JSON.stringify(original.s)),()=>.5);
+    const m=g.floor.foes[0][0];
+    Object.assign(m,{mode:'idle',cd:0});
+    g.alert(0);
+    assert.equal(m.mode,'chase');
+    assert.equal(m.cd,delay);
+  });
+}
