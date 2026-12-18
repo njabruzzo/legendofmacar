@@ -4,6 +4,8 @@ PoisonPreview reproduces fatal poison on the first frame after explicit checkpoi
 
 ## Book I · 18 December 2026
 
+- CameraSettle checks the walk response at 100 ms and both maul grip positions at seven rates. The 30 Hz start now matches the 60 Hz reference. Compare starting and stopping on a phone with motion enabled and reduced.
+
 - Skeleton swords now catch light along opposing steel bevels. SkeletonBladeContact checks the bevels and contact point through the swing. Blind Canvas and software WebGL review favored the steel against torchlight. Next check blade visibility in the Chapel of Teeth on a physical phone, especially edge-on.
 
 - CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.
