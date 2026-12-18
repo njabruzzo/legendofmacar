@@ -84,3 +84,17 @@ test('Leaving by arrival lift sends an unclaimed tooth away only on confirmed tr
   click('go',3);
   assert.equal(g.s.n,3,'Arrival lift can also return to a deeper visited floor');
 });
+
+test('Arrival lift lists only reached campaign floors and preserves unknown records',async()=>{
+  const {g,use,click}=await expedition();
+  g.floor.lever=true;
+  g.travel(2);
+  const extra=['0','03','11','future'];
+  for(const key of extra)g.s.floors[key]=structuredClone(g.floor);
+  const html=use('return');
+  assert.deepEqual(Array.from(html.matchAll(/data-cmd="go" data-arg="([^"]+)"/g),m=>m[1]),['1','2']);
+  assert.doesNotMatch(html,/undefined/);
+  click('go',1);
+  assert.equal(g.s.n,1);
+  for(const key of extra)assert.ok(Object.hasOwn(g.s.floors,key));
+});
