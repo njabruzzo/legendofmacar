@@ -1097,6 +1097,9 @@
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
         clocks[i]=countdown(clocks[i],dt);
+        // The rising spirit is still at the body. Its hidden formation
+        // actor cannot telegraph an attack until the handoff is complete.
+        if(this.revivals?.length&&this.revivals.some(ghost=>ghost.origin===i))continue;
         a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
