@@ -1762,9 +1762,9 @@
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
         if(!ranged)m.stagger=1.05;
-        this.message=ranged?(full?'Deflected · Runes full':'Deflected · Rune restored'):
-          'Parried · Strike now for double damage';
         this.p.stamina=Math.min(100,this.p.stamina+14);
+        this.message=ranged?(full?'Deflected · Runes full':'Deflected · Rune restored'):
+          this.canRiposte(m)?'Parried · Strike now for double damage':'Parried · Foe staggered';
         return 'parry';
       }
       const bless=s.n===4&&beforeExpiry(contact,m.blessed)?root.L4.SHAMAN.bless.bonus:0;
