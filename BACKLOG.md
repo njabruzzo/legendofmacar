@@ -132,3 +132,7 @@ The dragon’s pale backing showed through the gaps between its spines, legs and
 ### WORLD-01 · Spent brazier pair · 18 December
 
 DrawRune checks the shared charge hint at both fires and its dismissal when turning away on keyboard and touch. Spent barrels retain their separate wording. Discarded tools disappear after a search, so they need no prompt at the empty location. Verify narrow phone wrapping in play.
+
+### FIGHT-01 · Maul recovery after impact · 18 December
+
+SavedMaulRecovery reproduced a missing 370 ms recovery after contact at 30, 60 and 120 Hz. Save only the remaining recovery after the hit or miss. Never replay a swing. Check phone background and resume after a strike, including a missed swing and a return to camp.
