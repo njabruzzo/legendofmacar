@@ -18,6 +18,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
+  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   function savedHealth(value){
@@ -1305,12 +1306,12 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A close seal, relic or trap behind Macar is a fallback. Only deliberate
+      // A nearby altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
-      const rearRelic=best?.act==='tooth'||best?.act==='hammer'||best?.act==='anvil';
+      const rearQuest=best&&supplyFallbacks.has(best.act);
       const rearTrap=best?.act==='trap';
-      if(best&&!rearRelic&&!rearTrap&&best.act!=='panel')return best;
+      if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
@@ -1325,7 +1326,7 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(rearRelic)return best;
+      if(rearQuest)return best;
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
