@@ -1291,15 +1291,22 @@
             owner=e.pointerId;
             start=e.clientX-range.value*canvas.clientWidth/360;
           });
-          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
-          for(const event of ['pointerup','pointercancel','lostpointercapture'])
-            canvas.addEventListener(event,releaseDrag);
-          canvas.addEventListener('pointermove',e=>{
+          const rotate=e=>{
             if(e.pointerId!==owner||!canvas.clientWidth||!canvas.hasPointerCapture(owner))return;
             const d=(e.clientX-start)*360/canvas.clientWidth;
-            range.value=d-360*Math.round(d/360);
-            paint();
-          });
+            const previous=+range.value;
+            const next=d-360*Math.round(d/360);
+            // The slider's endpoints show the same pose. Avoid wrapping a
+            // stationary tap or a sub-step drag to the opposite end.
+            if(Math.abs(previous)===180&&180-Math.abs(next)<(Number(range.step)||1)/2)return;
+            range.value=next;
+            if(+range.value!==previous)paint();
+          };
+          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          canvas.addEventListener('pointermove',rotate);
+          canvas.addEventListener('pointerup',e=>{rotate(e);releaseDrag(e);});
+          canvas.addEventListener('pointercancel',releaseDrag);
+          canvas.addEventListener('lostpointercapture',releaseDrag);
         }
       }
     }
