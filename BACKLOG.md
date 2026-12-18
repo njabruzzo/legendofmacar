@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Hourglass Vault · The bronze trade tooth now sits in the altar jaws with a steady copper glint. ChapelRelics covers its removal and separation from the seven ritual teeth. Check bronze and electrum readability on dim phone displays.
+
 - Ruby lift · QuestCompass checks that a living guardian overrides the lever when the guardian marker is unreadable. An empty encounter preserves the ride. Live Chromium touch verified lever use and reload. Repeat on a physical phone after retreating from the guard.
 
 - Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
