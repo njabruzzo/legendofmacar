@@ -27,6 +27,8 @@
   }
   function read(key){return decode(rawRead(key));}
   function store(key,obj){
+    // Terminal saves belong in the primary or checkpoint, never the playable fallback.
+    if(key===saveId+'.safe'&&(obj?.won||obj?.dead))return false;
     const automatic=key===saveId||key===saveId+'.safe';
     // When recovery is paused, the safe slot may be the only readable save.
     if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
