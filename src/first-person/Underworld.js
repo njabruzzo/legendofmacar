@@ -436,6 +436,11 @@
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
           m.ix=r.ix;
+          // Only the fourth floor has Bless. Rebuild casting poses from
+          // the shared rally clock before the first HUD and render pass.
+          if(s.n!==4)delete m.blessed;
+          delete m.roar;
+          delete m.blessCast;
           restoreFoeHealth(this,m);
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
