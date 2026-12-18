@@ -138,9 +138,11 @@
       for(const key of ['guard','lever','boss']){
         if(typeof floor[key]==='string')floor[key]=recoverFlag(floor[key]);
       }
-      if(floor.open&&typeof floor.open==='object'){
+      for(const key of ['open','vaults','traps','awake']){
+        const flags=floor[key];
+        if(!flags||typeof flags!=='object')continue;
         for(let ix=0;ix<maps[n].length;ix++){
-          if(typeof floor.open[ix]==='string')floor.open[ix]=recoverFlag(floor.open[ix]);
+          if(typeof flags[ix]==='string')flags[ix]=recoverFlag(flags[ix]);
         }
       }
       for(const field of ['visited','searched','cleared','looted']){
