@@ -508,6 +508,7 @@ async function checkPackCraft(p,vp){
 }
 
 async function checkCandleRoute(p,vp){
+  const original=p.viewport();
   const previous=await p.evaluate(()=>{
     const g=window.recruitment.game;
     const previous={pin:g.floor.pin,pose:{x:g.p.x,y:g.p.y,yaw:g.p.yaw,pitch:g.p.pitch}};
@@ -516,6 +517,7 @@ async function checkCandleRoute(p,vp){
     return previous;
   });
   try{
+    if(vp==='phone')await p.setViewport({...original,width:320,height:568});
     await p.keyboard.press('e');
     const selector='#modal[open] [data-cmd="pin"][data-arg="6"]';
     await p.waitForSelector(selector,{visible:true,timeout:8000});
@@ -538,6 +540,7 @@ async function checkCandleRoute(p,vp){
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS '+vp+' candle route and reachable compass marker');
   }finally{
+    if(vp==='phone')await p.setViewport(original);
     await p.evaluate(previous=>{
       const g=window.recruitment.game;
       Object.assign(g.p,previous.pose);
@@ -870,13 +873,17 @@ async function checkSupplyNiche(p,vp){
   console.log('PASS '+vp+' entry stand and Supply Niche search, changed pixels '+result);
 }
 
-async function checkTabletStick(p,vp){
+async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[800,600],[1024,768]]){
+    for(const [width,height] of [[320,568],[800,600],[1024,768]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       const {x,y}=await p.evaluate(()=>{
         const stick=document.querySelector('#stick').getBoundingClientRect();
+        const party=document.querySelector('#party');
+        if(party.querySelectorAll('.member:not(.fallen)').length!==5)throw Error('Expected a full party');
+        if(innerWidth===320&&party.getBoundingClientRect().bottom>stick.top)
+          throw Error('Portrait party extends into the movement stick');
         if(!stick.width||stick.right>innerWidth*.41)throw Error('Stick outside the movement zone');
         const x=stick.left+stick.width/2,y=stick.top+stick.height/2;
         // Button shadows can intercept touches beyond the button bounds.
@@ -894,6 +901,7 @@ async function checkTabletStick(p,vp){
         if(width===1024)await checkMovingDodge(p);
       }finally{await touch.end();}
     }
+    console.log('PASS narrow phone joystick clears five portraits and accepts touch');
     console.log('PASS tablet joystick clears full party and accepts a native touch drag');
   }finally{await p.setViewport(VP.phone);}
 }
@@ -1904,7 +1912,7 @@ async function runExpedition(base,vp,browser){
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
     await checkPackCraft(p,vp);
-    await checkTabletStick(p,vp);
+    await checkPartyStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
