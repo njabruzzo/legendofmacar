@@ -43,8 +43,17 @@ for(const choice of ['wear','break']){
     assert.deepEqual(open.altar,locked.altar,'The altar stays in place');
     assert.ok(open.tooth&&!open.crown,'The tooth replaces the crown');
     assert.equal(g.nearby().act,'tooth');
+    const gold=choice==='wear'?0:1;
+    g.s.bag.gp=gold;
+    const xp=g.s.xp;
     g.command('use');
     assert.ok(g.s.found.includes(g.data.quest.id));
+    assert.equal(g.s.bag.gp,0);
+    assert.equal(g.s.xp,xp+500);
+    const message=g.s.log.find(line=>line.includes('stone jaw snaps'));
+    assert(message&&g.message.includes(message));
+    if(gold)assert.match(message,/coin in your purse turns to dust/);
+    else assert.match(message,/purse is empty/);
     const empty=sample();
     assert.ok(!empty.tooth&&!empty.crown,'No relic remains after pickup');
   });

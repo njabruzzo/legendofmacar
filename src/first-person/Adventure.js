@@ -561,7 +561,10 @@
           this.fx.speech={name:'Froren’s toy',art:'toy',text:'“Greed made you dig. Power made you crawl. Seven teeth in seven halls. Miss a tooth and it goes home. Seek the hammer. Seek the stone.”',tail:'The Holy Hammer and Anvil lie beyond the eighth and ninth lords.'};
           this.note('Froren’s toy spoke of seven teeth, a hammer and an anvil.');s.flags.toy=true;break;
         case 'crown':this.fx.panel='crown';return;
-        case 'tooth':s.found.push(item.id);this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. A coin in your purse turns to dust.');
+        case 'tooth':
+          s.found.push(item.id);
+          this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. '+
+            (s.bag.gp>0?'A coin in your purse turns to dust.':'Your purse is empty.'));
           s.bag.gp=Math.max(0,s.bag.gp-1);this.xp(500);break;
         case 'noz':this.fx.panel='shop';return;
         case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
