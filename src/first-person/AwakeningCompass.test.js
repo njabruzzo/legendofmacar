@@ -56,6 +56,14 @@ for(const coarse of [true,false])test('Awakening directions respect a different 
   assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
   assert.match(elements.hint.innerHTML,/Talpor is within reach/);
   assert.doesNotMatch(elements.hint.innerHTML,/Fendur|Move closer/);
+  // A small turn leaves Talpor usable outside the narrow aiming cone.
+  g.face(.16);
+  frame(80);
+  assert.equal(g.nearby()?.act,'talpor');
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.match(elements.hint.innerHTML,/aria-description="[^"]*Talpor is within reach/);
+  assert.match(elements.hint.innerHTML,/<br>Talpor is within reach/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Fendur/);
   Object.assign(g.p,start);
   g.p.yaw=initial;
   frame(80);
