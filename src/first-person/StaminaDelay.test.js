@@ -16,3 +16,17 @@ for(const hz of [30,50,60,120,144])for(const vigor of [0,3]){
     }
   });
 }
+for(const delay of [0,.009,.023,.04])test('Queued Block stops recovery at cast expiry with delay '+delay,()=>{
+  for(const hz of [30,50,60,120,144,240]){
+    const g=fresh();
+    g.mobs=[];
+    g.p.stamina=50;
+    g.swingKind='rune';
+    g.timers.swing=.023;
+    g.timers.regen=delay;
+    for(let i=0;i<Math.ceil(hz/10);i++)g.tick(1/hz,{block:true});
+    const expected=50+Math.max(0,.023-delay)*20;
+    assert(g.guarding);
+    assert(Math.abs(g.p.stamina-expected)<1e-7,hz+' Hz expected '+expected+' got '+g.p.stamina);
+  }
+});
