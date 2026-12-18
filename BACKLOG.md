@@ -94,3 +94,5 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 - REL-01 • Pages 50211738752 deployed enemy identity recovery at 45c1a12. SavedActorPose reproduced six first-render failures with damaged stride, fall, impact or animation phase data. Verify both motion settings on restored fighters and bodies in Chrome. Local combined staging passed 784 checks with unchanged encounters.
 
 - CTRL-01 • DrinkCountdown covers the shared ale and potion timer, pause, retained controls and counts. Verify countdown placement on a short landscape phone. Combined local staging passed 801 checks with unchanged encounters. Pages 50213304890 deployed solo recall at 8224114. Chrome 50212709685 confirmed click and emulated tap deployed four fighters without spending a rune in a synthetic battle.
+
+- CTRL-01 • Pages 50214735293 deployed Drink recovery at 9803dfa. Chrome run 50213795029 measured 3.15 CSS pixels of clearance from stock at 844 × 390 after an emulated tap. DispersedSpell covers recovery instructions in battle and exploration on both layouts. Combined staging passed 823 checks with unchanged encounters.
