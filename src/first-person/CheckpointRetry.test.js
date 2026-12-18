@@ -16,7 +16,7 @@ function harness(data=new Map()){
   vm.createContext(ctx);
   // Exercise real storage, dispatch, frame and modal rendering. The event
   // prefix is the complete persistence path; audio/visual effects are omitted.
-  vm.runInContext('let g,lastSafe,storageOK=true,panel="",relock=false,detail,tickAt=0,autosave=0,lastHUD=0,nextCall=0,drip=0,lastStep=0,guideUntil=0;'+
+  vm.runInContext('let g,lastSafe,parryNotice=null,riposteTarget=null,storageOK=true,panel="",relock=false,detail,tickAt=0,autosave=0,lastHUD=0,nextCall=0,drip=0,lastStep=0,guideUntil=0;'+
     part('  let preserveSave=','  const savedOptions=')+
     part('  function replace(state','  function event(')+
     part('  function event(immediate=false){','    if(fx.foot')+'}'+

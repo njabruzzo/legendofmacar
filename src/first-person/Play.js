@@ -397,13 +397,22 @@
       hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
       hot('dodge','bolts','Dodge','␣','Dodge while moving');
   }
+  let parryNotice=null;
   function notify(t,fx={}){
+    parryNotice=null;
     showingSettingsWarning=!!fx.settings;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     if(!t)return;
-    el.innerHTML=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>':'')+'<span>'+attr(t)+'</span>';
-    noticeTimer=setTimeout(()=>{el.hidden=true;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
+    const markup=text=>die+'<span>'+attr(text)+'</span>';
+    el.innerHTML=markup(t);
+    if(fx.riposteOffer){
+      // Retain simultaneous damage and level feedback when the opening closes.
+      const {target,message}=fx.riposteOffer;
+      parryNotice={target,settled:markup(t.replace(message,'Parried'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   let partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
   function guidePrompt(){
@@ -1192,6 +1201,10 @@
         rememberSafe(g.s);
         if(saved)store(saveId+'.safe',g.s);
       }
+    }
+    if(parryNotice&&!g.canRiposte(parryNotice.target)){
+      $('notice').innerHTML=parryNotice.settled;
+      parryNotice=null;
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();

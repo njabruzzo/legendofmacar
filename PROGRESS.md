@@ -399,3 +399,7 @@ The legacy camera loop requested ten floors but stayed on floor I for all ten it
 ### Melee parry feedback
 
 The parry notice told players to strike immediately even when the maul would hit another foe. Check the actual riposte after restoring stamina. Report the stagger alone when the attacker is outside aim, another foe has priority or the maul is recovering. Deflection covers all three plus a parry that restores enough stamina. Combined staging passed 452 checks and the encounter matrix stayed unchanged.
+
+### Parry timing
+
+At 1.35 seconds the combat notice outlasted the 0.85-second window to start a riposte. Retire only the immediate instruction when turning away, starting a swing or running out of time. Preserve other feedback on the same line. Three PlayHarness cases failed before the change and passed after. Updated the isolated checkpoint frame harness. Combined staging passed 458 checks with unchanged encounter matrix.
