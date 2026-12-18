@@ -1688,6 +1688,8 @@
     const x=e.clientX,y=e.clientY;
     if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32){
       if(!thumb){
+        // A new stick owns the direction even if Dodge is still held.
+        if(mouse.promptTap)delete mouse.promptTap.direction;
         const sneak=!!tap&&e.timeStamp>=tap.at&&e.timeStamp-tap.at<=300&&Math.hypot(x-tap.x,y-tap.y)<=36;
         thumb={id:e.pointerId,x,y,at:e.timeStamp,sneak,canTap:!sneak};
         stick.className=sneak?'sneak':'';
