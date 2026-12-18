@@ -31,7 +31,7 @@
   function needsRetry(state){return state.combat||state.dead||state.poisonSeconds>0;}
   function store(key,obj){
     // A second fight can start before poison clears, with no valid retry.
-    if(key===saveId+'.safe'&&(!record(obj)||obj.won||obj.dead||obj.poisonSeconds>0))return false;
+    if(key===saveId+'.safe'&&(!record(obj)||obj.won||needsRetry(obj)))return false;
     const automatic=key===saveId||key===saveId+'.safe';
     // When recovery is paused, the safe slot may be the only readable save.
     if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;

@@ -94,3 +94,27 @@ for(const hz of [30,50,60,120,144])test('Poison lands at two and four seconds ac
   assert.deepEqual(hits,[2*hz,4*hz]);
   assert.equal(JSON.parse(state).poisonSeconds,undefined);
 });
+
+test('A second fight during poison keeps combat checkpoints out of the safe slot',async()=>{
+  const {data,safe,localStorage}=await poisoned();
+  const state=JSON.parse(data.get(id));
+  data.set(id,safe);
+  const engage=async()=>{
+    const {game:g,listeners}=await boot({localStorage});
+    g.mobs=[];
+    g.spawn(0,['orc'],false);
+    Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-1.6});
+    listeners.keydown({key:'1',preventDefault(){}});
+    assert(g.s.combat);
+  };
+  await engage();
+  const fight=JSON.parse(data.get(id));
+  assert(fight.combat);
+  delete fight._retry;
+  state._retry={kind:'checkpoint',state:fight};
+  data.set(id,JSON.stringify(state));
+  const fallback=data.get(id+'.safe');
+  await engage();
+  assert.equal(JSON.parse(data.get(id))._retry.kind,'checkpoint');
+  assert.equal(data.get(id+'.safe')===fallback,true);
+});
