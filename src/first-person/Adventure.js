@@ -175,6 +175,11 @@
       this.s=state||fresh(rng);
       if(state){
         recoverRoomHistory(state.floors,this.maps);
+        // A partial pack can omit a worn item. Keep it available after swapping
+        // equipment and prevent a second material charge at the forge.
+        for(const id of [state.weapon,state.armor]){
+          if(Array.isArray(state.gear)&&typeof id==='string'&&Object.hasOwn(gear,id)&&!state.gear.includes(id))state.gear.push(id);
+        }
         // Decode before health recovery and ritual progress read these flags.
         state.dead=recoverFlag(state.dead);
         state.won=recoverFlag(state.won);

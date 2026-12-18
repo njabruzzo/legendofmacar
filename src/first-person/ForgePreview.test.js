@@ -39,3 +39,21 @@ for(const coarse of [false,true])for(const stronger of [false,true]){
     for(const [key,count] of Object.entries(materials))assert.equal(g.s.bag[key],count);
   });
 }
+
+test('Equipped gear missing from a partial pack cannot be crafted twice after reload',async()=>{
+  const {game:{s}}=await boot();
+  s.weapon='star_hammer';
+  s.armor='hide_cloak';
+  const materials={starmetal:1,ironstone:2,timber:1,hide:2,silk:1};
+  Object.assign(s.bag,materials);
+  const save=JSON.stringify(s);
+  const localStorage={getItem:key=>key==='legendofmacar.underworld.book1.v2'?save:null,setItem(){}};
+  const {game:g,listeners,elements}=await boot({localStorage});
+  listeners.keydown({key:'k',preventDefault(){}});
+  for(const id of [s.weapon,s.armor]){
+    assert.ok(g.s.gear.includes(id));
+    assert.match(elements.modal.innerHTML,new RegExp('data-arg="'+id+'"[^>]*Equipped[^>]*disabled'));
+    g.command('craft',id);
+  }
+  for(const [key,count] of Object.entries(materials))assert.equal(g.s.bag[key],count);
+});

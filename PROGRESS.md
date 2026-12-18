@@ -386,7 +386,7 @@ Shields can cover a nearby enemy even when a spirit stands beside it. Fade acros
 
 ### Preview crafted equipment
 
-The Star-Peen Hammer costs starmetal even when a better hammer is equipped. Recipes now show what the new gear replaces or which stronger item stays equipped. The preview and automatic equipment change use the same comparison. Accessible names include costs and availability. ForgePreview covers both slots, keyboard and touch, and repeat spending. Chromium exercised all eight stations on desktop and a simulated 360 px phone. Check legibility on physical phones.
+The Star-Peen Hammer costs starmetal even when a better hammer is equipped. Recipes now show what the new gear replaces or which stronger item stays equipped. The preview and automatic equipment change use the same comparison. Accessible names include costs and availability. On load, a valid worn item missing from the pack is restored so it cannot be crafted twice. ForgePreview covers both slots, keyboard and touch, and repeat spending. Chromium exercised all eight stations on desktop and a simulated 360 px phone. Check legibility on physical phones.
 
 ### Forge and strongroom banners
 
