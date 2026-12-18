@@ -1234,9 +1234,15 @@
       const figure=modal.querySelector('.turntable');
       if(figure){
         const range=figure.querySelector('input'),canvas=figure.querySelector('canvas');
-        const paint=()=>V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);
+        const paint=()=>{
+          let ready=false;
+          try{ready=V.gallery(canvas,kin[arg].key,+range.value,g,opts.quiet,opts.creatures);}
+          catch(error){console.warn('Miniature unavailable',error);}
+          figure.hidden=!ready;
+          figure.nextElementSibling.hidden=!!ready;
+          return ready;
+        };
         if(paint()){
-          figure.hidden=false;figure.nextElementSibling.hidden=true;
           range.addEventListener('input',paint);
           let start;
           canvas.addEventListener('pointerdown',e=>{
