@@ -112,3 +112,20 @@ Protocol v1.0; production [dab27d3](https://github.com/njabruzzo/legendofmacar/c
 | Performance / stability | unknown / n/a / — | Production deployment verified; no new physical frame pacing or memory measurements. |
 
 Coverage 0/8, overall and deltas unknown. HOLD. No new benchmark scores inferred from functional evidence. Next: native capture of threshold/awakening, L-turn and reversal, maul hits and blocks, and full-party group combat against the fixed commercial references. Independent judges and physical-device timing/listening remain essential. Watchdog at 06:36 UTC observed active development, no recovery. Original development branch diverged (2 ahead, 1125 behind at inspection); preserved. Local git DNS failed; code candidate #719 and this evidence checkpoint isolated from active navigation/UI PRs. No separately dispatched workers or independent reviewers by this author.
+
+
+### Evidence checkpoint: 871c7aa (18 December 2026)
+Protocol v1.0 score rubric and fixed benchmark set unchanged. Exact deployed [871c7aa](https://github.com/njabruzzo/legendofmacar/commit/871c7aa3b612776dcad091e2870681c5194836cc): [Pages 50253878720](https://github.com/njabruzzo/legendofmacar/actions/runs/50253878720), build/deploy/report all passed; [main push QA 50253880783](https://github.com/njabruzzo/legendofmacar/actions/runs/50253880783) npm test and Chrome protected-asset render smoke passed. No captured media or independent scores reviewed by this author.
+
+| Dimension | Score / confidence / delta | Evidence or remaining gap |
+| --- | --- | --- |
+| Visuals / lighting | unknown / n/a / — | No matched commercial frames reviewed. |
+| Models / animation | unknown / n/a / — | #719 merged as 097df57; exact head 9a5ea68 [QA 50247423945](https://github.com/njabruzzo/legendofmacar/actions/runs/50247423945) native tests and Chrome passed. New #736 plans six additional poses for each skeleton variant, not yet rendered. |
+| Combat feel | unknown / n/a / — | Exact #736 candidate c94e840 isolated-JS simulation captured six callback samples for each of seven foes; both skeleton variants have .58s windup and one impact. No images captured and no independent play review. |
+| Enemy / companion AI | unknown / n/a / — | No matched actor traces or independent review. |
+| Audio | unknown / n/a / — | No matched listening review. |
+| Exploration / level design | unknown / n/a / — | No matched route review. |
+| UI / immersion | unknown / n/a / — | #733 final thumb position drives dodge, deployed in 871c7aa; physical touch not reviewed. #734 merged later, deployment unconfirmed at inspection. |
+| Performance / stability | unknown / n/a / — | Native suite and Chrome passed; no physical frame timing or memory measurements. |
+
+Coverage 0/8. HOLD. Candidate [#736](https://github.com/njabruzzo/legendofmacar/pull/736) expands software-pose-v1 to software-pose-v2 (51 existing frames plus 12 planned skeleton frames = 63); [QA 50254861237](https://github.com/njabruzzo/legendofmacar/actions/runs/50254861237) in progress at checkpoint. Run both pinned builds under the same v2 harness before any new comparison; do not mix v1 and v2 frame sets. Next: native paired capture with skeleton attacks, then entrance awakening, player weapon and turning views; preserve private provenance. No additional Codex agents or independent critics were launched by this author. Local Git DNS unavailable; original branch diverged 2 ahead/1164 behind at inspection. Separate candidate branches preserve active UI work.
