@@ -10,7 +10,7 @@ async function heldStick(){
   document.elementFromPoint=()=>({closest:()=>button});
   function touch(type,id,x,y){
     l[type]({type,pointerId:id,pointerType:'touch',isPrimary:id===1,button:0,
-      clientX:x,clientY:y,target:{closest:()=>id===1?null:button}});
+      clientX:x,clientY:y,target:{closest:()=>x<350?null:button}});
   }
   touch('pointerdown',1,120,280);
   touch('pointermove',1,156,280);
@@ -108,4 +108,17 @@ test('A thumb released inside the dead zone clears the earlier strafe',async()=>
   touch('pointerup',1,123,280);
   touch('pointerup',2,730,300);
   assert(g.dash.y>.99);
+});
+
+for(const cancel of [false,true])test('Replacing the movement thumb before Dodge releases supersedes the old strafe'+(cancel?' even on cancellation':''),async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointerup',1,156,280);
+  // Dodge is still down, so the new stick contact is non-primary.
+  touch('pointerdown',3,120,280);
+  touch('pointermove',3,84,280);
+  if(cancel)touch('pointercancel',3,84,280);
+  assert.equal(g.timers.evade,0);
+  touch('pointerup',2,730,300);
+  assert(cancel?g.dash.y>.99:g.dash.x<-.99);
 });

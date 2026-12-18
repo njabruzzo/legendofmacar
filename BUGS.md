@@ -356,3 +356,5 @@ ChaseRecovery reproduced a first autosave replacing the pre-fight retry for both
 ### Reconsider an encounter · 18 December
 
 WorgBait reproduced stale actions through Play listeners after dismissal. Require the same open approach and room for a roll or ration. Mismatched actions leave the new offer open. Native delayed click delivery has not been observed.
+
+- CTRL-01 · Holding Dodge across a stick release and regrip kept the earlier direction. TouchToolbar reproduced a wrong-way roll and stale direction after cancellation. New stick contact clears the snapshot. Check on a physical phone by reversing the stick before releasing Dodge.

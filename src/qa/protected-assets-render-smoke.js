@@ -925,7 +925,7 @@ async function checkSupplyNiche(p,vp){
   console.log('PASS '+vp+' entry stand and Supply Niche search, changed pixels '+result);
 }
 
-async function checkThumbRelease(p,thumb){
+async function checkThumbRelease(p,thumb,x,y){
   const point=await p.evaluate(()=>{
     const rect=document.querySelector('#actions [data-cmd="dodge"]').getBoundingClientRect();
     window.reverseInputs=[];
@@ -940,6 +940,18 @@ async function checkThumbRelease(p,thumb){
     if(inputs.length!==1||!(inputs[0][1]>.9))
       throw Error('Lost Dodge direction on thumb release '+JSON.stringify(inputs));
     console.log('PASS native Dodge retains direction when movement lifts first');
+    const first=await p.touchscreen.touchStart(x,y);
+    await first.move(x,y-42);
+    const dodge=await p.touchscreen.touchStart(point.x,point.y);
+    await first.end();
+    const replacement=await p.touchscreen.touchStart(x,y);
+    try{
+      await replacement.move(x+42,y);
+      await dodge.end();
+      const moves=await p.evaluate(()=>window.reverseInputs);
+      if(moves.length!==2||!(moves[1][0]>.9))throw Error('Stale Dodge after regrip '+JSON.stringify(moves));
+      console.log('PASS native Dodge follows replacement thumb');
+    }finally{await replacement.end();}
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.dodge=window.originalDodge;
@@ -975,7 +987,7 @@ async function checkPartyStick(p,vp){
         await touch.move(x,y-42);
         await p.waitForFunction(()=>document.querySelector('#stick span').style.transform!=='',{timeout:5000});
         if(width===1024)await checkMovingDodge(p);
-        if(width===800)await checkThumbRelease(p,touch);
+        if(width===800)await checkThumbRelease(p,touch,x,y);
       }finally{if(width!==800)await touch.end();}
     }
     console.log('PASS narrow phone joystick clears five portraits and accepts touch');
