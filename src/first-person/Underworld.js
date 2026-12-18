@@ -2676,7 +2676,11 @@
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDt=Math.max(0,dt-t.regen);
-      for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
+      // Clear roundoff before action checks, HUD countdowns and save writes.
+      for(const k in t){
+        const elapsed=k==='dig'?scoopDt:dt;
+        t[k]=beforeExpiry(elapsed,t[k])?t[k]-elapsed:0;
+      }
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
       else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
       if(this.s.maulRecovery!==undefined){
