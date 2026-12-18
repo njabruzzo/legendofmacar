@@ -163,7 +163,7 @@
     const wrist=[x*36,y*36],nx=-y,ny=x;
     const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
       [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
-    const fingers=[31,37,34,25].map((tip,i)=>{
+    const fingers=[21,26,24,18].map((tip,i)=>{
       const h=-29+i*15,root=-24+i*1.5;
       return [[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
         [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]];
@@ -176,14 +176,14 @@
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
     polygon(ctx,heel,palm,'#422820',1.5);
-    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[23,-23],[30,13],
-      [20,28],[-15,32],[-34,19],[-38,2]],palm);
+    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[16,-23],[19,13],
+      [13,28],[-15,32],[-34,19],[-38,2]],palm);
     // Four tapered finger pads curl over the shaft; the middle finger
     // reaches furthest, the little finger shortest.
     fingers.forEach((vertices,i)=>{
       const h=-29+i*15,tip=vertices[4][0];
-      const skin=gradient(ctx,-5,h-1,8,h+15,['#dca575','#bc8057','#925a3e','#5a3327']);
-      roundedSkin(ctx,vertices,skin);
+      const skin=gradient(ctx,0,h,0,h+14,['#efb378','#b9754c','#84442f','#45271e']);
+      roundedSkin(ctx,vertices,skin,'#331d1a',1.65);
       polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
         [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
       polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
