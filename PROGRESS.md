@@ -2,6 +2,8 @@
 
 ## Book I · 18 December 2026
 
+- AutosaveStatus exercises primary and backup quota failures and recovery. The room label shows failed or paused saves during exploration. Check the menu during combat when the label is hidden. Verify narrow phone readability on hardware.
+
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
 - MaulContactStride reproduced a retreat losing a valid hit at 30 and 60 Hz. Resolve contact before the remaining stride or turn. All five focused checks passed, including the 120 Hz comparison and misses before impact. The same boundary affected enemy sweeps. Six cases failed at 30 and 60 Hz on late approach, retreat and turning during a parry. SweepContact covers all three at 30, 60 and 120 Hz. MeleeCues now checks exact recovery time after moving through impact. Combined staging passed 1,153 checks with an unchanged encounter matrix. Check slow devices while backing through a doorway.
