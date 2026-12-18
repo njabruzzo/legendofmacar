@@ -37,3 +37,4 @@ CheckpointChange distinguishes malformed checkpoint data from an empty slot befo
 
 - Patrol turns · ChasePivot covers fresh alerts after one and four previous attacks. Playtest breaking pursuit, waiting for idle patrol and approaching from behind. Check planted feet before the goblin advances.
 - ChasePivot also covers re-engagement during the walk home. Approach from behind before the patrol reaches its idle position and check that it turns before advancing.
+- Awakening · RisingCombat checks 30, 60 and 120 Hz. In a fight at the entrance, check that Pordum finishes rising before his first attack starts.

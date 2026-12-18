@@ -417,6 +417,7 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
+  const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
@@ -1097,6 +1098,9 @@
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
         clocks[i]=countdown(clocks[i],dt);
+        // The rising spirit is still at the body. Its hidden formation
+        // actor cannot telegraph an attack until the handoff is complete.
+        if(rising(this.revivals,i))continue;
         a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
@@ -2191,7 +2195,7 @@
       if(!guarding&&this.rng()<.38){
         // Only deployed spirits can share incoming damage. A peaceful guide
         // can become a combatant before the next formation update.
-        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&
+        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this.revivals,j)&&
           this.company.some(a=>a.ally===j||a.art===kin[j].key)?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
