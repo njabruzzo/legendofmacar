@@ -294,3 +294,7 @@ At 320×568 the opening objective overlapped Macar by 22.8 px. Let quest lines a
 ### Dismissed checkpoint controls · 18 December
 
 DismissedCheckpoint reproduced three stale commands in the harness. Save replaced a day-five checkpoint, while Restore and Retry rolled back a day-nine expedition. Require the matching dialog and a fallen hero for Retry. All three regressions pass in staging. Native stale delivery remains unconfirmed.
+
+### Restored boss roles · REL-01
+
+SavedBossRole reproduced false victory after killing a reloaded escort on floors 2 and 10. Deriving the boss role from the campaign key prevents that reward and restores victory when the actual king lacks the marker. Both cases pass locally.
