@@ -1,5 +1,7 @@
 # Resume development
 
+EntranceAim checks aligned fallen brothers and all 24 awakening orders. On a phone, line up Pordum and Orbo from either side. Confirm the prompt names the nearer brother and the other stays fallen after interaction.
+
 ModalKeyboard checks Shift+Tab and focused HUD buttons. Chrome CI 50353277093 passed bidirectional navigation on laptop and emulated phone. SneakHelp checks the desktop Controls text and excludes keyboard hints on touch. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
 
 CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
