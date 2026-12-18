@@ -1644,6 +1644,11 @@
   });
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
+    // A new down starts a new contact. Chorded mouse buttons arrive as moves.
+    // Discard a missed release only for the reused ID, without firing a tap.
+    const id=e.pointerId;
+    if(id!=null&&(id===turn?.id||id===thumb?.id||id===mouse.promptTap?.id||
+      id===attackPointer||id===blockPointer))up({type:'pointercancel',pointerId:id});
     // An inverted stylus reports eraser contact as button 5.
     if(e.pointerType==='pen'&&e.button===5)return;
     audioStart();
