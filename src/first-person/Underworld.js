@@ -2737,7 +2737,9 @@
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
-          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
+          // Release a spell before a pending dose so its flight can reach Macar first.
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&foe.mode==='chase'&&!this.suspended(foe)&&
+              (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
             (contacts??=[]).push(foe.wind);
         }
       }
