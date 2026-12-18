@@ -92,3 +92,14 @@ for(const failure of ['missing','unavailable','invalid']){
     assert.equal(h.game.s.xp,6200);
   });
 }
+
+for(const raw of ['{','null','{}','',null])test('Menu distinguishes damaged checkpoint from empty slot '+JSON.stringify(raw),async()=>{
+  const data=new Map(raw===null?[]:[[cp,raw]]);
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const before=new Map(data);
+  h.listeners.click({target:{closest:()=>({dataset:{cmd:'menu'}})},detail:0});
+  const html=h.elements.modal.innerHTML;
+  assert.equal(html.includes('Saving will replace the unreadable checkpoint.'),raw!==null);
+  assert.match(html,/data-cmd="load"[^>]*disabled/);
+  assert.deepEqual(data,before);
+});
