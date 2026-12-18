@@ -1147,15 +1147,17 @@
         const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
           line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
         title='Return to your checkpoint?';
-        t=summary+'<p>Progress since your manual save will be replaced.</p>'+
+        t=summary+checkpointPoison(saved)+'<p>Progress since your manual save will be replaced.</p>'+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
-      case 'dead':
+      case 'dead':{
         detail=rawRead(checkpoint);
+        const saved=decode(detail),canRestore=valid(saved);
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
-            simple('restore','Load checkpoint','','',!valid(decode(detail))))+
+            (canRestore?checkpointPoison(saved):'')+simple('restore','Load checkpoint','','',!canRestore))+
           simple('reset','New expedition');break;
+      }
       case 'won':
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
@@ -1193,6 +1195,13 @@
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
   let sceneLost=false,graphicsRetry=false;
+  function checkpointPoison(saved){
+    const seconds=saved?.poisonSeconds;
+    if(!Number.isFinite(seconds)||seconds<=0||seconds>4||saved.dead||saved.won)return '';
+    const loss=2*Math.ceil(seconds/2);
+    return '<p class="sub">Checkpoint poison · '+loss+' HP at risk'+
+      (loss>=saved.party[0].hp?' · Can be fatal':'')+'</p>';
+  }
   function close(){
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}

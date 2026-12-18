@@ -1770,7 +1770,9 @@ async function checkCheckpointRetry(p,vp){
     const id='legendofmacar.underworld.book1.v2';
     const key=id+'.checkpoint';
     window.priorCheckpoint=localStorage.getItem(key);
-    localStorage.setItem(key,localStorage.getItem(id+'.safe'));
+    const poisoned=JSON.parse(localStorage.getItem(id+'.safe'));
+    poisoned.party[0].hp=3;poisoned.poisonSeconds=3;
+    localStorage.setItem(key,JSON.stringify(poisoned));
   });
   if(vp==='phone')await p.tap(check);
   else await p.click(check);
@@ -1781,6 +1783,8 @@ async function checkCheckpointRetry(p,vp){
     else localStorage.setItem(key,window.priorCheckpoint);
     delete window.priorCheckpoint;
   });
+  const warning=await p.$eval('#modal.dead',el=>el.innerText);
+  if(!warning.includes('Checkpoint poison · 4 HP at risk · Can be fatal'))throw Error('Missing fatal poison warning');
   console.log('PASS '+vp+' death screen checkpoint read recovered');
   const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
   if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
@@ -1793,11 +1797,18 @@ async function checkCheckpointRetry(p,vp){
   const key='legendofmacar.underworld.book1.v2.checkpoint';
   const prior=await p.evaluate(k=>localStorage.getItem(k),key);
   try{
-    await p.evaluate(k=>localStorage.setItem(k,localStorage.getItem(k.slice(0,-'.checkpoint'.length))),key);
+    await p.evaluate(k=>{
+      const snapshot=JSON.parse(localStorage.getItem(k.slice(0,-'.checkpoint'.length)));
+      snapshot.poisonSeconds=1;
+      localStorage.setItem(k,JSON.stringify(snapshot));
+    },key);
     await p.keyboard.press('Escape');
     await p.waitForSelector('#modal.menu[open] [data-cmd="load"]:enabled',{timeout:5000});
     await p.click('#modal [data-cmd="load"]');
     const summary=await p.$eval('#modal.load',e=>e.textContent);
+    if(!summary.includes('Checkpoint poison · 2 HP at risk')||summary.includes('Can be fatal'))
+      throw Error('Incorrect poison preview');
+    console.log('PASS '+vp+' checkpoint poison previews');
     if(!summary.includes('The Deep Seam')||!summary.includes('42 HP'))throw Error('Checkpoint preview missing');
     await p.evaluate((k,state)=>localStorage.setItem(k,JSON.stringify(state)),key,fixture.future);
     await p.click('#modal [data-cmd="restore"]');
