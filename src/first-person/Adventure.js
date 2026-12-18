@@ -249,10 +249,16 @@
     get campStory(){return this.campTale?.[1];}
     roll(sides){return 1+Math.floor(this.rng()*sides);}
     dice(d){
+      // Saved attacks can supply damage. Keep invalid expressions out of the
+      // roll loop and avoid consuming the random stream on recovery.
+      if(typeof d!=='string'&&typeof d!=='number')return 1;
       const match=String(d).match(/^(\d+)d(\d+)([+-]\d+)?$/i);
-      if(!match) return +d||1;
+      if(!match)return Number.isSafeInteger(+d)&&+d>0?+d:1;
+      const count=Number(match[1]),sides=Number(match[2]);
       let sum=Number(match[3]||0);
-      for(let i=0;i<+match[1];i++) sum+=this.roll(+match[2]);
+      if(count<1||count>100||sides<1||sides>1000||!Number.isSafeInteger(sum)||
+        !Number.isSafeInteger(sum+count*sides))return 1;
+      for(let i=0;i<count;i++)sum+=this.roll(sides);
       return Math.max(1,sum);
     }
     note(t){this.s.log.unshift(t); this.s.log.length=Math.min(100,this.s.log.length); return t;}
