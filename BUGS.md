@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Turning stride · 18 December
+
+TurningStride measured 12.89 mm drift in a 100 ms open-floor turn at 30 Hz. After integrating the arc, 56 samples at 30–240 Hz stayed within 1e-9 m of the expected position, including a guard transition. Wall sliding still resolves once per stride. Check tight doorways with keyboard turning on hardware.
+
 ## Enemy recovery · 18 December
 
 SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
