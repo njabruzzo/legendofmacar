@@ -436,6 +436,11 @@
         this.timers.brew=s.brewSeconds;
       else delete s.brewSeconds;
       this.pendingStrike=null;this.swingKind=null;this.interruptedDig=0;this.guardPose=0;
+      // Rune effects resolve immediately. Resume only the remaining brace.
+      if(Number.isFinite(s.castSeconds)&&s.castSeconds>0&&s.castSeconds<=maulTiming.cast){
+        this.timers.swing=s.castSeconds;
+        this.swingKind='rune';
+      }else delete s.castSeconds;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
@@ -2300,6 +2305,7 @@
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
+      if(cast)s.castSeconds=t.swing;
       if(!cast){
         // Commit one target and direction at windup; never retarget mid-swing.
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
@@ -2429,6 +2435,8 @@
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDt=Math.max(0,dt-t.regen);
       for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
+      if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
+      else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
       this.recordShield();
