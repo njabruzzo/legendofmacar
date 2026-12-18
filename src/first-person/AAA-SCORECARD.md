@@ -253,3 +253,20 @@ Protocol v1.0, fixed reference set and baseline unchanged. Exact main [8bdecb7e]
 | Performance / stability | unknown / n/a / — | Prior native isolated draw-cost capture completed; no numeric samples retrieved yet. No live FPS claim. Floor III p95 concern remains. |
 
 Coverage 0/8; HOLD. #803 fresh integrated head 43a3bada024630f60f64f77199844b148b5f97e1 based on main 8bdecb7e8692aa6572998319ee39d8a488097bf3, exact diff eight owned files; sole overlap MaulMaterial.test.js byte-identical. [QA 50359637024](https://github.com/njabruzzo/legendofmacar/actions/runs/50359637024) and [capture 50359637253](https://github.com/njabruzzo/legendofmacar/actions/runs/50359637253) in progress at inspection. Local git ls-remote failed DNS; repository non-forced branch update succeeded. No separate Codex worker/independent reviewer available. Active combat and awakening branches not touched. Original requested branch preserved. Watchdog history checked. Next: retrieve actual frame-cost numbers, inspect matched idle/guard/swing clips, obtain independent review, then fresh-main exact QA and deployment. Do not accept a merely passing geometry test as artistic quality.
+
+
+### Evidence checkpoint: 4483702f (18 December 2026, 19:16 UTC)
+Rubric v1.0 unchanged; no independent commercial benchmark scores. [Main 4483702f](https://github.com/njabruzzo/legendofmacar/commit/4483702feaa1d88de456cc7d9f25bfc038185e49) deployed successfully ([Pages 50369228467](https://github.com/njabruzzo/legendofmacar/actions/runs/50369228467)). #803 exact candidate 43a3bada024630f60f64f77199844b148b5f97e1 passed [native QA 50359637024](https://github.com/njabruzzo/legendofmacar/actions/runs/50359637024), including npm test and protected-asset Chrome rendering, and [native visual capture 50359637253](https://github.com/njabruzzo/legendofmacar/actions/runs/50359637253). Matched review archive 17255426125 metadata pins exact head; images not yet downloaded this run.
+
+**Measured cost regression — isolated native weapon pose + canvas draw, 1280×960, 528 measured frames per build, four alternating warmed rounds.** Curator evidence artifact [17253564761](https://github.com/njabruzzo/legendofmacar/actions/runs/50359637253/artifacts/17253564761) downloaded and SHA-256 verified (243a536186e38d04799c88319f9812f1b3c3367b3785150065d64ee3d23ad0cd). Baseline 8bdecb7e vs candidate 43a3bada:
+
+| Metric | Baseline ms | Candidate ms | Delta |
+| --- | ---: | ---: | ---: |
+| Median | 4.6731 | 5.1447 | +10.09% |
+| p95 | 5.1370 | 5.7263 | +11.47% |
+| p99 | 5.7311 | 6.0164 | +4.98% |
+| Max | 6.1132 | 6.1149 | +0.03% |
+
+Every round median was higher on candidate (baseline 4.659–4.720 ms, candidate 5.105–5.222 ms). Not a live game FPS measurement; compositing and encoding excluded. Treat as performance regression requiring profiling and optimization before quality closure. Floor III p95 issue still open.
+
+New #803 candidate [327aa0d](https://github.com/njabruzzo/legendofmacar/commit/327aa0d091a4c96f592d49c2680f05f14eba4835) adds four soft shaft contact shadows beneath fists; regression rejects previous source, passes 496 pose/draw scenarios in isolated JS, preserves existing grip, skin, sleeve, bracer, material checks and 484 identical weapon poses. No native timing or visual acceptance for this new candidate yet. Integrated main 4483702f with no overlap, exact comparison nine scoped files and zero behind. Separate reviewers and dispatch unavailable; local git DNS failure; no force. The earlier visual assessment was self-review, not independent; no new commercial footage watched. All eight dimensions remain unknown, coverage 0/8, HOLD. Next: actual matched contact/idle/guard/swing review, profile and reduce arm draw cost, fresh exact native QA, full motion and independent artistic acceptance. Preserve concurrent campaign/combat writers' work.
