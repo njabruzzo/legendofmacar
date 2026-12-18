@@ -2674,13 +2674,16 @@
       defense.turnRate=(input.turn||0)*2.14;
       this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
       const startX=this.p.x,startY=this.p.y;
-      // A held stride resumes at the end of a dodge, even when it ends
-      // between frames. Resolve both paths separately for collision and cost.
-      if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
-        this.walk(dashDt,input,dashDt);
+      // A dodge can end between frames. Even with no movement input, the
+      // bolt path needs the instant Macar stopped, not an averaged velocity.
+      const splitDash=dashDt>0&&beforeExpiry(dashDt,dt);
+      const resumeStride=splitDash&&(input.forward||input.side);
+      if(resumeStride)this.walk(dashDt,input,dashDt);
+      else this.walk(dt,input,dashDt,stunDt);
+      if(splitDash){
         defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
-        if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
-      }else this.walk(dt,input,dashDt,stunDt);
+        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
+      }
       if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.

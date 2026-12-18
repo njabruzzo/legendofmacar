@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Dodge release · P1 · 18 December
+
+A spell could hit after Macar released movement during a dodge because collision spread his dash across the entire frame. Record the stop time even when he stands still afterward. BoltStride checks both sides of the dodge deadline at 30, 60, 120, 240 and 480 Hz. Verify the same release on a physical phone.
+
 ## Missing Holy Hammer · 18 December
 
 InventoryRecovery reproduced a missing Holy Hammer after the floor VIII pickup was spent and only its gear entry was lost. Restore it once from the quest record, keeping the chosen weapon, existing pack order and XP through a second reload.
