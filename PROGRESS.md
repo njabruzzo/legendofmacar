@@ -18,6 +18,8 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 
 Combined staging with #674–677 passed 1,014 checks with unchanged encounter output. Verify individual CI and Pages for riposte feedback, Stone prayer totals, dodge movement and stamina recovery. Physical device testing and live file comparison remain open.
 
+Chrome run 50230308433 measured 112 px horizontal overflow in the camp dialog with the dragon warning. Rest remained reachable. The camp warning now wraps within the panel. Verify both viewport checks on the corrected revision.
+
 ## History
 
 [Full development record through cc4da5f](docs/PROGRESS-through-cc4da5f.md) preserves the release history, measurements, earlier limits and test evidence. Check later entries before treating an older open item as current.
