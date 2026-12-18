@@ -186,14 +186,15 @@
         }
         // Decode before health recovery and ritual progress read these flags.
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
-        state.dead=recoverFlag(state.dead);
-        state.won=recoverFlag(state.won);
-        for(const key of ['set','bronze','dust','toy']){
+        state.dead=recoverFlag(state.dead)===true;
+        state.won=recoverFlag(state.won)===true;
+        if(Object.hasOwn(state.flags,'set'))state.flags.set=recoverFlag(state.flags.set)===true;
+        for(const key of ['bronze','dust','toy']){
           if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key]);
         }
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
-          member.up=recoverFlag(member.up);
+          member.up=recoverFlag(member.up)===true;
         }
         if(Object.hasOwn(state.flags,'dust'))state.flags.dust=state.flags.dust===true;
         if(state.combat&&Object.hasOwn(state.combat,'dust'))

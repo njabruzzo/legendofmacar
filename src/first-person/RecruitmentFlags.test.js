@@ -4,7 +4,7 @@ const test=require('node:test');
 const boot=require('./PlayHarness');
 
 const brothers=[[1,'pordoom'],[2,'fendur'],[3,'orbo'],[4,'talpor']];
-for(const [index,art] of brothers)for(const flag of ['false','0','true','1',0,1,false,true]){
+for(const [index,art] of brothers)for(const flag of ['false','0','true','1',0,1,false,true,{},[],2,'unknown']){
   test(art+' respects saved recruitment flag '+JSON.stringify(flag),async()=>{
     const id='legendofmacar.underworld.book1.v2';
     const {game}=await boot();
