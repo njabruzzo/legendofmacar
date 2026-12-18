@@ -351,8 +351,21 @@ async function checkFirstAwakening(p,vp){
         console.log('PASS tablet awakening guide clears joystick',JSON.stringify(clearance));
       }finally{await p.setViewport(VP.phone);}
     }
-    if(vp==='phone')await p.tap(guide);
-    else await p.click(guide);
+    if(vp==='phone'){
+      const center=selector=>p.$eval(selector,el=>{
+        const r=el.getBoundingClientRect();
+        return {x:r.left+r.width/2,y:r.top+r.height/2};
+      });
+      const stick=await center('#stick');
+      const thumb=await p.touchscreen.touchStart(stick.x,stick.y);
+      try{
+        const point=await center(guide);
+        const finger=await p.touchscreen.touchStart(point.x,point.y);
+        await finger.end();
+        await p.waitForSelector(guide,{hidden:true,timeout:5000});
+        console.log('PASS second finger dismisses awakening directions');
+      }finally{await thumb.end();}
+    }else await p.click(guide);
     await p.waitForSelector(guide,{hidden:true,timeout:5000});
     console.log('PASS '+vp+' awakening directions fit and dismiss on first activation');
     console.log('PASS '+vp+' four fallen portraits, grounded Pordum, rising spirit and saved recruitment');

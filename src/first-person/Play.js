@@ -1409,7 +1409,7 @@
     // Only the primary touch gets a native click. Keep a second finger
     // free to tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&e.isPrimary===false&&
-      (cmd==='use'||cmd==='approach'||persistentTouchAction(cmd))){
+      (cmd==='use'||cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd))){
       if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
       return;
     }
