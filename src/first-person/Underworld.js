@@ -2366,7 +2366,9 @@
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
-      for(const k in t)t[k]=Math.max(0,t[k]-dt);
+      // Only the part of this step after the swing can show a queued scoop.
+      const scoopDt=Math.max(0,dt-t.swing);
+      for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
       this.recordShield();
