@@ -136,3 +136,36 @@ for(const art of [...Object.keys(catalog),...Object.keys(globalThis.MacarFigures
     assert.equal(first[0].revision,turned);
   }
 }
+
+
+// Contact anchors must describe this pose, including after cached idle,
+// collapse, awakening and a cast with no articulated palm.
+for(const art of [...Object.keys(catalog),...Object.keys(globalThis.MacarFigures.prototypeCatalog)]){
+  for(const low of [false,true]){
+    const m={art,size:1.2,x:1,y:2,recovery:.46,casting:false};
+    const sample=(time,quiet=false)=>draw(m,.2,time,quiet,.4,low);
+    const contact=()=>globalThis.MacarFigures.contact(m);
+    const label=art+' low='+low;
+    sample(1);
+    const first=contact();
+    assert(first&&Object.values(first).every(Number.isFinite),label+' melee contact');
+    m.recovery=0;sample(2,true);
+    assert.equal(contact(),undefined,label+' idle contact');
+    sample(3,true);
+    assert.equal(contact(),undefined,label+' cached idle contact');
+    m.x+=2;m.recovery=.46;sample(4);
+    assert(contact()&&Math.abs(contact().x-first.x-2)<.07,label+' translated contact');
+    m.fallenAt=5;sample(6);
+    assert.equal(contact(),undefined,label+' fallen contact');
+    sample(7);
+    assert.equal(contact(),undefined,label+' cached fallen contact');
+    m.risingAt=8;sample(8.5);
+    assert.equal(contact(),undefined,label+' rising contact');
+    delete m.fallenAt;delete m.risingAt;
+    m.recovery=0;m.casting=true;m.wind=.3;sample(10);
+    if(art==='elf')assert(contact()&&Object.values(contact()).every(Number.isFinite),label+' cast palm');
+    else assert.equal(contact(),undefined,label+' cast without palm');
+    m.wind=0;sample(11,true);
+    assert.equal(contact(),undefined,label+' ended cast');
+  }
+}
