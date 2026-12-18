@@ -169,7 +169,9 @@
         // Decode before health recovery and ritual progress read these flags.
         state.dead=recoverFlag(state.dead);
         state.won=recoverFlag(state.won);
-        if(Object.hasOwn(state.flags,'set'))state.flags.set=recoverFlag(state.flags.set);
+        for(const key of ['set','bronze','dust','toy']){
+          if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key]);
+        }
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
           member.up=recoverFlag(member.up);

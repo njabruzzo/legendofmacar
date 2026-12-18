@@ -222,3 +222,7 @@ A rat 1.4 metres away could show an in-range reticle while a level swing missed 
 ### Survey with an obsolete vault marker
 
 A saved open seal in a room without a secret wall threw during map rendering. Check the room geometry before reading seal coordinates. Keyboard and simulated touch checks retained the real vault marker and both saved entries. Local subset passed 356 checks.
+
+### Bronze tooth after reload
+
+Noz paid 50 gold when a saved bronze tooth flag contained the text “false”. Decode the bronze, dust and toy flags alongside altar preparation. TradeFlags checks that two attempts at Noz pay exactly once for a real tooth and never for an absent one.
