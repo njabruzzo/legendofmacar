@@ -605,6 +605,8 @@
   }
   let displayedEnemy=null;
   function updateEncounter(enemy,markup){
+    // Equal names, health and rounded range can hide a target change.
+    if(enemy!==displayedEnemy)visible.focus=undefined;
     if(visible.focus!==markup){
       // A moving health bar or windup replaces the Track button. Keep
       // keyboard control only while it still belongs to the same foe.

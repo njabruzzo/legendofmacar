@@ -36,3 +36,32 @@ test('A changing warning keeps keyboard focus on Track for the same enemy',async
   frame(70);
   assert.equal(document.activeElement,other);
 });
+
+test('Identical enemies cannot inherit a focused Track button',async()=>{
+  const {game:g,frame,elements,document}=await boot();
+  g.mobs=[];g.spawn(0,['orc'],false);
+  const first=g.mobs[0];
+  Object.assign(first,{x:g.p.x-.25,y:g.p.y-2,mode:'chase',cd:5});
+  const second={...first,x:g.p.x+.25};
+  g.mobs.push(second);
+  g.tick=()=>{};
+  let target=first;
+  g.encounterTarget=()=>target;
+  let button,markup;
+  Object.defineProperty(elements.focus,'innerHTML',{set(value){
+    if(document.activeElement===button)document.activeElement=null;
+    markup=value;
+    button={dataset:{cmd:'lock'}};
+  }});
+  frame(80);
+  assert.match(markup,/data-cmd="lock"/);
+  const original=button,copy=markup;
+  document.activeElement=original;
+  frame(80);
+  assert.equal(button,original);
+  target=second;
+  frame(80);
+  assert.equal(markup,copy);
+  assert.notEqual(button,original);
+  assert.equal(document.activeElement,null);
+});
