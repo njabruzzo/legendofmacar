@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Device follow-up · Disconnect headphones during the entrance conversation, choose the kin ring, background the tab and resume. Confirm the ring persists and sound returns on a working route. AudioFailure simulates throwing device transitions and checks the saved ring.
+
 Updated 2026-12-16 against shipped `b54e63b`. Status is evidence-based; an audit task is not a confirmed defect. Use these IDs in progress/bug records.
 
 | ID | Priority | Task | Acceptance / status |

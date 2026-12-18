@@ -251,11 +251,17 @@
       }
     }catch(error){droppedCue(error);}
   }
+  async function setAudioActive(active){
+    try{
+      if(active)await sound.resume();
+      else await sound.suspend();
+    }catch(error){droppedCue(error);}
+  }
   function resumeAudio(){
     // Some devices report an interruption after an audio route change.
     // A queued input must never undo the hidden tab's suspension.
     if(!document.hidden&&(sound.state==='suspended'||sound.state==='interrupted')){
-      sound.resume().catch(()=>{});
+      setAudioActive(true);
     }
   }
   function audioStart(){
@@ -1765,7 +1771,7 @@
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();
     if(!sound)return;
-    if(document.hidden)sound.suspend().catch(()=>{});else if(opts.sound)sound.resume().catch(()=>{});
+    if(document.hidden)setAudioActive(false);else if(opts.sound)setAudioActive(true);
   });
   window.addEventListener('resize',()=>{if(g&&!sceneLost){V.resize();V.render(g,opts.quiet,opts.creatures);}});
   $('scene').addEventListener('webglcontextlost',e=>{
