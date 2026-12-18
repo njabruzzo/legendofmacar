@@ -82,3 +82,6 @@ Software.js rejects empty projected bounds before fetching tints and UVs. Near-p
 ### Steering phase · 18 December
 
 Skeleton foot lift derives the stride sign by projecting forward and lateral steps onto the movement direction. This keeps the support leg stable through reversals without a third sine. Run Skeleton alongside FighterRenderBudget to check mesh contacts and the existing trigonometry limit.
+
+### Restoring enemy movement
+Saved direction components allow eight machine epsilons of roundoff around ±1. Normalizing a backstep and projecting it onto the facing axes can produce −1.0000000000000002. Preserve that sign for the first frame. Discard impossible components and reset invalid travel distances before the renderer computes gait phase. RestoredFoeGait covers both detail levels and valid and damaged saves.

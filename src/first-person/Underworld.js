@@ -553,8 +553,10 @@
           // Render can precede the first movement tick after loading.
           delete m.fallenAt;
           delete m.risingAt;
+          // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
+          const directionLimit=1+8*Number.EPSILON;
           for(const field of ['hitSide','moveForward','moveSide']){
-            if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>1))delete m[field];
+            if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
           // Distance drives the gait phase; an impossible saved distance

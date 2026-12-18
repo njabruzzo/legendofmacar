@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 require('./Adventure.test');
 require('./Figures');
-const {Expedition}=require('./Underworld');
+const {Expedition,locomotion}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
 const game=new Expedition(book);
@@ -25,6 +25,20 @@ assert.equal(restore({travelled:-1}).travelled,0);
 const valid={moveForward:.6,moveSide:-.8,hitSide:.4,travelled:123.45};
 const healthy=restore(valid);
 for(const [key,value] of Object.entries(valid))assert.equal(healthy[key],value);
+// A normalized diagonal can round past one. Dropping the sign turns a
+// backstep into a forward stride on the first frame after reload.
+const theta=Math.PI/900;
+const back={x:49.65,y:16,yaw:theta+Math.PI};
+locomotion(back,back.x-.05*Math.sin(theta),back.y+.05*Math.cos(theta),1/60,back.yaw);
+assert(back.moveForward<-.99);
+assert.equal(restore(back).moveForward,back.moveForward);
+for(const field of ['moveForward','moveSide']){
+  for(const sign of [-1,1]){
+    const rounded=sign*(1+Number.EPSILON);
+    assert.equal(restore({[field]:rounded})[field],rounded);
+    assert.equal(restore({[field]:sign*1.001})[field],undefined);
+  }
+}
 const {catalog,prototypeCatalog,draw}=globalThis.MacarFigures;
 for(const art of [...Object.keys(catalog),...Object.keys(prototypeCatalog)]){
   for(const low of [false,true]){
