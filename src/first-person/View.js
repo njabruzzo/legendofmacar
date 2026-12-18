@@ -1021,7 +1021,9 @@
         if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
-        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        // The Holy Anvil painting has 20 transparent rows below its foot.
+        const inset=a.art==='holyAnvil'?k*20/193:.044;
+        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-inset,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }

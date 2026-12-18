@@ -24,7 +24,7 @@
     chest:['chest','Open chest'],toy:['toy','Wind Froren’s toy'],crown:['crown','Examine the crown'],tooth:['altar','Take the tooth'],
     bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
     pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
-    hammer:['hammer','Claim the Holy Hammer'],anvil:['anvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
+    hammer:['hammer','Claim the Holy Hammer'],anvil:['holyAnvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike with the Holy Hammer'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
   const opening='Two quick knocks. One slow. Pordum’s signal. Four bodies lie before you. Call them back.';
