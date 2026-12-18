@@ -2,6 +2,8 @@
 
 ## Book I · 18 December 2026
 
+- Skeleton swords now catch light along opposing steel bevels. SkeletonBladeContact checks the bevels and contact point through the swing. Blind Canvas and software WebGL review favored the steel against torchlight. Next check blade visibility in the Chapel of Teeth on a physical phone, especially edge-on.
+
 - CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.
 
 - RuneCountdown checks keyboard and touch guidance while recovering from a cast. The Rune and Drink controls share countdown formatting. Verify that both timers remain legible on a narrow phone.
