@@ -56,6 +56,21 @@
     ctx.beginPath();vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
   }
+  // Round the skin outline without changing the rigid grip anchors. Each
+  // corner stays inside its original edge pair, including the fingertips.
+  function roundedSkin(ctx,vertices,fill,stroke='#422820',width=1.3){
+    const n=vertices.length,t=.22;
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const [x,y]=vertices[i],prev=vertices[(i+n-1)%n],next=vertices[(i+1)%n];
+      const ax=x+(prev[0]-x)*t,ay=y+(prev[1]-y)*t;
+      const bx=x+(next[0]-x)*t,by=y+(next[1]-y)*t;
+      if(i===0)ctx.moveTo(ax,ay);else ctx.lineTo(ax,ay);
+      ctx.quadraticCurveTo(x,y,bx,by);
+    }
+    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+  }
   // The elbows trail their respective grips toward opposite sides of the
   // camera. Reach changes the apparent length of the bracer as the arms turn.
   function forearm(hand,left){
@@ -132,21 +147,21 @@
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
     polygon(ctx,heel,palm,'#422820',1.5);
-    polygon(ctx,[[-34,-14],[-26,-29],[2,-32],[23,-23],[30,13],
+    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[23,-23],[30,13],
       [20,28],[-15,32],[-34,19],[-38,2]],palm);
     // Four tapered finger pads curl over the shaft; the middle finger
     // reaches furthest, the little finger shortest.
     fingers.forEach((vertices,i)=>{
       const h=-29+i*15,tip=vertices[4][0];
-      const skin=gradient(ctx,0,h,0,h+14,['#e6b57d','#b8754c','#78432d','#422820']);
-      polygon(ctx,vertices,skin,'#422820',1.3);
+      const skin=gradient(ctx,-5,h-1,8,h+15,['#dca575','#bc8057','#925a3e','#5a3327']);
+      roundedSkin(ctx,vertices,skin);
       polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
         [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
       polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
       polygon(ctx,[[3,h+9],[7,h+9],[10,h+11],[5,h+11]],'#633b2c99',null);
     });
     const thumb=gradient(ctx,-30,-28,-6,18,['#e5b17a','#b87950','#6b3b29']);
-    polygon(ctx,[[-34,17],[-40,-3],[-34,-21],[-23,-33],[-12,-32],
+    roundedSkin(ctx,[[-34,17],[-40,-3],[-34,-21],[-23,-33],[-12,-32],
       [-3,-25],[3,-19],[0,-13],[-9,-10],[-17,-12],[-22,1],
       [-23,11]],thumb,'#422820',1.5);
     polygon(ctx,[[-23,-29],[-13,-30],[-5,-24],[-12,-25]],'#f1ca9a',null);
