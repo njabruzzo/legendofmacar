@@ -26,6 +26,8 @@ test('A partial primary or checkpoint cannot strand the final rite past the seve
   const state=await preparedRite();
   for(const slot of [saveId,saveId+'.checkpoint']){
     for(const [saved,expected] of [[7,6],[14,6],[3.4,3],[-1,0],[undefined,0],[null,0],['broken',0],
+      ['06',6],['7',6],['14',6],['2.5',0],['1e2',0],[true,0],[[3],0],
+      ...Array.from({length:7},(_,n)=>[String(n),n]),
       ...Array.from({length:7},(_,n)=>[n,n])]){
       const bytes=JSON.stringify({...state,smashes:saved});
       const data=new Map([[slot,bytes]]);
@@ -58,7 +60,7 @@ test('A partial primary or checkpoint cannot strand the final rite past the seve
 test('A stale strike count before altar preparation never skips teeth or reopens a victory',async()=>{
   const state=await preparedRite();
   for(const set of [false,undefined]){
-    for(const smashes of [9,3]){
+    for(const smashes of [9,3,'6']){
       const flags={...state.flags,set};
       const data=new Map([[saveId,JSON.stringify({...state,flags,smashes})]]);
       const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};

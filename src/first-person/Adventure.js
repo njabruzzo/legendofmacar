@@ -241,7 +241,8 @@
         // must leave that strike playable without replaying a completed rite.
         const total=L10.RITUAL.teeth;
         // Strikes only count once the altar has been prepared.
-        const strikes=state.flags.set&&Number.isFinite(state.smashes)?Math.floor(state.smashes):0;
+        const count=typeof state.smashes==='string'?savedCount(state.smashes):state.smashes;
+        const strikes=state.flags.set&&Number.isFinite(count)?Math.floor(count):0;
         state.smashes=state.won?total:Math.max(0,Math.min(total-1,strikes));
       }
       this.fx={}; this.message='';
