@@ -1,6 +1,16 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {pose,timing,forearm,sleeveGeometry,sleeveProfile,draw}=require('./Maul');
+// A point-in-polygon check on the actual projected contour keeps the
+// translucent cloth fold inside the padded sleeve throughout motion.
+function inside([x,y],polygon){
+  let contained=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const [ax,ay]=polygon[i],[bx,by]=polygon[j];
+    if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)contained=!contained;
+  }
+  return contained;
+}
 let cases=0;
 for(const quiet of [false,true])for(const rite of [false,true])
 for(let i=0;i<=100;i++){
@@ -20,6 +30,7 @@ for(let i=0;i<=100;i++){
       assert(Math.abs(Math.hypot(outline[3][0]-outline[6][0],outline[3][1]-outline[6][1])-184)<1e-8);
       assert(Math.abs(Math.hypot(outline[12][0]-elbow.x,outline[12][1]-elbow.y)-60)<1e-8);
       assert.equal(fold.length,7);
+      assert(fold.every(vertex=>inside(vertex,outline)),'Fold escaped the sleeve contour');
       cases++;
     }
   }
