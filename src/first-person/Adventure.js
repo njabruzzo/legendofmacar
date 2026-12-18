@@ -139,10 +139,10 @@
     for(let n=1;n<maps.length;n++){
       const floor=floors[n];
       if(!floor)continue;
-      // Only whole scoops advance the cache. Unreadable records already
-      // appeared spent, so keep them closed rather than paying twice.
+      // Only whole scoops advance the cache. Keep unreadable records
+      // closed to prevent duplicate rewards.
       if(floor.dig!=null){
-        const stage=typeof floor.dig==='string'?Number(floor.dig):floor.dig;
+        const stage=typeof floor.dig==='object'?NaN:Number(floor.dig);
         floor.dig=Number.isFinite(stage)?Math.max(0,Math.min(3,Math.floor(stage))):3;
       }
       // Textual false values must not unlock stairs, vaults or the final ritual.
