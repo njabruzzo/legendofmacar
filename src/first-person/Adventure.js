@@ -201,6 +201,10 @@
         for(const id of [state.weapon,state.armor]){
           if(Array.isArray(state.gear)&&typeof id==='string'&&Object.hasOwn(gear,id)&&!state.gear.includes(id))state.gear.push(id);
         }
+        // The quest record prevents a second pickup. Repair the pack without
+        // auto-equipping the hammer over the player's chosen weapon.
+        if(Array.isArray(state.found)&&state.found.includes('holy_hammer')&&
+          Array.isArray(state.gear)&&!state.gear.includes('holy_hammer'))state.gear.push('holy_hammer');
         // Decode before health recovery and ritual progress read these flags.
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
         state.dead=recoverFlag(state.dead)===true;

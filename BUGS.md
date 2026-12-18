@@ -360,3 +360,5 @@ WorgBait reproduced stale actions through Play listeners after dismissal. Requir
 - CTRL-01 · Holding Dodge across a stick release and regrip kept the earlier direction. TouchToolbar reproduced a wrong-way roll and stale direction after cancellation. New stick contact clears the snapshot. Check on a physical phone by reversing the stick before releasing Dodge.
 
 - Shield wall · Reloading outside combat after casting lost protection while keeping the focus cost. ShieldResume now checks consecutive reloads and rest. Peaceful saves carry remaining seconds separately from combat and area warnings. Check on phone after backgrounding between cast and first enemy contact.
+
+- REL-01 · InventoryRecovery reproduced a missing Holy Hammer after the floor VIII pickup was spent and only its gear entry was lost. Restore it once from the quest record, keeping the chosen weapon, existing pack order and XP through a second reload.
