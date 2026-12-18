@@ -2259,7 +2259,10 @@
         }
       }
       if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
-      if(!cast&&!this.spend(strikeCost)){this.message='Catch your breath.';return;}
+      if(!cast&&!this.spend(strikeCost)){
+        this.message='Strike requires '+strikeCost+' stamina.'+(this.guarding?' Release Block to recover.':'');
+        return;
+      }
       this.interruptedDig=t.dig;
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
