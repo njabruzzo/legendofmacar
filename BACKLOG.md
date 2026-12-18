@@ -104,3 +104,5 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 ### WORLD-01 · Excavation controls · 18 December
 
 The dig prompt now shows the next scoop with the action and announces progress in its accessible name. Keep the target steady across all three stages. DigPrompt checks recovery after each input. A 320×568 portrait capture also exposed quest text overlapping Macar’s name. Separate those HUD regions and check a full party beside the stick.
+
+- FIGHT-01 • PixieReroll checks natural rolls, saved charge state and pack text. Six failures reproduced before repair. Combined staging passed 908 checks with unchanged encounters. Verify Chrome CI and Pages.

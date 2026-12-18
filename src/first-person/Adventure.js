@@ -64,6 +64,7 @@
     wraith:['Speak a blessing','Give the nameless dead the burial prayer denied them in life.',4,15]
   };
   const mod=(n,m)=>((n%m)+m)%m;
+  const attackHits=(die,bonus,ac)=>die===20||(die!==1&&die+bonus>=ac);
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
   const startingXP=4001,brotherHPGain=5;
   const levelHP=i=>i?brotherHPGain:8;
@@ -192,6 +193,9 @@
           const member=state.party[i];
           member.up=recoverFlag(member.up);
         }
+        if(Object.hasOwn(state.flags,'dust'))state.flags.dust=state.flags.dust===true;
+        if(state.combat&&Object.hasOwn(state.combat,'dust'))
+          state.combat.dust=state.flags.dust===true&&recoverFlag(state.combat.dust)===true;
         // Camp reads the history with includes and appends the next story.
         if(state.flags.tales!=null&&!Array.isArray(state.flags.tales))state.flags.tales=[];
         recoverExperience(state);
@@ -603,8 +607,8 @@
       const s=this.s,b=s.combat;
       let die=this.roll(20);
       const bonus=2+Math.ceil(s.lv/2)+(i===0?this.bonus+2:i===2?2:0);
-      if(i===0 && die+bonus<foe.ac && b?.dust){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
-      const crit=die===20,hit=crit||(die!==1&&die+bonus>=foe.ac);
+      if(i===0 && b?.dust && !attackHits(die,bonus,foe.ac)){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
+      const crit=die===20,hit=attackHits(die,bonus,foe.ac);
       const roll=crit?'Critical':hit?'Hit':'Miss';
       if(i===0){this.fx.die=die;this.fx.hit=hit;this.fx.swing=true;}
       const dice=i?'1d6':'1d8';
