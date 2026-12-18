@@ -41,3 +41,14 @@ for(const [dust,ready] of [['false',false],['1',true],[{},false],[false,false]])
     assert.ok(inspect().includes('Spent this fight'));
   });
 }
+
+test('Spent dust stays spent after load and refreshes at the next initiative roll',async()=>{
+  const {game:g}=await restore('false');
+  assert.equal(g.s.combat.dust,false);
+  g.mobs=[];
+  g.cleanup();
+  assert.equal(g.s.combat,null);
+  g.spawn(0,['orc'],false);
+  g.alert(0);
+  assert.equal(g.s.combat.dust,true);
+});
