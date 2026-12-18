@@ -459,7 +459,10 @@
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
           restoreWindup(m);
-          if(m.key==='king'&&m.runeGuard!=null){
+          // A pursuer can resume behind cover before sight refreshes its target.
+          if(m.lost!=null&&(!Number.isFinite(m.lost)||m.lost<0))m.lost=0;
+          if(m.last!=null&&(!Number.isFinite(m.last.x)||!Number.isFinite(m.last.y)))delete m.last;
+          if(m.runeGuard!=null){
             m.runeGuard=Number.isFinite(m.runeGuard)?clamp(m.runeGuard,0,runeGuardDuration):0;
           }
           if(m.hp>0){

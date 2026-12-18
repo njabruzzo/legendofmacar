@@ -409,3 +409,5 @@ The parry notice told players to strike immediately even when the maul would hit
 ### Parry timing
 
 At 1.35 seconds the combat notice outlasted the 0.85-second window to start a riposte. Retire only the immediate instruction when turning away, starting a swing or running out of time. Preserve other feedback on the same line. Three PlayHarness cases failed before the change and passed after. Updated the isolated checkpoint frame harness. Combined staging passed 458 checks with unchanged encounter matrix.
+
+- REL-01 • Reproduced three first-step chase crashes with damaged lost time, last sighting or rune guard and a prolonged chase with negative lost time. SavedPursuit covers all four and a valid return to patrol. Combined staging with #599 and #600 passed 772 checks and unchanged encounter results. Await browser CI before release. Chrome run 50209817298 confirmed portrait revival saves health and spends one rune in laptop and emulated phone views. Pages run 50210266662 included portrait camp #597.
