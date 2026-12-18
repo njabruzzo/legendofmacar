@@ -1363,7 +1363,12 @@
         const soft=renderer.soft,rear=soft?.096:.08314;
         const ivory=tint([.62,.57,.49]),boneLight=tint([.50,.46,.41]),ochre=tint([.36,.30,.24]);
         const shade=tint([.21,.18,.16]),umber=tint([.105,.075,.064]),hollow=[.022,.012,.012];
-        const enamel=tint([.76,.69,.54]),ember=[1.6,.14,.022],fire=[2,.86,.19];
+        const enamel=tint([.76,.69,.54]);
+        // A defeated skeleton loses its eye light as it settles. Keep the
+        // sockets and eye geometry intact; reduced motion settles at once.
+        const glow=1-Math.min(1,Math.max(0,fall/(Math.PI*.5)));
+        const eyeTint=color=>color.map((value,i)=>value*glow+hollow[i]*(1-glow));
+        const ember=eyeTint([1.6,.14,.022]),fire=eyeTint([2,.86,.19]);
         for(const side of [-1,1]){
           const at=(x,d,h)=>project(side*x,y+d,h);
           const facet=(color,a,b,c,d=c)=>quad(color===hollow||color===ember||color===fire?'plain':'bone',a,b,c,d,color);
