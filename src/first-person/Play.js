@@ -895,9 +895,13 @@
         break;}
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
-      case 'camp':
+      case 'camp':{
+        const fire=g.spentDragonBreaths;
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+' rations';
-        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+' Dispersed spirits will return at dawn.</p>'+simple('rest','Rest until dawn','','primary');break;
+        t='<div class="talisman">'+pic('camp')+'</div>'+(g.campStory?'<blockquote>'+g.campStory+'</blockquote>':'')+'<p>'+(s.bag.rations?'Share one ration to restore all health and runes.':'A cold camp restores 40% health and all runes.')+(g.timers.poison?' Rest clears poison.':'')+' Dispersed spirits will return at dawn.</p>'+
+          (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
+          simple('rest','Rest until dawn','','primary');break;
+      }
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
       case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
