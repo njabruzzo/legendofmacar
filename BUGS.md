@@ -384,3 +384,7 @@ MissingRetry reproduced losing the only living autosave after a fatal dose. Keep
 ## Drow poison refresh · 18 December
 
 On 7780d0a an earlier drow bolt could reset poison and still charge the previous dose. That killed Macar at 30 Hz while he survived at 120 Hz. DoseBolts covers both dose boundaries, three movement directions, resisted and successful poisoning, and ties at 24–480 Hz. All 540 cases now agree with the event order.
+
+## Action recovery · 18 December
+
+At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. Dodge also kept a fractional remainder in saves. ActionDeadline checks both the last blocked frame and the first available frame at 60–300 Hz. Apply the same rounding tolerance used for combat contacts before checking actions or writing saves.
