@@ -1846,6 +1846,49 @@ async function checkPoisonRetreat(p,vp){
 
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
+async function checkVictoryCheckpoint(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const fixture=await p.evaluate(async id=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const live=new MacarWorld.Expedition(book).s;
+    live.days=7;
+    return {id,live,prior:localStorage.getItem(id+'.checkpoint')};
+  },id);
+  const seed=await p.evaluateOnNewDocument(({id,live})=>{
+    localStorage.setItem(id,JSON.stringify({...live,days:9,won:true}));
+    localStorage.setItem(id+'.checkpoint',JSON.stringify(live));
+  },fixture);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  const press=async selector=>{
+    await p.waitForSelector(selector,{visible:true,timeout:10000});
+    if(vp==='phone')await p.tap(selector);
+    else await p.click(selector);
+  };
+  const load='#modal.won[open] [data-cmd="load"]';
+  for(const confirm of [false,true]){
+    await press(load);
+    const cancel='#modal.load[open] .primary[data-cmd="close"]';
+    await p.waitForSelector(cancel,{visible:true,timeout:5000});
+    if(!await p.$eval(cancel,b=>document.activeElement===b))throw Error('Cancel lost checkpoint focus');
+    if(confirm)await press('#modal.load[open] [data-cmd="restore"]');
+    else{
+      if(vp==='phone')await press(cancel);
+      else await p.keyboard.press('Enter');
+      await p.waitForSelector(load,{visible:true,timeout:5000});
+      if(!await p.evaluate(id=>JSON.parse(localStorage.getItem(id)).won,id))
+        throw Error('Cancel replaced victory');
+    }
+  }
+  await p.waitForFunction(id=>!document.querySelector('#modal').open&&
+    JSON.parse(localStorage.getItem(id)).days===7,{timeout:5000},id);
+  await p.evaluate(({id,prior})=>{
+    if(prior===null)localStorage.removeItem(id+'.checkpoint');
+    else localStorage.setItem(id+'.checkpoint',prior);
+  },fixture);
+  console.log('PASS '+vp+' victory checkpoint cancel and restore');
+}
+
 async function checkCheckpointRetry(p,vp){
   const fixture=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -2231,6 +2274,7 @@ async function runExpedition(base,vp,browser){
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
+    await checkVictoryCheckpoint(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
     await checkRestoredStrike(p,vp);
