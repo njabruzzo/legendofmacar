@@ -1581,11 +1581,11 @@
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
-    slide(o,x,y,r,glide=false){
+    slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
-          if(this.timers.evade>0)return true;
+          if(dodging)return true;
           for(const m of this.mobs){
             const clearance=m.key==='firegiant'?giantClearance:.61;
             if(Math.abs(m.x-x)>=clearance)continue;
@@ -1669,7 +1669,9 @@
       const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
       const finish=exhausted?3.62:1.8;
       const x=p.x,y=p.y;
-      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
+      // The timer already reflects frame end. Only the dodge segment
+      // passes through actors, including its last fraction of a frame.
+      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29,false,true);
       else if(dx||dy){
         let cs,sn,length=1;
         if(input.turn){
