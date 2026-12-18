@@ -384,6 +384,10 @@ CompassActions checks clearing a pin by selecting the current room or the destin
 
 Shields can cover a nearby enemy even when a spirit stands beside it. Fade across the width of the shield and soften a direct overlap at the reticle. A blind reviewer preferred the revised web-072, web-084 and hall-066 software captures. The shield bearer loses some armor detail in web-096. CompanionOverlap covers both flanks, cover and defeated enemies. Check the transition on physical devices.
 
+### Preview crafted equipment
+
+The Star-Peen Hammer costs starmetal even when a better hammer is equipped. Recipes now show what the new gear replaces or which stronger item stays equipped. The preview and automatic equipment change use the same comparison. Accessible names include costs and availability. On load, a valid worn item missing from the pack is restored so it cannot be crafted twice. ForgePreview covers both slots, keyboard and touch, and repeat spending. Chromium exercised all eight stations on desktop and a simulated 360 px phone. Check legibility on physical phones.
+
 ### Forge and strongroom banners
 
 Across 15 rooms on Floors II–X, pointed hems mark a Field Forge and forked hems mark a Strongroom. Each floor has its own thread colors. A blind review favored the restrained embroidery over the first brighter version. Standards checks UV continuity, cut and unchanged room mesh budget. Chromium captured every affected room in software and SwiftShader WebGL. Verify recognition from moving approaches on target hardware.
