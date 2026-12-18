@@ -26,6 +26,9 @@
     try{return JSON.parse(text);}catch(e){return null;}
   }
   function read(key){return decode(rawRead(key));}
+  // Poison can still kill Macar after pursuit ends. Keep the existing
+  // retry until the last tick resolves or camp clears the effect.
+  function needsRetry(state){return state.combat||state.dead||state.poisonSeconds>0;}
   function store(key,obj){
     // Terminal saves belong in the primary or checkpoint, never the playable fallback.
     if(key===saveId+'.safe'&&(obj?.won||obj?.dead))return false;
@@ -43,7 +46,7 @@
         return false;
       }
       // Keep a fight and its retry history in the same atomic storage write.
-      const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
+      const saved=(key===saveId||key===checkpoint)&&needsRetry(obj)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
       const encoded=JSON.stringify(saved);
       // A renderer can still see its old snapshot after a peer saves.
@@ -101,11 +104,11 @@
     lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
   }
   function selectRetry(state,fromCheckpoint=false,safe=null){
-    if(!g.s.combat&&!g.s.dead){rememberSafe(g.s);return;}
+    if(!needsRetry(g.s)){rememberSafe(g.s);return;}
     const retry=state?._retry,kind=retry?.kind;
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
     if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
-      (kind==='checkpoint'||!target.s.combat)){
+      (kind==='checkpoint'||!needsRetry(target.s))){
       rememberSafe(target.s,kind);return;
     }
     // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
@@ -119,7 +122,7 @@
     }
     // Only legacy primary saves without embedded retry history use the separate safe slot.
     const backup=legacyPrimary?loadState(safe):null;
-    if(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won)rememberSafe(backup.s);
+    if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
     else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
@@ -1208,7 +1211,7 @@
     if(relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
-    if(!g.s.combat&&!g.s.dead){
+    if(!needsRetry(g.s)){
       rememberSafe(g.s);
       if(saved)store(saveId+'.safe',g.s);
     }
@@ -1235,7 +1238,7 @@
     if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won){
       if(store(saveId,s)&&fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
     }
-    if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
+    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
       play([s.steps%2?73:63,43],.096,'triangle');
@@ -1493,7 +1496,7 @@
     if(now-autosave>2250){
       autosave=now;
       const saved=store(saveId,g.s);
-      if(!g.s.combat&&!g.s.dead&&!g.s.won){
+      if(!needsRetry(g.s)&&!g.s.won){
         rememberSafe(g.s);
         if(saved)store(saveId+'.safe',g.s);
       }
