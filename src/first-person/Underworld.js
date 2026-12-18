@@ -327,6 +327,24 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // Earlier saves accepted a 28 cm radius. At a corner both axes can
+  // block the first 29 cm stride. Keep the original room and nearby pose.
+  function restoreClearance(world,p,fallback){
+    if(Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      if(world.free(p.x,p.y,.29))return;
+      const room=world.cell(p.x,p.y);
+      if(room&&world.free(p.x,p.y,.28)){
+        for(const dx of [0,-.012,.012])for(const dy of [0,-.012,.012]){
+          const x=p.x+dx,y=p.y+dy;
+          if(world.cell(x,y)===room&&world.free(x,y,.29)){
+            p.x=x;p.y=y;return;
+          }
+        }
+        fallback=room;
+      }
+    }
+    p.x=fallback.x;p.y=fallback.y;
+  }
   // Casks shifted west away from the piers. Slide a trapped actor just
   // past the new west edge, preserving its room and combat position.
   function clearSavedCask(world,actor,r){
@@ -524,8 +542,7 @@
       if(Number.isFinite(p.x)&&Number.isFinite(p.y))clearSavedCask(this.world,p,.29);
       // Do not coerce null or strings: arithmetic can otherwise concatenate
       // saved coordinates or poison movement and stamina with NaN on tick.
-      if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
-        Object.assign(p,{x:a.x,y:a.y});
+      restoreClearance(this.world,p,a);
       p.yaw=Number.isFinite(p.yaw)?p.yaw:0;
       // The compass walks integer ticks before the first movement update.
       // At extreme bearings a one-tick increment can round back to itself.
