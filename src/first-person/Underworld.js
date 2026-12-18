@@ -2141,7 +2141,11 @@
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
+        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12){
+          // The hit can precede the end of this simulation step.
+          const elapsed=Math.max(0,(defense.dt??0)-contact);
+          t.poison=s.poisonSeconds=4-elapsed;
+        }
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';

@@ -424,3 +424,5 @@ PenRelease checks that lifting the tip ends an attack, guard or camera drag with
 TalentRecovery reproduced lost training when all three ranks were stored as single digits in text. Verify Iron lungs remains capped after loading a rank-three checkpoint. Existing numeric ranks are unchanged.
 
 StaminaDelay reproduced missing recovery on the frame a rune finishes with Block held. Check the meter stops when the maul rises on a low-refresh display.
+
+DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
