@@ -1707,6 +1707,15 @@
       // Six one-second combat rounds. A blow already in flight uses the
       // blessing at contact, before the clock advances at the end of a step.
       for(const m of this.mobs)if(m.blessed)m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+      // A fallen caster can still have a spell in flight. Count its blessing
+      // down once per owner, even if two bolts are travelling together.
+      let fallen;
+      for(const b of this.shots)if(b.fallen!=null&&b.owner.blessed&&!fallen?.has(b.owner)){
+        const m=b.owner;
+        (fallen??=new Set()).add(m);
+        m.blessed=beforeExpiry(dt,m.blessed)?m.blessed-dt:0;
+        this.floor.remains[b.fallen].flight.blessed=m.blessed;
+      }
       if(!r||this.chiefRally!==r)return;
       if(beforeExpiry(dt,r.remaining)){
         r.remaining-=dt;
@@ -2370,23 +2379,52 @@
     canLaunchBolt(m){
       return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
     }
+    fallenCaster(b,owners){
+      const {fallen,ix,key,sx,sy,serial,life}=b;
+      if(!Number.isSafeInteger(fallen)||fallen<0||!Number.isSafeInteger(ix)||
+        !Number.isFinite(sx)||!Number.isFinite(sy)||typeof key!=='string')return;
+      const body=this.floor.remains[fallen],stamp=body?.flight,room=this.rooms[ix];
+      // Never grant a flight from the bolt alone. Match the original patrol
+      // and the releases still airborne when this particular caster fell.
+      if(!stamp||!room||body.key!==key||stamp.ix!==ix||stamp.sx!==sx||stamp.sy!==sy||
+        this.world.cell(sx,sy)!==this.world.areas[ix]||
+        !Number.isSafeInteger(stamp.hits)||!Array.isArray(stamp.releases)||stamp.releases.length>2||
+        !stamp.releases.some(r=>r&&r.serial===serial&&r.life===life)||
+        !(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key)||
+        this.mobs.some(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy))return;
+      if(!owners.has(fallen)){
+        // Derive damage and boss status from the campaign. This owner never
+        // joins the living encounter, grants XP or acts again.
+        const m=this.monster(key);
+        if(m.art!==body.art||key==='orcChief')return;
+        const blessed=this.s.n===4&&key.startsWith('orc')&&Number.isFinite(stamp.blessed)?
+          clamp(stamp.blessed,0,root.L4.SHAMAN.bless.rounds):0;
+        owners.set(fallen,{...m,hp:0,ix,sx,sy,hits:stamp.hits,blessed});
+      }
+      return owners.get(fallen);
+    }
     restoreBolts(combat){
       const saved=combat.bolts;
       delete combat.bolts;
-      if(!Array.isArray(saved)||saved.length>this.mobs.length*2)return;
+      if(!Array.isArray(saved)||saved.length>(this.mobs.length+this.floor.remains.length)*2)return;
+      const owners=new Map();
       for(const b of saved){
         if(!b)continue;
         const {x,y,z,vx,vy,life,ix,key,sx,sy,serial}=b;
         if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
           Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
           Math.abs(z-this.world.floorAt(x,y))>10)continue;
-        const owner=this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0);
+        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0):
+          this.fallenCaster(b,owners);
         if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
-          this.shots.some(shot=>shot.owner===owner&&shot.serial===serial))continue;
+          this.shots.some(shot=>shot.ix===ix&&shot.key===key&&shot.sx===sx&&shot.sy===sy&&
+            (shot.owner!==owner||shot.serial===serial)))continue;
         // Reject paths that could only have reached this position through cover.
         const origin=boltEndpoint(b,b,life-boltLife);
         if(!this.world.free(origin.x,origin.y,.02)||!this.world.clear(origin,b))continue;
-        this.shots.push(flyingBolt(owner,{x,y,z,vx,vy,life},serial));
+        const shot=flyingBolt(owner,{x,y,z,vx,vy,life},serial);
+        if(b.fallen!=null)shot.fallen=b.fallen;
+        this.shots.push(shot);
       }
       if(this.shots.length)combat.bolts=this.shots;
     }
@@ -2444,6 +2482,7 @@
           if(this.locked===m)this.locked=null;
           const body={key:m.key,art:m.art,x:m.x,y:m.y,size:m.size,yaw:m.yaw??bearing(m,this.p),
             fallDir:bearing(this.p,m),flash:0};
+          for(const b of this.shots)if(b.owner===m)b.fallen=this.floor.remains.length;
           this.floor.remains.push(body);
           this.corpses.push({...body,fallenAt:this.time});
         }
@@ -2472,6 +2511,14 @@
         this.refresh();
       }
       if(this.s.combat){
+        // Keep the release record only while the flight exists. A later
+        // checkpoint must not be able to replay a spent bolt.
+        for(const b of this.s.combat.bolts||[])if(b.fallen!=null)delete this.floor.remains[b.fallen].flight;
+        for(const b of this.shots)if(b.fallen!=null){
+          const {ix,sx,sy,hits,blessed}=b.owner;
+          const stamp=this.floor.remains[b.fallen].flight??={ix,sx,sy,hits,blessed,releases:[]};
+          stamp.releases.push({serial:b.serial,life:b.life});
+        }
         if(this.shots.length)this.s.combat.bolts=this.shots;
         else if(this.s.combat.bolts)delete this.s.combat.bolts;
       }
