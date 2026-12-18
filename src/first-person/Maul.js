@@ -22,7 +22,8 @@
       if(quiet)p=mix(idle,contact,.12*Math.sin(Math.PI*elapsed/timing.duration));
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
-      const t=clamp(1-digging/timing.dig);
+      // Each accepted dig adds one stroke without restarting the current one.
+      const t=1-(digging%timing.dig)/timing.dig;
       const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
       p=mix(idle,[832,695,-.94],quiet?depth*.08:depth);
       phase='dig';
