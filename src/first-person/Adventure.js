@@ -212,6 +212,17 @@
           return [id];
         });
       }
+      // A stale victory flag alone must not bypass the Goblin King or
+      // strand a party that killed him. Keep previously unlocked travel.
+      if(n===2){
+        const hall=maps[n].find(r=>r.id==='king-hall');
+        const group=hall&&floor.foes?.[hall.ix];
+        if(Array.isArray(group)&&group.length){
+          if(group.some(m=>m?.key==='goblinKing')){
+            if(!floors[3])floor.boss=false;
+          }else if(group.every(m=>m?.key==='goblinBoss'))floor.boss=true;
+        }else if(hall&&floor.cleared?.includes(hall.ix))floor.boss=true;
+      }
     }
   }
   class Game {

@@ -453,6 +453,7 @@
         gl.blendFunc(gl.SRC_ALPHA,tex.kind===4?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
       }else{gl.disable(gl.BLEND);gl.depthMask(true);}
     }
+    const spiritBuffers=[];
     function draw(o,stream){
       if(stream){
         gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.DYNAMIC_DRAW);
@@ -464,6 +465,9 @@
         // Settled actors keep their batch identity when their mesh is rebuilt.
         if(changed){gl.bufferData(gl.ARRAY_BUFFER,o.data,gl.STATIC_DRAW);slot.revision=o.revision;}
       }
+      paint(o);
+    }
+    function paint(o){
       bind(o.key,o.opacity);
       gl.vertexAttribPointer(props[0],3,gl.FLOAT,false,32,0);
       gl.vertexAttribPointer(props[1],2,gl.FLOAT,false,32,12);
@@ -472,6 +476,8 @@
     }
     return {reset(){
       for(const {id} of slots.values())gl.deleteBuffer(id);slots.clear();
+      for(const id of spiritBuffers)gl.deleteBuffer(id);
+      spiritBuffers.length=0;
     },draw(cam,stat,dynamic){
       gl.viewport(0,0,scene.width,scene.height);
       gl.depthMask(true);gl.clearColor(...cam.mist,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -486,9 +492,19 @@
       const spirits=dynamic.filter(o=>texture(o.key).kind===5);
       if(spirits.length){
         mask=true;gl.colorMask(false,false,false,false);
-        for(const o of spirits)draw(o,true);
+        // Each batch keeps its pose through both passes, even when several
+        // brothers use the same texture. Refresh every visible slot next frame.
+        for(let i=0;i<spirits.length;i++){
+          const buffer=spiritBuffers[i]??=gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,spirits[i].data,gl.DYNAMIC_DRAW);
+          paint(spirits[i]);
+        }
         mask=false;gl.colorMask(true,true,true,true);gl.depthFunc(gl.EQUAL);
-        for(const o of spirits)draw(o,true);
+        for(let i=0;i<spirits.length;i++){
+          gl.bindBuffer(gl.ARRAY_BUFFER,spiritBuffers[i]);
+          paint(spirits[i]);
+        }
         gl.depthFunc(gl.LEQUAL);
       }
       for(const o of dynamic){
