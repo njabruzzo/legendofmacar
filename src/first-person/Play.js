@@ -258,12 +258,20 @@
         node.gain.value=opts.levels[key]/100;node.connect(master);
       }
       mix();
+      // Finish the synchronous audio graph before starting the score.
+      // A failed device must not leave an unusable context to be resumed.
+      ambience();
       score=MacarScore.create(sound,buses.music);
       music();
-      window.setInterval(music,100);
-      ambience();
       resumeAudio();
-    }catch(e){air=null;console.warn('Could not start dungeon audio',e);}
+      window.setInterval(music,100);
+    }catch(e){
+      const failed=sound;
+      sound=master=air=pan=grain=score=null;
+      for(const key of Object.keys(channels))delete buses[key];
+      try{failed?.close?.().catch(()=>{});}catch{}
+      console.warn('Could not start dungeon audio',e);
+    }
   }
   function play(notes,duration=.18,wave='sine'){
     if(!opts.sound||!sound||!master)return;
