@@ -163,7 +163,7 @@
     const wrist=[x*36,y*36],nx=-y,ny=x;
     const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
       [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
-    const fingers=[31,37,34,25].map((tip,i)=>{
+    const fingers=[21,26,24,18].map((tip,i)=>{
       const h=-29+i*15,root=-24+i*1.5;
       return [[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
         [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]];
@@ -176,14 +176,20 @@
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
     polygon(ctx,heel,palm,'#422820',1.5);
-    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[23,-23],[30,13],
-      [20,28],[-15,32],[-34,19],[-38,2]],palm);
+    paintPads(ctx,fingers);
+    ctx.restore();
+  }
+  const paintPads=retainedLayer(44,40,80,80,drawPads);
+  function drawPads(ctx,fingers){
+    const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
+    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[22,-23],[25,13],
+      [17,28],[-15,32],[-34,19],[-38,2]],palm);
     // Four tapered finger pads curl over the shaft; the middle finger
     // reaches furthest, the little finger shortest.
     fingers.forEach((vertices,i)=>{
       const h=-29+i*15,tip=vertices[4][0];
-      const skin=gradient(ctx,-5,h-1,8,h+15,['#dca575','#bc8057','#925a3e','#5a3327']);
-      roundedSkin(ctx,vertices,skin);
+      const skin=gradient(ctx,0,h,0,h+14,['#efb378','#b9754c','#84442f','#45271e']);
+      roundedSkin(ctx,vertices,skin,'#331d1a',1.65);
       polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
         [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
       polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
@@ -195,7 +201,6 @@
       [-23,11]],thumb,'#422820',1.5);
     polygon(ctx,[[-23,-29],[-13,-30],[-5,-24],[-12,-25]],'#f1ca9a',null);
     polygon(ctx,[[-32,-4],[-24,-13],[-19,-11],[-25,-6]],'#70442f',null);
-    ctx.restore();
   }
   // Contact occlusion follows the tapered shaft, behind each fist. The
   // exposed edges fall away from the hand instead of floating above it.
@@ -216,6 +221,32 @@
     ctx.lineJoin='round';
     arm(ctx,rig.grips[0],true);arm(ctx,rig.grips[1],false);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
+    paintWeapon(ctx);
+    fist(ctx,rig,0);fist(ctx,rig,1);
+    ctx.restore();ctx.restore();
+  }
+  const paintWeapon=retainedLayer(128,464,264,480,drawWeapon);
+  // Only shaft-local artwork is invariant. Rebuild the heel and arm every pose.
+  // Two samples per unit keep the edges smooth when the shaft rotates.
+  function retainedLayer(x,y,width,height,paint){
+    let layer;
+    return (ctx,data)=>{
+      const doc=ctx.canvas?.ownerDocument;
+      if(!doc?.createElement||!ctx.drawImage)return paint(ctx,data);
+      if(!layer){
+        const surface=doc.createElement('canvas');
+        surface.width=2*width;surface.height=2*height;
+        const ink=surface.getContext('2d');
+        if(!ink||ink.isContextLost?.())return paint(ctx,data);
+        ink.scale(2,2);ink.translate(x,y);ink.lineJoin='round';
+        paint(ink,data);
+        surface.addEventListener('contextlost',()=>{layer=null;},{once:true});
+        layer=surface;
+      }
+      ctx.drawImage(layer,-x,-y,width,height);
+    };
+  }
+  function drawWeapon(ctx){
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
     polygon(ctx,[[-12,10],[12,10],[10,-399],[-10,-399]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
@@ -254,8 +285,6 @@
     ctx.strokeStyle='#c1af79';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-40,-417);ctx.lineTo(4,-417);ctx.lineTo(-18,-398);ctx.lineTo(5,-377);ctx.moveTo(-18,-425);ctx.lineTo(-18,-370);ctx.stroke();
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
-    fist(ctx,rig,0);fist(ctx,rig,1);
-    ctx.restore();ctx.restore();
   }
   const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
