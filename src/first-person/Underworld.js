@@ -473,6 +473,13 @@
       // Rune effects resolve immediately. Resume only the remaining brace.
       this.timers.swing=restoredSeconds(s,'castSeconds',maulTiming.cast);
       this.swingKind=this.timers.swing?'rune':null;
+      // Never restore a target or windup. Only an already resolved swing
+      // can leave a recovery interval, mutually exclusive with a rune cast.
+      if(this.timers.swing)delete s.maulRecovery;
+      else{
+        this.timers.swing=restoredSeconds(s,'maulRecovery',maulTiming.duration-maulTiming.contact+1e-9);
+        if(this.timers.swing)this.swingKind='maul';
+      }
       this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;
       this.mobs=[];this.locked=null;this.scout=null;
@@ -2459,6 +2466,7 @@
       attack.remaining-=dt;
       if(attack.remaining>1e-9)return;
       this.pendingStrike=null; // Consume before effects/cleanup: exactly one impact.
+      if(this.timers.swing>0)this.s.maulRecovery=this.timers.swing;
       this.fx.swing=true;
       const m=attack.target,p=this.p,s=this.s;
       if(!m||m.hp<=0||this.suspended(m)||!this.mobs.includes(m))return;
@@ -2551,6 +2559,10 @@
       for(const k in t)t[k]=Math.max(0,t[k]-(k==='dig'?scoopDt:dt));
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;
       else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
+      if(this.s.maulRecovery!==undefined){
+        if(t.swing>0)this.s.maulRecovery=t.swing;
+        else delete this.s.maulRecovery;
+      }
       if(t.stun>0)this.s.stunSeconds=t.stun;
       else if(this.s.stunSeconds!==undefined)delete this.s.stunSeconds;
       if(t.brew>0)this.s.brewSeconds=t.brew;
@@ -2631,7 +2643,7 @@
     finishCamp(){
       // Nothing started before rest should move Macar or land a hit at dawn.
       for(const key in this.timers)this.timers[key]=0;
-      for(const key of ['brewSeconds','castSeconds','regenSeconds','stunSeconds'])delete this.s[key];
+      for(const key of ['brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
       this.p.stamina=100;
       delete this.p.dodgeState;
       this.dash={x:0,y:0};
