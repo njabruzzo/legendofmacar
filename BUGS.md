@@ -1,6 +1,18 @@
 # Defects and investigations
 
+## Enemy recovery · 18 December
+
+SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
+
+## Enemy contact · 18 December
+
+WindOrder checks 499, 500 and 501 ms projectile contacts against a 500 ms swing. Ordering now shares the windup tolerance, preserving melee priority only on ties or earlier swings.
+
+WindDeadline caught delayed melee and spell releases from floating-point residue. Snap contact within one nanosecond of frame end. All seven rates from 30 to 240 Hz passed locally. Check guard timing against a restored windup on hardware.
+
 ## Spell and poison order · 18 December
+
+ReleaseDose covers a spell launched during the same step as lethal poison. An 18 ms hit now precedes a 19 ms dose at 30 and 50 Hz as well as faster rates. Poison retains exact ties.
 
 DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
 
@@ -392,3 +404,11 @@ At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. 
 ## Final altar strike count · 18 December
 
 RitualRecovery reproduced six completed strikes resetting to zero when a prepared save held “06”. Read digit strings consistently with other saved counts. Both primary saves and manual checkpoints preserve progress, require the final strike and award victory XP once. Unprepared altars ignore stale counts.
+
+## Empty guard · 18 December
+
+EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina now drops Block immediately, preventing a false stun at 30–60 Hz. Verify two rapid impacts with a held touch guard at 10, 11 and 20 stamina.
+
+## Guard recovery · 18 December
+
+GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.

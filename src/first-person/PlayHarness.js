@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
 
-module.exports=async function bootPlay({coarse=false,audio={},localStorage={getItem(){return null;},setItem(){}}}={}){
+module.exports=async function bootPlay({coarse=false,audio={},firstDrawError,localStorage={getItem(){return null;},setItem(){}}}={}){
   const listeners={},elements={};
   const getElementById=id=>elements[id]??={
     events:{},addEventListener(name,fn){this.events[name]=fn;},querySelector(){return null;},querySelectorAll(){return [];},
@@ -20,6 +20,12 @@ module.exports=async function bootPlay({coarse=false,audio={},localStorage={getI
     MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
     MacarView:{adapt(){},picture:()=>'',prepare(){},render(g){game=g;}}
   });
+  let startupFailure,reportedError;
+  if(firstDrawError){
+    ctx.MacarView.render=()=>{throw firstDrawError;};
+    ctx.MacarStartup={fail(message){startupFailure=message;}};
+    ctx.console={...console,error(error){reportedError=error;}};
+  }
   ctx.window=ctx;
   const run=file=>vm.runInContext(read(file),ctx,{filename:file});
   for(const [,file] of read('first-person.html').matchAll(/<script src="(src\/[^"]+\.js)"/g)){
@@ -29,6 +35,11 @@ module.exports=async function bootPlay({coarse=false,audio={},localStorage={getI
   run('src/first-person/Score.js');
   run('src/first-person/Play.js');
   await new Promise(resolve=>setImmediate(resolve));
+  if(firstDrawError){
+    assert.equal(reportedError,firstDrawError);
+    assert.ok(startupFailure&&!step,'startup failed before animation');
+    return {startupFailure,document,elements,listeners};
+  }
   assert.ok(elements.loading.hidden&&game&&step,'game booted');
   return {view:ctx.MacarView,get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
 };

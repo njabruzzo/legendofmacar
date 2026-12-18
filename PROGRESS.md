@@ -60,3 +60,9 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - BoltWarning · A bolt on a clear 17.02 m line from the entrance hit at 144 and 240 Hz on its exact expiry. Windup, flight, impact and removal now agree at 24–480 Hz. The regression checks one millisecond before and after the boundary as well as ties.
 
 - StaminaMeter · A second of recovery from two stamina could leave the meter at 21 and reject Dodge. Ten frame rates now agree on 22 and a zero balance after Dodge. Checked 144 cost boundaries including fractional balances 0.001 above and below each threshold.
+
+- CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. The browser smoke now checks a mixed pair after JSON restoration on laptop and emulated phone. Verify an actual slot reload on hardware.
+
+- RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
+
+- RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.

@@ -1,5 +1,9 @@
 # Resume development
 
+Floor IX · DragonBreath checks entry at the exact breath cooldown and just before it at seven frame rates. Verify the cone and retreat cue on a phone when Macar steps into range as the second breath becomes available.
+
+PrayerRecovery checks Talpor’s choice at seven frame rates. With Macar below half health, verify the heal cue and HP when prayer becomes available on Talpor’s action frame.
+
 QueuedGuardPose checks walk, sneak, sprint and sprint exhaustion when Block is held through maul recovery at 30–240 Hz. Verify on touch hardware that holding forward and Block after a strike slows Macar as the guard rises. Check that a depleted stamina bar cannot parry.
 
 Verify on a narrow phone that a checkpoint with three HP and two remaining poison ticks warns of fatal risk on the death screen. Cancel a load and confirm current progress remains intact.
