@@ -160,7 +160,9 @@
       // Textual false values must not unlock stairs, vaults or the final ritual.
       for(const key of ['guard','lever','boss']){
         const value=floor[key];
-        if(value==null||value===0||value===1||typeof value==='boolean')continue;
+        // Missing boss markers need the same encounter evidence as corrupt ones.
+        if(value==null&&(key!=='boss'||n===1))continue;
+        if(value===0||value===1||typeof value==='boolean')continue;
         const flag=recoverFlag(value);
         floor[key]=flag===true;
         if(key!=='boss'||typeof flag==='boolean'||n===1)continue;

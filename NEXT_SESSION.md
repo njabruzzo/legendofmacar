@@ -1,5 +1,7 @@
 # Resume development
 
+FloorFlags checks missing boss markers on floors II–X with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
+
 EntranceAim checks aligned fallen brothers and all 24 awakening orders. On a phone, line up Pordum and Orbo from either side. Confirm the prompt names the nearer brother and the other stays fallen after interaction.
 
 ModalKeyboard checks Shift+Tab and focused HUD buttons. Chrome CI 50353277093 passed bidirectional navigation on laptop and emulated phone. SneakHelp checks the desktop Controls text and excludes keyboard hints on touch. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
