@@ -442,9 +442,12 @@
         b.timber++;this.say('Search · '+d+' + '+bonus+' vs 11. Just a length of sound timber.');
       }
     }
+    restoredHealth(p,all){
+      return all?p.max:Math.min(p.max,p.hp+Math.ceil(p.max*.4));
+    }
     restore(all=false){
       const s=this.s;
-      s.party.forEach(p=>{if(p.up)p.hp=all?p.max:Math.min(p.max,p.hp+Math.ceil(p.max*.4));});
+      s.party.forEach(p=>{if(p.up)p.hp=this.restoredHealth(p,all);});
       s.focus=3;
     }
     camp(){
