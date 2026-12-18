@@ -5,7 +5,7 @@
   const {axes,stride,gap,offset,dist}=root.MacarWorld;
   function batches(masonry=false){
     const groups=new Map();
-    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0){
+    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
       if(!groups.has(tex))groups.set(tex,[]);
       const out=groups.get(tex);
       const [r,g,b1]=typeof tone==='number'?[tone,tone,tone]:tone;
@@ -14,7 +14,7 @@
       // the baked light continuous over tile boundaries and along ramp edges.
       if(masonry){
         const steps=p=>Math.max(1,Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])/.86));
-        const w=steps(b),h=steps(d);
+        const w=rows?1:steps(b),h=rows||steps(d);
         if(w*h>1){
           function emit(i,j){
             const s=i/w,t=j/h;
@@ -240,6 +240,18 @@
         }
       }
     }
+    // Keep the hammer weave. The thread color follows the floor, the cut marks the room.
+    const thread={
+      2:[1.08,1.01,.54], // bronze
+      3:[.95,1.19,1.58], // spider silk
+      4:[1.14,.80,.46], // rust
+      5:[1.03,.78,1.53], // violet
+      6:[1.29,1,.39], // embers
+      7:[.74,1.24,1.64], // cold stone
+      8:[.78,1.31,.79], // the Eye
+      9:[1.25,.61,.45], // dragon blood
+      10:[1.22,1.32,1.01] // temple gold
+    }[g.s.n];
     const pens={'moved-wargs-deep':'claw','moved-wargs-mid':'cross','moved-wargs-east':'rust'};
     for(const a of g.world.areas){
       ({quad,finish,model}=batches(true));
@@ -422,7 +434,17 @@
             grille(pos,k,u-r,u+r,pen);
           }else if(a.hall||!a.cave){
             const banner=Math.min((hi-lo)*.29,.86);
-            span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
+            const id=g.rooms[a.ix].id;
+            if(thread&&(id==='forge'||id==='chest')){
+              const hem=1.49,cut=banner*.54;
+              const edge=id==='forge'?hem+cut:hem,center=id==='forge'?hem:hem+cut;
+              const at=(x,height)=>pos(x,k-.098,height);
+              const left=u-banner,right=u+banner,top=H-.89;
+              // Each half is at most .86 m wide. Match rows along the shared seam.
+              const rows=Math.ceil((top-hem)/.86);
+              quad('cloth',at(left,edge),at(u,center),at(u,top),at(left,top),thread,.5,1,0,0,rows);
+              quad('cloth',at(u,center),at(right,edge),at(right,top),at(u,top),thread,.5,1,.5,0,rows);
+            }else span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
             box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
           }
           // Keep the mining face clear of the torch bracket and loose stones.

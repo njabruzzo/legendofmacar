@@ -380,6 +380,10 @@ CompassActions checks clearing a pin by selecting the current room or the destin
 
 Shields can cover a nearby enemy even when a spirit stands beside it. Fade across the width of the shield and soften a direct overlap at the reticle. A blind reviewer preferred the revised web-072, web-084 and hall-066 software captures. The shield bearer loses some armor detail in web-096. CompanionOverlap covers both flanks, cover and defeated enemies. Check the transition on physical devices.
 
+### Forge and strongroom banners
+
+Across 15 rooms on Floors II–X, pointed hems mark a Field Forge and forked hems mark a Strongroom. Each floor has its own thread colors. A blind review favored the restrained embroidery over the first brighter version. Standards checks UV continuity, cut and unchanged room mesh budget. Chromium captured every affected room in software and SwiftShader WebGL. Verify recognition from moving approaches on target hardware.
+
 ### Software spirit silhouettes
 
 A blind review of seven matched software stills favored the candidate for clearer helmets and shields in 03-rally and hall-096. The reviewer found web-072 nearly tied and the overlapping spirit hard to identify. Keep that case open. SpiritRim covers grazing light, winding, fade and opaque shading. No target hardware timing or moving comparison yet.
