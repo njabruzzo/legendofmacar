@@ -183,9 +183,9 @@
         const door=maps[n].find(r=>r.action==='door');
         const group=door&&floor.foes?.[door.ix];
         if(unreadableGuard&&Array.isArray(group)&&!group.length)floor.guard=true;
-        // A surviving ruby guardian contradicts the lever record. Keep
-        // the stair and lift sealed until the encounter is won again.
-        else if(Array.isArray(group)&&group.some(m=>m?.hp>0&&m.key===Table.level(n).rubyGuardian.key)){
+        // Guardians stay in the group until cleanup records victory.
+        // Missing HP is repaired later and cannot establish a kill.
+        else if(Array.isArray(group)&&group.some(m=>m?.key===Table.level(n).rubyGuardian.key)){
           floor.lever=false;
         }
       }

@@ -47,6 +47,11 @@ for(const marker of [...lostMarkers,0,false,'0','false']){
   const live=JSON.parse(JSON.stringify(g.s));
   live.floors[1].guard=marker;
   live.floors[1].lever=true;
+  const damaged=JSON.parse(JSON.stringify(live));
+  for(const foe of damaged.floors[1].foes[g.s.ix])delete foe.hp;
+  const repaired=new Expedition(book,damaged,()=>.5);
+  assert(repaired.floor.foes[g.s.ix].some(foe=>foe.hp>0));
+  assert.equal(repaired.stair,false,'repairing guardian HP must keep the stair sealed');
   const contested=new Expedition(book,live,()=>.5);
   assert(!contested.floor.guard,'a live guardian prevents inferred completion');
   assert.equal(contested.stair,false,'the same guardian must keep the stair sealed');
