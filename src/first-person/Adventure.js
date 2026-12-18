@@ -643,7 +643,7 @@
       if(i===1){hurt(e,this.dice('3d8'));e.ac=Math.max(7,e.ac-3);}
       if(i===2)this.enemies.slice(0,3).forEach(m=>hurt(m,this.dice('2d6')));
       if(i===4){s.party.forEach((p,j)=>this.heal(j,this.dice('2d8')+s.lv));this.fx.heal=true;}
-      this.say(roster[i].power+' · '+(i===4?'The company recovers.':i===3?'All damage blocked.':total+' damage'));
+      this.say(roster[i].power+' · '+(i===4?'The company recovers.':i===3?'Enemy attacks blocked.':total+' damage'));
       return true;
     }
     retaliate(guarding,opening=false){

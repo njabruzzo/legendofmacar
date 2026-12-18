@@ -596,7 +596,9 @@
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
       else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
     }
-    const combatHint=g.guarding?guardHint:t.shield?'Shield wall':t.poison?'Poisoned':
+    const shieldHint=t.shield&&!g.suppressed?
+      'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
+    const combatHint=g.guarding?guardHint:shieldHint?shieldHint:t.poison?'Poisoned':
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
