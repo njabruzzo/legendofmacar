@@ -1713,6 +1713,41 @@ async function checkWorgDecision(p,vp){
   console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
 }
 
+async function checkNarrowTooth(p,vp){
+  if(vp!=='phone')return;
+  const id='legendofmacar.underworld.book1.v2';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    g.floor.lever=true;g.travel(2);
+    g.s.ix=23;
+    g.floor.cleared.push(23);
+    g.floor.foes[23]=[];
+    Object.assign(g.p,{x:49.5,y:14.5,yaw:1.663});
+    return g.s;
+  });
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const seed=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=()=>{};});
+    await p.waitForSelector('#prompt [data-cmd="approach"]',{visible:true,timeout:5000});
+    await p.evaluate(()=>{
+      for(const cmd of ['use','approach']){
+        const b=document.querySelector('#prompt [data-cmd="'+cmd+'"]');
+        const r=b.getBoundingClientRect();
+        if(r.left<0||r.right>innerWidth||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Unreachable paired control '+cmd);
+      }
+    });
+    await p.tap('#prompt [data-cmd="use"]');
+    await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).found.includes('grond_tooth_electrum_2'),{timeout:5000},id);
+    console.log('PASS narrow phone takes tooth beside distant approach');
+  }finally{await p.setViewport(VP.phone);}
+}
+
 // Seed only this reload so the outgoing expedition cannot replace our fixture.
 async function checkPursuitAutosave(p,vp){
   const id='legendofmacar.underworld.book1.v2';
@@ -2176,6 +2211,7 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkWorgDecision(p,vp);
+    await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
     await checkCheckpointRetry(p,vp);
