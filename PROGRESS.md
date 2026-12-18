@@ -2,6 +2,8 @@
 
 ## Book I · 18 December 2026
 
+- RuneCountdown checks keyboard and touch guidance while recovering from a cast. The Rune and Drink controls share countdown formatting. Verify that both timers remain legible on a narrow phone.
+
 - AutosaveStatus exercises primary and backup quota failures and recovery. The room label shows failed or paused saves during exploration. A menu badge and accessible name carry the warning into combat when the room label is hidden. Verify narrow phone readability on hardware.
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
