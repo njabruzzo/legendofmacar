@@ -134,6 +134,17 @@
     for(let n=1;n<maps.length;n++){
       const floor=floors[n];
       if(!floor)continue;
+      // Textual false values must not unlock stairs, vaults or the final ritual.
+      for(const key of ['guard','lever','boss']){
+        if(typeof floor[key]==='string')floor[key]=recoverFlag(floor[key]);
+      }
+      for(const key of ['open','vaults','traps','awake']){
+        const flags=floor[key];
+        if(!flags||typeof flags!=='object')continue;
+        for(let ix=0;ix<maps[n].length;ix++){
+          if(typeof flags[ix]==='string')flags[ix]=recoverFlag(flags[ix]);
+        }
+      }
       for(const field of ['visited','searched','cleared','looted']){
         const ids=floor[field];
         if(!Array.isArray(ids))continue;
