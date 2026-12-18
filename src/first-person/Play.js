@@ -425,7 +425,8 @@
       return '<div class="warn arcane">Water blocks the Ember Lord</div>';
     if(g.dragonBreath){
       const danger=g.breathDanger;
-      return bar(g.dragonBreath,danger?'Dragon fire · Sidestep or dodge':'Dragon fire · Stay clear',danger);
+      const escape=g.canDodge?'Dragon fire · Sidestep or dodge':'Dragon fire · Sidestep';
+      return bar(g.dragonBreath,danger?escape:'Dragon fire · Stay clear',danger);
     }
     if(g.galleryStrike){
       const danger=g.galleryDanger;
