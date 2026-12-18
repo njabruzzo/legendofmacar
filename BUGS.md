@@ -1,8 +1,14 @@
 # Defects and investigations
 
+## Patrol movement after reload · P1 · 18 December
+
+A missing patrol mode blocked stealth and skipped the opening turn. PatrolRecovery covers four malformed values, all three valid modes and a committed slam. The combined local suite passed 1,111 checks with unchanged encounter results.
+
+Chrome run 50244030904 passed the 320 × 568 candle route and joystick drag with five portraits. Physical touch remains unverified.
+
 ## Vault position after reload · P1 · 18 December
 
-A lost seal map closed a claimed vault and displaced Macar to room center. Recover the passage from a confirmed chest claim before validating the camera. Unrecognized seal values alone cannot unlock an unclaimed vault. VaultPositionRecovery reproduced both failures and passed after repair. Check the map and return walk on a physical device.
+A lost seal map closed a claimed vault and displaced Macar to room center. Recover the passage from a confirmed chest claim before validating the camera. Unrecognized seal values alone cannot unlock an unclaimed vault. VaultPositionRecovery reproduced both failures and passed after repair. A local audit restored all 52 claimed vault positions across ten cleared floors and walked to each room center without respawning a chest. Check the map and return walk on a physical device.
 
 - REL-01 • CrownChoiceRecovery reproduced a skipped Bone Crown decision from malformed saved flags. Preserve wear and break, reject unknown commands and retain existing tooth checks. Combined staging passed 887 tests with unchanged encounter results. Verify Chrome CI and Pages.
 
