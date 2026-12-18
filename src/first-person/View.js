@@ -1233,7 +1233,8 @@
       const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-(quiet?0:.10*hit),.73], neck=[0,chest[1],.883];
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r)=>part(a,b,r,w,'plain',skin);
-        const y=chest[1],jaw=.844-.026*wind;
+        // The jaw opens through the strike rather than snapping shut at contact.
+        const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
         // Project the animated step back onto the motion direction to
         // recover its sign without evaluating the stride wave again.
