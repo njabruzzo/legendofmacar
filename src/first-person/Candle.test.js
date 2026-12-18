@@ -67,6 +67,8 @@ test('The trail panel respects an existing marker and offers none after the last
   frame(80);frame(80);
   use();
   assert.match(elements.modal.innerHTML,/Replace compass marker/);
+  assert.match(elements.modal.innerHTML,/2 passages away · Take the north exit/);
+  assert.equal(g.floor.pin,3);
   use();
   assert.ok(!elements.modal.open);
   assert.equal(g.floor.pin,3);
