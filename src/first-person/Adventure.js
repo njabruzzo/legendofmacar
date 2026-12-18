@@ -188,15 +188,13 @@
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
         state.dead=recoverFlag(state.dead)===true;
         state.won=recoverFlag(state.won)===true;
-        if(Object.hasOwn(state.flags,'set'))state.flags.set=recoverFlag(state.flags.set)===true;
-        for(const key of ['bronze','dust','toy']){
-          if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key]);
+        for(const key of ['set','bronze','dust','toy']){
+          if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key])===true;
         }
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
           member.up=recoverFlag(member.up)===true;
         }
-        if(Object.hasOwn(state.flags,'dust'))state.flags.dust=state.flags.dust===true;
         if(state.combat&&Object.hasOwn(state.combat,'dust'))
           state.combat.dust=state.flags.dust===true&&recoverFlag(state.combat.dust)===true;
         // Camp reads the history with includes and appends the next story.
