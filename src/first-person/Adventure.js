@@ -353,6 +353,8 @@
       // partial save has stale room loot markers.
       const brother=kinIndex.get(c.action);
       if(brother>0)return s.party[brother].up?null:c.action;
+      // The blessing is permanent even after its current combat reroll is spent.
+      if(c.action==='pixie')return s.flags.dust?null:c.action;
       if(f.looted.includes(c.ix))return null;
       return c.action;
     }
@@ -548,7 +550,7 @@
           s.bag.gp=Math.max(0,s.bag.gp-1);this.xp(500);break;
         case 'noz':this.fx.panel='shop';return;
         case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
-        case 'pixie':s.flags.dust=true;this.say('The pixie brushes your eyes with silver dust. Your first miss in each fight can be rerolled.');break;
+        case 'pixie':s.flags.dust=true;this.say('The pixie dusts your eyelids with silver. She rerolls your first failed attack roll each fight.');break;
         case 'eggs':s.bag.gp+=90;this.say('Three golden eggs · 90 gold.');break;
         case 'ore':s.bag.starmetal+=3;s.bag.ironstone+=3;this.say('You chip loose three pieces each of starmetal and ironstone.');break;
         case 'forge':this.fx.panel='forge';return;
@@ -643,7 +645,13 @@
       const s=this.s,b=s.combat;
       let die=this.roll(20);
       const bonus=2+Math.ceil(s.lv/2)+(i===0?this.bonus+2:i===2?2:0);
-      if(i===0 && b?.dust && !attackHits(die,bonus,foe.ac)){die=this.roll(20);b.dust=false;this.note('Pixie dust · Rerolled a miss.');}
+      if(i===0&&b?.dust&&!attackHits(die,bonus,foe.ac)){
+        const miss=die;
+        die=this.roll(20);
+        b.dust=false;
+        this.fx.reroll={miss,die};
+        this.note('Pixie dust · '+miss+' → '+die);
+      }
       const crit=die===20,hit=attackHits(die,bonus,foe.ac);
       const roll=crit?'Critical':hit?'Hit':'Miss';
       if(i===0){this.fx.die=die;this.fx.hit=hit;this.fx.swing=true;}
