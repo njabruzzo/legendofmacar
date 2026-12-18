@@ -250,7 +250,10 @@
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
     polygon(ctx,[[-12,10],[12,10],[10,-399],[-10,-399]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
-    for(let i=0;i<20;i++){ctx.beginPath();ctx.moveTo(-11,-22-i*14);ctx.lineTo(11,-30-i*14);ctx.stroke();}
+    // Parallel grain marks do not overlap; submit them in one stroke.
+    ctx.beginPath();
+    for(let i=0;i<20;i++){ctx.moveTo(-11,-22-i*14);ctx.lineTo(11,-30-i*14);}
+    ctx.stroke();
     gripContactShadows(ctx);
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
     const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
