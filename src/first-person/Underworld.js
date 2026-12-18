@@ -335,6 +335,7 @@
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
+  const dodgeDuration=.27;
   const maulReach=2.78,maulArc=.63;
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
   function restoreWindup(m){
@@ -458,6 +459,12 @@
         // Only settled pose data belongs on a body. Leave the saved record intact.
         .map(({key,art,x,y,size,yaw,fallDir})=>({key,art,x,y,size,yaw,fallDir,flash:0,fallenAt:this.time-2}));
       this.shots=[];this.effects=[];this.dash={x:0,y:0};
+      const dodge=p.dodgeState;
+      if(Number.isFinite(dodge?.remaining)&&dodge.remaining>0&&dodge.remaining<=dodgeDuration&&
+        Number.isFinite(dodge.x)&&Number.isFinite(dodge.y)&&Math.abs(Math.hypot(dodge.x,dodge.y)-1)<1e-9){
+        this.dash={x:dodge.x,y:dodge.y};
+        this.timers.evade=dodge.remaining;
+      }else delete p.dodgeState;
       for(const r of this.rooms){
         // Partial groups record real kills. An empty hostile room needs
         // either its encounter or its recorded victory restored.
@@ -1436,7 +1443,8 @@
       this.spend(dodgeCost);
       const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
-      this.timers.evade=.27;this.fx.dodge=true;
+      this.p.dodgeState={...this.dash,remaining:dodgeDuration};
+      this.timers.evade=dodgeDuration;this.fx.dodge=true;
     }
     walk(dt,input,dashDt=Math.min(dt,this.timers.evade)){
       const p=this.p,s=this.s,t=this.timers;
@@ -1675,7 +1683,7 @@
       if(this.validShield(shield)&&Object.keys(mark).every(k=>saved[k]===mark[k])){
         mark.shield=this.timers.shield=shield;
       }
-      if(!beforeExpiry(mark.remaining,this.timers.shield))mark.remaining=Math.max(grace,mark.remaining);
+      if(!beforeExpiry(mark.remaining,Math.max(this.timers.shield,this.timers.evade)))mark.remaining=Math.max(grace,mark.remaining);
     }
     restoreBreath(){
       const m=this.dragon,b=m.breath;
@@ -2444,6 +2452,10 @@
       else if(this.s.castSeconds!==undefined)delete this.s.castSeconds;
       if(t.brew>0)this.s.brewSeconds=t.brew;
       else if(this.s.brewSeconds!==undefined)delete this.s.brewSeconds;
+      if(this.p.dodgeState){
+        if(t.evade>0)this.p.dodgeState.remaining=t.evade;
+        else delete this.p.dodgeState;
+      }
       this.recordShield();
       if(Math.ceil(t.poison/2)<oldPoison){
         this.fx.poisonDamage=2;
