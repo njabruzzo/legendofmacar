@@ -1231,15 +1231,14 @@
         }
       }
       const hip=[0,0,.45], chest=[0,-.10*wind+.14*strike-(quiet?0:.10*hit),.73], neck=[0,chest[1],.883];
+      // Recover the stride phase from resolved travel, independent of steering.
+      const phase=gait*(m.moveForward??1)+lateral*(m.moveSide??0);
+      const liftPhase=Math.sign(phase)*Math.min(.075,Math.hypot(gait,lateral));
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r)=>part(a,b,r,w,'plain',skin);
         // The jaw opens through the strike rather than snapping shut at contact.
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
-        // Project the animated step back onto the motion direction to
-        // recover its sign without evaluating the stride wave again.
-        const phase=gait*(m.moveForward??1)+lateral*(m.moveSide??0);
-        const liftPhase=Math.sign(phase)*Math.min(.075,Math.hypot(gait,lateral));
         bone([0,0,.43],neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
         bone([-.17,y,.742],[.17,y,.742],.029);
@@ -1466,7 +1465,7 @@
       for(const side of [-1,1]){
         const stride=giant?1-Math.min(1,1.8*(wind+strike)):1;
         const step=side*gait*.95*stride,sideStep=side*lateral*stride;
-        const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.35;
+        const lift=Math.max(0,side*liftPhase)*.35*.95*stride;
         const knee=[side*(.105+.035*buckle)+sideStep*.32,step+.09*buckle,.24+lift*.5-.5*drop];
         const foot=[side*(giant?.15:.12)+sideStep*.65,-step*.7,.06+lift];
         if(giant){
