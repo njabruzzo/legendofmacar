@@ -600,12 +600,15 @@
     const action=g.timers.stun?'recover from the stun':g.timers.evade?'finish dodging':'finish your attack';
     return '<p class="sub">Resume play to '+action+' before casting a rune.</p>'+gazeNote();
   }
+  function powerInfo(i){
+    return i===4&&!g.needsHealing?'Company at full health. '+kin[i].info:kin[i].info;
+  }
   function powers(){
     return (runeNote()||'<p class="sub">Spend one rune per ability. Hit or block to recover a rune.</p>')+kin.map((k,i)=>{
       const p=g.s.party[i];
       if(!p.up)return '';
       const shortcut=coarse?'':'<kbd>'+(i+1)+'</kbd>';
-      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+k.info+'</span>',k.power,'row',i,!runeAvailable(i));
+      return button('power',shortcut+pic('face'+i)+'<span><b>'+k.name+' · '+k.power+'</b>'+powerInfo(i)+'</span>',k.power,'row',i,!runeAvailable(i));
     }).join('');
   }
   function talents(){
@@ -623,7 +626,7 @@
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
     return (s.combat?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
-      '<h3>'+k.power+'</h3><p>'+k.info+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
+      '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (i&&p.up&&p.hp&&!s.combat?simple('guide',s.scout===i?'Walk alone':'Let '+k.name+' lead',s.scout===i?0:i):'')+
       (s.combat?simple('power',k.power,i,'primary',!runeAvailable(i)):simple('pack','View pack'));
   }

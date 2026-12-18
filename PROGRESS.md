@@ -355,3 +355,7 @@ Text false and zero could show defeat or victory on load, or count unearned ritu
 ### Talpor’s prayer
 
 Healing the last injury during Talpor’s cast consumed a 12-second cooldown for zero healing. Recheck the party at contact and preserve the prayer if everyone has recovered. Tests cover another wounded target and a new injury after cancellation. Integrated subset passed 304 checks with unchanged encounter matrix.
+
+### Player-cast Stone prayer
+
+Casting at full health spent a rune and started attack recovery without healing anyone. The picker and portrait now explain full health. Preserve shortcut activation, report the unused rune and still restore fallen companions. Integrated subset passed 326 checks with unchanged encounter matrix.
