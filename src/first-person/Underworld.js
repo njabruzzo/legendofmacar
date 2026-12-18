@@ -7,6 +7,7 @@
   const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  const cardinalIndex=yaw=>(4+Math.round(yaw*2/Math.PI))%4;
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
@@ -410,6 +411,8 @@
       // The compass walks integer ticks before the first movement update.
       // At extreme bearings a one-tick increment can round back to itself.
       if(Math.abs(p.yaw)>tau)p.yaw=angle(p.yaw);
+      // The map can open before the first movement tick after a restore.
+      s.dir=cardinalIndex(p.yaw);
       p.pitch=Number.isFinite(p.pitch)?clamp(p.pitch,-1.08,1.05):0;
       p.stamina=Number.isFinite(p.stamina)?clamp(p.stamina,0,100):100;
       s.ix=this.world.cell(p.x,p.y).ix;
@@ -658,7 +661,7 @@
     face(dx,dy=0){
       this.p.yaw=angle(this.p.yaw+dx);
       this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
-      this.s.dir=(4+Math.round(this.p.yaw*2/Math.PI))%4;
+      this.s.dir=cardinalIndex(this.p.yaw);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
