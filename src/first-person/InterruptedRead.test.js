@@ -138,6 +138,7 @@ for(const slot of [id,safe])test('A failed automatic write still permits a manua
     if(key===slot){failures++;throw Error('Temporary quota error');}
     return write(key,value);
   };
+  h.game.s.bag.gp++; // Force a changed snapshot before simulating quota failure.
   h.frame(3000);
   assert.ok(failures>0,'Expected an automatic write to '+slot);
   data.set=write;

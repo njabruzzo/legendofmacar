@@ -43,6 +43,9 @@
       const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
       const encoded=JSON.stringify(saved);
+      // A renderer can still see its old snapshot after a peer saves.
+      // Never replay an unchanged primary on a timer, blur or pagehide.
+      if(key===saveId&&encoded===expectedSave)return true;
       localStorage.setItem(key,encoded);
       if(key===saveId)expectedSave=encoded;
       return true;

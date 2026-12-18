@@ -210,3 +210,7 @@ Non-array tale history could throw during camp preview or rest. Reset only malfo
 ### Saved compass markers
 
 A damaged marker could cause a day 27 expedition to load as day 1. Text markers could disappear from the map while still controlling the compass. Validate the room before lookup, clear reached or invalid markers and retain valid numeric strings as room numbers. Seven regressions cover progress, map visibility, one-click removal and automatic guidance.
+
+### Repeated save on tab closure
+
+Chromium run 50188354597 reported a stale pagehide overwrite. Delayed reads reproduced redundant writes on closure, blur and visibility change. Independent QA caught an unchanged first blur too. Compare against the last observed primary before replaying identical snapshots. Quota tests now change the camera or inventory before forcing failure. The two-tab test is unchanged. Integrated subset passed 335 checks. Concurrent changed writes remain a risk.
