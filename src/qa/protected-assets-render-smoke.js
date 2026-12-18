@@ -750,6 +750,7 @@ async function checkRemainingKin(p,vp){
         await activate(drink);
         await p.waitForSelector(drink+'[data-wait]',{timeout:5000});
         const result=await p.$eval(drink,button=>{
+          if(button.getAttribute('aria-description')!=='2 healing potions')throw Error('Stale potion count during cooldown');
           const counter=getComputedStyle(button,'::after');
           const count=button.querySelector('b');
           const top=button.getBoundingClientRect().top+parseFloat(counter.top);
@@ -2278,6 +2279,15 @@ async function runExpedition(base,vp,browser){
     await checkGraphicsRetry(p,vp);
     await checkGraphicsRetry(p,vp,true);
     await checkPauseRepeat(p,vp);
+    await p.evaluate(()=>{
+      const cast=document.querySelector('#actions [data-cmd="power"]');
+      const drink=document.querySelector('#actions [data-cmd="potion"]');
+      const count=drink.querySelector('b').textContent;
+      if(cast.getAttribute('aria-description')!==cast.querySelector('b').textContent+' of 3 runes'||
+        drink.getAttribute('aria-description')!==count+(count==='1'?' healing potion':' healing potions'))
+        throw Error('Action descriptions disagree with the resource badges');
+    });
+    console.log('PASS '+vp+' rune and potion descriptions');
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
     await checkTouchCombatOwnership(p,vp);

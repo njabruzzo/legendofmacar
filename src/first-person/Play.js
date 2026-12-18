@@ -627,6 +627,12 @@
         potion.querySelector('b').textContent=s.bag.potion;
         potion.disabled=!s.bag.potion;
       }
+      // Explicit action labels hide the badge text from accessible names.
+      // Keep counts separate so cooldown labels can change independently.
+      const cast=actions.querySelector('[data-cmd="power"]');
+      const drink=actions.querySelector('[data-cmd="potion"]');
+      if(cast)cast.ariaDescription=runeCount();
+      if(drink)drink.ariaDescription=s.bag.potion+(s.bag.potion===1?' healing potion':' healing potions');
       gearState=bar;
     }
     updateSaveWarning(saveWarning);
