@@ -110,6 +110,25 @@
     polygon(ctx,[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]],iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
+    // Tapered bevels follow the actual bracer plate, not the screen.
+    // Use a broad shoulder highlight and recessed opposite edge so the
+    // plate reads as a curved metal shell at small viewport sizes.
+    const light=left?-1:1;
+    polygon(ctx,[[light*34,48],[light*39,48],[light*52,end-12],
+      [light*45,end-12]],'#d9e2df55',null);
+    polygon(ctx,[[-light*34,48],[-light*39,48],[-light*52,end-12],
+      [-light*45,end-12]],'#10151d88',null);
+    // A single batched path of shallow wear marks per tone: fixed in
+    // bracer space, clear of the wrist band, rune and flared edge.
+    for(const [color,offset] of [['#10192355',0],['#d4ded933',1]]){
+      ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();
+      for(let i=0;i<4;i++){
+        const t=(i+1)/5,y=54+(end-72)*t+offset;
+        const x=light*(23+12*t);
+        ctx.moveTo(x,y);ctx.lineTo(x+light*(5+i%2),y-2);
+      }
+      ctx.stroke();
+    }
     for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
       polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
       polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
