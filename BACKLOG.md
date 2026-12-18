@@ -1,5 +1,11 @@
 # Prioritized backlog
 
+- Entrance · RisingHint checks each brother’s name during the rise, including waking Fendur while Pordum’s directions are still present. Check legibility on a narrow phone in reduced motion.
+
+- Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.
+
+- Matron · 18 December. GalleryFlag covers eight saved charge values and active lightning on reload. Check that the journal and warning circle agree after resuming mid-strike on Floor V.
+- Startup · 18 December. Check Reload game with keyboard and touch after an interrupted download. A slow map can still open after the 15-second warning. Verify the primary save and checkpoint survive a failed first view on a physical phone.
 - Throne Room · 18 December. Aim at the barrel before preparing the altar or breaking a tooth. Turn back to continue the rite. An ordinary hit against a Wight or Wraith now reports half damage until the combined weapon and Might bonus reaches +1. Check this feedback during a crowded fight and confirm mobile reset, cancel and retry on hardware.
 - Dragon fire · 18 December. Cross the cone edge in both directions. The warning should change on the crossing frame, including when stamina drops below dodge cost. Check lightning, flares and the shaman arrow on device. Next inspect Floor X boss warnings and ending controls.
 - Eye and relic rooms · 18 December. Verify shield and plate armor at eye-ray contact while crossing the gaze. Turning away during a blink should guide aim. On VIII and IX, search a barrel with a relic behind Macar, reload, then claim it once. Next test these cues on a physical phone and inspect dragon breath near cover.

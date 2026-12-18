@@ -216,6 +216,8 @@ async function checkMaul(p,vp){
 // Model a delayed activation of a button retained by the closed dialog.
 // The next action in each fixture exercises the valid choice through live input.
 async function checkDismissedChoice(page,selector){
+  // A touch may finish before the browser delivers the resulting click.
+  await page.waitForSelector(selector,{visible:true,timeout:8000});
   await page.$eval(selector,button=>{
     const dialog=button.closest('dialog');
     dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
@@ -1277,9 +1279,9 @@ async function checkResetKeyboard(p,vp){
 }
 // Simulate a failed first draw on a healthy canvas. Do not destroy the
 // actual GPU context or rebuild resources during this UI recovery check.
-async function checkGraphicsRetry(p,vp){
+async function checkGraphicsRetry(p,vp,live=false){
   const selector='#modal [data-cmd="retryGraphics"]';
-  await p.evaluate(()=>{
+  await p.evaluate(live=>{
     const scene=document.getElementById('scene');
     const {prepare,render}=MacarView;
     window.graphicsProbe={prepare,render,attempts:0};
@@ -1288,9 +1290,11 @@ async function checkGraphicsRetry(p,vp){
       if(++window.graphicsProbe.attempts===1)throw Error('Simulated first draw failure');
       return render(...args);
     };
-    scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
-    scene.dispatchEvent(new Event('webglcontextrestored'));
-  });
+    if(!live){
+      scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+      scene.dispatchEvent(new Event('webglcontextrestored'));
+    }
+  },live);
   try{
     await p.waitForSelector(selector,{visible:true,timeout:5000});
     if(!await p.$eval(selector,b=>document.activeElement===b))throw Error('Retry graphics lost focus');
@@ -1300,7 +1304,7 @@ async function checkGraphicsRetry(p,vp){
       !document.querySelector('[data-recovery]'),{timeout:5000});
     await p.click('#modal [data-cmd="close"]');
     await p.waitForFunction(()=>window.graphicsProbe.attempts>2&&!document.querySelector('#modal').open,{timeout:5000});
-    console.log('PASS '+vp+' simulated graphics retry waits for explicit resume');
+    console.log('PASS '+vp+(live?' live draw':' simulated graphics')+' retry waits for explicit resume');
   }finally{
     await p.evaluate(()=>{
       const {prepare,render}=window.graphicsProbe;
@@ -1844,6 +1848,49 @@ async function checkPoisonRetreat(p,vp){
 
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
+async function checkVictoryCheckpoint(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const fixture=await p.evaluate(async id=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const live=new MacarWorld.Expedition(book).s;
+    live.days=7;
+    return {id,live,prior:localStorage.getItem(id+'.checkpoint')};
+  },id);
+  const seed=await p.evaluateOnNewDocument(({id,live})=>{
+    localStorage.setItem(id,JSON.stringify({...live,days:9,won:true}));
+    localStorage.setItem(id+'.checkpoint',JSON.stringify(live));
+  },fixture);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  const press=async selector=>{
+    await p.waitForSelector(selector,{visible:true,timeout:10000});
+    if(vp==='phone')await p.tap(selector);
+    else await p.click(selector);
+  };
+  const load='#modal.won[open] [data-cmd="load"]';
+  for(const confirm of [false,true]){
+    await press(load);
+    const cancel='#modal.load[open] .primary[data-cmd="close"]';
+    await p.waitForSelector(cancel,{visible:true,timeout:5000});
+    if(!await p.$eval(cancel,b=>document.activeElement===b))throw Error('Cancel lost checkpoint focus');
+    if(confirm)await press('#modal.load[open] [data-cmd="restore"]');
+    else{
+      if(vp==='phone')await press(cancel);
+      else await p.keyboard.press('Enter');
+      await p.waitForSelector(load,{visible:true,timeout:5000});
+      if(!await p.evaluate(id=>JSON.parse(localStorage.getItem(id)).won,id))
+        throw Error('Cancel replaced victory');
+    }
+  }
+  await p.waitForFunction(id=>!document.querySelector('#modal').open&&
+    JSON.parse(localStorage.getItem(id)).days===7,{timeout:5000},id);
+  await p.evaluate(({id,prior})=>{
+    if(prior===null)localStorage.removeItem(id+'.checkpoint');
+    else localStorage.setItem(id+'.checkpoint',prior);
+  },fixture);
+  console.log('PASS '+vp+' victory checkpoint cancel and restore');
+}
+
 async function checkCheckpointRetry(p,vp){
   const fixture=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -2046,6 +2093,21 @@ async function checkDragonSilhouette(p){
   });
 }
 
+async function checkRestoredBodies(p,vp){
+  await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const seed=new MacarWorld.Expedition(book);
+    const body={art:'rat',size:1,y:seed.p.y-2,yaw:0};
+    seed.floor.remains=[{...body,x:seed.p.x,key:{toString:0}},{...body,x:seed.p.x+.5,key:'rat'}];
+    const before=JSON.stringify(seed.floor.remains);
+    const game=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(seed.s)));
+    if(game.corpses.length!==2)throw Error('Missing restored bodies');
+    for(const style of ['Hybrid','Prototype','Painted'])MacarView.render(game,false,style);
+    if(JSON.stringify(game.floor.remains)!==before)throw Error('Rendering changed saved bodies');
+  });
+  console.log('PASS '+vp+' restored mixed bodies');
+}
+
 // Observe real WebGL uploads for revised settled meshes; do not substitute GL.
 async function checkSettledUploads(p,vp){
   if(vp!=='laptop')return;
@@ -2202,6 +2264,7 @@ async function runExpedition(base,vp,browser){
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
     await checkGraphicsRetry(p,vp);
+    await checkGraphicsRetry(p,vp,true);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
@@ -2214,11 +2277,13 @@ async function runExpedition(base,vp,browser){
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
+    await checkVictoryCheckpoint(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
     await checkRestoredStrike(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
+    await checkRestoredBodies(p,vp);
     await checkDragonSilhouette(p);
     await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){

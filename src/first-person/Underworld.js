@@ -357,18 +357,20 @@
   const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const countdown=(remaining,dt)=>beforeExpiry(dt,remaining)?remaining-dt:0;
   const runeGuardDuration=1.8;
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
   const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
+  const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
     // sorting, and a cast may release a bolt before a later melee hit.
     let first=-1,due=null;
     for(let i=0;i<mobs.length;i++){
       const wind=mobs[i].wind;
-      if(wind>0&&wind<=dt){
+      if(windDue(wind,dt)){
         if(first<0)first=i;
         else (due??=[first]).push(i);
       }
@@ -1049,14 +1051,14 @@
     kinStep(dt){
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
-      if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
+      if(combat.prayer)combat.prayer=countdown(combat.prayer,dt);
       const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
-        clocks[i]=Math.max(0,clocks[i]-dt);
-        a.recovery=Math.max(0,(a.recovery||0)-dt);
+        clocks[i]=countdown(clocks[i],dt);
+        a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
         // Talpor's prayer and spirit fire require a clear casting position.
@@ -1074,7 +1076,7 @@
           continue;
         }
         const m=a.enemy;
-        a.wind=Math.max(0,a.wind-dt);
+        a.wind=countdown(a.wind,dt);
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
         // Talpor is healing the company, not attacking the selected enemy.
@@ -1527,7 +1529,7 @@
     }
     revivalStep(){
       // Simulation time makes the transition deterministic and pauses it with the game.
-      const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
+      const ready=this.revivals.find(a=>!beforeExpiry(this.time-a.risingAt,a.riseDuration));
       if(!ready)return;
       // The formation may have moved while its rising member was hidden.
       // Hand the visible pose to that actor at the body, then let the normal
@@ -2122,6 +2124,8 @@
       // Macar intercepted the blow even if he lacks the stamina to block it.
       const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
       if(block){
+        // A later impact in this step must see the same empty guard as the next frame.
+        if(this.p.stamina===0)this.guarding=false;
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
@@ -2172,10 +2176,10 @@
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
-      m.stagger=Math.max(0,(m.stagger||0)-dt);
-      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=Math.max(0,m.breathCooldown-dt);
+      m.stagger=countdown(m.stagger,dt);
+      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
-      m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
+      m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
       // A returning foe can see the player just beyond its patrol range.
@@ -2209,7 +2213,7 @@
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
-          const windRemaining=m.wind;
+          const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
             // A lateral step beats a committed slam or pounce. A sweep
@@ -2705,7 +2709,7 @@
       this.finishStrike(assist);
     }
     enemyStep(m,dt,defense){
-      if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
+      if(this.shots.length&&!m.casting&&windDue(m.wind,dt)){
         this.projectiles(dt,defense,m.wind);
         if(this.s.dead||this.s.won)return;
       }
@@ -2736,7 +2740,9 @@
         const strike=this.pendingStrike;
         if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
-          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
+          // Release a spell before a pending dose so its flight can reach Macar first.
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&foe.mode==='chase'&&!this.suspended(foe)&&
+              (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
             (contacts??=[]).push(foe.wind);
         }
       }

@@ -1,6 +1,8 @@
 /* Input, character sheets, audio and browser storage for Book I. */
 (function () {
   'use strict';
+  const startup=window.MacarStartup;
+  if(startup?.failed)return;
   const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
@@ -699,7 +701,12 @@
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
     }
-    const inspect=!b&&!interact&&!check&&!g.revivals.length;
+    if(!b&&g.revivals.length){
+      guideUntil=0;
+      set('hint',kin[g.revivals[0].origin].name+'’s spirit rises');
+      return;
+    }
+    const inspect=!b&&!interact&&!check;
     const spent=inspect&&g.floor.spentBraziers?.[s.ix]===true;
     const searched=inspect&&g.floor.searched.includes(s.ix);
     const usedProp=(spent||searched)&&g.area.props.find(prop=>
@@ -1168,15 +1175,17 @@
       case 'checkpointChanged':
         title='Checkpoint not loaded';
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
-          (s.dead?simple('close','Return to retry options','','primary'):
+          (s.won?simple('close','Return to ending','','primary'):
+            s.dead?simple('close','Return to retry options','','primary'):
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':{
         detail=rawRead(checkpoint);
         const preview=loadState(decode(detail)),saved=preview?.s;
+        if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
         const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
           line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
         title='Return to your checkpoint?';
-        t=summary+checkpointPoison(saved)+'<p>Progress since your manual save will be replaced.</p>'+
+        t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
       case 'dead':{
@@ -1187,10 +1196,14 @@
             checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
-      case 'won':
+      case 'won':{
+        const saved=loadState(decode(rawRead(checkpoint)))?.s;
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
-          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+simple('reset','Begin another expedition');break;
+          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
+          (saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
+          simple('reset','Begin another expedition');break;
+      }
       default:return;
     }
     $('tip').hidden=true;
@@ -1262,7 +1275,10 @@
     else if(pausedRead)notice=readWarning;
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
-    notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    notify(notice,{story:true});hud();
+    // Open an ending before drawing so a failure cannot lose its retry control.
+    if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
+    if(!drawScene())return;
     if(offerCamp){show('camp');relock=resumeLook;}
   }
   function ringReminder(){
@@ -1491,7 +1507,6 @@
       const c=decode(raw);
       if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
       replace(c,true);
-      if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
       return;
     }
     if(cmd==='leader'){show('hero',0);return;}
@@ -1547,7 +1562,8 @@
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
-    V.adapt(elapsed*1000);tickAt=now;
+    try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
+    tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
@@ -1579,7 +1595,31 @@
       if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
         next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
-    V.render(g,opts.quiet,opts.creatures);
+    drawScene();
+  }
+  function offerGraphicsRetry(){
+    graphicsRetry=true;
+    modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
+      '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
+    modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+  }
+  function graphicsFailure(error){
+    console.error(error);
+    sceneLost=true;
+    clearInput();
+    if(!panel)show('menu');
+    offerGraphicsRetry();
+  }
+  // Keep boot and explicit retries on their own error paths.
+  function drawScene(resize=false){
+    try{
+      if(resize)V.resize();
+      V.render(g,opts.quiet,opts.creatures);
+      return true;
+    }catch(error){
+      graphicsFailure(error);
+      return false;
+    }
   }
   function activateButton(button){
     if(button.disabled)return;
@@ -1904,7 +1944,7 @@
     if(!sound)return;
     if(document.hidden)setAudioActive(false);else if(opts.sound)setAudioActive(true);
   });
-  window.addEventListener('resize',()=>{if(g&&!sceneLost){V.resize();V.render(g,opts.quiet,opts.creatures);}});
+  window.addEventListener('resize',()=>{if(g&&!sceneLost)drawScene(true);});
   $('scene').addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     sceneLost=true;graphicsRetry=false;
@@ -1920,10 +1960,7 @@
       V.prepare();
       if(g)V.render(g,opts.quiet,opts.creatures);
     }catch(error){
-      graphicsRetry=true;
-      modal.querySelector('#dialog-title')?.insertAdjacentHTML('beforeend',
-        '<small data-recovery>Graphics unavailable. <button type="button" data-cmd="retryGraphics">Retry graphics</button></small>');
-      modal.querySelector('[data-cmd="retryGraphics"]')?.focus();
+      offerGraphicsRetry();
       return;
     }
     sceneLost=false;
@@ -1931,9 +1968,11 @@
     graphicsRetry=false;
   }
   $('scene').addEventListener('webglcontextrestored',restoreScene);
+  let loadingAssets=true;
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
+    loadingAssets=false;
     V.prepare();
     const recovery=resume();
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
@@ -1946,9 +1985,14 @@
       if(reminder)notify(reminder,{story:true});
     }
     requestAnimationFrame(frame);
+    startup?.finish();
   }
   boot().catch(e=>{
     console.error(e);
-    $('loading').innerHTML='<h1>The mine could not open</h1><p>Reload the page or open the standalone edition with all artwork included.</p>';
+    // A failed first draw must never autosave on blur, reload or pagehide.
+    g=null;
+    const message=loadingAssets?'The map or artwork could not load.':'The dungeon view could not start.';
+    if(startup)startup.fail(message);
+    else $('loading').textContent=message+' Reload the page to try again.';
   });
 })();
