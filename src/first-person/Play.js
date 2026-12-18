@@ -701,7 +701,12 @@
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
     }
-    const inspect=!b&&!interact&&!check&&!g.revivals.length;
+    if(!b&&g.revivals.length){
+      guideUntil=0;
+      set('hint',kin[g.revivals[0].origin].name+'’s spirit rises');
+      return;
+    }
+    const inspect=!b&&!interact&&!check;
     const spent=inspect&&g.floor.spentBraziers?.[s.ix]===true;
     const searched=inspect&&g.floor.searched.includes(s.ix);
     const usedProp=(spent||searched)&&g.area.props.find(prop=>
