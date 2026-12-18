@@ -21,6 +21,10 @@ Review the optional environmental-memory proposal in [GAME_DESIGN.md](GAME_DESIG
 
 Current release: PRs #397–404 are merged through `119ea56`; latest QA and Pages succeeded. CTRL-04/05 and AUDIO-02 are shipped; campaign coverage remains rules-level, touch browser events remain synthetic. PR #405 crown integration pending final exact-head checks. Next art task requires natural encounter evidence; blank procedural face/material repetition remains a presentation gap.
 
+### ROUTE-01 ring decision
+
+The first awakening and journal now explain that the ring decision lasts for the expedition. The journal identifies the wearer alongside the existing armor effect after reload. Four PlayHarness cases cover both choices, keyboard and simulated touch layouts, deferral, key repeat and shifted symbols. Combined staging passed 470 checks and unchanged encounter results.
+
 ### Doorway cover · P1 · 17 December
 
 A diagonal attack line crossed the western jamb of the starting hall between terrain samples. Check the exact doorway threshold, including the narrower opening of revealed vaults. Floor I regression covers both directions, all four compass headings and an open secret. Local campaign passed through ten floors. Verify integrated CI and playtest fighting across a doorway.

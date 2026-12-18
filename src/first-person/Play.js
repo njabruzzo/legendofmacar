@@ -732,9 +732,9 @@
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust','Active'):'');
   }
   function keepsake(){
-    if(g.ring)return line('Mam’s ring',g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
+    if(g.ring)return line('Mam’s ring',(g.s.flags.ring==='kin'?'Pordum':'Macar')+' wears it · '+g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
     if(!g.canChooseRing)return '';
-    return '<h3>Mam’s ring</h3>'+Object.entries(ring).map(([id,r],i)=>
+    return '<h3>Mam’s ring</h3><p class="sub">This choice lasts for the rest of the expedition.</p>'+Object.entries(ring).map(([id,r],i)=>
       button('ring','<kbd>'+(i+1)+'</kbd><span><b>'+r.label+'</b>'+r.effect+'</span>',r.label+' · '+r.effect,'row vow',id)
     ).join('');
   }
