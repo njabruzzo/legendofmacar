@@ -78,3 +78,11 @@ for(const quiet of [false,true]){
   const impact=pose({rite:true,quiet,remaining:timing.duration-timing.contact});
   assert.ok(impact.head.x<rest.head.x);
 }
+for(const quiet of [false,true]){
+  let last=pose({quiet});
+  for(let i=1;i<=100;i++){
+    const next=pose({quiet,rite:i/100});
+    assert.ok(Math.abs(next.angle-last.angle)<.01,'Smooth approach to the altar');
+    last=next;
+  }
+}

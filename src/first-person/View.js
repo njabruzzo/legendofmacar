@@ -1973,7 +1973,10 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    paintMaul($('maul'),root.MacarMaul.pose({rite:g.s.flags?.set&&g.s.n===10&&g.nearby()?.act==='smash',
+    // Ease aside on approach, independent of aim and Use range.
+    const altar=g.s.n===10&&g.s.flags?.set&&g.items.find(a=>a.act==='smash');
+    const rite=altar?clamp((4.7-dist(p,altar))/2,0,1):0;
+    paintMaul($('maul'),root.MacarMaul.pose({rite,
       remaining:tm.swing||tm.rite,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
       casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));

@@ -15,7 +15,7 @@
     return mix(rest,[832,695,-.94],quiet?depth*.08:depth);
   }
   function pose({rite=false,remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
-    const idle=rite?altarRest:rest;
+    const idle=rite?mix(rest,altarRest,rite):rest;
     let p=idle,phase='idle';
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
