@@ -1170,15 +1170,17 @@
       case 'checkpointChanged':
         title='Checkpoint not loaded';
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
-          (s.dead?simple('close','Return to retry options','','primary'):
+          (s.won?simple('close','Return to ending','','primary'):
+            s.dead?simple('close','Return to retry options','','primary'):
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':{
         detail=rawRead(checkpoint);
         const preview=loadState(decode(detail)),saved=preview?.s;
+        if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
         const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
           line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
         title='Return to your checkpoint?';
-        t=summary+checkpointPoison(saved)+'<p>Progress since your manual save will be replaced.</p>'+
+        t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
       case 'dead':{
@@ -1189,10 +1191,14 @@
             checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
-      case 'won':
+      case 'won':{
+        const saved=loadState(decode(rawRead(checkpoint)))?.s;
         title='The curse is broken';eyebrow='Book I · Journey’s end';
         t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
-          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+simple('reset','Begin another expedition');break;
+          line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
+          (saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
+          simple('reset','Begin another expedition');break;
+      }
       default:return;
     }
     $('tip').hidden=true;
