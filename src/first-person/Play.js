@@ -106,8 +106,8 @@
       // retry would otherwise be written into a perfectly valid primary.
       pausedRead=true;retryKind='unread';lastSafe=null;return;
     }
-    // Never attach a different expedition's safe slot to a fallen checkpoint.
-    const backup=fromCheckpoint||kind==='missing'?null:loadState(safe);
+    // Only legacy primary saves without embedded retry history use the separate safe slot.
+    const backup=fromCheckpoint||Object.hasOwn(state,'_retry')?null:loadState(safe);
     if(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won)rememberSafe(backup.s);
     else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
