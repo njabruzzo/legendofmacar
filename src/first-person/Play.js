@@ -584,7 +584,8 @@
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
     if(!b&&t.poison>0){
-      set('hint',coarse?'Poisoned · Menu → Make camp':'Poisoned · T  Make camp');
+      const risk=2*Math.ceil(t.poison/2);
+      set('hint','Poisoned · '+risk+' HP at risk · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
     }
     const fullRunes=!b&&!interact&&!check&&s.focus===3&&g.brazierInReach?.();
