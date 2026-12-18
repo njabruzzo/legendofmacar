@@ -52,3 +52,7 @@ Reject non-string choices at lookup and selection so the journal, camp story and
 ### Mouse look after defeat
 
 Retry and Load checkpoint now request mouse capture again when the game held it before defeat. Four deterministic cases cover captured and free mouse input. Independent rejection checks confirmed drag fallback. Verify native browser capture with a physical mouse after defeat.
+
+### New expedition confirmation
+
+A peer could update either automatic slot while confirmation remained open. Compare both slots before replacement and account for this tab’s own blur writes. Three deterministic checks cover peer changes and a normal tab switch. Simultaneous writes still require caution.
