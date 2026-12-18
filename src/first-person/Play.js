@@ -1733,6 +1733,9 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
   document.addEventListener('keydown',e=>{
+    // Input methods use number keys to select candidates. Keep keyup active
+    // so movement pressed before composition can still stop.
+    if(e.isComposing||e.keyCode===229)return;
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
     // Shift changes the printed digits during a sprint. Keep the number
     // row active for combat and the rune picker, never for story choices.
