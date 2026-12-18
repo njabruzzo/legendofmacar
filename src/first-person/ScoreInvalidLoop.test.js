@@ -7,7 +7,7 @@ async function check(create,invalid,first={}){
   for(const clip of clips)clip.getChannelData=ch=>{
     const data=new Float32Array(clip.length);
     data[0]=clip.samples?.[ch]??clip.sample??.2;
-    if(clip.interior&&ch===clip.interior.channel)data[3]=clip.interior.sample;
+    if(clip.interior&&ch===clip.interior.channel)data[clip.interior.index??3]=clip.interior.sample;
     return data;
   };
   let decoded=0,orchestraStarts=0,synthStarts=0;
@@ -40,6 +40,22 @@ async function check(create,invalid,first={}){
       assert.equal(actual.ready,false,'Unusable audio should trigger fallback');
       assert.equal(actual.orchestraStarts,0,'Do not start invalid orchestra');
       assert(actual.synthStarts>0,'Fallback must schedule notes');
+    }
+    // Advance the clock between blocks. The late fault must still stop both tracks.
+    const clock=globalThis.performance,scheduler=globalThis.scheduler;
+    let yields=0,now=0;
+    try{
+      globalThis.performance={now:()=>now+=5};
+      globalThis.scheduler={async yield(){yields++;}};
+      const long={duration:64,sampleRate:4096,length:64*4096};
+      const late=await check(create,{...long,interior:{channel:0,index:200000,sample:NaN}});
+      assert(yields>=4);
+      assert(!late.ready&&late.orchestraStarts===0&&late.synthStarts>0);
+      assert.deepEqual(await check(create,long),{ready:true,orchestraStarts:2,synthStarts:0});
+    }finally{
+      globalThis.performance=clock;
+      if(scheduler===undefined)delete globalThis.scheduler;
+      else globalThis.scheduler=scheduler;
     }
     const silentFirst=await check(create,{},{sample:0});
     assert.equal(silentFirst.ready,false,'Silent exploration must also trigger fallback');

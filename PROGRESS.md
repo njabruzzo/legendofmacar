@@ -91,6 +91,10 @@ Remote advanced from `ccc99f7` to `b54e63b` while PR #390 was under review. PRs 
 
 Verification increment on `b54e63b`: 223/223 local test files pass; standalone 10,792,879 bytes. Final Chrome CI pending.
 
+## Music startup and fallback
+
+PR #593 checks both arrangements through their shared loop end before scheduling either. The initial scan took 86 ms on a cold Chromium run. Check elapsed time between blocks and yield to browser input and paint after about 4 ms of work. The budget is a target, not a timing guarantee. ScoreInvalidLoop checks corruption after several yields. Chromium offline audio rendered both original tracks normally and switched to synthesized music for six injected faults. Verify live speakers and physical phone responsiveness.
+
 ## Compass audio integration
 
 PR #399 shipped `c9246d6`; 223 tests, Chrome CI `49941965408`, Pages `49942731038`, live Play/View/harness hashes verified. PR #397 integrated on that main in isolated `codex/audio-guidance-release`. Baseline KinCall regression fails; patched KinCall/Revival/Story pass independent review. Actual guide.goal is the dormant item and changes after recruitment. Pinning the entrance room incorrectly emitted a brother call; candidate suppresses room-target calls and uses exact goal panning. Added browser signal-boundary checks with synthetic clock advancement; no listening/device claim. All 224 test files pass; standalone is 10,792,986 bytes. Final exact-head Chrome/release checks pending. Independent control audit also found retained manual drag after a missed pointerup; investigate native reachability next.

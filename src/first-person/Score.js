@@ -114,6 +114,14 @@
     if(!response.ok)throw Error('Missing score '+name);
     return response.arrayBuffer();
   }
+  function scanSamples(data,start,end,audible){
+    for(let i=start;i<end;i++){
+      const sample=data[i];
+      if(!Number.isFinite(sample))throw Error('Invalid orchestral sample');
+      if(!audible&&Math.abs(sample)>1e-6)audible=true;
+    }
+    return audible;
+  }
   function create(ctx,output){
     let mode='halls',active='',parts=null,backup=null;
     function update(next){
@@ -126,7 +134,7 @@
       active=next;
     }
     const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
-      .then(buffers=>{
+      .then(async buffers=>{
         // Remove codec edge discontinuities over four milliseconds. Keep
         // the exact bar length and align both sides to the same sample.
         // Decoders can trim unequal amounts of MP3 padding. Use one loop
@@ -141,6 +149,9 @@
           Math.round(buffer.sampleRate*loopEnd)<2)){
           throw Error('Invalid orchestral loop');
         }
+        // Both stereo arrangements total over eleven million samples. Let
+        // input and painting run during validation, before scheduling playback.
+        let deadline=performance.now()+4;
         for(const buffer of buffers){
           const n=Math.min(buffer.length,Math.round(buffer.sampleRate*loopEnd));
           const length=Math.min(Math.floor(n/2),Math.round(.004*buffer.sampleRate));
@@ -151,10 +162,14 @@
               throw Error('Invalid orchestral channel');
             // A valid-duration decode can still be silent. Both arrangements
             // must contain signal because either can be soloed by the mix.
-            for(let i=0;i<n;i++){
-              const sample=data[i];
-              if(!Number.isFinite(sample))throw Error('Invalid orchestral sample');
-              if(!audible&&Math.abs(sample)>1e-6)audible=true;
+            const block=65536;
+            for(let i=0;i<n;i+=block){
+              if(performance.now()>=deadline){
+                if(root.scheduler?.yield)await root.scheduler.yield();
+                else await new Promise(resolve=>setTimeout(resolve,0));
+                deadline=performance.now()+4;
+              }
+              audible=scanSamples(data,i,Math.min(i+block,n),audible);
             }
             const offset=(data[n-1]-data[0])*.5;
             for(let i=0;i<length;i++){
