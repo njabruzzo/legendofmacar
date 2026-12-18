@@ -49,3 +49,31 @@ for(const hz of [30,60,120,240])test('A turn after spell contact cannot change t
     assert.equal(!!g.fx.block,blocked);
   }
 });
+
+for(const hz of [30,60,120,240,480])test('Releasing movement keeps the dodge deadline at '+hz+' Hz',()=>{
+  for(const contact of [.009,.011]){
+    const g=fresh();
+    g.mobs=[];
+    g.dash={x:1,y:0};
+    g.timers.evade=.01;
+    // Macar moves sideways at 10 m/s for 10 ms, then stands still.
+    // Place a bolt on the contact circle just before or after that stop.
+    const gap=.3-10*Math.min(contact,.01);
+    const y=g.p.y-Math.sqrt(.52**2-gap**2)-5.5*contact;
+    const owner={key:'goblinShaman',name:'Shaman',damage:'1d6'};
+    g.shots=[{x:g.p.x+.3,y,z:1,vx:0,vy:5.5,life:1,owner}];
+    g.roll=()=>20;
+    g.rng=()=>.99;
+    g.dice=()=>6;
+    const hp=g.s.party[0].hp;
+    const times=[],receive=g.receive.bind(g);
+    g.receive=(foe,ranged,source,contactTime,defense)=>{
+      times.push(g.time-1/hz+contactTime);
+      return receive(foe,ranged,source,contactTime,defense);
+    };
+    for(let i=0;i<hz*.05;i++)g.tick(1/hz,{});
+    assert.equal(times.length,1);
+    assert(Math.abs(times[0]-contact)<1e-9,'Contact at '+times[0]+' instead of '+contact);
+    assert.equal(g.s.party[0].hp<hp,contact>.01);
+  }
+});
