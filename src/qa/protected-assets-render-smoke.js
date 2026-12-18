@@ -682,7 +682,8 @@ async function checkRemainingKin(p,vp){
     });
     if(!(mark.size>=9&&mark.paint&&mark.reachable))throw Error('Missing revival cue '+JSON.stringify(mark));
     await activate(injured);
-    if(vp==='phone'){
+    // Phone coverage deliberately disables WebGL and uses painted portraits.
+    if(vp==='laptop'){
       const canvas='#modal.hero[open] .turntable canvas';
       const angle=()=>p.$eval('#modal.hero .turntable input',el=>el.valueAsNumber);
       const {x,y,step}=await p.$eval(canvas,el=>{
@@ -691,6 +692,8 @@ async function checkRemainingKin(p,vp){
         return {x:r.left+r.width/2,y:r.top+r.height/2,step:Math.round(r.width/5)};
       });
       if(step<10)throw Error('Hero miniature unavailable for touch rotation');
+      const client=await p.createCDPSession();
+      await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
       const first=await p.touchscreen.touchStart(x-step,y);
       try{
         const second=await p.touchscreen.touchStart(x,y);
@@ -703,8 +706,12 @@ async function checkRemainingKin(p,vp){
           const degrees=document.querySelector('#modal.hero .turntable input').valueAsNumber;
           return degrees>55&&degrees<90;
         },{timeout:5000});
-      }finally{await first.end();}
-      console.log('PASS phone miniature follows the first touch');
+      }finally{
+        await first.end();
+        await client.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+        await client.detach();
+      }
+      console.log('PASS WebGL miniature follows the first touch');
     }
     await activate('#modal.hero[open] button[data-cmd="camp"]');
     const preview=await p.$eval('#modal.camp[open]',modal=>{
