@@ -175,6 +175,13 @@
         floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
           floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
+      // A pulled lever and an explicitly emptied guardian encounter
+      // establish completion even when the separate guard marker is lost.
+      if(floor.guard==null&&floor.lever){
+        const door=maps[n].find(r=>r.action==='door');
+        const group=door&&floor.foes?.[door.ix];
+        if(Array.isArray(group)&&!group.length)floor.guard=true;
+      }
       for(const key of ['open','vaults','traps','awake','spentBraziers']){
         const flags=floor[key];
         if(!flags||typeof flags!=='object')continue;
