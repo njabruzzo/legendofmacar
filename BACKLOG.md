@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Supplies · Both casks now show the shared search mark. Deliberate aim at tools or a barrel takes priority over a seal or fallen brother behind Macar. SupplyAim and SupplySeal cover targeting, shared depletion and reload. Check both Deep Seam casks and the King’s Stair tools on a phone.
 - Beholder Lair · The Holy Hammer catches light on its rune when the last guard falls and combat ends. HammerLight checks the guarded, pursued, ready and collected states. Check the change on a dim phone display during a full fight.
 
 - Dragon Lair · The Holy Anvil now uses the gold relic painting. AnvilIdentity checks pickup, reload, the Field Forge and all seven final strikes. Check silhouette and floor contact on a phone during the dragon encounter.

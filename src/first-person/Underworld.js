@@ -1368,18 +1368,18 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A nearby altar, seal, relic or trap behind Macar is a fallback. Only deliberate
+      // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
-      const rearQuest=best&&supplyFallbacks.has(best.act);
+      const rearQuest=best&&(best.dormant||supplyFallbacks.has(best.act));
       const rearTrap=best?.act==='trap';
       if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
-        if(!best&&tools&&this.canReachProp(tools)){
-          if(this.approach())return null;
+        if(tools&&this.canReachProp(tools)&&aimed(tools)){
+          if(this.approach())return best;
           return {...tools,act:'tools',label:'Search tools'};
         }
         const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
