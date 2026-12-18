@@ -35,3 +35,17 @@ for(const sign of [-1,1]){
   }
 }
 console.log('Close foe visibility, ordinary flanks and smooth companion fade passed.');
+
+// In web-084 two spirits straddle the same spider. Preserve the usual
+// central fade when the spider dies or moves behind cover.
+for(const sign of [-1,1]){
+  const spider=actor(sign*.48,1.90);
+  for(const [side,depth] of [[.25,1.66],[.40,1.98]]){
+    const alpha=sample(sign*side,depth,[spider]);
+    assert(alpha>=.19&&alpha<.28,'Keep a ghost silhouette over the red spider');
+    assert.equal(sample(sign*side,depth,[spider],false),sample(sign*side,depth,[]));
+    assert.equal(sample(sign*side,depth,[{...spider,hp:0}]),sample(sign*side,depth,[]));
+  }
+  const blue=actor(sign*1.05,1.67);
+  assert(sample(sign*.81,1.84,[blue])<.55,'Shield can cross a spider even when abreast');
+}
