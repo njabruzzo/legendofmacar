@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-- Ruby lift · QuestCompass covers missing and malformed guardian markers after the lever pull. Verify the restored lift prompt on touch alongside a live guardian control.
+- Ruby lift · QuestCompass checks that a living guardian overrides the lever when the guardian marker is unreadable. An empty encounter preserves the ride. Live Chromium touch verified lever use and reload. Repeat on a physical phone after retreating from the guard.
 
 - Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
 
