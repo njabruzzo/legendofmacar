@@ -2170,6 +2170,12 @@
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
+        if(ranged&&defense.dt!=null){
+          // A bolt may resolve before its caster takes this step.
+          // Charge only the time after deflection, exactly once.
+          m.cd=countdown(m.cd,defense.dt-contact);
+          (defense.deflected??=new Set()).add(m);
+        }
         if(!ranged)m.stagger=1.05;
         this.p.stamina=Math.min(100,this.p.stamina+14);
         const counter=!ranged&&this.canRiposte(m);
@@ -2253,7 +2259,8 @@
       m.stagger=countdown(m.stagger,dt);
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
-      m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);m.cd=countdown(m.cd,dt);
+      m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);
+      if(!defense.deflected?.has(m))m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
       // A returning foe can see the player just beyond its patrol range.
