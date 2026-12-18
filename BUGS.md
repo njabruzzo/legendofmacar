@@ -2,7 +2,7 @@
 
 ## Entrance directions · 18 December
 
-AwakeningCompass reproduced a prompt sending players to Fendur while they aimed at Talpor. The unlock message now names the out-of-reach brother under the reticle. Turning away restores the route without changing the compass goal. Verify spoken directions during a slow pan.
+AwakeningCompass reproduced conflicting instructions after turning slightly away from Talpor. Directions now follow the usable brother through the full interaction angle. Chromium verified the visible and accessible directions after awakening Pordum beside Orbo. Check spoken updates during a slow pan on a phone.
 
 ## Sprint recovery · 18 December
 
