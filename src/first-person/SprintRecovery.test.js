@@ -41,3 +41,28 @@ for(const hz of [30,60,120]){
     assert(g.running&&g.p.stamina<paid);
   });
 }
+
+for(const hz of [30,50,60,120,144]){
+  test('Sprint resumes only for the unstunned part of a stride at '+hz+' Hz',()=>{
+    const g=brokenGuard();
+    const dt=1/hz,slow=dt*.75,free=dt-slow;
+    g.timers.stun=slow;
+    const {y,stamina}=g.p;
+    g.tick(dt,{forward:1,run:true});
+    assert.ok(Math.abs(stamina-g.p.stamina-17*free)<1e-8);
+    assert.ok(Math.abs(y-g.p.y-(.6*slow+6.55*free))<1e-8);
+  });
+}
+
+test('Overlapping dodge and stun charge only the final sprint segment',()=>{
+  const g=brokenGuard();
+  g.p.stamina=50;
+  g.dodge(1,0);
+  g.timers.evade=.01;
+  g.timers.stun=.025;
+  const {x,y,stamina}=g.p;
+  g.tick(.04,{forward:1,run:true});
+  assert.ok(Math.abs(g.p.x-x-.1)<1e-8);
+  assert.ok(Math.abs(y-g.p.y-(.6+6.55)*.015)<1e-8);
+  assert.ok(Math.abs(stamina-g.p.stamina-17*.015)<1e-8);
+});
