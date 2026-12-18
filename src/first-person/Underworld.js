@@ -1493,7 +1493,6 @@
       const wasGuarding=this.guarding;
       this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
       if(this.guarding&&!wasGuarding)t.parry=.27;
-      this.guardPose=clamp(this.guardPose+(this.guarding?1:-1)*dt/.12,0,1);
       this.sneak=!!input.sneak;
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
@@ -2516,6 +2515,10 @@
         this.walk(dashDt,input,dashDt);
         if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
       }else this.walk(dt,input,dashDt,stunDt);
+      // Lower the maul during recovery. Raise it only for the portion of
+      // this step when Block is available, even across a split dodge.
+      const lowered=this.guarding?Math.min(dt,defense.guardFrom):dt;
+      this.guardPose=Math.min(1,Math.max(0,this.guardPose-lowered/.12)+(dt-lowered)/.12);
       if(this.s.dead||this.s.won)return;
       if(t.regen>0)this.s.regenSeconds=t.regen;
       else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
