@@ -78,3 +78,7 @@ Optional `brewSeconds` holds remaining simulation time shared by ale and healing
 ### Software lighting and small facets · 18 December
 
 Software.js rejects empty projected bounds before fetching tints and UVs. Near-plane cuts still load all attributes first and preserve the original spirit rim. LightBlend checks additive light and attenuated shadows. Scanline guards empty spans in both windings. Recheck Floor II and IV with still and turning cameras whenever changing these paths. Cloud timings vary, so compare identical pixels and record device measurements separately.
+
+### Steering phase · 18 December
+
+Skeleton foot lift derives the stride sign by projecting forward and lateral steps onto the movement direction. This keeps the support leg stable through reversals without a third sine. Run Skeleton alongside FighterRenderBudget to check mesh contacts and the existing trigonometry limit.

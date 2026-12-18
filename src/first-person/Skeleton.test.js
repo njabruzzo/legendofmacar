@@ -2,8 +2,10 @@
 const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('const rigged='),source.indexOf('for(const m of g.corpses',source.indexOf('const rigged=')));
-function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false){
-  const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw};
+function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false,travelled=Math.PI/12.4){
+  const stride=Math.sin(travelled*6.2)*.075;
+  const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw,travelled,
+    moveForward:stride?gait/stride:0,moveSide:stride?lateral/stride:0};
   function quad(tex,a,b,c,d){points.push(...a,...b,...c,...d);}
   const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
   const api=load(quad,{x:0,y:2},'Hybrid',{soft});
@@ -73,7 +75,7 @@ for(const key of ['skeleton','fangedSkeleton'])for(const [forward,lateral] of [[
   const mesh=render(key,0,0,0,0,forward,lateral);
   for(const side of [-1,1]){
     const step=side*forward,sideStep=side*lateral;
-    const lift=Math.max(0,Math.abs(step)>=Math.abs(sideStep)?step:sideStep)*.56;
+    const lift=Math.max(0,side*Math.min(.075,Math.hypot(forward,lateral)))*.56;
     assert.ok(hasJoint(mesh,side*.09+sideStep*.32,.035+step*.5,.245+lift*.5),'Knee follows foot lift: '+key+' '+forward+' '+lateral+' '+side);
   }
 }
@@ -338,3 +340,19 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
      }
    }
  }
+
+// Direction changes at a fixed travelled phase may steer the stride,
+// but cannot swap the supporting foot. Verify actual knee and ankle caps.
+for(const key of ['skeleton','fangedSkeleton'])for(const soft of [false,true]){
+  for(const phase of [1,-1])for(const [f,l] of [[1,0],[-1,0],[0,1],[0,-1],[.72,-.69],[.69,-.72],[-.72,.69],[-.69,.72]]){
+    const forward=phase*.075*f,lateral=phase*.075*l;
+    const travelled=(phase===1?1:3)*Math.PI/12.4;
+    const mesh=render(key,0,0,0,0,forward,lateral,soft,travelled);
+    for(const side of [-1,1]){
+      const step=side*forward,sideStep=side*lateral;
+      const lift=side===phase?.56*Math.min(.075,Math.hypot(forward,lateral)):0;
+      assert.ok(hasJoint(mesh,side*.09+sideStep*.32,.035+step*.5,.245+lift*.5),'Steering knee '+key+' '+phase+' '+f+' '+l+' '+side);
+      assert.ok(hasJoint(mesh,side*.105+sideStep*.65,step,.042+lift),'Steering ankle '+key+' '+phase+' '+f+' '+l+' '+side);
+    }
+  }
+}
