@@ -63,3 +63,28 @@ test('Raising Block before an early spell still earns a parry on dose frames',()
     assert.equal(g.p.stamina,stamina);
   }
 });
+
+test('Drow poison replaces an older dose only when the bolt lands first and the save fails',()=>{
+  for(const hz of [24,30,50,60,90,120,144,240,480])for(const poison of [.012,2.012]){
+    for(const forward of [-1,0,1])for(const offset of [-.005,-.001,0,.001,.005])for(const resist of [true,false]){
+      const g=new Expedition(book,null,()=>.99);
+      g.mobs=[];
+      g.p.yaw=0;
+      g.s.party[0].hp=4;
+      g.timers.poison=poison;
+      const {x,y}=g.p;
+      const owner={key:'drowMage',name:'Mage',damage:'1d6'};
+      const distance=.52+(5.5+3.62*forward)*(.012+offset);
+      g.shots=[{x,y:y-distance,z:1,vx:0,vy:5.5,life:1,owner}];
+      let first=true;
+      g.roll=()=>{if(first){first=false;return 20;}return resist?20:1;};
+      g.dice=()=>1;
+      for(let i=0;i<hz/10;i++)g.tick(1/hz,{forward});
+      const refreshed=offset<0&&!resist;
+      const scenario=JSON.stringify({hz,poison,forward,offset,resist});
+      assert.equal(g.s.party[0].hp,refreshed?2:0,scenario);
+      assert.equal(!!g.s.dead,!refreshed,scenario);
+      if(refreshed)assert(g.s.poisonSeconds>3.8&&g.s.poisonSeconds<=4,scenario);
+    }
+  }
+});
