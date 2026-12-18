@@ -250,3 +250,7 @@ A padded or mixed-case false value could send a live expedition to the death or 
 ### Saved enemy appearance
 
 Reproduced a first-frame texture crash with a saved live orc missing its art key. The local Node canvas probe renders after recovery. Restore the campaign art and spawn size only when missing or invalid, with generic goblin art for unrecognized keys lacking art. Four enemy cases preserve wounds and custom appearances. Combined local staging passed 441 checks with unchanged encounter matrix.
+
+### Combat timer recovery
+
+A malformed stagger timer crashed the first enemy step after load. ResumeGuard reproduces it with a Slam due in 40 ms and a 125 ms frame. Keyboard and simulated touch taps now parry successfully. Preserve intact windows and absent optional fields. An initial repair added keys to valid saves and failed checkpoint and position checks. After restricting repairs to existing keys, all 455 combined checks passed and the encounter matrix matched.

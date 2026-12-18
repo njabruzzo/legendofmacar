@@ -421,6 +421,10 @@
           // valid attack parity so a reloaded heavy still alternates swings.
           if(!Number.isFinite(m.cd)||m.cd<0)m.cd=0;
           if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
+          // Invalid transient timers must not interrupt the first combat tick.
+          for(const key of ['recovery','stagger','flash','resetStep']){
+            if(Object.hasOwn(m,key)&&(!Number.isFinite(m[key])||m[key]<0))m[key]=0;
+          }
           // Rebuild missing render and collision data without rerolling combat.
           if(typeof m.art!=='string'||!m.art){
             const art=root.Chambers.art;
