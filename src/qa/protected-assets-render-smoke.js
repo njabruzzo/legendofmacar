@@ -132,7 +132,7 @@ async function checkMaul(p,vp){
     function sample(quiet=false){
       MacarView.render(g,quiet);
       const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time,
-        digging:g.timers.dig,interruptedDig:g.interruptedDig,quiet});
+        digging:g.timers.dig,interruptedDig:g.interruptedDig,casting:g.swingKind==='rune',quiet});
       function check(center,span,label){
         for(const side of [-1,1]){
           const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
@@ -176,8 +176,19 @@ async function checkMaul(p,vp){
       const a=before[Number(quiet)],b=sample(quiet);
       if(Math.hypot(a.x-b.x,a.y-b.y)>.01)throw Error('Maul snapped out of dig');
     }
+    for(let i=0;i<30;i++)g.tick(.02,{});
+    g.s.party[3].up=true;
+    g.command('power',3);
+    if(g.swingKind!=='rune')throw Error('Shield wall failed to start');
+    const rest=sample(true);
+    for(let i=0;i<8;i++)g.tick(.02,{});
+    const full=sample(),reduced=sample(true);
+    const travel=head=>Math.hypot(head.x-rest.x,head.y-rest.y);
+    if(travel(full)<35||travel(reduced)>6||!phases.includes('brace'))
+      throw Error('Rune brace motion mismatch');
     return phases;
   });
+  console.log('PASS '+vp+' two-handed rune brace in both motion settings');
   console.log('PASS '+vp+' interrupted scoop in both motion settings');
   console.log('PASS '+vp+' continuous guard release');
   console.log('PASS '+vp+' both hands and maul head visible through '+phases.join(', '));
