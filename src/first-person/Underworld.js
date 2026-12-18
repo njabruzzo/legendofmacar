@@ -80,6 +80,25 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // Solve contact in the player's moving frame. Cover still uses the
+  // world-space bolt segment, including a release partway through a step.
+  function strideContact(b,p,dt,flight,path){
+    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    const release=dt-flight;
+    function segment(start,end,from,to){
+      if(release>=to)return Infinity;
+      const vx=(end.x-start.x)/(to-from),vy=(end.y-start.y)/(to-from);
+      const flightStart=Math.max(0,from-release);
+      const elapsed=Math.max(0,release-from);
+      const origin=flightStart?boltEndpoint(b,b,flightStart):b;
+      const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
+      const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
+      return t+flightStart<=to-release?t+flightStart:Infinity;
+    }
+    if(!path.corner)return segment(path,p,0,dt);
+    const first=segment(path,path.corner,0,path.split);
+    return first!==Infinity?first:segment(path.corner,p,path.split,dt);
+  }
   // A flying spell keeps its approach direction even when its caster moves.
   const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
   const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
@@ -2315,7 +2334,7 @@
         if(b.life<=0)continue;
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
-        const contact=boltContact(b,this.p,b);
+        const contact=strideContact(b,this.p,dt,flight,defense);
         const hit=contact<=flight&&contact<b.life;
         const at=dt-flight+contact;
         // Before a melee contact, resolve only strictly earlier hits. Leave
@@ -2640,12 +2659,15 @@
       }
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
+      const startX=this.p.x,startY=this.p.y;
       // A held stride resumes at the end of a dodge, even when it ends
       // between frames. Resolve both paths separately for collision and cost.
       if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
         this.walk(dashDt,input,dashDt);
+        defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
         if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
       }else this.walk(dt,input,dashDt,stunDt);
+      if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.
       const lowered=this.guarding?Math.min(dt,defense.guardFrom):dt;

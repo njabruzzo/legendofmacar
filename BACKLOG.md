@@ -141,3 +141,5 @@ SavedMaulRecovery reproduced a missing 370 ms recovery after contact at 30, 60 a
 ### ROUTE-01 · Interrupted awakening · 18 December
 
 RingResume checks a reload before Pordum finishes rising, journal selection and restoring the undecided checkpoint. The reminder is limited to safe entrance loads, including players who deferred the choice. Confirm Journal is easy to locate on a physical phone.
+
+- FIGHT-01 · BoltStride reproduced a grazing spell missing at 30 and 60 Hz. Resolved contact now agrees at 3.977 ms through 240 Hz. Verify diagonal dodges against casters at doorways. The solver uses resolved straight segments and splits at dodge expiry, so curved wall slides remain an approximation.
