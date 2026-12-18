@@ -395,6 +395,19 @@
     if(ally===4)return [16,15,13,12][Math.floor((level-1)/3)];
     return [17,16,13,12,9][Math.floor((level-1)/2)];
   }
+  // Clues and compass pins must choose the same first exit on tied routes.
+  function roomRoute(rooms,from,to){
+    const queue=[[from]],seen=new Set([from]);
+    for(const path of queue){
+      const ix=path[path.length-1];
+      if(ix===to)return path;
+      for(const next of rooms[ix].exits)if(next>=0&&!seen.has(next)){
+        queue.push([...path,next]);
+        seen.add(next);
+      }
+    }
+    return null;
+  }
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -827,36 +840,28 @@
       // must not keep a guide pointing along a stale route.
       this.guide=null;
       if(!target)return;
-      const route=[[this.s.ix]],seen=new Set(route[0]);
-      for(const path of route){
-        const ix=path[path.length-1];
-        if(ix===target.ix){
-          const towards=path.length>1?this.world.areas[path[1]]:goal||target;
-          const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
-          // Follow the compass route around walls. Only the first leg
-          // changes while walking. End at the item rather than its room centre.
-          const destination=goal||target;
-          let waypoint=destination,remaining=0;
-          for(let i=path.length-2;i>0;i--){
-            const area=this.world.areas[path[i]];
-            remaining+=dist(area,waypoint);
-            waypoint=area;
-          }
-          const next={towards,goal:destination,name,ix:target.ix,waypoint,remaining};
-          // Room ownership changes halfway down a corridor. Finish the
-          // approach before pointing across a corner through posts or stone.
-          const area=this.world.areas[this.s.ix];
-          const across=towards.x===area.x?'x':'y';
-          if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
-            this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
-              afterTurn:next,across};
-          }else this.guide=next;
-          return;
-        }
-        for(const j of this.rooms[ix].exits)if(j>=0&&!seen.has(j)){
-          route.push([...path,j]);seen.add(j);
-        }
+      const path=roomRoute(this.rooms,this.s.ix,target.ix);
+      if(!path)return;
+      const towards=path.length>1?this.world.areas[path[1]]:goal||target;
+      const name=goal?.dormant?kin.find(k=>k.key===goal.act).name:this.rooms[target.ix].name;
+      // Follow the compass route around walls. Only the first leg
+      // changes while walking. End at the item rather than its room centre.
+      const destination=goal||target;
+      let waypoint=destination,remaining=0;
+      for(let i=path.length-2;i>0;i--){
+        const area=this.world.areas[path[i]];
+        remaining+=dist(area,waypoint);
+        waypoint=area;
       }
+      const next={towards,goal:destination,name,ix:target.ix,waypoint,remaining};
+      // Room ownership changes halfway down a corridor. Finish the
+      // approach before pointing across a corner through posts or stone.
+      const area=this.world.areas[this.s.ix];
+      const across=towards.x===area.x?'x':'y';
+      if(path.length>1&&this.p&&(Math.abs(this.p[across]-area[across])>gap-.29||itemInPath(this,towards))){
+        this.guide={...next,towards:area,waypoint:area,remaining:dist(area,waypoint)+remaining,
+          afterTurn:next,across};
+      }else this.guide=next;
     }
     nextScout(){
       const ids=[0,...this.livingKin()];
@@ -2586,6 +2591,6 @@
       }
     }
   }
-  const api={Expedition,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);

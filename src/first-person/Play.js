@@ -676,8 +676,11 @@
       g.floor.searched.includes(ix)?'You felt a draught at the '+wall+' wall. Press the blue seal there.':
       'Look for a blue seal. Search the room for a draught to find the right wall.';
     const mark=here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
-    const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns in the halls ahead.'):traces[g.s.n];
-    return '<p>'+clue+'</p><h2>'+name+'</h2><p>'+hint+'</p>'+
+    const path=here?null:MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+    const direction=path?cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase():'';
+    const route=path?'<p class="sub">'+(path.length-1)+(path.length===2?' passage':' passages')+' away · Take the '+direction+' exit</p>':'';
+    const clue=candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
+    return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+hint+'</p>'+
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
       '<div class="choices">'+mark+leave+'</div>';
   }
