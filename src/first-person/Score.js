@@ -151,9 +151,10 @@
               throw Error('Invalid orchestral channel');
             // A valid-duration decode can still be silent. Both arrangements
             // must contain signal because either can be soloed by the mix.
-            for(let i=0;i<n&&!audible;i++){
+            for(let i=0;i<n;i++){
               const sample=data[i];
-              audible=Number.isFinite(sample)&&Math.abs(sample)>1e-6;
+              if(!Number.isFinite(sample))throw Error('Invalid orchestral sample');
+              if(!audible&&Math.abs(sample)>1e-6)audible=true;
             }
             const offset=(data[n-1]-data[0])*.5;
             for(let i=0;i<length;i++){
