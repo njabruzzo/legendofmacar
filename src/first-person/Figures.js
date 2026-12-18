@@ -316,8 +316,9 @@
     const strideWave=sin(gait)*(m.mode==='chase' ? .53:.36);
     const pace=strideWave*(m.moveForward??1);
     const sidePace=strideWave*(m.moveSide||0);
-    // A diagonal stride still transfers weight to one planted leg.
-    const step=Math.abs(pace)>=Math.abs(sidePace)?pace:sidePace;
+    // Keep the support foot on the same gait phase while steering. A
+    // diagonal reversal of the dominant axis must not swap knees mid-step.
+    const step=strideWave*Math.min(1,Math.hypot(m.moveForward??1,m.moveSide||0));
     const leftStep=Math.max(0,-step),rightStep=Math.max(0,step);
     const breath=still?0:sin(phase),sway=still?0:sin(phase*.62);
     const plant=cast?0:smooth((wind-.51)/.42)+smooth(recovery/.8);
