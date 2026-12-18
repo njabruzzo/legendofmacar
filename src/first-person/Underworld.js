@@ -739,7 +739,7 @@
         (!this.rooms[a.ix].action||this.kinRemains.some(o=>o.origin===a.ix)));
       if(cave){
         const stage=f.dig??0;
-        const label=['Dig in the loose earth','Clear the rubble','Unearth the cache'][stage];
+        const label=['Dig loose earth','Clear rubble','Unearth cache'][stage];
         out.push({x:cave.x+1.35,y:cave.y+1.55,z:cave.z,ix:cave.ix,h:.16,act:stage<3?'dig':'dug',stage,label});
       }
       return out;
