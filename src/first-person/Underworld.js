@@ -2209,7 +2209,7 @@
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
-          const windRemaining=m.wind;
+          const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
             // A lateral step beats a committed slam or pounce. A sweep
