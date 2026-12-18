@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Dodge release order · P1 · 18 December
+
+With two fingers down, releasing movement before Dodge lost the last direction. TouchToolbar now checks reversal mid-drag, releasing movement first, cancellation and a later stationary dodge. The harness passed all six cases. Check on a physical phone during a windup.
+
 ## Replayed compass input · P1 · 18 December
 
 Replaying a map choice cleared a new pin or dismissed an unrelated menu. PinDialog reproduced this through the input harness. Validate against the choices offered by the current view. The four cases passed locally after repair. Native duplicate delivery remains unconfirmed.
