@@ -554,13 +554,16 @@
     const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+dist(e,p).toFixed(1)+' m</span></div>'+
       (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     set('focus',enemy+danger);
-    const prompt=(cmd,key,label,text=label)=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,'interact');
+    const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
     const usable=interact&&(!b||interact.act==='trap'||interact.act==='brazier');
+    const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':null;
     set('prompt',check&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
-      check?prompt('approach','B',check.name):usable?prompt('use','E',interact.label):'');
+      check?prompt('approach','B',check.name):
+      digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
+      usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):interact?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
     if(cue){
@@ -599,7 +602,7 @@
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
-      interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
+      digStep?'':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';

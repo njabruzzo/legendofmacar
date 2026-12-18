@@ -100,3 +100,7 @@ Open the normal camp confirmation from a dispersed companion’s portrait outsid
 - CTRL-01 • QuickAmbush reproduced missed surprise after entering sneak and stale surprise after release on both keyboard and touch. Strike now samples the current stance before committing its target. Four red cases passed after correction, 839 combined checks and unchanged encounter results. Pages 50215673390 deployed spell recovery guidance at b981157.
 
 - CTRL-01 • JournalCompass covers saved custom markers and the Track quest action from the journal. Two regressions passed after implementation. Combined staging passed 854 checks with unchanged encounter results. Verify Chrome CI and Pages.
+
+### WORLD-01 · Excavation controls · 18 December
+
+The dig prompt now shows the next scoop with the action and announces progress in its accessible name. Keep the target steady across all three stages. DigPrompt checks recovery after each input. A 320×568 portrait capture also exposed quest text overlapping Macar’s name. Separate those HUD regions and check a full party beside the stick.

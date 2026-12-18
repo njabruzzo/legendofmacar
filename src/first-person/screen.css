@@ -96,6 +96,8 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 .interact:before,.interact:after{content:"";position:absolute;width:8px;height:8px;background:#087177;border:2px solid #e6b766;transform:rotate(45deg);box-shadow:0 0 0 2px #140e09;right:-7px}
 .interact:before{left:-7px}
 .interact kbd{font-size:.71em}
+.interact.dig{width:15em;max-width:100%}
+.touch .interact.dig{width:13em;min-height:44px}
 .interact svg{width:1em;height:1em}
 #focus{top:10.5vh}
 .enemy{min-width:clamp(230px,24vw,420px);padding:10px 30px;background:linear-gradient(90deg,transparent,#090c10df 20%,#090c10df 80%,transparent)}
