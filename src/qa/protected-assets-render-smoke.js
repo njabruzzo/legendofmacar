@@ -553,6 +553,22 @@ async function checkRemainingKin(p,vp){
   });
   if(!marked)throw Error('Restored guide diamond missing from Fendur');
   console.log('PASS '+vp+' saved portrait guide diamond');
+  const activate=selector=>vp==='phone'?p.tap(selector):p.click(selector);
+  await p.keyboard.press('m');
+  const destination='#modal[open] .maplabel:not(.current)';
+  await p.waitForSelector(destination,{visible:true,timeout:5000});
+  await activate(destination);
+  await p.waitForSelector('#modal[open]',{hidden:true,timeout:5000});
+  await p.keyboard.press('j');
+  const track='#modal.journal[open] [data-cmd="pin"]';
+  await p.waitForSelector(track,{visible:true,timeout:5000});
+  if(await p.$eval(track,b=>b.textContent.trim())!=='Track quest')throw Error('Journal quest action missing');
+  await activate(track);
+  await p.waitForFunction(()=>{
+    const saved=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
+    return !document.querySelector('#modal').open&&saved.floors[1].pin==null;
+  },{timeout:5000});
+  console.log('PASS '+vp+' map marker cleared from journal');
   await p.keyboard.press('x');
   await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Company gathered'));
   console.log('PASS '+vp+' four entrance interactions, saved roster and rally after reload');
