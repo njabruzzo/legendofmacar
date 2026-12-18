@@ -383,3 +383,7 @@ A blind review of seven matched software stills favored the candidate for cleare
 ### Matched capture timing
 
 On 7a35747, binding the VM's own Math once in the gauntlet preserved all 51 PNGs on both sides. With 6 warmups and 22 alternating pairs per pose, median draw time in the local Node harness fell from 246.31 to 22.77 ms in hall-072 and 230.53 to 24.04 ms in web-072. This measures capture overhead only. A separate renderer edit showed no gain outside the VM and was discarded. Next compare web-072 in motion.
+
+### Camera recovery coverage correction
+
+The legacy camera loop requested ten floors but stayed on floor I for all ten iterations because travel was locked. Set the prerequisite for each descent and assert the actual floor. Local checks now cover missing and off-map camera recovery in all 137 rooms across ten floors. Combined staging passed 440 first-person checks with unchanged encounter results.
