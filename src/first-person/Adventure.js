@@ -206,6 +206,8 @@
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
           member.up=recoverFlag(member.up)===true;
+          // The portrait and revival actions use zero for a dispersed spirit.
+          if(member.hp<0)member.hp=0;
         }
         if(state.combat&&Object.hasOwn(state.combat,'dust'))
           state.combat.dust=state.flags.dust===true&&recoverFlag(state.combat.dust)===true;

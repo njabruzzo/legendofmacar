@@ -16,9 +16,9 @@ Keep classic, other projects, protected paintings and existing saves intact. Rea
 
 REL-01 now covers canceled reset and checkpoint actions, malformed ending and recruitment flags, boss and ruby guardian roles, melee wards and creature pounce rendering. SavedGuardianRole exercises all ten floors. SavedWard and Creatures reproduced separate TypeErrors before recovery.
 
-Combined staging with #674–677 passed 1,014 checks with unchanged encounter output. Verify individual CI and Pages for riposte feedback, Stone prayer totals, dodge movement and stamina recovery. Physical device testing and live file comparison remain open.
+[Pages 50232144035](https://github.com/njabruzzo/legendofmacar/actions/runs/50232144035) deployed `4c94b59` through #681. This includes royal ward feedback, Stone prayer totals, dodge movement and recovery, audio retry, tracking and graphics retry. Chrome 50231008769 verified the camp warning fit after 112 px overflow. Chrome 50231543377 exercised simulated graphics retry on laptop and emulated phone. Physical device failures and live file comparison remain open.
 
-Chrome run 50230308433 measured 112 px horizontal overflow in the camp dialog with the dragon warning. Rest remained reachable. The camp warning now wraps within the panel. Verify both viewport checks on the corrected revision.
+#682 limits opening pivots to ordinary patrols. All 480 arena records matched. One of six campaign runs took 612 instead of 613 paces. Subsequent staging passed 1,029 checks including dismissed choices, lift confirmations and negative spirit health. NegativeSpiritHealth reproduced missing portrait controls before clamping damaged HP to zero. Verify pending CI and Pages separately.
 
 ## History
 
