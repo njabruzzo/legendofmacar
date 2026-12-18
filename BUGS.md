@@ -284,3 +284,5 @@ Fractional saved digs produced invalid soil geometry and could skip the cache pa
 At 320×568 the opening objective overlapped Macar by 22.8 px. Let quest lines and the optional talent button size the exploration HUD row above the party and notices. The Chrome guide check now measures clearance and restores its viewport. A seeded full party with a talent point left 6 px above the stick in the simulated 375×520 view. Verify with physical touch.
 
 - REL-01 • AltarCount reproduced a journal reading of five altar teeth instead of one from a restored list with duplicates, overlap and invalid entries. Count distinct known teeth outside the pack before ritual preparation. Preserve both saved lists. Combined staging passed 866 checks with unchanged encounters. Verify Chrome CI and Pages.
+
+- REL-01 • CrownChoiceRecovery reproduced a skipped Bone Crown decision from malformed saved flags. Preserve wear and break, reject unknown commands and retain existing tooth checks. Combined staging passed 887 tests with unchanged encounter results. Verify Chrome CI and Pages.
