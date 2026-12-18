@@ -152,6 +152,7 @@
         const stage=typeof floor.dig==='object'?NaN:Number(floor.dig);
         floor.dig=Number.isFinite(stage)?Math.max(0,Math.min(3,Math.floor(stage))):3;
       }
+      if(n===5&&typeof floor.gallerySpent==='string')floor.gallerySpent=recoverFlag(floor.gallerySpent);
       // Textual false values must not unlock stairs, vaults or the final ritual.
       for(const key of ['guard','lever','boss']){
         const value=floor[key];
