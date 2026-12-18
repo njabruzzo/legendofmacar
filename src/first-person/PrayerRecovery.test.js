@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
 
-function startPrayer(){
+function preparePrayer(){
   const g=fresh();
   g.s.party[4].up=true;
   g.s.scout=4;
@@ -15,6 +15,11 @@ function startPrayer(){
   const hero=g.s.party[0];
   hero.hp=Math.floor(hero.max*.5);
   g.scoutStep(.02);
+  return g;
+}
+
+function startPrayer(){
+  const g=preparePrayer(),hero=g.s.party[0];
   g.kinStep(.02);
   const actor=g.company.find(a=>a.ally===4);
   assert(actor.restore&&actor.wind>0);
@@ -40,4 +45,17 @@ test('Prayer still reaches another wounded brother when Macar recovers',()=>{
   g.kinStep(actor.wind);
   assert.equal(talpor.hp,talpor.max);
   assert(g.s.combat.prayer>0);
+});
+
+for(const hz of [30,50,60,90,120,144,240])test('Talpor chooses prayer at the cooldown boundary at '+hz+' Hz',()=>{
+  for(const ready of [.4999,.5])for(const wait of [.5,.5001]){
+    const g=preparePrayer(),hero=g.s.party[0],hp=hero.hp;
+    g.s.combat.kin[4]=ready;
+    g.s.combat.prayer=wait;
+    for(let i=0;i<hz/2;i++)g.kinStep(1/hz);
+    const actor=g.company.find(a=>a.ally===4);
+    assert.equal(actor.restore,wait===.5);
+    for(let i=0;i<36;i++)g.kinStep(.02);
+    assert.equal(hero.hp>hp,wait===.5);
+  }
 });
