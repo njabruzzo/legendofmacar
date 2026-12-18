@@ -1416,7 +1416,7 @@
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
-    slide(o,x,y,r){
+    slide(o,x,y,r,glide=false){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
@@ -1443,8 +1443,23 @@
         }
         return true;
       };
+      const startX=o.x,startY=o.y;
       if(free(o.x+x,o.y))o.x+=x;
       if(free(o.x,o.y+y))o.y+=y;
+      if(!glide||o.x!==startX||o.y!==startY)return;
+      // Both axes can point into a round obstacle on a glancing approach.
+      // Keep only the stride along its tangent and recheck all collisions.
+      for(const prop of this.world.cell(o.x,o.y).props){
+        if(!prop.r||Math.hypot(o.x+x-prop.x,o.y+y-prop.y)>=prop.r+r)continue;
+        const nx=o.x-prop.x,ny=o.y-prop.y;
+        const length=Math.hypot(nx,ny);
+        if(!length)return;
+        const along=(y*nx-x*ny)/length;
+        if(Math.abs(along)<.1*Math.hypot(x,y))return;
+        const tx=o.x-ny*along/length,ty=o.y+nx*along/length;
+        if(free(tx,ty)){o.x=tx;o.y=ty;}
+        return;
+      }
     }
     spend(n){
       if(this.p.stamina<n)return false;
@@ -1480,7 +1495,7 @@
       const strideLength=.6*stunDt+speed*freeDt;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29);
+      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       this.running=sprint&&moved>0&&this.spend(sprintCost);
