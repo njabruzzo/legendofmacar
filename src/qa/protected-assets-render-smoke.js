@@ -1184,17 +1184,25 @@ async function checkRecovery(p,vp){
   const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
   const damagedIdentity=structuredClone(fixture.save);
   damagedIdentity.floors[1].foes[fixture.home][0].key={toString:null};
-  for(const [rejected,options] of [['{bad json','true'],
+  for(const [rejected,options,onlyBackup=false] of [
+    ['{"version":1,"bag":','{}',true],
+    ['{bad json','true'],
     [JSON.stringify(damagedIdentity),'{}'],
     [damagedInventory,JSON.stringify({creatures:'<b>bad</b>',speed:'constructor'})]]){
     // Seed after the outgoing page's pagehide autosave, before the new game boots.
-    const seed=await p.evaluateOnNewDocument(({save,rejected,options})=>{
+    const seed=await p.evaluateOnNewDocument(({save,rejected,options,onlyBackup})=>{
       const id='legendofmacar.underworld.book1.v2';
       localStorage.removeItem(id+'.recovery'); // Synthetic test context only.
-      localStorage.setItem(id,rejected);
-      localStorage.setItem(id+'.safe',JSON.stringify(save));
+      if(onlyBackup){
+        localStorage.removeItem(id);
+        localStorage.setItem(id+'.safe',rejected);
+        localStorage.setItem(id+'.checkpoint',JSON.stringify(save));
+      }else{
+        localStorage.setItem(id,rejected);
+        localStorage.setItem(id+'.safe',JSON.stringify(save));
+      }
       localStorage.setItem(id+'.options',options);
-    },{save:fixture.save,rejected,options});
+    },{save:fixture.save,rejected,options,onlyBackup});
     await p.reload({waitUntil:'load',timeout:60000});
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
@@ -1217,6 +1225,16 @@ async function checkRecovery(p,vp){
     if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
       result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
       throw Error('Save recovery failed: '+JSON.stringify(result));
+    if(onlyBackup){
+      const unchanged=await p.evaluate(save=>{
+        const key='legendofmacar.underworld.book1.v2.checkpoint';
+        const intact=localStorage.getItem(key)===JSON.stringify(save);
+        localStorage.removeItem(key);
+        return intact;
+      },fixture.save);
+      if(!unchanged)throw Error('Recovery changed the manual checkpoint');
+      console.log('PASS '+vp+' retained truncated safe slot and manual checkpoint');
+    }
     const [foe,mate]=result.goblins;
     if(foe.cd!==0||foe.lost!==0||foe.last!==undefined||foe.runeGuard!==0)
       throw Error('Damaged combat state survived reload '+JSON.stringify(foe));
