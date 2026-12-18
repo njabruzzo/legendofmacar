@@ -111,9 +111,6 @@
       (kind==='checkpoint'||!needsRetry(target.s))){
       rememberSafe(target.s,kind);return;
     }
-    // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
-    // rather than borrowing a safe state from a different playthrough.
-    if(fromCheckpoint&&g.s.combat&&!g.s.dead&&g.s.party[0].hp>0){rememberSafe(g.s,'checkpoint');return;}
     const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
     if(legacyPrimary&&unread.has(saveId+'.safe')){
       // Legacy fights depend on the separate safe slot. A fabricated fresh
@@ -123,7 +120,9 @@
     // Only legacy primary saves without embedded retry history use the separate safe slot.
     const backup=legacyPrimary?loadState(safe):null;
     if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
-    else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    // A living fight or lingering poison can be retried from this exact
+    // save, including its remaining danger, without inventing a safe past.
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
