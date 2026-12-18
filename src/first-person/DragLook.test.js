@@ -95,3 +95,18 @@ console.log('Manual drag release: no-button/right-only reconciliation, fresh pre
   h.event('pointermove',{pointerType:'touch',pointerId:2,clientX:180,clientY:410,buttons:0});
   assert.equal(h.look.length,0,'A second movement-zone touch never initiates look');
 }
+
+for(const releaseGuardFirst of [false,true])for(const drag of [false,true]){
+  const h=harness();
+  h.event('pointerdown',{button:2,buttons:2});
+  h.event('pointermove',{button:0,buttons:3});
+  const clientX=drag?735:700;
+  if(drag)h.event('pointermove',{buttons:3,clientX});
+  assert.deepEqual(h.look,drag?[[35,0,false]]:[]);
+  assert(h.mouse.block);
+  h.event('pointermove',{button:releaseGuardFirst?2:0,buttons:releaseGuardFirst?1:2,clientX});
+  assert.equal(h.mouse.block,!releaseGuardFirst);
+  h.event('pointerup',{button:releaseGuardFirst?0:2,buttons:0,clientX});
+  assert(!h.mouse.block);
+  assert.deepEqual(h.commands,[],'A guard-first drag or tap never swings the maul');
+}

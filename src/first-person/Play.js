@@ -1825,6 +1825,12 @@
         if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
         mouse.block=false;blockPointer=null;
       }
+      // When Block is already held, the left press arrives as a move.
+      if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
+          (e.buttons&3)===3&&document.pointerLockElement!==game){
+        turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
+        return;
+      }
       const dragging=turn?.id===e.pointerId;
       if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
         // Right-click during a look drag consumes the left tap, even if guard ends first.
