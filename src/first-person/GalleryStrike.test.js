@@ -95,6 +95,7 @@ test('Defeating the mage before the hall bypasses the intervention',()=>{
   assert.equal(mage(g),undefined);
   g=reload(g);
   assert.equal(g.galleryReady,false);
+  tick(g,40); // Finish the mage cast before entering the hall.
   enter(g,matron(g));
   assert.equal(g.galleryStrike,null);
   tick(g,40);
@@ -134,6 +135,7 @@ test('A lost caster or Matron cancels the mark without another intervention',()=
     assert.equal(loaded.galleryStrike,null);
     assert.equal(loaded.galleryReady,false);
     if(actor===mage){
+      tick(loaded,40); // The opening cast still needs to recover after reload.
       loaded.face(bearing(loaded.p,matron(loaded))-loaded.p.yaw);
       loaded.command('power',0);
     }
