@@ -432,6 +432,10 @@
             }
             if(x!==m.x||y!==m.y)displaced.push({area,m});
           }
+          // The patrol path and animation share the phase assigned at spawn.
+          if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
+          if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
+          if(m.travelled!=null&&!Number.isFinite(m.travelled))m.travelled=0;
           this.mobs.push(m);
         }
       }
