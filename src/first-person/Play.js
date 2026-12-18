@@ -1228,7 +1228,13 @@
     if(saveConflict)notice=conflictWarning;
     else if(pausedRead)notice=readWarning;
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
+    else if(fromCheckpoint)notice=ringReminder();
     notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+  }
+  function ringReminder(){
+    // A save can capture recruitment before Pordum finishes rising.
+    if(g.s.n!==1||g.s.ix!==0||!g.canChooseRing||g.timers.poison)return '';
+    return (coarse?'Tap Journal':'Press J to open the journal')+' to choose who wears Mam’s ring.';
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
@@ -1868,6 +1874,10 @@
     if(recovery)notify(recovery);
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});
+    else{
+      const reminder=ringReminder();
+      if(reminder)notify(reminder,{story:true});
+    }
     requestAnimationFrame(frame);
   }
   boot().catch(e=>{
