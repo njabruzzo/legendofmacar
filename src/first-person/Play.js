@@ -106,8 +106,11 @@
       // retry would otherwise be written into a perfectly valid primary.
       pausedRead=true;retryKind='unread';lastSafe=null;return;
     }
-    const backup=loadState(safe);
-    rememberSafe(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won?backup.s:new Expedition(book).s);
+    // Never attach a different expedition's safe slot to a fallen checkpoint.
+    const backup=fromCheckpoint||kind==='missing'?null:loadState(safe);
+    if(backup&&!backup.s.combat&&!backup.s.dead&&!backup.s.won)rememberSafe(backup.s);
+    else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safe=read(saveId+'.safe');
@@ -856,7 +859,7 @@
       }
       case 'dead':
         detail=rawRead(checkpoint);
-        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
+        title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
             simple('restore','Load checkpoint','','',!valid(decode(detail))))+
           simple('reset','New expedition');break;

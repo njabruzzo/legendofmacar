@@ -64,3 +64,7 @@ Allow a secondary finger to open the menu, map, pack, journal or a portrait whil
 ### Interrupted touch movement
 
 A fresh primary touch after a lost stick release now cancels the abandoned stick. LostStick verifies stopping on look and steering again. Check physical touch interruption and mixed pen input on hardware when available.
+
+### Missing retry history
+
+A fallen checkpoint without retry history used a newly generated expedition. MissingRetry checks the explicit unavailable state across reloads, protects unrelated fallback history and exercises a living legacy fight without a backup. Verify death-screen navigation on a physical touch device.
