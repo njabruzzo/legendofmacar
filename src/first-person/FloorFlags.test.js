@@ -7,7 +7,7 @@ const book=require('../campaign/maps/campaign-levels.json');
 const {Expedition}=require('./Underworld');
 const copy=state=>JSON.parse(JSON.stringify(state));
 
-for(const [encoded,expected] of [['false',false],['0',false],['true',true],['1',true]]){
+for(const [encoded,expected] of [['false',false],['0',false],['true',true],['1',true],[' FALSE ',false],[' True ',true]]){
   const game=new Expedition(book,null,()=>.5);
   const saved=copy(game.s);
   const floor=saved.floors[1];
