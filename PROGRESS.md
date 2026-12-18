@@ -395,3 +395,7 @@ On 7a35747, binding the VM's own Math once in the gauntlet preserved all 51 PNGs
 ### Camera recovery coverage correction
 
 The legacy camera loop requested ten floors but stayed on floor I for all ten iterations because travel was locked. Set the prerequisite for each descent and assert the actual floor. Local checks now cover missing and off-map camera recovery in all 137 rooms across ten floors. Combined staging passed 440 first-person checks with unchanged encounter results.
+
+### Melee parry feedback
+
+The parry notice told players to strike immediately even when the maul would hit another foe. Check the actual riposte after restoring stamina. Report the stagger alone when the attacker is outside aim, another foe has priority or the maul is recovering. Deflection covers all three plus a parry that restores enough stamina. Combined staging passed 452 checks and the encounter matrix stayed unchanged.
