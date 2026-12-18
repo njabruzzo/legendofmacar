@@ -1554,31 +1554,39 @@
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
     }
-    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun)){
+    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun),guardFrom=0){
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
       this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
-      if(this.guarding&&!wasGuarding)t.parry=.27;
       this.sneak=!!input.sneak;
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
-      const sprintCost=17*freeDt;
+      // A queued block slows only the stride after the maul is ready.
+      const openDt=this.guarding?Math.max(0,Math.min(dt,guardFrom)-stunDt):freeDt;
+      const sprintCost=17*openDt;
       const held=!!input.run&&dy>0&&!this.sneak;
-      const ready=held&&freeDt>1e-9&&!this.guarding&&!t.stun&&!dashDt&&!t.evade;
+      const ready=held&&openDt>1e-9&&!t.stun&&!dashDt&&!t.evade;
       // A single regenerated frame of sprint resets the recovery delay.
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
-      if(ready&&p.stamina<sprintCost)this.winded=true;
+      if(ready&&p.stamina+1e-9<sprintCost)this.winded=true;
       const sprint=ready&&!this.winded;
-      const speed=this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
-      const strideLength=.6*stunDt+speed*freeDt;
+      const speed=this.sneak?1.68:sprint?6.55:3.62;
+      // Exhaustion at the transition leaves no stamina to raise Block.
+      const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
+      const strideLength=.6*stunDt+speed*openDt+(exhausted?3.62:1.8)*(freeDt-openDt);
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
       else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
-      this.running=sprint&&moved>0&&this.spend(sprintCost);
+      if(sprint&&moved>0){
+        this.spend(exhausted?p.stamina:sprintCost);
+        if(exhausted)this.guarding=false;
+      }
+      this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
+      if(this.guarding&&!wasGuarding)t.parry=.27;
       this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
@@ -2683,10 +2691,10 @@
       const splitDash=dashDt>0&&beforeExpiry(dashDt,dt);
       const resumeStride=splitDash&&(input.forward||input.side);
       if(resumeStride)this.walk(dashDt,input,dashDt);
-      else this.walk(dt,input,dashDt,stunDt);
+      else this.walk(dt,input,dashDt,stunDt,defense.guardFrom);
       if(splitDash){
         defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
-        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
+        if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt),defense.guardFrom-dashDt);
       }
       if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
