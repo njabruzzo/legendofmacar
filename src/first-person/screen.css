@@ -411,5 +411,14 @@ dialog.speech{width:min(570px,94vw)}
    the resting stick clear of the health bars and their decorative shadows. */
 @media (orientation:landscape) and (min-height:581px){
   .touch .member:before{pointer-events:none}
-  .touch #stick{top:75%;left:max(16%,calc(max(var(--edge),env(safe-area-inset-left)) + var(--face) + 120px))}
+  .touch{--stick-x:max(16%,calc(max(var(--edge),env(safe-area-inset-left)) + var(--face) + 120px))}
+  .touch #stick{top:75%;left:var(--stick-x)}
+  /* Leave the entire 92px stick free while the first power guide is open. */
+  @media (max-width:960px){
+    .touch #hint:has(.directions){
+      left:calc(var(--stick-x) + 54px);right:max(var(--edge),env(safe-area-inset-right));
+      transform:none;white-space:normal
+    }
+    .touch #hint .directions{max-width:100%}
+  }
 }

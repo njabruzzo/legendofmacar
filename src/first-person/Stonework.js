@@ -396,8 +396,9 @@
             // Offset the crest above eye level. The full-height glowing
             // king relief is reserved for vaults that can actually open.
             box('basalt',0,k-.04,k,.13,0,.42,.83);
-            box(wood?'oak':'basalt',0,k-.05,k,.14,3.03,.45,.84);
-            span('gold',-k,k,3.18,3.32,.205,.85,true);
+            // Set the cornice behind the hanging cloth (.098 m off the wall).
+            box(wood?'oak':'basalt',0,k-.025,k,.04,3.03,.45,.84);
+            span('gold',-k,k,3.18,3.32,.08,.85,true);
             if(a.hall||scene==='chapel'){
               const center=3.25,r=1.06;
               quad('iron',pos(-r,k-.22,center-r),pos(r,k-.22,center-r),

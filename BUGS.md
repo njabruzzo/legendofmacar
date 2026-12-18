@@ -258,3 +258,7 @@ A malformed stagger timer crashed the first enemy step after load. ResumeGuard r
 ### Enemy health recovery
 
 A null HP value counted as a defeated ruby guardian on reload, unlocking the lever and granting XP. Missing HP could instead leave a foe unable to die. Rebuild unreadable health from the saved maximum or campaign defaults. Preserve valid wounds, explicit defeats and variant caps. FoeHealth checks lever progression and one-time XP. Combined staging passed 461 checks and the unchanged encounter matrix.
+
+### Compass startup freeze
+
+A saved yaw of 1e20 made the compass tick index equal to itself plus one. The first HUD loop could never finish. Normalize out-of-range headings on restore, keeping ordinary bearings unchanged. The regression checks tick advancement without running a potentially infinite loop. Four extreme values booted through PlayHarness and advanced frames. Combined staging passed 475 checks with unchanged encounter results.

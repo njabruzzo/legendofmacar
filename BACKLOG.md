@@ -84,3 +84,7 @@ A visible saved body with no art key crashed the first software frame at View.te
 ### ROUTE-01 entrance approach
 
 Aiming directly at a fallen brother four metres away previously left generic controls on screen. The entrance now names the intended brother and shows the movement control until Awaken becomes available. Uses the existing sight and aim selection without widening interaction reach. Both input layouts passed all four approaches, including turning away and attempting use out of range. Combined staging passed 465 checks and unchanged encounter results. Physical touch testing remains open.
+
+### Companion recovery
+
+Open the normal camp confirmation from a dispersed companion’s portrait outside combat. The player can cancel without consuming a ration or advancing time. Preserve the pack and Stone prayer actions and exclude unrecruited brothers. Five tests cover both input layouts, with and without food, plus combat and recruitment restrictions. Combined staging passed 763 checks including the standalone build and an unchanged encounter matrix.
