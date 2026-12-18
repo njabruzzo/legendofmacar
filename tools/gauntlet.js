@@ -6,9 +6,15 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {randomInt}=require('node:crypto');
 const assert=require('node:assert/strict');
-const {createCanvas,loadImage}=require('@napi-rs/canvas');
+function scenarioFactory(create,seed=219){
+  let state=seed;
+  const random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+  const fresh=()=>{state=seed;return create(random)};
+  return {random,fresh};
+}
 
 async function capture(root,dest){
+  const {createCanvas,loadImage}=require('@napi-rs/canvas');
   const read=name=>fs.readFileSync(path.join(root,name),'utf8');
   const html=read('first-person.html');
   const canvas=()=>createCanvas(1,1);
@@ -19,8 +25,9 @@ async function capture(root,dest){
   }
   const context=vm.createContext({console,document:{getElementById:id=>elements[id],createElement:canvas}});
   context.window=context;
-  let seed=219;
-  context.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+  // Each encounter starts with the same random stream, even when prior AI decisions diverge.
+  const {random,fresh}=scenarioFactory(rng=>new world.Expedition(JSON.parse(read('src/campaign/maps/campaign-levels.json')),null,rng));
+  context.random=random;
   vm.runInContext('Math.random=random',context);
   for(const [,file] of html.matchAll(/<script src="(src\/[^"]+\.js)"/g)){
     if(file.endsWith('/Play.js'))break;
@@ -28,7 +35,6 @@ async function capture(root,dest){
   }
   const {MacarView:view,MacarWorld:world}=context;
   view.prepare();
-  const fresh=()=>new world.Expedition(JSON.parse(read('src/campaign/maps/campaign-levels.json')),null,context.random);
   const frame=(g,name)=>{
     view.render(g,false,'Hybrid');
     fs.writeFileSync(path.join(dest,name+'.png'),elements.scene.toBuffer('image/png'));
@@ -57,7 +63,6 @@ async function capture(root,dest){
   // A full company against a mixed pack. Match the player input and
   // clock across builds even when hit rolls or AI decisions diverge.
   for(const [label,pack] of [['hall',['goblin','orc','duergar']],['web',['wolf','spiderHuge','phasespider']]]){
-    seed=219;
     const g=fresh();
     for(const brother of g.s.party)brother.up=true;
     g.floor.looted.push(1,2,3,4);g.s.scout=1;g.refresh();
@@ -91,4 +96,5 @@ async function main(){
   fs.writeFileSync(path.join(out,'key.json'),JSON.stringify({A:roots[0],B:roots[1]},null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-main().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={scenarioFactory};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
