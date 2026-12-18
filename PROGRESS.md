@@ -439,3 +439,5 @@ At 1.35 seconds the combat notice outlasted the 0.85-second window to start a ri
 - CTRL-01 • #634 fixed right clicks ignored during drag-look. GuardPointer checks both release orders. CI 50219217124 passed at ee199b9. Verify the native mouse chord in Chrome. #631 Chrome run 50218645150 confirmed journal tracking with laptop clicks and emulated phone taps.
 
 - RENDER-01 • DigToStrike reproduced a head and grip snap when cancelling excavation with a maul attack or rune. Blend from the interrupted pose through windup. Combined staging passed 870 checks with unchanged encounters. Verify Chrome samples in both motion settings. #637 run 50220127661 confirmed native right-button guard during drag on laptop and emulated phone.
+
+- REL-01 • CombatRoundRecovery reproduced a TypeError on both maul and rune contact after reloading a malformed combat counter. Repair it after shield validation. Eight focused tests and 895 combined checks passed with unchanged encounters. Pages 50222117915 deployed queued scoop timing at 63a3588. Verify Chrome CI and Pages for the round repair.

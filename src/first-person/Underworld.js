@@ -564,6 +564,13 @@
         if(this.validShield(remaining))this.timers.shield=remaining;
         else delete s.combat.orboSeconds;
       }
+      // Check saved protection against the original record before repairing
+      // the counter used by both weapon and rune contacts.
+      if(s.combat){
+        const raw=s.combat.round;
+        const round=typeof raw==='string'&&/^[0-9]+$/.test(raw)?Number(raw):raw;
+        s.combat.round=Number.isSafeInteger(round)&&round>=0?round:0;
+      }
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
