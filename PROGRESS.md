@@ -46,3 +46,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 [Full development record through cc4da5f](docs/PROGRESS-through-cc4da5f.md) preserves the release history, measurements, earlier limits and test evidence. Check later entries before treating an older open item as current.
 
 - REL-01 · SavedPoison reproduced a second fight during poison overwriting the peaceful fallback with a combat checkpoint. Reuse needsRetry at the safe write boundary. The primary keeps its checkpoint. Combined local suite passed 1,196 tests with unchanged encounter matrix. Verify recovery after an interrupted second fight on device.
+
+- Patrol return · Offset starts at ±0.65 and ±1.3 left 25/24/24 foes away from patrol after 30 seconds at 30/60/120 Hz. With doorway approach and fixed return slots, no failures across 456 offset packs, 114 centered packs and 232 offset solo starts per rate. HallReturn covers four regression routes. Check retreat past the floor II shaman in play.

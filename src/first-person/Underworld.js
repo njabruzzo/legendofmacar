@@ -2169,16 +2169,17 @@
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
         if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
       }else{
-        goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         if(m.mode==='return'){
+          // Rejoin a stable slot before following the moving patrol target.
+          goal={x:m.sx,y:m.sy};
           const home=w.areas[m.ix];
-          // Cross the open centre once before turning toward a flank.
+          // Aim through the doorway before turning toward a flank, even in small rooms.
           // Re-evaluating the route on the way out can reverse every step.
-          if(home.hall&&!m.crossedHall){
+          if(!m.crossedHall){
             if(dist(m,home)<=home.size*.53||dist(m,goal)<=2)m.crossedHall=true;
             else goal=home;
           }
-        }
+        }else goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;
         if(dist(m,goal)<.1){m.mode='idle';return;}
       }
