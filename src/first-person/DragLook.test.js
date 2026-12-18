@@ -110,3 +110,16 @@ for(const releaseGuardFirst of [false,true])for(const drag of [false,true]){
   assert(!h.mouse.block);
   assert.deepEqual(h.commands,[],'A guard-first drag or tap never swings the maul');
 }
+
+for(const guardFirst of [false,true]){
+  const h=harness();
+  h.event('pointerdown',{button:guardFirst?2:0,buttons:guardFirst?2:1});
+  h.event('pointermove',{button:guardFirst?0:2,buttons:3});
+  h.event('pointermove',{button:0,buttons:2,clientX:740});
+  assert.deepEqual(h.look.filter(([x,y])=>x||y),[[40,0,false]]);
+  assert(h.mouse.block);
+  h.event('pointermove',{buttons:2,clientX:760});
+  h.event('pointerup',{button:2,buttons:0,clientX:770});
+  assert.equal(h.look.filter(([x,y])=>x||y).length,1);
+  assert.deepEqual(h.commands,[]);
+}

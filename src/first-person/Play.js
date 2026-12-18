@@ -1817,7 +1817,14 @@
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
-      if(e.pointerId===turn?.id&&!(e.buttons&1))turn=null;
+      if(e.pointerId===turn?.id&&!(e.buttons&1)){
+        // Only a real left release while guarding carries a final drag sample.
+        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
+          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+        }
+        turn=null;
+      }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
       if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
         // An explicit chord release completes a tap. A missing release seen
