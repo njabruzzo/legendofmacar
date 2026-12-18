@@ -107,16 +107,20 @@
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
-    const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
-    if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
-      state.lv=hasXP?3:levelFromBrothers(state.party);
-      if(hasXP){
-        while(state.lv<10&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
-      }
-    }
-    if(!hasXP){
-      state.xp=Table.FIGHTER_XP['F'+state.lv]??startingXP;
-    }
+    // Apply the same earned minimum to numeric and legacy text counters.
+    // A missing level can otherwise replay HP awards on the next XP gain.
+    const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
+    const rosterLevel=levelFromBrothers(state.party);
+    const level=validLevel?state.lv:rosterLevel;
+    const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    // Legacy starting rosters can have numeric XP below the level III floor.
+    const minimum=level===3&&typeof state.xp==='number'?0:threshold;
+    state.xp=Number.isSafeInteger(xp)&&xp>=minimum?xp:threshold;
+    state.lv=level;
+    // Only correct an intact level when XP and every brother agree.
+    const limit=validLevel?rosterLevel:10;
+    while(state.lv<limit&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
   }
   const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
   function savedCount(value,minimum=0){
@@ -152,11 +156,16 @@
         const stage=typeof floor.dig==='object'?NaN:Number(floor.dig);
         floor.dig=Number.isFinite(stage)?Math.max(0,Math.min(3,Math.floor(stage))):3;
       }
+      if(n===5&&typeof floor.gallerySpent==='string')floor.gallerySpent=recoverFlag(floor.gallerySpent);
       // Textual false values must not unlock stairs, vaults or the final ritual.
+      let unreadableGuard=floor.guard==null;
       for(const key of ['guard','lever','boss']){
         const value=floor[key];
-        if(value==null||value===0||value===1||typeof value==='boolean')continue;
+        // Missing boss markers need the same encounter evidence as corrupt ones.
+        if(value==null&&(key!=='boss'||n===1))continue;
+        if(value===0||value===1||typeof value==='boolean')continue;
         const flag=recoverFlag(value);
+        if(key==='guard')unreadableGuard=typeof flag!=='boolean';
         floor[key]=flag===true;
         if(key!=='boss'||typeof flag==='boolean'||n===1)continue;
         // A corrupt marker cannot open stairs on its own. A cleared boss
@@ -167,6 +176,18 @@
         const group=floor.foes?.[room.ix];
         floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
           floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
+      }
+      if(floor.guard||floor.lever){
+        const door=maps[n].find(r=>r.action==='door');
+        const group=door&&floor.foes?.[door.ix];
+        // Ruby rooms have no regular spawns. An occupied room contradicts
+        // both progress flags, even if a saved foe lost its guardian key.
+        if(Array.isArray(group)){
+          if(group.length){
+            floor.guard=false;
+            floor.lever=false;
+          }else if(unreadableGuard&&floor.lever)floor.guard=true;
+        }
       }
       for(const key of ['open','vaults','traps','awake','spentBraziers']){
         const flags=floor[key];
@@ -216,6 +237,16 @@
         for(const key of ['set','bronze','dust','toy']){
           if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key])===true;
         }
+        // Selling the bronze tooth clears ownership. Restore its pickup
+        // record first so a missing room marker cannot fund another sale.
+        if(state.flags.bronze){
+          for(let level=1;level<this.maps.length;level++){
+            const loot=state.floors[level]?.looted;
+            if(!Array.isArray(loot))continue;
+            const room=this.maps[level].find(r=>r.action==='bronze');
+            if(room&&!loot.includes(room.ix))loot.push(room.ix);
+          }
+        }
         for(let i=1;i<state.party.length;i++){
           const member=state.party[i];
           member.up=recoverFlag(member.up)===true;
@@ -236,12 +267,18 @@
         // Preserve legacy digit strings but never refill unreadable charges.
         const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
         state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
+        // Decode saved ranks before both health recovery and point accounting.
+        for(const key of ['might','vigor','lore']){
+          const rank=state.talents?.[key];
+          if(typeof rank==='string'&&/^[0-3]$/.test(rank))state.talents[key]=Number(rank);
+        }
         recoverHealthLimits(state);
         // Victory and its XP belong to the last strike. A damaged counter
         // must leave that strike playable without replaying a completed rite.
         const total=L10.RITUAL.teeth;
         // Strikes only count once the altar has been prepared.
-        const strikes=state.flags.set&&Number.isFinite(state.smashes)?Math.floor(state.smashes):0;
+        const count=typeof state.smashes==='string'?savedCount(state.smashes):state.smashes;
+        const strikes=state.flags.set&&Number.isFinite(count)?Math.floor(count):0;
         state.smashes=state.won?total:Math.max(0,Math.min(total-1,strikes));
       }
       this.fx={}; this.message='';
@@ -546,7 +583,10 @@
           this.fx.speech={name:'Froren’s toy',art:'toy',text:'“Greed made you dig. Power made you crawl. Seven teeth in seven halls. Miss a tooth and it goes home. Seek the hammer. Seek the stone.”',tail:'The Holy Hammer and Anvil lie beyond the eighth and ninth lords.'};
           this.note('Froren’s toy spoke of seven teeth, a hammer and an anvil.');s.flags.toy=true;break;
         case 'crown':this.fx.panel='crown';return;
-        case 'tooth':s.found.push(item.id);this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. A coin in your purse turns to dust.');
+        case 'tooth':
+          s.found.push(item.id);
+          this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. '+
+            (s.bag.gp>0?'A coin in your purse turns to dust.':'Your purse is empty.'));
           s.bag.gp=Math.max(0,s.bag.gp-1);this.xp(500);break;
         case 'noz':this.fx.panel='shop';return;
         case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
@@ -610,9 +650,13 @@
       const hp=Math.round(row?.hp||block.hp||block.xpFormula?.hp||base[key]||10);
       const damage=guard?String(row.attack).replace(/^2 x /,''):block.attacks?.[0]?.damage||'1d6';
       const name=key==='thinOne'?'Thin One':key==='beholder'?'The Eye Tyrant':row?.name||block.name||C.pretty(key);
+      // Book I expresses the undead wards in words. Use the same minimum
+      // bonus as a +1 ward so the melee comparison also works after reload.
+      const ward=row?.hitOnlyBy||block.hitOnlyBy||0;
       // Convert descending campaign AC to an ascending d20 target.
       return {key,art:C.art[key],name,hp,max:hp,ac:20-(row?.ac??block.ac??7),damage,boss,
-        xp:guard?row.formula.xp:row?.xp||block.xp||25,ward:row?.hitOnlyBy||block.hitOnlyBy||0};
+        xp:guard?row.formula.xp:row?.xp||block.xp||25,
+        ward:ward==='magic'||ward==='silver or magic'?1:ward};
     }
     begin(keys,from,guard,ambushed=false){
       const s=this.s;
@@ -658,9 +702,11 @@
       const dice=i?'1d6':'1d8';
       let amount=hit?this.dice(dice)+(crit?this.dice(dice):0)+(i?1:4+this.bonus):0;
       if(guarding)amount=Math.ceil(amount/2);
-      if(foe.ward>this.bonus && hit)amount=Math.ceil(amount/2);
+      const resisted=hit&&foe.ward>this.bonus;
+      if(resisted)amount=Math.ceil(amount/2);
       foe.hp-=amount;
-      const t=roll+' · '+die+' + '+bonus+' vs '+foe.ac+(amount?' · '+amount+' damage':'');
+      const t=roll+' · '+die+' + '+bonus+' vs '+foe.ac+(amount?' · '+amount+' damage':'')+
+        (resisted?' · Half damage · Needs +'+foe.ward:'');
       this.note(roster[i].name+' → '+foe.name+' · '+t);
       if(!i)this.message=t;
       return amount;

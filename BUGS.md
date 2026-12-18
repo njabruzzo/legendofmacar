@@ -1,6 +1,34 @@
 # Defects and investigations
 
+## Earned health · 18 December
+
+ExperienceRecovery checks a stale numeric XP counter against a level V party. A missing level previously allowed the next XP point to replay health awards. Preserve legacy starting counters and use all four brothers to corroborate lost levels.
+
+## Entrance directions · 18 December
+
+AwakeningCompass reproduced conflicting instructions after turning slightly away from Talpor. Directions now follow the usable brother through the full interaction angle. Chromium verified the visible and accessible directions after awakening Pordum beside Orbo. The portrait guide clears the resting stick. Check spoken updates during a slow pan on a phone.
+
+## Sprint recovery · 18 December
+
+StaminaDelay found a 22 ms recovery penalty at 30 Hz when sprint ended 11 ms into a stride. Exhaustion and queued Block now start the delay at the final expense. Check the stamina meter during a sprint into Block on a phone.
+
+## Turning stride · 18 December
+
+TurningStride measured 12.89 mm drift in a 100 ms open-floor turn at 30 Hz. After integrating the arc, 56 samples at 30–240 Hz stayed within 1e-9 m of the expected position, including a guard transition. Wall sliding still resolves once per stride. Check tight doorways with keyboard turning on hardware.
+
+## Enemy recovery · 18 December
+
+SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
+
+## Enemy contact · 18 December
+
+WindOrder checks 499, 500 and 501 ms projectile contacts against a 500 ms swing. Ordering now shares the windup tolerance, preserving melee priority only on ties or earlier swings.
+
+WindDeadline caught delayed melee and spell releases from floating-point residue. Snap contact within one nanosecond of frame end. All seven rates from 30 to 240 Hz passed locally. Check guard timing against a restored windup on hardware.
+
 ## Spell and poison order · 18 December
+
+ReleaseDose covers a spell launched during the same step as lethal poison. An 18 ms hit now precedes a 19 ms dose at 30 and 50 Hz as well as faster rates. Poison retains exact ties.
 
 DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
 
@@ -388,3 +416,39 @@ On 7780d0a an earlier drow bolt could reset poison and still charge the previous
 ## Action recovery · 18 December
 
 At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. Dodge also kept a fractional remainder in saves. ActionDeadline checks both the last blocked frame and the first available frame at 60–300 Hz. Apply the same rounding tolerance used for combat contacts before checking actions or writing saves.
+
+## Final altar strike count · 18 December
+
+RitualRecovery reproduced six completed strikes resetting to zero when a prepared save held “06”. Read digit strings consistently with other saved counts. Both primary saves and manual checkpoints preserve progress, require the final strike and award victory XP once. Unprepared altars ignore stale counts.
+
+## Empty guard · 18 December
+
+EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina now drops Block immediately, preventing a false stun at 30–60 Hz. Verify two rapid impacts with a held touch guard at 10, 11 and 20 stamina.
+
+## Guard recovery · 18 December
+
+GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.
+
+## Music fallback · 18 December
+
+ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
+
+FullscreenFailure covers both directions with throws, rejected promises and legacy void results. Verify exit while browser permissions change and confirm Menu reopens on hardware.
+
+PenRelease checks that lifting the tip ends an attack, guard or camera drag with the barrel held. Verify both release orders using a physical stylus.
+
+TalentRecovery reproduced lost training when all three ranks were stored as single digits in text. Verify Iron lungs remains capped after loading a rank-three checkpoint. Existing numeric ranks are unchanged.
+
+StaminaDelay reproduced missing recovery on the frame a rune finishes with Block held. Check the meter stops when the maul rises on a low-refresh display.
+
+StaminaMeter checks crossing both Strike and Dodge marks in either direction within the HUD refresh interval. Verify meter and action hints while alternating sprint and recovery on hardware.
+
+DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
+
+StorageRecovery covers a missing primary and truncated safe slot. Preserve the original safe bytes before autosaving, or pause writes if recovery is occupied. Check recovery messaging in a disposable browser profile.
+
+LingeringPoison checks the remaining risk on the damage frame, including expiry 6 ms after a HUD update. Verify that the camp hint clears as the final dose lands on a phone.
+
+- Held Block at zero stamina froze regeneration on a different fraction each frame rate. QueuedGuardPose checks the first visible point across seven rates, with and without sprint, and preserves fresh fractional parries. Verify the transition on a touch device.
+
+- Ruby stair · QuestCompass and SavedGuardianRole cover contradictory exit flags and altered enemy keys. An occupied ruby room keeps the lever locked. If the occupants have lost their guardian identities, clear them and touch the ruby again to summon the guardians. Verify this recovery path on a physical phone.

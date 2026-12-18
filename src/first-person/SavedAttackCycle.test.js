@@ -39,3 +39,10 @@ for(const hz of [30,60,120]){
     assert.equal(first[1],'Sweep');
   });
 }
+
+for(const hz of [30,50,60,90,120,144,240])test('Restored orc starts its warning on the first eligible frame at '+hz+' Hz',()=>{
+  for(const field of ['cd','stagger','recovery'])for(const extra of [0,.0001]){
+    const [first]=attacks(hz,{cd:0,hits:1,yaw:Math.PI,[field]:.5+extra});
+    assert.deepEqual(first,[hz/2-1+(extra?1:0),'Sweep'],field);
+  }
+});

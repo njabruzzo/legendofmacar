@@ -389,6 +389,19 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
+/* Reserve the resting stick and an 8px gap beside the first power lesson. */
+@media (orientation:portrait) and (max-height:960px){
+  .touch #hint:has(.directions){
+    left:calc(16% + 54px);right:max(var(--edge),env(safe-area-inset-right));
+    width:auto;transform:none;white-space:normal
+  }
+  .touch #hint .directions{max-width:100%}
+}
+@media (orientation:portrait) and (max-height:620px){
+  .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
+  .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
+}
+
 /* A single camera-space rig keeps both hands registered at every aspect ratio. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 

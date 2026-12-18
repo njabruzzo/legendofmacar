@@ -37,3 +37,35 @@ for(const soft of [true,false])for(const key of ['skeleton','fangedSkeleton']){
     assert.equal(capture(0,0,1),idle);
   }
 }
+
+
+// The eye light is combat feedback, not a permanent light on the corpse.
+// The same plain facets fade with the collapse at both mesh detail levels.
+for(const soft of [true,false])for(const key of ['skeleton','fangedSkeleton']){
+  for(const yaw of [0,.74,Math.PI,-1.3])for(const direction of [yaw,yaw+Math.PI]){
+    function light(fall,quiet=false,dead=true,wind=0,strike=0){
+      const faces=[];
+      const fighter=build({soft},(material,a,b,c,d,color)=>{
+        if(material==='plain')faces.push(color[0]);
+      });
+      const actor={art:'skeleton',key,x:0,y:0,size:1/.88,yaw,fallDir:direction};
+      if(dead)actor.fallenAt=0;
+      fighter(actor,0,fall,wind,strike,0,0,0,quiet);
+      assert(faces.length>0);
+      return Math.max(...faces);
+    }
+    const alive=light(0,false,false);
+    assert.equal(alive,soft?1.6:2,'Living eyes retain brightness');
+    assert.equal(light(0,false,false,.8),alive,'Windup retains eye light');
+    assert.equal(light(0,false,false,0,.9),alive,'Impact retains eye light');
+    assert.equal(light(0),alive,'Collapse starts without a light discontinuity');
+    let last=alive;
+    for(let step=1;step<=8;step++){
+      const next=light(Math.PI/2*step/8);
+      assert(next<last,'Eye light fades progressively during collapse');
+      last=next;
+    }
+    assert.equal(last,.022,'Settled corpse has only dark socket tones');
+    assert.equal(light(Math.PI/2,true),last,'Reduced motion settles the eye light immediately');
+  }
+}

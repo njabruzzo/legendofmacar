@@ -5,9 +5,9 @@ const {Expedition}=require('./Underworld'),{gear}=require('./Adventure');
 const book=require('../campaign/maps/campaign-levels.json');
 const source=fs.readFileSync(require.resolve('./Play'),'utf8');
 const segment=source.slice(source.indexOf('  let preserveSave='),source.indexOf('  const savedOptions='));
-function resume(talents,checkpoint=false){
+function resume(talents,checkpoint=false,level=12){
   const state=new Expedition(book,null,()=>.5).s;
-  state.talents=talents;state.bag.gp=456;state.steps=42;state.lv=12;
+  state.talents=talents;state.bag.gp=456;state.steps=42;state.lv=level;
   const safe=new Expedition(book,null,()=>.5).s;safe.bag.gp=123;
   const data=new Map(checkpoint?[['checkpoint',JSON.stringify(state)]]:
     [['save',JSON.stringify(state)],['save.safe',JSON.stringify(safe)]]);
@@ -47,5 +47,18 @@ assert.deepEqual(resume({might:-4,vigor:8,lore:1.9}).s.talents,{might:0,vigor:3,
 {
   const g=new Expedition(book);g.s.talents={might:NaN,vigor:Infinity,lore:-Infinity};
   g.reload();assert.deepEqual(g.s.talents,{might:0,vigor:0,lore:0});
+}
+
+for(const checkpoint of [false,true]){
+  const trained=resume({might:1,vigor:3,lore:2},checkpoint,10);
+  const restored=resume({might:'1',vigor:'3',lore:'2'},checkpoint,10);
+  assert.deepEqual(restored.s.talents,trained.s.talents);
+  assert.equal(trained.points,1);
+  assert.equal(restored.points,trained.points);
+  const max=restored.s.party[0].max;
+  restored.train('vigor');
+  assert.equal(restored.s.party[0].max,max,'Maximum vigor cannot award health twice');
+  assert.deepEqual(resume({might:'4',vigor:'2.5',lore:'1e0'},checkpoint).s.talents,
+    {might:0,vigor:0,lore:0});
 }
 console.log('Talent recovery: actual primary/checkpoint resume, finite stamina/damage, dodge, legacy migration and 64 valid combinations passed');

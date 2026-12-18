@@ -145,7 +145,16 @@
     ctx.save();
     polygon(ctx,[[-99,-433],[86,-433],[103,-415],[103,-360],[-99,-360],[-109,-376],[-109,-418]],'rgba(0,0,0,0)',null);
     ctx.clip();
-    for(let i=0;i<160;i++){
+    // Low-frequency hammer marks remain visible after the hand canvas is
+    // downsampled. Fine scratches alone disappear at small viewport sizes.
+    // Keep the marks inside the existing face clip, fixed to the weapon.
+    for(let i=0;i<24;i++){
+      const x=-109+(i*67%209),y=-436+(i*43%79);
+      const w=8+(i*17%21),h=3+(i*11%8);
+      polygon(ctx,[[x,y],[x+w*.58,y-h],[x+w,y-h*.35],
+        [x+w*.74,y+h*.35],[x+w*.14,y+h]],i%3?'#d9e5e315':'#101e2b30',null);
+    }
+    for(let i=0;i<80;i++){
       const x=-110+(i*67%211),y=-436+(i*43%79),length=2+(i*17%23);
       ctx.strokeStyle=i%3?'#d9e5e31c':'#0b172c38';ctx.lineWidth=i%7?.6:1.6;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+length,y-.8);ctx.stroke();

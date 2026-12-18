@@ -18,6 +18,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
+  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   function savedHealth(value){
@@ -100,6 +101,18 @@
     if(!path.corner)return segment(path,p,0,dt);
     const first=segment(path,path.corner,0,path.split);
     return first!==Infinity?first:segment(path.corner,p,path.split,dt);
+  }
+  // Interpolate the same two stride segments used by strideContact.
+  // A ray may land before Macar crosses the edge of the Eye's gaze.
+  function stridePoint(path,p,dt,at){
+    if(path.x==null||!dt||at>=dt)return p;
+    let start=path,end=p;
+    if(path.corner){
+      if(at<path.split){end=path.corner;dt=path.split;}
+      else{start=path.corner;at-=path.split;dt-=path.split;}
+    }
+    const fraction=at/dt;
+    return {x:start.x+(end.x-start.x)*fraction,y:start.y+(end.y-start.y)*fraction};
   }
   // A flying spell keeps its approach direction even when its caster moves.
   const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
@@ -314,6 +327,24 @@
     }
     return {areas,grid,cell,floorAt,free,clear};
   }
+  // Earlier saves accepted a 28 cm radius. At a corner both axes can
+  // block the first 29 cm stride. Keep the original room and nearby pose.
+  function restoreClearance(world,p,fallback){
+    if(Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      if(world.free(p.x,p.y,.29))return;
+      const room=world.cell(p.x,p.y);
+      if(room&&world.free(p.x,p.y,.28)){
+        for(const dx of [0,-.012,.012])for(const dy of [0,-.012,.012]){
+          const x=p.x+dx,y=p.y+dy;
+          if(world.cell(x,y)===room&&world.free(x,y,.29)){
+            p.x=x;p.y=y;return;
+          }
+        }
+        fallback=room;
+      }
+    }
+    p.x=fallback.x;p.y=fallback.y;
+  }
   // Casks shifted west away from the piers. Slide a trapped actor just
   // past the new west edge, preserving its room and combat position.
   function clearSavedCask(world,actor,r){
@@ -344,18 +375,38 @@
   const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const countdown=(remaining,dt)=>beforeExpiry(dt,remaining)?remaining-dt:0;
   const runeGuardDuration=1.8;
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
   const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
+  const turnSpeed=2.14;
+  // Integrate each constant-speed part of a turning stride. The camera
+  // already faces the final heading, so measure time back from frame end.
+  function turningStride(player,rate,dt,stun,fast,speed,finish){
+    let right=0,forward=0;
+    function segment(start,duration,pace){
+      if(duration<=0)return;
+      const half=rate*duration*.5;
+      const yaw=player.yaw-rate*(dt-start-duration*.5);
+      const chord=pace*duration*(half?Math.sin(half)/half:1);
+      right+=Math.cos(yaw)*chord;
+      forward+=Math.sin(yaw)*chord;
+    }
+    segment(0,stun,.6);
+    segment(stun,fast,speed);
+    segment(stun+fast,dt-stun-fast,finish);
+    return {right,forward};
+  }
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
+  const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
     // sorting, and a cast may release a bolt before a later melee hit.
     let first=-1,due=null;
     for(let i=0;i<mobs.length;i++){
       const wind=mobs[i].wind;
-      if(wind>0&&wind<=dt){
+      if(windDue(wind,dt)){
         if(first<0)first=i;
         else (due??=[first]).push(i);
       }
@@ -366,6 +417,7 @@
     due.forEach((index,i)=>{actors[index]=ordered[i];});
     return actors;
   }
+  const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
@@ -491,8 +543,7 @@
       if(Number.isFinite(p.x)&&Number.isFinite(p.y))clearSavedCask(this.world,p,.29);
       // Do not coerce null or strings: arithmetic can otherwise concatenate
       // saved coordinates or poison movement and stamina with NaN on tick.
-      if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!this.world.free(p.x,p.y,.28))
-        Object.assign(p,{x:a.x,y:a.y});
+      restoreClearance(this.world,p,a);
       p.yaw=Number.isFinite(p.yaw)?p.yaw:0;
       // The compass walks integer ticks before the first movement update.
       // At extreme bearings a one-tick increment can round back to itself.
@@ -519,7 +570,7 @@
         if(this.timers.swing)this.swingKind='maul';
       }
       this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
-      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;
+      this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
@@ -629,6 +680,10 @@
           // The patrol path and animation share the phase assigned at spawn.
           if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
+          // Only real booleans can resume a stride or a planted turn.
+          for(const flag of ['walking','pivoting']){
+            if(Object.hasOwn(m,flag)&&typeof m[flag]!=='boolean')m[flag]=false;
+          }
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
@@ -771,8 +826,8 @@
     }
     get points(){return Math.max(0,this.s.lv-3-Object.values(this.s.talents).reduce((a,b)=>a+b,0));}
     get bonus(){return (this.suppressed?0:super.bonus)+this.s.talents.might;}
-    ac(i){
-      const actor=i?this.company.find(a=>a.ally===i):this.p;
+    ac(i,player=this.p){
+      const actor=i?this.company.find(a=>a.ally===i):player;
       return actor&&this.inGaze(actor,this.eyeGaze)?kin[i].ac:super.ac(i);
     }
     train(key){
@@ -1036,14 +1091,17 @@
     kinStep(dt){
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
-      if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
+      if(combat.prayer)combat.prayer=countdown(combat.prayer,dt);
       const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
-        clocks[i]=Math.max(0,clocks[i]-dt);
-        a.recovery=Math.max(0,(a.recovery||0)-dt);
+        clocks[i]=countdown(clocks[i],dt);
+        // The rising spirit is still at the body. Its hidden formation
+        // actor cannot telegraph an attack until the handoff is complete.
+        if(rising(this.revivals,i))continue;
+        a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
         // Talpor's prayer and spirit fire require a clear casting position.
@@ -1061,7 +1119,7 @@
           continue;
         }
         const m=a.enemy;
-        a.wind=Math.max(0,a.wind-dt);
+        a.wind=countdown(a.wind,dt);
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
         // Talpor is healing the company, not attacking the selected enemy.
@@ -1268,6 +1326,10 @@
     }
     nearby(onDistantKin){
       const p=this.p;
+      // Collinear bodies can differ by a few rounding bits. Prefer the
+      // visible front brother when the aim angles are indistinguishable.
+      const closerAim=(diff,score,d,other)=>diff+1e-9<score||
+        (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
       let beyondAngle=Infinity,distant=null;
       let best=null,score=Infinity;
       for(const item of this.items){
@@ -1279,7 +1341,7 @@
         if(d>reach){
           // Aiming at another fallen brother should prompt an approach,
           // never summon a different one just inside the wider use cone.
-          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item)){
+          if(diff<.15&&closerAim(diff,beyondAngle,d,distant)&&this.world.clear(p,item)){
             beyondAngle=diff;distant=item;
           }
           continue;
@@ -1287,18 +1349,19 @@
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
-        if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
+        const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
+        if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
         onDistantKin?.(distant);
         return null;
       }
-      // A close seal, tooth or trap behind Macar is a fallback. Only deliberate
+      // A nearby altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
-      const rearTooth=best?.act==='tooth';
+      const rearQuest=best&&supplyFallbacks.has(best.act);
       const rearTrap=best?.act==='trap';
-      if(best&&!rearTooth&&!rearTrap&&best.act!=='panel')return best;
+      if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
@@ -1313,7 +1376,7 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(rearTooth)return best;
+      if(rearQuest)return best;
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
@@ -1424,7 +1487,8 @@
       this.floor.awake[ix]=true;
       for(const m of this.floor.foes[ix]){
         if(m.mode==='chase')continue;
-        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&m.mode==='idle'&&Number.isFinite(m.yaw)&&
+        m.turnToChase=!m.guard&&!this.world.areas[ix].boss&&
+          (m.mode==='idle'||m.mode==='return')&&Number.isFinite(m.yaw)&&
           Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
         if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
@@ -1514,7 +1578,7 @@
     }
     revivalStep(){
       // Simulation time makes the transition deterministic and pauses it with the game.
-      const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
+      const ready=this.revivals.find(a=>!beforeExpiry(this.time-a.risingAt,a.riseDuration));
       if(!ready)return;
       // The formation may have moved while its rising member was hidden.
       // Hand the visible pose to that actor at the body, then let the normal
@@ -1544,11 +1608,11 @@
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
-    slide(o,x,y,r,glide=false){
+    slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
       const free=(x,y)=>{
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
-          if(this.timers.evade>0)return true;
+          if(dodging)return true;
           for(const m of this.mobs){
             const clearance=m.key==='firegiant'?giantClearance:.61;
             if(Math.abs(m.x-x)>=clearance)continue;
@@ -1589,10 +1653,10 @@
         return;
       }
     }
-    spend(n){
+    spend(n,elapsedSinceCost=0){
       if(this.p.stamina<n)return false;
       this.p.stamina=staminaBalance(this.p.stamina-n);
-      this.timers.regen=this.s.regenSeconds=staminaDelay;
+      this.timers.regen=this.s.regenSeconds=Math.max(this.timers.regen||0,staminaDelay-elapsedSinceCost);
       return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
@@ -1611,7 +1675,10 @@
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
-      this.guarding=!!input.block&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
+      // Only a Block held from exhaustion waits for a full point.
+      // A fresh press with fractional stamina can still parry immediately.
+      this.refillingGuard=this.waitingForGuard(input);
+      this.guarding=!!input.block&&!this.refillingGuard&&!t.stun&&p.stamina>0&&!t.swing&&!t.evade;
       this.sneak=!!input.sneak;
       // A guard break can expire partway through a stride.
       const freeDt=Math.max(0,dt-stunDt);
@@ -1623,24 +1690,44 @@
       // A single regenerated frame of sprint resets the recovery delay.
       // After exhaustion, let a held sprint refill to the first meter tick.
       if(!held||p.stamina>=strikeCost)this.winded=false;
-      if(ready&&p.stamina+1e-9<sprintCost)this.winded=true;
-      const sprint=ready&&!this.winded;
+      if(ready&&p.stamina<=0)this.winded=true;
+      const sprint=ready&&!this.winded&&!this.refillingGuard;
       const speed=this.sneak?1.68:sprint?6.55:3.62;
       // Exhaustion at the transition leaves no stamina to raise Block.
       const exhausted=sprint&&p.stamina<=sprintCost+1e-9;
-      const strideLength=.6*stunDt+speed*openDt+(exhausted?3.62:1.8)*(freeDt-openDt);
-      const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
-      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29,true);
+      // Exhaustion may precede the next frame or a queued guard.
+      const fastDt=exhausted?Math.min(openDt,p.stamina/17):openDt;
+      const finish=exhausted?3.62:1.8;
+      const x=p.x,y=p.y;
+      // The timer already reflects frame end. Only the dodge segment
+      // passes through actors, including its last fraction of a frame.
+      if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29,false,true);
+      else if(dx||dy){
+        let cs,sn,length=1;
+        if(input.turn){
+          const arc=turningStride(p,input.turn*turnSpeed,dt,stunDt,fastDt,speed,finish);
+          cs=arc.right;sn=arc.forward;
+        }else{
+          length=.6*stunDt+speed*fastDt+finish*(freeDt-fastDt);
+          cs=Math.cos(p.yaw);sn=Math.sin(p.yaw);
+        }
+        this.slide(p,(dx*cs+dy*sn)*length/mag,(dx*sn-dy*cs)*length/mag,.29,true);
+      }
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       if(sprint&&moved>0){
-        this.spend(exhausted?p.stamina:sprintCost);
-        if(exhausted)this.guarding=false;
+        // Exhaustion or a queued guard can end the sprint before frame end.
+        this.spend(exhausted?p.stamina:sprintCost,freeDt-fastDt);
+        if(exhausted){this.guarding=false;this.winded=true;}
       }
       this.running=sprint&&moved>0&&!this.guarding&&!exhausted;
       if(this.guarding&&!wasGuarding)t.parry=.27;
-      this.bob+=((moved>0?1:0)-this.bob)*Math.min(1,dt*10);
+      // Match the 60 Hz camera response even when a contact splits the frame.
+      const targetBob=moved>0?1:0;
+      // A dodge without held movement can end before this frame does.
+      const active=moved&&dashDt>0?dashDt:dt;
+      if(this.bob!==targetBob)this.bob+=(targetBob-this.bob)*(1-(5/6)**(60*active));
+      if(active<dt)this.bob*=(5/6)**(60*(dt-active));
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;
@@ -2067,14 +2154,14 @@
     }
     guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
-    receive(m,ranged=false,source=m,contact=0,defense=this.timers){
+    receive(m,ranged=false,source=m,contact=0,defense=this.timers,player=this.p){
       const t=this.timers,s=this.s;
       // A bolt may still reach the pool after its owner falls.
-      if(m.key==='emberLord'&&this.quenched){this.fx.quench=true;return 'ward';}
+      if(m.key==='emberLord'&&this.inPool(player)){this.fx.quench=true;return 'ward';}
       // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
-      if(dodged||beforeExpiry(contact,defense.shield)&&!this.suppressed){
+      if(dodged||beforeExpiry(contact,defense.shield)&&!this.inGaze(player,this.eyeGaze)){
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
@@ -2088,6 +2175,12 @@
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
+        if(ranged&&defense.dt!=null){
+          // A bolt may resolve before its caster takes this step.
+          // Charge only the time after deflection, exactly once.
+          m.cd=countdown(m.cd,defense.dt-contact);
+          (defense.deflected??=new Set()).add(m);
+        }
         if(!ranged)m.stagger=1.05;
         this.p.stamina=Math.min(100,this.p.stamina+14);
         const counter=!ranged&&this.canRiposte(m);
@@ -2102,24 +2195,33 @@
       if(!guarding&&this.rng()<.38){
         // Only deployed spirits can share incoming damage. A peaceful guide
         // can become a combatant before the next formation update.
-        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&
+        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this.revivals,j)&&
           this.company.some(a=>a.ally===j||a.art===kin[j].key)?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
       // Macar intercepted the blow even if he lacks the stamina to block it.
-      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack));
+      const elapsed=Math.max(0,(defense.dt??contact)-contact);
+      const block=guarding&&this.spend(this.guardCost(ranged?'Cast':m.attack),elapsed);
       if(block){
+        // A later impact in this step must see the same empty guard as the next frame.
+        if(this.p.stamina===0)this.guarding=false;
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
-        t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
+        // Charge the time since impact, including the partial step before a save.
+        t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
+        this.guarding=false;this.message='Guard broken';
       }
-      if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
+      if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
         const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
+        if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12){
+          // The hit can precede the end of this simulation step.
+          const elapsed=Math.max(0,(defense.dt??0)-contact);
+          t.poison=s.poisonSeconds=4-elapsed;
+        }
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
@@ -2159,10 +2261,11 @@
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
-      m.stagger=Math.max(0,(m.stagger||0)-dt);
-      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=Math.max(0,m.breathCooldown-dt);
+      m.stagger=countdown(m.stagger,dt);
+      if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
-      m.flash=Math.max(0,m.flash-dt);m.recovery=Math.max(0,(m.recovery||0)-dt);m.cd=Math.max(0,m.cd-dt);
+      m.flash=Math.max(0,m.flash-dt);m.recovery=countdown(m.recovery,dt);
+      if(!defense.deflected?.has(m))m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
       // A returning foe can see the player just beyond its patrol range.
@@ -2196,7 +2299,7 @@
         // Leave room for the complete silhouette and the player's response.
         const reach=meleeReach(m);
         if(m.wind>0){
-          const windRemaining=m.wind;
+          const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
             // A lateral step beats a committed slam or pounce. A sweep
@@ -2210,11 +2313,18 @@
               else this.fx.impact=m;
             }
             // The riposte window opens on contact, not at the end of this step.
-            if(m.outcome==='parry')m.stagger=Math.max(0,m.stagger-(dt-windRemaining));
+            const elapsed=dt-windRemaining;
+            if(m.outcome==='parry'){
+              m.stagger=countdown(m.stagger,elapsed);
+              m.cd=countdown(m.cd,elapsed);
+            }
             // After a denied attack, change the angle of approach while the
             // cooldown runs. Root motion stays locked through impact/recovery.
             m.resetStep=['parry','block','dodge','miss','ward'].includes(m.outcome)?.41:0;
-            m.recovery=.46;m.hits++;m.cd=Math.max(m.cd,(m.boss?1.4:1.86)+this.rng()*.58);
+            m.recovery=countdown(.46,dt-windRemaining);m.hits++;
+            // Existing cooldowns already advanced at the start of think.
+            const cooldown=(m.boss?1.4:1.86)+this.rng()*.58;
+            m.cd=Math.max(m.cd,countdown(cooldown,elapsed));
           }
           return;
         }
@@ -2267,6 +2377,8 @@
           // Check before locking aim, so a waiting actor can lose range.
           if(!cast&&this.mobs.some(a=>a!==m&&a.hp>0&&a.wind>0&&!a.casting&&
               (a.duration-a.wind<.12||Math.abs(a.wind-duration)<.32)))return;
+          // A close ambush can reach windup without a pursuit step.
+          m.turnToChase=false;
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
@@ -2341,7 +2453,8 @@
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
-      const opening=m.turnToChase===true&&!m.flee&&!m.hits;
+      // Hits count lifetime attacks, including fights before returning home.
+      const opening=m.turnToChase===true&&!m.flee;
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);
@@ -2462,7 +2575,10 @@
       impacts.sort((a,b)=>a.at-b.at);
       let resolved=0;
       for(const {b,at} of impacts){
-        this.receive(b.owner,true,boltSource(this.p,b),at,defense);
+        // Water and gaze protection depend on position at impact.
+        const player=this.eyeGaze?.open||b.owner.key==='emberLord'?
+          stridePoint(defense,this.p,dt,at):this.p;
+        this.receive(b.owner,true,boltSource(this.p,b),at,defense,player);
         resolved++;
         if(this.s.dead||this.s.won)break;
       }
@@ -2506,7 +2622,8 @@
         for(const m of dead){
           const f=this.floor,ix=m.ix,group=f.foes[ix];
           f.foes[ix]=group.filter(e=>e.hp>0);
-          if(f.foes[ix].length||f.cleared.includes(ix)||m.guard&&f.guard)continue;
+          // The ruby encounter owns its lever independently of ordinary room clears.
+          if(f.foes[ix].length||(m.guard?f.guard:f.cleared.includes(ix)))continue;
           if(m.guard)f.guard=true;else f.cleared.push(ix);
           if(this.s.n===10&&f.boss&&this.rooms[ix].action==='ritual')this.xp(Math.max(0,this.data.pacing.cumulativeXp-this.s.xp));
           this.s.bag.rations+=this.roll(3)===1?1:0;
@@ -2556,6 +2673,12 @@
     }
     get needsHealing(){return this.s.party.some(p=>p.up&&p.hp<p.max);}
     get strikeDelay(){return guardDelay(this.timers);}
+    get staminaRate(){return 20+4*this.s.talents.vigor;}
+    get heldStrikeDelay(){
+      const missing=strikeCost-this.p.stamina;
+      if(missing<=0)return this.strikeDelay;
+      return Math.max(this.strikeDelay,this.timers.regen+missing/this.staminaRate);
+    }
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
       if(s.dead||s.won)return;
@@ -2674,6 +2797,7 @@
       }
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
+        this.fx.maulPan=Math.sin(direction-p.yaw);
         m.flash=.21;
         if(m===this.shaman&&this.chiefRally)this.breakRally();
         // Enemy timers still reflect the start of the step at maul contact.
@@ -2691,7 +2815,7 @@
       this.finishStrike(assist);
     }
     enemyStep(m,dt,defense){
-      if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
+      if(this.shots.length&&!m.casting&&windDue(m.wind,dt)){
         this.projectiles(dt,defense,m.wind);
         if(this.s.dead||this.s.won)return;
       }
@@ -2703,28 +2827,51 @@
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
-      if(impact>0&&beforeExpiry(impact,dt)){
-        this.stepToContact(impact,input,false);
+      // A held attack starts its next windup at recovery, even between frames.
+      const ready=input.attack&&!input.block?this.heldStrikeDelay:0;
+      const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
+      const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
+      const first=Math.min(attackAt,fieldAt),last=Math.max(attackAt,fieldAt);
+      this.stepToContact(first,input,first===attackAt);
+      if(first===dt||this.s.dead||this.s.won)return;
+      if(last>first){
+        this.stepToContact(last-first,input,last===attackAt);
         if(this.s.dead||this.s.won)return;
-        dt-=impact;
       }
-      this.stepToContact(dt,input,true);
+      if(last<dt)this.stepToContact(dt-last,input,false);
+    }
+    waitingForGuard(input){
+      const stamina=this.p.stamina;
+      return !!input.block&&stamina<1&&(this.refillingGuard||stamina===0);
     }
     stepToContact(dt,input,allowAttack){
       // Snapshot deadlines before advancing. Movement after an impact cannot
       // change reach or guard angle, and a cancelled attack cannot stall time.
       let contacts;
+      // Resume an exhausted sprint at the first stamina mark, even mid-frame.
+      if(this.winded&&input.run&&input.forward>0&&!input.sneak&&!input.block&&this.p.stamina<strikeCost){
+        const restart=this.timers.regen+(strikeCost-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(restart,dt))contacts=[restart];
+      }
       // Poison resolves before other actions in advanceStep. Even at rest,
       // split out earlier contacts so a later dose cannot cancel them.
       const dose=nextDose(this.timers.poison);
       const doseDue=!beforeExpiry(dt,dose);
       if(doseDue||input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
         const strike=this.pendingStrike;
-        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
+        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))(contacts??=[]).push(strike.remaining);
         if(this.s.combat||this.timers.evade)for(const foe of this.mobs){
-          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
+          // Release a spell before a pending dose so its flight can reach Macar first.
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&foe.mode==='chase'&&!this.suspended(foe)&&
+              (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
             (contacts??=[]).push(foe.wind);
         }
+      }
+      // Split at the first visible stamina point so Block stops regeneration
+      // at the same instant across frame rates.
+      if(this.waitingForGuard(input)){
+        const ready=this.timers.regen+(1-this.p.stamina)/this.staminaRate;
+        if(beforeExpiry(ready,dt))(contacts??=[]).push(ready);
       }
       // Stop the movement path at the dose. A later step must not change
       // whether a flying spell arrived before poison.
@@ -2757,10 +2904,10 @@
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
-      const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
+      const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
-      const recoveryDt=Math.max(0,dt-t.regen);
+      const recoveryDelay=t.regen;
       // Clear roundoff before action checks, HUD countdowns and save writes.
       for(const k in t){
         const elapsed=k==='dig'?scoopDt:dt;
@@ -2797,7 +2944,7 @@
       if(doseDue&&!checkBolts)this.applyPoisonDose();
       if(this.s.dead||this.s.won)return;
       defense.startYaw=this.p.yaw;
-      defense.turnRate=(input.turn||0)*2.14;
+      defense.turnRate=(input.turn||0)*turnSpeed;
       this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
       const startX=this.p.x,startY=this.p.y;
       // A dodge can end between frames. Even with no movement input, the
@@ -2819,8 +2966,10 @@
       if(t.regen>0)this.s.regenSeconds=t.regen;
       else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
       // Movement may have spent stamina and restarted the delay.
-      if(recoveryDt&&!t.regen&&!this.guarding){
-        const rate=20+4*this.s.talents.vigor;
+      // Recovery ends when a queued guard rises, even partway through a frame.
+      const recoveryDt=Math.max(0,lowered-recoveryDelay);
+      if(recoveryDt&&!t.regen){
+        const rate=this.staminaRate;
         this.p.stamina=Math.min(100,staminaBalance(this.p.stamina+recoveryDt*rate));
       }
       if(input.turn||input.tilt)this.locked=null;

@@ -216,6 +216,8 @@ async function checkMaul(p,vp){
 // Model a delayed activation of a button retained by the closed dialog.
 // The next action in each fixture exercises the valid choice through live input.
 async function checkDismissedChoice(page,selector){
+  // A touch may finish before the browser delivers the resulting click.
+  await page.waitForSelector(selector,{visible:true,timeout:8000});
   await page.$eval(selector,button=>{
     const dialog=button.closest('dialog');
     dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
@@ -385,6 +387,9 @@ async function checkCompany(p,vp){
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
 async function checkFirstAwakening(p,vp){
+  await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
+    {timeout:5000});
+  console.log('PASS '+vp+' compass names Pordum');
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
@@ -436,15 +441,18 @@ async function checkFirstAwakening(p,vp){
       throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
     if(vp==='phone'){
       try{
-        await p.setViewport({...VP.phone,width:800,height:600,deviceScaleFactor:1});
-        const clearance=await p.$eval(guide,b=>{
-          const stick=document.querySelector('#stick').getBoundingClientRect();
-          const box=b.getBoundingClientRect();
-          return {gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
-        });
-        if(clearance.gap<0||clearance.right<0||clearance.overflow>1)
-          throw Error('Tablet guide obstructs movement '+JSON.stringify(clearance));
-        console.log('PASS tablet awakening guide clears joystick',JSON.stringify(clearance));
+        for(const [width,height] of [[320,568],[480,480],[800,600]]){
+          await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+          const clearance=await p.$eval(guide,b=>{
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            const box=b.getBoundingClientRect();
+            const actions=document.querySelector("#actions").getBoundingClientRect();
+            return {actionsGap:actions.top-box.bottom,gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
+          });
+          if(clearance.actionsGap<0||clearance.gap<0||clearance.right<0||clearance.overflow>1)
+            throw Error('Guide obstructs movement '+JSON.stringify({width,height,...clearance}));
+          console.log('PASS awakening guide clears joystick',JSON.stringify({width,height,...clearance}));
+        }
       }finally{await p.setViewport(VP.phone);}
     }
     if(vp==='phone'){
@@ -680,6 +688,37 @@ async function checkRemainingKin(p,vp){
     });
     if(!(mark.size>=9&&mark.paint&&mark.reachable))throw Error('Missing revival cue '+JSON.stringify(mark));
     await activate(injured);
+    // Phone coverage deliberately disables WebGL and uses painted portraits.
+    if(vp==='laptop'){
+      const canvas='#modal.hero[open] .turntable canvas';
+      const angle=()=>p.$eval('#modal.hero .turntable input',el=>el.valueAsNumber);
+      const {x,y,step}=await p.$eval(canvas,el=>{
+        el.scrollIntoView({block:'center'});
+        const r=el.getBoundingClientRect();
+        return {x:r.left+r.width/2,y:r.top+r.height/2,step:Math.round(r.width/5)};
+      });
+      if(step<10)throw Error('Hero miniature unavailable for touch rotation');
+      const client=await p.createCDPSession();
+      await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+      const first=await p.touchscreen.touchStart(x-step,y);
+      try{
+        const second=await p.touchscreen.touchStart(x,y);
+        try{
+          await second.move(x+step,y);
+          if(await angle()!==0)throw Error('Second contact rotated the hero');
+        }finally{await second.end();}
+        await first.move(x,y);
+        await p.waitForFunction(()=>{
+          const degrees=document.querySelector('#modal.hero .turntable input').valueAsNumber;
+          return degrees>55&&degrees<90;
+        },{timeout:5000});
+      }finally{
+        await first.end();
+        await client.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+        await client.detach();
+      }
+      console.log('PASS WebGL miniature follows the first touch');
+    }
     await activate('#modal.hero[open] button[data-cmd="camp"]');
     const preview=await p.$eval('#modal.camp[open]',modal=>{
       const {s}=window.recruitment.game;
@@ -710,6 +749,8 @@ async function checkRemainingKin(p,vp){
       g.chooseScout(0);
       if(g.company.length)throw Error('Solo mode retained fighters');
     });
+    // Let the HUD reflect the synthetic solo state before hit-testing a portrait.
+    await p.waitForSelector('#party .captain.route-leader',{visible:true,timeout:8000});
     try{
       await activate('#party button[data-cmd="hero"][data-arg="2"]');
       const recall='#modal[open] button[data-cmd="guide"][data-arg="2"]';
@@ -748,6 +789,7 @@ async function checkRemainingKin(p,vp){
         await activate(drink);
         await p.waitForSelector(drink+'[data-wait]',{timeout:5000});
         const result=await p.$eval(drink,button=>{
+          if(button.getAttribute('aria-description')!=='2 healing potions')throw Error('Stale potion count during cooldown');
           const counter=getComputedStyle(button,'::after');
           const count=button.querySelector('b');
           const top=button.getBoundingClientRect().top+parseFloat(counter.top);
@@ -1145,17 +1187,28 @@ async function checkRecovery(p,vp){
   const damagedInventory=JSON.stringify({...fixture.save,gear:[...fixture.save.gear,'unknown_saved_item']});
   const damagedIdentity=structuredClone(fixture.save);
   damagedIdentity.floors[1].foes[fixture.home][0].key={toString:null};
-  for(const [rejected,options] of [['{bad json','true'],
+  for(const [rejected,options,damage=null] of [
+    ['{"version":1,"bag":','{}','safe'],
+    ['{"steps":1','{}','both'],
+    ['{bad json','true'],
     [JSON.stringify(damagedIdentity),'{}'],
     [damagedInventory,JSON.stringify({creatures:'<b>bad</b>',speed:'constructor'})]]){
     // Seed after the outgoing page's pagehide autosave, before the new game boots.
-    const seed=await p.evaluateOnNewDocument(({save,rejected,options})=>{
+    const seed=await p.evaluateOnNewDocument(({save,rejected,options,damage})=>{
       const id='legendofmacar.underworld.book1.v2';
       localStorage.removeItem(id+'.recovery'); // Synthetic test context only.
-      localStorage.setItem(id,rejected);
-      localStorage.setItem(id+'.safe',JSON.stringify(save));
+      localStorage.removeItem(id+'.safe.recovery');
+      if(damage){
+        if(damage==='both')localStorage.setItem(id,rejected);
+        else localStorage.removeItem(id);
+        localStorage.setItem(id+'.safe',damage==='both'?'{"steps":42':rejected);
+        localStorage.setItem(id+'.checkpoint',JSON.stringify(save));
+      }else{
+        localStorage.setItem(id,rejected);
+        localStorage.setItem(id+'.safe',JSON.stringify(save));
+      }
       localStorage.setItem(id+'.options',options);
-    },{save:fixture.save,rejected,options});
+    },{save:fixture.save,rejected,options,damage});
     await p.reload({waitUntil:'load',timeout:60000});
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
@@ -1178,6 +1231,20 @@ async function checkRecovery(p,vp){
     if(result.original!==rejected||result.room!==1||result.title!==fixture.room||!result.camera||
       result.talents.might!==2||result.talents.vigor!==0||result.talents.lore!==1)
       throw Error('Save recovery failed: '+JSON.stringify(result));
+    if(damage){
+      const unchanged=await p.evaluate(save=>{
+        const key='legendofmacar.underworld.book1.v2.checkpoint';
+        const intact=localStorage.getItem(key)===JSON.stringify(save);
+        localStorage.removeItem(key);
+        return intact;
+      },fixture.save);
+      if(!unchanged)throw Error('Recovery changed the manual checkpoint');
+      if(damage==='both'){
+        const archived=await p.evaluate(()=>localStorage.getItem('legendofmacar.underworld.book1.v2.safe.recovery'));
+        if(archived!=='{"steps":42')throw Error('Missing damaged secondary autosave');
+        console.log('PASS '+vp+' retained both damaged autosaves');
+      }else console.log('PASS '+vp+' retained truncated safe slot and manual checkpoint');
+    }
     const [foe,mate]=result.goblins;
     if(foe.cd!==0||foe.lost!==0||foe.last!==undefined||foe.runeGuard!==0)
       throw Error('Damaged combat state survived reload '+JSON.stringify(foe));
@@ -1237,6 +1304,19 @@ async function checkModalKeyboard(p,vp){
   await p.keyboard.press('i');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
+  const menu='#tools [data-cmd="menu"]';
+  await p.focus(menu);
+  await p.keyboard.down('Shift');
+  try{await p.keyboard.press('Tab');}
+  finally{await p.keyboard.up('Shift');}
+  if(!await p.evaluate(()=>!document.querySelector('#modal').open&&
+    document.activeElement.matches('button[data-cmd]:focus-visible')))
+    throw Error('Shift+Tab failed to reach a neighboring HUD button');
+  await p.keyboard.press('Tab');
+  if(!await p.evaluate(selector=>!document.querySelector('#modal').open&&
+    document.activeElement.matches(selector),menu))
+    throw Error('Tab failed to return to the HUD menu');
+  console.log('PASS '+vp+' bidirectional HUD navigation');
   await p.keyboard.press('k');
   await p.keyboard.press('i');
   await p.waitForSelector('#modal.pack[open]',{timeout:5000});
@@ -1277,9 +1357,9 @@ async function checkResetKeyboard(p,vp){
 }
 // Simulate a failed first draw on a healthy canvas. Do not destroy the
 // actual GPU context or rebuild resources during this UI recovery check.
-async function checkGraphicsRetry(p,vp){
+async function checkGraphicsRetry(p,vp,live=false){
   const selector='#modal [data-cmd="retryGraphics"]';
-  await p.evaluate(()=>{
+  await p.evaluate(live=>{
     const scene=document.getElementById('scene');
     const {prepare,render}=MacarView;
     window.graphicsProbe={prepare,render,attempts:0};
@@ -1288,9 +1368,11 @@ async function checkGraphicsRetry(p,vp){
       if(++window.graphicsProbe.attempts===1)throw Error('Simulated first draw failure');
       return render(...args);
     };
-    scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
-    scene.dispatchEvent(new Event('webglcontextrestored'));
-  });
+    if(!live){
+      scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+      scene.dispatchEvent(new Event('webglcontextrestored'));
+    }
+  },live);
   try{
     await p.waitForSelector(selector,{visible:true,timeout:5000});
     if(!await p.$eval(selector,b=>document.activeElement===b))throw Error('Retry graphics lost focus');
@@ -1300,7 +1382,7 @@ async function checkGraphicsRetry(p,vp){
       !document.querySelector('[data-recovery]'),{timeout:5000});
     await p.click('#modal [data-cmd="close"]');
     await p.waitForFunction(()=>window.graphicsProbe.attempts>2&&!document.querySelector('#modal').open,{timeout:5000});
-    console.log('PASS '+vp+' simulated graphics retry waits for explicit resume');
+    console.log('PASS '+vp+(live?' live draw':' simulated graphics')+' retry waits for explicit resume');
   }finally{
     await p.evaluate(()=>{
       const {prepare,render}=window.graphicsProbe;
@@ -1477,6 +1559,18 @@ async function checkDragRelease(p,vp){
     await p.mouse.up();pressed=false;
     if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard chord fired an attack');
     console.log('PASS '+vp+' right click guards during drag without a tap attack');
+    const priorTurns=await p.evaluate(()=>window.dragProbe.calls);
+    await p.mouse.down({button:'right'});
+    try{
+      await p.mouse.down();pressed=true;
+      await p.mouse.move(point.x+10,point.y+10);
+      await p.waitForFunction(before=>window.dragProbe.calls>before&&window.dragProbe.blocking,
+        {timeout:5000},priorTurns);
+      await p.mouse.up();pressed=false;
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>!window.dragProbe.blocking,{timeout:5000});
+    if(await p.evaluate(()=>window.dragProbe.attacks))throw Error('Guard-first drag fired an attack');
+    console.log('PASS '+vp+' guard-first mouse drag turns without attacking');
     await p.hover('#actions [data-cmd="attack"]');
     await p.mouse.down();pressed=true;
     try{
@@ -1809,6 +1903,28 @@ async function checkPursuitAutosave(p,vp){
     },{timeout:5000},track,pressed);
   }
   console.log('PASS '+vp+' keyboard focus survives tracking and release');
+  // Swap identity only. Reuse the same stats, name and position.
+  const detached=await p.evaluate(async selector=>{
+    const proto=MacarWorld.Expedition.prototype,original=proto.encounterTarget;
+    const first=document.querySelector(selector);
+    let sampled=false;
+    proto.encounterTarget=function(){
+      const target=original.call(this);
+      sampled=!!target;
+      return target?{...target}:target;
+    };
+    try{
+      await new Promise(resolve=>{
+        let frames=0;
+        const check=()=>sampled||++frames>60?resolve():requestAnimationFrame(check);
+        requestAnimationFrame(check);
+      });
+      const next=document.querySelector(selector);
+      return sampled&&!!next&&!first.isConnected&&document.activeElement!==next;
+    }finally{proto.encounterTarget=original;}
+  },track);
+  if(!detached)throw Error('A different foe inherited the focused Track button');
+  console.log('PASS '+vp+' identical opponents release Track focus');
 }
 
 // Use a synthetic retreat in the disposable checkpoint test context.
@@ -1844,6 +1960,49 @@ async function checkPoisonRetreat(p,vp){
 
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
+async function checkVictoryCheckpoint(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const fixture=await p.evaluate(async id=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const live=new MacarWorld.Expedition(book).s;
+    live.days=7;
+    return {id,live,prior:localStorage.getItem(id+'.checkpoint')};
+  },id);
+  const seed=await p.evaluateOnNewDocument(({id,live})=>{
+    localStorage.setItem(id,JSON.stringify({...live,days:9,won:true}));
+    localStorage.setItem(id+'.checkpoint',JSON.stringify(live));
+  },fixture);
+  await p.reload({waitUntil:'load',timeout:60000});
+  await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  const press=async selector=>{
+    await p.waitForSelector(selector,{visible:true,timeout:10000});
+    if(vp==='phone')await p.tap(selector);
+    else await p.click(selector);
+  };
+  const load='#modal.won[open] [data-cmd="load"]';
+  for(const confirm of [false,true]){
+    await press(load);
+    const cancel='#modal.load[open] .primary[data-cmd="close"]';
+    await p.waitForSelector(cancel,{visible:true,timeout:5000});
+    if(!await p.$eval(cancel,b=>document.activeElement===b))throw Error('Cancel lost checkpoint focus');
+    if(confirm)await press('#modal.load[open] [data-cmd="restore"]');
+    else{
+      if(vp==='phone')await press(cancel);
+      else await p.keyboard.press('Enter');
+      await p.waitForSelector(load,{visible:true,timeout:5000});
+      if(!await p.evaluate(id=>JSON.parse(localStorage.getItem(id)).won,id))
+        throw Error('Cancel replaced victory');
+    }
+  }
+  await p.waitForFunction(id=>!document.querySelector('#modal').open&&
+    JSON.parse(localStorage.getItem(id)).days===7,{timeout:5000},id);
+  await p.evaluate(({id,prior})=>{
+    if(prior===null)localStorage.removeItem(id+'.checkpoint');
+    else localStorage.setItem(id+'.checkpoint',prior);
+  },fixture);
+  console.log('PASS '+vp+' victory checkpoint cancel and restore');
+}
+
 async function checkCheckpointRetry(p,vp){
   const fixture=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -2046,6 +2205,21 @@ async function checkDragonSilhouette(p){
   });
 }
 
+async function checkRestoredBodies(p,vp){
+  await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const seed=new MacarWorld.Expedition(book);
+    const body={art:'rat',size:1,y:seed.p.y-2,yaw:0};
+    seed.floor.remains=[{...body,x:seed.p.x,key:{toString:0}},{...body,x:seed.p.x+.5,key:'rat'}];
+    const before=JSON.stringify(seed.floor.remains);
+    const game=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(seed.s)));
+    if(game.corpses.length!==2)throw Error('Missing restored bodies');
+    for(const style of ['Hybrid','Prototype','Painted'])MacarView.render(game,false,style);
+    if(JSON.stringify(game.floor.remains)!==before)throw Error('Rendering changed saved bodies');
+  });
+  console.log('PASS '+vp+' restored mixed bodies');
+}
+
 // Observe real WebGL uploads for revised settled meshes; do not substitute GL.
 async function checkSettledUploads(p,vp){
   if(vp!=='laptop')return;
@@ -2202,7 +2376,17 @@ async function runExpedition(base,vp,browser){
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
     await checkGraphicsRetry(p,vp);
+    await checkGraphicsRetry(p,vp,true);
     await checkPauseRepeat(p,vp);
+    await p.evaluate(()=>{
+      const cast=document.querySelector('#actions [data-cmd="power"]');
+      const drink=document.querySelector('#actions [data-cmd="potion"]');
+      const count=drink.querySelector('b').textContent;
+      if(cast.getAttribute('aria-description')!==cast.querySelector('b').textContent+' of 3 runes'||
+        drink.getAttribute('aria-description')!==count+(count==='1'?' healing potion':' healing potions'))
+        throw Error('Action descriptions disagree with the resource badges');
+    });
+    console.log('PASS '+vp+' rune and potion descriptions');
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
     await checkTouchCombatOwnership(p,vp);
@@ -2214,11 +2398,13 @@ async function runExpedition(base,vp,browser){
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
+    await checkVictoryCheckpoint(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
     await checkRestoredStrike(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
+    await checkRestoredBodies(p,vp);
     await checkDragonSilhouette(p);
     await checkSoftwareRigs(p,vp);
     if(state.renderer==='WebGL'){

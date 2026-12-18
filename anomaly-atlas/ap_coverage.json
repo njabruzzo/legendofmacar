@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-17T17:58:04+00:00",
+  "checked_at": "2026-12-18T17:46:05+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-17T17:58:04+00:00",
-      "last_success_at": "2026-12-17T17:58:04+00:00",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-17T17:58:04+00:00",
-      "last_success_at": "2026-12-17T17:58:04+00:00",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -258,13 +258,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 7,
+      "returned_this_check": 2,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-17T17:58:04+00:00",
-      "last_success_at": "2026-12-17T17:58:04+00:00",
+      "checked_at": "2026-12-18T17:46:05+00:00",
+      "last_success_at": "2026-12-18T17:46:05+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -279,6 +279,14 @@
           "id": "ap-google-b5b67d8c57238463fa4b",
           "category": "natural",
           "title": "AP reporter explores how Venezuelans banded together to search for loved ones in earthquake ruins",
+          "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNdHNBellzbGFtaG9VWUJsQV9Rem9JZ1cxWk80VWNONTUxQkRQSExZY2FDdmx1ZE9oVlZJR2Z2QVBTZUZDdUY5RVYxTkVuN3dFLU1pMldkVjJGS2l0ZWY4b25RdXJsa0lac3lnMHkwU1NvSS1DLTdUc0VZWUZfWGNnWXVJNnI2TXJzbGE2SGwxQVBod2V0TkdEMlF6MnpTNlFxMUVuemhGNksxcVVraEtyLW5UNVZYMzJfNXFCRDU3ZjVLdG5zVVZmT1RVa3A3ckIyTTZxUElseXloSWRfX2ZZU1lpeXRXVjhhYXhZ?oc=5",
+          "indexed_date": "2026-12-17",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-3f583e0ce043f9bd71d9",
+          "category": "natural",
+          "title": "AP explores how Venezuelans banded together to search for loved ones in earthquake ruins",
           "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNdHNBellzbGFtaG9VWUJsQV9Rem9JZ1cxWk80VWNONTUxQkRQSExZY2FDdmx1ZE9oVlZJR2Z2QVBTZUZDdUY5RVYxTkVuN3dFLU1pMldkVjJGS2l0ZWY4b25RdXJsa0lac3lnMHkwU1NvSS1DLTdUc0VZWUZfWGNnWXVJNnI2TXJzbGE2SGwxQVBod2V0TkdEMlF6MnpTNlFxMUVuemhGNksxcVVraEtyLW5UNVZYMzJfNXFCRDU3ZjVLdG5zVVZmT1RVa3A3ckIyTTZxUElseXloSWRfX2ZZU1lpeXRXVjhhYXhZ?oc=5",
           "indexed_date": "2026-12-17",
           "discovered_via": "Google News RSS publisher index (AP story link)"
@@ -741,7 +749,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 12,
+      "returned_this_check": 11,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }

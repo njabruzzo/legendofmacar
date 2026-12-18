@@ -1,5 +1,36 @@
 # Prioritized backlog
 
+- Hourglass Vault · The bronze trade tooth now sits in the altar jaws with a steady copper glint. ChapelRelics covers its removal and separation from the seven ritual teeth. Check bronze and electrum readability on dim phone displays.
+
+- Ruby lift · QuestCompass checks that a living guardian overrides the lever when the guardian marker is unreadable. An empty encounter preserves the ride. Live Chromium touch verified lever use and reload. Repeat on a physical phone after retreating from the guard.
+
+- Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
+
+- Movement · DodgeStride checks the final dodge segment beside a stationary foe at seven rates. Check a sideways dodge beside a moving enemy and a narrow doorway on a phone. Verify the wall still stops Macar and he can walk away on landing.
+
+- Chapel of Teeth · The crown now rests on the stone brow. Wearing or breaking it reveals the collectible tooth in the jaws. ChapelRelics checks both choices and pickup. Check visibility on dim phone displays during the hardware pass.
+
+- Recovery · StorageRecovery covers two truncated autosaves with a valid checkpoint. A second-write quota failure keeps both slots intact across reload. Review recovery export UX before adding any archive cleanup.
+
+- Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
+
+- Combat · MaulCombat checks the fourth held strike lands on the first frame at or after 1.91 seconds at seven rates. Check impact audio and maul pose while holding Strike through repeated windups on hardware.
+
+- Controls · UnlockFailure checks pause and recovery after an injected mouse release error. Confirm keyboard navigation with capture retained on desktop.
+
+- Accessibility · Rune and Drink expose badge counts separately from cooldown labels. Check spoken counts and retained focus with VoiceOver after casting or drinking.
+
+- Entrance · AwakeningCompass checks the directions button description with and without a pin on both input layouts. Verify actual speech when focusing the button and after removing a pin.
+
+- Entrance · RisingHint checks each brother’s name during the rise, including waking Fendur while Pordum’s directions are still present. Check legibility on a narrow phone in reduced motion.
+
+- Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.
+
+- Matron · 18 December. GalleryFlag covers eight saved charge values and active lightning on reload. Check that the journal and warning circle agree after resuming mid-strike on Floor V.
+- Startup · 18 December. Check Reload game with keyboard and touch after an interrupted download. A slow map can still open after the 15-second warning. Verify the primary save and checkpoint survive a failed first view on a physical phone.
+- Throne Room · 18 December. Aim at the barrel before preparing the altar or breaking a tooth. Turn back to continue the rite. An ordinary hit against a Wight or Wraith now reports half damage until the combined weapon and Might bonus reaches +1. Check this feedback during a crowded fight and confirm mobile reset, cancel and retry on hardware.
+- Dragon fire · 18 December. Cross the cone edge in both directions. The warning should change on the crossing frame, including when stamina drops below dodge cost. Check lightning, flares and the shaman arrow on device. Next inspect Floor X boss warnings and ending controls.
+- Eye and relic rooms · 18 December. Verify shield and plate armor at eye-ray contact while crossing the gaze. Turning away during a blink should guide aim. On VIII and IX, search a barrel with a relic behind Macar, reload, then claim it once. Next test these cues on a physical phone and inspect dragon breath near cover.
 - Xorn West · 18 December. Both barrels can be searched with the plate behind Macar. Load the game again and disarm the plate separately. Confirm the supply prompt yields to combat and test on a physical phone. Next review Floor VIII gaze, props and movement under pursuit.
 - Burning Halls · 18 December. Aiming directly at a lit bowl with space for a rune should draw the rune without rolling to disarm the plate behind Macar. Turn back for the plate. Repeat in Forge Watch and the Outer Guard, including a full rune meter. Next check Floor VII combat and supply choices.
 - Priestess Shrine and Matron Hall · 18 December. Aim at the short barrel or candles with the seal behind Macar, then turn back for the vault. During the Matron’s lightning, Rune strike and Deadeye can reach three eligible pursuers. Recheck under pressure on touch hardware. Next inspect Floor VI props near objectives.
@@ -160,3 +191,10 @@ RingResume checks a reload before Pordum finishes rising, journal selection and 
 - WORLD-01 · Sound the stone. All 116 lit clusters across Book I have a reachable angle. The note points to unmined starmetal, then buried earth, then nearby unsearched tools or casks. The player chooses whether to change the compass. Recheck oblique aiming behind posts on physical touchscreens. Clearance and existing actions take priority.
 
 - WORLD-01 · Guarded objects and crystal directions. While undetected, a guarded seal, relic or altar should explain why it is locked until the room clears. Preserve stealth searches, combat braziers and disarming. Crystal clues offer one normal search when supplies are here, preserve the compass, and name the actual container or mining prompt elsewhere. Verify touch transitions on a physical device.
+
+SavePosition checks all four entrance corners at legacy clearance. Check a saved doorway beside a pier on a physical phone and verify the first stride after reload.
+
+- Enemy recovery · MeleeCues checks stationary and moving impacts at 30, 60 and 120 Hz. Compare follow-through after standing and stepping aside. Combined matrix repeated identically with mixed seed 22 taking 613 paces instead of 612. All 480 encounters matched and all six campaigns won.
+- ContactCooldown checks normal and parried attacks at four rates. Combined staging passed 1547 tests with the same matrix as the recovery change. Check the next windup after a parry on hardware.
+
+- Input methods · CompositionKeys covers candidate selection, pause and movement release. Verify a physical keyboard with an active input method and confirm normal potion use resumes after composition.

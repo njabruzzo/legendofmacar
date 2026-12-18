@@ -46,6 +46,20 @@ assert.equal(previous,1);
 assert(sample(0,1.2)>.44,'Close exploration spirit is readable');
 assert(Math.abs(sample(0,1.52)-1)<1e-9,'Exploration fade fully recovers at 1.52m');
 assert(Math.abs(guideLight+.56)<1e-6,'Guide light fully recovers with the spirit');
+
+// Starting and ending combat must not dim an unobstructed flank or
+// change the guide's light. An actor in the reticle still fades for aim.
+const radius=1.37,flankDepth=Math.sqrt(radius*radius-1);
+const flank=sample(1,flankDepth),lamp=guideLight;
+game.s.combat={};
+assert.equal(sample(1,flankDepth),flank,'Unobstructed guide stays visible on entering combat');
+assert.equal(guideLight,lamp);
+const blocked=(radius-.92)/.8;
+assert(Math.abs(sample(0,radius)-.37*blocked*blocked*(3-2*blocked))<1e-9);
+assert.equal(guideLight,lamp,'Aiming through the guide does not dim the room');
+game.s.combat=null;
+assert.equal(sample(1,flankDepth),flank,'Unobstructed guide stays visible on leaving combat');
+assert.equal(guideLight,lamp);
 game.scout=null;
 game.s.combat={};
 const center=sample(.17);

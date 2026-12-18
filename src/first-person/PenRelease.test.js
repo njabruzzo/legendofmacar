@@ -38,3 +38,22 @@ test('Lost pen contact cancels its guard tap without cancelling keyboard guard',
     assert.equal(!!g.guarding,keyboard);
   }
 });
+
+for(const cmd of ['guard','attack','look','barrel'])test('Pen releases '+cmd+' while another button stays down',async()=>{
+  const {game:g,listeners:l,frame}=await boot();
+  frame();
+  const barrel=cmd==='barrel';
+  const pen={pointerType:'pen',pointerId:7,button:barrel?2:0,buttons:barrel?2:1,clientX:240,clientY:160,
+    target:{closest:()=>barrel||cmd==='look'?null:{dataset:{cmd}}}};
+  l.pointerdown(pen);
+  l.pointermove({...pen,button:barrel?0:2,buttons:3});
+  frame();
+  if(barrel||cmd==='guard')assert(g.guarding);
+  if(cmd==='attack')assert(g.pendingStrike);
+  const yaw=g.p.yaw;
+  l.pointermove({...pen,buttons:barrel?1:2});
+  l.pointermove({...pen,buttons:barrel?1:2,button:-1,clientX:320});
+  for(let i=0;i<35;i++)frame();
+  assert.equal(g.p.yaw,yaw);
+  assert(!g.guarding&&!g.pendingStrike&&!g.timers.swing);
+});
