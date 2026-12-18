@@ -114,3 +114,16 @@ test('Text level with a stale text counter keeps earned HP and level',async()=>{
     assert.equal(restored.s.party[0].max,game.s.party[0].max);
   }
 });
+
+test('Stale numeric XP cannot replay earned health after a reload',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  const health=Array.from(game.s.party,member=>member.max);
+  for(const slot of [saveId,checkpoint])for(const lv of [5,'5',undefined]){
+    const restored=await resume({...game.s,lv,xp:18000},slot);
+    assert.equal(restored.s.lv,5);
+    assert.equal(restored.s.xp,18001);
+    restored.xp(1);
+    assert.deepEqual(Array.from(restored.s.party,member=>member.max),health);
+  }
+});

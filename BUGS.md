@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Earned health · 18 December
+
+ExperienceRecovery checks a stale numeric XP counter against a level V party. A missing level previously allowed the next XP point to replay health awards. Preserve legacy starting counters and use all four brothers to corroborate lost levels.
+
 ## Entrance directions · 18 December
 
 AwakeningCompass reproduced a prompt sending players to Fendur while they aimed at Talpor. The unlock message now names the out-of-reach brother under the reticle. Turning away restores the route without changing the compass goal. Verify spoken directions during a slow pan.

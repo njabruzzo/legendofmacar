@@ -107,15 +107,14 @@
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
     // load would heal the party and grant the same hit points twice.
-    // A text counter still carries progress between level thresholds.
-    if(typeof state.xp==='string'&&/^\d+$/.test(state.xp)){
-      // A stale counter must not let the next award replay an earned level.
-      const xp=Number(state.xp);
-      const level=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10?state.lv:levelFromBrothers(state.party);
-      const minimum=Table.FIGHTER_XP['F'+level]??startingXP;
-      if(Number.isSafeInteger(xp)&&xp>=minimum)state.xp=xp;
-    }
-    const hasXP=Number.isFinite(state.xp)&&state.xp>=0;
+    // Apply the same earned minimum to numeric and legacy text counters.
+    // A missing level can otherwise replay HP awards on the next XP gain.
+    const level=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10?state.lv:levelFromBrothers(state.party);
+    const minimum=Table.FIGHTER_XP['F'+level]??startingXP;
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    // Legacy starting rosters can have numeric XP below the level III floor.
+    const hasXP=Number.isSafeInteger(xp)&&xp>=(level===3&&typeof state.xp==='number'?0:minimum);
+    if(hasXP)state.xp=xp;
     if(!Number.isInteger(state.lv)||state.lv<3||state.lv>10){
       state.lv=hasXP?3:levelFromBrothers(state.party);
       if(hasXP){
