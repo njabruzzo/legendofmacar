@@ -21,6 +21,7 @@ for(const field of ['key','name']){
     assert.equal(data.get(id+'.recovery'),raw);
     assert.equal(h.game.s.days,7);
     assert.equal(h.game.floor.foes[0][0].name,'Hall sentinel');
+    h.listeners.click({target:{closest:()=>({dataset:{cmd:"load"}})},detail:1});
     h.listeners.click({target:{closest:()=>({dataset:{cmd:'restore'}})},detail:1});
     assert.equal(h.game.s.days,7);
     assert.match(h.elements.modal.innerHTML,/Checkpoint not loaded/);

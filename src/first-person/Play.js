@@ -1225,10 +1225,11 @@
       if(panel==='dead'&&g.s.dead)show('dead');
       return;
     }
-    if(cmd==='retry'){if(lastSafe)replace(JSON.parse(lastSafe));return;}
+    if(cmd==='retry'){if(panel==='dead'&&g.s.dead&&lastSafe)replace(JSON.parse(lastSafe));return;}
     if(cmd==='save'){
+      if(panel!=='menu')return;
       // A second tab may have saved progress while this menu was open.
-      if(panel==='menu'&&!pausedRead&&!unread.has(checkpoint)){
+      if(!pausedRead&&!unread.has(checkpoint)){
         const current=rawRead(checkpoint);
         if(!unread.has(checkpoint)&&current!==detail){
           close();notify('Checkpoint not saved. It changed while the menu was open. Reopen the menu to retry.');
@@ -1239,10 +1240,11 @@
       close();notify(saved?'Checkpoint saved.':'Checkpoint not saved. Storage is unavailable.');return;
     }
     if(cmd==='restore'){
+      if(panel!=='load'&&panel!=='dead')return;
       const raw=rawRead(checkpoint);
       if(unread.has(checkpoint))return show('checkpointChanged','Storage is unavailable.');
       if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
-      if((panel==='load'||panel==='dead')&&raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
+      if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
       const c=decode(raw);
       if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
       replace(c,true);

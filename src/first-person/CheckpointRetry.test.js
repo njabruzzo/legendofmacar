@@ -23,7 +23,15 @@ function harness(data=new Map()){
     part('  function dispatch(cmd,arg){','  function frame(now){')+
     part('  function frame(now){',"  document.addEventListener('click'")+
     part('  function show(kind,arg){','  function close(){')+
-    ';globalThis.api={resume,dispatch,event,frame,store,loadState,show,get g(){return g},get safe(){return JSON.parse(lastSafe)}};',ctx);
+    // Supply the dialog snapshot that normally accompanies each command.
+    `;globalThis.api={resume,event,frame,store,loadState,show,
+      dispatch(cmd){
+        panel={save:'menu',restore:'load',retry:'dead'}[cmd];
+        detail=rawRead(checkpoint);
+        dispatch(cmd);
+      },
+      get g(){return g},get safe(){return JSON.parse(lastSafe)}
+    };`,ctx);
   const api=ctx.api;api.resume();
   return {api,data,modal,tick(input={}){api.g.tick(.02,input);api.event();}};
 }

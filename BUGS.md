@@ -290,3 +290,7 @@ At 320×568 the opening objective overlapped Macar by 22.8 px. Let quest lines a
 - CTRL-01 • QueuedScoop reproduced invisible digging when the input landed during a longer attack or rune. Delay only the animation clock until the swing ends. Six regressions passed at 30, 60 and 120 Hz. Combined staging passed 876 checks with unchanged encounter results. Verify Chrome and Pages.
 
 - REL-01 • ResetConflict reproduced an out-of-context reset command overwriting progress in the input harness. Accept it only in the reset dialog. Native stale event delivery remains unconfirmed. All 11 focused checks passed, including quota failure and changed saves. Verify Chrome CI and deployment.
+
+### Dismissed checkpoint controls · 18 December
+
+DismissedCheckpoint reproduced three stale commands in the harness. Save replaced a day-five checkpoint, while Restore and Retry rolled back a day-nine expedition. Require the matching dialog and a fallen hero for Retry. All three regressions pass in staging. Native stale delivery remains unconfirmed.
