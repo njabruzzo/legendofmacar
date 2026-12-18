@@ -548,10 +548,14 @@
     }
     return seen;
   }
+  function spiritFade(distance,span){
+    const t=clamp((distance-.92)/span,0,1);
+    return t*t*(3-2*t);
+  }
   // Fade the whole companion at once, including the shield and aura.
   // Smooth distance and bearing curves keep turns independent of frame rate.
-  function companionOpacity(depth,side,{p,mobs,world},scout){
-    if(depth<=0)return 1;
+  function companionOpacity(depth,side,{p,mobs,world},scout,nearFade=1,blockedFade=1){
+    if(depth<=0)return nearFade;
     const aimClearance=clamp(Math.max((Math.abs(side)-.18*depth)/(.38+.18*depth),(depth-2.65)/1.65),0,1);
     let foeClearance=1;
     // A flank can also cover a close foe. Measure the spirit's distance
@@ -574,7 +578,11 @@
     // Away from the reticle leave enough of the spirit to read its pose.
     const t=Math.min(aimClearance,foeClearance);
     const cover=1-Math.max(aimClearance,foeClearance);
-    return .37+.63*t*t*(3-2*t)-.17*cover*cover*(3-2*cover);
+    if(t===1)return nearFade;
+    // Retain the longer fade only where a spirit could obscure a target.
+    const clear=t*t*(3-2*t);
+    const fade=blockedFade+(nearFade-blockedFade)*clear;
+    return fade*(.37+.63*clear-.17*cover*cover*(3-2*cover));
   }
   // Work in the wall frame. The outer strands and the rock skirt meet
   // the masonry while the centre stands proud of it, even from the side.
@@ -1039,10 +1047,13 @@
     function spirit(a,actor,floor,progress=1){
       const rise=progress*progress*(3-2*progress);
       const blend=spiritBlend(progress);
-      const proximity=clamp((dist(p,a)-.92)/.8,0,1);
-      const nearFade=proximity*proximity*(3-2*proximity);
+      // The guide light depends on distance alone, even during combat.
+      const distance=dist(p,a),nearFade=spiritFade(distance,.6);
       const side=(a.x-p.x)*cs+(a.y-p.y)*sn;
-      const target=actor?nearFade*(g.s.combat?companionOpacity(ahead(a),side,g,actor):1):0;
+      let target=actor?nearFade:0;
+      if(actor&&g.s.combat){
+        target=companionOpacity(ahead(a),side,g,actor,nearFade,spiritFade(distance,.8));
+      }
       const opacity=1-blend+target*blend;
       if(opacity<=0)return;
       const z=spiritHeight(floor,actor,t,quiet,progress);
