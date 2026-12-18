@@ -85,10 +85,11 @@
     colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
     return g;
   }
-  // Cross-sections perpendicular to the projected upper arm, with a
-  // tangent elbow cap. The shoulder remains off screen.
+  // The upper arms originate at fixed camera-relative shoulders. Moving
+  // the grip must not drag the torso sideways with it during a strike.
+  // Cross-sections remain perpendicular to each projected upper arm.
   function sleeveGeometry(elbow,left){
-    const shoulder={x:elbow.x+(left?-92:92),y:1080};
+    const shoulder={x:left?450:1240,y:1080};
     const dx=shoulder.x-elbow.x,dy=shoulder.y-elbow.y;
     const length=Math.hypot(dx,dy),nx=dy/length,ny=-dx/length;
     return {near:[elbow.x-nx*60,elbow.y-ny*60],
