@@ -2062,8 +2062,8 @@
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
       const rate=m.mode==='chase'?7:4;
-      // Idle patrols plant their feet on reversals. Keep combat backsteps free.
-      const pivot=m.mode==='idle'?plantForTurn(m,x,y,rate*dt):undefined;
+      // Plant on patrol and on the way home. Combat backsteps stay free.
+      const pivot=m.mode==='idle'||m.mode==='return'?plantForTurn(m,x,y,rate*dt):undefined;
       locomotion(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
