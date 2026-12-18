@@ -1504,6 +1504,17 @@
       // Simulation time makes the transition deterministic and pauses it with the game.
       const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
       if(!ready)return;
+      // The formation may have moved while its rising member was hidden.
+      // Hand the visible pose to that actor at the body, then let the normal
+      // locomotion step take him to his rank. Do not pull a distant party
+      // member back through a wall when Macar has already left the entrance.
+      const actor=this.company.find(a=>a.art===ready.art);
+      if(actor&&!this.s.combat&&dist(ready,this.p)<=6.8&&
+          this.world.free(ready.x,ready.y,.29)&&this.world.clear(ready,this.p)){
+        Object.assign(actor,{x:ready.x,y:ready.y,yaw:ready.yaw,travelled:0,
+          walking:false,pivoting:false,moveForward:0,moveSide:0});
+        if(actor===this.scout)actor.next=0;
+      }
       this.revivals=this.revivals.filter(a=>a!==ready);
       this.fx.speech=ready.speech;
     }
