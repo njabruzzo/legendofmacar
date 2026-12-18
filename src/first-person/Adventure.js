@@ -177,16 +177,16 @@
         floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
           floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
-      // A pulled lever and an explicitly emptied guardian encounter
-      // establish completion even when the separate guard marker is lost.
-      if(!floor.guard&&floor.lever){
+      if(floor.guard||floor.lever){
         const door=maps[n].find(r=>r.action==='door');
         const group=door&&floor.foes?.[door.ix];
-        if(unreadableGuard&&Array.isArray(group)&&!group.length)floor.guard=true;
-        // Guardians stay in the group until cleanup records victory.
-        // Missing HP is repaired later and cannot establish a kill.
-        else if(Array.isArray(group)&&group.some(m=>m?.key===Table.level(n).rubyGuardian.key)){
-          floor.lever=false;
+        // Ruby rooms have no regular spawns. An occupied room contradicts
+        // both progress flags, even if a saved foe lost its guardian key.
+        if(Array.isArray(group)){
+          if(group.length){
+            floor.guard=false;
+            floor.lever=false;
+          }else if(unreadableGuard&&floor.lever)floor.guard=true;
         }
       }
       for(const key of ['open','vaults','traps','awake','spentBraziers']){

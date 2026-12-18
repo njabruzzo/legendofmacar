@@ -451,4 +451,4 @@ LingeringPoison checks the remaining risk on the damage frame, including expiry 
 
 - Held Block at zero stamina froze regeneration on a different fraction each frame rate. QueuedGuardPose checks the first visible point across seven rates, with and without sprint, and preserves fresh fractional parries. Verify the transition on a touch device.
 
-- Ruby stair · QuestCompass checks that a live guardian blocks a contradictory lever record even with an explicit false or zero guard marker. Check restored stair access after defeating the group and pulling the lever.
+- Ruby stair · QuestCompass and SavedGuardianRole cover contradictory exit flags and altered enemy keys. An occupied ruby room keeps the lever locked. If the occupants have lost their guardian identities, clear them and touch the ruby again to summon the guardians. Verify this recovery path on a physical phone.
