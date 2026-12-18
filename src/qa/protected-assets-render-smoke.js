@@ -414,6 +414,7 @@ async function checkMovingDodge(p){
     window.restoreDodge=proto.dodge;
     window.dodgeInputs=[];
     proto.dodge=function(x,y){
+      window.dodgeGame=this;
       window.dodgeInputs.push([x,y]);
       return window.restoreDodge.call(this,x,y);
     };
@@ -438,10 +439,25 @@ async function checkMovingDodge(p){
     await p.waitForFunction(()=>!document.querySelector('#modal').open&&
       !document.querySelector('#stick span').style.transform,{timeout:5000});
     console.log('PASS native secondary touch pauses while steering and clears stick input');
+    await p.evaluate(()=>{
+      const game=window.dodgeGame;
+      window.oldFocus=game.s.focus;
+      window.actionButton=document.querySelector('#actions [data-cmd="dodge"]');
+      window.actionButton.focus();
+      game.s.focus=game.s.focus===3?2:3;
+    });
+    await p.waitForFunction(()=>Number(document.querySelector('#actions [data-cmd="power"] b').textContent)===window.dodgeGame.s.focus,{timeout:5000});
+    if(!await p.evaluate(()=>document.activeElement===window.actionButton&&window.actionButton.isConnected))
+      throw Error('Rune count update lost Dodge focus');
+    console.log('PASS resource update retains Dodge focus');
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.dodge=window.restoreDodge;
       delete window.restoreDodge;
+      if(window.oldFocus!=null)window.dodgeGame.s.focus=window.oldFocus;
+      delete window.oldFocus;
+      delete window.dodgeGame;
+      delete window.actionButton;
       delete window.dodgeInputs;
     });
   }
