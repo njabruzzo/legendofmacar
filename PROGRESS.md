@@ -16,6 +16,10 @@ Pages run [50226024783](https://github.com/njabruzzo/legendofmacar/actions/runs/
 
 The combined first-person staging suite passed 937 checks, including the reset guard and Shield wall warning, with unchanged encounter matrix output. Check individual PR and Pages status for #659–661 before treating those changes as released.
 
+## Save recovery · REL-01
+
+Malformed death, victory, altar and recruitment flags failed 28 new EndingFlags and RecruitmentFlags cases. After requiring explicit true values, all 974 combined staging checks passed with unchanged encounters. Check exact commit CI and Pages before reporting deployment.
+
 ## History
 
 [Full development record through cc4da5f](docs/PROGRESS-through-cc4da5f.md) preserves the release history, measurements, earlier limits and test evidence. Check later entries before treating an older open item as current.
