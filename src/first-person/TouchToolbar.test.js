@@ -61,3 +61,35 @@ test('Drink survives a toolbar rebuild and Spells opens while moving',async()=>{
   touch('pointerup',3,730,300);
   assert.match(document.getElementById('modal').innerHTML,/Rune abilities/);
 });
+
+test('Lifting movement first keeps the last direction for a pending Dodge only',async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointermove',1,84,280);
+  touch('pointerup',1,84,280);
+  assert.equal(g.timers.evade,0);
+  touch('pointerup',2,730,300);
+  assert(g.dash.x<-.99);
+  g.timers.evade=0;
+  touch('pointerdown',3,730,300);
+  touch('pointerup',3,730,300);
+  assert(g.dash.y>.99);
+});
+
+test('A cancelled movement contact cannot supply a stale Dodge direction',async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointercancel',1,156,280);
+  touch('pointerup',2,730,300);
+  assert(g.dash.y>.99);
+});
+
+test('Cancelling Dodge after releasing movement spends no stamina',async()=>{
+  const {g,touch}=await heldStick();
+  const stamina=g.p.stamina;
+  touch('pointerdown',2,730,300);
+  touch('pointerup',1,156,280);
+  touch('pointercancel',2,730,300);
+  assert.equal(g.p.stamina,stamina);
+  assert.equal(g.timers.evade,0);
+});

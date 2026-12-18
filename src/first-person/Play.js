@@ -1361,7 +1361,7 @@
     }
     // Strike commits its target immediately, before the next movement tick.
     if(cmd==='attack')g.sneak=sneakHeld();
-    if(cmd==='dodge')arg=inputs();
+    if(cmd==='dodge'&&!arg)arg=inputs();
     // Ignore confirmations after the originating dialog was dismissed.
     if(cmd==='rest'){
       if(panel!=='camp')return;
@@ -1658,10 +1658,17 @@
       // Focus and potion counts can rebuild the toolbar during a tap.
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
-         hit?.dataset.cmd===cmd&&hit.dataset.arg===arg))activateButton(hit);
+         hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
+        if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
+        else activateButton(hit);
+      }
       return;
     }
     if(e.pointerId===thumb?.id){
+      // The movement finger can lift just before the Dodge finger.
+      // Commit only on a valid button release and never reuse the vector.
+      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge')
+        tap.direction={side:pad.side,forward:pad.forward};
       // Track the complete drag, including a return to the starting point.
       if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
          Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=stickDeadZone){
