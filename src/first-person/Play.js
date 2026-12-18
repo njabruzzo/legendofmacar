@@ -504,7 +504,11 @@
     set('place','<div class="crest">'+svg('rune')+'</div><div><small>Legend of Macar &nbsp; · &nbsp; '+roman(s.n)+'</small><h1>'+g.room.name+'</h1></div>');
     set('compass',compass());
     const [,hint,pro]=g.objective();
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
+    const points=g.points;
+    const available=points+' talent '+(points===1?'point':'points');
+    const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
+      'Train Macar · '+available,'talent',0):'';
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+training);
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+
       (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
     if(status!==partyState){
@@ -809,8 +813,14 @@
     const rows=[['might','Hammer lore','+1 to attack rolls and melee damage','hammer'],
       ['vigor','Iron lungs','+6 max HP and faster stamina recovery','shield'],
       ['lore','Rune carving','+2 damage to each target of an offensive rune','crystal']];
-    return '<h3>Talents · '+g.points+' available</h3>'+rows.map(([id,name,desc,art])=>
-      button('train',pic(art)+'<span><b>'+name+' · '+t[id]+'/3</b>'+desc+'</span><strong>'+(t[id]===3?'Mastered':g.points?'Train':'')+'</strong>',name,'row',id,!g.points||t[id]===3||!!g.s.combat)).join('');
+    const points=g.points,locked=!!g.s.combat;
+    const note=locked&&points?'<p class="sub">Train after combat.</p>':'';
+    return '<h3>Talents · '+points+' available</h3>'+note+rows.map(([id,name,desc,art])=>{
+      const rank=name+' · '+t[id]+'/3';
+      const action=t[id]===3?'Mastered':points&&!locked?'Train':'';
+      return button('train',pic(art)+'<span><b>'+rank+'</b>'+desc+'</span><strong>'+action+'</strong>',
+        rank+' · '+desc,'row',id,!points||t[id]===3||locked);
+    }).join('');
   }
   function guideChoice(i){
     const {party,combat,scout}=g.s;
