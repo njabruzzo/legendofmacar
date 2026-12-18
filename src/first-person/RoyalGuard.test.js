@@ -110,3 +110,20 @@ test('An earlier King swing in the contact frame cannot age the ward twice',()=>
     assert.equal(g.message.includes('Ward broken'),remaining>.010);
   }
 });
+
+for(const hz of [30,60,120])test('Riposte reports the broken royal ward at '+hz+' Hz',()=>{
+  const g=hall(),king=g.floor.foes[g.s.ix][0];
+  cast(g,king);
+  advance(g,.8*hz,hz);
+  Object.assign(g.p,{x:king.x,y:king.y+1.6,yaw:0});
+  king.stagger=1.05;
+  const hp=king.hp;
+  g.rng=()=>.8;
+  g.command('attack');
+  assert.equal(g.pendingStrike.target,king);
+  for(let i=0;i<hz&&g.pendingStrike;i++)g.tick(1/hz);
+  assert.equal(king.runeGuard,0);
+  assert.ok(hp>king.hp);
+  assert.ok(g.message.includes('Riposte · '+(hp-king.hp)+' damage'));
+  assert.match(g.message,/Ward broken/);
+});
