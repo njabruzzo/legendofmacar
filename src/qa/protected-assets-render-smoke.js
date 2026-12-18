@@ -427,6 +427,17 @@ async function checkMovingDodge(p){
     if(inputs.length!==1||inputs[0][1]<.9)
       throw Error('Moving thumb and second-finger Dodge expected one forward roll '+JSON.stringify(inputs));
     console.log('PASS native secondary touch triggers one directional dodge');
+    const menu=await p.$eval('#tools [data-cmd="menu"]',button=>{
+      const r=button.getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height/2};
+    });
+    const tap=await p.touchscreen.touchStart(menu.x,menu.y);
+    await tap.end();
+    await p.waitForSelector('#modal.menu[open]',{timeout:5000});
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open&&
+      !document.querySelector('#stick span').style.transform,{timeout:5000});
+    console.log('PASS native secondary touch pauses while steering and clears stick input');
   }finally{
     await p.evaluate(()=>{
       MacarWorld.Expedition.prototype.dodge=window.restoreDodge;

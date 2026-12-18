@@ -1237,6 +1237,9 @@
     audioStart();
     // Only the very next contact can complete a tap-and-hold. A second
     // finger may look or attack without stealing an active sneak.
+    // A new primary touch starts a fresh contact sequence. An old secondary
+    // tap may have lost both release and cancellation outside the document.
+    if(e.pointerType==='touch'&&e.isPrimary)mouse.promptTap=null;
     const tap=mouse.padTap;
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
@@ -1244,7 +1247,7 @@
     // Only the primary touch gets a native click. Keep a second finger
     // free to tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&e.isPrimary===false&&
-      ['use','approach','dodge','power','powers','potion'].includes(cmd)){
+      (cmd==='use'||cmd==='approach'||persistentTouchAction(cmd))){
       if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
       return;
     }
@@ -1325,6 +1328,9 @@
       turn.x=e.clientX;turn.y=e.clientY;turn.amount+=Math.abs(x)+Math.abs(y);look(x,y,e.pointerType==='touch');
     }
   });
+  function persistentTouchAction(cmd){
+    return ['dodge','power','powers','potion','menu','map','pack','journal','hero'].includes(cmd);
+  }
   function up(e){
     const tap=mouse.promptTap;
     if(tap&&tap.id===e.pointerId){
@@ -1334,7 +1340,7 @@
       const {cmd,arg}=tap.button.dataset;
       // Focus and potion counts can rebuild the toolbar during a tap.
       // Context prompts still require the original target.
-      if(hit===tap.button||(['dodge','power','powers','potion'].includes(cmd)&&
+      if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg))activateButton(hit);
       return;
     }
