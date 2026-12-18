@@ -1931,7 +1931,8 @@
       quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.05),at(-1.21,3.05));
     }
     const mist=({forge:[.23,.065,.022],throne:[.145,.063,.052],web:[.061,.099,.128],palace:[.104,.071,.168]})[g.room.scene]||palettes[g.s.n];
-    const flicker=.96+.047*Math.sin(11*t)+.026*Math.sin(t*19);
+    // Reduced motion keeps the torch illumination steady in both rasterizers.
+    const flicker=quiet?.96:.96+.047*Math.sin(11*t)+.026*Math.sin(t*19);
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
