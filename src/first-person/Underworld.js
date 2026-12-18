@@ -462,6 +462,9 @@
           if(s.n!==4)delete m.blessed;
           delete m.roar;
           delete m.blessCast;
+          // Only the ruby door encounter can release its lever. The same
+          // creature type elsewhere remains an ordinary opponent.
+          m.guard=r.action==='door'&&m.key===this.data.rubyGuardian.key;
           restoreFoeHealth(this,m);
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
