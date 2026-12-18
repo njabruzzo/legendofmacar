@@ -40,12 +40,18 @@ for(const count of [0,1,2,3,4]){
 }
 
 // A pulled lever and empty guard room survive a lost guardian marker.
-for(const marker of [undefined,null,"broken",{},[]]){
+const lostMarkers=[undefined,null,"broken",{},[]];
+for(const marker of [...lostMarkers,0,false,'0','false']){
   g=new Expedition(book,null,()=>.5);
   use('door');
   const live=JSON.parse(JSON.stringify(g.s));
   live.floors[1].guard=marker;
   live.floors[1].lever=true;
+  const damaged=JSON.parse(JSON.stringify(live));
+  for(const foe of damaged.floors[1].foes[g.s.ix])delete foe.hp;
+  const repaired=new Expedition(book,damaged,()=>.5);
+  assert(repaired.floor.foes[g.s.ix].some(foe=>foe.hp>0));
+  assert.equal(repaired.stair,false,'repairing guardian HP must keep the stair sealed');
   const contested=new Expedition(book,live,()=>.5);
   assert(!contested.floor.guard,'a live guardian prevents inferred completion');
   assert.equal(contested.stair,false,'the same guardian must keep the stair sealed');
@@ -56,7 +62,8 @@ for(const marker of [undefined,null,"broken",{},[]]){
   win(g.s.ix);
   assert.equal(g.guide.goal.act,'lever');
   use('lever');
-  g.floor.guard=marker;
+  // Only reintroduce damage in the missing-marker recovery cases.
+  if(lostMarkers.includes(marker))g.floor.guard=marker;
   reload();
   assert.equal(g.guide.goal.act,'lift');
   assert.equal(g.objective()[0],'A way down');
