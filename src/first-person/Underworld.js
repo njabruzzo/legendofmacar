@@ -402,6 +402,10 @@
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
           m.ix=r.ix;
+          // An absent cooldown turns the next Math.max into NaN. Preserve
+          // valid attack parity so a reloaded heavy still alternates swings.
+          if(!Number.isFinite(m.cd)||m.cd<0)m.cd=0;
+          if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
           // Rebuild missing render and collision data without rerolling combat.
           if(typeof m.art!=='string'||!m.art){
             const art=root.Chambers.art;
