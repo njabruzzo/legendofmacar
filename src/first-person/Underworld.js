@@ -13,6 +13,19 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
+  function savedHealth(value){
+    return typeof value==='string'&&/^-?\d+$/.test(value)?Number(value):value;
+  }
+  function restoreFoeHealth(game,m){
+    const hp=savedHealth(m.hp),max=savedHealth(m.max);
+    // Missing health is not a kill. Keep legitimate wounds, variant caps
+    // and pending defeats until cleanup can resolve the encounter.
+    const current=Number.isFinite(hp)&&Math.abs(hp)<=Number.MAX_SAFE_INTEGER?hp:null;
+    const limit=Number.isFinite(max)&&max>0&&max<=Number.MAX_SAFE_INTEGER?max:
+      typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?game.monster(m.key).max:1;
+    m.max=Math.max(limit,current??0);
+    m.hp=current??m.max;
+  }
   function foeSize(k,boss,guard){
     if(typeof k!=='string'||!Object.hasOwn(root.Chambers.art,k))return 1.95;
     return boss?3.4:guard&&k!=='thinOne'?2.7:
@@ -417,6 +430,7 @@
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
           m.ix=r.ix;
+          restoreFoeHealth(this,m);
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
           if(!Number.isFinite(m.cd)||m.cd<0)m.cd=0;

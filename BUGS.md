@@ -254,3 +254,7 @@ Reproduced a first-frame texture crash with a saved live orc missing its art key
 ### Combat timer recovery
 
 A malformed stagger timer crashed the first enemy step after load. ResumeGuard reproduces it with a Slam due in 40 ms and a 125 ms frame. Keyboard and simulated touch taps now parry successfully. Preserve intact windows and absent optional fields. An initial repair added keys to valid saves and failed checkpoint and position checks. After restricting repairs to existing keys, all 455 combined checks passed and the encounter matrix matched.
+
+### Enemy health recovery
+
+A null HP value counted as a defeated ruby guardian on reload, unlocking the lever and granting XP. Missing HP could instead leave a foe unable to die. Rebuild unreadable health from the saved maximum or campaign defaults. Preserve valid wounds, explicit defeats and variant caps. FoeHealth checks lever progression and one-time XP. Combined staging passed 461 checks and the unchanged encounter matrix.
