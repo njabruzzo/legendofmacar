@@ -49,3 +49,17 @@ test('An early protected hit is consumed once and the next bolt advances once',(
   assert.equal(g.shots.length,1);
   assert(Math.abs(g.shots[0].life-(1-1/30))<1e-9);
 });
+
+test('Raising Block before an early spell still earns a parry on dose frames',()=>{
+  for(const hz of [30,60,120,240,480]){
+    const g=new Expedition(book,null,()=>.99);
+    g.mobs=[];g.p.yaw=0;g.s.focus=0;
+    g.timers.poison=.012;
+    const hp=g.s.party[0].hp,stamina=g.p.stamina;
+    g.shots=[{x:g.p.x,y:g.p.y-.52-5.5*.005,z:1,vx:0,vy:5.5,life:1,owner:{key:'goblinShaman',damage:'1d6'}}];
+    for(let i=0;i<hz*.05;i++)g.tick(1/hz,{block:true});
+    assert.equal(g.s.focus,1,'Parry at '+hz+' Hz');
+    assert.equal(g.s.party[0].hp,hp-2);
+    assert.equal(g.p.stamina,stamina);
+  }
+});

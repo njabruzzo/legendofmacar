@@ -2714,6 +2714,11 @@
       }
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt,defense);
+      // A queued guard only starts when the swing, stun or dodge ends.
+      if(heldParry===null&&this.guarding){
+        defense.parry=defense.guardFrom+t.parry;
+        t.parry=Math.max(0,defense.parry-dt);
+      }
       if(checkBolts){
         // Use the actual stride and guard angle. Poison wins ties and
         // surviving shots advance just once in the normal projectile pass.
@@ -2740,11 +2745,6 @@
       }
       this.meleeStep(dt,wardAtStart);
       if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
-      // A queued guard only starts when the swing, stun or dodge ends.
-      if(heldParry===null&&this.guarding){
-        defense.parry=defense.guardFrom+t.parry;
-        t.parry=Math.max(0,defense.parry-dt);
-      }
       for(const m of attackOrder(this.mobs,dt)){
         if(early?.includes(m))continue;
         this.enemyStep(m,dt,defense);
