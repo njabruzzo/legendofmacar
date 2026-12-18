@@ -93,3 +93,19 @@ test('Cancelling Dodge after releasing movement spends no stamina',async()=>{
   assert.equal(g.p.stamina,stamina);
   assert.equal(g.timers.evade,0);
 });
+
+test('Dodge uses a final thumb reversal even when no move precedes release',async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointerup',1,84,280);
+  touch('pointerup',2,730,300);
+  assert(g.dash.x<-.99);
+});
+
+test('A thumb released inside the dead zone clears the earlier strafe',async()=>{
+  const {g,touch}=await heldStick();
+  touch('pointerdown',2,730,300);
+  touch('pointerup',1,123,280);
+  touch('pointerup',2,730,300);
+  assert(g.dash.y>.99);
+});
