@@ -2578,6 +2578,12 @@
         else delete this.p.dodgeState;
       }
       this.recordShield();
+      // Roundoff must not defer a dose to the next frame or save a
+      // fractional remainder after the final tick.
+      if(t.poison>0){
+        const boundary=(oldPoison-1)*2;
+        if(t.poison>boundary&&!beforeExpiry(boundary,t.poison))t.poison=boundary;
+      }
       if(t.poison>0)this.s.poisonSeconds=t.poison;
       else if(this.s.poisonSeconds!==undefined)delete this.s.poisonSeconds;
       if(Math.ceil(t.poison/2)<oldPoison){

@@ -77,3 +77,20 @@ test('Missing poison retry metadata cannot replace a good safe slot when a secon
   assert(g.s.combat);
   assert.equal(data.get(id+'.safe')===safe,true);
 });
+
+for(const hz of [30,50,60,120,144])test('Poison lands at two and four seconds across reloads at '+hz+' Hz',async()=>{
+  const {safe}=await poisoned();
+  let state=JSON.stringify({...JSON.parse(safe),poisonSeconds:4});
+  const hits=[];
+  for(let second=0;second<4;second++){
+    const {game}=await boot({localStorage:{getItem:key=>key===id?state:null,setItem(){}}});
+    for(let i=1;i<=hz;i++){
+      const hp=game.s.party[0].hp;
+      game.tick(1/hz,{});
+      if(game.s.party[0].hp!==hp)hits.push(second*hz+i);
+    }
+    state=JSON.stringify(game.s);
+  }
+  assert.deepEqual(hits,[2*hz,4*hz]);
+  assert.equal(JSON.parse(state).poisonSeconds,undefined);
+});
