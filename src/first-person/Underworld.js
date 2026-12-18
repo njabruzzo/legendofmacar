@@ -2092,6 +2092,7 @@
       const m=this.aim(maulReach,maulArc);
       return m&&this.ambushable(m)?m:null;
     }
+    get needsHealing(){return this.s.party.some(p=>p.up&&p.hp<p.max);}
     get strikeDelay(){return guardDelay(this.timers);}
     strike(rune){
       const s=this.s,t=this.timers,cast=rune!=null;
@@ -2103,6 +2104,9 @@
       }
       if(cast&&(!s.focus||!s.party[rune]?.up||s.party[rune].hp<=0)){
         this.message='Land a strike or guard to recharge your runes.';return;
+      }
+      if(rune===4&&!this.needsHealing){
+        this.message='Company at full health · No rune spent';return;
       }
       const ambush=cast?null:this.ambushTarget;
       const m=cast?this.aim(14,.35):ambush||this.aim(maulReach,maulArc),support=rune===3||rune===4;
