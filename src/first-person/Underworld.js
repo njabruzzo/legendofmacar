@@ -31,6 +31,9 @@
     m.max=Math.max(limit,current??0);
     m.hp=current??m.max;
   }
+  // Campaign heights span 0.59–3.4 m. Allow legacy variation without
+  // collapsing a model to a point or overflowing its Float32 vertices.
+  const validFoeSize=size=>Number.isFinite(size)&&size>=.1&&size<=10;
   function foeSize(k,boss,guard){
     if(typeof k!=='string'||!Object.hasOwn(root.Chambers.art,k))return 1.95;
     return boss?3.4:guard&&k!=='thinOne'?2.7:
@@ -454,7 +457,7 @@
       // Retain unknown records in the save, but never send a missing texture
       // key or malformed pose to the renderer on the first frame after load.
       this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.length>0&&
-        Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.size)&&m.size>0&&
+        Number.isFinite(m.x)&&Number.isFinite(m.y)&&validFoeSize(m.size)&&
         (m.yaw==null||Number.isFinite(m.yaw))&&(m.fallDir==null||Number.isFinite(m.fallDir)))
         // Only settled pose data belongs on a body. Leave the saved record intact.
         .map(({key,art,x,y,size,yaw,fallDir})=>({key,art,x,y,size,yaw,fallDir,flash:0,fallenAt:this.time-2}));
@@ -517,7 +520,7 @@
             const art=root.Chambers.art;
             m.art=typeof m.key==='string'&&Object.hasOwn(art,m.key)?art[m.key]:'goblin';
           }
-          if(!Number.isFinite(m.size)||m.size<=0)m.size=foeSize(m.key,m.boss,m.guard);
+          if(!validFoeSize(m.size))m.size=foeSize(m.key,m.boss,m.guard);
           // Both combat and peaceful encounters sum saved rewards. Repair
           // malformed values without rerolling a foe or losing a variant.
           if(!Number.isSafeInteger(m.xp)||m.xp<0){
