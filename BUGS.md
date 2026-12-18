@@ -1,5 +1,7 @@
 # Defects and investigations
 
+- REL-01 • CrownChoiceRecovery reproduced a skipped Bone Crown decision from malformed saved flags. Preserve wear and break, reject unknown commands and retain existing tooth checks. Combined staging passed 887 tests with unchanged encounter results. Verify Chrome CI and Pages.
+
 ## Enemy encounter ownership · P0 · 17 December
 
 A saved goblin with room index 999 crashed the first alert while reading the room name. A stale valid index could also credit the wrong encounter. Restore the index from the owning floor group, independent of current chase position. FoeRoom tests missing, malformed and stale indices, a second reload and correct removal after a kill.

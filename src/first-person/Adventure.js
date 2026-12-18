@@ -67,6 +67,7 @@
   const blankFloor=()=>({visited:[0],searched:[],cleared:[],looted:[],foes:{},guard:0,boss:false,lever:false});
   const startingXP=4001,brotherHPGain=5;
   const levelHP=i=>i?brotherHPGain:8;
+  const validCrownChoice=value=>value==='wear'||value==='break';
   function recoverFlag(value){
     const flag=typeof value==='string'?value.trim().toLowerCase():value;
     if(flag==='false'||flag==='0'||flag===0)return false;
@@ -183,6 +184,7 @@
           if(Array.isArray(state.gear)&&typeof id==='string'&&Object.hasOwn(gear,id)&&!state.gear.includes(id))state.gear.push(id);
         }
         // Decode before health recovery and ritual progress read these flags.
+        if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
         state.dead=recoverFlag(state.dead);
         state.won=recoverFlag(state.won);
         for(const key of ['set','bronze','dust','toy']){
@@ -731,7 +733,7 @@
         case 'equip':if(s.gear.includes(i)){s[gear[i][1]==='hammer'?'weapon':'armor']=i;this.say(gear[i][0]+' equipped.');}break;
         case 'craft':this.craft(i);break;
         case 'crown':
-          if(this.active()!=='crown')break;
+          if(!validCrownChoice(i)||this.active()!=='crown')break;
           s.flags.crownChoice=i;
           if(i==='break') {this.xp(1200);this.say('The crown cracks. You gain 1,200 XP.');}
           else this.say('The crown whispers. A thrall now deals 2 extra damage each round.');
