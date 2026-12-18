@@ -135,6 +135,7 @@
       selected=safe;restored=loadState(safe);
       // If the primary is absent, the rejected safe slot may be the only
       // recoverable autosave. Preserve its original bytes before replacing it.
+      const bothRejected=!restored&&raw!==null&&safeRaw!==null;
       const rejected=raw??(restored?null:safeRaw);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
       // A failed read is not an empty slot. Saving even to a missing primary
@@ -145,7 +146,10 @@
         // If a previous backup exists or storage is full, leave primary intact.
         preserveSave=true;
         try{
-          if(localStorage.getItem(saveId+'.recovery')===null){
+          const safeArchive=saveId+'.safe.recovery';
+          if(localStorage.getItem(saveId+'.recovery')===null&&
+             (!bothRejected||localStorage.getItem(safeArchive)===null)){
+            if(bothRejected)localStorage.setItem(safeArchive,safeRaw);
             localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}

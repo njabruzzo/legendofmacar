@@ -14,7 +14,7 @@ const safe=state();safe.bag.gp=123;safe.steps=42;
 function harness(entries={},failure){
   const data=new Map(Object.entries(entries)),writes=[];
   const localStorage={getItem(key){if(failure==='read')throw Error('denied');return data.get(key)??null;},
-    setItem(key,value){if(failure==='write')throw Error('quota');writes.push(key);data.set(key,value);}};
+    setItem(key,value){if(failure==='write'||failure==='second'&&writes.length===1)throw Error('quota');writes.push(key);data.set(key,value);}};
   const ctx={book,gear,Expedition,Chambers,kin:Chambers.kin,localStorage,saveId:id,checkpoint,tools,
     matchMedia:()=>({matches:true})};
   vm.createContext(ctx);
@@ -92,5 +92,31 @@ for(const existing of [false,true])for(const manual of [false,true]){
     assert.equal(data.get(id+'.recovery'),rejected);
     assert.equal(JSON.parse(data.get(id)).steps,api.g.s.steps);
   }
+}
+for(const occupied of [false,true]){
+  const entries={[id]:'{"steps":1',[id+'.safe']:'{"steps":42',[checkpoint]:JSON.stringify(safe)};
+  if(occupied)entries[id+'.safe.recovery']='older';
+  const {api,data}=harness(entries);
+  assert.match(api.resume(),/Recovered/);
+  assert.equal(api.g.s.steps,42);
+  assert.equal(api.preserveSave,occupied);
+  for(const key of [id,id+'.safe']){
+    api.store(key,api.g.s);
+    assert.equal(data.get(occupied?key:key+'.recovery'),entries[key]);
+    if(!occupied)assert.equal(JSON.parse(data.get(key)).steps,42);
+  }
+  if(occupied)assert.equal(data.get(id+'.safe.recovery'),'older');
+}
+{
+  const entries={[id]:'bad primary',[id+'.safe']:'bad secondary',[checkpoint]:JSON.stringify(safe)};
+  const {api,data}=harness(entries,'second');
+  assert.match(api.resume(),/Autosave is paused/);
+  for(const key of [id,id+'.safe']){
+    api.store(key,api.g.s);
+    assert.equal(data.get(key),entries[key]);
+  }
+  const again=harness(Object.fromEntries(data)).api;
+  assert.match(again.resume(),/Autosave is paused/);
+  assert.equal(again.g.s.steps,42);
 }
 console.log('Storage recovery: invalid options, exact corrupt-save preservation, safe/checkpoint fallback, precedence and storage failures passed');
