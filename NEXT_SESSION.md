@@ -36,3 +36,4 @@ Survey follow-up. DraughtMap covers searched and opened seals on ten floors in b
 CheckpointChange distinguishes malformed checkpoint data from an empty slot before replacement. Verify the menu warning with a screen reader using disposable storage.
 
 - Patrol turns · ChasePivot covers fresh alerts after one and four previous attacks. Playtest breaking pursuit, waiting for idle patrol and approaching from behind. Check planted feet before the goblin advances.
+- ChasePivot also covers re-engagement during the walk home. Approach from behind before the patrol reaches its idle position and check that it turns before advancing.

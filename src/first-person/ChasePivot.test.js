@@ -4,10 +4,10 @@ const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
 const {angle}=require('./Underworld');
 
-for(const hits of [0,1,4])for(const hz of [30,60,120])test('Alerted goblin after '+hits+' prior attacks pivots before pursuing behind it at '+hz+' Hz',()=>{
+for(const mode of ['idle','return'])for(const hits of [0,1,4])for(const hz of [30,60,120])test('Goblin alerted from '+mode+' after '+hits+' prior attacks pivots before pursuing behind it at '+hz+' Hz',()=>{
   const g=fresh(),m=g.mobs.find(m=>m.key==='goblin');
   g.mobs=[m];
-  Object.assign(m,{mode:'idle',hits,yaw:Math.PI,travelled:0,cd:2});
+  Object.assign(m,{mode,hits,yaw:Math.PI,travelled:0,cd:2});
   Object.assign(g.p,{x:m.x,y:m.y-4});
   const start=m.y;
   for(let frame=0;frame<hz;frame++){
