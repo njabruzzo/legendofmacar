@@ -2499,11 +2499,23 @@
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
-        this.advanceStep(impact,input,false);
+        this.stepToContact(impact,input,false);
         if(this.s.dead||this.s.won)return;
         dt-=impact;
       }
-      this.advanceStep(dt,input,true);
+      this.stepToContact(dt,input,true);
+    }
+    stepToContact(dt,input,allowAttack){
+      // A step or turn after contact cannot carry the target out of reach
+      // retroactively. Keep the original direction and target at windup.
+      const contact=this.pendingStrike?.remaining;
+      if(contact>0&&beforeExpiry(contact,dt)&&this.pendingStrike.target&&
+        (input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked)){
+        this.advanceStep(contact,input,false);
+        if(this.s.dead||this.s.won)return;
+        dt-=contact;
+      }
+      this.advanceStep(dt,input,allowAttack);
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
