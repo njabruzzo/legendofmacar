@@ -2499,11 +2499,35 @@
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
       if(impact>0&&beforeExpiry(impact,dt)){
-        this.advanceStep(impact,input,false);
+        this.stepToContact(impact,input,false);
         if(this.s.dead||this.s.won)return;
         dt-=impact;
       }
-      this.advanceStep(dt,input,true);
+      this.stepToContact(dt,input,true);
+    }
+    stepToContact(dt,input,allowAttack){
+      // Snapshot deadlines before advancing. Movement after an impact cannot
+      // change reach or guard angle, and a cancelled attack cannot stall time.
+      let contacts;
+      if(input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
+        const strike=this.pendingStrike;
+        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
+        if(this.s.combat)for(const foe of this.mobs){
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
+            (contacts??=[]).push(foe.wind);
+        }
+      }
+      let elapsed=0;
+      if(contacts){
+        if(contacts.length>1)contacts.sort((a,b)=>a-b);
+        for(const contact of contacts){
+          if(contact<=elapsed)continue;
+          this.advanceStep(contact-elapsed,input,false);
+          if(this.s.dead||this.s.won)return;
+          elapsed=contact;
+        }
+      }
+      this.advanceStep(dt-elapsed,input,allowAttack);
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);

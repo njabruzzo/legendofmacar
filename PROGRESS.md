@@ -4,6 +4,7 @@
 
 Keep classic, other projects, protected paintings and existing saves intact. Read [next steps](NEXT_SESSION.md), [open work](BACKLOG.md) and [defect evidence](BUGS.md) before choosing an increment. Check the current main commit and its Pages run before reporting a release.
 
+- MaulContactStride reproduced a retreat losing a valid hit at 30 and 60 Hz. Resolve contact before the remaining stride or turn. All five focused checks passed, including the 120 Hz comparison and misses before impact. The same boundary affected enemy sweeps. Six cases failed at 30 and 60 Hz on late approach, retreat and turning during a parry. SweepContact covers all three at 30, 60 and 120 Hz. MeleeCues now checks exact recovery time after moving through impact. Combined staging passed 1,153 checks with an unchanged encounter matrix. Check slow devices while backing through a doorway.
 - Held sprint after exhaustion now recovers to the first stamina mark before restarting. The first recovered sprint lasted 16, 32 and 63 frames at 30, 60 and 120 Hz in a cleared hall with base vigor. SprintRestart also covers maximum vigor.
 - Chrome run 50247786823 reached the talent button at 320 × 568 with five portraits. The party cleared the link by 8 CSS pixels and the movement stick by 27.2. Physical touch remains unverified.
 - RuneAim counts one aim scan per offensive spell and none for healing or shielding in a four-orc encounter. Previously these casts scanned three or four times. The encounter matrix matched the local baseline. Frame timing remains unmeasured.
