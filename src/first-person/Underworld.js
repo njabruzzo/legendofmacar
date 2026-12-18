@@ -2724,12 +2724,18 @@
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
-      if(impact>0&&beforeExpiry(impact,dt)){
-        this.stepToContact(impact,input,false);
+      // A held attack starts its next windup at recovery, even between frames.
+      const ready=input.attack&&!input.block?this.strikeDelay:0;
+      const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
+      const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
+      const first=Math.min(attackAt,fieldAt),last=Math.max(attackAt,fieldAt);
+      this.stepToContact(first,input,first===attackAt);
+      if(first===dt||this.s.dead||this.s.won)return;
+      if(last>first){
+        this.stepToContact(last-first,input,last===attackAt);
         if(this.s.dead||this.s.won)return;
-        dt-=impact;
       }
-      this.stepToContact(dt,input,true);
+      if(last<dt)this.stepToContact(dt-last,input,false);
     }
     stepToContact(dt,input,allowAttack){
       // Snapshot deadlines before advancing. Movement after an impact cannot

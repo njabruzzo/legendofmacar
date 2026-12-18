@@ -75,3 +75,14 @@ test('A held attack starts once after the flash without aging the attack twice',
   assert.equal(g.fx.galleryImpact,true);
   assert.equal(g.fx.hurt,20);
 });
+
+test('Held maul resumes before later lightning in the same frame',()=>{
+  const g=marked();
+  g.galleryStrike.remaining=.015;
+  g.timers.swing=.005;
+  g.p.yaw=Math.PI;
+  g.tick(.02,{attack:true});
+  const {timing}=require('./Maul');
+  assert(g.fx.galleryImpact);
+  assert(Math.abs(g.timers.swing-(timing.duration-.015))<1e-9);
+});
