@@ -1033,6 +1033,41 @@ async function checkResetKeyboard(p,vp){
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' held Enter keeps reset pending and fresh Enter cancels');
 }
+// Simulate a failed first draw on a healthy canvas. Do not destroy the
+// actual GPU context or rebuild resources during this UI recovery check.
+async function checkGraphicsRetry(p,vp){
+  const selector='#modal [data-cmd="retryGraphics"]';
+  await p.evaluate(()=>{
+    const scene=document.getElementById('scene');
+    const {prepare,render}=MacarView;
+    window.graphicsProbe={prepare,render,attempts:0};
+    MacarView.prepare=()=>{};
+    MacarView.render=(...args)=>{
+      if(++window.graphicsProbe.attempts===1)throw Error('Simulated first draw failure');
+      return render(...args);
+    };
+    scene.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+    scene.dispatchEvent(new Event('webglcontextrestored'));
+  });
+  try{
+    await p.waitForSelector(selector,{visible:true,timeout:5000});
+    if(!await p.$eval(selector,b=>document.activeElement===b))throw Error('Retry graphics lost focus');
+    if(vp==='phone')await p.tap(selector);
+    else await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>window.graphicsProbe.attempts===2&&document.querySelector('#modal.menu[open]')&&
+      !document.querySelector('[data-recovery]'),{timeout:5000});
+    await p.click('#modal [data-cmd="close"]');
+    await p.waitForFunction(()=>window.graphicsProbe.attempts>2&&!document.querySelector('#modal').open,{timeout:5000});
+    console.log('PASS '+vp+' simulated graphics retry waits for explicit resume');
+  }finally{
+    await p.evaluate(()=>{
+      const {prepare,render}=window.graphicsProbe;
+      Object.assign(MacarView,{prepare,render});
+      delete window.graphicsProbe;
+    });
+  }
+}
+
 // Observe inputs at the real simulation boundary while Chrome sends native
 // key repeats across a menu pause. Restore the prototype after the probe.
 async function checkPauseRepeat(p,vp){
@@ -1711,6 +1746,7 @@ async function runExpedition(base,vp,browser){
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
     await checkResetKeyboard(p,vp);
+    await checkGraphicsRetry(p,vp);
     await checkPauseRepeat(p,vp);
     await checkDragRelease(p,vp);
     await checkTouchOwnership(p,vp);
