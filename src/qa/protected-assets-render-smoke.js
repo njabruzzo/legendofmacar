@@ -387,6 +387,9 @@ async function checkCompany(p,vp){
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
 async function checkFirstAwakening(p,vp){
+  await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
+    {timeout:5000});
+  console.log('PASS '+vp+' compass names Pordum');
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
