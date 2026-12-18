@@ -662,6 +662,10 @@
           // The patrol path and animation share the phase assigned at spawn.
           if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
+          // Only real booleans can resume a stride or a planted turn.
+          for(const flag of ['walking','pivoting']){
+            if(Object.hasOwn(m,flag)&&typeof m[flag]!=='boolean')m[flag]=false;
+          }
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
