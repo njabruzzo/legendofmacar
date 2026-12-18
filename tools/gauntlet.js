@@ -72,6 +72,31 @@ function collapseScene(g,foe,heading,frame){
   }
 }
 
+// Exercise real recruitment, rather than setting party flags on an untouched
+// entrance. Keep a fixed view of each body through its complete revival.
+const awakeningOrigins=Object.freeze([1,2,3,4]);
+const awakeningTicks=Object.freeze([0,21,42,63,90]);
+function awakenCompany(g,frame=()=>{}){
+  for(const origin of awakeningOrigins){
+    const item=g.items.find(o=>o.spirit&&o.origin===origin);
+    assert(item,'Missing fallen brother '+origin);
+    Object.assign(g.p,{x:item.x,y:item.y+1.3,
+      yaw:0,pitch:-.38});
+    assert.equal(g.nearby()?.act,item.act,'Recruitment target '+origin);
+    frame(g,item.art+'-awake-before');
+    g.command('use');
+    assert(g.s.party[origin].up,'Recruitment failed '+origin);
+    assert.equal(g.revivals.filter(a=>a.art===item.art).length,1);
+    for(let tick=0;tick<=awakeningTicks.at(-1);tick++){
+      if(awakeningTicks.includes(tick))frame(g,item.art+'-awake-'+tick);
+      if(tick<awakeningTicks.at(-1))g.tick(1/60);
+    }
+    assert(!g.revivals.some(a=>a.art===item.art),'Revival did not finish');
+    assert(!g.items.some(o=>o.spirit&&o.origin===origin),'Body still interactable');
+  }
+  assert.equal(g.company.length,awakeningOrigins.length);
+}
+
 async function capture(root,dest){
   const {createCanvas,loadImage}=require('@napi-rs/canvas');
   const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -107,12 +132,12 @@ async function capture(root,dest){
   for(const foe of attackCases)attackScene(fresh(),foe,frame);
   for(const foe of ['skeleton','fangedSkeleton'])for(const [label,heading] of collapseBearings)
     collapseScene(fresh(),foe,heading,(g,i)=>frame(g,foe+'-fall-'+label+'-'+i));
+  awakenCompany(fresh(),frame);
   // A full company against a mixed pack. Match the player input and
   // clock across builds even when hit rolls or AI decisions diverge.
   for(const [label,pack] of [['hall',['goblin','orc','duergar']],['web',['wolf','spiderHuge','phasespider']]]){
     const g=fresh();
-    for(const brother of g.s.party)brother.up=true;
-    g.floor.looted.push(1,2,3,4);g.s.scout=1;g.refresh();
+    awakenCompany(g);
     Object.assign(g.p,{x:32,y:66.4,yaw:0,pitch:-.14});
     g.rally();g.mobs=[];
     if(label==='hall')frame(g,'03-rally');
@@ -158,10 +183,10 @@ async function main(){
   // Recheck both roots after the pair, not just after their own captures.
   roots.forEach((root,i)=>assert.equal(cleanRevision(root),revisions[i],'Checkout changed during comparison'));
   fs.writeFileSync(path.join(dest,'key.json'),JSON.stringify({
-    A:roots[0],B:roots[1],protocol:'software-pose-v3',seed:219,viewport:[560,315],
+    A:roots[0],B:roots[1],protocol:'software-pose-v4',seed:219,viewport:[560,315],
     renderer:'software',style:'Hybrid',frameCount,evidence
   },null,2));
   console.log('Ready for review. Share only the review directory with the critic.');
 }
-module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene,collapseBearings,collapseFrames,collapseScene};
+module.exports={scenarioFactory,cleanRevision,frameHashes,matchedFrames,attackCases,attackScene,collapseBearings,collapseFrames,collapseScene,awakeningOrigins,awakeningTicks,awakenCompany};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
