@@ -191,3 +191,6 @@ RingResume checks a reload before Pordum finishes rising, journal selection and 
 - WORLD-01 · Guarded objects and crystal directions. While undetected, a guarded seal, relic or altar should explain why it is locked until the room clears. Preserve stealth searches, combat braziers and disarming. Crystal clues offer one normal search when supplies are here, preserve the compass, and name the actual container or mining prompt elsewhere. Verify touch transitions on a physical device.
 
 SavePosition checks all four entrance corners at legacy clearance. Check a saved doorway beside a pier on a physical phone and verify the first stride after reload.
+
+- Enemy recovery · MeleeCues checks stationary and moving impacts at 30, 60 and 120 Hz. Compare follow-through after standing and stepping aside. Combined matrix repeated identically with mixed seed 22 taking 613 paces instead of 612. All 480 encounters matched and all six campaigns won.
+- ContactCooldown checks normal and parried attacks at four rates. Combined staging passed 1547 tests with the same matrix as the recovery change. Check the next windup after a parry on hardware.
