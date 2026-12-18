@@ -1236,7 +1236,9 @@
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
-      const dt=Math.min(elapsed,1/50);
+      // A sub-millisecond tail can erase the walking pose just before render.
+      // Share that time across the last two ticks without exceeding 20 ms.
+      const dt=elapsed>.02&&elapsed<.021?elapsed/2:Math.min(elapsed,.02);
       g.tick(dt,input);
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
