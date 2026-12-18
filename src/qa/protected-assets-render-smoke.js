@@ -127,13 +127,11 @@ async function checkMaul(p,vp){
     const box=canvas.getBoundingClientRect();
     if(!box.width||!box.height||!canvas.checkVisibility({opacityProperty:true,visibilityProperty:true}))
       throw Error('Hidden maul layer');
-    const {duration,contact}=MacarMaul.timing;
-    const poses=[{blocking:true},{remaining:duration-contact},{remaining:duration/4}];
-    return poses.map(input=>{
-      g.guardPose=Number(!!input.blocking);
-      g.timers.swing=input.remaining||0;
+    const {contact}=MacarMaul.timing;
+    const phases=[];
+    function sample(){
       MacarView.render(g,false);
-      const rig=MacarMaul.pose(input);
+      const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time});
       function check(center,span,label){
         for(const side of [-1,1]){
           const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
@@ -149,9 +147,23 @@ async function checkMaul(p,vp){
       check(rig.grips[0],20,'upper hand');
       check(rig.grips[1],20,'lower hand');
       check(rig.head,54,'maul head');
-      return rig.phase;
-    });
+      phases.push(rig.phase);
+      return rig.head;
+    }
+    for(let i=0;i<6;i++)g.tick(.02,{block:true});
+    const start=sample();
+    g.command('attack');
+    const release=sample();
+    if(Math.hypot(start.x-release.x,start.y-release.y)>.01)throw Error('Maul snapped on release');
+    for(let i=1;i<=20;i++){
+      g.tick(.02,{});
+      if(i===3||i===6||i===Math.round(contact/.02)||i===20)sample();
+    }
+    if(!phases.includes('windup')||!phases.includes('contact')||!phases.includes('recovery'))
+      throw Error('Incomplete guarded attack '+phases.join(', '));
+    return phases;
   });
+  console.log('PASS '+vp+' continuous guard release');
   console.log('PASS '+vp+' both hands and maul head visible through '+phases.join(', '));
 }
 
