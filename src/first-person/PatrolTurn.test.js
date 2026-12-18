@@ -29,3 +29,27 @@ for(const hz of [30,60,120]){
     assert(m.y>y);
   });
 }
+
+test('Damaged patrol motion resumes from the spawn phase without changing valid strides',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const game=fresh(),actor=game.mobs.find(m=>m.key==='goblin');
+  const original=actor.phase;
+  function track(phase){
+    actor.phase=phase;
+    const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+    const m=g.mobs.find(m=>m.key==='goblin');
+    g.mobs=[m];
+    Object.assign(g.p,{x:m.x,y:m.y+12});
+    for(let i=0;i<120;i++){
+      g.time=i/60;
+      g.enemyStep(m,1/60);
+    }
+    return [m.phase,m.travelled,m.yaw];
+  }
+  const reference=track(original);
+  assert(reference[1]>0);
+  assert.deepEqual(track(undefined),reference);
+  assert.deepEqual(track({toString:null}),reference);
+  assert.equal(track(.375)[0],.375);
+});
