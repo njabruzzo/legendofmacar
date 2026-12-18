@@ -101,6 +101,18 @@
     const first=segment(path,path.corner,0,path.split);
     return first!==Infinity?first:segment(path.corner,p,path.split,dt);
   }
+  // Interpolate the same two stride segments used by strideContact.
+  // A ray may land before Macar crosses the edge of the Eye's gaze.
+  function stridePoint(path,p,dt,at){
+    if(path.x==null||!dt||at>=dt)return p;
+    let start=path,end=p;
+    if(path.corner){
+      if(at<path.split){end=path.corner;dt=path.split;}
+      else{start=path.corner;at-=path.split;dt-=path.split;}
+    }
+    const fraction=at/dt;
+    return {x:start.x+(end.x-start.x)*fraction,y:start.y+(end.y-start.y)*fraction};
+  }
   // A flying spell keeps its approach direction even when its caster moves.
   const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
   const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
@@ -771,8 +783,8 @@
     }
     get points(){return Math.max(0,this.s.lv-3-Object.values(this.s.talents).reduce((a,b)=>a+b,0));}
     get bonus(){return (this.suppressed?0:super.bonus)+this.s.talents.might;}
-    ac(i){
-      const actor=i?this.company.find(a=>a.ally===i):this.p;
+    ac(i,player=this.p){
+      const actor=i?this.company.find(a=>a.ally===i):player;
       return actor&&this.inGaze(actor,this.eyeGaze)?kin[i].ac:super.ac(i);
     }
     train(key){
@@ -1293,12 +1305,12 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A close seal, tooth or trap behind Macar is a fallback. Only deliberate
+      // A close seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
-      const rearTooth=best?.act==='tooth';
+      const rearRelic=best?.act==='tooth'||best?.act==='hammer'||best?.act==='anvil';
       const rearTrap=best?.act==='trap';
-      if(best&&!rearTooth&&!rearTrap&&best.act!=='panel')return best;
+      if(best&&!rearRelic&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
@@ -1313,7 +1325,7 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(rearTooth)return best;
+      if(rearRelic)return best;
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
@@ -2067,14 +2079,14 @@
     }
     guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
-    receive(m,ranged=false,source=m,contact=0,defense=this.timers){
+    receive(m,ranged=false,source=m,contact=0,defense=this.timers,player=this.p){
       const t=this.timers,s=this.s;
       // A bolt may still reach the pool after its owner falls.
       if(m.key==='emberLord'&&this.quenched){this.fx.quench=true;return 'ward';}
       // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
-      if(dodged||beforeExpiry(contact,defense.shield)&&!this.suppressed){
+      if(dodged||beforeExpiry(contact,defense.shield)&&!this.inGaze(player,this.eyeGaze)){
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
@@ -2114,7 +2126,7 @@
       }else if(guarding){
         t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
       }
-      if(roll===20||(roll!==1&&roll+atk>=this.ac(i)+(block?3:0))){
+      if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
         const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
@@ -2462,7 +2474,8 @@
       impacts.sort((a,b)=>a.at-b.at);
       let resolved=0;
       for(const {b,at} of impacts){
-        this.receive(b.owner,true,boltSource(this.p,b),at,defense);
+        const player=this.eyeGaze?.open?stridePoint(defense,this.p,dt,at):this.p;
+        this.receive(b.owner,true,boltSource(this.p,b),at,defense,player);
         resolved++;
         if(this.s.dead||this.s.won)break;
       }
