@@ -1641,6 +1641,39 @@ async function checkSpellCue(p,vp){
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.incoming=window.originalIncoming;delete window.originalIncoming;delete window.spellCover;});
   }
 }
+// Seed only this reload so the outgoing expedition cannot replace our fixture.
+async function checkPursuitAutosave(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const fixture=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const game=new MacarWorld.Expedition(book);
+    game.s.bag.gp=137;
+    const safe=JSON.stringify(game.s);
+    game.spawn(0,['orc'],false);
+    Object.assign(game.floor.foes[0][0],{mode:'chase',x:game.p.x,y:game.p.y-1.6,aim:Math.PI});
+    game.s.bag.gp=138;
+    delete game.s.combat;
+    return {safe,current:JSON.stringify(game.s)};
+  });
+  const seed=await p.evaluateOnNewDocument((key,state)=>{
+    localStorage.setItem(key,state.current);
+    localStorage.setItem(key+'.safe',state.safe);
+  },id,fixture);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  }
+  await p.waitForFunction((key,initial)=>localStorage.getItem(key)!==initial,{},id,fixture.current);
+  const kept=await p.evaluate((key,safe)=>{
+    const state=JSON.parse(localStorage.getItem(key));
+    return localStorage.getItem(key+'.safe')===safe&&state?.bag.gp===138&&
+      !!state.combat&&state._retry?.kind==='beforeFight'&&state._retry.state.bag.gp===137;
+  },id,fixture.safe);
+  if(!kept)throw Error('Pursuit autosave lost the pre-fight retry or current progress');
+  console.log('PASS '+vp+' pursuit autosave keeps pre-fight retry');
+}
+
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
 async function checkCheckpointRetry(p,vp){
@@ -1998,6 +2031,7 @@ async function runExpedition(base,vp,browser){
     await checkSupplyNiche(p,vp);
     await checkMaul(p,vp);
     await checkCompany(p,vp);
+    await checkPursuitAutosave(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
     await checkRestoredStrike(p,vp);
