@@ -23,5 +23,15 @@ for(const coarse of [false,true]){
     check('Cast Stone prayer');
     g.s.combat=null;
     check('Stone prayer or rest to revive');
+    g.s.focus=0;
+    check('Rest or recover a rune for Stone prayer');
+    g.s.focus=1;
+    g.timers.swing=.25;
+    check('Rest or finish your attack before Stone prayer');
+    g.timers.swing=0;
+    g.timers.evade=.1;
+    check('Rest or finish dodging before Stone prayer');
+    g.timers.evade=0;
+    check('Stone prayer or rest to revive');
   });
 }

@@ -324,7 +324,11 @@
   function revivalHint(){
     if(g.s.combat)return dispersedHelp();
     const cleric=g.s.party[4];
-    return cleric.up&&cleric.hp>0?'Stone prayer or rest to revive':'Rest to revive';
+    if(!cleric.up||cleric.hp<=0)return 'Rest to revive';
+    if(!g.s.focus)return 'Rest or recover a rune for Stone prayer';
+    if(g.suppressed)return 'Rest or leave the gaze before Stone prayer';
+    if(g.strikeDelay)return 'Rest or '+runeRecoveryAction()+' before Stone prayer';
+    return 'Stone prayer or rest to revive';
   }
   function updateParty(){
     const members=$('party').querySelectorAll('[data-cmd="hero"]');
@@ -502,7 +506,7 @@
     const [,hint,pro]=g.objective();
     set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+(g.points?'<br>'+button('hero','+ '+g.points+' talent '+(g.points===1?'point':'points')+' · L','Train Macar','talent',0):''));
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+
-      (b&&s.party.some(a=>a.up&&!a.hp)?'.combat.'+runeAvailable(4):'');
+      (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
     if(status!==partyState){
       partyState=status;
       updateParty();
@@ -732,9 +736,12 @@
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
   }
+  function runeRecoveryAction(){
+    return g.timers.stun?'recover from the stun':g.timers.evade?'finish dodging':'finish your attack';
+  }
   function runeNote(){
     if(!g.strikeDelay)return gazeNote();
-    const action=g.timers.stun?'recover from the stun':g.timers.evade?'finish dodging':'finish your attack';
+    const action=runeRecoveryAction();
     return '<p class="sub">Resume play to '+action+' before casting a rune.</p>'+gazeNote();
   }
   function powerInfo(i){
