@@ -72,3 +72,7 @@ A fallen checkpoint without retry history used a newly generated expedition. Mis
 ### Orc slam readability and mixed fights
 
 One blinded reviewer sampled five of 51 software frame pairs comparing local 211fd9e with combined staging. The older orc pose kept more of the face visible. Both versions lost the central figure in web-072. A separate blind comparison of three matched orc poses slightly favored the revised swing, especially face visibility at contact. Baseline kept the blade tip farther inside frame during rebound. The first lower pitch failed camera clearance and was discarded. Test moving WebGL footage and the overlapping spider encounter next. These stills do not evaluate sound, HUD or hardware pacing.
+
+### REL-01 saved remains
+
+A visible saved body with no art key crashed the first software frame at View.texture (startsWith). Reproduced with a real saved expedition modified in the local Node canvas harness. Filter malformed poses from the render list while preserving saved records and kill state. The same frame rendered after the fix. Creatures checks one valid and six malformed records. Combined staging passed 440 checks with unchanged encounter results.
