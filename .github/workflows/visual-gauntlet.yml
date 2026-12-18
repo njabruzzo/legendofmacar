@@ -1,0 +1,56 @@
+name: visual-gauntlet
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Full SHA of the trusted comparison commit"
+        required: true
+        default: "18c6c36f7765a46b358fd5a686c33b4ed0b17361"
+  pull_request:
+    paths:
+      - '.github/workflows/visual-gauntlet.yml'
+      - 'tools/gauntlet.js'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install pinned canvas in temporary directory
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gauntlet-deps" --no-save --ignore-scripts @napi-rs/canvas@0.1.80
+          NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node -e "require('@napi-rs/canvas').createCanvas(1,1)"
+      - name: Capture matched anonymous poses
+        env:
+          BASE_SHA: ${{ inputs.baseline || '18c6c36f7765a46b358fd5a686c33b4ed0b17361' }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$BASE_SHA^{commit}"
+          git worktree add --detach "$RUNNER_TEMP/gauntlet-base" "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/gauntlet-head" HEAD
+          NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/gauntlet.js "$RUNNER_TEMP/gauntlet-base" "$RUNNER_TEMP/gauntlet-head" "$RUNNER_TEMP/gauntlet-output"
+      - name: Upload anonymous review frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: gauntlet-review
+          path: ${{ runner.temp }}/gauntlet-output/review/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload separate curator key
+        uses: actions/upload-artifact@v4
+        with:
+          name: gauntlet-curator-key
+          path: ${{ runner.temp }}/gauntlet-output/key.json
+          if-no-files-found: error
+          retention-days: 7
