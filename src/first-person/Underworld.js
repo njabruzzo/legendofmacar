@@ -469,6 +469,7 @@
       this.timers={dig:0,swing:0,evade:0,hurt:0,shield:0,spell:0,guard:0,regen:0,brew:0,stun:0,poison:0,pulse:0,parry:0};
       this.timers.regen=restoredSeconds(s,'regenSeconds',staminaDelay);
       this.timers.stun=restoredSeconds(s,'stunSeconds',guardBreakDuration);
+      this.timers.poison=restoredSeconds(s,'poisonSeconds',4);
       this.timers.brew=restoredSeconds(s,'brewSeconds',drinkDelay);
       // Rune effects resolve immediately. Resume only the remaining brace.
       this.timers.swing=restoredSeconds(s,'castSeconds',maulTiming.cast);
@@ -2001,7 +2002,7 @@
         const hit=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
         this.wound(i,hit);
         this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
-        if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=4;
+        if(i===0&&!block&&/spider|drow|centipede/i.test(m.key)&&this.roll(20)+4<12)t.poison=s.poisonSeconds=4;
         return block?'block':'hit';
       }else this.note(m.name+' misses · '+roll+' + '+atk);
       return block?'block':'miss';
@@ -2577,6 +2578,14 @@
         else delete this.p.dodgeState;
       }
       this.recordShield();
+      // Roundoff must not defer a dose to the next frame or save a
+      // fractional remainder after the final tick.
+      if(t.poison>0){
+        const boundary=(oldPoison-1)*2;
+        if(t.poison>boundary&&!beforeExpiry(boundary,t.poison))t.poison=boundary;
+      }
+      if(t.poison>0)this.s.poisonSeconds=t.poison;
+      else if(this.s.poisonSeconds!==undefined)delete this.s.poisonSeconds;
       if(Math.ceil(t.poison/2)<oldPoison){
         this.fx.poisonDamage=2;
         this.wound(0,this.fx.poisonDamage);
@@ -2648,7 +2657,7 @@
     finishCamp(){
       // Nothing started before rest should move Macar or land a hit at dawn.
       for(const key in this.timers)this.timers[key]=0;
-      for(const key of ['brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
+      for(const key of ['poisonSeconds','brewSeconds','castSeconds','maulRecovery','regenSeconds','stunSeconds'])delete this.s[key];
       this.p.stamina=100;
       delete this.p.dodgeState;
       this.dash={x:0,y:0};

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Lingering poison · 18 December
+
+SavedPoison reproduced a premature safe slot update after combat and a missing poison timer on reload. Preserve the original retry until camp or expiry. Check that a lethal last dose retries without poison and invalid timers are discarded. A second fight with missing retry history must never write null into the safe slot. Across reloads, fractional seconds delayed poison by one frame at 30, 60 and 120 Hz. After the timing correction both doses landed on time in ten simulations spanning 24–240 Hz.
+
 ## Touch Dodge · P1 · 18 December
 
 TouchToolbar reproduced an incorrect right dodge when the thumb reversed left or returned to neutral between the last move and release. Sample the final position with the same dead zone as movement. Cancellation still discards the pending direction. Verify both release orders on physical touch hardware.

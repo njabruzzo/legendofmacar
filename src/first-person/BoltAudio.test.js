@@ -5,7 +5,7 @@ require('./Adventure.test');
 const {Expedition,bearing,clamp}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 const source=require('node:fs').readFileSync(require.resolve('./Play'),'utf8');
-const helpers=['mix','noise','event'].map(name=>{
+const helpers=['mix','noise','needsRetry','event'].map(name=>{
   const start=source.indexOf('  function '+name+'(');
   const end=source.indexOf('\n  function ',start+1);
   assert.ok(start>0&&end>start);

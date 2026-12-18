@@ -1704,6 +1704,37 @@ async function checkPursuitAutosave(p,vp){
   console.log('PASS '+vp+' keyboard focus survives tracking and release');
 }
 
+// Use a synthetic retreat in the disposable checkpoint test context.
+async function checkPoisonRetreat(p,vp){
+  const id='legendofmacar.underworld.book1.v2';
+  const safe=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    return new MacarWorld.Expedition(book).s;
+  });
+  const seed=await p.evaluateOnNewDocument((key,before)=>{
+    localStorage.setItem(key+'.safe',JSON.stringify(before));
+    localStorage.setItem(key,JSON.stringify({...before,poisonSeconds:4,
+      _retry:{kind:'beforeFight',state:before}}));
+  },id,safe);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+  }
+  await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&document.querySelector('#hint').textContent.includes('Poisoned'));
+  await p.keyboard.press('t');
+  const rest='#modal.camp[open] [data-cmd="rest"]';
+  await p.waitForSelector(rest,{visible:true,timeout:5000});
+  const intact=await p.evaluate((key,before)=>localStorage.getItem(key+'.safe')===JSON.stringify(before),id,safe);
+  if(!intact)throw Error('Poison replaced pre-fight save');
+  if(vp==='phone')await p.tap(rest);else await p.click(rest);
+  await p.waitForFunction((key,day)=>{
+    const state=JSON.parse(localStorage.getItem(key));
+    return state.days===day+1&&!('poisonSeconds' in state)&&!('_retry' in state);
+  },{timeout:5000},id,safe.days);
+  console.log('PASS '+vp+' poison resumes and clears at camp');
+}
+
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
 async function checkCheckpointRetry(p,vp){
@@ -2062,6 +2093,7 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkPursuitAutosave(p,vp);
+    await checkPoisonRetreat(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
     await checkRestoredStrike(p,vp);
