@@ -35,3 +35,21 @@ for(let floor=1;floor<=10;floor++){
     assert.equal(restored.active(door),'lever');
   });
 }
+
+test('A stale cleared-room entry cannot prevent the ruby lever from unlocking',()=>{
+  const game=new Expedition(book,null,()=>.5);
+  const door=game.rooms.find(r=>r.action==='door');
+  game.s.ix=door.ix;
+  game.s.look=null;
+  game.use();
+  game.floor.cleared.push(door.ix);
+  const g=reload(game);
+  const guards=g.floor.foes[door.ix];
+  assert(guards.length);
+  assert(!g.floor.guard);
+  for(const guard of guards)guard.hp=0;
+  g.cleanup();
+  assert.equal(g.active(door),'lever');
+  assert.equal(reload(g).active(door),'lever');
+  assert.equal(g.floor.cleared.filter(ix=>ix===door.ix).length,1);
+});

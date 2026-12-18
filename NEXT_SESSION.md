@@ -1,5 +1,9 @@
 # Resume development
 
+FloorFlags checks missing boss markers on floors II–X with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
+
+EntranceAim checks aligned fallen brothers and all 24 awakening orders. On a phone, line up Pordum and Orbo from either side. Confirm the prompt names the nearer brother and the other stays fallen after interaction.
+
 ModalKeyboard checks Shift+Tab and focused HUD buttons. Chrome CI 50353277093 passed bidirectional navigation on laptop and emulated phone. SneakHelp checks the desktop Controls text and excludes keyboard hints on touch. Verify reverse navigation from gameplay and Enter activation with a screen reader. Plain Tab outside HUD controls opens the pack.
 
 CheckpointChange covers storage interruption before and after preview. Verify Check again on a phone when the checkpoint disappears while Menu is open.
@@ -28,3 +32,7 @@ Verify on a narrow phone that a checkpoint with three HP and two remaining poiso
 4. For each change run focused checks, npm test, standalone build when affected, browser QA, independent review and exact commit CI. Merge through the authorized route, verify Pages and live files and record evidence.
 
 Survey follow-up. DraughtMap covers searched and opened seals on ten floors in both input layouts. RememberedVault tests solo clues after a search. The candle route and first exit reached Pages in #710 (a0e5018, run 50243681310). Chrome previously passed the candle route in both layouts. The expanded smoke test targets a 320 × 568 map pin and stick drag with five portraits. Chrome run 50246297190 exercised marker removal using the 320 × 568 room list. Pages deployed 23c80b0 in run 50247354041. Check the level-up talent link with a full party and wrapped quest text on a physical phone. The touch map now offers a room list with full-width targets. MapList checks available choices against the atlas on every floor before and after exploration. Check a distant pin on a fully explored physical phone, including opening the list and returning to movement. Preserve the existing monitor.
+
+CheckpointChange distinguishes malformed checkpoint data from an empty slot before replacement. Verify the menu warning with a screen reader using disposable storage.
+
+- Patrol turns · ChasePivot covers fresh alerts after one and four previous attacks. Playtest breaking pursuit, waiting for idle patrol and approaching from behind. Check planted feet before the goblin advances.

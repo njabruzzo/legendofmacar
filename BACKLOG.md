@@ -1,5 +1,9 @@
 # Prioritized backlog
 
+- Ruby lift · QuestCompass covers missing and malformed guardian markers after the lever pull. Verify the restored lift prompt on touch alongside a live guardian control.
+
+- Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
+
 - Movement · DodgeStride checks the final dodge segment beside a stationary foe at seven rates. Check a sideways dodge beside a moving enemy and a narrow doorway on a phone. Verify the wall still stops Macar and he can walk away on landing.
 
 - Chapel of Teeth · The crown now rests on the stone brow. Wearing or breaking it reveals the collectible tooth in the jaws. ChapelRelics checks both choices and pickup. Check visibility on dim phone displays during the hardware pass.
@@ -185,3 +189,5 @@ RingResume checks a reload before Pordum finishes rising, journal selection and 
 - WORLD-01 · Sound the stone. All 116 lit clusters across Book I have a reachable angle. The note points to unmined starmetal, then buried earth, then nearby unsearched tools or casks. The player chooses whether to change the compass. Recheck oblique aiming behind posts on physical touchscreens. Clearance and existing actions take priority.
 
 - WORLD-01 · Guarded objects and crystal directions. While undetected, a guarded seal, relic or altar should explain why it is locked until the room clears. Preserve stealth searches, combat braziers and disarming. Crystal clues offer one normal search when supplies are here, preserve the compass, and name the actual container or mining prompt elsewhere. Verify touch transitions on a physical device.
+
+SavePosition checks all four entrance corners at legacy clearance. Check a saved doorway beside a pier on a physical phone and verify the first stride after reload.

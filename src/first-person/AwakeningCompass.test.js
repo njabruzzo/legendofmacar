@@ -33,3 +33,39 @@ for(const coarse of [true,false])for(const pinned of [true,false]){
     assert.doesNotMatch(elements.hint.innerHTML,/map pin/);
   });
 }
+
+for(const coarse of [true,false])test('Awakening directions respect a different aimed brother, touch='+coarse,async()=>{
+  const {game:g,frame,listeners,elements}=await boot({coarse});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  frame();click('use');
+  for(let i=0;i<34&&!elements.modal.open;i++)frame();
+  click('close');
+  const body=g.items.find(a=>a.act==='talpor');
+  const initial=g.p.yaw;
+  g.p.yaw=Math.atan2(body.x-g.p.x,g.p.y-body.y);
+  frame(80);
+  assert.equal(g.guide.name,'Fendur');
+  assert.equal(g.nearby(),null);
+  assert.match(elements.hint.innerHTML,/Split stone unlocked/);
+  assert.match(elements.hint.innerHTML,/aria-description="[^"]*Move closer to Talpor/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Fendur/);
+  const start={x:g.p.x,y:g.p.y};
+  g.p.x=body.x-2*Math.sin(g.p.yaw);
+  g.p.y=body.y+2*Math.cos(g.p.yaw);
+  frame(80);
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.match(elements.hint.innerHTML,/Talpor is within reach/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Fendur|Move closer/);
+  // A small turn leaves Talpor usable outside the narrow aiming cone.
+  g.face(.16);
+  frame(80);
+  assert.equal(g.nearby()?.act,'talpor');
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.match(elements.hint.innerHTML,/aria-description="[^"]*Talpor is within reach/);
+  assert.match(elements.hint.innerHTML,/<br>Talpor is within reach/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Fendur/);
+  Object.assign(g.p,start);
+  g.p.yaw=initial;
+  frame(80);
+  assert.match(elements.hint.innerHTML,/compass diamond to Fendur/);
+});

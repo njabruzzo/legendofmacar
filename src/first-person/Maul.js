@@ -197,6 +197,18 @@
     polygon(ctx,[[-32,-4],[-24,-13],[-19,-11],[-25,-6]],'#70442f',null);
     ctx.restore();
   }
+  // Contact occlusion follows the tapered shaft, behind each fist. The
+  // exposed edges fall away from the hand instead of floating above it.
+  function gripContactShadows(ctx){
+    const halfWidth=y=>12-2*(10-y)/409;
+    for(const grip of [-215,-100])for(const side of [-1,1]){
+      const inner=grip+side*24,outer=grip+side*42;
+      const shadow=ctx.createLinearGradient(0,inner,0,outer);
+      shadow.addColorStop(0,'#17100cb0');shadow.addColorStop(1,'#17100c00');
+      polygon(ctx,[[-halfWidth(inner),inner],[halfWidth(inner),inner],
+        [halfWidth(outer),outer],[-halfWidth(outer),outer]],shadow,null);
+    }
+  }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -208,6 +220,7 @@
     polygon(ctx,[[-12,10],[12,10],[10,-399],[-10,-399]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
     for(let i=0;i<20;i++){ctx.beginPath();ctx.moveTo(-11,-22-i*14);ctx.lineTo(11,-30-i*14);ctx.stroke();}
+    gripContactShadows(ctx);
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
     const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
     polygon(ctx,[[-101,-437],[89,-437],[107,-418],[107,-356],[-101,-356],[-113,-374],[-113,-420]],steel,'#10191f',3);

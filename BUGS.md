@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Earned health · 18 December
+
+ExperienceRecovery checks a stale numeric XP counter against a level V party. A missing level previously allowed the next XP point to replay health awards. Preserve legacy starting counters and use all four brothers to corroborate lost levels.
+
+## Entrance directions · 18 December
+
+AwakeningCompass reproduced conflicting instructions after turning slightly away from Talpor. Directions now follow the usable brother through the full interaction angle. Chromium verified the visible and accessible directions after awakening Pordum beside Orbo. The portrait guide clears the resting stick. Check spoken updates during a slow pan on a phone.
+
 ## Sprint recovery · 18 December
 
 StaminaDelay found a 22 ms recovery penalty at 30 Hz when sprint ended 11 ms into a stride. Exhaustion and queued Block now start the delay at the final expense. Check the stamina meter during a sprint into Block on a phone.
@@ -438,3 +446,7 @@ StaminaMeter checks crossing both Strike and Dodge marks in either direction wit
 DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
 
 StorageRecovery covers a missing primary and truncated safe slot. Preserve the original safe bytes before autosaving, or pause writes if recovery is occupied. Check recovery messaging in a disposable browser profile.
+
+LingeringPoison checks the remaining risk on the damage frame, including expiry 6 ms after a HUD update. Verify that the camp hint clears as the final dose lands on a phone.
+
+- Held Block at zero stamina froze regeneration on a different fraction each frame rate. QueuedGuardPose checks the first visible point across seven rates, with and without sprint, and preserves fresh fractional parries. Verify the transition on a touch device.
