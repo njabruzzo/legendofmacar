@@ -1161,7 +1161,8 @@
       if(item.act==='barrel'||item.act==='tools'){this.search();return;}
       if(item.act==='brazier'){
         // Both bowls draw from one chamber charge, independent of combat.
-        if(!f.spentBraziers||typeof f.spentBraziers!=='object'||Array.isArray(f.spentBraziers))f.spentBraziers={};
+        if(Array.isArray(f.spentBraziers))f.spentBraziers={...f.spentBraziers};
+        else if(!f.spentBraziers||typeof f.spentBraziers!=='object')f.spentBraziers={};
         f.spentBraziers[ix]=true;
         this.s.focus++;
         this.fx.magic=this.fx.brazier=true;

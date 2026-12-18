@@ -133,3 +133,22 @@ test('A legacy combat checkpoint can use a charge and persist it without alterin
     assert.equal(fight.s.focus,0);
   }
 });
+
+test('Drawing a rune preserves spent rooms restored from indexed arrays',()=>{
+  const game=fresh();
+  const rooms=game.world.areas.filter(a=>flames(a).length);
+  assert(rooms.length>=2);
+  const [first,second]=rooms;
+  game.s.focus=0;
+  game.floor.spentBraziers=[];
+  game.floor.spentBraziers[first.ix]=true;
+  const g=new Expedition(book,copy(game.s),()=>.5);
+  face(g,second,flames(second)[0]);
+  g.interact();
+  assert.equal(g.s.focus,1);
+  const restored=new Expedition(book,copy(g.s),()=>.5);
+  for(const room of [first,second]){
+    face(restored,room,flames(room)[1]);
+    assert.equal(restored.brazierInReach(),null);
+  }
+});
