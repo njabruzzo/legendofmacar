@@ -408,3 +408,7 @@ RitualRecovery reproduced six completed strikes resetting to zero when a prepare
 ## Empty guard · 18 December
 
 EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina now drops Block immediately, preventing a false stun at 30–60 Hz. Verify two rapid impacts with a held touch guard at 10, 11 and 20 stamina.
+
+## Guard recovery · 18 December
+
+GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.
