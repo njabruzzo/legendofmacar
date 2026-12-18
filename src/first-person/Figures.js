@@ -426,6 +426,12 @@
     let buf=actors.get(m);
     if(!buf||buf.model!==model){
       const stream=new Float32Array(8*tri.length);
+      // UVs are immutable for this model and detail level. Initialize them
+      // once with the stream, not on every hit flash or spirit tint change.
+      for(let i=0,k=0;i<tri.length;i++,k+=8){
+        const q=6*tri[i];
+        stream[k+3]=v[q+3];stream[k+4]=v[q+4];
+      }
       buf={model,points:new Float32Array(3*bones.length),stream,
         transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
@@ -490,8 +496,8 @@
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
     const out=buf.stream;
-    // The model fixes UVs and tone. A moving actor only needs positions
-    // refreshed unless its hit flash or spirit tint changed.
+    // A moving actor only needs positions refreshed unless its hit flash
+    // or spirit tint changes. UVs were initialized with the stream.
     const shade=buf.hit!==hit||buf.spirit!==m.spirit;
     const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
     for(let i=0,k=0;i<tri.length;i++,k+=8){
@@ -499,7 +505,6 @@
       out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
       if(shade){
         const q=6*idx,tone=v[q+5];
-        out[k+3]=v[q+3];out[k+4]=v[q+4];
         out[k+5]=r*tone;out[k+6]=g*tone;out[k+7]=b*tone;
       }
     }
