@@ -8,7 +8,8 @@ const calls=[];
 const context={document:{addEventListener(type,fn){assert.equal(type,'keydown');handler=fn;}},
   g:{canChooseRing:false,time:0,nearby:()=>null},panel:'',detail:null,guideUntil:0,
   held:new Map(),audioStart(){},dispatch(...args){calls.push(args);},close(){calls.push(['close']);}};
-vm.runInNewContext(source.slice(start,end),context);
+const ringPolicy=source.slice(source.indexOf('  function ringChoiceOpen('),source.indexOf('  function keepsake('));
+vm.runInNewContext(ringPolicy+source.slice(start,end),context);
 function key(key,overrides={}){
   calls.length=0;let prevented=false;
   handler({key,repeat:false,target:{},preventDefault(){prevented=true;},...overrides});
