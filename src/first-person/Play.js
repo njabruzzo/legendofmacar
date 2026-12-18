@@ -1196,6 +1196,7 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
+  const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
       if(sceneLost&&graphicsRetry)restoreScene();
@@ -1334,7 +1335,8 @@
       if(panel!=='crown')return;
       cmd='crown';
     }
-    const keep=['trade','craft','equip','train'].includes(cmd);
+    const keep=Object.hasOwn(actionPanel,cmd);
+    if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
