@@ -471,7 +471,16 @@
     }
     noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
-  let drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
+  function countdown(cmd,label,wait){
+    const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
+    if(!control)return 0;
+    const seconds=(wait/10).toFixed(1);
+    if(wait)control.setAttribute('data-wait',seconds);
+    else control.removeAttribute('data-wait');
+    control.setAttribute('aria-label',wait?label+' in '+seconds+' seconds':label);
+    return wait;
+  }
+  let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
   function guidePrompt(){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
@@ -607,16 +616,9 @@
     updateSaveWarning(saveWarning);
     // Only touch the mounted button when the displayed tenth changes.
     const wait=s.bag.potion?Math.ceil(t.brew*10):0;
-    if(wait!==drinkWait){
-      const drink=$('actions').querySelector('[data-cmd="potion"]');
-      if(drink){
-        const seconds=(wait/10).toFixed(1);
-        if(wait)drink.setAttribute('data-wait',seconds);
-        else drink.removeAttribute('data-wait');
-        drink.setAttribute('aria-label',wait?'Drink in '+seconds+' seconds':'Drink');
-        drinkWait=wait;
-      }
-    }
+    if(wait!==drinkWait)drinkWait=countdown('potion','Drink',wait);
+    const castingWait=s.focus&&!g.suppressed?Math.ceil(g.strikeDelay*10):0;
+    if(castingWait!==runeWait)runeWait=countdown('power','Rune',castingWait);
     let distantKin;
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
     const threat=g.incoming(),target=g.maulTarget;
@@ -709,6 +711,7 @@
       offTarget?offTarget:
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
+      atRange&&castingWait?'Rune recovery · '+(castingWait/10).toFixed(1)+' s':
       !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
