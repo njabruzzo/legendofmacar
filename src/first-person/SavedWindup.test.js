@@ -45,3 +45,22 @@ test('Reload retains legacy casts and discards stale casting flags on melee atta
   const [melee]=resume({casting:'false'}).mobs;
   assert.equal(melee.casting,false);
 });
+
+test('Malformed attack labels cannot break the first combat warning or land an unseen hit',async()=>{
+  const boot=require('./PlayHarness');
+  for(const attack of [{toString:null},'Unknown',[]]){
+    const {game}=await boot();
+    game.spawn(0,['orc'],false);
+    Object.assign(game.floor.foes[0][0],{x:game.p.x,y:game.p.y-1.5,mode:'chase',
+      cd:0,wind:.01,duration:.58,attack,aim:Math.PI,yaw:Math.PI});
+    game.s.combat={round:1};
+    const raw=JSON.stringify(game.s);
+    const h=await boot({localStorage:{getItem:key=>key.endsWith('book1.v2')?raw:null,setItem(){}}});
+    const [orc]=h.game.floor.foes[0];
+    assert.equal(orc.wind,0);
+    h.frame();h.frame(75);
+    assert.equal(orc.hits,0);
+    assert.equal(orc.attack,'Slam');
+    assert.ok(orc.wind>.8);
+  }
+});

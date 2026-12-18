@@ -325,7 +325,9 @@
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
     const duration=windupSeconds(m.attack);
-    if(Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
+    // Only moves with a known warning may resume partway through a strike.
+    if(['Sweep','Slam','Pounce','Cast'].includes(m.attack)&&
+      Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
       (m.duration==null||m.duration===duration)){
       m.duration=duration;
       m.casting=m.attack==='Cast';
