@@ -30,3 +30,23 @@ for(const action of ['miss','hit','rune','last HP','shattered']){
     }
   });
 }
+
+const boot=require('./PlayHarness');
+for(const hp of [1,100]){
+  test('Miss with a crown assist shows the damage once in the HUD, HP='+hp,async()=>{
+    const {game:g,listeners,frame,elements}=await boot();
+    g.mobs=[];g.spawn(0,['orc'],false);
+    Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-1.8,hp,max:100,cd:10});
+    g.alert(0);
+    g.s.flags.crownChoice='wear';
+    g.roll=()=>1;
+    frame();
+    listeners.keydown({key:'1',preventDefault(){}});
+    listeners.keyup({key:'1'});
+    for(let n=0;n<14;n++)frame(20);
+    const notice=elements.notice.innerHTML;
+    assert.match(notice,hp===1?/cleared.*XP/:/Miss/);
+    assert.equal(notice.split('Crown thrall').length,2);
+    assert.ok(notice.includes('Crown thrall · '+Math.min(2,hp)+' damage'));
+  });
+}
