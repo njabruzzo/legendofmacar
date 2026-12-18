@@ -996,14 +996,17 @@
         shadow(a,a.z+.023,.98,.74);
         model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
         card('glare',a,a.z+.24,1.33,1.49,.51,-.06);
-      }else if(a.act==='crown'||a.act==='tooth'){
+      }else if(a.act==='crown'||a.act==='tooth'||a.act==='bronze'){
         // Keep the jaws in place when the crown gives way to the tooth.
-        const crowned=a.act==='crown',size=crowned?.83:.31;
-        const base=a.z+(crowned?.87:.26);
-        shadow(a,a.z+.025,.95,.41);
-        card('altar',a,a.z-.044,1.28,1.28,1.04);
-        card('glare',a,base-size*.25,size*1.5,size*1.5,quiet?.65:.65+.13*Math.sin(t*3),.012);
-        card(a.act,a,base,size,size,1.18,.024);
+        const crowned=a.act==='crown',bronze=a.act==='bronze';
+        const height=bronze?k:1.28,scale=height/1.28;
+        const size=(crowned?.83:.31)*scale,base=a.z+(crowned?.87:.26)*scale;
+        shadow(a,a.z+.025,.95*scale,.41*scale);
+        card('altar',a,a.z-.044,height,height,1.04);
+        // The trade tooth catches copper light without the cursed relic's pulse.
+        const glow=bronze?.32:quiet?.65:.65+.13*Math.sin(t*3);
+        card('glare',a,base-size*.25,size*1.5,size*1.5,glow,.012);
+        card(crowned?'crown':'tooth',a,base,size,size,bronze?[1.25,.76,.43]:1.18,.024);
       }else if(a.act==='trap'){
         const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
         quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);
@@ -1018,7 +1021,9 @@
         if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
-        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        // The Holy Anvil painting has 20 transparent rows below its foot.
+        const inset=a.art==='holyAnvil'?k*20/193:.044;
+        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-inset,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }

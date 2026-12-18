@@ -519,10 +519,12 @@
     return wait;
   }
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
-  function guidePrompt(){
+  function guidePrompt(distantKin,nearKin){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
-    const route=g.floor.pin!=null?'Compass follows your map pin.':
+    const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
+      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. Follow the compass diamond next.':
+      g.floor.pin!=null?'Compass follows your map pin.':
       g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
     const unlocked=brother.power+' unlocked';
     return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
@@ -623,9 +625,11 @@
     }
     displayedEnemy=enemy;
   }
-  let shownThreat=null,shownDefense=null,shownField;
+  let shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
+    shownDoses=Math.ceil(t.poison/2);
+    shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
@@ -740,7 +744,7 @@
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
-    const poisonHint=t.poison>0?'Poisoned · '+2*Math.ceil(t.poison/2)+' HP at risk':'';
+    const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     if(!b&&poisonHint){
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
@@ -764,7 +768,7 @@
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
       else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
     }
-    const shieldHint=t.shield&&!g.suppressed?
+    const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
     if(b&&poisonHint){
       guideUntil=0;
@@ -798,7 +802,7 @@
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
-    set('hint',guideUntil>g.time?guidePrompt():g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[
     '',
@@ -1184,13 +1188,15 @@
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         detail=rawRead(checkpoint);
-        const saved=decode(detail),blocked=pausedRead||unread.has(checkpoint);
+        const readable=valid(decode(detail)),blocked=pausedRead||unread.has(checkpoint);
         const searched=g.floor.searched.includes(s.ix);
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
           next===0?'Walk alone':'Let '+kin[next].name+' lead';
-        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!valid(saved))+
+        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+
+          (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
+          simple('close','Resume','','primary')+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
@@ -1669,6 +1675,8 @@
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(guarding!==g.guarding||tier!==staminaTier())hud();
+    else if(shownDoses!==Math.ceil(g.timers.poison/2)||
+      shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
     // Crossing a hazard boundary changes the safe action immediately.
     // Keep progress-only redraws on the ordinary HUD timer.
     else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
@@ -1725,6 +1733,9 @@
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
   document.addEventListener('keydown',e=>{
+    // Input methods use number keys to select candidates. Keep keyup active
+    // so movement pressed before composition can still stop.
+    if(e.isComposing||e.keyCode===229)return;
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
     // Shift changes the printed digits during a sprint. Keep the number
     // row active for combat and the rune picker, never for story choices.
@@ -1883,7 +1894,9 @@
       return;
     }
     if(turn)return; // An extra contact must not steal the active look gesture.
-    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch'};
+    // A late mouse lock error cannot turn an existing look gesture into a strike.
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',
+      tapAttack:manualLook||e.pointerType==='mouse'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
     }
@@ -2002,7 +2015,7 @@
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
         if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
-          if(manualLook&&!turn.guarded)dispatch('attack');
+          if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
         }
         else if(dx||dy)look(dx,dy,e.pointerType==='touch');
       }

@@ -24,3 +24,17 @@ for(const coarse of [false,true]){
     assert.doesNotMatch(elements.hint.innerHTML,/Shield wall/);
   });
 }
+
+for(const coarse of [false,true])test('Shield wall clears on the expiry frame, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  g.mobs=[];g.spawn(0,['orc'],false);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-2,mode:'chase',cd:8});
+  g.s.combat={round:1};
+  frame();
+  g.timers.shield=.085;
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Shield wall/);
+  frame(6);
+  assert.equal(g.timers.shield,0);
+  assert.doesNotMatch(elements.hint.innerHTML,/Shield wall/);
+});

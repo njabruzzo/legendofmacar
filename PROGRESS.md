@@ -4,6 +4,8 @@ PoisonPreview reproduces fatal poison on the first frame after explicit checkpoi
 
 ## Book I · 18 December 2026
 
+- QuestCompass checks that a pulled lever and an empty guardian group restore the ruby lift when a save loses the guard flag. A living group prevents this repair.
+
 - BoltAudio checks the maul impact pan for left, center and right contacts after a target moves during windup. Compare hits and misses on headphones in the entrance hall. The automated check measures Web Audio parameters only.
 
 - CameraSettle checks the walk response at 100 ms and both maul grip positions at seven rates. The 30 Hz start now matches the 60 Hz reference. Compare starting and stopping on a phone with motion enabled and reduced.
@@ -88,3 +90,11 @@ EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impa
 MaulMaterial found a missing quadratic path operation when integrating #803 df930aa with #798. All 80 material assertions pass with the updated recorder. Native canvas drew 132 nonempty frames at each of two widths.
 
 18 December visual review · Two independent AI reviewers per comparison saw randomized static pairs. Both preferred the production grip over #803 at five desktop and portrait poses for thumb and fingertip separation. Both preferred the production spirit fade over #796 across four exploration distances for clearer floor and doorway visibility. The combat control matched pixel for pixel. Retain both production versions pending revised candidates and full motion review.
+
+MaulCombat checks held strikes starting at the stamina threshold after weapon recovery. Test guard transitions and continuous Strike on hardware at low stamina.
+
+- SprintRestart verifies distance and remaining stamina after exhaustion at seven frame rates and two Vigor ranks. Check simultaneous Block and sprint on hardware.
+
+- DeflectionCooldown checks caster recovery when a poison dose follows a parried bolt in the same frame. Both event orders now match split ticks in local tests.
+
+- Bronze tooth · Restoring a carried tooth repairs missing pickup history before a sale. TradeFlags verifies that the tooth stays sold across reload and that uncollected teeth remain available.

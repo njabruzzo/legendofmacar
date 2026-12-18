@@ -34,3 +34,16 @@ for(const pointerType of ['mouse','touch','pen']){
     assert(g.p.stamina<stamina);
   });
 }
+
+for(const pointerType of ['touch','pen'])test(pointerType+' look keeps its original tap behavior during a late mouse lock error',async()=>{
+  const {game:g,listeners:l}=await boot({audio:{innerWidth:1000,innerHeight:600}});
+  const send=type=>l[type]({type,pointerType,pointerId:3,button:0,buttons:type==='pointerup'?0:1,
+    clientX:750,clientY:210,target:{closest:()=>null}});
+  send('pointerdown');
+  l.pointerlockerror({});
+  send('pointerup');
+  assert(!g.pendingStrike);
+  send('pointerdown');
+  send('pointerup');
+  assert(g.pendingStrike,'next manual-look tap still attacks');
+});

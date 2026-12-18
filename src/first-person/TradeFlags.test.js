@@ -25,3 +25,20 @@ for(const [encoded,owned] of [['false',false],['0',false],['true',true],['1',tru
   assert.equal(g.s.flags.dust,owned);
   assert.equal(g.s.flags.toy,owned);
 }
+
+// A carried bronze tooth establishes pickup even if the room history was lost.
+// Selling it consumes the flag, so repair the room before the trade.
+const bronze=game.rooms.find(r=>r.action==='bronze');
+for(const marker of [true,'1',false,'false']){
+  const saved=copy(game.s);
+  saved.flags.bronze=marker;
+  saved.ix=game.rooms.find(r=>r.action==='noz').ix;
+  delete saved.eye;
+  const g=new Expedition(book,saved,()=>.5);
+  const owned=marker===true||marker==='1';
+  assert.equal(g.active(bronze),owned?null:'bronze');
+  g.command('trade','bronze');
+  const restored=new Expedition(book,copy(g.s),()=>.5);
+  assert.equal(restored.active(bronze),owned?null:'bronze');
+  assert.equal(restored.floor.looted.filter(ix=>ix===bronze.ix).length,owned?1:0);
+}

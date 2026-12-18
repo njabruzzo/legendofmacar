@@ -39,6 +39,38 @@ for(const count of [0,1,2,3,4]){
   assert.equal(g.allies,count);
 }
 
+// A pulled lever and empty guard room survive a lost guardian marker.
+const lostMarkers=[undefined,null,"broken",{},[]];
+for(const marker of [...lostMarkers,0,false,'0','false']){
+  g=new Expedition(book,null,()=>.5);
+  use('door');
+  const live=JSON.parse(JSON.stringify(g.s));
+  live.floors[1].guard=marker;
+  live.floors[1].lever=true;
+  const damaged=JSON.parse(JSON.stringify(live));
+  for(const foe of damaged.floors[1].foes[g.s.ix])delete foe.hp;
+  const repaired=new Expedition(book,damaged,()=>.5);
+  assert(repaired.floor.foes[g.s.ix].some(foe=>foe.hp>0));
+  assert.equal(repaired.stair,false,'repairing guardian HP must keep the stair sealed');
+  const contested=new Expedition(book,live,()=>.5);
+  assert(!contested.floor.guard,'a live guardian prevents inferred completion');
+  assert.equal(contested.stair,false,'the same guardian must keep the stair sealed');
+  contested.s.combat=null;
+  contested.travel(2);
+  assert.equal(contested.s.n,1,'leaving combat does not bypass the ruby encounter');
+  g=contested;
+  win(g.s.ix);
+  assert.equal(g.guide.goal.act,'lever');
+  use('lever');
+  // Only reintroduce damage in the missing-marker recovery cases.
+  if(lostMarkers.includes(marker))g.floor.guard=marker;
+  reload();
+  assert.equal(g.guide.goal.act,'lift');
+  assert.equal(g.objective()[0],'A way down');
+  use('lift');
+  assert.equal(g.fx.travel,2);
+}
+
 // Take all lifts to bypass both relics. The first objective is still the
 // king. Only his defeat should redirect the compass to the arrival lift.
 for(let n=2;n<=10;n++){

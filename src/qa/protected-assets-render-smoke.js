@@ -441,15 +441,18 @@ async function checkFirstAwakening(p,vp){
       throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
     if(vp==='phone'){
       try{
-        await p.setViewport({...VP.phone,width:800,height:600,deviceScaleFactor:1});
-        const clearance=await p.$eval(guide,b=>{
-          const stick=document.querySelector('#stick').getBoundingClientRect();
-          const box=b.getBoundingClientRect();
-          return {gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
-        });
-        if(clearance.gap<0||clearance.right<0||clearance.overflow>1)
-          throw Error('Tablet guide obstructs movement '+JSON.stringify(clearance));
-        console.log('PASS tablet awakening guide clears joystick',JSON.stringify(clearance));
+        for(const [width,height] of [[320,568],[480,480],[800,600]]){
+          await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+          const clearance=await p.$eval(guide,b=>{
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            const box=b.getBoundingClientRect();
+            const actions=document.querySelector("#actions").getBoundingClientRect();
+            return {actionsGap:actions.top-box.bottom,gap:box.left-stick.right,right:innerWidth-box.right,overflow:b.scrollWidth-b.clientWidth};
+          });
+          if(clearance.actionsGap<0||clearance.gap<0||clearance.right<0||clearance.overflow>1)
+            throw Error('Guide obstructs movement '+JSON.stringify({width,height,...clearance}));
+          console.log('PASS awakening guide clears joystick',JSON.stringify({width,height,...clearance}));
+        }
       }finally{await p.setViewport(VP.phone);}
     }
     if(vp==='phone'){

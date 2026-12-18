@@ -80,3 +80,22 @@ for(const hz of [30,50,60,90,120,144,240]){
   assert.equal(hits(),4,'Fourth hit missed its deadline at '+hz+' Hz');
   assert(Math.abs(g.timers.swing-(4*timing.duration-frames/hz))<1e-8,'Recovery drift at '+hz+' Hz');
 }
+
+// The last stamina fraction can arrive just after the maul is raised.
+for(const hz of [30,50,60,90,120,144,240])for(const vigor of [0,3]){
+  const {g,hits}=duel();
+  g.receive=()=>{};g.recoil=()=>{};
+  g.s.talents.vigor=vigor;
+  g.p.stamina=8.5;
+  g.timers.regen=.009;
+  g.timers.swing=.011;
+  const ready=.009+.5/(20+4*vigor);
+  const deadline=ready+timing.contact;
+  const frames=Math.ceil(deadline*hz-1e-8);
+  for(let i=0;i<frames-1;i++)g.tick(1/hz,{attack:true});
+  assert.equal(hits(),0,'Recovered strike landed early at '+hz+' Hz');
+  g.tick(1/hz,{attack:true});
+  assert.equal(hits(),1,'Recovered strike landed late at '+hz+' Hz');
+  assert(Math.abs(g.timers.swing-(ready+timing.duration-frames/hz))<1e-8,'Recovery drift at '+hz+' Hz');
+  assert.equal(g.p.stamina,0);
+}

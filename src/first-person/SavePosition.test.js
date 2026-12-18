@@ -127,3 +127,18 @@ for(const yaw of [1e20,-1e20,Number.MAX_VALUE,-Number.MAX_VALUE,5*Math.PI,1.5*Ma
   assert(Math.abs(Math.cos(yaw)-Math.cos(heading))<1e-12);
   if(Math.abs(yaw)<=2*Math.PI)assert.equal(heading,yaw);
 }
+
+// Legacy clearance can leave both axes blocked at a room corner.
+for(const dx of [-1,1])for(const dy of [-1,1]){
+  const original=new Expedition(book,null,()=>.5),room=original.area;
+  const x=room.x+dx*(room.size-.285),y=room.y+dy*(room.size-.285);
+  assert(original.world.free(x,y,.28)&&!original.world.free(x,y,.29));
+  Object.assign(original.p,{x,y,yaw:0,stamina:37});
+  const restored=new Expedition(book,copy(original.s),()=>.5);
+  const start={...restored.p};
+  restored.tick(1/60,{side:-dx,forward:dy});
+  assert(Math.hypot(restored.p.x-start.x,restored.p.y-start.y)>.04,'walk out of a legacy corner');
+  assert(Math.hypot(start.x-x,start.y-y)<.03,'retain the corner position');
+  assert.equal(start.stamina,37);
+  assert(restored.world.free(start.x,start.y,.29));
+}
