@@ -10,6 +10,8 @@ WindDeadline caught delayed melee and spell releases from floating-point residue
 
 ## Spell and poison order · 18 December
 
+ReleaseDose covers a spell launched during the same step as lethal poison. An 18 ms hit now precedes a 19 ms dose at 30 and 50 Hz as well as faster rates. Poison retains exact ties.
+
 DoseBolts reproduced a 5 ms hit disappearing under a lethal 12 ms dose at 30, 50 and 60 Hz. Resolve earlier bolts along the movement path and keep exact ties with poison. Check impact feedback on physical hardware during a poisoned retreat.
 
 ## Dodge release · P1 · 18 December
