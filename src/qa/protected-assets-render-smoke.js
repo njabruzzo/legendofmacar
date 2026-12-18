@@ -871,6 +871,7 @@ async function checkRecovery(p,vp){
   const fixture=await p.evaluate(async()=>{
     const game=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
     game.s.party[1].up=true;game.floor.looted.push(1);
+    game.s.bag.barley=game.s.bag.resin=2; // Two keyboard brews after recovery.
     game.s.bag.gp=123;game.s.steps=42;game.s.ix=1;delete game.s.eye;
     game.s.talents={might:2,lore:1}; // Legacy partial talent data must remain playable.
     game.s.party[0].hp=30; // Enable pack consumables for the keyboard pass.
@@ -977,6 +978,20 @@ async function checkModalKeyboard(p,vp){
   await p.keyboard.press('i');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
+  await p.keyboard.press('k');
+  const recipe='#modal.forge[open] [data-cmd="craft"][data-arg="healing_potion"]';
+  await p.focus(recipe);
+  await p.keyboard.press('Enter');
+  if(!await p.evaluate(selector=>document.activeElement?.matches(selector)&&
+      document.activeElement.textContent.includes('resin 1/1'),recipe))
+    throw Error('Keyboard brewing lost focus or spent the wrong ingredients');
+  await p.keyboard.press('Enter');
+  if(!await p.evaluate(selector=>document.querySelector(selector)?.disabled&&
+      document.activeElement?.dataset.cmd==='close',recipe))
+    throw Error('Exhausted recipe left another purchase focused');
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' keyboard brewing keeps focus until ingredients run out');
 }
 // A repeated native Enter must not activate the newly focused button.
 async function checkResetKeyboard(p,vp){

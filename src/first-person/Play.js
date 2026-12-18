@@ -1264,7 +1264,17 @@
       g.fx.story=true;
     }
     event(true);hud();
-    if(keep&&panel){const y=modal.scrollTop;show(panel,detail);modal.scrollTop=y;}
+    if(keep&&panel){
+      const y=modal.scrollTop,active=document.activeElement?.dataset;
+      const same=active?.cmd===cmd&&active.arg===String(arg);
+      show(panel,detail);
+      modal.scrollTop=y;
+      if(same){
+        const previous=Array.from(modal.querySelectorAll('button[data-cmd]')).find(b=>
+          !b.disabled&&b.dataset.cmd===cmd&&b.dataset.arg===active.arg);
+        previous?.focus({preventScroll:true});
+      }
+    }
   }
   function frame(now){
     requestAnimationFrame(frame);
