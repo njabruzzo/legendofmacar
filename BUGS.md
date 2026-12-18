@@ -230,3 +230,7 @@ Noz paid 50 gold when a saved bronze tooth flag contained the text “false”. 
 ### Buried cache progress
 
 Text stage “2” incremented to “21” and skipped the reward. Decode saved digit strings before digging. CacheProgress checks each stage across reloads, including completed caches. Previously exhausted records remain spent because reward history is unavailable.
+
+### Safe slot after a failed primary write
+
+Reset and timed autosave could replace the fallback despite a failed primary save. Battle entry also wrote the fallback first. SafeWriteOrder forces quota errors on all three paths and checks for no fallback writes until storage recovers. This does not make cross-tab writes atomic.

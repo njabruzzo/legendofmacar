@@ -911,8 +911,17 @@
     if(fromCheckpoint)selectRetry(state,true);
     // Retry and Load bypass close(). Restore a captured mouse only for play.
     if(relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
-    if(!g.s.combat&&!g.s.dead){rememberSafe(g.s);store(saveId+'.safe',g.s);}
-    store(saveId,g.s);notify(!state?opening:'',{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    // Advance the fallback only after the primary write succeeds.
+    const saved=store(saveId,g.s);
+    if(!g.s.combat&&!g.s.dead){
+      rememberSafe(g.s);
+      if(saved)store(saveId+'.safe',g.s);
+    }
+    let notice=state?'':opening;
+    if(saveConflict)notice=conflictWarning;
+    else if(pausedRead)notice=readWarning;
+    else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
+    notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
   }
   function event(immediate=false){
     const fx=g.fx,s=g.s;
@@ -928,8 +937,9 @@
       g.note(cry);
       g.message=g.message?cry+' · '+g.message:cry;
     }
-    if(fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
-    if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won)store(saveId,s);
+    if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won){
+      if(store(saveId,s)&&fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
+    }
     if(!s.combat&&!s.dead&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
@@ -1143,8 +1153,12 @@
       elapsed-=dt;
     }
     if(now-autosave>2250){
-      autosave=now;store(saveId,g.s);
-      if(!g.s.combat&&!g.s.dead&&!g.s.won){rememberSafe(g.s);store(saveId+'.safe',g.s);}
+      autosave=now;
+      const saved=store(saveId,g.s);
+      if(!g.s.combat&&!g.s.dead&&!g.s.won){
+        rememberSafe(g.s);
+        if(saved)store(saveId+'.safe',g.s);
+      }
     }
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
