@@ -418,3 +418,5 @@ GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and pr
 ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
 
 FullscreenFailure covers both directions with throws, rejected promises and legacy void results. Verify exit while browser permissions change and confirm Menu reopens on hardware.
+
+PenRelease checks that lifting the tip ends an attack, guard or camera drag with the barrel held. Verify both release orders using a physical stylus.

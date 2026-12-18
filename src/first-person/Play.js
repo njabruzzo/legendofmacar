@@ -1834,12 +1834,14 @@
 
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
-    // Hover after an off-window pen release can arrive without pointerup.
-    // Cancel only this stylus, without turning the hover into a tap.
-    if(e.pointerType==='pen'&&e.buttons===0){
-      pendingGuard.delete(e.pointerId);
-      up(e);
-      return;
+    // A stylus can lift its tip while the barrel button stays down, or vice versa.
+    if(e.pointerType==='pen'&&e.buttons!=null){
+      const ownerButton=e.pointerId===blockPointer?blockButton:1;
+      if(!(e.buttons&ownerButton)){
+        if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
+        up(e);
+        return;
+      }
     }
     // Chorded mouse buttons send pointermove until the last button is up.
     if(e.pointerType==='mouse'){
