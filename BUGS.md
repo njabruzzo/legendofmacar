@@ -278,3 +278,7 @@ A saved yaw of 1e20 made the compass tick index equal to itself plus one. The fi
 ## Excavation recovery and guard · 18 December
 
 Fractional saved digs produced invalid soil geometry and could skip the cache payout. Restore whole completed scoops within 0–3 and keep unreadable spent records closed. Raising guard mid-scoop also displaced the head by 357 rig units in 10 ms. Blend guard over the active stroke. CacheProgress and DigSequence cover reloads, rewards and both motion settings. Verify simultaneous touch controls on a physical device.
+
+## Portrait quest clearance · 18 December
+
+At 320×568 the opening objective overlapped Macar by 22.8 px. Let quest lines and the optional talent button size the exploration HUD row above the party and notices. The Chrome guide check now measures clearance and restores its viewport. A seeded full party with a talent point left 6 px above the stick in the simulated 375×520 view. Verify with physical touch.
