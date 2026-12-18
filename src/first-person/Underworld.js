@@ -1293,14 +1293,15 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A close seal or tooth behind Macar is a fallback. Only deliberate
+      // A close seal, tooth or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
       const rearTooth=best?.act==='tooth';
-      if(best&&!rearTooth&&best.act!=='panel')return best;
+      const rearTrap=best?.act==='trap';
+      if(best&&!rearTooth&&!rearTrap&&best.act!=='panel')return best;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if(!rearTrap&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
         if(!best&&tools&&this.canReachProp(tools)){
           if(this.approach())return null;
@@ -1316,7 +1317,9 @@
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      if(fire&&this.approach())return null;
+      // Only a usable bowl can take priority over disarming a nearby plate.
+      if(rearTrap&&!fire)return best;
+      if(fire&&this.approach())return rearTrap?best:null;
       const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         // The left bowl and bones can line up. Keep level controls usable
