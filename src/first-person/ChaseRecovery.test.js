@@ -40,3 +40,24 @@ test('A returning patrol does not start a fight on load',async()=>{
   const h=await boot({localStorage:{getItem:k=>k===id?raw:null,setItem(){}}});
   assert(!h.game.s.combat);
 });
+for(const mode of ['idle','return']){
+  test('A committed attack takes precedence over stale '+mode+' on resume',async()=>{
+    const {game}=await boot();
+    const safe=JSON.stringify(game.s);
+    game.spawn(0,['orc'],false);
+    Object.assign(game.floor.foes[0][0],{mode,x:game.p.x,y:game.p.y-1.6,
+      attack:'Slam',wind:.25,duration:.91,aim:Math.PI});
+    delete game.s.combat;
+    const data=new Map([[id,JSON.stringify(game.s)],[id+'.safe',safe]]);
+    const localStorage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
+    const h=await boot({localStorage});
+    h.frame(2600);
+    assert.equal(data.get(id+'.safe')===safe,true,'pending attack overwrote pre-fight save');
+    const foe=h.game.floor.foes[0][0];
+    assert.equal(foe.mode,'chase');
+    assert(h.game.s.combat);
+    assert.equal(JSON.parse(data.get(id))._retry.kind,'beforeFight');
+    h.frame(100);
+    assert.ok(foe.wind>0&&foe.wind<.25);
+  });
+}
