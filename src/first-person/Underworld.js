@@ -1075,9 +1075,9 @@
       if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
       return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
     }
-    nearby(){
+    nearby(onDistantKin){
       const p=this.p;
-      let beyondAngle=Infinity;
+      let beyondAngle=Infinity,distant=null;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
@@ -1088,7 +1088,9 @@
         if(d>reach){
           // Aiming at another fallen brother should prompt an approach,
           // never summon a different one just inside the wider use cone.
-          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item))beyondAngle=diff;
+          if(diff<.15&&diff<beyondAngle&&this.world.clear(p,item)){
+            beyondAngle=diff;distant=item;
+          }
           continue;
         }
         // A deliberate aim at an outer brother should beat a closer body.
@@ -1096,10 +1098,13 @@
         const v=item.dormant&&diff<.15?diff:d+diff;
         if((d<.96||diff<.67)&&v<score&&this.world.clear(p,item)){best=item;score=v;}
       }
-      if(best?.dormant&&beyondAngle+1e-9<score)return null;
+      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
+        onDistantKin?.(distant);
+        return null;
+      }
       // Scenery interactions are a fallback. Never displace an interaction or the
       // approach cue when aiming at a brother just beyond reach.
-      if(best||beyondAngle<Infinity)return best;
+      if(best)return best;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;

@@ -499,7 +499,8 @@
       }
       gearState=bar;
     }
-    const interact=g.revivals.length?null:g.nearby(),check=g.approach();
+    let distantKin;
+    const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
     const threat=g.incoming(),target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
     riposteTarget=null;
@@ -567,6 +568,7 @@
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
+      distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
       interact?.act==='dig'?'Dig · '+(interact.stage+1)+' of 3':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
