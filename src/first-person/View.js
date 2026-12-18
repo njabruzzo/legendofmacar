@@ -1332,6 +1332,7 @@
       }
       // Buckle early, then release the knees before the elbow takes weight.
       // Keep boot anchors fixed and lower the whole upper body as one unit.
+      let weaponContact;
       const bend=Math.min(1,fall/.9);
       const buckle=4*bend*(1-bend);
       // Load the sword-side leg, then sink across planted boots on impact.
@@ -1528,6 +1529,9 @@
             block(.091,.118,.094,.024,gilt);
             const section=(h,w,d)=>[grip(h,-w),grip(h,0,d),grip(h,w),grip(h,0,-d)];
             const rings=[section(.118,.044,.029),section(.21,.069,.038),section(.47,.053,.032),section(.59,0,0)];
+            // Match the contact cue to the striking section of the actual sword.
+            const [x,y,z]=grip(.118+(.59-.118)*.57);
+            weaponContact={x,y,z};
             const steel=[1.18,.69,.43],iron=[.86,.54,.39],fire=[1.62,.57,.08];
             for(let i=0;i<4;i++){
               const j=(i+1)%4;
@@ -1598,6 +1602,7 @@
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
         }
       }
+      return weaponContact;
     }
     for(const m of g.corpses||[])if(visible(m)){
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
