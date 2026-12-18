@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
+
 - Movement · DodgeStride checks the final dodge segment beside a stationary foe at seven rates. Check a sideways dodge beside a moving enemy and a narrow doorway on a phone. Verify the wall still stops Macar and he can walk away on landing.
 
 - Chapel of Teeth · The crown now rests on the stone brow. Wearing or breaking it reveals the collectible tooth in the jaws. ChapelRelics checks both choices and pickup. Check visibility on dim phone displays during the hardware pass.
