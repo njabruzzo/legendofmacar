@@ -2087,7 +2087,7 @@
     receive(m,ranged=false,source=m,contact=0,defense=this.timers,player=this.p){
       const t=this.timers,s=this.s;
       // A bolt may still reach the pool after its owner falls.
-      if(m.key==='emberLord'&&this.quenched){this.fx.quench=true;return 'ward';}
+      if(m.key==='emberLord'&&this.inPool(player)){this.fx.quench=true;return 'ward';}
       // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
       const dodged=beforeExpiry(contact,defense.evade);
@@ -2484,7 +2484,9 @@
       impacts.sort((a,b)=>a.at-b.at);
       let resolved=0;
       for(const {b,at} of impacts){
-        const player=this.eyeGaze?.open?stridePoint(defense,this.p,dt,at):this.p;
+        // Water and gaze protection depend on position at impact.
+        const player=this.eyeGaze?.open||b.owner.key==='emberLord'?
+          stridePoint(defense,this.p,dt,at):this.p;
         this.receive(b.owner,true,boltSource(this.p,b),at,defense,player);
         resolved++;
         if(this.s.dead||this.s.won)break;

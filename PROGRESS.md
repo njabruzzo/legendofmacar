@@ -74,3 +74,5 @@ GalleryFallback checks the painted hero portrait and closing the sheet after fai
 ExperienceRecovery reproduced loss of 9,999 XP on loading a text counter. Both slots now retain 18,000 and grant the next level once at 18,001. Verify journal progress on a device after resuming.
 
 ReadyFrame verifies Rune and Drink labels clear on the first usable frame after a cooldown. Check badge timing during combat on touch hardware.
+
+EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impact position for water protection. Check the quench cue when strafing out of the pool on hardware.
