@@ -398,6 +398,10 @@
       hot('dodge','bolts','Dodge','␣','Dodge while moving');
   }
   let parryNotice=null;
+  function settleParryNotice(){
+    $('notice').innerHTML=parryNotice.settled;
+    parryNotice=null;
+  }
   function notify(t,fx={}){
     parryNotice=null;
     showingSettingsWarning=!!fx.settings;
@@ -501,6 +505,8 @@
     riposteTarget=null;
     let danger='',nearbyOpening=false;
     if(threat){
+      // Keep the notice consistent with the incoming attack warning.
+      if(parryNotice)settleParryNotice();
       const {sector,progress,spell}=threat;
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const cue=(spell?'Spell':threat.attack)+' · '+g.defenseHint(threat);
@@ -1202,10 +1208,7 @@
         if(saved)store(saveId+'.safe',g.s);
       }
     }
-    if(parryNotice&&!g.canRiposte(parryNotice.target)){
-      $('notice').innerHTML=parryNotice.settled;
-      parryNotice=null;
-    }
+    if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     V.render(g,opts.quiet,opts.creatures);

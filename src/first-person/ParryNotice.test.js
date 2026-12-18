@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const action of ['wait','turn','strike']){
+for(const action of ['wait','turn','strike','second attack']){
   test('Immediate parry advice clears on '+action,async()=>{
     const {game:g,elements,frame,listeners}=await boot();
     g.mobs=[];
@@ -20,6 +20,18 @@ for(const action of ['wait','turn','strike']){
     const advice=()=>!elements.notice.hidden&&elements.notice.innerHTML.includes('Strike now');
     assert(advice());
     assert(g.canRiposte(m));
+    if(action==='second attack'){
+      g.spawn(0,['orc'],false);
+      const other=g.mobs.at(-1);
+      Object.assign(other,{x:g.p.x+1.5,y:g.p.y,mode:'chase',wind:.35,
+        attack:'Sweep',duration:.58,aim:-Math.PI/2});
+      frame(70);
+      assert.match(elements.focus.innerHTML,/Right · Sweep/);
+      assert(g.canRiposte(m));
+      assert(!advice());
+      assert.match(elements.notice.innerHTML,/Parried/);
+      return;
+    }
     if(action==='turn')g.face(Math.PI);
     if(action==='strike')key('keydown','1','Digit1');
     if(action==='wait')for(let i=0;i<8;i++)frame(100);
