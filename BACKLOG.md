@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Ruby lift · QuestCompass covers missing and malformed guardian markers after the lever pull. Verify the restored lift prompt on touch alongside a live guardian control.
+
 - Ruby door · SavedGuardianRole checks the lever after defeating a restored guardian group with stale room history. Verify the door prompt switches to the lever on touch and remains available after reload.
 
 - Movement · DodgeStride checks the final dodge segment beside a stationary foe at seven rates. Check a sideways dodge beside a moving enemy and a narrow doorway on a phone. Verify the wall still stops Macar and he can walk away on landing.

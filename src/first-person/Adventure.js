@@ -158,12 +158,14 @@
       }
       if(n===5&&typeof floor.gallerySpent==='string')floor.gallerySpent=recoverFlag(floor.gallerySpent);
       // Textual false values must not unlock stairs, vaults or the final ritual.
+      let unreadableGuard=floor.guard==null;
       for(const key of ['guard','lever','boss']){
         const value=floor[key];
         // Missing boss markers need the same encounter evidence as corrupt ones.
         if(value==null&&(key!=='boss'||n===1))continue;
         if(value===0||value===1||typeof value==='boolean')continue;
         const flag=recoverFlag(value);
+        if(key==='guard')unreadableGuard=typeof flag!=='boolean';
         floor[key]=flag===true;
         if(key!=='boss'||typeof flag==='boolean'||n===1)continue;
         // A corrupt marker cannot open stairs on its own. A cleared boss
@@ -177,7 +179,7 @@
       }
       // A pulled lever and an explicitly emptied guardian encounter
       // establish completion even when the separate guard marker is lost.
-      if(floor.guard==null&&floor.lever){
+      if(unreadableGuard&&floor.lever){
         const door=maps[n].find(r=>r.action==='door');
         const group=door&&floor.foes?.[door.ix];
         if(Array.isArray(group)&&!group.length)floor.guard=true;
