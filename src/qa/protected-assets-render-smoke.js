@@ -122,7 +122,8 @@ async function checkKinCall(p,vp){
 // by itself must not satisfy either hand or the two ends of the steel head.
 async function checkMaul(p,vp){
   const phases=await p.evaluate(async()=>{
-    const g=new MacarWorld.Expedition(await(await fetch('src/campaign/maps/campaign-levels.json')).json());
+    const book=await(await fetch('src/campaign/maps/campaign-levels.json')).json();
+    let g=new MacarWorld.Expedition(book);
     const canvas=document.querySelector('#maul'),ctx=canvas.getContext('2d');
     const box=canvas.getBoundingClientRect();
     if(!box.width||!box.height||!canvas.checkVisibility({opacityProperty:true,visibilityProperty:true}))
@@ -186,8 +187,24 @@ async function checkMaul(p,vp){
     const travel=head=>Math.hypot(head.x-rest.x,head.y-rest.y);
     if(travel(full)<35||travel(reduced)>6||!phases.includes('brace'))
       throw Error('Rune brace motion mismatch');
+    g.dodge(1,0);
+    g.tick(.02);
+    const beforeSave=sample(true),original=g;
+    g=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(original.s)));
+    const resumed=sample(true);
+    if(g.swingKind!=='rune'||g.canDodge||!g.timers.evade||!g.timers.regen||
+        Math.hypot(resumed.x-beforeSave.x,resumed.y-beforeSave.y)>.01)
+      throw Error('Reload interrupted the rune brace or dodge');
+    for(let step=0;step<40;step++){
+      g.tick(.02);
+      original.tick(.02);
+      if(['swing','regen','evade'].some(k=>g.timers[k]!==original.timers[k])||
+          g.p.stamina!==original.p.stamina||Math.hypot(g.p.x-original.p.x,g.p.y-original.p.y)>.001)
+        throw Error('Reload diverged during dodge recovery at step '+step);
+    }
     return phases;
   });
+  console.log('PASS '+vp+' restored rune brace and dodge recovery');
   console.log('PASS '+vp+' two-handed rune brace in both motion settings');
   console.log('PASS '+vp+' interrupted scoop in both motion settings');
   console.log('PASS '+vp+' continuous guard release');
