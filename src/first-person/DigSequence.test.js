@@ -37,3 +37,31 @@ for(const quiet of [false,true])for(const interrupt of [false,true]){
     assert.equal(g.s.bag.gp,gold+6);
   });
 }
+
+for(const quiet of [false,true]){
+  test('Guard blends through a scoop and releases back into it, quiet='+quiet,()=>{
+    const g=fresh(),site=g.items.find(a=>a.act==='dig');
+    g.s.ix=site.ix;
+    const area=g.world.areas[site.ix];
+    Object.assign(g.p,{x:area.x,y:area.y,yaw:bearing(area,site)});
+    g.command('use');
+    for(let i=0;i<15;i++)g.tick(.01);
+    const sample=()=>pose({digging:g.timers.dig,blocking:g.guardPose,quiet});
+    const before=sample();
+    g.tick(.01,{block:true});
+    const guarded=sample();
+    assert.equal(guarded.phase,'guard');
+    assert(g.guardPose>0&&g.guardPose<.1);
+    g.tick(.01,{block:false});
+    const after=sample();
+    assert.equal(after.phase,'dig');
+    const points=rig=>[rig.head,...rig.grips];
+    const held=points(guarded);
+    for(const rig of [before,after]){
+      points(rig).forEach((p,i)=>{
+        assert(Math.hypot(p.x-held[i].x,p.y-held[i].y)<16,'no sudden grip or head jump');
+      });
+    }
+    assert(Math.abs(g.timers.dig-(timing.dig-.17))<1e-8);
+  });
+}

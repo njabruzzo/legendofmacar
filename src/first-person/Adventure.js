@@ -139,9 +139,11 @@
     for(let n=1;n<maps.length;n++){
       const floor=floors[n];
       if(!floor)continue;
-      // Digging increments the stage before awarding the cache at exactly three.
-      if(typeof floor.dig==='string'&&/^\d+$/.test(floor.dig)){
-        floor.dig=Math.min(3,Number(floor.dig));
+      // Only whole scoops advance the cache. Keep unreadable records
+      // closed to prevent duplicate rewards.
+      if(floor.dig!=null){
+        const stage=typeof floor.dig==='object'?NaN:Number(floor.dig);
+        floor.dig=Number.isFinite(stage)?Math.max(0,Math.min(3,Math.floor(stage))):3;
       }
       // Textual false values must not unlock stairs, vaults or the final ritual.
       for(const key of ['guard','lever','boss']){
