@@ -864,8 +864,8 @@
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
-        }else if(a.anchor.d!=null&&f.looted.includes(a.ix)){
-          // Retain only the scar. Older saves already record the room loot.
+        }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
+          // Render the torn web from the same rescue flag used by active().
           const web=r.action==='pixie';
           out.push({...a.anchor,ix:a.ix,z:a.z,h:web?1.25:1.4,act:web?'cutWeb':'mined',spent:true});
         }

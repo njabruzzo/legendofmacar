@@ -965,7 +965,7 @@
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
       line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
-      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First miss each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
@@ -1337,13 +1337,14 @@
     else if(fx.dodge)play([155,110,66],.1,'triangle');
     else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
-    else if(g.message||fx.hurt||fx.level){
+    else if(g.message||fx.hurt||fx.level||fx.reroll){
       const recipient=fx.partyBreath||fx.partyFlare||fx.sharedDamage?'Party total ':
         fx.hurtTarget?kin[fx.hurtTarget].name+' ':'';
       const damage=fx.hurt?recipient+'−'+fx.hurt+' HP':'';
       const cause=fx.poisonDamage?(fx.hurt===fx.poisonDamage?'Poison':'Includes poison'):'';
       const level=fx.level?'Level '+fx.level:'';
-      notify([g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
+      const dust=fx.reroll?'Pixie dust '+fx.reroll.miss+' → '+fx.reroll.die:'';
+      notify([dust,g.message,cause,damage,level].filter(Boolean).join(' · '),fx);
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
