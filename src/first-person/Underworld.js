@@ -80,6 +80,25 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // Solve contact in the player's moving frame. Cover still uses the
+  // world-space bolt segment, including a release partway through a step.
+  function strideContact(b,p,dt,flight,path){
+    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    const release=dt-flight;
+    function segment(start,end,from,to){
+      if(release>=to)return Infinity;
+      const vx=(end.x-start.x)/(to-from),vy=(end.y-start.y)/(to-from);
+      const flightStart=Math.max(0,from-release);
+      const elapsed=Math.max(0,release-from);
+      const origin=flightStart?boltEndpoint(b,b,flightStart):b;
+      const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
+      const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
+      return t+flightStart<=to-release?t+flightStart:Infinity;
+    }
+    if(!path.corner)return segment(path,p,0,dt);
+    const first=segment(path,path.corner,0,path.split);
+    return first!==Infinity?first:segment(path.corner,p,path.split,dt);
+  }
   // A flying spell keeps its approach direction even when its caster moves.
   const boltSource=(p,{vx,vy})=>({x:p.x-vx,y:p.y-vy,attack:'Cast'});
   const boltEndpoint=(from,{vx,vy},seconds)=>({x:from.x+vx*seconds,y:from.y+vy*seconds});
@@ -784,7 +803,7 @@
       this.locked=m;
       this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
     }
-    track(dt){
+    track(dt,defense){
       const m=this.locked;
       if(!m)return;
       const p=this.p,d=dist(p,m);
@@ -796,7 +815,9 @@
       const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
         m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
-      this.face(trackingDelta(angle(bearing(p,m)-p.yaw),dt,6),
+      const error=angle(bearing(p,m)-p.yaw);
+      if(defense)defense.trackingError=error;
+      this.face(trackingDelta(error,dt,6),
         trackingDelta(pitch-p.pitch,dt,3));
     }
     aim(range,arc=.35,acquiring=false){
@@ -1974,7 +1995,7 @@
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
-    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
+    guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m,contact=0,defense=this.timers){
       const t=this.timers,s=this.s;
@@ -1987,7 +2008,13 @@
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
-      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
+      // A projectile can reach the guard before the current turn finishes.
+      let yaw=this.p.yaw;
+      if(ranged&&defense.startYaw!=null){
+        yaw=defense.startYaw+(defense.trackingError!=null?
+          trackingDelta(defense.trackingError,contact,6):defense.turnRate*contact);
+      }
+      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
@@ -2319,7 +2346,7 @@
         if(b.life<=0)continue;
         // A new bolt only travels for the part of this tick after release.
         const flight=b.firstStep??dt;
-        const contact=boltContact(b,this.p,b);
+        const contact=strideContact(b,this.p,dt,flight,defense);
         const hit=contact<=flight&&contact<b.life;
         const at=dt-flight+contact;
         // Before a melee contact, resolve only strictly earlier hits. Leave
@@ -2643,13 +2670,18 @@
         this.wound(0,this.fx.poisonDamage);
       }
       if(this.s.dead||this.s.won)return;
-      this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
+      defense.startYaw=this.p.yaw;
+      defense.turnRate=(input.turn||0)*2.14;
+      this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
+      const startX=this.p.x,startY=this.p.y;
       // A held stride resumes at the end of a dodge, even when it ends
       // between frames. Resolve both paths separately for collision and cost.
       if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
         this.walk(dashDt,input,dashDt);
+        defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
         if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
       }else this.walk(dt,input,dashDt,stunDt);
+      if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.
       const lowered=this.guarding?Math.min(dt,defense.guardFrom):dt;
@@ -2663,7 +2695,7 @@
         this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
       }
       if(input.turn||input.tilt)this.locked=null;
-      this.track(dt);
+      this.track(dt,defense);
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;
