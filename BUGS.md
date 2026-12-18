@@ -446,3 +446,5 @@ StaminaMeter checks crossing both Strike and Dodge marks in either direction wit
 DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
 
 StorageRecovery covers a missing primary and truncated safe slot. Preserve the original safe bytes before autosaving, or pause writes if recovery is occupied. Check recovery messaging in a disposable browser profile.
+
+LingeringPoison checks the remaining risk on the damage frame, including expiry 6 ms after a HUD update. Verify that the camp hint clears as the final dose lands on a phone.

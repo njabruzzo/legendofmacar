@@ -40,3 +40,17 @@ for(const coarse of [false,true])test('Companion chatter cannot mask poison whil
   frame(80);
   assert.match(elements.hint.innerHTML,/Fendur strikes/);
 });
+
+for(const seconds of [.085,2.085])test('Poison risk updates on the damage frame at '+seconds+' seconds',async()=>{
+  const {game:g,frame,elements}=await boot();
+  g.mobs=[];
+  frame();
+  g.timers.poison=seconds;
+  frame(80);
+  assert.match(elements.hint.innerHTML,seconds>2?/4 HP at risk/:/2 HP at risk/);
+  const hp=g.s.party[0].hp;
+  frame(6);
+  assert.equal(g.s.party[0].hp,hp-2);
+  if(seconds>2)assert.match(elements.hint.innerHTML,/2 HP at risk/);
+  else assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
+});
