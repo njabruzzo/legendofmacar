@@ -10,6 +10,8 @@ on:
     paths:
       - '.github/workflows/visual-gauntlet.yml'
       - 'tools/gauntlet.js'
+      - 'src/first-person/Maul.js'
+      - 'tools/maul-motion-review.js'
 permissions:
   contents: read
 jobs:
@@ -32,7 +34,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node -e "require('@napi-rs/canvas').createCanvas(1,1)"
       - name: Capture matched anonymous poses
         env:
-          BASE_SHA: ${{ inputs.baseline || '18c6c36f7765a46b358fd5a686c33b4ed0b17361' }}
+          BASE_SHA: ${{ inputs.baseline || github.event.pull_request.base.sha || '18c6c36f7765a46b358fd5a686c33b4ed0b17361' }}
         run: |
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
