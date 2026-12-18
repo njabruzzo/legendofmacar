@@ -16,6 +16,18 @@ const restore=fields=>{
   const restored=new Expedition(book,saved);
   return restored.floor.foes[ix][index];
 };
+// Text flags from damaged saves must not start a stride or hold a pivot.
+const pose=walking=>{
+  const m=restore({walking,travelled:1.2,moveForward:1,moveSide:0});
+  return globalThis.MacarFigures.draw({...m,art:'orc'},0,1,false,0)[0].data;
+};
+const planted=pose(false);
+assert.notDeepEqual(pose(true),planted);
+for(const invalid of ['false',1,{}]){
+  assert(pose(invalid).every((v,i)=>v===planted[i]),'invalid walking flag must keep feet planted');
+  assert(!restore({pivoting:invalid}).pivoting);
+}
+assert.equal(restore({pivoting:true}).pivoting,true);
 const damaged=restore({moveForward:1e300,moveSide:-3,hitSide:2,travelled:Number.MAX_VALUE});
 assert.equal(damaged.moveForward,undefined);
 assert.equal(damaged.moveSide,undefined);
