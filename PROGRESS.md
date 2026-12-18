@@ -72,3 +72,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 GalleryFallback checks the painted hero portrait and closing the sheet after failed initial rendering or rotation. Verify on hardware after a graphics context interruption.
 
 ExperienceRecovery reproduced loss of 9,999 XP on loading a text counter. Both slots now retain 18,000 and grant the next level once at 18,001. Verify journal progress on a device after resuming.
+
+ReadyFrame verifies Rune and Drink labels clear on the first usable frame after a cooldown. Check badge timing during combat on touch hardware.
