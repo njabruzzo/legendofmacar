@@ -6,7 +6,8 @@ async function check(create,invalid,first={}){
     {duration:64,length:8,sampleRate:8,numberOfChannels:1,...invalid}];
   for(const clip of clips)clip.getChannelData=ch=>{
     const data=new Float32Array(clip.length);
-    data[0]=clip.samples?.[ch]??clip.sample??.2;
+    data.fill(clip.dc?.[ch]??0);
+    data[0]=clip.samples?.[ch]??clip.sample??clip.dc?.[ch]??.2;
     if(clip.interior&&ch===clip.interior.channel)data[clip.interior.index??3]=clip.interior.sample;
     return data;
   };
@@ -33,7 +34,7 @@ async function check(create,invalid,first={}){
   console.warn=()=>{};
   try{
     for(const invalid of [{duration:0,length:0},{duration:.125,length:1},{duration:NaN},{sampleRate:0},
-      {sample:0},{sample:1e-8},{sample:NaN},{numberOfChannels:0},
+      {sample:0},{dc:[.25]},{dc:[-.25]},{numberOfChannels:2,dc:[.25,-.25]},{sample:1e-8},{sample:NaN},{numberOfChannels:0},
       {interior:{channel:0,sample:NaN}},{interior:{channel:0,sample:Infinity}},
       {numberOfChannels:2,samples:[.2,0],interior:{channel:1,sample:-Infinity}}]){
       const actual=await check(create,invalid);
@@ -58,6 +59,12 @@ async function check(create,invalid,first={}){
       else globalThis.scheduler=scheduler;
     }
     const silentFirst=await check(create,{},{sample:0});
+    const flatFirst=await check(create,{},{dc:[.1]});
+    assert.equal(flatFirst.ready,false,'Constant exploration offset is not a score');
+    assert.equal(flatFirst.orchestraStarts,0);
+    assert(flatFirst.synthStarts>0);
+    assert.deepEqual(await check(create,{numberOfChannels:2,dc:[.25,-.25],samples:[.25,-.15]}),
+      {ready:true,orchestraStarts:2,synthStarts:0},'A varying channel is sufficient');
     assert.equal(silentFirst.ready,false,'Silent exploration must also trigger fallback');
     assert.equal(silentFirst.orchestraStarts,0);
     assert(silentFirst.synthStarts>0);
