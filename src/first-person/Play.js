@@ -111,9 +111,6 @@
       (kind==='checkpoint'||!needsRetry(target.s))){
       rememberSafe(target.s,kind);return;
     }
-    // Old checkpoints cannot supply a pre-fight past. Retry that saved fight,
-    // rather than borrowing a safe state from a different playthrough.
-    if(fromCheckpoint&&g.s.combat&&!g.s.dead&&g.s.party[0].hp>0){rememberSafe(g.s,'checkpoint');return;}
     const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
     if(legacyPrimary&&unread.has(saveId+'.safe')){
       // Legacy fights depend on the separate safe slot. A fabricated fresh
@@ -123,7 +120,9 @@
     // Only legacy primary saves without embedded retry history use the separate safe slot.
     const backup=legacyPrimary?loadState(safe):null;
     if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
-    else if(!g.s.dead&&g.s.combat&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    // A living fight or lingering poison can be retried from this exact
+    // save, including its remaining danger, without inventing a safe past.
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
@@ -1219,8 +1218,12 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // Retry and Load bypass close(). Restore a captured mouse only for play.
-    if(relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
+    // A poison retry can have less than one frame left. Offer normal camp
+    // costs and a cancel choice before the simulation resumes.
+    const offerCamp=state&&!fromCheckpoint&&!g.s.combat&&g.timers.poison>0&&
+      2*Math.ceil(g.timers.poison/2)>=g.s.party[0].hp;
+    const resumeLook=relock;
+    if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
     if(!needsRetry(g.s)){
@@ -1233,6 +1236,7 @@
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
     notify(notice,{story:true});hud();V.render(g,opts.quiet,opts.creatures);
+    if(offerCamp){show('camp');relock=resumeLook;}
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
