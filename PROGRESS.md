@@ -363,3 +363,9 @@ Casting at full health spent a rune and started attack recovery without healing 
 ### Rune range guidance
 
 The combat hint recommended Rune strike at 15 metres despite its 14-metre reach. Share the range with spell targeting and show when to move closer. Keyboard and simulated touch checks confirmed a cast works at 14 metres and costs no focus at 15. Integrated subset passed 346 checks and the encounter matrix was unchanged.
+
+### December 18 UTC · Touch recovery and saved progress
+
+Pages run 50194416207 succeeded on f6a5ebf through #541. Fresh touch sequences release abandoned movement, look, attack and guard contacts. Physical device verification remains open. Exact QA passed for #542 and #543, merged at 6ae7398 and a35f167. They preserve spent brazier history and buried cache payouts on reload. Verify descendant Pages before announcing those changes.
+
+A deflected bolt at full focus previously claimed a rune was restored. Deflection checks cover zero, two and three charges and the melee counter cue. Combined staging with the hall and chronicle fixes passed 380 tests and matched the encounter matrix.
