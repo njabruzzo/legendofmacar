@@ -1219,8 +1219,13 @@
         detail=rawRead(checkpoint);
         const preview=loadState(decode(detail)),saved=preview?.s;
         if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
-        const summary=saved?line('Floor '+roman(saved.n),attr(preview.room.name))+
-          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':'')):'';
+        if(!saved){
+          const reason=unread.has(checkpoint)?'Storage is unavailable.':
+            detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
+          return show('checkpointChanged',reason);
+        }
+        const summary=line('Floor '+roman(saved.n),attr(preview.room.name))+
+          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':''));
         title='Return to your checkpoint?';
         t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
