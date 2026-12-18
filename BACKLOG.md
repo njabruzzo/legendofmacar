@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Navigation · CompassDistance checks heading and marker direction while turning. Verify spoken direction and distance with a screen reader during exploration and when combat starts.
+
 - Combat · MaulCombat checks the fourth held strike lands on the first frame at or after 1.91 seconds at seven rates. Check impact audio and maul pose while holding Strike through repeated windups on hardware.
 
 - Controls · UnlockFailure checks pause and recovery after an injected mouse release error. Confirm keyboard navigation with capture retained on desktop.

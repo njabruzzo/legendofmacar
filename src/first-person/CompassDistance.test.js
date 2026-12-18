@@ -80,3 +80,19 @@ for(const [floor,route] of [
     assert.equal(metres(play),Math.ceil(distance(finish,goal)));
   });
 }
+
+test('Compass names the heading and relative turn without leaking combat guidance',async()=>{
+  const play=await bootPlay(),g=play.game;
+  g.tick=()=>{};
+  const point={x:g.p.x+3,y:g.p.y};
+  g.guide={name:'East Cut',towards:point,waypoint:point,remaining:4};
+  for(const [yaw,heading,turn] of [[0,'north','right'],[Math.PI/2,'east','ahead'],
+    [Math.PI,'south','left'],[-Math.PI/2,'west','behind']]){
+    g.p.yaw=yaw;
+    assert.equal(metres(play),7);
+    assert.equal(play.elements.compass.ariaLabel,'Facing '+heading+'. East Cut, '+turn+', 7 metres.');
+  }
+  g.s.combat={round:1};
+  play.frame(100);
+  assert.equal(play.elements.compass.ariaLabel,'Facing west. Marker behind.');
+});

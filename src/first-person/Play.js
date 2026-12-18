@@ -445,8 +445,12 @@
     }
     $('tip').hidden=true;
   }
+  const headings=['north','northeast','east','southeast','south','southwest','west','northwest'];
+  const turns=['ahead','ahead right','right','behind right','behind','behind left','left','ahead left'];
+  const sectorOf=radians=>(Math.round(radians*4/Math.PI)%8+8)%8;
   function compass(){
     const p=g.p,guide=g.guide;
+    let label='Facing '+headings[sectorOf(p.yaw)]+'.';
     const y=Math.round(p.yaw*180/Math.PI);
     let str='<div class="scale">';
     for(let k=Math.floor(y/15)-5;k<=Math.ceil(y/15)+5;k++){
@@ -457,8 +461,16 @@
     if(guide){
       const delta=angle(bearing(p,guide.towards)-p.yaw);
       str+='<b style="left:'+clamp(50+delta*19.2,1.5,98.5).toFixed(2)+'%"></b>';
-      if(!g.s.combat)str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+Math.ceil(dist(p,guide.waypoint)+guide.remaining)+' m'+(delta>1.4?' ›':'')+'</span>';
+      const turn=turns[sectorOf(delta)];
+      if(g.s.combat)label+=' Marker '+turn+'.';
+      else{
+        const metres=Math.ceil(dist(p,guide.waypoint)+guide.remaining);
+        label+=' '+guide.name+', '+turn+', '+metres+(metres===1?' metre.':' metres.');
+        str+='<span class="bearing">'+(delta<-1.4?'‹ ':'')+guide.name+' &nbsp; '+metres+' m'+(delta>1.4?' ›':'')+'</span>';
+      }
     }
+    const compassElement=$('compass');
+    if(compassElement.ariaLabel!==label)compassElement.ariaLabel=label;
     return str;
   }
   function toolbar(){
