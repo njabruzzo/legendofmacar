@@ -388,3 +388,7 @@ On 7780d0a an earlier drow bolt could reset poison and still charge the previous
 ## Action recovery · 18 December
 
 At exactly 1.45 seconds, a drink could still show 0.1 seconds and refuse input. Dodge also kept a fractional remainder in saves. ActionDeadline checks both the last blocked frame and the first available frame at 60–300 Hz. Apply the same rounding tolerance used for combat contacts before checking actions or writing saves.
+
+## Final altar strike count · 18 December
+
+RitualRecovery reproduced six completed strikes resetting to zero when a prepared save held “06”. Read digit strings consistently with other saved counts. Both primary saves and manual checkpoints preserve progress, require the final strike and award victory XP once. Unprepared altars ignore stale counts.
