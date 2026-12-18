@@ -357,6 +357,7 @@
   const nextDose=seconds=>seconds>0?seconds-(Math.ceil(seconds/2)-1)*2:Infinity;
   // A bolt distance converted to seconds can round just below exact expiry.
   const beforeExpiry=(contact,remaining)=>remaining-contact>1e-9;
+  const countdown=(remaining,dt)=>beforeExpiry(dt,remaining)?remaining-dt:0;
   const runeGuardDuration=1.8;
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
@@ -1049,14 +1050,14 @@
     kinStep(dt){
       const {s,world,p}=this,combat=s.combat;
       if(!combat||s.dead||!this.company.length)return;
-      if(combat.prayer)combat.prayer=Math.max(0,combat.prayer-dt);
+      if(combat.prayer)combat.prayer=countdown(combat.prayer,dt);
       const clocks=combat.kin??=kinDelays.slice();
       for(const a of this.company){
         const i=a.ally;
         if(!i||!s.party[i].hp)continue;
         const ranged=i===2||i===4;
-        clocks[i]=Math.max(0,clocks[i]-dt);
-        a.recovery=Math.max(0,(a.recovery||0)-dt);
+        clocks[i]=countdown(clocks[i],dt);
+        a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
         // Talpor's prayer and spirit fire require a clear casting position.
@@ -1074,7 +1075,7 @@
           continue;
         }
         const m=a.enemy;
-        a.wind=Math.max(0,a.wind-dt);
+        a.wind=countdown(a.wind,dt);
         if(a.wind)continue;
         a.enemy=null;a.recovery=.46;
         // Talpor is healing the company, not attacking the selected enemy.
