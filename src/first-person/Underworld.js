@@ -2506,16 +2506,28 @@
       this.stepToContact(dt,input,true);
     }
     stepToContact(dt,input,allowAttack){
-      // A step or turn after contact cannot carry the target out of reach
-      // retroactively. Keep the original direction and target at windup.
-      const contact=this.pendingStrike?.remaining;
-      if(contact>0&&beforeExpiry(contact,dt)&&this.pendingStrike.target&&
-        (input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked)){
-        this.advanceStep(contact,input,false);
-        if(this.s.dead||this.s.won)return;
-        dt-=contact;
+      // Snapshot deadlines before advancing. Movement after an impact cannot
+      // change reach or guard angle, and a cancelled attack cannot stall time.
+      let contacts;
+      if(input.forward||input.side||input.turn||input.tilt||this.timers.evade||this.locked){
+        const strike=this.pendingStrike;
+        if(strike?.target&&strike.remaining>0&&beforeExpiry(strike.remaining,dt))contacts=[strike.remaining];
+        if(this.s.combat)for(const foe of this.mobs){
+          if(foe.wind>0&&beforeExpiry(foe.wind,dt)&&!foe.casting&&foe.mode==='chase'&&!this.suspended(foe))
+            (contacts??=[]).push(foe.wind);
+        }
       }
-      this.advanceStep(dt,input,allowAttack);
+      let elapsed=0;
+      if(contacts){
+        if(contacts.length>1)contacts.sort((a,b)=>a-b);
+        for(const contact of contacts){
+          if(contact<=elapsed)continue;
+          this.advanceStep(contact-elapsed,input,false);
+          if(this.s.dead||this.s.won)return;
+          elapsed=contact;
+        }
+      }
+      this.advanceStep(dt-elapsed,input,allowAttack);
     }
     advanceStep(dt,input,allowAttack){
       const gallery=this.s.n===5&&(this.galleryStrike||this.galleryImpact);
