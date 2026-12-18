@@ -58,3 +58,7 @@ Determine sprint speed from available stamina before sliding. Spend stamina and 
 ### Chronicle recovery
 
 Render only text entries in the journal and escape them as usual. Keep unrecognized entries intact in storage. Keyboard and simulated touch tests verify that valid entries remain visible in order and the history survives saving.
+
+### Idle patrol reversals
+
+Use the resolved slide direction and the existing planted turn for idle enemies. The pivot keeps the feet still while the body turns at up to four radians per second. Pursuit, returns and combat backsteps retain their own timing. Independent two-minute patrols covered 47.85–47.90 m at 30, 60 and 120 Hz. All 480 encounter records matched baseline. All six campaign runs won, with a one-pace difference on three routes.

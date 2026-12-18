@@ -1945,7 +1945,10 @@
       const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
-      locomotion(m,x,y,dt,undefined,m.mode==='chase'?7:4);
+      const rate=m.mode==='chase'?7:4;
+      // Idle patrols plant their feet on reversals. Keep combat backsteps free.
+      const pivot=m.mode==='idle'?plantForTurn(m,x,y,rate*dt):undefined;
+      locomotion(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
