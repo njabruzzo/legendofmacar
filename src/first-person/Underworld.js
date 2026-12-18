@@ -471,6 +471,12 @@
           if(!Number.isSafeInteger(m.ac)){
             m.ac=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ac:13;
           }
+          // Melee compares wards with weapon bonuses. Recover malformed
+          // values before either Macar or a companion can land a hit.
+          if(typeof m.ward==='string'&&/^\d+$/.test(m.ward))m.ward=Number(m.ward);
+          if(!Number.isSafeInteger(m.ward)||m.ward<0){
+            m.ward=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ward:0;
+          }
           if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
           // Invalid transient timers must not interrupt the first combat tick.
           for(const key of ['recovery','stagger','flash','resetStep']){
