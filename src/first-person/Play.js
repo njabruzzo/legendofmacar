@@ -26,7 +26,7 @@
     try{return JSON.parse(text);}catch(e){return null;}
   }
   function read(key){return decode(rawRead(key));}
-  function store(key,obj){
+  function store(key,obj,skipUnchanged=false){
     if(unread.has(key)||key===saveId&&preserveSave||
       pausedRead&&(key===saveId||key===saveId+'.safe'))return false;
     try{
@@ -43,6 +43,9 @@
       const saved=(key===saveId||key===checkpoint)&&(obj.combat||obj.dead)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
       const encoded=JSON.stringify(saved);
+      // A closing renderer can still see its own snapshot after a peer saves.
+      // Do not replay a completed pause save on subsequent lifecycle events.
+      if(skipUnchanged&&key===saveId&&encoded===expectedSave)return true;
       localStorage.setItem(key,encoded);
       if(key===saveId)expectedSave=encoded;
       return true;
@@ -1354,13 +1357,13 @@
   document.addEventListener('pointerout',()=>{$('tip').hidden=true;});
   function pause(){
     if(!g)return;
-    clearInput();store(saveId,g.s);if(!panel)show('menu');
+    clearInput();store(saveId,g.s,!!panel);if(!panel)show('menu');
   }
   window.addEventListener('blur',pause);
   window.addEventListener('pagehide',e=>{
     // A back/forward-cache entry keeps the same game and input state alive.
     // Require deliberate resume even if blur or visibilitychange did not run.
-    if(e?.persisted)pause();else if(g)store(saveId,g.s);
+    if(e?.persisted)pause();else if(g)store(saveId,g.s,true);
   });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();
