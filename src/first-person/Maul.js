@@ -3,13 +3,18 @@
  * in the renderer, so pause, reduced motion and replay are deterministic. */
 (function(root){
   'use strict';
-  const timing=Object.freeze({duration:.57,contact:.20,dig:.42});
+  const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const idle=[980,716,-.32],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
-  function pose({remaining=0,digging=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
+  function scoop(digging,quiet){
+    const t=1-(digging%timing.dig)/timing.dig;
+    const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
+    return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
+  }
+  function pose({remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
     let p=idle,phase='idle';
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
@@ -22,10 +27,13 @@
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
       // Each accepted dig adds one stroke without restarting the current one.
-      const t=1-(digging%timing.dig)/timing.dig;
-      const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
-      p=mix(idle,[832,695,-.94],quiet?depth*.08:depth);
+      p=scoop(digging,quiet);
       phase='dig';
+    }
+    if(interruptedDig>0&&remaining>0){
+      // Meet the regular windup before release without delaying contact.
+      const elapsed=(casting?timing.cast:timing.duration)-remaining;
+      if(elapsed<.12)p=mix(scoop(interruptedDig,quiet),p,elapsed/.12);
     }
     // Blend from the current stroke throughout the 120 ms guard transition.
     if(blocking){

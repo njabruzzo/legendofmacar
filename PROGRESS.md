@@ -437,3 +437,5 @@ At 1.35 seconds the combat notice outlasted the 0.85-second window to start a ri
 - REL-01 • MapHeadingRecovery reproduced a crash and stale headings before the first tick. #630 derives the map direction from restored yaw. CI 50217929843 passed at e0c2662. Pages 50218748363 deployed de50ce3. #627 Chrome run 50217745324 confirmed saved guide diamonds on laptop and emulated phone. Combined staging including #629 passed 860 first-person checks with unchanged encounter results.
 
 - CTRL-01 • #634 fixed right clicks ignored during drag-look. GuardPointer checks both release orders. CI 50219217124 passed at ee199b9. Verify the native mouse chord in Chrome. #631 Chrome run 50218645150 confirmed journal tracking with laptop clicks and emulated phone taps.
+
+- RENDER-01 • DigToStrike reproduced a head and grip snap when cancelling excavation with a maul attack or rune. Blend from the interrupted pose through windup. Combined staging passed 870 checks with unchanged encounters. Verify Chrome samples in both motion settings. #637 run 50220127661 confirmed native right-button guard during drag on laptop and emulated phone.

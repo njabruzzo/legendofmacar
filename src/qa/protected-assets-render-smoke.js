@@ -129,9 +129,10 @@ async function checkMaul(p,vp){
       throw Error('Hidden maul layer');
     const {contact}=MacarMaul.timing;
     const phases=[];
-    function sample(){
-      MacarView.render(g,false);
-      const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time});
+    function sample(quiet=false){
+      MacarView.render(g,quiet);
+      const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time,
+        digging:g.timers.dig,interruptedDig:g.interruptedDig,quiet});
       function check(center,span,label){
         for(const side of [-1,1]){
           const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
@@ -161,8 +162,23 @@ async function checkMaul(p,vp){
     }
     if(!phases.includes('windup')||!phases.includes('contact')||!phases.includes('recovery'))
       throw Error('Incomplete guarded attack '+phases.join(', '));
+    for(let n=0;n<30;n++)g.tick(.02,{});
+    const site=g.items.find(item=>item.act==='dig'),area=g.world.areas[site.ix];
+    g.s.ix=site.ix;
+    Object.assign(g.p,{x:area.x,y:area.y,yaw:MacarWorld.bearing(area,site)});
+    g.command('use');
+    for(let n=0;n<15;n++)g.tick(.01,{});
+    if(!g.timers.dig)throw Error('Dig failed to start');
+    const before=[sample(),sample(true)];
+    g.command('attack');
+    if(g.timers.dig||!g.timers.swing)throw Error('Attack failed to interrupt dig');
+    for(const quiet of [false,true]){
+      const a=before[Number(quiet)],b=sample(quiet);
+      if(Math.hypot(a.x-b.x,a.y-b.y)>.01)throw Error('Maul snapped out of dig');
+    }
     return phases;
   });
+  console.log('PASS '+vp+' interrupted scoop in both motion settings');
   console.log('PASS '+vp+' continuous guard release');
   console.log('PASS '+vp+' both hands and maul head visible through '+phases.join(', '));
 }

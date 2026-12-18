@@ -1886,7 +1886,7 @@
     const dynamic=finish().sort((a,b)=>texture(a.key).kind-texture(b.key).kind);
     dynamic.unshift(...animalBatches,...figures);
     renderer.draw({eye,right,up,forward,scale:[fx,fy],lamps,mist,flicker,spell:tm.spell*1.7},geo,dynamic);
-    paintMaul($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,blocking:g.guardPose,
+    paintMaul($('maul'),root.MacarMaul.pose({remaining:tm.swing,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
       casting:g.swingKind==='rune',time:t,walk,sway,quiet}));
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
