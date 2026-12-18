@@ -67,3 +67,16 @@ for(const hz of [30,60,90]){
   assert.equal(hits(),4,'Held attack cadence changed at '+hz+'Hz');
 }
 console.log('Maul delayed contact, single impact, committed aim, range/cover, bonuses, cancellation, saves and repeat passed');
+
+for(const hz of [30,50,60,90,120,144,240]){
+  const {g,hits}=duel();
+  g.receive=()=>{};g.recoil=()=>{};
+  g.strike();
+  const deadline=3*timing.duration+timing.contact;
+  const frames=Math.ceil(deadline*hz-1e-8);
+  for(let i=0;i<frames-1;i++)g.tick(1/hz,{attack:true});
+  assert.equal(hits(),3,'Fourth hit landed early at '+hz+' Hz');
+  g.tick(1/hz,{attack:true});
+  assert.equal(hits(),4,'Fourth hit missed its deadline at '+hz+' Hz');
+  assert(Math.abs(g.timers.swing-(4*timing.duration-frames/hz))<1e-8,'Recovery drift at '+hz+' Hz');
+}

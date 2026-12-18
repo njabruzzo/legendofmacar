@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Sprint recovery · 18 December
+
+StaminaDelay found a 22 ms recovery penalty at 30 Hz when sprint ended 11 ms into a stride. Exhaustion and queued Block now start the delay at the final expense. Check the stamina meter during a sprint into Block on a phone.
+
+## Turning stride · 18 December
+
+TurningStride measured 12.89 mm drift in a 100 ms open-floor turn at 30 Hz. After integrating the arc, 56 samples at 30–240 Hz stayed within 1e-9 m of the expected position, including a guard transition. Wall sliding still resolves once per stride. Check tight doorways with keyboard turning on hardware.
+
 ## Enemy recovery · 18 December
 
 SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on four of seven frame rates. All 42 boundary cases and 216 variable-step checks passed locally after aligning these timers with companion cooldowns. Check the first warning after loading a fight on hardware.
@@ -412,3 +420,21 @@ EmptyGuard checks two incoming bolts 12 ms apart. Spending the last 10 stamina n
 ## Guard recovery · 18 December
 
 GuardDeadline caught up to 15 ms of extra stun after a 5 ms impact. Melee and projectiles now use contact time when saving and ending the 560 ms guard break. Check a mid-stun reload while holding Block on hardware.
+
+## Music fallback · 18 December
+
+ScoreDevice reproduced a rejected startup promise when both the decoder and synthesizer failed. Missing voices can resume on the next score update. A completely unavailable synthesis graph leaves music silent until reload. Test a device route change during combat on hardware.
+
+FullscreenFailure covers both directions with throws, rejected promises and legacy void results. Verify exit while browser permissions change and confirm Menu reopens on hardware.
+
+PenRelease checks that lifting the tip ends an attack, guard or camera drag with the barrel held. Verify both release orders using a physical stylus.
+
+TalentRecovery reproduced lost training when all three ranks were stored as single digits in text. Verify Iron lungs remains capped after loading a rank-three checkpoint. Existing numeric ranks are unchanged.
+
+StaminaDelay reproduced missing recovery on the frame a rune finishes with Block held. Check the meter stops when the maul rises on a low-refresh display.
+
+StaminaMeter checks crossing both Strike and Dodge marks in either direction within the HUD refresh interval. Verify meter and action hints while alternating sprint and recovery on hardware.
+
+DoseBolts verifies the first poison dose two seconds after projectile contact across reloads at seven rates. Check the poison cue and health change after a spider bite or drow spell on hardware.
+
+StorageRecovery covers a missing primary and truncated safe slot. Preserve the original safe bytes before autosaving, or pause writes if recovery is occupied. Check recovery messaging in a disposable browser profile.

@@ -283,6 +283,21 @@
         pixels[i+3]=255*heat*Math.min(1,(1-v)*6,v*7);
       }
       ctx.putImageData(fire,0,0);
+    }else if(key==='honedSteel'){
+      // A narrow whetted edge and a darker fuller run along the blade.
+      const img=ctx.createImageData(c.width,c.height);
+      for(let x=0;x<c.width;x++){
+        const u=x/(c.width-1);
+        const edge=Math.max(0,1-u*4);
+        const grain=5*Math.sin(1.7*x)+3*Math.cos(3.1*x);
+        for(let y=0;y<c.height;y++){
+          const v=y/(c.height-1);
+          const value=91+112*edge+43*u+grain+12*Math.cos(6*v+u*.8);
+          const i=(y*c.width+x)*4;
+          img.data[i]=value;img.data[i+1]=value;img.data[i+2]=value;img.data[i+3]=255;
+        }
+      }
+      ctx.putImageData(img,0,0);
     }else if(key==='bone'){
       // Opaque neutral grain keeps the existing bone tints and light response.
       // Bake one small tile once; never generate noise in the render loop.
@@ -306,7 +321,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'||key==='bone'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'||key==='bone'||key==='honedSteel'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -981,6 +996,14 @@
         shadow(a,a.z+.023,.98,.74);
         model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
         card('glare',a,a.z+.24,1.33,1.49,.51,-.06);
+      }else if(a.act==='crown'||a.act==='tooth'){
+        // Keep the jaws in place when the crown gives way to the tooth.
+        const crowned=a.act==='crown',size=crowned?.83:.31;
+        const base=a.z+(crowned?.87:.26);
+        shadow(a,a.z+.025,.95,.41);
+        card('altar',a,a.z-.044,1.28,1.28,1.04);
+        card('glare',a,base-size*.25,size*1.5,size*1.5,quiet?.65:.65+.13*Math.sin(t*3),.012);
+        card(a.act,a,base,size,size,1.18,.024);
       }else if(a.act==='trap'){
         const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
         quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);
@@ -1296,9 +1319,14 @@
           }
         }
         const start=at(A),end=at(B),shading=facets||(col===skin&&boneShades);
+        // Polish opposite bevels of the skeleton blade. Leave the flats
+        // textured so the edge stays legible against fire and dark stone.
+        const edge=m.art==='skeleton'&&key==='iron'?tint([.72,.93,1.17]):null;
         for(let i=0;i<N;i++){
           const k=(i+1)%N;
-          for(let j=0;j<3;j++)quad(key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],shading?shading[i]:tone);
+          const polished=edge&&(i===0||i===N/2);
+          const color=polished?edge:shading?shading[i]:tone;
+          for(let j=0;j<3;j++)quad(polished?'honedSteel':key,rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],color);
           // Pack pairs of cap triangles into quads on the king's head
           // and helmet underside. Keep both ends sealed during collapse.
           if(kingHead){
@@ -1321,16 +1349,12 @@
         // The jaw opens through the strike rather than snapping shut at contact.
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
-        bone([0,0,.43],neck,.029);
+        bone([0,0,.43],chest,.029);
+        bone(chest,neck,.029);
         bone([-.115,0,.45],[.115,0,.45],.056,.049);
-        bone([-.17,y,.742],[.17,y,.742],.029);
+        bone([0,y+.073,.742],[0,y*.6+.088,.623],.019,.012);
         for(const side of [-1,1]){
-          for(let i=0;i<4;i++){
-            const h=.709-i*.046,d=y*(h-.45)/.28;
-            const edge=[side*(.146-i*.012),d,h-.013];
-            bone([0,d-.018,h],edge,.016);
-            bone(edge,[0,d+.082,h-.023],.016);
-          }
+          bone([0,y+.073,.74],[side*.166,y,.749],.019);
           const step=side*gait,sideStep=side*lateral;
           const footLift=Math.max(0,side*liftPhase)*.56;
           const knee=[side*.09+sideStep*.32,.035+step*.5,.245+footLift*.5];
@@ -1355,6 +1379,41 @@
             part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
           }
         }
+        // Sweep a bevelled strip from the spine around each side. Shared
+        // rings keep the rib continuous without caps at every bend.
+        const ribTones=directions.map(([c,s])=>tint(skin.map(v=>v*(.86+.31*c+.18*s))));
+        const widths=[.105,.132,.144,.141,.126];
+        for(const side of [-1,1]){
+          for(let i=0;i<widths.length;i++){
+            const w=widths[i],h=.722-i*.036;
+            // Lower ribs turn up and stop short of the sternum.
+            const end=i<3?.009:i===3?.043:.073;
+            let last;
+            function ring(x,depth,height,nx,ny,close=false){
+              const center=y*(height-.45)/.28+depth;
+              const next=[];
+              for(let j=0;j<N;j++){
+                const [c,s]=directions[j];
+                next.push(project(side*(x+nx*s*.009),center+ny*s*.009,height+c*.012));
+              }
+              if(last)for(let j=0;j<N;j++){
+                const k=(j+1)%N;
+                quad('bone',last[j],last[k],next[k],next[j],ribTones[j]);
+              }
+              if(close){
+                const cap=project(side*x,center,height);
+                for(let j=0;j<N;j++)quad('bone',cap,next[j],next[(j+1)%N],cap,ribTones[j]);
+              }
+              last=next;
+            }
+            ring(0,-.008,h,0,-1);
+            ring(w*.68,.002,h-.009,.5,-.85);
+            ring(w,.038,h-.025,1,0);
+            ring(w*.89,.074,h-.036,.7,.7);
+            ring((w+end)*.5,.095,h-.031,.25,1);
+            ring(end,i<3?.082:.09,h-.016,0,1,true);
+          }
+        }
         skull(y,jaw);
         return weaponContact;
       }
@@ -1364,7 +1423,12 @@
         const soft=renderer.soft,rear=soft?.096:.08314;
         const ivory=tint([.62,.57,.49]),boneLight=tint([.50,.46,.41]),ochre=tint([.36,.30,.24]);
         const shade=tint([.21,.18,.16]),umber=tint([.105,.075,.064]),hollow=[.022,.012,.012];
-        const enamel=tint([.76,.69,.54]),ember=[1.6,.14,.022],fire=[2,.86,.19];
+        const enamel=tint([.76,.69,.54]);
+        // A defeated skeleton loses its eye light as it settles. Keep the
+        // sockets and eye geometry intact; reduced motion settles at once.
+        const glow=1-Math.min(1,Math.max(0,fall/(Math.PI*.5)));
+        const eyeTint=color=>color.map((value,i)=>value*glow+hollow[i]*(1-glow));
+        const ember=eyeTint([1.6,.14,.022]),fire=eyeTint([2,.86,.19]);
         for(const side of [-1,1]){
           const at=(x,d,h)=>project(side*x,y+d,h);
           const facet=(color,a,b,c,d=c)=>quad(color===hollow||color===ember||color===fire?'plain':'bone',a,b,c,d,color);

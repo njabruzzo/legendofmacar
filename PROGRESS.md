@@ -1,6 +1,14 @@
 # Current development state
 
+PoisonPreview reproduces fatal poison on the first frame after explicit checkpoint loads from the menu and defeat screen. Both now offer camp before time resumes outside combat. Rest costs one ration in the fixture and leaves the manual checkpoint intact. Automatic boot behavior is unchanged.
+
 ## Book I · 18 December 2026
+
+- BoltAudio checks the maul impact pan for left, center and right contacts after a target moves during windup. Compare hits and misses on headphones in the entrance hall. The automated check measures Web Audio parameters only.
+
+- CameraSettle checks the walk response at 100 ms and both maul grip positions at seven rates. The 30 Hz start now matches the 60 Hz reference. Compare starting and stopping on a phone with motion enabled and reduced.
+
+- Skeleton swords now catch light along opposing steel bevels. SkeletonBladeContact checks the bevels and contact point through the swing. Blind Canvas and software WebGL review favored the steel against torchlight. Next check blade visibility in the Chapel of Teeth on a physical phone, especially edge-on.
 
 - CreatureBackstep checks reverse stride phase and generated vertices for four creature types after combat contact. Preserve heading, total distance and reduced motion. Inspect diagonal resets beside walls in motion on device.
 
@@ -66,3 +74,17 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
 
 - RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.
+
+- MixerFailure · Mute and volume settings survive a rejected gain ramp. Direct application is best effort if the device also rejects level writes. Verify audible output and settings persistence after switching audio routes on hardware.
+
+GalleryFallback checks the painted hero portrait and closing the sheet after failed initial rendering or rotation. Verify on hardware after a graphics context interruption.
+
+ExperienceRecovery reproduced loss of 9,999 XP on loading a text counter. Both slots now retain 18,000 and grant the next level once at 18,001. Verify journal progress on a device after resuming.
+
+ReadyFrame verifies Rune and Drink labels clear on the first usable frame after a cooldown. Check badge timing during combat on touch hardware.
+
+EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impact position for water protection. Check the quench cue when strafing out of the pool on hardware.
+
+MaulMaterial found a missing quadratic path operation when integrating #803 df930aa with #798. All 80 material assertions pass with the updated recorder. Native canvas drew 132 nonempty frames at each of two widths.
+
+18 December visual review · Two independent AI reviewers per comparison saw randomized static pairs. Both preferred the production grip over #803 at five desktop and portrait poses for thumb and fingertip separation. Both preferred the production spirit fade over #796 across four exploration distances for clearer floor and doorway visibility. The combat control matched pixel for pixel. Retain both production versions pending revised candidates and full motion review.
