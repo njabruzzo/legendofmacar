@@ -108,11 +108,61 @@
       shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
       shoulderFar:[shoulder.x+nx*85,shoulder.y+ny*85]};
   }
+  // Experimental camera-space volumetric upper sleeve. Project a small
+  // closed mesh with actual depth and normals onto the existing hand canvas.
+  // Keep the established screen-space shoulder/elbow anchors and maul timing.
+  const armLens=900,armCenterX=640,armCenterY=480;
+  const armRingProfile=Object.freeze([[-.13,36],[0,60],[.22,69],[.56,88],[1,85]]);
+  const armSides=12;
+  const armRingSamples=Array.from({length:armSides},(_,i)=>{
+    const theta=i*2*Math.PI/armSides;
+    return [Math.cos(theta),Math.sin(theta)];
+  });
+  const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const unit3=a=>{const length=Math.hypot(...a);return a.map(v=>v/length);};
+  const armLight=unit3([-.45,-.6,-1]);
+  const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
+  const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
+  function upperArmMesh(elbow,left){
+    const shoulder=shoulderAnchor(left);
+    const start=unprojectArm(elbow,1.35),end=unprojectArm(shoulder,1.0);
+    const delta=sub3(end,start),axis=unit3(delta);
+    const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
+    const centers=[],rings=[],faces=[];
+    for(const [t,width] of armRingProfile){
+      const center=start.map((x,i)=>x+t*delta[i]),radius=width*center[2]/armLens;
+      centers.push(center);
+      rings.push(armRingSamples.map(([c,s])=>center.map((x,i)=>
+        x+radius*(c*u[i]+.72*s*v[i]))));
+    }
+    function face(vertices){
+      const normal=unit3(cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0])));
+      const center=[0,0,0];
+      for(const vertex of vertices)for(let i=0;i<3;i++)center[i]+=vertex[i]/vertices.length;
+      if(dot3(normal,center)>=0)return; // back face
+      const shade=.46+.64*Math.max(0,dot3(normal,armLight));
+      const color='rgb('+[132,76,52].map(c=>Math.round(c*shade)).join(',')+')';
+      faces.push({depth:center[2],normal,points:vertices.map(projectArm),color});
+    }
+    for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
+      const n=(j+1)%armSides;
+      face([rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]]);
+    }
+    face(rings[0].slice().reverse());
+    face(rings.at(-1));
+    faces.sort((a,b)=>b.depth-a.depth);
+    return {centers:centers.map(projectArm),rings,faces};
+  }
+  function drawUpperArm(ctx,elbow,left){
+    for(const face of upperArmMesh(elbow,left).faces){
+      // Match fill and thin stroke to close antialias seams between facets.
+      polygon(ctx,face.points,face.color,face.color,.65);
+    }
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
-    const {near:elbowNear,far:elbowFar,shoulderNear,shoulderFar}=sleeveGeometry(elbow,left);
-    const sleeve=gradient(ctx,...elbowNear,...elbowFar,['#251719','#502d25','#87513a','#512e25','#351f1b']);
-    polygon(ctx,[elbowNear,elbowFar,shoulderFar,shoulderNear],sleeve,null);
-    ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
+    drawUpperArm(ctx,elbow,left);
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
@@ -302,6 +352,6 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,draw};
+  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
