@@ -821,7 +821,7 @@
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
           simple('trade','Potion · 10 gold','potion','',s.bag.gp<10)+simple('trade','Rations · 5 gold','rations','',s.bag.gp<5)+simple('trade','Starmetal · 25 gold','starmetal','',s.bag.gp<25)+(s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
       case 'travel':
-        title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+Object.keys(s.floors).map(n=>simple('go',roman(Number(n))+' · '+floors[n],n,'',Number(n)===s.n)).join('');break;
+        title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+floors.map((name,n)=>n&&Object.hasOwn(s.floors,n)?simple('go',roman(n)+' · '+name,n,'',n===s.n):'').join('');break;
       case 'descend':
         title=floors[arg];eyebrow='Descending to floor '+roman(arg);
         t=descentWarning(arg)+
