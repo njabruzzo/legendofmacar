@@ -13,15 +13,15 @@ for(const soft of [true,false])for(const key of ['skeleton','fangedSkeleton']){
       const offset=-.10*wind+.14*strike-.10*hit;
       const faces=[];
       const fighter=build({soft},(material,a,b,c,d,color)=>{
-        if(material!=='plain')return;
+        if(material!=='plain'&&material!=='bone')return;
         const local=[a,b,c,d].map(([x,y,z])=>[x*cs+y*sn,x*sn-y*cs-offset,z]);
-        if(local.every(([x,d,z])=>Math.abs(d)<.15&&z>.79&&Math.abs(x)<.11))faces.push({local,color});
+        if(local.every(([x,d,z])=>Math.abs(d)<.15&&z>.79&&Math.abs(x)<.11))faces.push({local,color,material});
       });
       fighter({art:'skeleton',key,x:0,y:0,size:1/.88,yaw},0,0,wind,strike,hit);
-      const points=faces.flatMap(f=>f.local);
+      const points=faces.filter(f=>f.material==='bone').flatMap(f=>f.local);
       for(const side of [-1,1]){
         const eye=faces.find(({color,local})=>color[0]>1.5&&color[1]<.2&&local.every(([x])=>side*x>0));
-        assert(eye&&eye.local.every(([,d,z])=>d>.078&&d<.113&&z>.91&&z<.95),'Ember under brow');
+        assert(eye&&eye.material==='plain'&&eye.local.every(([,d,z])=>d>.078&&d<.113&&z>.91&&z<.95),'Ember under brow');
         assert(points.some(([x,d,z])=>side*x>.088&&d>.045&&z<.91),'Projecting cheekbone');
         assert.equal(points.some(([x,d,z])=>side*x>.03&&d>.124&&z<.85),key==='fangedSkeleton','Extended canine');
       }

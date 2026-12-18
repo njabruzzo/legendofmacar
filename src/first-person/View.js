@@ -262,6 +262,21 @@
         pixels[i+3]=255*heat*Math.min(1,(1-v)*6,v*7);
       }
       ctx.putImageData(fire,0,0);
+    }else if(key==='bone'){
+      // Opaque neutral grain keeps the existing bone tints and light response.
+      // Bake one small tile once; never generate noise in the render loop.
+      const img=ctx.createImageData(c.width,c.height),pixels=img.data;
+      let seed=421;
+      for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        const u=x/c.width,v=y/c.height,i=4*(y*c.width+x);
+        const grain=(seed/4294967296-.5)*5;
+        const mottling=8*Math.sin(6*u+1.3*Math.sin(5*v))+4*Math.cos(9*v-4*u);
+        const pores=Math.max(0,Math.sin(13*u+2*Math.sin(7*v))+.55*Math.cos(11*v+u))**4;
+        const shade=Math.max(156,Math.min(255,242+grain+mottling-4*pores));
+        pixels[i]=pixels[i+1]=pixels[i+2]=shade;pixels[i+3]=255;
+      }
+      ctx.putImageData(img,0,0);
     }else if(key==='plain'){
       ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
     }else{
@@ -270,7 +285,7 @@
       for(const [t,alpha] of [[0,.97],[.25,.64],[.58,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+alpha+')');
       ctx.fillStyle=grad;ctx.fillRect(0,0,96,96);
     }
-    const res={c,tile:material,kind:material||key==='plain'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
+    const res={c,tile:material,kind:material||key==='plain'||key==='bone'?0:key==='shade'?3:['aura','attack','glare','shaft','sheen','caustics','steam','wildfire','battleCry','blessing'].includes(key)?4:2};
     textures.set(key,res);return res;
   }
   const vertex=`
@@ -1235,7 +1250,7 @@
       const phase=gait*(m.moveForward??1)+lateral*(m.moveSide??0);
       const liftPhase=Math.sign(phase)*Math.min(.075,Math.hypot(gait,lateral));
       if(m.art==='skeleton'){
-        const bone=(a,b,r,w=r)=>part(a,b,r,w,'plain',skin);
+        const bone=(a,b,r,w=r)=>part(a,b,r,w,'bone',skin);
         // The jaw opens through the strike rather than snapping shut at contact.
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
@@ -1285,7 +1300,7 @@
         const enamel=tint([.76,.69,.54]),ember=[1.6,.14,.022],fire=[2,.86,.19];
         for(const side of [-1,1]){
           const at=(x,d,h)=>project(side*x,y+d,h);
-          const facet=(color,a,b,c,d=c)=>quad('plain',a,b,c,d,color);
+          const facet=(color,a,b,c,d=c)=>quad(color===hollow||color===ember||color===fire?'plain':'bone',a,b,c,d,color);
           const lit=side<0?ivory:boneLight;
           const arc=(width,depth,h)=>[at(0,-rear*depth,h),at(.071*width,-.070*depth,h),
             at(.098*width,0,h),at(.079*width,.050*depth,h),at(0,.074*depth,h)];
