@@ -39,6 +39,25 @@ for(const count of [0,1,2,3,4]){
   assert.equal(g.allies,count);
 }
 
+// A pulled lever and empty guard room survive a lost guardian marker.
+for(const marker of [undefined,null]){
+  g=new Expedition(book,null,()=>.5);
+  use('door');
+  const live=JSON.parse(JSON.stringify(g.s));
+  live.floors[1].guard=marker;
+  live.floors[1].lever=true;
+  const contested=new Expedition(book,live,()=>.5);
+  assert(!contested.floor.guard,'a live guardian prevents inferred completion');
+  win(g.s.ix);
+  use('lever');
+  g.floor.guard=marker;
+  reload();
+  assert.equal(g.guide.goal.act,'lift');
+  assert.equal(g.objective()[0],'A way down');
+  use('lift');
+  assert.equal(g.fx.travel,2);
+}
+
 // Take all lifts to bypass both relics. The first objective is still the
 // king. Only his defeat should redirect the compass to the arrival lift.
 for(let n=2;n<=10;n++){

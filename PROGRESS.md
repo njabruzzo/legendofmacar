@@ -4,6 +4,8 @@ PoisonPreview reproduces fatal poison on the first frame after explicit checkpoi
 
 ## Book I · 18 December 2026
 
+- QuestCompass checks that a pulled lever and an empty guardian group restore the ruby lift when a save loses the guard flag. A living group prevents this repair.
+
 - BoltAudio checks the maul impact pan for left, center and right contacts after a target moves during windup. Compare hits and misses on headphones in the entrance hall. The automated check measures Web Audio parameters only.
 
 - CameraSettle checks the walk response at 100 ms and both maul grip positions at seven rates. The 30 Hz start now matches the 60 Hz reference. Compare starting and stopping on a phone with motion enabled and reduced.
