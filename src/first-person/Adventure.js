@@ -149,7 +149,19 @@
       }
       // Textual false values must not unlock stairs, vaults or the final ritual.
       for(const key of ['guard','lever','boss']){
-        if(typeof floor[key]==='string')floor[key]=recoverFlag(floor[key]);
+        const value=floor[key];
+        if(value==null||value===0||value===1||typeof value==='boolean')continue;
+        const flag=recoverFlag(value);
+        floor[key]=flag===true;
+        if(key!=='boss'||typeof flag==='boolean'||n===1)continue;
+        // A corrupt marker cannot open stairs on its own. A cleared boss
+        // chamber or a surviving escort can still establish the kill.
+        const boss=Table.level(n).boss.key;
+        const room=maps[n].find(r=>r.foes.includes(boss));
+        if(!room)continue;
+        const group=floor.foes?.[room.ix];
+        floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
+          floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
       for(const key of ['open','vaults','traps','awake']){
         const flags=floor[key];
