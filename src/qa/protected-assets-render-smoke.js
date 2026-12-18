@@ -1423,6 +1423,30 @@ async function checkSprintReturn(p,vp){
   console.log('ok    '+vp+' companion sprint '+JSON.stringify(result));
 }
 
+async function checkRestoredStrike(p,vp){
+  await p.evaluate(async()=>{
+    const book=await(await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const {Expedition}=MacarWorld;
+    const seed=new Expedition(book,null,()=>.5);
+    seed.spawn(0,['orc'],false);
+    Object.assign(seed.floor.foes[0][0],{x:seed.p.x,y:seed.p.y-1.7,mode:'idle',hp:100,max:100});
+    seed.s.flags.crownChoice='wear';
+    seed.s.combat={round:{toString:null},initiative:{toString:null}};
+    for(const action of ['attack','power']){
+      const g=new Expedition(book,JSON.parse(JSON.stringify(seed.s)),()=>.5);
+      const orc=g.floor.foes[0][0];
+      g.alert(0);
+      g.roll=()=>1;
+      g.command(action,0);
+      for(let n=0;n<12&&g.pendingStrike;n++)g.tick(.02,{});
+      MacarView.render(g,false,'Hybrid');
+      if(g.s.combat?.round!==1||orc.hp>=100||g.s.log.filter(t=>t.includes('Crown thrall')).length!==1)
+        throw Error('Restored '+action+' missed the first round or crown assist');
+    }
+  });
+  console.log('PASS '+vp+' restored combat counters and crown assist');
+}
+
 async function checkDoorwayStrike(p,vp){
   const cases=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -1618,6 +1642,7 @@ async function runExpedition(base,vp,browser){
     await checkCompany(p,vp);
     await checkCheckpointRetry(p,vp);
     await checkSprintReturn(p,vp);
+    await checkRestoredStrike(p,vp);
     await checkDoorwayStrike(p,vp);
     await checkSettledUploads(p,vp);
     await checkSoftwareRigs(p,vp);
