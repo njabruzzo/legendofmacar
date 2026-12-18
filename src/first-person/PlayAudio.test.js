@@ -20,11 +20,11 @@ function node(kind){
     start(){this.started=true;},stop(){this.stopped=true;}};
   nodes.push(n);if(kind==='source'||kind==='osc')voices.push(n);return n;
 }
-const effects={},ambience={},opts={sound:true};
+const effects={},ambience={},opts={sound:true},document={hidden:false};
 const sound={currentTime:1,state:'running',createBufferSource:()=>node('source'),
   createGain:()=>node('gain'),createBiquadFilter:()=>node('filter'),
   createStereoPanner:()=>node('pan'),createOscillator:()=>node('osc')};
-const context={sound,grain:{},opts,master:{},buses:{effects,ambience},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+const context={sound,grain:{},opts,document,master:{},buses:{effects,ambience},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
 vm.runInNewContext(helpers,context);
 for(let i=0;i<3;i++)context.noise(.2,800,.4,-.5,ambience);
 context.play([100,200],.2);
@@ -42,3 +42,27 @@ assert(nodes.every(n=>n.disconnects===1),'each completed transient must release 
 opts.sound=false;context.noise(.2,800,.4);context.play([100]);
 assert.equal(voices.length,5);
 console.log('Transient combat, footfall and cue audio nodes are released after playback.');
+
+// Queued inputs while suspended must not build up transient voices to
+// play all at once when the user returns to the dungeon.
+opts.sound=true;document.hidden=true;
+context.noise(.2,800,.4);context.play([100,200]);
+assert.equal(voices.length,5,'Do not queue sounds while the tab is hidden');
+assert.equal(nodes.length,16,'Hidden cues must not allocate audio nodes');
+document.hidden=false;context.noise(.2,800,.4);context.play([100]);
+assert.equal(voices.length,7,'Visible cues resume normally');
+// Direct brother cues and ambient calls must respect the same gate.
+const sceneStart=source.indexOf('  function soundscape(){');
+const sceneEnd=source.indexOf('  async function setAudioActive(',sceneStart);
+const chimeStart=source.indexOf('  function chime(fx){');
+const chimeEnd=source.indexOf('  const paths=',chimeStart);
+let signals=0;
+const world={document,opts,sound,buses:{effects,ambience},g:{allies:4},
+  air:{gain:{setTargetAtTime(){throw Error('Hidden ambience updated');}}},
+  MacarScore:{signal(){signals++;}}};
+vm.runInNewContext(source.slice(sceneStart,sceneEnd)+source.slice(chimeStart,chimeEnd),world);
+document.hidden=true;world.soundscape();world.chime({speech:{brother:1}});
+assert.equal(signals,0,'No hidden brother call');
+document.hidden=false;world.chime({speech:{brother:1}});
+assert.equal(signals,1,'Visible brother call preserved');
+console.log('Hidden tab cues suppressed without changing the visible mix.');

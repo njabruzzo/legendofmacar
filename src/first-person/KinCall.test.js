@@ -4,6 +4,7 @@ const source=require('node:fs').readFileSync(require.resolve('./Play'),'utf8');
 const start=source.indexOf('  function soundscape(){'),end=source.indexOf('  function audioStart(){',start);
 assert.ok(start>=0&&end>start);
 const call=new Function('g','signal',`
+  const document={hidden:false};
   const opts={sound:true},air={gain:{setTargetAtTime(){}}},pan={pan:{setTargetAtTime(){}}};
   const sound={currentTime:0},buses={ambience:{}};
   const MacarScore={signal};
