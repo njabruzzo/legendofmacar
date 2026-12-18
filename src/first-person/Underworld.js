@@ -803,7 +803,7 @@
       this.locked=m;
       this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
     }
-    track(dt){
+    track(dt,defense){
       const m=this.locked;
       if(!m)return;
       const p=this.p,d=dist(p,m);
@@ -815,7 +815,9 @@
       const height=m.size*(m.key==='spiderQueen' ? .31+.10*clamp((4.5-d)/4,0,1) :
         m.key==='spider'||m.key==='spiderHuge' ? .29:.56);
       const pitch=Math.atan2(this.world.floorAt(m.x,m.y)+height-this.eyeZ,d);
-      this.face(trackingDelta(angle(bearing(p,m)-p.yaw),dt,6),
+      const error=angle(bearing(p,m)-p.yaw);
+      if(defense)defense.trackingError=error;
+      this.face(trackingDelta(error,dt,6),
         trackingDelta(pitch-p.pitch,dt,3));
     }
     aim(range,arc=.35,acquiring=false){
@@ -1990,7 +1992,7 @@
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
-    guardsAgainst(m){return this.guarding&&Math.abs(angle(bearing(this.p,m)-this.p.yaw))<guardArc;}
+    guardsAgainst(m,yaw=this.p.yaw){return this.guarding&&Math.abs(angle(bearing(this.p,m)-yaw))<guardArc;}
     guardCost(attack){return attack==='Slam'?24:10;}
     receive(m,ranged=false,source=m,contact=0,defense=this.timers){
       const t=this.timers,s=this.s;
@@ -2003,7 +2005,13 @@
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';
       }
-      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source);
+      // A projectile can reach the guard before the current turn finishes.
+      let yaw=this.p.yaw;
+      if(ranged&&defense.startYaw!=null){
+        yaw=defense.startYaw+(defense.trackingError!=null?
+          trackingDelta(defense.trackingError,contact,6):defense.turnRate*contact);
+      }
+      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
@@ -2658,7 +2666,9 @@
         this.wound(0,this.fx.poisonDamage);
       }
       if(this.s.dead||this.s.won)return;
-      this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
+      defense.startYaw=this.p.yaw;
+      defense.turnRate=(input.turn||0)*2.14;
+      this.face(defense.turnRate*dt,(input.tilt||0)*dt*1.3);
       const startX=this.p.x,startY=this.p.y;
       // A held stride resumes at the end of a dodge, even when it ends
       // between frames. Resolve both paths separately for collision and cost.
@@ -2681,7 +2691,7 @@
         this.p.stamina=Math.min(100,this.p.stamina+recoveryDt*rate);
       }
       if(input.turn||input.tilt)this.locked=null;
-      this.track(dt);
+      this.track(dt,defense);
       // Resolve earlier blows and releases before the maul removes its
       // target. Macar still wins exact ties. Only advance each hunter once.
       const contact=this.pendingStrike?.remaining;

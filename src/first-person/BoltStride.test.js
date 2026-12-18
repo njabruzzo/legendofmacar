@@ -33,3 +33,19 @@ for(const release of [0,.005,.015])test('Bolt released at '+release+' meets the 
   assert.equal(hits.length,1);
   assert(Math.abs(hits[0]-.02)<1e-9,hits[0]);
 });
+
+for(const hz of [30,60,120,240])test('A turn after spell contact cannot change the guard arc at '+hz+' Hz',()=>{
+  for(const [yaw,turn,blocked] of [[1.4,1,false],[1.34,-1,true]]){
+    const g=fresh();
+    g.mobs=[];
+    g.p.yaw=0;
+    const dx=Math.sin(yaw),dy=-Math.cos(yaw),d=.52+5.5*.005;
+    g.roll=()=>1;
+    g.rng=()=>.99;
+    const owner={key:'shaman',name:'Shaman'};
+    g.shots=[{x:g.p.x+dx*d,y:g.p.y+dy*d,z:1,vx:-dx*5.5,vy:-dy*5.5,life:1,owner}];
+    for(let i=0;i<3&&g.shots.length;i++)g.tick(1/hz,{turn,block:true});
+    assert.equal(g.shots.length,0);
+    assert.equal(!!g.fx.block,blocked);
+  }
+});
