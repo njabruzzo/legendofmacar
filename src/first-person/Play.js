@@ -1200,7 +1200,8 @@
     }
     if(cmd==='close'){close();return;}
     if(cmd==='fresh'){
-      if(panel==='reset'&&resetSnapshot().some((value,i)=>value!==detail[i])){
+      if(panel!=='reset')return;
+      if(resetSnapshot().some((value,i)=>value!==detail[i])){
         saveConflict=true;
         show('resetChanged');
         return;
