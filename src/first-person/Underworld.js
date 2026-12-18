@@ -2129,7 +2129,10 @@
         this.fx.block=true;
         s.focus=Math.min(3,s.focus+1);
       }else if(guarding){
-        t.stun=s.stunSeconds=guardBreakDuration;this.guarding=false;this.message='Guard broken';
+        // Charge the time since impact, including the partial step before a save.
+        const elapsed=Math.max(0,(defense.dt??contact)-contact);
+        t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
+        this.guarding=false;this.message='Guard broken';
       }
       if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
         const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
@@ -2777,7 +2780,7 @@
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
-      const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
+      const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDt=Math.max(0,dt-t.regen);
