@@ -11,8 +11,7 @@
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
   function pose({remaining=0,digging=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
     let p=idle,phase='idle';
-    if(blocking&&remaining<=0){p=mix(idle,guard,Number(blocking));phase='guard';}
-    else if(remaining>0&&!casting){
+    if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
       if(elapsed<.12){phase='windup';p=mix(idle,raised,elapsed/.12);}
       else if(elapsed<timing.contact){phase='release';p=mix(raised,contact,(elapsed-.12)/(timing.contact-.12));}
@@ -28,9 +27,11 @@
       p=mix(idle,[832,695,-.94],quiet?depth*.08:depth);
       phase='dig';
     }
-    // The simulation lowers the guard over 120 ms. Start the windup or
-    // cast from the current grip instead of snapping back to idle.
-    if(blocking&&remaining>0)p=mix(p,guard,Number(blocking));
+    // Blend from the current stroke throughout the 120 ms guard transition.
+    if(blocking){
+      p=mix(p,guard,Number(blocking));
+      if(remaining<=0)phase='guard';
+    }
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     rig.grips=[point(rig,0,-215),point(rig,0,-100)];
     rig.head=point(rig,0,-390);rig.pommel=point(rig,0,0);
