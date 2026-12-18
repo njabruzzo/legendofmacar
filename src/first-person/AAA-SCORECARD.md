@@ -95,3 +95,20 @@ Protocol v1.0; exact main [0ea75c3](https://github.com/njabruzzo/legendofmacar/c
 | Performance / stability | unknown / n/a / — | #644 optimizes software rendering; no new physical hardware benchmark reviewed. Deployment succeeded. |
 
 Coverage 0/8; total and deltas unknown. HOLD. New provenance candidate makes the private gauntlet key contain exact clean checkout SHAs, per-frame SHA-256 hashes and matching scenario counts, rejecting dirty/moving roots and output within a checkout. It does not itself capture or score benchmark evidence. Next: execute full paired capture on native clean worktrees and independent review; verify #651 plus fresh main in native QA before merge. Watchdog at 03:44 UTC verified live work, no recovery launched. No separately dispatched workers or independent judges by this author; local Git network DNS failed.
+
+
+### Evidence checkpoint: dab27d3 (18 December 2026)
+Protocol v1.0; production [dab27d3](https://github.com/njabruzzo/legendofmacar/commit/dab27d3e57f922d351b56cee10d498b987417f93) deployed by [Pages 50246304242](https://github.com/njabruzzo/legendofmacar/actions/runs/50246304242), all three jobs successful. Main push QA 50246305975 was still running at inspection; no review artifacts returned at that point. Baseline and reference set unchanged.
+
+| Dimension | Score / confidence / delta | New evidence and limitation |
+| --- | --- | --- |
+| Visuals / lighting | unknown / n/a / — | No new matched frames or commercial visual review. |
+| Models / animation | unknown / n/a / — | #701 restored gait bounds, candidate QA [50239316408](https://github.com/njabruzzo/legendofmacar/actions/runs/50239316408) passed. #715 times both maul grips from guard availability, candidate QA [50244766942](https://github.com/njabruzzo/legendofmacar/actions/runs/50244766942) passed. New unmerged #719 normalizes negative creature loop fractions: actual packed skins, exact candidate 7a0b359d2d8d6781aac2e2d94e0503899da8a71a, 100/140 baseline vs 140/140 candidate in-range cycles; both 140/140 finite meshes, 300/300 ordinary positive-phase geometry comparisons identical. No independent motion review. |
+| Combat feel | unknown / n/a / — | #715 passes candidate QA; no independent tactile or timing comparison to commercial footage. |
+| Enemy / companion AI | unknown / n/a / — | #716 repairs incomplete patrol state, candidate QA [50245181103](https://github.com/njabruzzo/legendofmacar/actions/runs/50245181103) passed, deployed as dab27d3. No matched independent actor play review. |
+| Audio | unknown / n/a / — | No matched listening capture. |
+| Exploration / level design | unknown / n/a / — | #714 vault passage recovery merged; no new matched route capture. |
+| UI / immersion | unknown / n/a / — | #710 exit and remaining passage hints; #713 adds narrow viewport coverage; no physical-device review. |
+| Performance / stability | unknown / n/a / — | Production deployment verified; no new physical frame pacing or memory measurements. |
+
+Coverage 0/8, overall and deltas unknown. HOLD. No new benchmark scores inferred from functional evidence. Next: native capture of threshold/awakening, L-turn and reversal, maul hits and blocks, and full-party group combat against the fixed commercial references. Independent judges and physical-device timing/listening remain essential. Watchdog at 06:36 UTC observed active development, no recovery. Original development branch diverged (2 ahead, 1125 behind at inspection); preserved. Local git DNS failed; code candidate #719 and this evidence checkpoint isolated from active navigation/UI PRs. No separately dispatched workers or independent reviewers by this author.
