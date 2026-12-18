@@ -283,10 +283,10 @@
       if(span>outer){outer=span;marker=i;}
     }
     // The three common melee enemies have curved or broad striking heads.
-    // Select an authored point on their painted blade's front section instead
+    // Select an authored point on their painted blade's section instead
     // of interpolating toward an arbitrary vertically distant mesh vertex.
     // The coordinates are actual section centres from the tool profiles above.
-    const strikeSection={goblin:[44,94,95],orc:[76,352,129],duergar:[94.5,357,134]}[art];
+    const strikeSection={goblin:[44,94,95],orc:[76,352,105],duergar:[94.5,357,134]}[art];
     const contact=strikeSection?
       [(strikeSection[0]-X)*scale,strikeSection[2]*scale,(sole-strikeSection[1])*scale]:
       pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);

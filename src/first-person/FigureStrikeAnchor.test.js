@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 require('./Figures');
 const {catalog,sculpt,draw,contact}=globalThis.MacarFigures;
-const sections={goblin:[44,94,95],orc:[76,352,129],duergar:[94.5,357,134]};
+const sections={goblin:[44,94,95],orc:[76,352,105],duergar:[94.5,357,134]};
 for(const [art,[x,y,d]] of Object.entries(sections)){
   const [, ,root,top,sole]=catalog[art],scale=1/(sole-top);
   const expected=[(x-root)*scale,d*scale,(sole-y)*scale];
