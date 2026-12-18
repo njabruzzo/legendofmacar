@@ -1650,7 +1650,7 @@ async function checkPursuitAutosave(p,vp){
     game.s.bag.gp=137;
     const safe=JSON.stringify(game.s);
     game.spawn(0,['orc'],false);
-    Object.assign(game.floor.foes[0][0],{mode:'chase',x:game.p.x,y:game.p.y-1.6,aim:Math.PI});
+    Object.assign(game.floor.foes[0][0],{mode:'chase',cd:30,x:game.p.x,y:game.p.y-1.6,aim:Math.PI});
     game.s.bag.gp=138;
     delete game.s.combat;
     return {safe,current:JSON.stringify(game.s)};
@@ -1658,13 +1658,32 @@ async function checkPursuitAutosave(p,vp){
   const seed=await p.evaluateOnNewDocument((key,state)=>{
     localStorage.setItem(key,state.current);
     localStorage.setItem(key+'.safe',state.safe);
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,value){
+      if(k===key)throw new DOMException('Combat quota','QuotaExceededError');
+      return write.call(this,k,value);
+    };
+    window.restoreCombatWrites=()=>{Storage.prototype.setItem=write;};
   },id,fixture);
   try{
     await p.reload({waitUntil:'load',timeout:60000});
   }finally{
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
   }
+  const badge='#game.battle #tools [data-cmd="menu"][data-save-warning]';
+  try{
+    await p.waitForSelector(badge,{visible:true,timeout:12000});
+    const usable=await p.$eval(badge,menu=>{
+      const r=menu.getBoundingClientRect();
+      return menu.getAttribute('aria-label')==='Game menu · Autosave failed'&&
+        getComputedStyle(menu,'::after').content==='"!"'&&
+        menu.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+    if(!usable)throw Error('Combat warning missing or menu obstructed');
+  }finally{await p.evaluate(()=>window.restoreCombatWrites());}
   await p.waitForFunction((key,initial)=>localStorage.getItem(key)!==initial,{},id,fixture.current);
+  await p.waitForSelector('#tools [data-cmd="menu"]:not([data-save-warning])',{visible:true});
+  console.log('PASS '+vp+' combat save warning and recovery');
   const kept=await p.evaluate((key,safe)=>{
     const state=JSON.parse(localStorage.getItem(key));
     return localStorage.getItem(key+'.safe')===safe&&state?.bag.gp===138&&
