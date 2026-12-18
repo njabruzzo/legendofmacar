@@ -5,10 +5,14 @@ require('./Adventure.test');
 const {Expedition,bearing}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-function lair(rng=()=>.5){
+function entrance(rng=()=>.5){
   const g=new Expedition(book,null,rng);
   for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=3;
+  return g;
+}
+function lair(rng){
+  const g=entrance(rng);
   Object.assign(g.p,{x:32,y:5,yaw:0});
   g.guidance();
   return g;
@@ -166,4 +170,17 @@ test('A shield that expires after impact protects the party for that contact',()
   g.tick(.05);
   assert.ok(g.fx.breathImpact&&!g.fx.hurt);
   assert.equal(g.timers.shield,0);
+});
+
+for(const hz of [30,50,60,90,120,144,240])test('Dragon checks breath on the frame Macar enters range at '+hz+' Hz',()=>{
+  for(const extra of [0,.0001]){
+    const g=entrance();
+    g.guidance();
+    Object.assign(g.dragon,{breathCooldown:.5+extra,breathsUsed:1,breathDay:g.s.days});
+    advance(g,hz/2-1,hz);
+    Object.assign(g.p,{x:32,y:5,yaw:0});
+    g.tick(1/hz);
+    assert.equal(!!g.dragonBreath,extra===0);
+    assert.equal(g.dragon.mode,'chase');
+  }
 });
