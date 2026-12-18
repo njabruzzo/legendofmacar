@@ -762,6 +762,19 @@
   }
   // Local wick tips on the 1.9 m stand, relative to its central light.
   const candleWicks=[[.392,0,-.21],[-.392,0,-.211],[0,.376,-.199],[0,-.376,-.21]];
+  // Settle into the companion’s hovering pose before the party takes over.
+  function spiritHeight(floor,actor,t,quiet,progress=1){
+    const hover=.13+(quiet?0:.064*Math.sin(t*2.38+(actor?.phase||0)));
+    if(progress>=1)return floor+hover;
+    const rise=progress*progress*(3-2*progress);
+
+    const lift=.04+.22*rise;
+    return floor+lift+(hover-lift)*spiritBlend(progress);
+  }
+  function spiritBlend(progress){
+    const settle=Math.max(0,(progress-.6)/.4);
+    return settle*settle*(3-2*settle);
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       source=g.world;renderer.reset();mesh=build(g);
@@ -883,8 +896,8 @@
         }
       }
     }
-    function soul(a,z,paint=card){
-      const phase=a.phase||0,k=a.size||a.h;
+    function soul(a,z,paint=card,phase=a.phase||0){
+      const k=a.size||a.h;
       paint('aura',a,z-.19,.44,1.54,.85,.08);
       if(!quiet)for(let i=0;i<8;i++){
         const u=(i*.313+t*.39+phase)%1,d=phase+i*2.4+t*.83;
@@ -986,34 +999,39 @@
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }
+    // Share the party's final lighting and near fade with the last rise frame.
+    function spirit(a,actor,floor,progress=1){
+      const rise=progress*progress*(3-2*progress);
+      const blend=spiritBlend(progress);
+      const proximity=clamp((dist(p,a)-.92)/.8,0,1);
+      const nearFade=proximity*proximity*(3-2*proximity);
+      const side=(a.x-p.x)*cs+(a.y-p.y)*sn;
+      const target=actor?nearFade*(g.s.combat?companionOpacity(ahead(a),side,g,actor):1):0;
+      const opacity=1-blend+target*blend;
+      if(opacity<=0)return;
+      const z=spiritHeight(floor,actor,t,quiet,progress);
+      // Isolate dimmed cards so room lighting and enemy effects stay at full strength.
+      const layer=opacity<1?batches():null,paint=layer?billboard.bind(null,layer.quad):card;
+      soul(a,z,paint,actor?.phase);
+      const mix=(from,to)=>from*(1-blend)+to*blend;
+      paint('aura',a,mix(z-.2,floor-.18),mix(.8+rise*1.8,2),mix(1.3+rise,1.9),mix(.55+.3*rise,.69),-.28*blend);
+      if(!miniature(a,z,a.yaw,opacity)){
+        if(progress<1)pose({...a,art:'soul-'+a.art},z,0,1,.76,{x:0,y:0},[.84,1.1,1.2],(1-rise)*Math.PI/2);
+        else paint('soul-'+a.art,a,z,a.size,a.size,[1,1.1,1.19]);
+      }
+      if(layer)for(const part of layer.finish())figures.push({...part,opacity});
+      if(!lamps[31]&&(blend<1||actor===g.scout)){
+        light(7,a,mix(z+.65,floor+.70),mix(-.85,actor===g.scout?-.56*nearFade:0));
+      }
+    }
     for(const ghost of g.revivals||[])if(visible(ghost)){
       const progress=quiet?1:clamp((g.time-ghost.risingAt)/ghost.riseDuration,0,1);
-      const rise=progress*progress*(3-2*progress),z=ghost.z+.04+.22*rise;
-      soul(ghost,z);
-      card('aura',ghost,z-.2,.8+rise*1.8,1.3+rise,.55+.3*rise);
-      light(7,ghost,z+.65,-.85);
-      if(!miniature(ghost,z,ghost.yaw)){
-        pose({...ghost,art:'soul-'+ghost.art},z,0,1,.76,{x:0,y:0},[.84,1.1,1.2],(1-rise)*Math.PI/2);
-      }
+      spirit(ghost,g.company.find(a=>a.art===ghost.art),ghost.z,progress);
     }
     for(const scout of g.company){
       if(g.revivals?.some(a=>a.art===scout.art))continue;
       if(!visible(scout,8)||ahead(scout)<-.8)continue;
-      // Soften the near cutoff when Macar backs into the formation.
-      const proximity=clamp((dist(p,scout)-.92)/.8,0,1);
-      if(proximity<=0)continue;
-      const z=source.floorAt(scout.x,scout.y)+.13;
-      const bob=quiet?0:.064*Math.sin(t*2.38+(scout.phase||0));
-      const side=(scout.x-p.x)*cs+(scout.y-p.y)*sn;
-      const nearFade=proximity*proximity*(3-2*proximity);
-      const opacity=nearFade*(g.s.combat?companionOpacity(ahead(scout),side,g,scout):1);
-      // Separate only faded cards so the room's lights and enemy effects stay at full strength.
-      const layer=opacity<1?batches():null,paint=layer?billboard.bind(null,layer.quad):card;
-      soul(scout,z+bob,paint);
-      paint('aura',scout,z-.31,2,1.9,.69,-.28);
-      if(!miniature(scout,z+bob,scout.yaw,opacity))paint('soul-'+scout.art,scout,z+bob,scout.size,scout.size,[1,1.1,1.19]);
-      if(layer)for(const part of layer.finish())figures.push({...part,opacity});
-      if(scout===g.scout&&!lamps[31])light(7,scout,z+.57,-.56*nearFade);
+      spirit(scout,scout,source.floorAt(scout.x,scout.y));
     }
     // Articulated billboard poses: grounded feet, directional recoil and floor-space deaths.
     let dragonJaw;

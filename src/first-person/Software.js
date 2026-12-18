@@ -71,7 +71,15 @@
       const fogR=fog[0],fogG=fog[1],fogB=fog[2],cutoff=kind===2||kind===5?84:6;
       for(let y=top;y<=bottom;y++){
         let v=(left-x0)*bx+(y-y0)*by,u=(left-x0)*cx+(y-y0)*cy;
-        for(let x=left;x<=right;x++,v+=bx,u+=cx){
+        let x=left;
+        if(right-left>16){
+          // Advance only while a single edge excludes the pixel. Preserve
+          // each addition so UV and depth rounding match the full scan.
+          if(bx>0)while(v<-.00001&&x<=right){v+=bx;u+=cx;x++;}
+          if(cx>0)while(u<-.00001&&x<=right){v+=bx;u+=cx;x++;}
+          if(bx+cx<0)while(1-v-u<-.00001&&x<=right){v+=bx;u+=cx;x++;}
+        }
+        for(;x<=right;x++,v+=bx,u+=cx){
           const l=1-v-u;
           if(v<-.00001||u<-.00001||l<-.00001){
             // Stop when an outside edge weight can only decrease to the right.

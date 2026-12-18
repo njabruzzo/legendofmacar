@@ -42,3 +42,23 @@ for(const points of [[[3.1,1],[3.9,2],[3.4,28]],[[2,5.2],[50,5.3],[7,5.8]]]){
     draw.draw(camera,[],[{key:'white',data}]);
   }
 }
+
+// Slanted, textured facets with large empty prefixes. Record the complete
+// pre-optimization frame sequence, including depth ties and UV boundaries.
+const pattern=new Uint8ClampedArray(32*32*4);
+for(let i=0;i<pattern.length;i++)pattern[i]=i%4===3?255:(i*73+(i>>7)*29)%256;
+const texture={width:32,height:32,getContext:()=>({getImageData:()=>({data:pattern})})};
+const textured=MacarSoftware(canvas,()=>({c:texture,kind:0,tile:true}));
+const digest=require('node:crypto').createHash('sha256');
+for(const shift of [0,.125,-.375]){
+  const points=[[-19,0,1],[63,26,4],[61,31,2]];
+  for(const order of [[0,1,2],[1,2,0],[2,0,1],[2,1,0],[1,0,2],[0,2,1]]){
+    const data=order.flatMap(i=>{
+      const [x,y,d]=points[i];
+      return [((x+shift)/32-1)*d,d,(1-y/16)*d,i*.75,i===2?1:0,1,.7+i*.1,.9];
+    });
+    textured.draw(camera,[],[{key:'tiles',data},{key:'tiles',data:data.map((v,i)=>i%8===5?v*.6:v)}]);
+    digest.update(pixels);
+  }
+}
+assert.equal(digest.digest('hex'),'f25716cf1ffc9bb7130ec6c18956a52e207b9362d2191bebae5ecf0dfad62ca7');

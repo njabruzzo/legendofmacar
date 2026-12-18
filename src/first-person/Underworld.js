@@ -1290,11 +1290,11 @@
         onDistantKin?.(distant);
         return null;
       }
-      // Scenery interactions are a fallback. Never displace an interaction or the
-      // approach cue when aiming at a brother just beyond reach.
-      if(best)return best;
+      // A seal within arm’s reach can be behind Macar in the Bronze Hall.
+      // Only a deliberate aim at a usable brazier overrides that fallback.
+      if(best&&(best.act!=='panel'||Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2))return best;
       // Undetected searches use the same rules as F, even with foes nearby.
-      if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+      if(!best&&!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
         if(tools&&this.canReachProp(tools)){
           if(this.approach())return null;
@@ -1308,8 +1308,9 @@
       }
       const {focus,ix}=this.s;
       const fire=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      if(best&&(!fire||Math.abs(angle(bearing(p,fire)-p.yaw))>=.15))return best;
       if(fire&&this.approach())return null;
-      const pile=!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
+      const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         // The left bowl and bones can line up. Keep level controls usable
         // by yaw alone, but let a deliberate tilt pick the lower target.
@@ -1504,6 +1505,17 @@
       // Simulation time makes the transition deterministic and pauses it with the game.
       const ready=this.revivals.find(a=>this.time-a.risingAt>=a.riseDuration);
       if(!ready)return;
+      // The formation may have moved while its rising member was hidden.
+      // Hand the visible pose to that actor at the body, then let the normal
+      // locomotion step take him to his rank. Do not pull a distant party
+      // member back through a wall when Macar has already left the entrance.
+      const actor=this.company.find(a=>a.art===ready.art);
+      if(actor&&!this.s.combat&&dist(ready,this.p)<=6.8&&
+          this.world.free(ready.x,ready.y,.29)&&this.world.clear(ready,this.p)){
+        Object.assign(actor,{x:ready.x,y:ready.y,yaw:ready.yaw,travelled:0,
+          walking:false,pivoting:false,moveForward:0,moveSide:0});
+        if(actor===this.scout)actor.next=0;
+      }
       this.revivals=this.revivals.filter(a=>a!==ready);
       this.fx.speech=ready.speech;
     }
