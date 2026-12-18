@@ -122,7 +122,6 @@
   const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const unit3=a=>{const length=Math.hypot(...a);return a.map(v=>v/length);};
-  const armLight=unit3([-.45,-.6,-1]);
   const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
   const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
   function upperArmMesh(elbow,left){
@@ -142,9 +141,7 @@
       const center=[0,0,0];
       for(const vertex of vertices)for(let i=0;i<3;i++)center[i]+=vertex[i]/vertices.length;
       if(dot3(normal,center)>=0)return; // back face
-      const shade=.46+.64*Math.max(0,dot3(normal,armLight));
-      const color='rgb('+[132,76,52].map(c=>Math.round(c*shade)).join(',')+')';
-      faces.push({depth:center[2],normal,points:vertices.map(projectArm),color});
+      faces.push({normal,points:vertices.map(projectArm)});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
       const n=(j+1)%armSides;
@@ -152,14 +149,24 @@
     }
     face(rings[0].slice().reverse());
     face(rings.at(-1));
-    faces.sort((a,b)=>b.depth-a.depth);
     return {centers:centers.map(projectArm),rings,faces};
   }
   function drawUpperArm(ctx,elbow,left){
-    for(const face of upperArmMesh(elbow,left).faces){
-      // Match fill and thin stroke to close antialias seams between facets.
-      polygon(ctx,face.points,face.color,face.color,.65);
+    // The visible faces form a consistently wound silhouette. Fill them
+    // as one compound path to avoid internal facet seams and per-face draws.
+    // A transverse cloth gradient restores curved lighting across the sleeve.
+    const {near,far}=sleeveGeometry(elbow,left);
+    const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
+    ctx.beginPath();
+    for(const {points} of upperArmMesh(elbow,left).faces){
+      for(let i=0;i<points.length;i++){
+        const [x,y]=points[i];
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
     }
+    ctx.fillStyle=sleeve;
+    ctx.fill();
   }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
