@@ -88,3 +88,5 @@ EmberFlare verifies 16 pool-edge crossings on Floor VI. A bolt now uses the impa
 MaulMaterial found a missing quadratic path operation when integrating #803 df930aa with #798. All 80 material assertions pass with the updated recorder. Native canvas drew 132 nonempty frames at each of two widths.
 
 18 December visual review · Two independent AI reviewers per comparison saw randomized static pairs. Both preferred the production grip over #803 at five desktop and portrait poses for thumb and fingertip separation. Both preferred the production spirit fade over #796 across four exploration distances for clearer floor and doorway visibility. The combat control matched pixel for pixel. Retain both production versions pending revised candidates and full motion review.
+
+MaulCombat checks held strikes starting at the stamina threshold after weapon recovery. Test guard transitions and continuous Strike on hardware at low stamina.
