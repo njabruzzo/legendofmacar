@@ -64,3 +64,5 @@ REL-01 now covers canceled reset and checkpoint actions, malformed ending and re
 - CreatureLookup · A malformed key on a saved body threw during animation lookup. Only registered string keys select animal models. Tested eight key forms across Hybrid, Prototype and Painted with the saved records unchanged. The browser smoke now checks a mixed pair after JSON restoration on laptop and emulated phone. Verify an actual slot reload on hardware.
 
 - RuntimeDraw · A thrown draw, adaptive scaling or resize error now pauses play and offers Retry graphics. The expedition stays paused after a successful retry until explicit resume. Check hardware recovery during a fight and a phone rotation.
+
+- RevivalHandoff · Each entrance spirit reaches dialogue on the first frame at or after 1.4 seconds. Checked all four at seven rates, including position and facing at the transition. Verify on a high-refresh phone with reduced motion enabled.
