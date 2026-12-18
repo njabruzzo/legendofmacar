@@ -714,7 +714,7 @@
     // Percentage margins scale with atlas width, just like the cells.
     const above=p.y>g.area.y;
     const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
-    let halls='',rooms='',labels='',wallHere='',hasDraught=false;
+    let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
@@ -741,7 +741,9 @@
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=a.x===g.area.x?columnStyle:'';
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
-      labels+=button('pin',marker+name+arrow,action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:''),'maplabel'+(a.ix===s.ix?' current':''),a.ix)
+      const description=action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:'');
+      if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
+      labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const directions=routeHint(floor.pin);
@@ -751,6 +753,7 @@
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
       (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
