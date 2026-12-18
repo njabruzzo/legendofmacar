@@ -493,40 +493,42 @@
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
+  function gazeHint(){
+    const gaze=g.eyeGaze;
+    if(!gaze)return '';
+    if(g.suppressed)return 'Magic blocked · Strike or flank';
+    if(!g.s.focus)return 'Land a hit or block to restore a rune';
+    const opening=gaze.open?'Outside the gaze':'Eye shut';
+    if(g.strikeDelay)return opening+' · Recovering';
+    if(g.aim(g.runeReach,.35))return opening+' · Cast now';
+    const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
+    const action=dist(g.p,g.tyrant)>g.runeReach?'Move closer':'Aim at the Eye';
+    return opening+' · '+directionArrows[(sector+8)%8]+' '+action;
+  }
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
   function fieldCue(){
-    const bar=(effect,label,danger=true)=>{
-      const elapsed=Math.round(100*(1-effect.remaining/effect.duration));
-      return '<div class="warn '+(danger?'':'arcane')+'">'+label+
-        '<i style="width:'+elapsed+'%"></i></div>';
-    };
+    const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
     if(exit){
       const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
       const action=dist(g.p,exit)<1?'Hold the north passage':
         directionArrows[(sector+8)%8]+' Cut him off at the north passage';
-      return '<div class="warn opening">'+action+'</div>';
+      return {label:action,style:'opening'};
     }
     const rally=g.chiefRally;
     if(rally){
       const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
       return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
     }
-    const gaze=g.eyeGaze;
-    if(gaze){
-      if(g.suppressed)return bar(gaze,'Magic blocked · Strike or flank');
-      const opening=gaze.open?'Outside the gaze':'Eye shut';
-      const cast=opening+(g.strikeDelay?' · Recovering':' · Cast now');
-      return bar(gaze,g.s.focus?cast:'Land a hit or block to restore a rune',false);
-    }
+    if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
       const danger=g.flareDanger;
       const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
       return bar(g.emberFlare,label,danger);
     }
     if(g.quenched&&g.emberLord?.hp>0)
-      return '<div class="warn arcane">Water blocks the Ember Lord</div>';
+      return {label:'Water blocks the Ember Lord',style:'arcane'};
     if(g.dragonBreath){
       const danger=g.breathDanger;
       const escape=g.canDodge?'Dragon fire · Sidestep or dodge':'Dragon fire · Sidestep';
@@ -536,7 +538,12 @@
       const danger=g.galleryDanger;
       return bar(g.galleryStrike,danger?'Lightning · Step out of the circle':'Lightning · Stay clear',danger);
     }
-    return '';
+    return null;
+  }
+  function fieldMarkup({effect,label,style}){
+    const elapsed=effect?Math.round(100*(1-effect.remaining/effect.duration)):0;
+    const meter=effect?'<i style="width:'+elapsed+'%"></i>':'';
+    return '<div class="warn '+style+'">'+label+meter+'</div>';
   }
   function pursuerHint(){
     const p=g.p;
@@ -576,7 +583,7 @@
     }
     displayedEnemy=enemy;
   }
-  let shownThreat=null,shownDefense=null;
+  let shownThreat=null,shownDefense=null,shownField;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -676,9 +683,10 @@
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue();
+    shownField=cue?.label;
     if(cue){
       guideUntil=0;
-      set('hint',cue);
+      set('hint',fieldMarkup(cue));
       return;
     }
     if(b&&t.stun>0){
@@ -1561,6 +1569,9 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    // Crossing a hazard boundary changes the safe action immediately.
+    // Keep progress-only redraws on the ordinary HUD timer.
+    else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
     else if(g.s.combat||shownThreat){
       // A short pounce must not lose its first or last frame to the HUD timer.
       // Keep the normal cadence for progress alone.
