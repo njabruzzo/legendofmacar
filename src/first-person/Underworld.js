@@ -1446,7 +1446,7 @@
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
     }
-    walk(dt,input,dashDt=Math.min(dt,this.timers.evade)){
+    walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun)){
       const p=this.p,s=this.s,t=this.timers;
       const dx=input.side||0,dy=input.forward||0,mag=Math.max(1,Math.hypot(dx,dy));
       const wasGuarding=this.guarding;
@@ -1454,12 +1454,15 @@
       if(this.guarding&&!wasGuarding)t.parry=.27;
       this.guardPose=clamp(this.guardPose+(this.guarding?1:-1)*dt/.12,0,1);
       this.sneak=!!input.sneak;
-      const sprintCost=17*dt;
-      const sprint=!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&p.stamina>=sprintCost;
-      const speed=t.stun ? .6:this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
+      // A guard break can expire partway through a stride.
+      const freeDt=Math.max(0,dt-stunDt);
+      const sprintCost=17*freeDt;
+      const sprint=freeDt>1e-9&&!!input.run&&dy>0&&!this.sneak&&!this.guarding&&!t.stun&&!dashDt&&!t.evade&&p.stamina>=sprintCost;
+      const speed=this.guarding?1.8:this.sneak?1.68:sprint?6.55:3.62;
+      const strideLength=.6*stunDt+speed*freeDt;
       const x=p.x,y=p.y,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
       if(dashDt>0)this.slide(p,this.dash.x*dashDt*10,this.dash.y*dashDt*10,.29);
-      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*dt*speed/mag,(dx*sn-dy*cs)*dt*speed/mag,.29);
+      else if(dx||dy)this.slide(p,(dx*cs+dy*sn)*strideLength/mag,(dx*sn-dy*cs)*strideLength/mag,.29);
       const moved=dist(p,{x,y});
       // A completely blocked stride costs nothing and must not delay recovery.
       this.running=sprint&&moved>0&&this.spend(sprintCost);
@@ -2441,6 +2444,7 @@
       const breath=this.s.n===9&&(this.dragonBreath||this.dragonImpact);
       this.time+=dt;
       const dashDt=Math.min(dt,this.timers.evade);
+      const stunDt=Math.min(dt,this.timers.stun);
       const t=this.timers,oldPoison=Math.ceil(t.poison/2),heldParry=this.guarding?t.parry:null;
       // A hit may land before a defense expires in the same tick.
       const defense={evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
@@ -2469,8 +2473,8 @@
       // between frames. Resolve both paths separately for collision and cost.
       if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
         this.walk(dashDt,input,dashDt);
-        if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0);
-      }else this.walk(dt,input,dashDt);
+        if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt));
+      }else this.walk(dt,input,dashDt,stunDt);
       if(this.s.dead||this.s.won)return;
       if(t.regen>0)this.s.regenSeconds=t.regen;
       else if(this.s.regenSeconds!==undefined)delete this.s.regenSeconds;
