@@ -36,3 +36,32 @@ for(const coarse of [false,true]){
     assert.doesNotMatch(elements.modal.innerHTML,/Call the company back/);
   });
 }
+
+for(const coarse of [false,true]){
+  test('Only the displayed brother can change the formation, touch='+coarse,async()=>{
+    const {game:g,elements,listeners}=await boot({coarse});
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    g.s.party[1].up=g.s.party[2].up=true;
+    g.s.scout=1;
+    click('hero','1');
+    click('close');
+    click('hero','2');
+    click('guide','0');
+    assert.equal(g.s.scout,1);
+    assert(elements.modal.open);
+    click('guide','2');
+    assert.equal(g.s.scout,2);
+    click('hero','2');
+    click('guide','0');
+    assert.equal(g.s.scout,0);
+    g.s.combat={round:1};
+    click('hero','1');
+    click('guide','2');
+    assert.equal(g.s.scout,0);
+    assert(elements.modal.open);
+    click('guide','1');
+    assert.equal(g.s.scout,1);
+    click('guide','0');
+    assert.equal(g.s.scout,1);
+  });
+}
