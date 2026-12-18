@@ -746,6 +746,8 @@ async function checkRemainingKin(p,vp){
       g.chooseScout(0);
       if(g.company.length)throw Error('Solo mode retained fighters');
     });
+    // Let the HUD reflect the synthetic solo state before hit-testing a portrait.
+    await p.waitForSelector('#party .captain.route-leader',{visible:true,timeout:8000});
     try{
       await activate('#party button[data-cmd="hero"][data-arg="2"]');
       const recall='#modal[open] button[data-cmd="guide"][data-arg="2"]';

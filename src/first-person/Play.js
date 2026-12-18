@@ -1609,6 +1609,13 @@
       }
     }
   }
+  function staminaTier(){
+    const amount=g.p.stamina;
+    if(amount>=g.guardCost('Slam'))return 4;
+    if(amount>=MacarWorld.dodgeCost)return 3;
+    if(amount>=g.guardCost('Strike'))return 2;
+    return amount>=MacarWorld.strikeCost?1:0;
+  }
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
@@ -1616,6 +1623,7 @@
     try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
+    const tier=staminaTier(),guarding=g.guarding;
     const input=inputs(elapsed>0);
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
@@ -1638,6 +1646,7 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(guarding!==g.guarding||tier!==staminaTier())hud();
     // Crossing a hazard boundary changes the safe action immediately.
     // Keep progress-only redraws on the ordinary HUD timer.
     else if((shownField||g.s.combat)&&fieldCue()?.label!==shownField)hud();
