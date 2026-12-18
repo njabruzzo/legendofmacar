@@ -6,6 +6,8 @@ SavedAttackCycle found a one-frame delay after cooldown, stagger or recovery on 
 
 ## Enemy contact · 18 December
 
+WindOrder checks 499, 500 and 501 ms projectile contacts against a 500 ms swing. Ordering now shares the windup tolerance, preserving melee priority only on ties or earlier swings.
+
 WindDeadline caught delayed melee and spell releases from floating-point residue. Snap contact within one nanosecond of frame end. All seven rates from 30 to 240 Hz passed locally. Check guard timing against a restored windup on hardware.
 
 ## Spell and poison order · 18 December

@@ -363,13 +363,14 @@
   // discard corrupt durations so large that a frame cannot advance them.
   const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
   const guardDelay=t=>Math.max(t.swing||0,t.stun||0,t.evade||0);
+  const windDue=(wind,dt)=>wind>0&&!beforeExpiry(dt,wind);
   function attackOrder(mobs,dt){
     // Keep normal AI updates in place. Only concurrent windups need
     // sorting, and a cast may release a bolt before a later melee hit.
     let first=-1,due=null;
     for(let i=0;i<mobs.length;i++){
       const wind=mobs[i].wind;
-      if(wind>0&&wind<=dt){
+      if(windDue(wind,dt)){
         if(first<0)first=i;
         else (due??=[first]).push(i);
       }
@@ -2708,7 +2709,7 @@
       this.finishStrike(assist);
     }
     enemyStep(m,dt,defense){
-      if(this.shots.length&&!m.casting&&m.wind>0&&m.wind<=dt){
+      if(this.shots.length&&!m.casting&&windDue(m.wind,dt)){
         this.projectiles(dt,defense,m.wind);
         if(this.s.dead||this.s.won)return;
       }
