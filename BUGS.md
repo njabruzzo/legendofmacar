@@ -366,3 +366,5 @@ WorgBait reproduced stale actions through Play listeners after dismissal. Requir
 - Shield wall · Reloading outside combat after casting lost protection while keeping the focus cost. ShieldResume now checks consecutive reloads and rest. Peaceful saves carry remaining seconds separately from combat and area warnings. Check on phone after backgrounding between cast and first enemy contact.
 
 - CTRL-01 · A distant approach replaced the local touch prompt for the chest, Noz, the second tooth and the ruby even after clearing the room. PropPriority checks both keyboard and touch actions at all four positions. Confirm paired buttons fit on a narrow physical phone.
+
+- WORLD-01 · Numeric or textual spent flags could relight both braziers after reload, granting a second rune. BrazierRune checks spent and available pairs. All 33 chambers across ten floors agreed with candle directions for eight flag encodings.

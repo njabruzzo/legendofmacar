@@ -152,3 +152,22 @@ test('Drawing a rune preserves spent rooms restored from indexed arrays',()=>{
     assert.equal(restored.brazierInReach(),null);
   }
 });
+
+test('Encoded room flags cannot relight a spent pair or hide an unused rune',()=>{
+  for(const raw of [true,1,'1',' true ',false,0,'0','false']){
+    const game=fresh();
+    const room=game.world.areas.find(a=>flames(a).length);
+    const spent=[true,1,'1',' true '].includes(raw);
+    game.s.focus=0;
+    game.floor.spentBraziers={[room.ix]:raw};
+    const g=new Expedition(book,copy(game.s),()=>.5);
+    const a=g.world.areas[room.ix];
+    for(const bowl of flames(a)){
+      face(g,a,bowl);
+      g.interact();
+    }
+    assert.equal(g.s.focus,spent?0:1,String(raw));
+    assert.equal(g.floor.spentBraziers[a.ix],true);
+    assert.notEqual(g.candleClue().ix,a.ix);
+  }
+});

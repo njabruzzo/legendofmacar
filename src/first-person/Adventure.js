@@ -168,11 +168,15 @@
         floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
           floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
-      for(const key of ['open','vaults','traps','awake']){
+      for(const key of ['open','vaults','traps','awake','spentBraziers']){
         const flags=floor[key];
         if(!flags||typeof flags!=='object')continue;
         for(let ix=0;ix<maps[n].length;ix++){
-          if(typeof flags[ix]==='string')flags[ix]=recoverFlag(flags[ix]);
+          // Fire prompts, light rendering and candle trails require a boolean.
+          const value=flags[ix];
+          if(typeof value==='string'||(key==='spentBraziers'&&(value===0||value===1))){
+            flags[ix]=recoverFlag(value);
+          }
         }
       }
       for(const field of ['visited','searched','cleared','looted']){
