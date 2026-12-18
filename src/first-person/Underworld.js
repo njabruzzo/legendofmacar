@@ -2425,7 +2425,12 @@
       }
       if(this.s.dead||this.s.won)return;
       this.face((input.turn||0)*dt*2.14,(input.tilt||0)*dt*1.3);
-      this.walk(dt,input,dashDt);
+      // A held stride resumes at the end of a dodge, even when it ends
+      // between frames. Resolve both paths separately for collision and cost.
+      if(dashDt>0&&beforeExpiry(dashDt,dt)&&(input.forward||input.side)){
+        this.walk(dashDt,input,dashDt);
+        if(!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0);
+      }else this.walk(dt,input,dashDt);
       if(this.s.dead||this.s.won)return;
       if(input.turn||input.tilt)this.locked=null;
       this.track(dt);

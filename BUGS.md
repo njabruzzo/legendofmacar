@@ -298,3 +298,7 @@ DismissedCheckpoint reproduced three stale commands in the harness. Save replace
 ### Restored boss roles · REL-01
 
 SavedBossRole reproduced false victory after killing a reloaded escort on floors 2 and 10. Deriving the boss role from the campaign key prevents that reward and restores victory when the actual king lacks the marker. Both cases pass locally.
+
+### Movement after dodge
+
+DodgeStride reproduced lost movement at 30, 50, 60, 120 and 144 Hz. Split the final step at dodge expiry. SprintRecovery verifies no sprint charge during the dodge and proportional cost afterward. Combined staging passed 1004 checks with unchanged encounters.

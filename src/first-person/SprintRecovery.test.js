@@ -26,13 +26,17 @@ for(const hz of [30,60,120]){
     for(let i=0;i<hz*.25;i++)held.tick(1/hz,{forward:1,run:true});
     assert(held.running);
   });
-  test('The final dodge step does not also charge sprint at '+hz+' Hz',()=>{
+  test('Sprint costs only the time after dodge expiry at '+hz+' Hz',()=>{
     const g=fresh();
     g.dodge(0,1);
     const paid=g.p.stamina;
-    while(g.timers.evade>0)g.tick(1/hz,{forward:1,run:true});
+    while(g.timers.evade>1/hz)g.tick(1/hz,{forward:1,run:true});
     assert.equal(g.p.stamina,paid);
     assert.equal(g.running,false);
+    const stride=1/hz-g.timers.evade;
+    g.tick(1/hz,{forward:1,run:true});
+    assert.ok(Math.abs(g.p.stamina-(paid-17*stride))<1e-7);
+    assert.equal(g.running,stride>1e-9);
     g.tick(1/hz,{forward:1,run:true});
     assert(g.running&&g.p.stamina<paid);
   });
