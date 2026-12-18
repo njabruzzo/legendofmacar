@@ -1361,6 +1361,7 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
+      else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
       else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'))close();
       return;
     }

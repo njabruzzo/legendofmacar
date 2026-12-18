@@ -979,6 +979,11 @@ async function checkModalKeyboard(p,vp){
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' pack Tab/Shift+Tab navigation, Escape dismissal and I toggle');
   await p.keyboard.press('k');
+  await p.keyboard.press('i');
+  await p.waitForSelector('#modal.pack[open]',{timeout:5000});
+  await p.keyboard.press('k');
+  await p.waitForSelector('#modal.forge[open]',{timeout:5000});
+  console.log('PASS '+vp+' keyboard pack and crafting shortcuts');
   const recipe='#modal.forge[open] [data-cmd="craft"][data-arg="healing_potion"]';
   await p.focus(recipe);
   await p.keyboard.press('Enter');
