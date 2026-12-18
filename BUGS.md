@@ -218,3 +218,7 @@ Chromium run 50188354597 reported a stale pagehide overwrite. Delayed reads repr
 ### Maul aim on small enemies
 
 A rat 1.4 metres away could show an in-range reticle while a level swing missed above it. Resolve maul aim once for the reticle, opening and riposte cues. Mouse and touch simulations verify lock-on brings the rat into reach. A suspended Matron cannot trigger a counter cue.
+
+### Survey with an obsolete vault marker
+
+A saved open seal in a room without a secret wall threw during map rendering. Check the room geometry before reading seal coordinates. Keyboard and simulated touch checks retained the real vault marker and both saved entries. Local subset passed 356 checks.
