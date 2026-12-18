@@ -62,6 +62,25 @@ for(let i=0;i<=120;i++){
 game.s.combat=null;
 assert.equal(sample(0),1,'Return to the original appearance after combat');
 
+// The last rise frame and the first party frame share all glow geometry,
+// particle phase, depth opacity and guide light, even at arm's length.
+for(const quiet of [false,true])for(const guide of [false,true])for(const depth of [.9,1.32,2.3]){
+  Object.assign(actor,{x:0,y:-depth,phase:1.73});
+  game.scout=guide?actor:null;
+  const ghost={...actor,z:0,phase:undefined,risingAt:0,riseDuration:1.4};
+  game.time=quiet ? .1 : 1.4;
+  game.revivals=[ghost];
+  env.MacarView.render(game,quiet);
+  const rise=groups,light=guideLight;
+  game.revivals=[];
+  env.MacarView.render(game,quiet);
+  assert.deepEqual(groups,rise);
+  assert.equal(guideLight,light);
+  if(depth<=.92)assert.equal(groups.length,0,'Invisible spirits leave no depth mask');
+  else assert.ok(groups.length>0);
+}
+game.scout=null;
+
 // Dormant brothers show a low blue light, never a standing ghost.
 // The landmark disappears when the awakening takes over.
 game.company=[];
