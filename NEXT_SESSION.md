@@ -1,6 +1,6 @@
 # Resume development
 
-FloorFlags checks missing boss markers on Floor II with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
+FloorFlags checks missing boss markers on floors II–X with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
 
 EntranceAim checks aligned fallen brothers and all 24 awakening orders. On a phone, line up Pordum and Orbo from either side. Confirm the prompt names the nearer brother and the other stays fallen after interaction.
 

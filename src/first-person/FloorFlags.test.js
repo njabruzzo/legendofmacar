@@ -55,10 +55,13 @@ for(const escort of [false,true]){
 }
 
 // A missing victory marker cannot strand a cleared encounter or respawn its boss.
-for(const stage of ['alive','escort','cleared'])for(const absent of [null,undefined]){
+for(let n=2;n<=10;n++)for(const stage of ['alive','escort','cleared'])for(const absent of [null,undefined]){
   const game=new Expedition(book,null,()=>.5);
-  game.floor.lever=true;
-  game.travel(2);
+  for(let floor=2;floor<=n;floor++){
+    game.floor.lever=true;
+    game.travel(floor);
+  }
+  game.floor.lever=false;
   const boss=game.mobs.find(m=>m.boss);
   if(stage!=='alive'){
     for(const m of game.floor.foes[boss.ix])if(m.boss||stage==='cleared')m.hp=0;
@@ -68,8 +71,22 @@ for(const stage of ['alive','escort','cleared'])for(const absent of [null,undefi
   const restored=new Expedition(book,copy(game.s),()=>.5);
   assert.equal(!!restored.stair,stage!=='alive',stage+' stair after loss of boss flag');
   assert.equal(restored.mobs.some(m=>m.boss),stage==='alive');
-  if(stage!=='alive'){
-    restored.travel(3);
-    assert.equal(restored.s.n,3);
+  assert.equal(restored.floor.boss,stage!=='alive');
+  if(stage!=='alive'&&n<10){
+    restored.travel(n+1);
+    assert.equal(restored.s.n,n+1);
   }
+}
+
+// A lost encounter record by itself is not evidence of a kill.
+{
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;
+  game.travel(2);
+  const boss=game.mobs.find(m=>m.boss);
+  delete game.floor.boss;
+  delete game.floor.foes[boss.ix];
+  const restored=new Expedition(book,copy(game.s),()=>.5);
+  assert.equal(restored.stair,false);
+  assert(restored.mobs.some(m=>m.boss&&m.hp>0));
 }
