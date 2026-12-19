@@ -490,3 +490,7 @@ On codex/nest-guard-recovery, GoldenNest reproduces an early 90 gold pickup afte
 ## Patrol movement after loading
 
 PatrolTurn and RestoredFoeGait reproduce oversized finite motion values that freeze patrol turns or erase a 5 cm stride. Restore the spawn phase and reset unreadable travel distance while preserving normal saves.
+
+## Delayed pack actions
+
+DrinkRecovery checks that a delayed ale or potion activation after leaving the pack preserves inventory, health and cooldown. The HUD potion shortcut remains available during play.
