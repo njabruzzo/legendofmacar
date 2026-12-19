@@ -151,7 +151,6 @@
     // All sleeve sections share the same elliptical profile.
     return [Math.cos(theta),.72*Math.sin(theta)];
   });
-  const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const unit3=([x,y,z])=>{
@@ -199,11 +198,17 @@
       return point;
     }
     function face(vertices){
-      const normal=unit3(cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0])));
-      const center=[0,0,0];
-      for(const vertex of vertices)for(let i=0;i<3;i++)center[i]+=vertex[i]/vertices.length;
-      if(dot3(normal,center)>=0)return; // back face
-      faces.push({normal,points:vertices.map(projected)});
+      // Face orientation does not depend on normal length. Cull before
+      // normalizing; only visible faces need a unit normal.
+      const normal=cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0]));
+      let cx=0,cy=0,cz=0;
+      for(const vertex of vertices){
+        cx+=vertex[0]/vertices.length;
+        cy+=vertex[1]/vertices.length;
+        cz+=vertex[2]/vertices.length;
+      }
+      if(normal[0]*cx+normal[1]*cy+normal[2]*cz>=0)return; // back face
+      faces.push({normal:unit3(normal),points:vertices.map(projected)});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
       const n=(j+1)%armSides;
