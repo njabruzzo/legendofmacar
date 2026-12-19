@@ -1648,11 +1648,7 @@
     }
     // Strike commits its target immediately, before the next movement tick.
     if(cmd==='attack')g.sneak=sneakHeld();
-    if(cmd==='dodge'){
-      mouse.stride=null;
-      if(thumb)thumb.sampled=true;
-      if(!arg)arg=inputs();
-    }
+    if(cmd==='dodge'&&!arg)arg=inputs();
     // Ignore confirmations after the originating dialog was dismissed.
     if(cmd==='rest'){
       if(panel!=='camp')return;
@@ -1669,6 +1665,10 @@
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     g.command(cmd,arg);
+    if(cmd==='dodge'&&g.timers.evade){
+      mouse.stride=null;
+      if(thumb)thumb.sampled=true;
+    }
     if(firstHoardVisit&&g.s.n===9){
       g.say('You remember Pordum’s advice. “When a dragon draws breath, run sideways. Fire wins a straight race.”');
       g.fx.story=true;
@@ -1732,6 +1732,8 @@
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    // A short step can change the target before the next prompt refresh.
+    else if(visible.prompt&&(moving||input.side||input.forward))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -2063,15 +2065,11 @@
     if(e.pointerId===thumb?.id){
       // The movement finger can lift just before the Dodge finger.
       // Commit only on a valid button release and never reuse the vector.
-      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge'){
-        // The last movement sample can arrive on release.
-        sampleStick(e);
-        tap.direction={side:pad.side,forward:pad.forward};
-      }
-      else if(e.type==='pointerup'&&!thumb.sampled&&!sneakHeld()&&thumb.deflectedAt!=null){
+      if(e.type==='pointerup'){
         const start=thumb.deflectedAt;
         sampleStick(e);
-        if(thumb.deflectedAt===start&&e.timeStamp>start){
+        if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&!sneakHeld()){
           mouse.stride={side:pad.side,forward:pad.forward,seconds:(e.timeStamp-start)/1000};
         }
       }
