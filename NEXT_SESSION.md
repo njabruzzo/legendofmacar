@@ -1,5 +1,7 @@
 # Resume development
 
+CrystalDigAim checks stale Use prompts after turning between a crystal and a dig mound on floors II, IV and VIII. Repeat with touch input and verify the first tap refreshes the prompt without starting either action.
+
 QueenHandoff checks consecutive venom pounces at 30, 60 and 120 Hz. Verify the second warning bar resets immediately after blocking the Queen on a physical phone with all four spirits.
 
 CrystalDigAim covers a dig mound behind Macar when facing a crystal in West Rats, Wolf Den and The Broken Watch. Verify the turn from clue to mound on a phone after clearing each patrol.

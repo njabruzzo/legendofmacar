@@ -1506,6 +1506,15 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
+  function useTargetChanged(previous){
+    if(!previous)return false;
+    const {act,dormant}=previous;
+    if(!dormant&&act!=='dig'&&act!=='trap'&&act!=='stone')return false;
+    const current=g.nearby();
+    if(!current||current.act===act)return false;
+    if(dormant)return current.dormant;
+    return act==='dig'?current.act==='trap'||current.act==='stone':current.act==='dig';
+  }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
       if(sceneLost&&graphicsRetry)restoreScene();
@@ -1531,20 +1540,9 @@
     }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
-    // A look gesture can change the target between HUD updates. Refresh
-    // a stale dig or disarm prompt without performing the other action.
-    if(cmd==='use'&&lastUseTarget){
-      const previous=lastUseTarget.act;
-      if(lastUseTarget.dormant||previous==='dig'||previous==='trap'){
-        const current=g.nearby();
-        // A first awakening also chooses the guide. Confirm a changed
-        // brother by showing his name before committing the interaction.
-        if(current&&current.act!==previous&&(lastUseTarget.dormant?current.dormant:
-          current.act==='dig'||current.act==='trap')){
-          hud();return;
-        }
-      }
-    }
+    // Refresh the displayed name before committing a changed awakening,
+    // dig, disarm or crystal interaction between HUD frames.
+    if(cmd==='use'&&useTargetChanged(lastUseTarget)){hud();return;}
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button
       // or slider in place so the next Enter cannot activate Resume.
