@@ -1,5 +1,10 @@
 # Prioritized backlog
 
+- Vein Cut · Starmetal and ironstone now break at maul contact. WallLandmarks checks the queued strike, one reward and reload. DigView covers quiet mode and the spent seam. Check the timing of the hands and chips together on a physical phone.
+- Ember Hall and dragon lair · AreaShield now checks shield duration, dodging and simultaneous expiry during both fire attacks. Check the warning while leaving the pool and crossing the cone edge on a phone. A dodge covers Macar alone.
+- Ogre Cave · A woven nest now holds three golden eggs. One use collects 90 gold after combat and leaves the empty weave. GoldenNest and DigView check the reward and rendering. Check the nest from the east approach and measure frame times on a physical phone.
+- North Web · The rescued pixie rises through torn silk and scatters silver dust. Quiet mode skips the flight. FloorFlags covers stale victory markers on II–X. Check the flight and first missed attack on a physical phone, then review the golden eggs in Ogre Cave.
+- King Hall · The north arch now carries paired bronze hourglasses that glow when the King bolts for Hourglass Vault. KingExitCue checks the intercept lane. Verify the glow and arrow together from the side passages on a phone.
 - King Hall · FloorFlags checks stale stair markers against the King, a surviving guard and a cleared hall. Previously visited Floor III remains unlocked. SettledUpload checks that spirit poses upload once per frame for both WebGL passes. Measure the four-brother fight on a physical phone.
 - Blade impacts · Goblin, orc and duergar parries now flash on weapon geometry in Hybrid and Prototype. FigureStrikeAnchor checks both detail levels and a close goblin sweep. Verify crowded fights on a physical phone.
 - Supplies · Both casks now show the shared search mark. Deliberate aim at tools or a barrel takes priority over a seal or fallen brother behind Macar. SupplyAim and SupplySeal cover targeting, shared depletion and reload. Check both Deep Seam casks and the King’s Stair tools on a phone.
@@ -33,7 +38,7 @@
 
 - Ending · VictoryCheckpoint covers direct loading of a living manual checkpoint, cancellation and stale slots. Verify the preview, Cancel focus and return to the ending on a narrow phone.
 
-- Matron · 18 December. GalleryFlag covers eight saved charge values and active lightning on reload. Check that the journal and warning circle agree after resuming mid-strike on Floor V.
+- Matron · AreaShield checks that Orbo’s shield, exact expiry and stepping clear give the correct lightning cue and journal advice after reloading. Recheck the timing on a physical phone with four brothers in combat.
 - Startup · 18 December. Check Reload game with keyboard and touch after an interrupted download. A slow map can still open after the 15-second warning. Verify the primary save and checkpoint survive a failed first view on a physical phone.
 - Throne Room · 18 December. Aim at the barrel before preparing the altar or breaking a tooth. Turn back to continue the rite. An ordinary hit against a Wight or Wraith now reports half damage until the combined weapon and Might bonus reaches +1. Check this feedback during a crowded fight and confirm mobile reset, cancel and retry on hardware.
 - Dragon fire · 18 December. Cross the cone edge in both directions. The warning should change on the crossing frame, including when stamina drops below dodge cost. Check lightning, flares and the shaman arrow on device. Next inspect Floor X boss warnings and ending controls.

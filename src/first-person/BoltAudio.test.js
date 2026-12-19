@@ -32,7 +32,7 @@ function listen(shots,{yaw=0,guard=false,parry=0,cover=false,sound=true,effects=
       connect(to){this.target=to;return to;},start(){},stop(){}};
   }
   const bus=node(),levels={music:72,ambience:65,effects};
-  const ctx={g,clamp,bearing,opts:{sound,quiet,levels},grain:{},master:node(),channels:levels,
+  const ctx={g,clamp,bearing,document:{hidden:false},opts:{sound,quiet,levels},grain:{},master:node(),channels:levels,
     buses:{effects:bus,music:node(),ambience:node()},
     sound:{currentTime:0,createBufferSource:node,createGain:node,createBiquadFilter:node,
       createStereoPanner(){const p=node();pans.push(p);return p;}},

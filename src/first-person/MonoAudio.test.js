@@ -20,7 +20,7 @@ function listen(stereo){
   if(stereo)sound.createStereoPanner=node;
   const buses={ambience:{},effects:{}},opts={sound:true,quiet:true};
   const g={area:{},s:{n:1},time:1,p:{x:0,y:0,yaw:0},guide:{goal:{x:3,y:0,dormant:true}}};
-  const ctx={g,MacarScore,sound,buses,opts,dist:()=>3,bearing:()=>Math.PI/2,clamp:v=>v};
+  const ctx={g,MacarScore,sound,buses,opts,document:{hidden:false},dist:()=>3,bearing:()=>Math.PI/2,clamp:v=>v};
   vm.runInNewContext('let air,pan,grain,nextCall=0,drip=4;'+source.slice(start,end),ctx);
   ctx.ambience();ctx.soundscape();ctx.soundscape();
   assert.equal(voices.length,9,'Exactly one brother call with or without a stereo panner');

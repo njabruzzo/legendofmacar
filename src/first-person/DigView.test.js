@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 // Inspect the shared batches just before the GPU or software rasterizer.
-const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+const ctx={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100};
@@ -61,8 +61,36 @@ for(const [d,act,art,spent] of [[3,'pixie','pixie','cutWeb'],[2,'ore','crystal',
   Object.assign(site,{act:spent,spent:true,art:undefined});
   const remains=sample(0);
   assert(!remains.aura&&!remains.pixie&&!remains.iron&&!remains.undefined);
-  if(d===3)assert(remains.plain.length<full.plain.length);
-  else assert.deepEqual(remains.basalt,full.basalt);
+  if(d===3){
+    assert(remains.plain.length<full.plain.length);
+    game.timers.pixie=.65;
+    assert.deepEqual(sample(0),remains,'Reduced motion shows only the torn silk');
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches.plain,remains.plain);
+    assert(batches.pixie[2]>full.pixie[2],'The freed pixie rises above the broken strands');
+    game.timers.pixie=.16;
+    env.MacarView.render(game,false);
+    assert(batches.aura&&!batches.pixie,'Only silver dust lingers');
+    game.timers.pixie=0;
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches,remains);
+  }
+  else{
+    assert.deepEqual(remains.basalt,full.basalt);
+    game.timers.ore=.6;
+    assert.deepEqual(sample(0),remains,'Reduced motion goes straight to bare rock');
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches.iron,full.iron,'The maul must reach the wall before it breaks');
+    game.timers.ore=.48;
+    env.MacarView.render(game,false);
+    assert(batches.aura&&batches.iron.length<full.iron.length,'Loose chips replace the vein at impact');
+    assert.deepEqual(batches.basalt,full.basalt);
+    game.timers.ore=0;
+    game.timers.dig=.4;
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches,remains,'Digging elsewhere cannot replay the strike');
+    game.timers.dig=0;
+  }
   for(const groups of [full,remains]){
     let min=Infinity,max=-Infinity,n=0;
     for(const data of Object.values(groups))for(let i=0;i<data.length;i+=8){
@@ -81,3 +109,20 @@ for(let i=0;i<2;i++){
   env.MacarView.prepare();
   assert.deepEqual(sample(0),beforeRestore);
 }
+
+// Three separate crowns rise above the braided rim. Their continuous colour
+// across facet edges must survive both renderers' shared vertex format.
+Object.assign(site,{act:'eggs',art:'chest',spent:false});
+const nest=sample(0);
+assert.equal(nest.glare.length,3*6*8);
+assert(!nest.gold,'The cache is no longer a coffer');
+const shell=16*6*8;
+assert.notEqual(nest.bone[shell+5],nest.bone[shell+16+5]);
+assert.equal(nest.bone[shell+16+5],nest.bone[shell+6*8+5*8+5]);
+game.time+=.5;
+assert.deepEqual(sample(0),nest,'Reduced motion holds the glints still');
+Object.assign(site,{act:'emptyNest',art:undefined,spent:true});
+const basket=sample(0);
+assert.deepEqual(basket.oak,nest.oak);
+assert(!basket.glare);
+assert(basket.bone.length<nest.bone.length);

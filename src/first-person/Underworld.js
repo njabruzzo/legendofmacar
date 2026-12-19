@@ -929,11 +929,13 @@
           const spirit=kin.some(k=>k.key===act);
           const body=this.kinRemains.find(o=>o.art===act);
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
-            lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
+            lever:1.5,chest:1.03,eggs:.9,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(r.action==='eggs'&&f.looted.includes(a.ix)){
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:.25,act:'emptyNest',spent:true});
         }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
           // Render the torn web from the same rescue flag used by active().
           const web=r.action==='pixie';
@@ -1523,6 +1525,9 @@
       // undetected, even when the room still has a patrol.
       if(act==='trap'||act==='brazier')return false;
       if(this.s.combat)return true;
+      // A stale clear marker must not release the nest while guards survive.
+      // Keep the marker so cleanup cannot award a second room bonus.
+      if(act==='eggs'&&this.floor.foes[this.s.ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
     }
     interact(){
@@ -1564,7 +1569,12 @@
         this.message+=' Found starmetal.';this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
-        if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        if(item.act==='ore'){
+          this.timers.dig=maulTiming.dig;
+          // The scoop reaches the wall 36% into the stroke, then chips fall.
+          this.timers.ore=maulTiming.dig*.36+.55;
+        }
+        if(item.act==='pixie'&&this.s.flags.dust)this.timers.pixie=1.2;
         // The tooth breaks on Use. Show the follow-through without starting combat recovery.
         if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){
@@ -1928,6 +1938,13 @@
       m.flare.shield=this.timers.shield;
       this.fx.flareCast=true;
     }
+    // The HUD uses current timers. On impact, use the same rule with the
+    // timers captured before this frame consumed part of the defence.
+    areaProtection(mark,defense=this.timers){
+      if(!mark)return null;
+      if(beforeExpiry(mark.remaining,defense.shield))return 'shield';
+      return beforeExpiry(mark.remaining,defense.evade)?'evade':null;
+    }
     flareStep(dt,defense){
       if(this.flareImpact){
         this.flareImpact.remaining-=dt;
@@ -1942,9 +1959,10 @@
       this.fx.flareImpact=true;
       this.fx.partyFlare=this.company.some(a=>a.ally);
       if(this.quenched&&dist(mark,this.p)<mark.radius)this.fx.quench=true;
-      if(beforeExpiry(mark.remaining,defense.shield))return;
+      const cover=this.areaProtection(mark,defense);
+      if(cover==='shield')return;
       const damage=this.dice(root.L6.LORD.flare.damage);
-      if(!beforeExpiry(mark.remaining,defense.evade)&&this.flareContains(this.p,mark))this.breathHit(0,damage);
+      if(!cover&&this.flareContains(this.p,mark))this.breathHit(0,damage);
       if(this.s.dead)return;
       for(const a of this.company)if(a.ally&&this.flareContains(a,mark))this.breathHit(a.ally,damage);
     }
@@ -2027,11 +2045,11 @@
       this.fx.breathImpact=true;
       // A split step can remove the last fallen ally before the HUD runs.
       this.fx.partyBreath=this.company.some(a=>a.ally);
-      const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
+      const damage=m.hp,cover=this.areaProtection(cone,defense);
       const burn=(i,point)=>{
-        if(!shield&&this.inBreath(point,cone))this.breathHit(i,damage);
+        if(cover!=='shield'&&this.inBreath(point,cone))this.breathHit(i,damage);
       };
-      if(!beforeExpiry(cone.remaining,defense.evade))burn(0,this.p);
+      if(!cover)burn(0,this.p);
       if(this.s.dead)return;
       for(const a of this.company)if(a.ally)burn(a.ally,a);
       // Fire giants ignore the flame. A hound caught in it saves as a 5 HD fighter.
@@ -2071,7 +2089,7 @@
       const mark=this.galleryStrike;
       if(!mark)return;
       if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
-      const hit=this.galleryDanger&&!beforeExpiry(mark.remaining,Math.max(defense.shield,defense.evade));
+      const hit=this.galleryDanger&&!this.areaProtection(mark,defense);
       delete this.floor.galleryStrike;
       this.galleryImpact={...mark,duration:.28,remaining:.28};
       this.fx.galleryImpact=true;
@@ -2723,6 +2741,7 @@
         return;
       }
       this.interruptedDig=t.dig;
+      if(t.ore>.55)t.ore=0;
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
@@ -2921,7 +2940,7 @@
       const recoveryDelay=t.regen;
       // Clear roundoff before action checks, HUD countdowns and save writes.
       for(const k in t){
-        const elapsed=k==='dig'?scoopDt:dt;
+        const elapsed=k==='dig'||(k==='ore'&&t.ore>.55)?scoopDt:dt;
         t[k]=beforeExpiry(elapsed,t[k])?t[k]-elapsed:0;
       }
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;

@@ -452,3 +452,7 @@ LingeringPoison checks the remaining risk on the damage frame, including expiry 
 - Held Block at zero stamina froze regeneration on a different fraction each frame rate. QueuedGuardPose checks the first visible point across seven rates, with and without sprint, and preserves fresh fractional parries. Verify the transition on a touch device.
 
 - Ruby stair · QuestCompass and SavedGuardianRole cover contradictory exit flags and altered enemy keys. An occupied ruby room keeps the lever locked. If the occupants have lost their guardian identities, clear them and touch the ruby again to summon the guardians. Verify this recovery path on a physical phone.
+
+## Ogre Cave · 18 December
+
+On codex/nest-guard-recovery, GoldenNest reproduces an early 90 gold pickup after loading a stale clear marker with living guards. The nest now checks the surviving roster and retains the marker to prevent another room bonus. Standalone Chromium showed the pickup prompt only after clearance at desktop and emulated phone sizes. Next check the guarded approach on a physical phone.
