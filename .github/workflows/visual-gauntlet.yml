@@ -33,7 +33,6 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/gauntlet-deps" --no-save --ignore-scripts @napi-rs/canvas@0.1.80
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node -e "require('@napi-rs/canvas').createCanvas(1,1)"
       - name: Ensure motion encoder is available
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, 'maul') }}
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
@@ -52,7 +51,6 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/gauntlet-head" HEAD
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/gauntlet.js "$RUNNER_TEMP/gauntlet-base" "$RUNNER_TEMP/gauntlet-head" "$RUNNER_TEMP/gauntlet-output"
       - name: Capture isolated weapon motion clips
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, 'maul') }}
         run: |
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/maul-motion-review.js "$RUNNER_TEMP/gauntlet-output"
       - name: Upload anonymous review frames
