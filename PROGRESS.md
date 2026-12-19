@@ -106,3 +106,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Combat saves · SavedWard checks a restored goblin against its campaign damage and preserves custom dice and fixed damage. A missing roll previously limited even a maximum hit to one HP. Nonempty dice strings still use the existing bounded parser.
 
 - Target selection · RuneAim checks all three offensive runes with a defeated enemy still in front of a living group. Lock and secondary targets now skip the pending defeat.
+
+- Shaman spells · FallenBolt verifies an existing spell survives a save immediately before defeat cleanup. The warning retains its deadline, the spell lands once and a second reload awards no extra kill. Tested at 30, 60 and 120 Hz.
