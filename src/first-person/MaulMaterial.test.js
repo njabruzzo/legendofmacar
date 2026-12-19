@@ -22,7 +22,7 @@ for(const state of [{},{remaining:.45},{remaining:.37},{remaining:.22},{blocking
     assert(JSON.stringify(a)===JSON.stringify(b),'Material draw is deterministic');count++;
     const wear=a.filter(c=>c[0]==='fill'&&['#d9e5e315','#101e2b30'].includes(c[1]));
     assert(wear.length===24,'Readable broad forged-metal marks');count++;
-    const clip=a.findIndex(c=>c[0]==='clip');
+    const clip=a.map(c=>c[0]).lastIndexOf('clip'); // Hammer face, after sleeve clips.
     const end=a.findIndex((c,i)=>i>clip&&c[0]==='restore');
     assert(clip>=0&&end>clip,'Face clip retained');count++;
     assert(a.slice(clip+1,end).filter(c=>c[0]==='fill').length===24,'Wear confined to head face');count++;

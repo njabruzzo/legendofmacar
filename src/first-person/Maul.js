@@ -9,10 +9,10 @@
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
-  function scoop(digging,quiet){
+  function scoop(idle,digging,quiet){
     const t=1-(digging%timing.dig)/timing.dig;
     const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
-    return mix(rest,[832,695,-.94],quiet?depth*.08:depth);
+    return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
   }
   function pose({rite=false,remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
     const idle=rite?mix(rest,altarRest,rite):rest;
@@ -34,13 +34,13 @@
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
       // Each accepted dig adds one stroke without restarting the current one.
-      p=scoop(digging,quiet);
+      p=scoop(idle,digging,quiet);
       phase='dig';
     }
     if(interruptedDig>0&&remaining>0){
       // Meet the regular windup before release without delaying contact.
       const elapsed=(casting?timing.cast:timing.duration)-remaining;
-      if(elapsed<.12)p=mix(scoop(interruptedDig,quiet),p,elapsed/.12);
+      if(elapsed<.12)p=mix(scoop(idle,interruptedDig,quiet),p,elapsed/.12);
     }
     // Blend from the current stroke throughout the 120 ms guard transition.
     if(blocking){
@@ -267,8 +267,12 @@
         ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
     const padding=forearmMesh(hand,elbow);
     fillLimb(ctx,padding,cloth);
-    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    // Reuse the projected padding path as a clip before changing coordinates.
+    // A crease must never extend into the exposed wrist or beyond the sleeve.
+    ctx.save();ctx.clip();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     clothFolds(ctx,padding,hand,left);
+    ctx.restore();
+    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
