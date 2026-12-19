@@ -27,3 +27,21 @@ for(let rune=0;rune<=4;rune++){
     assert.equal(calls,hit.length?1:0);
   });
 }
+for(const rune of [0,1,2])test('Rune '+rune+' skips pending defeats before cleanup',()=>{
+  const g=new Expedition(book,null,()=>.5);
+  g.mobs=[];
+  g.spawn(0,['orc','orc','orc','orc'],false);
+  const {x,y}=g.p;
+  for(const [i,m] of g.mobs.entries())
+    Object.assign(m,{x:x+[0,1,-1,0][i],y:y-(i?2:1),hp:i?100:0,max:100});
+  for(const hero of g.s.party)hero.up=true;
+  const [fallen,left,right,target]=g.mobs;
+  g.toggleLock();
+  assert.equal(g.locked===target,true,'Lock the living foe behind the fallen one');
+  assert.deepEqual(g.runeTargets(target),[target,left,right]);
+  g.strike(rune);
+  assert(target.hp<100);
+  assert.equal(left.hp<100,rune!==1);
+  assert.equal(right.hp<100,rune!==1);
+  assert.equal(fallen.hp,0);
+});

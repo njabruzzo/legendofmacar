@@ -104,3 +104,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Enemy melee · BoltAudio checks both listener turns during a windup. Missed and dodged swings share one directional cue per tick. Check its balance against hit sounds on headphones.
 
 - Combat saves · SavedWard checks a restored goblin against its campaign damage and preserves custom dice and fixed damage. A missing roll previously limited even a maximum hit to one HP. Nonempty dice strings still use the existing bounded parser.
+
+- Target selection · RuneAim checks all three offensive runes with a defeated enemy still in front of a living group. Lock and secondary targets now skip the pending defeat.
