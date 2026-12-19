@@ -1569,7 +1569,11 @@
         this.message+=' Found starmetal.';this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
-        if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        if(item.act==='ore'){
+          this.timers.dig=maulTiming.dig;
+          // The scoop reaches the wall 36% into the stroke, then chips fall.
+          this.timers.ore=maulTiming.dig*.36+.55;
+        }
         if(item.act==='pixie'&&this.s.flags.dust)this.timers.pixie=1.2;
         // The tooth breaks on Use. Show the follow-through without starting combat recovery.
         if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
@@ -2737,6 +2741,7 @@
         return;
       }
       this.interruptedDig=t.dig;
+      if(t.ore>.55)t.ore=0;
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
       this.swingKind=cast?'rune':'maul';
@@ -2935,7 +2940,7 @@
       const recoveryDelay=t.regen;
       // Clear roundoff before action checks, HUD countdowns and save writes.
       for(const k in t){
-        const elapsed=k==='dig'?scoopDt:dt;
+        const elapsed=k==='dig'||(k==='ore'&&t.ore>.55)?scoopDt:dt;
         t[k]=beforeExpiry(elapsed,t[k])?t[k]-elapsed:0;
       }
       if(this.swingKind==='rune'&&t.swing>0)this.s.castSeconds=t.swing;

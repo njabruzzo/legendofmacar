@@ -75,7 +75,22 @@ for(const [d,act,art,spent] of [[3,'pixie','pixie','cutWeb'],[2,'ore','crystal',
     env.MacarView.render(game,false);
     assert.deepEqual(batches,remains);
   }
-  else assert.deepEqual(remains.basalt,full.basalt);
+  else{
+    assert.deepEqual(remains.basalt,full.basalt);
+    game.timers.ore=.6;
+    assert.deepEqual(sample(0),remains,'Reduced motion goes straight to bare rock');
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches.iron,full.iron,'The maul must reach the wall before it breaks');
+    game.timers.ore=.48;
+    env.MacarView.render(game,false);
+    assert(batches.aura&&batches.iron.length<full.iron.length,'Loose chips replace the vein at impact');
+    assert.deepEqual(batches.basalt,full.basalt);
+    game.timers.ore=0;
+    game.timers.dig=.4;
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches,remains,'Digging elsewhere cannot replay the strike');
+    game.timers.dig=0;
+  }
   for(const groups of [full,remains]){
     let min=Infinity,max=-Infinity,n=0;
     for(const data of Object.values(groups))for(let i=0;i<data.length;i+=8){
