@@ -2,6 +2,8 @@
 
 ## Pending defeats
 
+FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
+
 FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
 
 ## Hall of Names and Throne Room
