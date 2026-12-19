@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Room rewards · GuardedHistory checks stale room clears at the crown, chest, North Web, six tooth halls and throne. Recheck the final rite on touch hardware after a mid-fight restore.
 - Beholder and Dragon Lairs · GuardedRelics checks that a stale room clear cannot release either holy relic before the last defender falls. HammerLight checks the rune from another room. Recheck on touch hardware after a mid-fight reload.
 - Vein Cut · PortraitMining checks how close the maul head lands to the seam at two portrait sizes, including an angled approach, combat interruption and mixed cached scripts. Check the stroke with the touch bar visible on a physical phone. Extreme viewing angles still have limited reach.
 - Vein Cut · Starmetal and ironstone now break at maul contact. WallLandmarks checks the queued strike, one reward and reload. DigView covers quiet mode and the spent seam. Check the timing of the hands and chips together on a physical phone.
