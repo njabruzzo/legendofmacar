@@ -42,6 +42,12 @@ test('The Holy Hammer brightens only when the Beholder Lair is clear and combat 
   assert.ok(g.hostile(g.room)&&!g.s.combat);
   const guarded=sample();
   assert.ok(guarded.hammer&&!guarded.glare);
+  g.floor.cleared.push(site.ix);
+  const origin=g.s.ix;
+  g.s.ix=0;
+  assert(!sample().glare,'Living defenders keep the hammer dim when seen from another room');
+  g.s.ix=origin;
+  g.floor.cleared.pop();
   for(const foe of g.floor.foes[site.ix])foe.hp=0;
   g.cleanup();
   assert.ok(!g.hostile(g.room));

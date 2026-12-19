@@ -1169,7 +1169,7 @@
         card(crowned?'crown':'tooth',a,base,size,size,bronze?[1.25,.76,.43]:1.18,.024);
       }else if(a.act==='hammer'){
         // The lair can be visible before the party steps inside.
-        const guarded=g.s.combat||g.hostile(g.rooms[a.ix]);
+        const guarded=g.interactionGuarded(a.act,a.ix);
         const across=u=>({x:a.x+cs*k*u,y:a.y+sn*k*u});
         shadow(a,a.z+.025,k*.59,k*.23);
         shadow(across(-.30),a.z+.027,k*.14,k*.12);

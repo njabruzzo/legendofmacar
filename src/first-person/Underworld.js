@@ -1520,15 +1520,15 @@
       const secret=this.area.secret;
       if(secret&&!this.floor.open[this.s.ix])this.message+=' A draught comes from the '+root.Chambers.cardinal[secret.d].toLowerCase()+' wall.';
     }
-    interactionGuarded(act){
+    interactionGuarded(act,ix=this.s.ix){
       // Traps and braziers work in combat. Supplies can be searched
       // undetected, even when the room still has a patrol.
       if(act==='trap'||act==='brazier')return false;
       if(this.s.combat)return true;
-      // A stale clear marker must not release the nest while guards survive.
+      // An old room clear can coexist with living defenders in a restored save.
       // Keep the marker so cleanup cannot award a second room bonus.
-      if(act==='eggs'&&this.floor.foes[this.s.ix]?.some(m=>m.hp>0))return true;
-      return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
+      if((act==='eggs'||act==='hammer'||act==='anvil')&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
+      return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
     interact(){
       const item=this.nearby(),f=this.floor,ix=this.s.ix;
