@@ -108,3 +108,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Target selection · RuneAim checks all three offensive runes with a defeated enemy still in front of a living group. Lock and secondary targets now skip the pending defeat.
 
 - Shaman spells · FallenBolt verifies an existing spell survives a save immediately before defeat cleanup. The warning retains its deadline, the spell lands once and a second reload awards no extra kill. Tested at 30, 60 and 120 Hz.
+
+- Death screen · DeathCheckpointRead verifies the manual save preview shows location, health and combat status without writing either slot. Check portrait layout with a poison warning and both retry options.

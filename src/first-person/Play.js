@@ -1275,18 +1275,17 @@
             detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
           return show('checkpointChanged',reason);
         }
-        const summary=line('Floor '+roman(saved.n),attr(preview.room.name))+
-          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':''));
+        const summary=checkpointSummary(preview);
         title='Return to your checkpoint?';
         t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
       case 'dead':{
         detail=rawRead(checkpoint);
-        const saved=loadState(decode(detail))?.s;
+        const preview=loadState(decode(detail)),saved=preview?.s;
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
-            checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
+            checkpointSummary(preview)+checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
       case 'won':{
@@ -1357,6 +1356,13 @@
   let sceneLost=false,graphicsRetry=false;
   function fatalPoison(seconds,hp){
     return seconds>0&&2*Math.ceil(seconds/2)>=hp;
+  }
+  function checkpointSummary(preview){
+    if(!preview)return '';
+    const saved=preview.s;
+    const status=saved.dead?' · Fallen':saved.won?' · Complete':saved.combat?' · In combat':'';
+    return line('Checkpoint · Floor '+roman(saved.n),attr(preview.room.name))+
+      line('Macar',saved.party[0].hp+' HP'+status);
   }
   function checkpointPoison(saved){
     const seconds=saved?.poisonSeconds;
