@@ -2520,7 +2520,7 @@
       const protectedUntil=Math.max(this.timers?.evade||0,
         gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
-      const consider=(from,spell,seconds,span,attacker=from)=>{
+      const consider=(from,spell,seconds,span,attacker=from,source=attacker)=>{
         // An absorbed hit must not hide the next attack after protection ends.
         if(beforeExpiry(seconds,protectedUntil))return;
         if(best){
@@ -2529,7 +2529,7 @@
         }
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={seconds,spell,sector,venom:venomous(attacker),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        best={source,seconds,spell,sector,venom:venomous(attacker),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
@@ -2541,7 +2541,7 @@
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8,b.owner);
+        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8,b.owner,b.owner||b);
       }
       return best;
     }

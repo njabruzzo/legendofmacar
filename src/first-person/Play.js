@@ -1747,7 +1747,8 @@
       // A short pounce must not lose its first or last frame to the HUD timer.
       // Keep the normal cadence for progress alone.
       const next=g.incoming();
-      if(next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
+      // Two attackers can share every label while their warning bars differ.
+      if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
         next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
     drawScene();

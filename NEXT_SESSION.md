@@ -1,5 +1,7 @@
 # Resume development
 
+QueenHandoff checks consecutive venom pounces at 30, 60 and 120 Hz. Verify the second warning bar resets immediately after blocking the Queen on a physical phone with all four spirits.
+
 CrystalDigAim covers a dig mound behind Macar when facing a crystal in West Rats, Wolf Den and The Broken Watch. Verify the turn from clue to mound on a phone after clearing each patrol.
 
 Clues from remains and crystals now flag guarded seals, vaults and caches in known halls. GuardedClues covers keyboard, touch and pins in unexplored rooms. Verify longer directions and the compass button on a small phone.
