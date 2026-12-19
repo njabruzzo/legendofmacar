@@ -73,3 +73,18 @@ for(const side of [-.4,0,.4]){
   assert(Math.abs(pans[0]-Math.sin(side))<1e-8,'Maul must sound at contact, got '+pans[0]);
 }
 assert.deepEqual(listen([],{maul:{swing:true,hit:false}}),[.31],'Air swing stays on the weapon side');
+
+for(const yaw of [-Math.PI/2,Math.PI/2]){
+  const g=new Expedition(book,null,()=>.99);
+  g.mobs=[];g.s.scout=0;g.spawn(0,['orc'],false);g.alert(0);
+  const [m]=g.mobs,{x,y}=g.p;
+  Object.assign(m,{x,sx:x,y:y-1.5,sy:y-1.5,yaw:Math.PI,cd:0});
+  g.tick(.02);
+  assert(m.wind>0);
+  g.p.yaw=yaw;
+  g.rng=()=>0;
+  while(m.wind)g.tick(.02);
+  assert.equal(m.outcome,'miss');
+  const {miss,missPan}=g.fx;
+  assert.deepEqual(listen([],{maul:{miss,missPan}}),[-Math.sin(yaw)]);
+}

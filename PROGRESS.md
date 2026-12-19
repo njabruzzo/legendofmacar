@@ -100,3 +100,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - DeflectionCooldown checks caster recovery when a poison dose follows a parried bolt in the same frame. Both event orders now match split ticks in local tests.
 
 - Bronze tooth · Restoring a carried tooth repairs missing pickup history before a sale. TradeFlags verifies that the tooth stays sold across reload and that uncollected teeth remain available.
+
+- Enemy melee · BoltAudio checks both listener turns during a windup. Missed and dodged swings share one directional cue per tick. Check its balance against hit sounds on headphones.
