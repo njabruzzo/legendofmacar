@@ -1507,21 +1507,27 @@
   }
   const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
   // Adjacent objects that can trade priority during a quick turn.
-  const competingActions=new Map([
-    ['trap',['dig','brazier','barrel','tools']],
-    ['dig',['trap','stone']],['stone',['dig']],
-    ['brazier',['trap']],['barrel',['trap','panel','hammer','anvil']],['tools',['trap','panel']],
-    ['panel',['barrel','tools']],['hammer',['barrel']],['anvil',['barrel']]
-  ]);
+  const competingActions=new Map();
+  function competingPair(a,b){
+    if(!competingActions.has(a))competingActions.set(a,new Set());
+    if(!competingActions.has(b))competingActions.set(b,new Set());
+    competingActions.get(a).add(b);
+    competingActions.get(b).add(a);
+  }
+  competingPair('dig','stone');
+  competingPair('dig','trap');
+  competingPair('trap','brazier');
+  for(const supply of ['barrel','tools']){
+    for(const target of ['trap','panel','fallen'])competingPair(supply,target);
+  }
+  for(const target of ['tooth','hammer','anvil','ritual','smash'])competingPair('barrel',target);
   function useTargetChanged(previous){
     if(!previous)return false;
-    const alternatives=competingActions.get(previous.act);
-    if(!previous.dormant&&!alternatives)return false;
+    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
+    if(!alternatives)return false;
     const current=g.nearby();
     if(!current||current.act===previous.act)return false;
-    if(previous.dormant)return current.dormant||current.act==='barrel'||current.act==='tools';
-    if(current.dormant)return previous.act==='barrel'||previous.act==='tools';
-    return alternatives.includes(current.act);
+    return (previous.dormant&&current.dormant)||alternatives.has(current.dormant?'fallen':current.act);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
