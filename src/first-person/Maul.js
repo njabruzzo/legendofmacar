@@ -136,12 +136,19 @@
       rings.push(armRingSamples.map(([c,s])=>center.map((x,i)=>
         x+radius*(c*u[i]+.72*s*v[i]))));
     }
+    // Project each shared ring vertex once, rather than once per visible face.
+    const projections=new Map();
+    function projected(vertex){
+      let point=projections.get(vertex);
+      if(!point){point=projectArm(vertex);projections.set(vertex,point);}
+      return point;
+    }
     function face(vertices){
       const normal=unit3(cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0])));
       const center=[0,0,0];
       for(const vertex of vertices)for(let i=0;i<3;i++)center[i]+=vertex[i]/vertices.length;
       if(dot3(normal,center)>=0)return; // back face
-      faces.push({normal,points:vertices.map(projectArm)});
+      faces.push({normal,points:vertices.map(projected)});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
       const n=(j+1)%armSides;
