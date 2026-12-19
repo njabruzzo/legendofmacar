@@ -79,3 +79,28 @@ for(let frame=0;frame<=32;frame++){
   for(let i=2;i<data.length;i+=8)floor=Math.min(floor,data[i]);
   assert(floor>=1.299&&floor<=1.421);
 }
+
+// The idle stride puts mirrored legs at different heights. Every leg
+// needs a bronze knee and a cool shin, with red reserved for damage.
+{
+  const skin=MacarSkins.Spider;
+  const bones=Buffer.from(skin.joints,'base64'),faces=Buffer.from(skin.faces,'base64');
+  for(const wind of [0,.23]){
+    const queen={key:'spiderQueen',size,x:0,y:0,wind,duration:.52,strikeDistance:2.2};
+    const {data}=draw(queen,0,0,false,0);
+    const bronze=new Set(),plum=new Set();
+    for(let i=0;i<faces.length;i+=8){
+      for(let k=0;k<3;k++){
+        const joint=bones[4*faces.readUInt16LE(i+2*k)];
+        if(joint>=24)continue;
+        const leg=Math.floor(joint/3),p=i*3+k*8;
+        const red=data[p+5],green=data[p+6],blue=data[p+7];
+        assert(red<3*green,'Idle leg reads as a hit');
+        if(red>2*blue)bronze.add(leg);
+        if(blue>red)plum.add(leg);
+      }
+    }
+    assert.equal(bronze.size,8);
+    assert.equal(plum.size,8);
+  }
+}
