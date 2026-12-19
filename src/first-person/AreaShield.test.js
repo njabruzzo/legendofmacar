@@ -166,3 +166,46 @@ for(const floor of [5,6,9]){
     assert.equal((await restore(g)).timers.shield,0);
   });
 }
+
+for(const floor of [6,9])for(const coarse of [false,true]){
+  test('Fire warning follows exposed kin on floor '+floor+', touch='+coarse,async()=>{
+    const {game:g,elements,frame}=await boot({coarse});
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    for(const hero of g.s.party)hero.up=true;
+    g.s.scout=1;
+    if(floor===6){
+      const lord=g.emberLord;
+      g.s.ix=lord.ix;
+      Object.assign(lord,{x:g.pool.x+1.7,y:g.pool.y,hp:17});
+      Object.assign(g.p,{x:lord.x,y:lord.y+1.5,yaw:Math.PI});
+      g.alert(lord.ix);
+      g.kindle(lord);
+    }else{
+      g.s.ix=3;
+      Object.assign(g.p,{x:32,y:5,yaw:0});
+      g.guidance();
+      g.alert(3);
+    }
+    const hint=()=>elements.hint.innerHTML;
+    frame(70);
+    if(floor===6){
+      assert.match(hint(),/↑ Leave ring or reach water/);
+      g.p.yaw=0;
+    }
+    frame(70);
+    if(floor===6)Object.assign(g.p,{x:g.pool.x,y:g.pool.y});
+    else g.p.x+=3;
+    frame(70);
+    assert(!g.breathDanger&&!g.flareDanger);
+    assert(g.company.some(a=>a.ally&&(floor===6?g.flareContains(a,g.emberFlare):g.inBreath(a,g.dragonBreath))));
+    assert.match(hint(),/exposed/);
+    g.timers.shield=warning(g).remaining;
+    frame(10);
+    assert.match(hint(),/exposed/,'A shield expiring at impact is too short');
+    g.timers.shield=0;
+    g.command('power',3);
+    frame(10);
+    assert.match(hint(),/Shield holds/);
+    assert.doesNotMatch(hint(),/exposed/);
+  });
+}
