@@ -1,28 +1,33 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,forearm}=require('./Maul');
+const {pose,timing,forearm,upperArmMesh}=require('./Maul');
+const unproject=(p,z)=>[(p.x-640)*z/900,(p.y-480)*z/900,z];
+const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 let cases=0;
-for(const quiet of [false,true])for(const rite of [false,true])
-for(let i=0;i<=100;i++){
+for(const quiet of [false,true])for(const rite of [0,1])
+for(const blocking of [0,.5,1])for(let i=0;i<=100;i++){
   const t=i/100;
-  for(const input of [{remaining:timing.duration*t},{blocking:t},
-    {remaining:timing.duration*t,blocking:.5},{digging:timing.dig*t},
+  for(const input of [{remaining:timing.duration*t},{digging:timing.dig*t},
     {casting:true,remaining:timing.cast*t}]){
-    const rig=pose({...input,quiet,rite,time:t,walk:.8,sway:-.7});
+    const rig=pose({...input,quiet,rite,blocking,time:t,walk:.8,sway:-.7});
     for(let j=0;j<2;j++){
-      const left=j===0,side=left?-1:1,hand=rig.grips[j],{elbow,length,angle}=forearm(hand,left);
-      const sx=(left?450:1240)-hand.x,sy=1080-hand.y;
-      const dx=elbow.x-hand.x,dy=elbow.y-hand.y,rr=sx*sx+sy*sy;
-      const bend=side*(dx*sy-dy*sx)/rr;
-      const upper=Math.hypot(sx-dx,sy-dy);
-      assert([dx,dy,length,angle,upper].every(Number.isFinite));
-      assert(Math.abs((dx*sx+dy*sy)/rr-.47)<1e-8,'Elbow follows anchored limb axis');
-      assert(bend>=.07-1e-8&&bend<=.24+1e-8,'Elbow stays on its own side');
-      assert(length/upper>.88&&length/upper<.94,'Avoid projected forearm-to-upper-arm stretch');
-      assert(Math.abs(length-Math.hypot(dx,dy))<1e-8);
-      assert(Math.abs(angle-Math.atan2(-dx,dy))<1e-8);
+      const left=j===0,hand=rig.grips[j],{elbow,length,angle}=forearm(hand,left);
+      assert(Number.isFinite(elbow.z),'Authored pose must solve without fallback');
+      const shoulder=unproject({x:left?450:1240,y:1080},1);
+      const wrist=unproject(hand,1.3),joint=unproject(elbow,elbow.z);
+      assert(Math.abs(distance(shoulder,joint)-.62)<1e-8,'Fixed upper bone length');
+      assert(Math.abs(distance(wrist,joint)-.58)<1e-8,'Fixed lower bone length');
+      assert(Math.abs(length-Math.hypot(elbow.x-hand.x,elbow.y-hand.y))<1e-8);
+      assert(Math.abs(angle-Math.atan2(hand.x-elbow.x,elbow.y-hand.y))<1e-8);
+      const mesh=upperArmMesh(elbow,left);
+      const center=mesh.rings[1].reduce((sum,v)=>sum.map((x,k)=>x+v[k]/12),[0,0,0]);
+      assert(distance(center,joint)<1e-8,'Sleeve starts at solved elbow in actual depth');
       cases++;
     }
   }
 }
-console.log(cases+' proportional projected elbow cases passed');
+for(const left of [false,true]){
+  const p=forearm({x:4000,y:4000},left);
+  assert([p.elbow.x,p.elbow.y,p.length,p.angle].every(Number.isFinite));
+}
+console.log(cases+' fixed-length camera-space elbow cases passed');
