@@ -49,3 +49,34 @@ for(const floor of [2,4,8])for(const coarse of [false,true]){
     assert.equal(g.floor.dig,1);
   });
 }
+
+for(const floor of [2,4,8])for(const first of ['stone','dig']){
+  test('Use refreshes a stale '+first+' prompt on floor '+floor,async()=>{
+    const {game:g,frame,elements,listeners}=await boot();
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    const mound=g.items.find(item=>item.act==='dig');
+    g.s.ix=mound.ix;
+    g.alert(mound.ix);
+    for(const foe of g.floor.foes[mound.ix])foe.hp=0;
+    g.cleanup();
+    Object.assign(g.p,{x:mound.x+.85,y:mound.y+.32,pitch:-.35});
+    const aim=(act,ms)=>{
+      const target=act==='dig'?mound:g.area.crystals[1];
+      g.p.yaw=Math.atan2(target.x-g.p.x,g.p.y-target.y);
+      frame(ms);
+      assert.equal(g.nearby()?.act,act);
+    };
+    const use=()=>listeners.keydown({key:'e',preventDefault(){}});
+    const next=first==='stone'?'dig':'stone';
+    aim(first,100);
+    const prompt=elements.prompt.innerHTML;
+    aim(next,10);
+    assert.equal(elements.prompt.innerHTML,prompt);
+    use();
+    assert(!g.floor.dig&&!elements.modal.open);
+    assert.notEqual(elements.prompt.innerHTML,prompt);
+    use();
+    if(next==='dig')assert.equal(g.floor.dig,1);
+    else assert.equal(elements.modal.className,'stone');
+  });
+}

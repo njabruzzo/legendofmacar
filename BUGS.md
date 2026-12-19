@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Entrance targeting
+
+AwakeningTarget checks that a turn between HUD frames cannot awaken the wrong brother. Verify a fast turn from Pordum to Orbo on a phone. The first stale tap should refresh the name and the next tap should raise Orbo.
+
 ## Wolf Den targeting · PR #937
 
 WolfDigTrapAim checks deliberate aim between a mound and a pressure plate. WolfTouchUse covers changes during input, including a turn from guarded earth to an active plate. On a phone, check a held Use while turning and confirm a changed action refreshes before activation.
