@@ -2811,7 +2811,11 @@
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
           surprise:!!ambush,remaining:maulTiming.contact};
         if(m)this.alert(m.ix);
-        else if(this.aim(this.runeReach))this.message='Close the distance or cast a rune.';
+        else if(this.aim(this.runeReach)){
+          this.message=!s.focus?'Move closer · Hit or block to restore a rune.':
+            this.suppressed?'Move closer or wait for the Eye to blink.':
+            'Move closer or cast a rune.';
+        }
         return;
       }
       this.fx.swing=true;
