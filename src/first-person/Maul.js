@@ -95,22 +95,31 @@
   // shoulder and maul grip targets fixed; outside the authored reach
   // envelope preserve grip contact using the legacy projected fallback.
   function forearm(hand,left){
-    const shoulder=unprojectArm(shoulderAnchor(left),1);
-    const wrist=unprojectArm(hand,1.3);
-    const delta=sub3(wrist,shoulder),reach=Math.hypot(...delta);
-    const upper=.62,lower=.58;
+    const shoulderX=((left?450:1240)-armCenterX)/armLens;
+    const shoulderY=(1080-armCenterY)/armLens;
+    const wristX=(hand.x-armCenterX)*1.3/armLens;
+    const wristY=(hand.y-armCenterY)*1.3/armLens;
+    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=1.3-1;
+    const reach=Math.hypot(dx,dy,dz),upper=.62,lower=.58;
     if(reach<=Math.abs(upper-lower)+1e-6||reach>=upper+lower-1e-6)
       return projectedForearm(hand,left);
-    const axis=unit3(delta);
+    const ax=dx/reach,ay=dy/reach,az=dz/reach;
     const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
     const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
-    const pole=[left?-1:1,.55,.35],alignment=dot3(pole,axis);
-    const plane=pole.map((v,i)=>v-alignment*axis[i]);
-    if(Math.hypot(...plane)<1e-6)return projectedForearm(hand,left);
-    const normal=unit3(plane);
-    const joint=shoulder.map((v,i)=>v+axis[i]*along+normal[i]*bend);
-    const [x,y]=projectArm(joint),dx=x-hand.x,dy=y-hand.y;
-    return {elbow:{x,y,z:joint[2]},length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
+    // More depth/downward bias reduces portrait elbow flare while retaining
+    // outward bends. Scalar math avoids temporary vectors in each grip solve.
+    const px=left?-1:1,py=.65,pz=.6;
+    const alignment=px*ax+py*ay+pz*az;
+    const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
+    const normalLength=Math.hypot(nx,ny,nz);
+    if(normalLength<1e-6)return projectedForearm(hand,left);
+    const scale=bend/normalLength;
+    const jointX=shoulderX+ax*along+nx*scale;
+    const jointY=shoulderY+ay*along+ny*scale;
+    const z=1+az*along+nz*scale;
+    const x=armCenterX+armLens*jointX/z,y=armCenterY+armLens*jointY/z;
+    const ex=x-hand.x,ey=y-hand.y;
+    return {elbow:{x,y,z},length:Math.hypot(ex,ey),angle:Math.atan2(-ex,ey)};
   }
   function gradient(ctx,x0,y0,x1,y1,colors){
     const g=ctx.createLinearGradient(x0,y0,x1,y1);

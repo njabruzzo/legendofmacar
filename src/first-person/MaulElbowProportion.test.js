@@ -19,6 +19,11 @@ for(const blocking of [0,.5,1])for(let i=0;i<=100;i++){
       assert(Math.abs(distance(wrist,joint)-.58)<1e-8,'Fixed lower bone length');
       assert(Math.abs(length-Math.hypot(elbow.x-hand.x,elbow.y-hand.y))<1e-8);
       assert(Math.abs(angle-Math.atan2(hand.x-elbow.x,elbow.y-hand.y))<1e-8);
+      const sx=(left?450:1240)-hand.x,sy=1080-hand.y;
+      const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
+      const bend=(left?-1:1)*(dx*sy-dy*sx)/(sx*sx+sy*sy);
+      assert(bend>=0&&bend<.35,'Keep elbow outward without excessive flare');
+      assert(elbow.x>=0&&elbow.x<=1280,'Avoid lateral elbow clipping in authored poses');
       const mesh=upperArmMesh(elbow,left);
       const center=mesh.rings[1].reduce((sum,v)=>sum.map((x,k)=>x+v[k]/12),[0,0,0]);
       assert(distance(center,joint)<1e-8,'Sleeve starts at solved elbow in actual depth');
