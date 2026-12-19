@@ -439,7 +439,7 @@
   }
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
-    mouse.promptTap=null;mouse.padTap=null;stick.className='';
+    mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
     mouse.track=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
@@ -1664,7 +1664,12 @@
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
+    const startingDodge=cmd==='dodge'&&g.canDodge;
     g.command(cmd,arg);
+    if(startingDodge&&g.timers.evade){
+      mouse.stride=null;
+      if(thumb)thumb.sampled=true;
+    }
     if(firstHoardVisit&&g.s.n===9){
       g.say('You remember Pordum’s advice. “When a dragon draws breath, run sideways. Fire wins a straight race.”');
       g.fx.story=true;
@@ -1698,11 +1703,23 @@
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const tier=staminaTier(),guarding=g.guarding;
     const input=inputs(elapsed>0);
+    // A complete stick drag can fall between frames. Spend only its deflected
+    // time within the existing simulation budget, never as an extra tick.
+    const stride=mouse.stride;
+    if(elapsed>0){
+      mouse.stride=null;
+      if(thumb&&(pad.side||pad.forward))thumb.sampled=true;
+    }
+    let remaining=stride&&!input.side&&!input.forward?Math.min(elapsed,stride.seconds):0;
+    if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
+    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,run:input.run||stride.forward>.9};
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
-      const dt=elapsed>.02&&elapsed<.021?elapsed/2:Math.min(elapsed,.02);
-      g.tick(dt,input);
+      const span=remaining||elapsed;
+      const dt=span>.02&&span<.021?span/2:Math.min(span,.02);
+      g.tick(dt,remaining?moving:input);
+      if(remaining)remaining-=dt;
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
     }
@@ -1716,6 +1733,8 @@
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    // A short step can change the target before the next prompt refresh.
+    else if(visible.prompt&&(moving||input.side||input.forward))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -1937,6 +1956,7 @@
         // A new stick owns the direction even if Dodge is still held.
         if(mouse.promptTap)delete mouse.promptTap.direction;
         const sneak=!!tap&&e.timeStamp>=tap.at&&e.timeStamp-tap.at<=300&&Math.hypot(x-tap.x,y-tap.y)<=36;
+        mouse.stride=null;
         thumb={id:e.pointerId,x,y,at:e.timeStamp,sneak,canTap:!sneak};
         stick.className=sneak?'sneak':'';
         stick.style.left=x+'px';stick.style.top=y+'px';
@@ -1956,8 +1976,13 @@
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
     if(distance>stickDeadZone){
       thumb.canTap=false;
+      // A reversal starts a new stride. Never replay the previous hold backwards.
+      if(u*pad.side+v*pad.forward<=0)thumb.deflectedAt=e.timeStamp;
       pad.side=u/k;pad.forward=v/k;
-    }else pad.side=pad.forward=0;
+    }else{
+      thumb.deflectedAt=null;
+      pad.side=pad.forward=0;
+    }
   }
 
   document.addEventListener('pointermove',e=>{
@@ -2041,10 +2066,13 @@
     if(e.pointerId===thumb?.id){
       // The movement finger can lift just before the Dodge finger.
       // Commit only on a valid button release and never reuse the vector.
-      if(e.type==='pointerup'&&tap?.button.dataset.cmd==='dodge'){
-        // The last movement sample can arrive on release.
+      if(e.type==='pointerup'){
+        const start=thumb.deflectedAt;
         sampleStick(e);
-        tap.direction={side:pad.side,forward:pad.forward};
+        if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&!sneakHeld()){
+          mouse.stride={side:pad.side,forward:pad.forward,seconds:(e.timeStamp-start)/1000};
+        }
       }
       // Track the complete drag, including a return to the starting point.
       if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
