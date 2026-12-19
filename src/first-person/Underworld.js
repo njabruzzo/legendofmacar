@@ -2367,7 +2367,10 @@
               m.outcome=sight&&inSwing(m,p,d)?this.receive(m,false,m,windRemaining,defense):
                 beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';
               // A missed roll and a clean evasion both carry through air.
-              if(m.outcome==='miss'||m.outcome==='dodge')this.fx.miss=true;
+              if(m.outcome==='miss'||m.outcome==='dodge'){
+                this.fx.miss=true;
+                this.fx.missPan??=Math.sin(bearing(p,m)-p.yaw);
+              }
               else this.fx.impact=m;
             }
             // The riposte window opens on contact, not at the end of this step.

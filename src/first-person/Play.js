@@ -1481,7 +1481,7 @@
       noise(.56,180,.66);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
-    if(fx.miss)noise(.17,940,.31);
+    if(fx.miss)noise(.17,940,.31,fx.missPan??0);
     if(fx.block)play([550,820,215],.18,'triangle');
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');
