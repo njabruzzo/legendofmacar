@@ -157,14 +157,24 @@
   function upperArmMesh(elbow,left){
     const shoulder=shoulderAnchor(left);
     const start=unprojectArm(elbow,elbow.z??1.35),end=unprojectArm(shoulder,1.0);
+    return limbMesh(start,end,armRingProfile,1.3,1);
+  }
+  // The padded forearm spans the wrist and elbow in the same camera space
+  // as the skeletal upper arm. The final ring overlaps the elbow cap.
+  const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
+  function forearmMesh(hand,elbow){
+    return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
+      forearmProfile,1.3,1.3);
+  }
+  function limbMesh(start,end,profile,nearDepth,farDepth){
     const delta=sub3(end,start),axis=unit3(delta);
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     const centers=[],rings=[],faces=[];
-    for(const [t,width] of armRingProfile){
+    for(const [t,width] of profile){
       const center=start.map((x,i)=>x+t*delta[i]);
       // Author the sleeve at a fixed reference depth. Its physical girth
       // must not grow as the elbow moves farther from the camera.
-      const radius=width*(1.3-.3*t)/armLens;
+      const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
       centers.push(center);
       rings.push(armRingSamples.map(([c,s])=>center.map((x,i)=>
         x+radius*(c*u[i]+.72*s*v[i]))));
@@ -197,31 +207,37 @@
     // A transverse cloth gradient restores curved lighting across the sleeve.
     const {near,far}=sleeveGeometry(elbow,left);
     const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
+    fillLimb(ctx,upperArmMesh(elbow,left),sleeve);
+  }
+  function fillLimb(ctx,mesh,shade){
     ctx.beginPath();
-    for(const {points} of upperArmMesh(elbow,left).faces){
+    for(const {points} of mesh.faces){
       for(let i=0;i<points.length;i++){
         const [x,y]=points[i];
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       }
       ctx.closePath();
     }
-    ctx.fillStyle=sleeve;
+    ctx.fillStyle=shade;
     ctx.fill();
   }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
+    const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
+    const nx=dy/length,ny=-dx/length;
+    const cloth=gradient(ctx,elbow.x-nx*60,elbow.y-ny*60,
+      elbow.x+nx*60,elbow.y+ny*60,
+      left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
+        ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
+    fillLimb(ctx,forearmMesh(hand,elbow),cloth);
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
     const iron=shade(['#101724','#364657','#91a2ab','#455566','#192330']);
     const end=length*.64;
-    // The padded sleeve continues below the camera even on tall phones.
-    polygon(ctx,[[-48,end-14],[48,end-14],[68,length],[50,length+30],[0,length+47],[-50,length+30],[-68,length]],hide);
-    for(let y=end+8;y<length-14;y+=26){
-      const w=54+(y-end)*.15;
-      polygon(ctx,[[-w,y],[1,y+12],[w,y],[w,y+17],[1,y+31],[-w,y+17]],hide,'#321c19');
-    }
+    // Padded cloth is projected in camera space above. The original
+    // wrist cuff and bracer remain attached to the rigid projected grip.
     // Continuous glove heel underneath the palm and the flared wrist band.
     polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
     polygon(ctx,[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]],iron,'#10131b',3);
@@ -399,6 +415,6 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,draw};
+  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
