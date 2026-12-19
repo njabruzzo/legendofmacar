@@ -226,6 +226,26 @@
     // Pigment the existing lenses so the pupils never detach as the head
     // tips back. The two pairs have different radii in the bind pose.
     const coat=model.coat=markings(model,clips.spiderQueen);
+    // Both legs in each pair share the same knee in the mirrored bind
+    // pose. Idle height varies with the stride and would stripe one shin.
+    const knees=[[.55,.61,.60],[.71,.95,.31],[.55,.61,-.54],[.74,.83,-.27]];
+    for(let i=0;i<spider.xyz.length/3;i++){
+      const joint=bone[4*i];
+      if(joint>=24&&joint<=26)continue; // Keep the body and head markings.
+      const q=5*i;
+      // The final eight joints are the dark tips of the feet.
+      let bronze=0,light=0;
+      if(joint<24){
+        const [x,h,z]=knees[Math.floor(joint/3)%4];
+        const height=xyz[3*i+2]*scale;
+        const distance=Math.hypot(Math.abs(xyz[3*i])*scale-x,height-h,-xyz[3*i+1]*scale-z);
+        bronze=smooth((.13-distance)/.08)*(.62+.38*smooth((height-h+.04)/.08));
+        light=smooth(height/h);
+      }
+      coat[q+2]=.21+.42*light+1.57*bronze;
+      coat[q+3]=.36+1.32*light+2.76*bronze;
+      coat[q+4]=.44+1.09*light-.81*bronze;
+    }
     for(const i of spider.face){
       const x=Math.abs(xyz[i])*scale,inner=x<.157,r=inner ? .074 : .043;
       const u=(x-(inner ? .082 : .202))/r,v=(xyz[i+2]*scale-(inner ? .46 : .43))/r;

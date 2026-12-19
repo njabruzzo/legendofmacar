@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Spider Queen · QueenBite checks bronze knees and cool shins on all eight legs through the bite. Check the venom cue against the new leg highlights in Queen Hall on a phone.
 - Vein Cut · PortraitMining now checks wrist reach and shaft alignment every 5 ms, including a stride at the limit of side aim. Recheck the pivot and edge contact on a physical phone.
 - Room rewards · GuardedHistory checks stale room clears at the crown, chest, North Web, six tooth halls and throne. Recheck the final rite on touch hardware after a mid-fight restore.
 - Beholder and Dragon Lairs · GuardedRelics checks that a stale room clear cannot release either holy relic before the last defender falls. HammerLight checks the rune from another room. Recheck on touch hardware after a mid-fight reload.
