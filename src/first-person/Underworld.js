@@ -634,6 +634,13 @@
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
           if(!validFoeTimer(m.cd))m.cd=0;
+          // A missing damage roll otherwise reduces every hit to one HP.
+          // Keep custom dice and fixed damage from saved encounter variants.
+          if(!(typeof m.damage==='string'&&m.damage.trim())&&
+            !(Number.isSafeInteger(m.damage)&&m.damage>0)&&
+            typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)){
+            m.damage=this.monster(m.key).damage;
+          }
           // Missing armor otherwise makes every noncritical attack miss.
           if(typeof m.ac==='string'&&/^-?\d+$/.test(m.ac))m.ac=Number(m.ac);
           if(!Number.isSafeInteger(m.ac)){

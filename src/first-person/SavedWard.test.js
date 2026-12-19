@@ -22,3 +22,19 @@ for(const attacker of [0,2]){
     for(const ward of [3,'3'])assert.equal(hit(ward),Math.ceil(full/2));
   });
 }
+test('Restoring a goblin keeps campaign damage and saved variants',()=>{
+  const game=fresh();
+  const actor=game.mobs.find(m=>m.key==='goblin');
+  const standard=game.monster(actor.key).damage;
+  for(const damage of [undefined,null,{toString:null},[],true,'','2d4+1',3]){
+    actor.damage=damage;
+    const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+    const m=g.mobs.find(m=>m.key==='goblin');
+    const expected=damage==='2d4+1'||damage===3?damage:standard;
+    g.roll=sides=>sides;
+    const hp=g.s.party[0].hp;
+    assert.equal(g.receive(m),'hit');
+    assert.equal(hp-g.s.party[0].hp,g.dice(expected));
+    assert.equal(m.damage,expected);
+  }
+});
