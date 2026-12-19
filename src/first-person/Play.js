@@ -648,7 +648,7 @@
     }
     displayedEnemy=enemy;
   }
-  let shownUse=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     shownDoses=Math.ceil(t.poison/2);
@@ -744,13 +744,15 @@
     // Older cached world scripts know only the combat restriction.
     const guarded=interact&&(g.interactionGuarded?.(interact.act)??
       (b&&interact.act!=='trap'&&interact.act!=='brazier'));
+    // Guarded earth has no button, but a turn can put an armed plate
+    // under the reticle before the next HUD update.
+    lastUseTarget=interact?.act??null;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
-    shownUse=usable&&(!check||compact)?interact.act:null;
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
@@ -1531,9 +1533,9 @@
     if(cmd==='use'&&g.revivals.length)return;
     // A look gesture can change the target between HUD updates. Refresh
     // a stale dig or disarm prompt without performing the other action.
-    if(cmd==='use'&&(shownUse==='dig'||shownUse==='trap')){
+    if(cmd==='use'&&(lastUseTarget==='dig'||lastUseTarget==='trap')){
       const current=g.nearby()?.act;
-      if(current!==shownUse&&(current==='dig'||current==='trap')){
+      if(current!==lastUseTarget&&(current==='dig'||current==='trap')){
         hud();return;
       }
     }

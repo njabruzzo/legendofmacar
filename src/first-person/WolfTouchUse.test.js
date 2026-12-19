@@ -59,3 +59,33 @@ for(const mode of ['touch','click','keyboard'])for(const [act,x,y,end] of [['dig
     send('pointerup',1,end);
   });
 }
+
+for(const key of ['e','Enter']){
+  test('Turning from guarded earth to the plate refreshes before '+key+' disarms',async()=>{
+    const {game:g,frame,elements,listeners}=await boot();
+    for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+    const mound=g.items.find(i=>i.act==='dig'),ix=mound.ix;
+    const plate=g.items.find(i=>i.ix===ix&&i.act==='trap');
+    g.s.ix=ix;g.alert(ix);
+    const x=1,y=17.57,yaw=Math.atan2(plate.x-x,y-plate.y)+.16;
+    Object.assign(g.p,{x,y,yaw,pitch:-.5});
+    assert(g.world.free(x,y,.29)&&g.world.clear(g.p,plate));
+    const press=key=>listeners.keydown({key,preventDefault(){}});
+    frame(100);
+    assert(g.s.combat&&g.interactionGuarded('dig'));
+    assert.equal(g.nearby()?.act,'dig');
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    press('ArrowLeft');frame(16);
+    listeners.keyup({key:'ArrowLeft'});
+    assert.equal(g.nearby()?.act,'trap');
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    const hp=g.s.party[0].hp;
+    press(key);
+    assert(!g.floor.traps[ix]&&!g.floor.dig);
+    assert.equal(g.s.party[0].hp,hp);
+    assert.match(elements.prompt.innerHTML,/Disarm the pressure plate/);
+    listeners.keyup({key});
+    press(key);
+    assert(g.floor.traps[ix]&&!g.floor.dig);
+  });
+}
