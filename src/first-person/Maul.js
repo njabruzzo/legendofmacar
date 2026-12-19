@@ -110,7 +110,11 @@
     const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
     // More depth/downward bias reduces portrait elbow flare while retaining
     // outward bends. Scalar math avoids temporary vectors in each grip solve.
-    const px=left?-1:1-.5*(hand.guard||0),py=.65,pz=.6;
+    // Bias the pole into camera depth near the lateral crop. Preserve
+    // fixed bone lengths and the established rear-elbow tuck at full guard.
+    const guard=hand.guard||0;
+    const edge=left?smooth((650-hand.x)/250):smooth((hand.x-970)/200)*(1-guard);
+    const px=left?-1:1-.5*guard,py=.65,pz=.6+.65*edge;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
