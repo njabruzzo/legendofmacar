@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Short touch drags
+
+BetweenFrames checks movement completed between frames, cancellation and release without drift. Verify quick starts and stops on a phone while several enemies are attacking.
+
 ## Rapid turns and Use
 
 On a fast touch turn the prompt could lag behind aim and Chrome could omit the next click. SwipePrompt and PrimaryUse check the release, cancellation and duplicate clicks. Verify rapid swipes between the West Rats crystal and dig site on a physical phone.

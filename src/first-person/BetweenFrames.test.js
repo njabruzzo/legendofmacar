@@ -1,0 +1,125 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+async function startDrag(){
+  const {listeners,game:g,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+  frame(100);
+  const {x,y}=g.p;
+  const send=(type,clientY,timeStamp)=>listeners[type]({
+    type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+    clientX:120,clientY,timeStamp,target:{closest:()=>null}
+  });
+  send('pointerdown',280,210);
+  send('pointermove',230,220);
+  const distance=()=>{
+    assert.equal(g.p.x,x);
+    return y-g.p.y;
+  };
+  return {frame,distance,listeners,send,game:g,end:(type='pointerup')=>send(type,230,330)};
+}
+
+test('A complete stick drag between frames moves forward once within its duration',async()=>{
+  const {frame,distance,end}=await startDrag();
+  end();
+  frame(150);
+  const moved=distance();
+  // Full sprint is 6.55 m/s. The finger was down for only 120 of the 150 ms.
+  assert(moved>0&&moved<=6.55*.12+1e-8,'Unexpected displacement: '+moved);
+  frame(50);
+  frame(50);
+  assert.equal(distance(),moved);
+});
+
+test('A sampled stick drag stops on release without another step',async()=>{
+  const {frame,distance,end}=await startDrag();
+  frame(100);
+  const moved=distance();
+  assert(moved>0);
+  end();
+  frame(50);
+  assert.equal(distance(),moved);
+});
+
+test('Cancelling a stick drag between frames leaves no movement',async()=>{
+  const {frame,distance,end}=await startDrag();
+  end('pointercancel');
+  frame(150);
+  frame(50);
+  assert.equal(distance(),0);
+});
+
+test('A pending stride cannot cross a pause and resume',async()=>{
+  const {frame,distance,end,listeners,game}=await startDrag();
+  end();
+  const before=game.time;
+  listeners.blur();
+  listeners.click({target:{closest:()=>({dataset:{cmd:'close'}})},detail:0});
+  frame(150);
+  frame(50);
+  assert(game.time>before);
+  assert.equal(distance(),0);
+});
+
+test('A fresh stick contact replaces an unsampled stride',async()=>{
+  const {frame,distance,end,send}=await startDrag();
+  end();
+  send('pointerdown',280,340);
+  frame(150);
+  assert.equal(distance(),0);
+});
+
+test('A zero-time frame cannot consume an unsampled drag',async()=>{
+  const {frame,distance,end}=await startDrag();
+  end();
+  frame(0);
+  assert.equal(distance(),0);
+  frame(150);
+  assert(distance()>0);
+});
+
+for(const recenter of [false,true]){
+  test('Holding the stick at rest adds no movement to a short drag, recenter='+recenter,async()=>{
+    const {listeners,game:g,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+    frame(100);
+    const {x,y}=g.p;
+    const send=(type,clientY,timeStamp)=>listeners[type]({
+      type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+      clientX:120,clientY,timeStamp,target:{closest:()=>null}
+    });
+    send('pointerdown',280,210);
+    for(let i=0;i<5;i++)frame(100);
+    send('pointermove',230,720);
+    if(recenter)send('pointermove',280,745);
+    send('pointerup',recenter?280:230,750);
+    frame(150);
+    // Only the final 30 ms of a 540 ms contact were spent pushing forward.
+    const moved=y-g.p.y;
+    if(recenter)assert.equal(moved,0);
+    else assert(moved>0&&moved<=6.55*.03+1e-8,'Unexpected displacement: '+moved);
+    frame(100);
+    assert.equal(g.p.x,x);
+    assert.equal(y-g.p.y,moved);
+  });
+}
+
+test('Reversing only at release does not replay the hold backwards',async()=>{
+  const {frame,distance,send}=await startDrag();
+  send('pointerup',330,330);
+  frame(150);
+  assert.equal(distance(),0);
+});
+
+test('Releasing C after lifting the stick cannot turn a quiet drag into a sprint',async()=>{
+  const {frame,distance,end,listeners,game}=await startDrag();
+  const stamina=game.p.stamina;
+  listeners.keydown({key:'c',preventDefault(){}});
+  end();
+  listeners.keyup({key:'c',preventDefault(){}});
+  frame(150);
+  frame(50);
+  assert.equal(distance(),0);
+  assert.equal(game.p.stamina,stamina);
+  assert(!game.running&&!game.sneak);
+});

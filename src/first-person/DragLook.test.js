@@ -10,6 +10,7 @@ function harness(){
   new Function('document','game','mouse','pad','looks','commands',`
     let g={},panel='',manualLook=true,turn=null,thumb=null,attackPointer,blockPointer,blockButton=2;
     const pendingGuard=new Set();
+    const sneakHeld=()=>!!thumb?.sneak;
     function hud(){mouse.refreshes=(mouse.refreshes||0)+1;}
     const innerWidth=1000,innerHeight=600;
     const stick={style:{removeProperty(){}},querySelector:()=>null};
