@@ -2577,6 +2577,10 @@
     canLaunchBolt(m){
       return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
     }
+    campaignCaster(ix,key){
+      const room=this.rooms[ix];
+      return room&&(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key);
+    }
     fallenCaster(b,owners){
       const {fallen,ix,key,sx,sy,serial,life}=b;
       if(!Number.isSafeInteger(fallen)||fallen<0||!Number.isSafeInteger(ix)||
@@ -2588,7 +2592,7 @@
         this.world.cell(sx,sy)!==this.world.areas[ix]||
         !Number.isSafeInteger(stamp.hits)||!Array.isArray(stamp.releases)||stamp.releases.length>2||
         !stamp.releases.some(r=>r&&r.serial===serial&&r.life===life)||
-        !(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key)||
+        !this.campaignCaster(ix,key)||
         this.mobs.some(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy))return;
       if(!owners.has(fallen)){
         // Derive damage and boss status from the campaign. This owner never
@@ -2612,7 +2616,10 @@
         if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
           Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
           Math.abs(z-this.world.floorAt(x,y))>10)continue;
-        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0):
+        // Before cleanup the original caster still owns the release. Only
+        // a campaign caster can hand it off to a newly recorded body.
+        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&
+          (m.hp>0||key!=='orcChief'&&this.campaignCaster(ix,key)&&m.art===root.Chambers.art[key])):
           this.fallenCaster(b,owners);
         if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
           this.shots.some(shot=>shot.ix===ix&&shot.key===key&&shot.sx===sx&&shot.sy===sy&&
