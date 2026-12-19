@@ -1350,7 +1350,7 @@
       // visible front brother when the aim angles are indistinguishable.
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
-      let beyondAngle=Infinity,distant=null;
+      let beyondAngle=Infinity,distant=null,direct=null;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
@@ -1366,6 +1366,7 @@
           }
           continue;
         }
+        if(diff<.15&&(item.act==='trap'||item.act==='dig'))direct=item;
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
@@ -1379,6 +1380,11 @@
       // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      // In the Wolf Den a plate behind Macar can outrank the mound he
+      // faces, or vice versa. Never reach for guarded earth over a plate.
+      if(direct&&((best?.act==='dig'&&direct.act==='trap')||
+          (best?.act==='trap'&&direct.act==='dig'&&!this.interactionGuarded('dig')))&&
+          this.world.clear(p,direct))return direct;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
