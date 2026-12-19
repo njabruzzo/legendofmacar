@@ -548,6 +548,13 @@
   }
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
+  function lightningCue(){
+    if(!g.galleryDanger)return {label:'Lightning · Stay clear',danger:false};
+    const cover=g.galleryProtection?.();
+    if(cover==='shield')return {label:'Lightning · Shield holds',danger:false};
+    if(cover==='evade')return {label:'Lightning · Dodging',danger:false};
+    return {label:'Lightning · Step out of the circle',danger:true};
+  }
   function fieldCue(){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
@@ -576,8 +583,8 @@
       return bar(g.dragonBreath,danger?escape:'Dragon fire · Stay clear',danger);
     }
     if(g.galleryStrike){
-      const danger=g.galleryDanger;
-      return bar(g.galleryStrike,danger?'Lightning · Step out of the circle':'Lightning · Stay clear',danger);
+      const {label,danger}=lightningCue();
+      return bar(g.galleryStrike,label,danger);
     }
     return null;
   }
@@ -1080,7 +1087,8 @@
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
         simple('pin','Track quest',s.ix))+
-      (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      (g.galleryStrike?'<p><strong>'+lightningCue().label+'</strong>. Strike the Matron when she lands.</p>':
+        g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
       poolAdvice()+
       (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+

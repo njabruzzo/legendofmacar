@@ -5,11 +5,15 @@ const boot=require('./PlayHarness');
 const id='legendofmacar.underworld.book1.v2';
 const warning=g=>g.dragonBreath||g.galleryStrike;
 
-async function restore(g,slot=id){
+async function restorePlay(g,slot){
   const raw=JSON.stringify(g.s);
-  const {game}=await boot({localStorage:{getItem:key=>key===slot?raw:null,setItem(){}}});
-  game.rng=()=>.5;
-  return game;
+  const play=await boot({localStorage:{getItem:key=>key===slot?raw:null,setItem(){}}});
+  play.game.rng=()=>.5;
+  return play;
+}
+
+async function restore(g,slot=id){
+  return (await restorePlay(g,slot)).game;
 }
 
 async function encounter(floor){
@@ -55,6 +59,42 @@ test('A late breath checkpoint protects exposed kin when Macar already stepped c
     // A legacy save without explicit combat protection has no warning to restore.
     delete loaded.s.combat.orboSeconds;
     assert.equal((await restore(loaded)).timers.shield,0,'No pending attack to restore');
+  }
+});
+
+for(const [scenario,label] of [
+  ['covered','Lightning · Shield holds'],
+  ['expiry','Lightning · Step out of the circle'],
+  ['outside','Lightning · Stay clear']
+])test('Gallery HUD and journal match the restored strike at '+scenario,async()=>{
+  const g=await encounter(5);
+  if(scenario==='expiry'){
+    // Exactly simultaneous expiry does not protect against the impact.
+    g.timers.shield=g.galleryStrike.remaining;
+    g.recordShield();
+  }
+  if(scenario==='outside')g.p.y-=g.galleryStrike.radius;
+  for(const slot of [id,id+'.checkpoint']){
+    const {game:h,elements,listeners,frame}=await restorePlay(g,slot);
+    function journal(){
+      const toggle=()=>listeners.keydown({key:'j',preventDefault(){}});
+      toggle();
+      const html=elements.modal.innerHTML;
+      toggle();
+      return html;
+    }
+    frame(70);
+    assert.equal(h.galleryDanger,scenario!=='outside');
+    assert.ok(elements.hint.innerHTML.includes(label),slot+' HUD');
+    const advice=journal().split('</p>').find(p=>p.includes(label));
+    assert.ok(advice?.includes('Matron'),slot+' journal');
+    const hp=h.s.party[0].hp;
+    for(let i=0;i<45&&h.galleryStrike;i++)h.tick(.02);
+    assert.ok(h.galleryImpact);
+    assert.equal(h.s.party[0].hp<hp,scenario==='expiry');
+    frame(70);
+    assert.doesNotMatch(elements.hint.innerHTML,/Lightning ·/);
+    assert.doesNotMatch(journal(),/Lightning ·/);
   }
 });
 
