@@ -1,5 +1,7 @@
 # Resume development
 
+Clues from remains and crystals now flag guarded seals, vaults and caches in known halls. GuardedClues covers keyboard, touch and pins in unexplored rooms. Verify longer directions and the compass button on a small phone.
+
 MapList checks guided danger markers, touch choices and accessible names through the last surviving guard. Recheck long map names and spoken warnings on a physical phone.
 
 FloorFlags checks missing boss markers on floors II–X with a live boss, surviving escorts and a cleared chamber. Verify restored stair access and the boss-room map marker together on later floors.
