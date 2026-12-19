@@ -16,9 +16,10 @@ async function miniature(){
   elements.modal.querySelector=q=>q==='.turntable'?figure:null;
   const paints=[];
   view.gallery=()=>{paints.push(+range.value);return true;};
-  listeners.click({target:{closest:()=>({dataset:{cmd:'hero',arg:'0'}})},detail:1});
+  const open=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'hero',arg:'0'}})},detail:1});
+  open();
   const send=(type,pointerId,clientX)=>canvas.events[type]?.({pointerId,clientX});
-  return {send,range,captured,paints,canvas};
+  return {send,range,captured,paints,canvas,listeners,document,open};
 }
 
 for(const angle of [180,-180]){
@@ -57,3 +58,41 @@ for(const end of ['pointerup','pointercancel','lostpointercapture']){
     assert.equal(+range.value,angle+30);
   });
 }
+
+for(const event of ['blur','visibilitychange','pagehide']){
+  test('Miniature abandons a captured drag on '+event,async()=>{
+    const {send,range,listeners,document}=await miniature();
+    send('pointerdown',0,10);
+    send('pointermove',0,55);
+    assert.equal(+range.value,45);
+    // Pause may precede pointercancel or lostpointercapture.
+    if(event==='visibilitychange')document.hidden=true;
+    listeners[event]({persisted:true});
+    if(event==='visibilitychange'){
+      document.hidden=false;
+      listeners.visibilitychange();
+    }
+    send('pointermove',0,80);
+    assert.equal(+range.value,45);
+    send('pointerdown',1,100);
+    send('pointerup',0,100);
+    assert.equal(+range.value,45);
+    send('pointerup',1,130);
+    assert.equal(+range.value,75);
+  });
+}
+
+test('Late capture loss on a replaced miniature leaves the new drag cancellable',async()=>{
+  const {send,range,canvas,listeners,open}=await miniature();
+  send('pointerdown',0,10);
+  const lost=canvas.events.lostpointercapture;
+  open();
+  assert.notEqual(canvas.events.lostpointercapture,lost);
+  send('pointerdown',0,100);
+  lost({pointerId:0});
+  send('pointermove',0,130);
+  assert.equal(+range.value,30);
+  listeners.blur();
+  send('pointerup',0,160);
+  assert.equal(+range.value,30);
+});
