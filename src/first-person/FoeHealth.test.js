@@ -5,8 +5,9 @@ const {fresh}=require('./Underworld.test');
 const {Expedition}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-function encounter(fields){
+function encounter(fields,floor=1){
   const g=fresh();
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
   const door=g.rooms.find(r=>r.action==='door');
   g.spawn(door.ix,[g.data.rubyGuardian.key],true);
   const guardian=g.mobs.find(m=>m.guard);
@@ -41,4 +42,22 @@ test('Restore wounds and recorded defeats without refilling valid health',()=>{
     g.cleanup();
     assert.equal(!!g.floor.guard,Number(hp)<=0);
   }
+});
+
+for(let floor=1;floor<=10;floor++)test('Resolve the saved guardian defeat outside combat on floor '+floor,()=>{
+  const [g,m]=encounter({hp:0,mode:'idle',x:{toString:null}},floor);
+  assert(!g.s.combat);
+  const {kills,xp}=g.s;
+  g.tick(.02);
+  assert(g.floor.guard);
+  assert(!g.s.combat);
+  assert.equal(g.s.kills,kills+1);
+  assert.equal(g.s.xp,xp+m.xp);
+  assert.equal(g.floor.remains.length,1);
+  const next=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+  next.tick(.02);
+  assert(next.floor.guard);
+  assert.equal(next.s.kills,kills+1);
+  assert.equal(next.s.xp,xp+m.xp);
+  assert.equal(next.floor.remains.length,1);
 });

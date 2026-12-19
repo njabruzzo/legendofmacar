@@ -634,6 +634,13 @@
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
           if(!validFoeTimer(m.cd))m.cd=0;
+          // A missing damage roll otherwise reduces every hit to one HP.
+          // Keep custom dice and fixed damage from saved encounter variants.
+          if(!(typeof m.damage==='string'&&m.damage.trim())&&
+            !(Number.isSafeInteger(m.damage)&&m.damage>0)&&
+            typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)){
+            m.damage=this.monster(m.key).damage;
+          }
           // Missing armor otherwise makes every noncritical attack miss.
           if(typeof m.ac==='string'&&/^-?\d+$/.test(m.ac))m.ac=Number(m.ac);
           if(!Number.isSafeInteger(m.ac)){
@@ -689,6 +696,11 @@
               m.x=m.sx;m.y=m.sy;
             }
             if(x!==m.x||y!==m.y)displaced.push({area,m});
+          }else if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,0)){
+            // A pending defeat still needs a position for the first draw and
+            // fall direction. Keep it out of live actor separation.
+            this.restoreFoeHome(area,m,f.foes[r.ix]);
+            m.x=m.sx;m.y=m.sy;
           }
           // The patrol path and animation share the phase assigned at spawn.
           if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
@@ -771,6 +783,9 @@
       if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
         s.combat={round:0,initiative:0,dust:false};
       if(s.combat?.bolts)this.restoreBolts(s.combat);
+      // An interrupted save can retain the defeat after combat has ended.
+      // Resolve it on the first live step so rewards and feedback occur once.
+      this.pendingDefeat=!s.combat&&this.mobs.some(m=>m.hp<=0);
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -855,8 +870,8 @@
       return this.runeTargets(this.aim(this.runeReach,.35));
     }
     runeTargets(target){
-      if(!target)return [];
-      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&
+      if(!target||target.hp<=0)return [];
+      return [target,...this.mobs.filter(m=>m!==target&&m.hp>0&&dist(m,target)<4.5&&
         !this.suspended(m)&&this.world.clear(this.p,m))].slice(0,3);
     }
     get target(){return this.enemies[0];}
@@ -875,7 +890,8 @@
     }
     // Match the encounter panel before widening acquisition for a key press.
     encounterTarget(){
-      return this.locked||this.aim(16,.28)||this.aim(3,.36,true);
+      if(this.locked?.hp>0)return this.locked;
+      return this.aim(16,.28)||this.aim(3,.36,true);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
@@ -906,6 +922,7 @@
       const p=this.p;
       let best=null,score=Infinity;
       for(const m of this.mobs){
+        if(m.hp<=0)continue;
         const d=dist(p,m);
         if(d>range)continue;
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
@@ -1350,7 +1367,7 @@
       // visible front brother when the aim angles are indistinguishable.
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
-      let beyondAngle=Infinity,distant=null;
+      let beyondAngle=Infinity,distant=null,direct=null;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
@@ -1366,6 +1383,7 @@
           }
           continue;
         }
+        if(diff<.15&&(item.act==='trap'||item.act==='dig'))direct=item;
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
@@ -1379,6 +1397,11 @@
       // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      // In the Wolf Den a plate behind Macar can outrank the mound he
+      // faces, or vice versa. Never reach for guarded earth over a plate.
+      if(direct&&((best?.act==='dig'&&direct.act==='trap')||
+          (best?.act==='trap'&&direct.act==='dig'&&!this.interactionGuarded('dig')))&&
+          this.world.clear(p,direct))return direct;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
@@ -2361,7 +2384,10 @@
               m.outcome=sight&&inSwing(m,p,d)?this.receive(m,false,m,windRemaining,defense):
                 beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';
               // A missed roll and a clean evasion both carry through air.
-              if(m.outcome==='miss'||m.outcome==='dodge')this.fx.miss=true;
+              if(m.outcome==='miss'||m.outcome==='dodge'){
+                this.fx.miss=true;
+                this.fx.missPan??=Math.sin(bearing(p,m)-p.yaw);
+              }
               else this.fx.impact=m;
             }
             // The riposte window opens on contact, not at the end of this step.
@@ -2648,6 +2674,7 @@
       }
     }
     cleanup(){
+      this.pendingDefeat=false;
       const dead=this.mobs.filter(m=>m.hp<=0);
       if(dead.length){
         for(const m of dead){
@@ -3080,7 +3107,7 @@
       this.scoutStep(dt);
       this.kinStep(dt);
       this.revivalStep();
-      if(this.s.combat)this.cleanup();
+      if(this.s.combat||this.pendingDefeat)this.cleanup();
       // A kill through this instant cancels the mark. A new cast made
       // during this interval must still receive its full warning time.
       if(flare)this.flareStep(dt,defense);

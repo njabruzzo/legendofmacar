@@ -1,5 +1,9 @@
 # Prioritized backlog
 
+- Stylus · PenRelease on codex/pen-tip-final-look checks the final turn when the tip lifts before the side button. Verify on hardware that hover leaves the camera still and no strike fires.
+
+- Touch movement · BetweenFrames checks that a short reversal after a sampled stride moves once, including after recentering. Confirm forward sprint followed by a brief backstep on a phone. Cancellation should leave Macar stationary.
+
 - Room supplies · codex/spent-tools covers spent barrels and Cave-In tools, repeat use and King’s Stair seal priority. Verify the hint after turning back on a physical phone.
 
 - Ember Hall and dragon lair · AreaShield checks the outward flare cue and exposed kin while Macar is safe. Verify the arrow while turning on a phone, then cast the party shield before impact.

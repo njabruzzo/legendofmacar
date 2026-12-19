@@ -6,8 +6,7 @@ const {Expedition,bearing,dist}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 const boot=require('./PlayHarness');
 
-function hall(){
-  const g=new Expedition(book,null,()=>.6);
+function hall(g=new Expedition(book,null,()=>.6)){
   for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=1;
   g.passUnseen(1);
@@ -59,4 +58,22 @@ test('The Bless cue points to the shaman when Macar turns away',async()=>{
   g.breakRally();
   frame(75);
   assert.doesNotMatch(elements.hint.innerHTML,/stop Bless/);
+});
+
+for(const searchFirst of [true,false])test('Refresh stale '+(searchFirst?'supply':'tooth')+' prompt',async()=>{
+  const {game:g,frame,listeners,elements}=await boot({coarse:true});
+  const {tooth,barrel}=hall(g);
+  const tap=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+  g.p.yaw=bearing(g.p,searchFirst?barrel:tooth);
+  frame(100);
+  const before=elements.prompt.innerHTML;
+  g.p.yaw=bearing(g.p,searchFirst?tooth:barrel);
+  frame(10);
+  assert.equal(elements.prompt.innerHTML,before);
+  tap();
+  assert(!g.floor.searched.includes(1)&&!g.s.found.includes('grond_tooth_electrum_4'));
+  assert.notEqual(elements.prompt.innerHTML,before);
+  tap();
+  assert.equal(g.floor.searched.includes(1),!searchFirst);
+  assert.equal(g.s.found.includes('grond_tooth_electrum_4'),searchFirst);
 });

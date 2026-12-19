@@ -648,7 +648,7 @@
     }
     displayedEnemy=enemy;
   }
-  let shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     shownDoses=Math.ceil(t.poison/2);
@@ -744,6 +744,9 @@
     // Older cached world scripts know only the combat restriction.
     const guarded=interact&&(g.interactionGuarded?.(interact.act)??
       (b&&interact.act!=='trap'&&interact.act!=='brazier'));
+    // Guarded earth has no button, but a turn can put an armed plate
+    // under the reticle before the next HUD update.
+    lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
@@ -1478,7 +1481,7 @@
       noise(.56,180,.66);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
-    if(fx.miss)noise(.17,940,.31);
+    if(fx.miss)noise(.17,940,.31,fx.missPan??0);
     if(fx.block)play([550,820,215],.18,'triangle');
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');
@@ -1503,6 +1506,29 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
+  // Adjacent objects that can trade priority during a quick turn.
+  const competingActions=new Map();
+  function competingPair(a,b){
+    if(!competingActions.has(a))competingActions.set(a,new Set());
+    if(!competingActions.has(b))competingActions.set(b,new Set());
+    competingActions.get(a).add(b);
+    competingActions.get(b).add(a);
+  }
+  competingPair('dig','stone');
+  competingPair('dig','trap');
+  competingPair('trap','brazier');
+  for(const supply of ['barrel','tools']){
+    for(const target of ['trap','panel','fallen'])competingPair(supply,target);
+  }
+  for(const target of ['tooth','hammer','anvil','ritual','smash'])competingPair('barrel',target);
+  function useTargetChanged(previous){
+    if(!previous)return false;
+    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
+    if(!alternatives)return false;
+    const current=g.nearby();
+    if(!current||current.act===previous.act)return false;
+    return (previous.dormant&&current.dormant)||alternatives.has(current.dormant?'fallen':current.act);
+  }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
       if(sceneLost&&graphicsRetry)restoreScene();
@@ -1528,6 +1554,9 @@
     }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
+    // Refresh the displayed name before committing a changed awakening,
+    // disarm, gathering or clue interaction between HUD frames.
+    if(cmd==='use'&&useTargetChanged(lastUseTarget)){hud();return;}
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button
       // or slider in place so the next Enter cannot activate Resume.
@@ -1978,7 +2007,10 @@
     if(distance>stickDeadZone){
       thumb.canTap=false;
       // A reversal starts a new stride. Never replay the previous hold backwards.
-      if(u*pad.side+v*pad.forward<=0)thumb.deflectedAt=e.timeStamp;
+      if(u*pad.side+v*pad.forward<=0){
+        thumb.deflectedAt=e.timeStamp;
+        thumb.sampled=false;
+      }
       pad.side=u/k;pad.forward=v/k;
     }else{
       thumb.deflectedAt=null;
@@ -1986,12 +2018,19 @@
     }
   }
 
+  // With another button held, the final drag sample arrives as pointermove.
+  function finishChordLook(e){
+    if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
+    const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+    if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+  }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
     if(e.pointerType==='pen'&&e.buttons!=null){
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
+        if(e.pointerId===turn?.id)finishChordLook(e);
         if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
         up(e);
         return;
@@ -2001,11 +2040,7 @@
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
       if(e.pointerId===turn?.id&&!(e.buttons&1)){
-        // Only a real left release while guarding carries a final drag sample.
-        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
-          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
-        }
+        if(turn.guarded)finishChordLook(e);
         turn=null;
       }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}

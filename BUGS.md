@@ -1,5 +1,27 @@
 # Defects and investigations
 
+## Pending defeats
+
+FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
+
+FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
+
+## Hall of Names and Throne Room
+
+HallOfNames checks the electrum tooth beside supplies on touch. ThroneAim covers stale barrel prompts before altar preparation and each strike in both directions. Repeat with touch controls on a phone.
+
+## Pressure plates and supplies
+
+PlatePrompt checks fast turns between plates, barrels and braziers with E and Enter. Verify a two-finger turn and tap in Xorn West on a phone. The first stale tap should refresh the label without disarming or searching.
+
+## Entrance targeting
+
+AwakeningTarget checks that a turn between HUD frames cannot awaken the wrong brother. Verify a fast turn from Pordum to Orbo on a phone. The first stale tap should refresh the name and the next tap should raise Orbo.
+
+## Wolf Den targeting · PR #937
+
+WolfDigTrapAim checks deliberate aim between a mound and a pressure plate. WolfTouchUse covers changes during input, including a turn from guarded earth to an active plate. On a phone, check a held Use while turning and confirm a changed action refreshes before activation.
+
 ## Short touch drags
 
 BetweenFrames checks movement completed between frames, cancellation and release without drift. Verify quick starts and stops on a phone while several enemies are attacking.

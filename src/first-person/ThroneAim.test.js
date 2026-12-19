@@ -5,8 +5,7 @@ require('./Adventure.test');
 const {Expedition,bearing,dist}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-function throne(){
-  const g=new Expedition(book,null,()=>.5);
+function throne(g=new Expedition(book,null,()=>.5)){
   for(let n=2;n<=10;n++){g.floor.lever=true;g.travel(n);}
   g.s.found.push('holy_hammer','holy_anvil');
   g.addGear('holy_hammer');
@@ -60,3 +59,30 @@ test('Facing the altar lets Macar prepare and strike before searching',()=>{
   assert.equal(g.altarTeeth,6);
   assert(!g.floor.searched.includes(2));
 });
+
+const boot=require('./PlayHarness');
+for(const act of ['ritual','smash'])for(const barrelFirst of [false,true]){
+  test('Refresh '+(barrelFirst?'barrel':act)+' before turning to '+(barrelFirst?act:'barrel'),async()=>{
+    const {game:g,frame,listeners,elements}=await boot();
+    const {altar,barrel}=throne(g);
+    if(act==='smash')g.command('use');
+    const aim=(search,ms)=>{
+      g.p.yaw=bearing(g.p,search?barrel:altar);
+      frame(ms);
+      assert.equal(g.nearby()?.act,search?'barrel':act);
+    };
+    const use=()=>listeners.keydown({key:'e',preventDefault(){}});
+    aim(barrelFirst,100);
+    const before=elements.prompt.innerHTML;
+    aim(!barrelFirst,10);
+    assert.equal(elements.prompt.innerHTML,before);
+    use();
+    assert(!g.floor.searched.includes(2)&&!g.s.smashes);
+    assert.equal(!!g.s.flags.set,act==='smash');
+    assert.notEqual(elements.prompt.innerHTML,before);
+    use();
+    assert.equal(g.floor.searched.includes(2),!barrelFirst);
+    assert.equal(!!g.s.flags.set,barrelFirst||act==='smash');
+    assert.equal(g.s.smashes,barrelFirst&&act==='smash'?1:0);
+  });
+}

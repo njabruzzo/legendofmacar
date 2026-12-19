@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-18T17:46:05+00:00",
+  "checked_at": "2026-12-19T17:12:28+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-18T17:46:05+00:00",
-      "last_success_at": "2026-12-18T17:46:05+00:00",
+      "checked_at": "2026-12-19T17:12:28+00:00",
+      "last_success_at": "2026-12-19T17:12:28+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-18T17:46:05+00:00",
-      "last_success_at": "2026-12-18T17:46:05+00:00",
+      "checked_at": "2026-12-19T17:12:28+00:00",
+      "last_success_at": "2026-12-19T17:12:28+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-ab16984e9cec3635feca",
+          "category": "cyber",
+          "title": "Customer data in 2 state health exchanges was exposed after cyberattack hit tech vendor",
+          "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOTjBDQXNSaFJ3UXp2M0hibFNWaUJpenJ3aTR4dVdIcEtfMDl0QzJzb3ZHUFVveFFFVzhIbUlpWTU5ZWhsMHBPZ1FKVlpBdWZXeUQ4QlpiUmNXUUtBVXd4RFB4U0F5QUN6MGNaX3FrQTllSUlPUDBuNHpEYXhDQVozU01ndDVRRGZNUFdLVnJ4OWlRdjN5NjJQZ2d2QmoxUEhpM1k0RW9DaDhRSWtYTWptSmlnNXJMZw?oc=5",
+          "indexed_date": "2026-12-18",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-0e99d01441ef4ff591c6",
           "category": "cyber",
@@ -258,15 +266,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 2,
+      "returned_this_check": 3,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-18T17:46:05+00:00",
-      "last_success_at": "2026-12-18T17:46:05+00:00",
+      "checked_at": "2026-12-19T17:12:28+00:00",
+      "last_success_at": "2026-12-19T17:12:28+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-d4e3e2aceda05ca589a8",
+          "category": "natural",
+          "title": "Japan warns of possible major earthquake after magnitude 7.4 quake off Hokkaido",
+          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPZUJLRUJBMGhwZjBOWmFLZTQ5dWt6aUs1alRLMWprcmw1ekJjd2pEMGZaYkZvUkNVRG5XVTE3VnZPRV8tUWRCY2pndmpoY2ZUMkVod0g2dUFycHAxYzdyNlNHSi1lMU1mWXVTYWRGcks1OHEwZ2ctbTJlNG42OWlEZUZMTTBvU2RzZTdweElrdm5GUQ?oc=5",
+          "indexed_date": "2026-12-19",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-ee8cdee960aef5effe6d",
           "category": "natural",
@@ -749,7 +765,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 11,
+      "returned_this_check": 14,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
