@@ -783,6 +783,9 @@
       if(!s.combat&&!s.dead&&!s.won&&this.mobs.some(m=>m.hp>0&&m.mode==='chase'))
         s.combat={round:0,initiative:0,dust:false};
       if(s.combat?.bolts)this.restoreBolts(s.combat);
+      // An interrupted save can retain the defeat after combat has ended.
+      // Resolve it on the first live step so rewards and feedback occur once.
+      this.pendingDefeat=!s.combat&&this.mobs.some(m=>m.hp<=0);
       // Bodies belong to the place, while recruitment belongs to the saved roster.
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
@@ -2669,6 +2672,7 @@
       }
     }
     cleanup(){
+      this.pendingDefeat=false;
       const dead=this.mobs.filter(m=>m.hp<=0);
       if(dead.length){
         for(const m of dead){
@@ -3101,7 +3105,7 @@
       this.scoutStep(dt);
       this.kinStep(dt);
       this.revivalStep();
-      if(this.s.combat)this.cleanup();
+      if(this.s.combat||this.pendingDefeat)this.cleanup();
       // A kill through this instant cancels the mark. A new cast made
       // during this interval must still receive its full warning time.
       if(flare)this.flareStep(dt,defense);
