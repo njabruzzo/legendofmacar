@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 const id='legendofmacar.underworld.book1.v2';
-const warning=g=>g.dragonBreath||g.galleryStrike;
+const warning=g=>g.dragonBreath||g.galleryStrike||g.emberFlare;
 
 async function restorePlay(g,slot){
   const raw=JSON.stringify(g.s);
@@ -27,6 +27,13 @@ async function encounter(floor){
     Object.assign(g.p,{x:32,y:5,yaw:0});
     g.guidance();
     g.alert(3);
+  }else if(floor===6){
+    const lord=g.emberLord;
+    g.s.ix=lord.ix;
+    Object.assign(g.p,{x:lord.x,y:lord.y+1.1,yaw:0});
+    g.alert(lord.ix);
+    lord.hp=17;
+    g.kindle(lord);
   }else{
     g.xp(g.data.pacing.cumulativeXp-g.s.xp);
     for(let i=0;i<3;i++)g.command('train','lore');
@@ -98,11 +105,40 @@ for(const [scenario,label] of [
   }
 });
 
-for(const floor of [5,9]){
+for(const [floor,name,escape] of [
+  [6,'Flare','Back away or reach water'],
+  [9,'Dragon fire','Sidestep']
+])for(const scenario of ['covered','expiry','dodge']){
+  test(name+' HUD and damage match restored protection at '+scenario,async()=>{
+    const g=await encounter(floor);
+    if(scenario==='expiry')g.timers.shield=warning(g).remaining;
+    if(scenario==='dodge'){
+      g.timers.shield=0;
+      warning(g).remaining=.12;
+      g.dodge(1,0);
+    }
+    g.recordShield();
+    const label=scenario==='expiry'?escape:scenario==='dodge'?'Dodging':'Shield holds';
+    for(const slot of [id,id+'.checkpoint']){
+      const {game:h,elements,frame}=await restorePlay(g,slot);
+      frame(70);
+      assert.ok(floor===6?h.flareDanger:h.breathDanger);
+      assert.ok(elements.hint.innerHTML.includes(name+' · '+label),elements.hint.innerHTML);
+      const hp=h.s.party[0].hp;
+      for(let i=0;i<75&&warning(h);i++)h.tick(.02);
+      assert.ok(floor===6?h.flareImpact:h.dragonImpact);
+      assert.equal(h.s.party[0].hp<hp,scenario==='expiry');
+      frame(70);
+      assert(!elements.hint.innerHTML.includes(name+' ·'));
+    }
+  });
+}
+
+for(const floor of [5,6,9]){
   test('Shield time and the covered deadline survive repeated reloads on floor '+floor,async()=>{
     const g=await encounter(floor);
     while(warning(g).remaining>.025)g.tick(.02);
-    assert(g.breathDanger||g.galleryDanger);
+    assert(g.breathDanger||g.galleryDanger||g.flareDanger);
     const h=await restore(await restore(g));
     assert.equal(warning(h).remaining,warning(g).remaining);
     assert.equal(h.timers.shield,g.timers.shield);

@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Ember Hall and dragon lair · AreaShield now checks shield duration, dodging and simultaneous expiry during both fire attacks. Check the warning while leaving the pool and crossing the cone edge on a phone. A dodge covers Macar alone.
 - Ogre Cave · A woven nest now holds three golden eggs. One use collects 90 gold after combat and leaves the empty weave. GoldenNest and DigView check the reward and rendering. Check the nest from the east approach and measure frame times on a physical phone.
 - North Web · The rescued pixie rises through torn silk and scatters silver dust. Quiet mode skips the flight. FloorFlags covers stale victory markers on II–X. Check the flight and first missed attack on a physical phone, then review the golden eggs in Ogre Cave.
 - King Hall · The north arch now carries paired bronze hourglasses that glow when the King bolts for Hourglass Vault. KingExitCue checks the intercept lane. Verify the glow and arrow together from the side passages on a phone.
