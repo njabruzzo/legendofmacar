@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pressure plates and supplies
+
+PlatePrompt checks fast turns between plates, barrels and braziers with E and Enter. Verify a two-finger turn and tap in Xorn West on a phone. The first stale tap should refresh the label without disarming or searching.
+
 ## Entrance targeting
 
 AwakeningTarget checks that a turn between HUD frames cannot awaken the wrong brother. Verify a fast turn from Pordum to Orbo on a phone. The first stale tap should refresh the name and the next tap should raise Orbo.
