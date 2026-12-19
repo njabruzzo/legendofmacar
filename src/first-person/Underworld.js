@@ -581,7 +581,7 @@
         this.timers.swing=restoredSeconds(s,'maulRecovery',maulTiming.duration-maulTiming.contact+1e-9);
         if(this.timers.swing)this.swingKind='maul';
       }
-      this.pendingStrike=null;this.interruptedDig=0;this.guardPose=0;
+      this.pendingStrike=null;this.interruptedDig=0;this.interruptedOre=false;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
@@ -2741,6 +2741,7 @@
         return;
       }
       this.interruptedDig=t.dig;
+      this.interruptedOre=!!(t.dig&&t.ore);
       if(t.ore>.55)t.ore=0;
       t.dig=0; // A committed attack supersedes any remaining excavation strokes.
       t.swing=cast ? maulTiming.cast:maulTiming.duration;this.guarding=false;
@@ -3066,7 +3067,7 @@
       this.dash={x:0,y:0};
       this.pendingStrike=null;
       this.swingKind=null;
-      this.interruptedDig=0;
+      this.interruptedDig=0;this.interruptedOre=false;
       this.guarding=false;
       this.guardPose=0;
       this.bolt=null;
