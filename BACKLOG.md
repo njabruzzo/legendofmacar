@@ -1,5 +1,6 @@
 # Prioritized backlog
 
+- Ember Hall and dragon lair · AreaShield checks the outward flare cue and exposed kin while Macar is safe. Verify the arrow while turning on a phone, then cast the party shield before impact.
 - Spider Queen · QueenBite checks bronze knees and cool shins on all eight legs through the bite. Check the venom cue against the new leg highlights in Queen Hall on a phone.
 - Vein Cut · PortraitMining now checks wrist reach and shaft alignment every 5 ms, including a stride at the limit of side aim. Recheck the pivot and edge contact on a physical phone.
 - Room rewards · GuardedHistory checks stale room clears at the crown, chest, North Web, six tooth halls and throne. Recheck the final rite on touch hardware after a mid-fight restore.

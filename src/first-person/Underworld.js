@@ -18,7 +18,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
-  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','hammer','anvil','ritual','smash']);
+  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -3110,6 +3110,7 @@
         case 'search':this.search();break;
         case 'camp':case 'craft':case 'crown':case 'trade':case 'equip':case 'travel':
           if(s.combat)break;
+          if(cmd==='trade'&&this.interactionGuarded('noz'))break;
           super.act(cmd,arg);
           if(cmd==='camp')this.finishCamp();
           this.refresh();this.scoutStep(0);break;
