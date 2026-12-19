@@ -1773,7 +1773,8 @@
     }
     let remaining=stride&&!input.side&&!input.forward?Math.min(elapsed,stride.seconds):0;
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
-    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,run:input.run||stride.forward>.9};
+    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,
+      sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
@@ -2138,8 +2139,8 @@
         const start=thumb.deflectedAt;
         sampleStick(e);
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
-        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&!sneakHeld()){
-          mouse.stride={side:pad.side,forward:pad.forward,seconds:(e.timeStamp-start)/1000};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.sneak||!held.has('c'))){
+          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.sneak,seconds:(e.timeStamp-start)/1000};
         }
       }
       // Track the complete drag, including a return to the starting point.

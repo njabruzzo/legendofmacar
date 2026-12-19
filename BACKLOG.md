@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Touch sneak · TouchSneak checks a 30 ms drag between frames. On a phone, tap the stick then make a short drag near a patrol. Verify a quiet step and no sprint on release.
+
 - Maul reach · MaulReachHint tests keyboard and touch advice when a swing falls short. Check notice readability on a phone during the Eye’s glare and with empty focus.
 
 - Stylus · PenRelease on codex/pen-tip-final-look checks the final turn when the tip lifts before the side button. Verify on hardware that hover leaves the camera still and no strike fires.
