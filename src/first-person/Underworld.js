@@ -2053,6 +2053,14 @@
       const mark=this.galleryStrike;
       return !!mark&&mark.radius-dist(this.p,mark)>1e-9&&this.world.clear(mark,this.p);
     }
+    // The HUD uses current timers. On impact, use the same rule with the
+    // timers captured before this frame consumed part of the defence.
+    galleryProtection(defense=this.timers){
+      const mark=this.galleryStrike;
+      if(!mark)return null;
+      if(beforeExpiry(mark.remaining,defense.shield))return 'shield';
+      return beforeExpiry(mark.remaining,defense.evade)?'evade':null;
+    }
     suspended(m){return m.key==='drowMatron'&&!!this.galleryStrike;}
     callGallery(m){
       if(this.s.n!==5||this.floor.gallerySpent||m.hp>=m.max*root.L5.MATRON.levitateBelowHpFraction||
@@ -2074,7 +2082,7 @@
       const mark=this.galleryStrike;
       if(!mark)return;
       if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
-      const hit=this.galleryDanger&&!beforeExpiry(mark.remaining,Math.max(defense.shield,defense.evade));
+      const hit=this.galleryDanger&&!this.galleryProtection(defense);
       delete this.floor.galleryStrike;
       this.galleryImpact={...mark,duration:.28,remaining:.28};
       this.fx.galleryImpact=true;
