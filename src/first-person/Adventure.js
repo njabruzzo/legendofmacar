@@ -144,7 +144,8 @@
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
-  function recoverRoomHistory(floors,maps){
+  function recoverRoomHistory(state,maps){
+    const {floors}=state;
     // Compare room ids consistently across search, loot, map and encounter checks.
     // Leave unknown entries intact so loading cannot erase future room records.
     for(let n=1;n<maps.length;n++){
@@ -167,15 +168,6 @@
         const flag=recoverFlag(value);
         if(key==='guard')unreadableGuard=typeof flag!=='boolean';
         floor[key]=flag===true;
-        if(key!=='boss'||typeof flag==='boolean'||n===1)continue;
-        // A corrupt marker cannot open stairs on its own. A cleared boss
-        // chamber or a surviving escort can still establish the kill.
-        const boss=Table.level(n).boss.key;
-        const room=maps[n].find(r=>r.foes.includes(boss));
-        if(!room)continue;
-        const group=floor.foes?.[room.ix];
-        floor.boss=group?.length?group.every(m=>room.foes.includes(m.key)&&m.key!==boss&&!m.boss):
-          floor.cleared.some(ix=>ix===room.ix||ix===String(room.ix));
       }
       if(floor.guard||floor.lever){
         const door=maps[n].find(r=>r.action==='door');
@@ -212,17 +204,20 @@
           return [id];
         });
       }
-      // A stale victory flag alone must not bypass the Goblin King or
-      // strand a party that killed him. Keep previously unlocked travel.
-      if(n===2){
-        const hall=maps[n].find(r=>r.id==='king-hall');
-        const group=hall&&floor.foes?.[hall.ix];
-        if(Array.isArray(group)&&group.length){
-          if(group.some(m=>m?.key==='goblinKing')){
-            if(!floors[3])floor.boss=false;
-          }else if(group.every(m=>m?.key==='goblinBoss'))floor.boss=true;
-        }else if(hall&&floor.cleared?.includes(hall.ix))floor.boss=true;
-      }
+      if(n===1)continue;
+      // The saved roster still includes pending deaths until cleanup awards
+      // the kill. Identify bosses and escorts by campaign key, never HP.
+      const boss=Table.level(n).boss.key;
+      const hall=maps[n].find(r=>r.foes.includes(boss));
+      if(!hall)continue;
+      const group=floor.foes?.[hall.ix];
+      if(Array.isArray(group)&&group.length){
+        if(group.some(m=>m?.key===boss)){
+          // Preserve established travel and a ritual already underway.
+          const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
+          if(!unlocked)floor.boss=false;
+        }else if(group.every(m=>hall.foes.includes(m?.key)))floor.boss=true;
+      }else if((group==null||Array.isArray(group))&&floor.cleared?.includes(hall.ix))floor.boss=true;
     }
   }
   class Game {
@@ -231,7 +226,7 @@
       this.maps=[null,...Table.LEVELS.map(l=>C.layout(l.level,book))];
       this.s=state||fresh(rng);
       if(state){
-        recoverRoomHistory(state.floors,this.maps);
+        recoverRoomHistory(state,this.maps);
         // A partial pack can omit a worn item. Keep it available after swapping
         // equipment and prevent a second material charge at the forge.
         for(const id of [state.weapon,state.armor]){

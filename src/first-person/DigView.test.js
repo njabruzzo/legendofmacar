@@ -61,7 +61,20 @@ for(const [d,act,art,spent] of [[3,'pixie','pixie','cutWeb'],[2,'ore','crystal',
   Object.assign(site,{act:spent,spent:true,art:undefined});
   const remains=sample(0);
   assert(!remains.aura&&!remains.pixie&&!remains.iron&&!remains.undefined);
-  if(d===3)assert(remains.plain.length<full.plain.length);
+  if(d===3){
+    assert(remains.plain.length<full.plain.length);
+    game.timers.pixie=.65;
+    assert.deepEqual(sample(0),remains,'Reduced motion shows only the torn silk');
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches.plain,remains.plain);
+    assert(batches.pixie[2]>full.pixie[2],'The freed pixie rises above the broken strands');
+    game.timers.pixie=.16;
+    env.MacarView.render(game,false);
+    assert(batches.aura&&!batches.pixie,'Only silver dust lingers');
+    game.timers.pixie=0;
+    env.MacarView.render(game,false);
+    assert.deepEqual(batches,remains);
+  }
   else assert.deepEqual(remains.basalt,full.basalt);
   for(const groups of [full,remains]){
     let min=Infinity,max=-Infinity,n=0;
