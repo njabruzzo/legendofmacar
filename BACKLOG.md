@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- North Web · The rescued pixie rises through torn silk and scatters silver dust. Quiet mode skips the flight. FloorFlags covers stale victory markers on II–X. Check the flight and first missed attack on a physical phone, then review the golden eggs in Ogre Cave.
+- King Hall · The north arch now carries paired bronze hourglasses that glow when the King bolts for Hourglass Vault. KingExitCue checks the intercept lane. Verify the glow and arrow together from the side passages on a phone.
 - King Hall · FloorFlags checks stale stair markers against the King, a surviving guard and a cleared hall. Previously visited Floor III remains unlocked. SettledUpload checks that spirit poses upload once per frame for both WebGL passes. Measure the four-brother fight on a physical phone.
 - Blade impacts · Goblin, orc and duergar parries now flash on weapon geometry in Hybrid and Prototype. FigureStrikeAnchor checks both detail levels and a close goblin sweep. Verify crowded fights on a physical phone.
 - Supplies · Both casks now show the shared search mark. Deliberate aim at tools or a barrel takes priority over a seal or fallen brother behind Macar. SupplyAim and SupplySeal cover targeting, shared depletion and reload. Check both Deep Seam casks and the King’s Stair tools on a phone.

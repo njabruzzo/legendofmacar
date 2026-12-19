@@ -23,12 +23,17 @@ test('Stale loot cannot hide the captive or bypass the spiders',()=>{
   assert.equal(guarded.nearby()?.act,'pixie');
   guarded.command('use');
   assert(!guarded.s.flags.dust);
+  assert(!guarded.timers.pixie);
   guarded.floor.cleared.push(ix);
   guarded.floor.foes[ix]=[];
   const game=load(guarded.s);
   assert.equal(game.nearby()?.act,'pixie');
   game.command('use');
   assert.equal(game.s.flags.dust,true);
+  assert(game.timers.pixie>0);
+  assert(!load(game.s).timers.pixie,'Loading a rescued web never replays the flight');
+  for(let i=0;i<70;i++)game.tick(.02);
+  assert.equal(game.timers.pixie,0);
   assert.equal(game.floor.looted.filter(i=>i===ix).length,1);
   assert(load(game.s).items.some(item=>item.act==='cutWeb'&&item.spent));
 });
