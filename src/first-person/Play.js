@@ -1558,6 +1558,20 @@
         g.s.combat||g.floor.searched.includes(arg))return;
       cmd='search';
     }
+    if(cmd==='power'){
+      // Only Rune strike has a direct HUD shortcut. Other powers belong
+      // to the picker or the character sheet currently offering them.
+      if(!panel){
+        if(arg!==0)return;
+      }else{
+        if(panel==='hero'){
+          const member=g.s.party[detail];
+          const revival=arg===4&&detail>0&&member?.up&&member.hp===0;
+          if(!revival&&(!g.s.combat||arg!==detail))return;
+        }else if(panel!=='powers')return;
+        if(!runeAvailable(arg))return;
+      }
+    }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
     // Refresh the displayed name before committing a changed awakening,

@@ -67,3 +67,42 @@ for(const coarse of [false,true]){
     assert.equal(g.s.weapon,'star_hammer');
   });
 }
+
+for(const coarse of [false,true])for(const destination of ['play','hero','menu']){
+  test('Leaving Spells for '+destination+' cancels delayed Shield wall, touch='+coarse,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse});
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    g.s.party[3].up=true;
+    const focus=g.s.focus;
+    click('powers');
+    click('close');
+    if(destination==='hero')click('hero','0');
+    if(destination==='menu')click('menu');
+    click('power','3');
+    assert.equal(g.s.focus,focus);
+    assert(!g.timers.shield);
+    if(destination!=='play'){
+      assert(elements.modal.open);
+      assert.equal(elements.modal.className,destination);
+      click('close');
+    }
+    click('powers');
+    click('power','3');
+    assert.equal(g.s.focus,focus-1);
+    assert(g.timers.shield>0);
+  });
+}
+
+test('A combat sheet can cast only its displayed companion power',async()=>{
+  const {game:g,listeners,elements}=await boot();
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  g.s.party[3].up=true;
+  g.s.combat={round:1};
+  click('hero','0');
+  click('power','3');
+  assert(elements.modal.open&&!g.timers.shield);
+  click('close');
+  click('hero','3');
+  click('power','3');
+  assert(g.timers.shield>0);
+});
