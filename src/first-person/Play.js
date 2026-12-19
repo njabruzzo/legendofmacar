@@ -1506,14 +1506,19 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
+  // Adjacent objects that can trade priority during a quick turn.
+  const competingActions=new Map([
+    ['trap',['dig','brazier','barrel','tools']],
+    ['dig',['trap','stone']],['stone',['dig']],
+    ['brazier',['trap']],['barrel',['trap']],['tools',['trap']]
+  ]);
   function useTargetChanged(previous){
     if(!previous)return false;
-    const {act,dormant}=previous;
-    if(!dormant&&act!=='dig'&&act!=='trap'&&act!=='stone')return false;
+    const alternatives=competingActions.get(previous.act);
+    if(!previous.dormant&&!alternatives)return false;
     const current=g.nearby();
-    if(!current||current.act===act)return false;
-    if(dormant)return current.dormant;
-    return act==='dig'?current.act==='trap'||current.act==='stone':current.act==='dig';
+    if(!current||current.act===previous.act)return false;
+    return previous.dormant?current.dormant:alternatives.includes(current.act);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
@@ -1541,7 +1546,7 @@
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
     // Refresh the displayed name before committing a changed awakening,
-    // dig, disarm or crystal interaction between HUD frames.
+    // disarm, gathering or clue interaction between HUD frames.
     if(cmd==='use'&&useTargetChanged(lastUseTarget)){hud();return;}
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button
