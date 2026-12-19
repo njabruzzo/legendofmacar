@@ -57,6 +57,6 @@ test('A delayed compatibility click cannot dig again through a rebuilt prompt',a
   send('pointerdown');
   send('pointerup');
   const next={dataset:{cmd:'use'},closest:()=>next};
-  send('click',{target:next});
+  send('click',{target:next,pointerType:undefined,pointerId:undefined});
   assert.equal(g.floor.dig,1);
 });
