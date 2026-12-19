@@ -14,6 +14,11 @@
   };
   const faces=[[143,9,245],[655,19,250],[1142,0,271],[140,508,251],[638,506,239],[1153,522,265]];
   const sprites=new Map(),contacts=new WeakMap();
+  // Fixed ring directions are shared by every procedural fighter at each detail level.
+  const fighterDirections=Object.fromEntries([4,6,8].map(n=>[n,Array.from({length:n},(_,i)=>{
+    const q=i*2*Math.PI/n;
+    return [Math.cos(q),Math.sin(q)];
+  })]));
   const scene=$('scene'),{dist,offset,clamp}=MacarWorld;
   const materials=['ashlar','flag','basalt','oak','lion','gold','cloth','iron'];
   const textures=new Map(),{batches,build,point}=MacarStone;
@@ -1465,10 +1470,7 @@
         (m.fallenAt!=null||fall>0?skeletonSupport(fallSin,fallCos):0):
         (m.fallenAt!=null?humanoidSupport(fallSin,fallCos):.19*fallSin);
       const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
-      const directions=Array.from({length:N},(_,i)=>{
-        const q=i*2*Math.PI/N;
-        return [Math.cos(q),Math.sin(q)];
-      });
+      const directions=fighterDirections[N];
       const giant=m.art==='giant';
       const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:[.36,.49,.24];
       const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
