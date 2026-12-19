@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Maul reach · MaulReachHint tests keyboard and touch advice when a swing falls short. Check notice readability on a phone during the Eye’s glare and with empty focus.
+
 - Stylus · PenRelease on codex/pen-tip-final-look checks the final turn when the tip lifts before the side button. Verify on hardware that hover leaves the camera still and no strike fires.
 
 - Touch movement · BetweenFrames checks that a short reversal after a sampled stride moves once, including after recentering. Confirm forward sprint followed by a brief backstep on a phone. Cancellation should leave Macar stationary.

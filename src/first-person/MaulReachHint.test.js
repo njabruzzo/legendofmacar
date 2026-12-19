@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true])for(const state of ['empty','ready','gaze']){
+  test('Out-of-reach maul advice on '+(coarse?'touch':'keyboard')+' with '+state,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse});
+    if(state==='gaze'){
+      for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+      const m=g.tyrant;
+      g.s.ix=m.ix;
+      Object.assign(g.p,{x:m.x,y:m.y+5,yaw:0});
+      g.alert(m.ix);
+      assert(g.suppressed);
+    }else{
+      g.mobs=[];
+      g.spawn(0,['orc'],false);
+      Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-4});
+      if(state==='empty')g.s.focus=0;
+    }
+    const focus=g.s.focus;
+    if(coarse)listeners.pointerdown({pointerId:1,pointerType:'touch',button:0,
+      target:{closest:()=>({dataset:{cmd:'attack'}})}});
+    else listeners.keydown({key:'1',preventDefault(){}});
+    assert.equal(g.pendingStrike.target,null);
+    assert.equal(g.s.focus,focus);
+    const notice=elements.notice.innerHTML;
+    assert.match(notice,/Move closer/);
+    assert.equal(notice.includes('cast a rune'),state==='ready');
+    if(state==='empty')assert.match(notice,/block/i);
+    if(state==='gaze')assert.match(notice,/blink/i);
+  });
+}
