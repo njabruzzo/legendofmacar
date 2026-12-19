@@ -67,7 +67,10 @@ for(let n=1;n<=10;n++){
         Object.assign(g.p,offset(a,d,0,a.size-1.42),{yaw:d*Math.PI/2});
         assert.equal(g.nearby()?.act,'panel',id+' interaction');
         // The vault may be guarded. Clear the encounter to test the seal.
-        if(g.hostile(g.room))g.floor.cleared.push(a.ix);
+        if(g.hostile(g.room)){
+          g.floor.cleared.push(a.ix);
+          g.floor.foes[a.ix]=[];
+        }
         g.command('use');
         assert(g.floor.open[a.ix]&&g.world.free(outside.x,outside.y),id+' open vault');
         assert(g.items.some(o=>o.ix===a.ix&&o.act==='vault'),id+' treasure');
