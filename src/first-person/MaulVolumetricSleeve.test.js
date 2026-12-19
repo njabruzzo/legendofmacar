@@ -19,6 +19,10 @@ for(let i=0;i<=60;i++){
       assert(faces.length>12&&faces.length<50,'Cull hidden faces and bound draw cost');
       assert(faces.every(f=>f.normal.every(Number.isFinite)&&f.points.flat().every(Number.isFinite)&&
         Math.abs(Math.hypot(...f.normal)-1)<1e-8));
+      const projected=faces.flatMap(f=>f.points);
+      const uniqueCoordinates=new Set(projected.map(p=>p.join(',')));
+      assert.equal(new Set(projected).size,uniqueCoordinates.size,
+        'Shared mesh vertices must reuse the same projected point');
       const areas=faces.map(({points})=>points.reduce((sum,[x,y],i)=>{
         const [nx,ny]=points[(i+1)%points.length];
         return sum+x*ny-y*nx;
