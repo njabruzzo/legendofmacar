@@ -1,5 +1,7 @@
 # Resume development
 
+SupplyAim on codex/entrance-supply-turn checks four rapid touch turns between Talpor and supplies or the Cave-In seal and tools. HammerAim also checks the Holy Hammer and Holy Anvil beside supplies. Repeat on a phone. The first tap should refresh the stale prompt and the second should perform the displayed action.
+
 CrystalDigAim checks stale Use prompts after turning between a crystal and a dig mound on floors II, IV and VIII. Repeat with touch input and verify the first tap refreshes the prompt without starting either action.
 
 QueenHandoff checks consecutive venom pounces at 30, 60 and 120 Hz. Verify the second warning bar resets immediately after blocking the Queen on a physical phone with all four spirits.

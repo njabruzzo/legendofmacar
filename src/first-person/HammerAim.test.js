@@ -31,10 +31,27 @@ for(const [floor,act,title,x,y] of [
       else listeners.keydown({key:'e',preventDefault(){}});
       frame(80);
     }
-    return {g,relic,use,prompt:elements.prompt};
+    return {g,relic,barrel,frame,use,prompt:elements.prompt};
   }
 
   for(const coarse of [false,true]){
+    for(const claimFirst of [true,false]){
+      test('Refresh stale '+(claimFirst?title:'barrel')+' prompt on '+(coarse?'touch':'keyboard'),async()=>{
+        const {g,relic,barrel,frame,use,prompt}=await lair(coarse);
+        g.p.yaw=bearing(g.p,claimFirst?relic:barrel);
+        frame(100);
+        const before=prompt.innerHTML;
+        g.p.yaw=bearing(g.p,claimFirst?barrel:relic);
+        frame(10);
+        assert.equal(prompt.innerHTML,before);
+        use();
+        assert(!g.floor.searched.includes(3)&&!g.s.found.includes(id));
+        assert.notEqual(prompt.innerHTML,before);
+        use();
+        assert.equal(g.floor.searched.includes(3),claimFirst);
+        assert.equal(g.s.found.includes(id),!claimFirst);
+      });
+    }
     test('Search the barrel before claiming the '+title+' on '+(coarse?'touch':'keyboard'),async()=>{
       const {g,relic,use,prompt}=await lair(coarse);
       assert.match(prompt.innerHTML,/aria-label="Search supplies"/);

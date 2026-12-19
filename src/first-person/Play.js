@@ -1510,7 +1510,8 @@
   const competingActions=new Map([
     ['trap',['dig','brazier','barrel','tools']],
     ['dig',['trap','stone']],['stone',['dig']],
-    ['brazier',['trap']],['barrel',['trap']],['tools',['trap']]
+    ['brazier',['trap']],['barrel',['trap','panel','hammer','anvil']],['tools',['trap','panel']],
+    ['panel',['barrel','tools']],['hammer',['barrel']],['anvil',['barrel']]
   ]);
   function useTargetChanged(previous){
     if(!previous)return false;
@@ -1518,7 +1519,9 @@
     if(!previous.dormant&&!alternatives)return false;
     const current=g.nearby();
     if(!current||current.act===previous.act)return false;
-    return previous.dormant?current.dormant:alternatives.includes(current.act);
+    if(previous.dormant)return current.dormant||current.act==='barrel'||current.act==='tools';
+    if(current.dormant)return previous.act==='barrel'||previous.act==='tools';
+    return alternatives.includes(current.act);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
