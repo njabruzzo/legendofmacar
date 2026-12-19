@@ -1,12 +1,10 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const {readFileSync}=require('node:fs');
-const {join}=require('node:path');
-const source=readFileSync(join(__dirname,'View.js'),'utf8');
 const start=source.indexOf('    function fighter(');
 const end=source.indexOf('    for(const m of g.corpses',start);
 assert(start>=0&&end>start,'fighter renderer source');
-const build=new Function('Math','p','renderer','quad',source.slice(start,end)+'\nreturn fighter;');
+const build=compileRig('Math','p','renderer','quad',source.slice(start,end)+'\nreturn fighter;');
 
 for(const soft of [false,true]){
   for(const [art,key,fullFaces,softFaces,budget] of [

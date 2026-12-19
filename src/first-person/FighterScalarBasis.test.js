@@ -1,7 +1,6 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const source=fs.readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('    function fighter(m,z,');
 const end=source.indexOf('    for(const m of g.corpses',start);
 assert(start>=0&&end>start);
@@ -14,7 +13,7 @@ const scalarPoint="            rings[j][i]=project(A[0]+dx*t+r*x,A[1]+dy*t+r*y,A
 const vectorPoint="            rings[j][i]=project(A[0]+d[0]*t+r*x,A[1]+d[1]*t+r*y,A[2]+d[2]*t+r*h);";
 assert(section.includes(scalar)&&section.includes(scalarOffsets)&&section.includes(scalarPoint),'Fighter segment basis must not allocate temporary vectors');
 const reference=section.replace(scalar,vector).replace(scalarOffsets,vectorOffsets).replace(scalarPoint,vectorPoint);
-const factory=code=>new Function('renderer','p','quad',code+'return fighter;');
+const factory=code=>compileRig('renderer','p','quad',code+'return fighter;');
 let poses=0,faces=0;
 for(const soft of [false,true])for(const art of ['skeleton','ogre','goblinKing','kobold','orc','duergar']){
   for(const yaw of [0,.91,Math.PI,4.7])for(const pose of [

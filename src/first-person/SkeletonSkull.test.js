@@ -1,8 +1,8 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('    function fighter(');
-const build=new Function('renderer','quad',source.slice(start,source.indexOf('    for(const m of g.corpses',start))+';return fighter');
+const build=compileRig('renderer','quad',source.slice(start,source.indexOf('    for(const m of g.corpses',start))+';return fighter');
 
 // Compare the sculpted head in its local frame. Turn, recoil and windup
 // must carry the eye lights, cheekbones and teeth along with the skull.

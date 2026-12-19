@@ -1,9 +1,9 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('    function fighter(');
 const end=source.indexOf('    for(const m of g.corpses',start);
-const load=new Function('Math','quad','p','renderer',source.slice(start,end)+';return fighter');
+const load=compileRig('Math','quad','p','renderer',source.slice(start,end)+';return fighter');
 
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const close=(a,b,label)=>assert.ok(Math.abs(a-b)<1e-8,label);
