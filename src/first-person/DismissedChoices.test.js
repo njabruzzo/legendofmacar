@@ -21,7 +21,9 @@ for(const coarse of [false,true]){
     const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
     g.s.ix=g.rooms.find(r=>r.action==='crown').ix;
     g.s.look=null;
-    g.floor.cleared.push(g.s.ix);
+    for(const defender of g.floor.foes[g.s.ix])defender.hp=0;
+    g.cleanup();
+    assert(g.floor.cleared.includes(g.s.ix));
     g.nearby=()=>({act:'crown'});
     click('use');
     assert.match(elements.modal.innerHTML,/Wear it/);

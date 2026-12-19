@@ -18,6 +18,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
+  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','hammer','anvil','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1527,7 +1528,7 @@
       if(this.s.combat)return true;
       // An old room clear can coexist with living defenders in a restored save.
       // Keep the marker so cleanup cannot award a second room bonus.
-      if((act==='eggs'||act==='hammer'||act==='anvil')&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
+      if(guardedRewards.has(act)&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
     interact(){
