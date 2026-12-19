@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Hall of Names and Throne Room
+
+HallOfNames checks the electrum tooth beside supplies on touch. ThroneAim covers stale barrel prompts before altar preparation and each strike in both directions. Repeat with touch controls on a phone.
+
 ## Pressure plates and supplies
 
 PlatePrompt checks fast turns between plates, barrels and braziers with E and Enter. Verify a two-finger turn and tap in Xorn West on a phone. The first stale tap should refresh the label without disarming or searching.
