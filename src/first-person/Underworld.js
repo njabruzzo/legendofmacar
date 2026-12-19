@@ -1379,10 +1379,15 @@
       // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
       // aim at the corresponding usable prop can override it.
       if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
+      // A mound at Macar's heels must not steal a deliberate look at a crystal.
+      if(best?.act==='dig'){
+        if(this.s.combat||this.hostile(this.room))return best;
+        return this.crystalInReach(aimed)||best;
+      }
       const rearQuest=best&&(best.dormant||supplyFallbacks.has(best.act));
       const rearTrap=best?.act==='trap';
       if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
-      const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
@@ -1420,8 +1425,11 @@
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
       if(stand)return this.approach()?best:{...stand,ix,act:'candle',label:'Read the flames'};
       if(best)return best;
-      const crystal=this.area.crystals?.find(c=>this.canReachProp(c));
-      return crystal&&!this.approach()?{...crystal,ix,act:'stone',label:'Sound the stone'}:null;
+      return this.crystalInReach(aimed);
+    }
+    crystalInReach(aimed){
+      const crystal=this.area.crystals?.find(c=>aimed(c)&&this.canReachProp(c));
+      return crystal&&!this.approach()?{...crystal,ix:this.s.ix,act:'stone',label:'Sound the stone'}:null;
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.

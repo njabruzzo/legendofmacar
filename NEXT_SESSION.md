@@ -1,5 +1,7 @@
 # Resume development
 
+CrystalDigAim covers a dig mound behind Macar when facing a crystal in West Rats, Wolf Den and The Broken Watch. Verify the turn from clue to mound on a phone after clearing each patrol.
+
 Clues from remains and crystals now flag guarded seals, vaults and caches in known halls. GuardedClues covers keyboard, touch and pins in unexplored rooms. Verify longer directions and the compass button on a small phone.
 
 MapList checks guided danger markers, touch choices and accessible names through the last surviving guard. Recheck long map names and spoken warnings on a physical phone.
