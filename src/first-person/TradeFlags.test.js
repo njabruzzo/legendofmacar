@@ -10,6 +10,10 @@ const copy=state=>JSON.parse(JSON.stringify(state));
 const game=new Expedition(book,null,()=>.5);
 const n=game.maps.findIndex(rooms=>rooms?.some(r=>r.action==='noz'));
 for(let level=2;level<=n;level++){game.floor.lever=true;game.travel(level);}
+// Test stock and flag recovery in a camp whose patrol has been defeated.
+const camp=game.rooms.find(r=>r.action==="noz").ix;
+game.floor.foes[camp]=[];
+game.floor.cleared.push(camp);
 for(const [encoded,owned] of [['false',false],['0',false],['true',true],['1',true],[{},false],[[],false],[2,false],['unknown',false]]){
   const saved=copy(game.s);
   saved.ix=game.rooms.find(r=>r.action==='noz').ix;

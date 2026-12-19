@@ -46,6 +46,8 @@ for(const coarse of [false,true]){
     const trader=g.items.find(item=>item.act==='noz');
     g.s.ix=trader.ix;
     g.floor.cleared.push(trader.ix);
+    // The menu test begins after the actual patrol has been defeated.
+    g.floor.foes[trader.ix]=[];
     Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
     g.s.bag.gp=20;
     g.addGear('star_hammer');

@@ -11,6 +11,7 @@ for(const coarse of [false,true])test('Noz shows purchases, remaining gold and a
   const trader=g.items.find(item=>item.act==='noz');
   g.s.ix=trader.ix;
   g.floor.cleared.push(trader.ix);
+  g.floor.foes[trader.ix]=[];
   Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
   const bag=g.s.bag;
   bag.gp=40;
