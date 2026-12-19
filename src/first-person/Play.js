@@ -861,6 +861,11 @@
     if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
     const here=ix===g.s.ix,pinned=g.floor.pin===ix;
+    // A compass pin can reveal a destination before the party has seen its patrol.
+    const known=here||g.floor.visited.includes(ix);
+    const act=candle||kind==='supplies'?null:kind||(open?'vault':'panel');
+    const guarded=known&&act&&g.interactionGuarded?.(act,ix);
+    const warning=here?'Clear the hall first.':'When you arrive, clear the hall first.';
     const name=attr(mapName(ix));
     const hint=kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
@@ -879,7 +884,7 @@
       kind==='dig'?'The stone answers with a hollow knock from beneath the floor.':
       kind==='supplies'?'Something rattles in answer. A store of supplies, perhaps.':
       candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
-    return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+hint+'</p>'+
+    return '<p>'+clue+'</p><h2>'+name+'</h2>'+route+'<p>'+(guarded?'<strong>'+warning+'</strong> ':'')+hint+'</p>'+
       (here?'<small>You’re here</small>':pinned?'<small>Already marked</small>':'')+
       '<div class="choices">'+mark+leave+'</div>';
   }

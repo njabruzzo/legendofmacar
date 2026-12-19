@@ -59,6 +59,9 @@ for(let n=2;n<=10;n++){
     g.command('use');
     assert(!g.fx.dig);
     g.floor.cleared.push(item.ix);
+    g.command("use");
+    assert(!g.fx.dig,"A clear marker cannot remove live defenders");
+    g.floor.foes[item.ix]=[];
     g.command('use');
     assert.equal(g.fx.dig.stage,1);
   }
