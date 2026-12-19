@@ -29,3 +29,25 @@ for(const low of [true,false,true]){
   }
 }
 console.log('Figure stream avoids unchanged shading writes and preserves tint transitions');
+
+// A hit or spirit transition changes RGB, never the model's fixed UVs.
+for(const low of [true,false]){
+  const actor={art:'orc',x:2,y:3,size:1.8,walking:true};
+  const render=()=>draw(actor,.2,.8,false,.3,low);
+  render();
+  const buffer=state.get(actor);
+  const written=new Set();
+  buffer.stream=new Proxy(buffer.stream,{
+    set(target,key,value){written.add(Number(key));target[key]=value;return true;}
+  });
+  for(const change of [{flash:.16},{flash:.08},{flash:0},{spirit:true},{spirit:false}]){
+    Object.assign(actor,change);written.clear();
+    const actual=render();
+    const count=actual.reduce((n,batch)=>n+batch.data.length/8,0);
+    assert.equal(written.size,6*count,'A tint change writes position and RGB only');
+    assert([...written].every(i=>i%8!==3&&i%8!==4),'Fixed UVs are not rewritten');
+    const fresh=draw({...actor},.2,.8,false,.3,low);
+    actual.forEach((batch,i)=>assert.deepEqual(batch.data,fresh[i].data));
+  }
+}
+console.log('Ten hit and spirit transitions preserve all UVs at both detail levels');
