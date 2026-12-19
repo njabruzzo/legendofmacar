@@ -548,12 +548,13 @@
   }
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
+  function areaCue(effect,name,inside,escape){
+    const cover=inside&&g.areaProtection?.(effect);
+    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':escape;
+    return {effect,label:name+' · '+action,style:inside&&!cover?'':'arcane'};
+  }
   function lightningCue(){
-    if(!g.galleryDanger)return {label:'Lightning · Stay clear',danger:false};
-    const cover=g.galleryProtection?.();
-    if(cover==='shield')return {label:'Lightning · Shield holds',danger:false};
-    if(cover==='evade')return {label:'Lightning · Dodging',danger:false};
-    return {label:'Lightning · Step out of the circle',danger:true};
+    return areaCue(g.galleryStrike,'Lightning',g.galleryDanger,'Step out of the circle');
   }
   function fieldCue(){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
@@ -571,21 +572,14 @@
     }
     if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
-      const danger=g.flareDanger;
-      const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
-      return bar(g.emberFlare,label,danger);
+      if(g.quenched)return bar(g.emberFlare,'Water stops the flare',false);
+      return areaCue(g.emberFlare,'Flare',g.flareDanger,'Back away or reach water');
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
-    if(g.dragonBreath){
-      const danger=g.breathDanger;
-      const escape=g.canDodge?'Dragon fire · Sidestep or dodge':'Dragon fire · Sidestep';
-      return bar(g.dragonBreath,danger?escape:'Dragon fire · Stay clear',danger);
-    }
-    if(g.galleryStrike){
-      const {label,danger}=lightningCue();
-      return bar(g.galleryStrike,label,danger);
-    }
+    if(g.dragonBreath)
+      return areaCue(g.dragonBreath,'Dragon fire',g.breathDanger,g.canDodge?'Sidestep or dodge':'Sidestep');
+    if(g.galleryStrike)return lightningCue();
     return null;
   }
   function fieldMarkup({effect,label,style}){

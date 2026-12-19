@@ -1934,6 +1934,13 @@
       m.flare.shield=this.timers.shield;
       this.fx.flareCast=true;
     }
+    // The HUD uses current timers. On impact, use the same rule with the
+    // timers captured before this frame consumed part of the defence.
+    areaProtection(mark,defense=this.timers){
+      if(!mark)return null;
+      if(beforeExpiry(mark.remaining,defense.shield))return 'shield';
+      return beforeExpiry(mark.remaining,defense.evade)?'evade':null;
+    }
     flareStep(dt,defense){
       if(this.flareImpact){
         this.flareImpact.remaining-=dt;
@@ -1948,9 +1955,10 @@
       this.fx.flareImpact=true;
       this.fx.partyFlare=this.company.some(a=>a.ally);
       if(this.quenched&&dist(mark,this.p)<mark.radius)this.fx.quench=true;
-      if(beforeExpiry(mark.remaining,defense.shield))return;
+      const cover=this.areaProtection(mark,defense);
+      if(cover==='shield')return;
       const damage=this.dice(root.L6.LORD.flare.damage);
-      if(!beforeExpiry(mark.remaining,defense.evade)&&this.flareContains(this.p,mark))this.breathHit(0,damage);
+      if(!cover&&this.flareContains(this.p,mark))this.breathHit(0,damage);
       if(this.s.dead)return;
       for(const a of this.company)if(a.ally&&this.flareContains(a,mark))this.breathHit(a.ally,damage);
     }
@@ -2033,11 +2041,11 @@
       this.fx.breathImpact=true;
       // A split step can remove the last fallen ally before the HUD runs.
       this.fx.partyBreath=this.company.some(a=>a.ally);
-      const damage=m.hp,shield=beforeExpiry(cone.remaining,defense.shield);
+      const damage=m.hp,cover=this.areaProtection(cone,defense);
       const burn=(i,point)=>{
-        if(!shield&&this.inBreath(point,cone))this.breathHit(i,damage);
+        if(cover!=='shield'&&this.inBreath(point,cone))this.breathHit(i,damage);
       };
-      if(!beforeExpiry(cone.remaining,defense.evade))burn(0,this.p);
+      if(!cover)burn(0,this.p);
       if(this.s.dead)return;
       for(const a of this.company)if(a.ally)burn(a.ally,a);
       // Fire giants ignore the flame. A hound caught in it saves as a 5 HD fighter.
@@ -2055,14 +2063,6 @@
     get galleryDanger(){
       const mark=this.galleryStrike;
       return !!mark&&mark.radius-dist(this.p,mark)>1e-9&&this.world.clear(mark,this.p);
-    }
-    // The HUD uses current timers. On impact, use the same rule with the
-    // timers captured before this frame consumed part of the defence.
-    galleryProtection(defense=this.timers){
-      const mark=this.galleryStrike;
-      if(!mark)return null;
-      if(beforeExpiry(mark.remaining,defense.shield))return 'shield';
-      return beforeExpiry(mark.remaining,defense.evade)?'evade':null;
     }
     suspended(m){return m.key==='drowMatron'&&!!this.galleryStrike;}
     callGallery(m){
@@ -2085,7 +2085,7 @@
       const mark=this.galleryStrike;
       if(!mark)return;
       if(beforeExpiry(dt,mark.remaining)){mark.remaining-=dt;return;}
-      const hit=this.galleryDanger&&!this.galleryProtection(defense);
+      const hit=this.galleryDanger&&!this.areaProtection(mark,defense);
       delete this.floor.galleryStrike;
       this.galleryImpact={...mark,duration:.28,remaining:.28};
       this.fx.galleryImpact=true;
