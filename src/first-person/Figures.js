@@ -21,6 +21,20 @@
   const prototypeCatalog={elf:[360,378,206,11,369,93,169,124,186]};
   const cache=new Map(),actors=new WeakMap();
   const fallDuration=.76;
+  // The sculpt ring angles depend only on the detail count, not on the
+  // character or section. Share their exact samples across all model builds.
+  const ringSamples=new Map();
+  function sampleRing(count){
+    let samples=ringSamples.get(count);
+    if(!samples){
+      samples=Array.from({length:count+1},(_,i)=>{
+        const angle=PI*(i/count-.5),nx=sin(angle),f=cos(angle);
+        return {nx,f,fold:sin(nx*19)*8};
+      });
+      ringSamples.set(count,samples);
+    }
+    return samples;
+  }
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
@@ -38,7 +52,7 @@
     // A cross section is [row, left, right, half depth, depth origin].
     // Split the back seam so the facial painting never repeats behind a head.
     function shape(bone,rows,n=8){
-      const count=low?Math.max(3,n>>1):n;
+      const count=low?Math.max(3,n>>1):n,samples=sampleRing(count);
       const boneId=Object.keys(pivots).indexOf(bone);
       if(boneId<0)throw Error('Unknown joint '+bone);
       const crest=art==='elf'?5:Object.keys(catalog).indexOf(art);
@@ -60,8 +74,8 @@
         for(let k=0;k<rows.length;k++){
           const [y,l,r,depth,center=0]=rows[k],ring=[];
           for(let i=0;i<=count;i++){
-            const a=PI*(i/count-.5),nx=sin(a),f=cos(a),x=(l+r+(r-l)*nx)*.5;
-            const fold=bone==='cape'?Math.sin(nx*19)*8:0;
+            const {nx,f,fold:crease}=samples[i],x=(l+r+(r-l)*nx)*.5;
+            const fold=bone==='cape'?crease:0;
             const d=center+side*f*depth+fold;
             const shade=side===1 ? .66+.37*f-.08*nx:.73+.31*f-.12*nx+fold*.011;
             const [s,t]=painted?[x,y]:material(.5+nx*.5,(y-rows[0][0])/gap);
@@ -75,10 +89,10 @@
             const mid=vertex((l+r)/2,y,center,...material(.5,.5),shade);
             let prev;
             for(let i=0;i<=count;i++){
-              const angle=PI*(i/count-.5),nx=sin(angle);
-              const fold=bone==='cape'?sin(nx*19)*8:0;
-              const border=vertex((l+r+(r-l)*nx)/2,y,center+side*cos(angle)*depth+fold,
-                ...material(.5+.49*nx,.5+.49*side*cos(angle)),shade);
+              const {nx,f,fold:crease}=samples[i];
+              const fold=bone==='cape'?crease:0;
+              const border=vertex((l+r+(r-l)*nx)/2,y,center+side*f*depth+fold,
+                ...material(.5+.49*nx,.5+.49*side*f),shade);
               if(i)back.push(mid,prev,border);
               prev=border;
             }
