@@ -123,3 +123,21 @@ test('Releasing C after lifting the stick cannot turn a quiet drag into a sprint
   assert.equal(game.p.stamina,stamina);
   assert(!game.running&&!game.sneak);
 });
+
+for(const recenter of [false,true])for(const cancel of [false,true]){
+  test('A fresh reversal after a sampled stride, recenter='+recenter+', cancel='+cancel,async()=>{
+    const {frame,distance,send}=await startDrag();
+    frame(100);
+    const forward=distance();
+    assert(forward>0);
+    if(recenter)send('pointermove',280,325);
+    send('pointermove',330,330);
+    send(cancel?'pointercancel':'pointerup',330,350);
+    frame(50);
+    // Only the final 20 ms belong to the backward stride.
+    const expected=forward-(cancel?0:3.62*.02);
+    assert(Math.abs(distance()-expected)<1e-8);
+    frame(50);
+    assert(Math.abs(distance()-expected)<1e-8);
+  });
+}

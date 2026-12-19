@@ -1989,7 +1989,10 @@
     if(distance>stickDeadZone){
       thumb.canTap=false;
       // A reversal starts a new stride. Never replay the previous hold backwards.
-      if(u*pad.side+v*pad.forward<=0)thumb.deflectedAt=e.timeStamp;
+      if(u*pad.side+v*pad.forward<=0){
+        thumb.deflectedAt=e.timeStamp;
+        thumb.sampled=false;
+      }
       pad.side=u/k;pad.forward=v/k;
     }else{
       thumb.deflectedAt=null;
