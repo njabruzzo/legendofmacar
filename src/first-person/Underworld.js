@@ -1335,6 +1335,11 @@
       const t=(prop.r+.03)/d;
       return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
     }
+    spentSupplyInReach(){
+      if(!this.floor.searched.includes(this.s.ix))return false;
+      const {tools,props}=this.area;
+      return !!tools&&this.canReachProp(tools)||props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop));
+    }
     brazierInReach(){
       if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
       return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
@@ -1534,8 +1539,14 @@
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
     interact(){
-      const item=this.nearby(),f=this.floor,ix=this.s.ix;
-      if(!item){this.message='Move closer and face the object.';return;}
+      let distantKin;
+      const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
+      if(!item){
+        // Tools disappear on search. Explain a repeated Use without marking empty ground.
+        const searched=!this.s.combat&&!distantKin&&this.spentSupplyInReach()&&!this.approach();
+        this.message=searched?'Supplies already searched.':'Move closer and face the object.';
+        return;
+      }
       if(this.interactionGuarded(item.act)){
         this.message='The approach is guarded. Clear the hall first.';return;
       }
