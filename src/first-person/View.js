@@ -28,12 +28,12 @@
   let lastMaulPaint=null;
   function paintMaul(canvas,rig,aim){
     if(aim)aimMiningStroke(rig,aim);
-    const previous=lastMaulPaint;
+    // The rear elbow can tuck independently of the shaft transform.
+    const previous=lastMaulPaint,guard=rig.grips?.[1]?.guard??0;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
-      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
+      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle&&previous.guard===guard)return;
     root.MacarMaul.draw(canvas,rig);
-    // Both grip positions are derived from the rigid shaft's transform.
-    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle,guard};
   }
   // The portrait hand canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
