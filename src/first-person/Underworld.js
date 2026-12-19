@@ -1565,6 +1565,7 @@
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
         if(item.act==='ore')this.timers.dig=maulTiming.dig;
+        if(item.act==='pixie'&&this.s.flags.dust)this.timers.pixie=1.2;
         // The tooth breaks on Use. Show the follow-through without starting combat recovery.
         if(item.act==='smash'&&this.fx.swing)this.timers.rite=maulTiming.duration-maulTiming.contact;
         if(item.spirit&&this.s.scout==null&&this.fx.speech){

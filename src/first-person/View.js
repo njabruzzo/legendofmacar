@@ -602,7 +602,7 @@
   }
   // Work in the wall frame. The outer strands and the rock skirt meet
   // the masonry while the centre stands proud of it, even from the side.
-  function webSite(a,quad,at,t){
+  function webSite(a,quad,at,t,release){
     const silk=[.69,.87,1.12],silver=[.95,1.19,1.47];
     function thread([x,y,z],[u,v,w],r,col=silk){
       const k=r/Math.hypot(x-u,y-v),dx=k*(y-v),dy=k*(u-x);
@@ -629,8 +629,24 @@
       thread(outer,tip,.01,silver);
       if(a.spent)thread(tip,[tip[0]+.045,tip[1]-.23,tip[2]+.025],.008);
     }
-    if(a.spent)return;
     const face=(key,x,z,r,d,c)=>quad(key,at(x-r,z-r,d),at(x+r,z-r,d),at(x+r,z+r,d),at(x-r,z+r,d),c);
+    if(a.spent){
+      if(!release)return;
+      // Leave the torn strands behind as the captive rises into silver dust.
+      const u=clamp((1.05-release)/.82,0,1),lift=u*u*(3-2*u);
+      const x=-.36*lift,z=1.29+.48*lift,d=.24+.22*lift;
+      const size=clamp((release-.24)/.38,0,1);
+      if(size)face('pixie',x,z,.57*size,d,1.08);
+      face('aura',x,z,.81-.42*lift,d-.013,(.45+.48*lift)*Math.min(1,release*3));
+      for(let i=0;i<6;i++){
+        const phase=clamp((1.08-release-.052*i)/.78,0,1);
+        if(!phase||phase===1)continue;
+        const angle=i*2.4,r=.12+.37*phase;
+        face('aura',x+r*Math.cos(angle),z+r*Math.sin(angle)-.22*phase,
+          .067,d+.03,2.4*Math.sin(phase*Math.PI));
+      }
+      return;
+    }
     face('aura',0,1.28,.88,.225,.45);
     face(a.art,0,1.29,.57,.24,1.08);
     // Cross the lower wings with bands, leaving the face free.
@@ -1008,7 +1024,7 @@
       const k=a.h;
       if(['pixie','cutWeb','ore','mined'].includes(a.act)){
         const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
-        if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t);
+        if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t,quiet?0:tm.pixie);
         else oreSeam(a,quad,at,t);
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
