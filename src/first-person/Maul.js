@@ -76,7 +76,7 @@
   function shoulderAnchor(left){
     return {x:left?450:1240,y:1080};
   }
-  function forearm(hand,left){
+  function projectedForearm(hand,left){
     const side=left?-1:1,shoulder=shoulderAnchor(left);
     const sx=shoulder.x-hand.x,sy=shoulder.y-hand.y;
     // Resolve a two-segment projected limb against the fixed shoulder.
@@ -90,6 +90,27 @@
     const dx=.47*sx+bend*sy,dy=.47*sy-bend*sx;
     const elbow={x:hand.x+dx,y:hand.y+dy};
     return {elbow,length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
+  }
+  // Fixed camera-space bone lengths with an outward elbow pole. Keep
+  // shoulder and maul grip targets fixed; outside the authored reach
+  // envelope preserve grip contact using the legacy projected fallback.
+  function forearm(hand,left){
+    const shoulder=unprojectArm(shoulderAnchor(left),1);
+    const wrist=unprojectArm(hand,1.3);
+    const delta=sub3(wrist,shoulder),reach=Math.hypot(...delta);
+    const upper=.62,lower=.58;
+    if(reach<=Math.abs(upper-lower)+1e-6||reach>=upper+lower-1e-6)
+      return projectedForearm(hand,left);
+    const axis=unit3(delta);
+    const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+    const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+    const pole=[left?-1:1,.55,.35],alignment=dot3(pole,axis);
+    const plane=pole.map((v,i)=>v-alignment*axis[i]);
+    if(Math.hypot(...plane)<1e-6)return projectedForearm(hand,left);
+    const normal=unit3(plane);
+    const joint=shoulder.map((v,i)=>v+axis[i]*along+normal[i]*bend);
+    const [x,y]=projectArm(joint),dx=x-hand.x,dy=y-hand.y;
+    return {elbow:{x,y,z:joint[2]},length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
   }
   function gradient(ctx,x0,y0,x1,y1,colors){
     const g=ctx.createLinearGradient(x0,y0,x1,y1);
@@ -126,7 +147,7 @@
   const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
   function upperArmMesh(elbow,left){
     const shoulder=shoulderAnchor(left);
-    const start=unprojectArm(elbow,1.35),end=unprojectArm(shoulder,1.0);
+    const start=unprojectArm(elbow,elbow.z??1.35),end=unprojectArm(shoulder,1.0);
     const delta=sub3(end,start),axis=unit3(delta);
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     const centers=[],rings=[],faces=[];
