@@ -161,7 +161,10 @@
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     const centers=[],rings=[],faces=[];
     for(const [t,width] of armRingProfile){
-      const center=start.map((x,i)=>x+t*delta[i]),radius=width*center[2]/armLens;
+      const center=start.map((x,i)=>x+t*delta[i]);
+      // Author the sleeve at a fixed reference depth. Its physical girth
+      // must not grow as the elbow moves farther from the camera.
+      const radius=width*(1.3-.3*t)/armLens;
       centers.push(center);
       rings.push(armRingSamples.map(([c,s])=>center.map((x,i)=>
         x+radius*(c*u[i]+.72*s*v[i]))));
