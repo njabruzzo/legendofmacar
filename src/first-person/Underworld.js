@@ -867,8 +867,8 @@
       return this.runeTargets(this.aim(this.runeReach,.35));
     }
     runeTargets(target){
-      if(!target)return [];
-      return [target,...this.mobs.filter(m=>m!==target&&dist(m,target)<4.5&&
+      if(!target||target.hp<=0)return [];
+      return [target,...this.mobs.filter(m=>m!==target&&m.hp>0&&dist(m,target)<4.5&&
         !this.suspended(m)&&this.world.clear(this.p,m))].slice(0,3);
     }
     get target(){return this.enemies[0];}
@@ -887,7 +887,8 @@
     }
     // Match the encounter panel before widening acquisition for a key press.
     encounterTarget(){
-      return this.locked||this.aim(16,.28)||this.aim(3,.36,true);
+      if(this.locked?.hp>0)return this.locked;
+      return this.aim(16,.28)||this.aim(3,.36,true);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
@@ -918,6 +919,7 @@
       const p=this.p;
       let best=null,score=Infinity;
       for(const m of this.mobs){
+        if(m.hp<=0)continue;
         const d=dist(p,m);
         if(d>range)continue;
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
