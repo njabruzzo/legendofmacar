@@ -102,3 +102,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Bronze tooth · Restoring a carried tooth repairs missing pickup history before a sale. TradeFlags verifies that the tooth stays sold across reload and that uncollected teeth remain available.
 
 - Enemy melee · BoltAudio checks both listener turns during a windup. Missed and dodged swings share one directional cue per tick. Check its balance against hit sounds on headphones.
+
+- Combat saves · SavedWard checks a restored goblin against its campaign damage and preserves custom dice and fixed damage. A missing roll previously limited even a maximum hit to one HP. Nonempty dice strings still use the existing bounded parser.
