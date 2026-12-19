@@ -145,7 +145,10 @@
   const followerTurn=6,guideTurn=5;
   // A field impact can leave less than a millisecond in a tick. Keep
   // the same movement test for turning, walking and catch-up decisions.
-  const tookStep=(distance,dt)=>distance>Math.min(.0001,dt*.1);
+  const stepThreshold=.0001;
+  const tookStep=(distance,dt)=>distance>Math.min(stepThreshold,dt*.1);
+  // A finite save value can still be too large to register a stride.
+  const hasStridePrecision=value=>Number.isFinite(value)&&value+stepThreshold!==value;
   // Slide first so a wall can redirect a stride. Plant the feet if even
   // the next turn would leave the step behind the actor, then turn toward
   // the reachable direction. A narrower release angle prevents jitter.
@@ -704,7 +707,7 @@
             m.x=m.sx;m.y=m.sy;
           }
           // The patrol path and animation share the phase assigned at spawn.
-          if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
+          if(!hasStridePrecision(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
           // Only real booleans can resume a stride or a planted turn.
           for(const flag of ['walking','pivoting']){
@@ -718,10 +721,7 @@
             if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
-          // Distance drives the gait phase; an impossible saved distance
-          // can overflow that phase before the first simulation tick.
-          if(m.travelled!=null&&(!Number.isFinite(m.travelled)||m.travelled<0||
-            m.travelled>Number.MAX_SAFE_INTEGER))m.travelled=0;
+          if(m.travelled!=null&&(!hasStridePrecision(m.travelled)||m.travelled<0))m.travelled=0;
           if(m.backstepDistance!=null&&(!Number.isFinite(m.backstepDistance)||
             m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;
           this.mobs.push(m);
