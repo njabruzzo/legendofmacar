@@ -1528,7 +1528,9 @@
       if(this.s.combat)return true;
       // An old room clear can coexist with living defenders in a restored save.
       // Keep the marker so cleanup cannot award a second room bonus.
-      if(guardedRewards.has(act)&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
+      // Summoned ruby guardians do not patrol the vault after an escape.
+      const vaultPatrol=(act==='panel'||act==='vault')&&this.rooms[ix].foes.length>0&&this.floor.cleared.includes(ix);
+      if((guardedRewards.has(act)||vaultPatrol)&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
     interact(){
@@ -2898,6 +2900,15 @@
               (!foe.casting||(doseDue&&beforeExpiry(foe.wind,dose))))
             (contacts??=[]).push(foe.wind);
         }
+      }
+      // Resolve Orbo's bash before a later swing or cast in this step.
+      // Enemies still win ties. Only a successful hit can interrupt.
+      if(this.s.combat)for(const a of this.company){
+        const m=a.enemy;
+        // Cleanup can remove a hunter before Orbo finishes his windup.
+        if(a.ally===3&&a.wind>0&&windDue(m?.wind,dt)&&beforeExpiry(a.wind,m.wind)&&
+            m.hp>0&&m.mode==='chase'&&this.mobs.includes(m)&&!this.suspended(m))
+          (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
       // at the same instant across frame rates.
