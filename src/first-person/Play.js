@@ -1766,13 +1766,12 @@
   }
   // A swipe can suppress the next native click. Touch Use commits on
   // pointerup, so ignore the compatibility click for that same contact.
-  let touchUsePending=false;
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
-      !e.pointerType&&touchUsePending))return;
+      !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     activateButton(b);
   });
@@ -1905,7 +1904,8 @@
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
-    if(e.isPrimary!==false)touchUsePending=e.pointerType==='touch'&&cmd==='use';
+    if(e.pointerType!=='touch')mouse.touchUsePending=false;
+    else if(cmd==='use')mouse.touchUsePending=true;
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
       (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){
