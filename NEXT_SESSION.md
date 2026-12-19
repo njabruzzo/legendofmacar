@@ -1,5 +1,7 @@
 # Resume development
 
+DismissedSpending checks delayed companion casts after leaving Spells. On touch, verify that Shield wall only spends focus from Spells or Orbo’s combat sheet and Stone prayer still works from a dispersed companion’s portrait.
+
 KingPose on codex/skip-defeated-first-draw verifies that defeated enemies no longer draw an upright sprite or rune guard before the first simulation step. Check the transition to the fallen pose on device.
 
 SavedWindup on codex/stop-fallen-attacks covers pending defeats during a slam or cast and first-step collision. Check a reload near a fallen caster with an already airborne bolt. Only the existing bolt should land.

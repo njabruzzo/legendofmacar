@@ -13,8 +13,11 @@ for(const coarse of [false,true]){
     g.timers.poison=2.05;
     frame();
     const hp=g.s.party[0].hp;
-    listeners.click({target:{closest:()=>({dataset:{cmd:'power',arg:'3'}})},detail:1});
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    click('powers');
+    click('power','3');
     assert.match(elements.notice.innerHTML,/Shield wall · Enemy attacks blocked/);
+    frame(0); // Rebase the animation clock after closing Spells.
     frame(100);
     assert.equal(g.s.party[0].hp,hp-2);
     assert.match(elements.hint.innerHTML,/Shield wall · 4\.4 s · Poisoned/);
