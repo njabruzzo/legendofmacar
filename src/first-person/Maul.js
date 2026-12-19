@@ -6,7 +6,7 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1150,600,-1.17];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
   function scoop(idle,digging,quiet){
@@ -49,6 +49,8 @@
     }
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     rig.grips=[point(rig,0,-215),point(rig,0,-100)];
+    // Tuck the rear elbow as guard rises so the pommel clears the bracer.
+    if(blocking)rig.grips[1].guard=smooth(Number(blocking));
     rig.head=point(rig,0,-390);rig.pommel=point(rig,0,0);
     return rig;
   }
@@ -108,7 +110,7 @@
     const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
     // More depth/downward bias reduces portrait elbow flare while retaining
     // outward bends. Scalar math avoids temporary vectors in each grip solve.
-    const px=left?-1:1,py=.65,pz=.6;
+    const px=left?-1:1-.48*(hand.guard||0),py=.65,pz=.6;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
@@ -146,12 +148,16 @@
   const armSides=12;
   const armRingSamples=Array.from({length:armSides},(_,i)=>{
     const theta=i*2*Math.PI/armSides;
-    return [Math.cos(theta),Math.sin(theta)];
+    // All sleeve sections share the same elliptical profile.
+    return [Math.cos(theta),.72*Math.sin(theta)];
   });
   const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-  const unit3=a=>{const length=Math.hypot(...a);return a.map(v=>v/length);};
+  const unit3=([x,y,z])=>{
+    const length=Math.hypot(x,y,z);
+    return [x/length,y/length,z/length];
+  };
   const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
   const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
   function upperArmMesh(elbow,left){
@@ -171,13 +177,19 @@
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     const centers=[],rings=[],faces=[];
     for(const [t,width] of profile){
-      const center=start.map((x,i)=>x+t*delta[i]);
+      const center=[start[0]+t*delta[0],start[1]+t*delta[1],start[2]+t*delta[2]];
       // Author the sleeve at a fixed reference depth. Its physical girth
       // must not grow as the elbow moves farther from the camera.
       const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
       centers.push(center);
-      rings.push(armRingSamples.map(([c,s])=>center.map((x,i)=>
-        x+radius*(c*u[i]+.72*s*v[i]))));
+      // Build fixed-size vectors directly to avoid a map callback per vertex.
+      const ring=[];
+      for(const [c,s] of armRingSamples){
+        ring.push([center[0]+radius*(c*u[0]+s*v[0]),
+          center[1]+radius*(c*u[1]+s*v[1]),
+          center[2]+radius*(c*u[2]+s*v[2])]);
+      }
+      rings.push(ring);
     }
     // Project each shared ring vertex once, rather than once per visible face.
     const projections=new Map();
