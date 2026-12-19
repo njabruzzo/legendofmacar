@@ -696,6 +696,11 @@
               m.x=m.sx;m.y=m.sy;
             }
             if(x!==m.x||y!==m.y)displaced.push({area,m});
+          }else if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,0)){
+            // A pending defeat still needs a position for the first draw and
+            // fall direction. Keep it out of live actor separation.
+            this.restoreFoeHome(area,m,f.foes[r.ix]);
+            m.x=m.sx;m.y=m.sy;
           }
           // The patrol path and animation share the phase assigned at spawn.
           if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;

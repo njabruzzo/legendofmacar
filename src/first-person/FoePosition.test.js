@@ -51,3 +51,24 @@ moving.x=chase.p.x;
 moving.y=chase.p.y;
 const resumed=new Expedition(book,JSON.parse(JSON.stringify(chase.s)),()=>.5);
 assert.deepEqual([resumed.mobs[0].x,resumed.mobs[0].y],[moving.x,moving.y]);
+
+// A save between lethal damage and cleanup still owes one defeat and one body.
+for(const damage of [{x:{toString:null}},{y:null,sx:null,sy:null},{x:9999},{alias:true},{}]){
+  const game=fresh(),enemy=game.mobs[0];
+  game.alert(enemy.ix);
+  const kills=game.s.kills;
+  if(damage.alias){enemy.x+=1600;enemy.y-=16;}
+  Object.assign(enemy,{hp:0},damage);
+  const resume=g=>new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+  const loaded=resume(game);
+  loaded.cleanup();
+  assert.equal(loaded.s.kills,kills+1);
+  const body=loaded.floor.remains.at(-1);
+  assert([body.x,body.y,body.fallDir,body.yaw].every(Number.isFinite));
+  assert(loaded.world.free(body.x,body.y,0));
+  if(!Object.keys(damage).length)assert.deepEqual([body.x,body.y],[enemy.x,enemy.y]);
+  const again=resume(loaded);
+  again.cleanup();
+  assert.equal(again.s.kills,kills+1);
+  assert.equal(again.corpses.length,loaded.corpses.length);
+}

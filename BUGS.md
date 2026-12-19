@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pending defeats
+
+FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
+
 ## Hall of Names and Throne Room
 
 HallOfNames checks the electrum tooth beside supplies on touch. ThroneAim covers stale barrel prompts before altar preparation and each strike in both directions. Repeat with touch controls on a phone.
