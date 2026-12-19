@@ -1,8 +1,8 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('function fighter(');
-const load=new Function('quad','p','renderer',source.slice(start,source.indexOf('for(const m of g.corpses',start))+';return fighter');
+const load=compileRig('quad','p','renderer',source.slice(start,source.indexOf('for(const m of g.corpses',start))+';return fighter');
 const actor={art:'giant',key:'firegiant',size:3.1,x:0,y:0,yaw:0,attack:'Slam'};
 
 // Floor 9. The first Slam starts at 2.195 units when guarding in place.

@@ -1,8 +1,8 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('    function fighter('),source.indexOf('    for(const m of g.corpses'));
-const load=new Function('renderer','p','quad',code+';return fighter');
+const load=compileRig('renderer','p','quad',code+';return fighter');
 for(const soft of [true,false])for(const yaw of [0,.81,Math.PI/2,Math.PI,-.47]){
   const sn=Math.sin(yaw),cs=Math.cos(yaw);
   for(const [wind,strike] of [[0,0],[1,0],[0,1],[.48,.52]]){

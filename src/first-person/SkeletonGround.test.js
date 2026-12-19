@@ -1,9 +1,9 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('    function fighter(');
 const end=source.indexOf('    for(const m of g.corpses',start);
-const load=new Function('Math','quad','p','renderer',source.slice(start,end)+';return fighter');
+const load=compileRig('Math','quad','p','renderer',source.slice(start,end)+';return fighter');
 // The scene must use the real floor for procedural corpses; the painted
 // sprite and shadow offsets are unrelated to the articulated support hull.
 assert.match(source,/if\(rigged\(m\)\)fighter\(m,floor,fall\);/);

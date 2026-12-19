@@ -1,10 +1,10 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
 require('./Adventure.test');
 const {Expedition}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
-const rig=new Function('quad','p','renderer',source.slice(source.indexOf('    function fighter('),
+const rig=compileRig('quad','p','renderer',source.slice(source.indexOf('    function fighter('),
   source.indexOf('    for(const m of g.corpses'))+';return fighter;');
 
 // Preserve the actual final heading in a frontal kill. The knockback

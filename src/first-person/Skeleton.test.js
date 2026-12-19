@@ -1,13 +1,13 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const code=source.slice(source.indexOf('const rigged='),source.indexOf('for(const m of g.corpses',source.indexOf('const rigged=')));
 function render(key,fall=0,wind=0,strike=0,yaw=0,gait=0,lateral=0,soft=false,travelled=Math.PI/12.4){
   const stride=Math.sin(travelled*6.2)*.075;
   const points=[],m={x:0,y:0,art:'skeleton',key,size:1.8,yaw,travelled,
     moveForward:stride?gait/stride:0,moveSide:stride?lateral/stride:0};
   function quad(tex,a,b,c,d){points.push(...a,...b,...c,...d);}
-  const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
+  const load=compileRig('quad','p','style','renderer',code+';return {fighter,rigged}');
   const api=load(quad,{x:0,y:2},'Hybrid',{soft});
   assert.ok(api.rigged(m));
   assert.ok(!load(quad,{},'Painted',{}).rigged(m));
@@ -119,7 +119,7 @@ for(const soft of [false,true]){
 function hitFrame(view,quiet,hit){
   const start=view.indexOf('const rigged='),end=view.indexOf('for(const m of g.corpses',start);
   const points=[],tones=[];
-  const api=new Function('quad','p','style','renderer',view.slice(start,end)+';return fighter');
+  const api=compileRig('quad','p','style','renderer',view.slice(start,end)+';return fighter');
   const fighter=api((key,a,b,c,d,tone)=>{points.push(...a,...b,...c,...d);tones.push(...tone);}, {x:0,y:2},'Hybrid',{soft:false});
   fighter({x:0,y:0,art:'skeleton',key:'skeleton',size:1.8,yaw:0},0,0,0,0,hit,0,0,quiet);
   return {points,tones};
@@ -152,7 +152,7 @@ function fighterFrame(view,m,time,quiet=false){
   const a=view.indexOf('const rigged='),b=view.indexOf('for(const m of g.corpses',a);
   const c=view.indexOf('for(const m of g.mobs)',b),d=view.indexOf('if(m.wind&&!m.casting)card',c);
   assert.ok(a>=0&&b>a&&c>b&&d>c);
-  const render=new Function('g','t','quiet','p','source','visible','clamp','shadow','animal','miniature','swingArc','style','renderer','quad',
+  const render=compileRig('g','t','quiet','p','source','visible','clamp','shadow','animal','miniature','swingArc','style','renderer','quad',
     view.slice(a,b)+view.slice(c,d)+'}');
   const points=[];
   render({mobs:[m]},time,quiet,{x:0,y:2},{floorAt:()=>0},()=>true,
@@ -186,7 +186,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     for(const size of [1.2,2.1,3.2]){
       for(let step=0;step<=40;step++){
         let minZ=Infinity;
-        const fighter=new Function('quad','p','style','renderer',code+';return fighter')(
+        const fighter=compileRig('quad','p','style','renderer',code+';return fighter')(
           (key,a,b,c,d)=>{minZ=Math.min(minZ,a[2],b[2],c[2],d[2]);},
           {x:0,y:2},'Prototype',{soft:false});
         fighter({x:0,y:0,art,key:art,size,yaw},0,Math.PI/2*step/40);
@@ -201,7 +201,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
 // must not lift the mesh, and the head must join the torso in every frame.
 {
   const start=source.indexOf('const rigged='),end=source.indexOf('for(const m of g.mobs)',start);
-  const draw=new Function('g','quiet','visible','source','shadow','animal','miniature','style','renderer','quad','p',source.slice(start,end));
+  const draw=compileRig('g','quiet','visible','source','shadow','animal','miniature','style','renderer','quad','p',source.slice(start,end));
   const floor=1.35;
   for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
     for(const size of [1.2,3.2]){
@@ -225,7 +225,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
 // A body rotating as a single rigid piece would keep these joint positions
 // constant in its own frame. Sample actual cap centers, removing the fall.
 {
-  const fighterPose=new Function('quad','p','style','renderer',code+';return fighter');
+  const fighterPose=compileRig('quad','p','style','renderer',code+';return fighter');
   function joints(angle){
     const caps=[];
     const fighter=fighterPose((key,a,b,c,d)=>{
@@ -248,7 +248,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
 // Ten humanoid families get a lower-detail volumetric mesh in
 // Prototype software mode. Hybrid and Painted keep their existing art.
 {
-  const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
+  const load=compileRig('quad','p','style','renderer',code+';return {fighter,rigged}');
   const arts=['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar'];
   for(const art of arts){
     for(const style of ['Prototype','Hybrid','Painted']){
@@ -298,7 +298,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
 // The original goblin king painting wears a crown. Keep the boss's
 // identifying silhouette in Prototype rather than an ordinary helmet.
 {
-  const load=new Function('quad','p','style','renderer',code+';return fighter');
+  const load=compileRig('quad','p','style','renderer',code+';return fighter');
   for(const soft of [false,true])for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
     const capture=(art,wind=0,strike=0)=>{
       const points=[];
@@ -318,7 +318,7 @@ for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold']){
 
  // Distinct face geometry is attached to the king's local forward axis.
  {
-   const load=new Function('quad','p','style','renderer',code+';return fighter');
+   const load=compileRig('quad','p','style','renderer',code+';return fighter');
    for(const soft of [false,true])for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
      for(const [wind,strike] of [[0,0],[1,0],[0,1]]){
        const capture=art=>{
@@ -376,7 +376,7 @@ for(const key of ['skeleton','fangedSkeleton'])for(const soft of [false,true]){
 // Prototype humanoids must also preserve their supporting foot through
 // direction changes. Inspect actual ankle-cap vertices, not a pose helper.
 {
-  const load=new Function('quad','p','style','renderer',code+';return fighter');
+  const load=compileRig('quad','p','style','renderer',code+';return fighter');
   for(const art of ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar','giant'])
     for(const soft of [false,true])for(const phase of [1,-1])
       for(const [f,l] of [[1,0],[-1,0],[0,1],[0,-1],[.72,-.69],[.69,-.72],[-.72,.69],[-.69,.72]]){

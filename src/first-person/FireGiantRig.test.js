@@ -1,9 +1,9 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const start=source.indexOf('const rigged=');
 const code=source.slice(start,source.indexOf('for(const m of g.corpses',start));
-const load=new Function('quad','p','style','renderer',code+';return {fighter,rigged}');
+const load=compileRig('quad','p','style','renderer',code+';return {fighter,rigged}');
 const actor={art:'giant',key:'firegiant',x:0,y:0,size:2.6,yaw:0,attack:'Slam'};
 let samples=0;
 for(const soft of [false,true]){

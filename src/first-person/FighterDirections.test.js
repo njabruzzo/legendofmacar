@@ -1,9 +1,6 @@
 'use strict';
+const {source,compileRig}=require('./FighterFixture');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const source=fs.readFileSync(require.resolve('./View'),'utf8');
-const table=source.match(/  const fighterDirections=[\s\S]*?\n  \}\)\]\)\);/)?.[0];
-assert(table,'Shared ring directions are prepared outside the fighter loop');
 const start=source.indexOf('    function fighter(');
 const end=source.indexOf('\n    }',start)+6;
 const fighter=source.slice(start,end);
@@ -20,7 +17,7 @@ function make(code,soft){
   const math=Object.create(Math);
   math.cos=v=>{calls++;return Math.cos(v)};
   math.sin=v=>{calls++;return Math.sin(v)};
-  const render=new Function('Math','renderer','p','quad',table+'\n'+code+'\nreturn fighter;')(
+  const render=compileRig('Math','renderer','p','quad',code+'\nreturn fighter;')(
     math,{soft},{x:2,y:4},(...args)=>quads.push(args));
   return (...args)=>{calls=0;quads=[];const contact=render(...args);return {calls,quads,contact}};
 }
