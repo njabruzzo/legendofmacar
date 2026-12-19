@@ -1,5 +1,8 @@
 # Prioritized backlog
 
+- Beholder and Dragon Lairs · GuardedRelics checks that a stale room clear cannot release either holy relic before the last defender falls. HammerLight checks the rune from another room. Recheck on touch hardware after a mid-fight reload.
+- Vein Cut · PortraitMining checks how close the maul head lands to the seam at two portrait sizes, including an angled approach, combat interruption and mixed cached scripts. Check the stroke with the touch bar visible on a physical phone. Extreme viewing angles still have limited reach.
+- Vein Cut · Starmetal and ironstone now break at maul contact. WallLandmarks checks the queued strike, one reward and reload. DigView covers quiet mode and the spent seam. Check the timing of the hands and chips together on a physical phone.
 - Ember Hall and dragon lair · AreaShield now checks shield duration, dodging and simultaneous expiry during both fire attacks. Check the warning while leaving the pool and crossing the cone edge on a phone. A dodge covers Macar alone.
 - Ogre Cave · A woven nest now holds three golden eggs. One use collects 90 gold after combat and leaves the empty weave. GoldenNest and DigView check the reward and rendering. Check the nest from the east approach and measure frame times on a physical phone.
 - North Web · The rescued pixie rises through torn silk and scatters silver dust. Quiet mode skips the flight. FloorFlags covers stale victory markers on II–X. Check the flight and first missed attack on a physical phone, then review the golden eggs in Ogre Cave.

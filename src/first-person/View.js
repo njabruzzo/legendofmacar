@@ -21,13 +21,31 @@
   // The maul canvas is a retained layer. An identical pose need not repaint
   // hundreds of paths, especially during reduced-motion exploration.
   let lastMaulPaint=null;
-  function paintMaul(canvas,rig){
+  function paintMaul(canvas,rig,aim){
+    if(aim)aimMiningStroke(rig,aim);
     const previous=lastMaulPaint;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
       previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
     root.MacarMaul.draw(canvas,rig);
     // Both grip positions are derived from the rigid shaft's transform.
     lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+  }
+  // The portrait hand canvas is 125% of the viewport width and sits
+  // bottom right. Aim for the mineral in screen space, moving the shaft
+  // and both grips together so the sleeves can follow the wrists.
+  function aimMiningStroke(rig,{x,y,base}){
+    // Subtract the same pose without a scoop. This follows the rig's
+    // guard and interruption blends without a separate animation clock.
+    const maul=root.MacarMaul;
+    const contact=maul.pose({digging:maul.timing.dig*.64});
+    const weight=clamp((rig.angle-base.angle)/(contact.angle-maul.pose({}).angle),0,1);
+    const stroke=contact.head;
+    const targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    const dx=clamp(targetX-stroke.x,-120,360)*weight;
+    const dy=clamp(targetY-stroke.y,-345,80)*weight;
+    for(const part of [rig,rig.head,rig.pommel,...rig.grips]){
+      part.x+=dx;part.y+=dy;
+    }
   }
   function prepareDragon(){
     // The sheet retains pale backing between the wing tips, spines and tail.
@@ -726,7 +744,29 @@
         at(u+glint,z+glint,d),at(u-glint,z+glint,d),[1.16,1.63,2.17]);
     }
   }
-  function oreSeam(a,quad,at,t){
+  function oreChips(quad,at,remaining){
+    const age=.55-remaining;
+    // Split both minerals from their sockets. Chips vanish before reaching
+    // the floor so there is no suggestion of a second pickup.
+    for(let i=0;i<18;i++){
+      const seconds=age-.009*(i%5);
+      if(seconds<0)continue;
+      const blue=i%2,side=i%3-1,angle=i*2.4;
+      const x=.39*side+.13*blue+Math.cos(angle)*(.06+seconds*1.15);
+      const z=.88+.43*side+.13*blue+seconds*(.68+.69*Math.sin(angle)-4.9*seconds);
+      const d=.33+seconds*(.55+.16*(i%4)),r=(.032+.011*(i%4))*Math.min(1,remaining*5);
+      if(z<2*r)continue;
+      const spin=angle+seconds*(8+i%6),u=r*Math.cos(spin),v=r*Math.sin(spin);
+      const a=at(x-u,z-v,d),b=at(x+v,z-u,d),c=at(x+u,z+v,d),tip=at(x-v,z+u,d+r);
+      quad('iron',a,b,c,c,blue?[.6,1.6,2.8]:[1.6,1.1,.62]);
+      quad('iron',a,c,tip,tip,blue?[1.8,2.6,3.4]:[2.5,1.8,.95]);
+    }
+    if(age<.16){
+      const r=.25+age;
+      quad('aura',at(-r,.92-r,.46),at(r,.92-r,.46),at(r,.92+r,.46),at(-r,.92+r,.46),2*(1-age/.16));
+    }
+  }
+  function oreSeam(a,quad,at,t,remaining){
     // Jagged fracture climbing the rock. Leave the dark pockets behind
     // after mining, with a broken lip around the former mineral deposits.
     for(const [x,z,w,h,lean] of [[-.45,.48,.42,.46,-.13],[.03,.88,.56,.56,.13],[.41,1.44,.44,.57,.12],[-.16,1.28,.31,.37,-.09]]){
@@ -743,7 +783,10 @@
         quad('basalt',rim(i),rim(j),at(x,z,.02),at(x,z,.02),.43*k,.43,.42);
       }
     }
-    if(a.spent)return;
+    if(a.spent&&!(remaining>.55)){
+      if(remaining>0)oreChips(quad,at,remaining);
+      return;
+    }
     for(const [x,z,r,blue] of [[-.55,.44,.18,0],[-.31,.55,.16,1],[-.14,.82,.24,0],[.15,.92,.23,1],
       [.34,1.31,.18,0],[.48,1.56,.17,1],[-.18,1.36,.13,1]]){
       const poly=(i,k,d)=>{
@@ -1075,6 +1118,7 @@
         pose(body,body.z+.07,0,1,.76,{x:0,y:0},.71,Math.PI/2);
       }
     }
+    let seam;
     for(const a of g.items)if(visible(a)){
       if(a.dormant){
         // Mark the fallen body from the entrance without revealing the spirit yet.
@@ -1089,7 +1133,12 @@
       if(['pixie','cutWeb','ore','mined'].includes(a.act)){
         const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
         if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t,quiet?0:tm.pixie);
-        else oreSeam(a,quad,at,t);
+        else{
+          oreSeam(a,quad,at,t,quiet?0:tm.ore);
+          // Older cached simulations cannot carry the correction into a windup.
+          if(a.spent&&aspect<=1&&!quiet&&typeof g.interruptedOre==='boolean'&&
+              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(0,.92,.46);
+        }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
         digSite(a,quad,model);
@@ -1120,7 +1169,7 @@
         card(crowned?'crown':'tooth',a,base,size,size,bronze?[1.25,.76,.43]:1.18,.024);
       }else if(a.act==='hammer'){
         // The lair can be visible before the party steps inside.
-        const guarded=g.s.combat||g.hostile(g.rooms[a.ix]);
+        const guarded=g.interactionGuarded(a.act,a.ix);
         const across=u=>({x:a.x+cs*k*u,y:a.y+sn*k*u});
         shadow(a,a.z+.025,k*.59,k*.23);
         shadow(across(-.30),a.z+.027,k*.14,k*.12);
@@ -2199,9 +2248,17 @@
     // Ease aside on approach, independent of aim and Use range.
     const altar=g.s.n===10&&g.s.flags?.set&&g.items.find(a=>a.act==='smash');
     const rite=altar?clamp((4.7-dist(p,altar))/2,0,1):0;
-    paintMaul($('maul'),root.MacarMaul.pose({rite,
-      remaining:tm.swing||tm.rite,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
-      casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet}));
+    const motion={rite,digging:tm.dig,interruptedDig:g.interruptedDig,remaining:tm.swing||tm.rite,blocking:g.guardPose,
+      casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet};
+    let aim;
+    if(seam){
+      const delta=seam.map((v,i)=>v-eye[i]);
+      const dot=axis=>axis[0]*delta[0]+axis[1]*delta[1]+axis[2]*delta[2];
+      const depth=dot(forward);
+      if(depth>.1)aim={base:root.MacarMaul.pose({...motion,digging:0,interruptedDig:0}),
+        x:w*.5*(1+fx*dot(right)/depth),y:h*.5*(1-fy*dot(up)/depth)};
+    }
+    paintMaul($('maul'),root.MacarMaul.pose(motion),aim);
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }

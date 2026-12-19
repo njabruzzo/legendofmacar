@@ -71,7 +71,16 @@ for(const [level,room,act,spent,d] of [[3,'north-web','pixie','cutWeb',3],[7,'ve
     const {starmetal,ironstone}=g.s.bag;
     g.command('use');
     assert(g.floor.looted.includes(ix));
-    if(act==='ore')assert(g.timers.dig>0,'Mining drives the maul');
+    if(act==='ore'){
+      assert(g.timers.dig>0,'Mining drives the maul');
+      assert(!reload(g).timers.ore,'Loading does not replay the break');
+      const start=g.timers.ore;
+      g.timers.swing=.1;
+      g.tick(.05);
+      assert.equal(g.timers.ore,start,'A queued stroke waits for the swing');
+      for(let i=0;i<20;i++)g.tick(.05);
+      assert.equal(g.timers.ore,0);
+    }
     for(const game of [g,reload(g)]){
       const scar=game.items.find(i=>i.act===spent);
       assert(scar.spent&&!scar.art&&!scar.label&&scar.d===d&&dist(scar,item)===0);
