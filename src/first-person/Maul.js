@@ -221,6 +221,42 @@
     ctx.fillStyle=shade;
     ctx.fill();
   }
+  // Short creases gather on alternating sides of the padding. Measure along
+  // the two projected cloth rings so the folds compress with the forearm.
+  // Each row gives the start, control point, tip and crease depth.
+  const folds=[
+    [ .90,-.04, .66,.16,-.14,.35,.16],
+    [-.92, .02,-.51,.56, .42,.49,.25],
+    [ .96, .42, .38,.88,-.38,.79,.24],
+    [ .86, .51, .61,.84, .10,.96,.13],
+    [-.89, .54,-.70,.89,-.06,1.08,.16]
+  ];
+  function clothFolds(ctx,mesh,hand,left){
+    const [,a,b]=mesh.centers;
+    const start=Math.hypot(a[0]-hand.x,a[1]-hand.y);
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const edgePoint=projectArm(mesh.rings[1][0]);
+    const width=Math.hypot(edgePoint[0]-a[0],edgePoint[1]-a[1])*(left?1:-1);
+    // At full extension the sleeve is under tension. Use camera-space reach
+    // so turning toward the viewer alone cannot deepen the creases.
+    const reach=Math.hypot(...sub3(unprojectArm(hand,1.3),unprojectArm(shoulderAnchor(left),1)));
+    const relief=span*(1-.56*smooth((reach-.76)/.44));
+    for(const light of [false,true]){
+      ctx.beginPath();
+      for(const [x,y,cx,cy,u,v,depth] of folds){
+        const x0=x*width,y0=start+y*span,x1=u*width,y1=start+v*span;
+        const ax=(x0+2*cx*width)/3,bx=(x1+2*cx*width)/3;
+        const ay=(y0+2*(start+cy*span))/3,by=(y1+2*(start+cy*span))/3;
+        const offset=depth*relief*(light?-.4:2/3);
+        ctx.moveTo(x0,y0);
+        ctx.bezierCurveTo(ax,ay,bx,by,x1,y1);
+        ctx.bezierCurveTo(bx,by+offset,ax,ay+offset,x0,y0);
+        ctx.closePath();
+      }
+      ctx.fillStyle=light?'#ec995a23':'#1c101645';
+      ctx.fill();
+    }
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
     const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
@@ -229,8 +265,10 @@
       elbow.x+nx*60,elbow.y+ny*60,
       left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
         ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
-    fillLimb(ctx,forearmMesh(hand,elbow),cloth);
+    const padding=forearmMesh(hand,elbow);
+    fillLimb(ctx,padding,cloth);
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    clothFolds(ctx,padding,hand,left);
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
@@ -418,3 +456,4 @@
   const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
+
