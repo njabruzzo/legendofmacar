@@ -929,11 +929,13 @@
           const spirit=kin.some(k=>k.key===act);
           const body=this.kinRemains.find(o=>o.art===act);
           const h=spirit?1.94:({door:2.8,stair:2.3,return:2.15,lift:2.3,noz:1.6,
-            lever:1.5,chest:1.03,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
+            lever:1.5,chest:1.03,eggs:.9,crown:.98,tooth:1.28,ore:1.4,pixie:1.25}[act]||1.4);
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(r.action==='eggs'&&f.looted.includes(a.ix)){
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:.25,act:'emptyNest',spent:true});
         }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
           // Render the torn web from the same rescue flag used by active().
           const web=r.action==='pixie';

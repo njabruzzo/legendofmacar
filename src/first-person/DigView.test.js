@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 // Inspect the shared batches just before the GPU or software rasterizer.
-const ctx={drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+const ctx={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
 const area={ix:0,x:0,y:0,size:100};
@@ -94,3 +94,20 @@ for(let i=0;i<2;i++){
   env.MacarView.prepare();
   assert.deepEqual(sample(0),beforeRestore);
 }
+
+// Three separate crowns rise above the braided rim. Their continuous colour
+// across facet edges must survive both renderers' shared vertex format.
+Object.assign(site,{act:'eggs',art:'chest',spent:false});
+const nest=sample(0);
+assert.equal(nest.glare.length,3*6*8);
+assert(!nest.gold,'The cache is no longer a coffer');
+const shell=16*6*8;
+assert.notEqual(nest.bone[shell+5],nest.bone[shell+16+5]);
+assert.equal(nest.bone[shell+16+5],nest.bone[shell+6*8+5*8+5]);
+game.time+=.5;
+assert.deepEqual(sample(0),nest,'Reduced motion holds the glints still');
+Object.assign(site,{act:'emptyNest',art:undefined,spent:true});
+const basket=sample(0);
+assert.deepEqual(basket.oak,nest.oak);
+assert(!basket.glare);
+assert(basket.bone.length<nest.bone.length);
