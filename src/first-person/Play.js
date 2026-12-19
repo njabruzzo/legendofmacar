@@ -1664,8 +1664,9 @@
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
+    const startingDodge=cmd==='dodge'&&g.canDodge;
     g.command(cmd,arg);
-    if(cmd==='dodge'&&g.timers.evade){
+    if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
     }
