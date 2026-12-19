@@ -4,7 +4,7 @@ const api=require('./Maul');
 function record(api,state,width=1280){
   const calls=[];
   const ctx={};
-  for(const name of ['beginPath','lineTo','quadraticCurveTo','moveTo','closePath','fill','stroke','save','restore','scale','translate','rotate','arc','clip','clearRect']){
+  for(const name of ['beginPath','lineTo','quadraticCurveTo','bezierCurveTo','moveTo','closePath','fill','stroke','save','restore','scale','translate','rotate','arc','clip','clearRect']){
     ctx[name]=(...args)=>calls.push([name,...args,ctx.fillStyle,ctx.strokeStyle,ctx.lineWidth]);
   }
   ctx.createLinearGradient=(...args)=>{
