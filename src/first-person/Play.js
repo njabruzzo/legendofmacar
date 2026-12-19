@@ -553,6 +553,22 @@
     const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':escape;
     return {effect,label:name+' · '+action,style:inside&&!cover?'':'arcane'};
   }
+  function fireCue(effect,name,inside,escape,contains){
+    // Water, cover and a dodge can save Macar while leaving kin exposed.
+    // Only a shield lasting through impact protects the entire party.
+    const cover=g.areaProtection?.(effect);
+    if(cover==='shield')return {effect,label:name+' · Shield holds',style:'arcane'};
+    if(!inside||cover==='evade'){
+      const exposed=g.company.filter(a=>a.ally&&g.s.party[a.ally]?.hp>0&&contains(a));
+      if(exposed.length){
+        const who=exposed.length===1?kin[exposed[0].ally].name:'Kin';
+        const action=inside?'Dodging · Kin exposed':who+' exposed';
+        return {effect,label:name+' · '+action,style:''};
+      }
+    }
+    if(effect===g.emberFlare&&g.quenched)return {effect,label:'Water stops the flare',style:'arcane'};
+    return areaCue(effect,name,inside,escape);
+  }
   function lightningCue(){
     return areaCue(g.galleryStrike,'Lightning',g.galleryDanger,'Step out of the circle');
   }
@@ -572,13 +588,17 @@
     }
     if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
-      if(g.quenched)return bar(g.emberFlare,'Water stops the flare',false);
-      return areaCue(g.emberFlare,'Flare',g.flareDanger,'Back away or reach water');
+      const mark=g.emberFlare;
+      const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
+      const arrow=directionArrows[(sector+8)%8];
+      const escape=arrow==='↓'?'Back away or reach water':arrow+' Leave ring or reach water';
+      return fireCue(mark,'Flare',g.flareDanger,escape,a=>g.flareContains(a,mark));
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
     if(g.dragonBreath)
-      return areaCue(g.dragonBreath,'Dragon fire',g.breathDanger,g.canDodge?'Sidestep or dodge':'Sidestep');
+      return fireCue(g.dragonBreath,'Dragon fire',g.breathDanger,
+        g.canDodge?'Sidestep or dodge':'Sidestep',a=>g.inBreath(a,g.dragonBreath));
     if(g.galleryStrike)return lightningCue();
     return null;
   }
