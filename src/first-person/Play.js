@@ -746,7 +746,7 @@
       (b&&interact.act!=='trap'&&interact.act!=='brazier'));
     // Guarded earth has no button, but a turn can put an armed plate
     // under the reticle before the next HUD update.
-    lastUseTarget=interact?.act??null;
+    lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
@@ -1533,10 +1533,16 @@
     if(cmd==='use'&&g.revivals.length)return;
     // A look gesture can change the target between HUD updates. Refresh
     // a stale dig or disarm prompt without performing the other action.
-    if(cmd==='use'&&(lastUseTarget==='dig'||lastUseTarget==='trap')){
-      const current=g.nearby()?.act;
-      if(current!==lastUseTarget&&(current==='dig'||current==='trap')){
-        hud();return;
+    if(cmd==='use'&&lastUseTarget){
+      const previous=lastUseTarget.act;
+      if(lastUseTarget.dormant||previous==='dig'||previous==='trap'){
+        const current=g.nearby();
+        // A first awakening also chooses the guide. Confirm a changed
+        // brother by showing his name before committing the interaction.
+        if(current&&current.act!==previous&&(lastUseTarget.dormant?current.dormant:
+          current.act==='dig'||current.act==='trap')){
+          hud();return;
+        }
       }
     }
     if(cmd==='sound'){
