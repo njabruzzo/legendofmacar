@@ -439,6 +439,7 @@
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
   function restoreWindup(m){
     if(!Number.isFinite(m.aim))delete m.aim;
+    if(m.hp<=0){m.wind=0;m.casting=false;return;}
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
     const duration=windupSeconds(m.attack);
@@ -1677,7 +1678,7 @@
           if(dodging)return true;
           for(const m of this.mobs){
             const clearance=m.key==='firegiant'?giantClearance:.61;
-            if(Math.abs(m.x-x)>=clearance)continue;
+            if(m.hp<=0||Math.abs(m.x-x)>=clearance)continue;
             const after=Math.hypot(m.x-x,m.y-y);
             if(after<clearance&&after<dist(m,o))return false;
           }
@@ -2328,6 +2329,8 @@
       locomotion(m,x,y,dt,face,7);
     }
     think(m,dt,defense=this.timers){
+      // A restored defeat awaits cleanup, but cannot alert or attack.
+      if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
