@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Room supplies · codex/spent-tools covers spent barrels and Cave-In tools, repeat use and King’s Stair seal priority. Verify the hint after turning back on a physical phone.
+
 - Ember Hall and dragon lair · AreaShield checks the outward flare cue and exposed kin while Macar is safe. Verify the arrow while turning on a phone, then cast the party shield before impact.
 - Spider Queen · QueenBite checks bronze knees and cool shins on all eight legs through the bite. Check the venom cue against the new leg highlights in Queen Hall on a phone.
 - Vein Cut · PortraitMining now checks wrist reach and shaft alignment every 5 ms, including a stride at the limit of side aim. Recheck the pivot and edge contact on a physical phone.
