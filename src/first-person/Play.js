@@ -441,6 +441,7 @@
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.promptTap=null;mouse.padTap=null;stick.className='';
     mouse.track=null;
+    mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
   }
@@ -1291,10 +1292,16 @@
         if(paint()){
           range.addEventListener('input',paint);
           let start,owner=null;
+          // The hero panel stays open when the window loses focus.
+          const cancelDrag=()=>{
+            owner=null;
+            if(mouse.cancelPortraitDrag===cancelDrag)mouse.cancelPortraitDrag=null;
+          };
           canvas.addEventListener('pointerdown',e=>{
             if(owner!==null||!canvas.clientWidth)return;
             try{canvas.setPointerCapture(e.pointerId);}catch{return;}
             owner=e.pointerId;
+            mouse.cancelPortraitDrag=cancelDrag;
             start=e.clientX-range.value*canvas.clientWidth/360;
           });
           const rotate=e=>{
@@ -1308,7 +1315,7 @@
             range.value=next;
             if(+range.value!==previous)paint();
           };
-          const releaseDrag=e=>{if(e.pointerId===owner)owner=null;};
+          const releaseDrag=e=>{if(e.pointerId===owner)cancelDrag();};
           canvas.addEventListener('pointermove',rotate);
           canvas.addEventListener('pointerup',e=>{rotate(e);releaseDrag(e);});
           canvas.addEventListener('pointercancel',releaseDrag);
