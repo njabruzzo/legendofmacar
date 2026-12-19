@@ -57,3 +57,21 @@ for(const cmd of ['guard','attack','look','barrel'])test('Pen releases '+cmd+' w
   assert.equal(g.p.yaw,yaw);
   assert(!g.guarding&&!g.pendingStrike&&!g.timers.swing);
 });
+
+for(const button of [0,-1])test('Pen tip lift with barrel held, button='+button,async()=>{
+  const {game:g,listeners:l,frame}=await boot();
+  frame();
+  const pen={pointerType:'pen',pointerId:7,button:0,buttons:1,clientX:240,clientY:160,
+    target:{closest:()=>null}};
+  const yaw=g.p.yaw;
+  l.pointerdown(pen);
+  l.pointermove({...pen,button:2,buttons:3});
+  l.pointermove({...pen,button,buttons:2,clientX:290});
+  if(button===0)assert.notEqual(g.p.yaw,yaw);
+  else assert.equal(g.p.yaw,yaw);
+  const end=g.p.yaw;
+  l.pointermove({...pen,button:-1,buttons:2,clientX:330});
+  l.pointerup({...pen,type:'pointerup',button:2,buttons:0,clientX:340});
+  assert.equal(g.p.yaw,end);
+  assert(!g.pendingStrike);
+});

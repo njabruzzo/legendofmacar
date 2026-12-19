@@ -2012,12 +2012,19 @@
     }
   }
 
+  // With another button held, the final drag sample arrives as pointermove.
+  function finishChordLook(e){
+    if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
+    const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+    if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+  }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
     if(e.pointerType==='pen'&&e.buttons!=null){
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
+        if(e.pointerId===turn?.id)finishChordLook(e);
         if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
         up(e);
         return;
@@ -2027,11 +2034,7 @@
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
       if(e.pointerId===turn?.id&&!(e.buttons&1)){
-        // Only a real left release while guarding carries a final drag sample.
-        if(e.button===0&&turn.guarded&&(e.buttons&2)&&document.pointerLockElement!==game){
-          const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-          if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
-        }
+        if(turn.guarded)finishChordLook(e);
         turn=null;
       }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
