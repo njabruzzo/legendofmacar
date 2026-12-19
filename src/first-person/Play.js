@@ -1764,10 +1764,15 @@
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);
   }
+  // A swipe can suppress the next native click. Touch Use commits on
+  // pointerup, so ignore the compatibility click for that same contact.
+  let touchUseButton=null;
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
+    if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
+      b===touchUseButton))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     activateButton(b);
   });
@@ -1900,10 +1905,10 @@
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
-    // Only the primary touch gets a native click. Keep a second finger
-    // free to tap actions while the first steers or holds sneak.
-    if(e.pointerType==='touch'&&e.isPrimary===false&&
-      (cmd==='use'||cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd))){
+    if(e.isPrimary!==false)touchUseButton=e.pointerType==='touch'&&cmd==='use'?button:null;
+    // A second finger can tap actions while the first steers or holds sneak.
+    if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
+      (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){
       if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
       return;
     }
@@ -2056,15 +2061,21 @@
       mouse.block=false;blockPointer=null;
     }
     if(e.pointerId===turn?.id){
+      let refreshAim=turn.touch&&turn.amount>=6;
       if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
         if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
           if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
         }
-        else if(dx||dy)look(dx,dy,e.pointerType==='touch');
+        else{
+          if(dx||dy)look(dx,dy,e.pointerType==='touch');
+          refreshAim=turn.touch;
+        }
       }
       turn=null;
+      // The next tap may land before the periodic HUD update.
+      if(refreshAim&&!panel&&g)hud();
     }
   }
   document.addEventListener('pointerup',up);

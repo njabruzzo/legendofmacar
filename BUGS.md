@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Rapid turns and Use
+
+On a fast touch turn the prompt could lag behind aim and Chrome could omit the next click. SwipePrompt and PrimaryUse check the release, cancellation and duplicate clicks. Verify rapid swipes between the West Rats crystal and dig site on a physical phone.
+
 ## Earned health · 18 December
 
 ExperienceRecovery checks a stale numeric XP counter against a level V party. A missing level previously allowed the next XP point to replay health awards. Preserve legacy starting counters and use all four brothers to corroborate lost levels.
