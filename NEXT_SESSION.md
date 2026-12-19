@@ -1,5 +1,7 @@
 # Resume development
 
+SavedWindup on codex/stop-fallen-attacks covers pending defeats during a slam or cast and first-step collision. Check a reload near a fallen caster with an already airborne bolt. Only the existing bolt should land.
+
 SupplyAim on codex/entrance-supply-turn checks four rapid touch turns between Talpor and supplies or the Cave-In seal and tools. HammerAim also checks the Holy Hammer and Holy Anvil beside supplies. Repeat on a phone. The first tap should refresh the stale prompt and the second should perform the displayed action.
 
 CrystalDigAim checks stale Use prompts after turning between a crystal and a dig mound on floors II, IV and VIII. Repeat with touch input and verify the first tap refreshes the prompt without starting either action.
