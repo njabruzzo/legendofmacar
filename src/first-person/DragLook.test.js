@@ -10,6 +10,7 @@ function harness(){
   new Function('document','game','mouse','pad','looks','commands',`
     let g={},panel='',manualLook=true,turn=null,thumb=null,attackPointer,blockPointer,blockButton=2;
     const pendingGuard=new Set();
+    function hud(){mouse.refreshes=(mouse.refreshes||0)+1;}
     const innerWidth=1000,innerHeight=600;
     const stick={style:{removeProperty(){}},querySelector:()=>null};
     function audioStart(){}function dispatch(cmd){commands.push(cmd)}function look(...args){looks.push(args)}
@@ -45,6 +46,7 @@ for(const buttons of [0,2]){
   h.event('pointermove',{pointerType:'touch',buttons:0,clientX:725});
   assert.deepEqual(h.look,[[25,0,true]],'Touch look remains valid with buttons=0');
   h.event('pointercancel',{pointerType:'touch',buttons:0});
+  assert.equal(h.mouse.refreshes,1,"Refresh the aim already applied before cancellation");
   assert.equal(h.commands.length,0);
 }
 {
