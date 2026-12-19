@@ -1464,27 +1464,34 @@
     if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
     if(fx.gazeBlink)play([329.63,493.88],.22);
     if(fx.suppressed)noise(.16,280,.35);
+    // Use the marked origin even after the caster moves or the warning ends.
+    function areaPan(mark){
+      if(!mark||(mark.x===g.p.x&&mark.y===g.p.y))return 0;
+      return Math.sin(bearing(g.p,mark)-g.p.yaw);
+    }
     if(fx.flareCast){
-      noise(.54,370,.5);
+      noise(.54,370,.5,areaPan(g.emberFlare));
       play([110,146.83,220],.33,'triangle');
     }
-    if(fx.flareImpact)noise(.4,130,.62);
+    if(fx.flareImpact)noise(.4,130,.62,areaPan(g.flareImpact));
     if(fx.quench){
       noise(.48,3200,.37);
       play([659.25,523.25,392],.22);
     }
     if(fx.breathCast){
-      noise(.86,420,.46);
+      noise(.86,420,.46,areaPan(g.dragonBreath));
       play([73.42,87.31,110],.62,'triangle');
     }
     if(fx.breathImpact){
-      noise(.74,165,.84);
-      noise(.36,930,.58);
+      const pan=areaPan(g.dragonImpact);
+      noise(.74,165,.84,pan);
+      noise(.36,930,.58,pan);
     }
     if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
     if(fx.galleryImpact){
-      noise(.17,3600,.58);
-      noise(.56,180,.66);
+      const pan=areaPan(g.galleryImpact);
+      noise(.17,3600,.58,pan);
+      noise(.56,180,.66,pan);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31,fx.missPan??0);
