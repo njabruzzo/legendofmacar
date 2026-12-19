@@ -1525,6 +1525,9 @@
       // undetected, even when the room still has a patrol.
       if(act==='trap'||act==='brazier')return false;
       if(this.s.combat)return true;
+      // A stale clear marker must not release the nest while guards survive.
+      // Keep the marker so cleanup cannot award a second room bonus.
+      if(act==='eggs'&&this.floor.foes[this.s.ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.room);
     }
     interact(){
