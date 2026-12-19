@@ -59,7 +59,14 @@
     function finish(){
       return [...groups].map(([key,buf])=>({key,data:new Float32Array(buf)}));
     }
-    return {quad,finish,model};
+    // Dynamic curved surfaces share the regular batch format. Each corner
+    // carries its own UV and reflected light for smooth interpolation.
+    function shadedQuad(tex,a,b,c,d){
+      if(!groups.has(tex))groups.set(tex,[]);
+      const out=groups.get(tex);
+      out.push(...a,...b,...c,...a,...c,...d);
+    }
+    return {quad,shadedQuad,finish,model};
   }
   const point=(p,z)=>[p.x,p.y,z];
   // Each searchable cask shares the same removable seal batch. Match
