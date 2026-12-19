@@ -41,11 +41,22 @@
     const weight=clamp((rig.angle-base.angle)/(contact.angle-maul.pose({}).angle),0,1);
     const stroke=contact.head;
     const targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
-    const dx=clamp(targetX-stroke.x,-120,360)*weight;
-    const dy=clamp(targetY-stroke.y,-345,80)*weight;
-    for(const part of [rig,rig.head,rig.pommel,...rig.grips]){
-      part.x+=dx;part.y+=dy;
+    // As the head moves across the wall, pivot the handle down toward
+    // the shoulder line instead of pulling the far wrist past its reach.
+    const across=clamp(targetX-stroke.x,-90,360);
+    const turn=clamp(across/360,0,1)*-contact.angle;
+    // Blend the corrected contact pose at the pommel. Pivoting around
+    // a moving head would pull the grips out of reach during windup.
+    const u=contact.x-stroke.x,v=contact.y-stroke.y;
+    const dx=across+Math.cos(turn)*u-Math.sin(turn)*v-u;
+    const dy=clamp(targetY-stroke.y,-345,80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
+    const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
+    for(const part of [rig.pommel,rig.head,...rig.grips]){
+      const x=part.x-rig.x,y=part.y-rig.y;
+      part.x=rig.x+dx*weight+cs*x-sn*y;
+      part.y=rig.y+dy*weight+sn*x+cs*y;
     }
+    rig.x+=dx*weight;rig.y+=dy*weight;rig.angle+=angle;
   }
   function prepareDragon(){
     // The sheet retains pale backing between the wing tips, spines and tail.

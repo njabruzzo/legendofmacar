@@ -102,3 +102,40 @@ test('A cached simulation without the mining marker keeps its original windup',(
   delete g.interruptedOre;
   assert.deepEqual(render(g).rig.head,before.head);
 });
+
+test('Portrait mining keeps both wrists within reach throughout the stroke',()=>{
+  for(const [w,h,yaw,pitch,bob] of [[390,844,-.1,0,0],[360,900,0,0,0],
+    [320,1080,-.64,-.55,0],[320,1080,.64,-.55,.8]]){
+    const {g}=mine(.001);
+    const render=viewport(w,h);
+    // Hold the camera at a fixed attitude, including the peak of a stride.
+    g.p.yaw+=yaw;g.p.pitch=pitch;g.bob=bob;g.pace=1.33*1.5;
+    function check(ms){
+      const {rig}=render(g);
+      // In the 1280×960 camera, shoulders sit at 1 m and wrists at
+      // 1.30 m. Unproject both with the 900 px focal length.
+      rig.grips.forEach((hand,i)=>{
+        const shoulderX=i?1240:450;
+        const dx=((hand.x-640)*1.3-(shoulderX-640))/900;
+        const dy=((hand.y-480)*1.3-600)/900;
+        const reach=Math.hypot(dx,dy,.3);
+        assert(reach<1.2,w+'×'+h+' wrist '+i+' reached '+reach+' m at '+ms+' ms');
+      });
+      for(const [part,y] of [[rig.head,-390],[rig.grips[0],-215],[rig.grips[1],-100],[rig.pommel,0]]){
+        const expected=maul.point(rig,0,y);
+        assert(Math.hypot(part.x-expected.x,part.y-expected.y)<1e-6,'Detached shaft at '+ms+' ms');
+      }
+    }
+    for(let ms=0;ms<=maul.timing.dig*1000;ms+=5){
+      g.timers.dig=maul.timing.dig-ms/1000;
+      check(ms);
+    }
+    g.timers.dig=maul.timing.dig*.64;
+    g.command('attack');
+    assert(g.timers.swing>0);
+    for(let ms=0;ms<=120;ms+=5){
+      check(ms);
+      g.tick(.005);
+    }
+  }
+});

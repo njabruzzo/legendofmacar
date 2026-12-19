@@ -907,8 +907,10 @@
         for(const post of a.posts)rooms+='<rect x="'+(locate(post.x)-3)+'" y="'+(locate(post.y)-3)+'" width="6" height="6" fill="#130f0c"/>';
         if(a.secret&&floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
-      const marker=a.ix===g.guide?.ix?'◆ ':g.hostile(r)&&known?'⚠ ':'';
-      const name=known||a.ix===g.guide?.ix?mapName(a.ix):'?';
+      const guided=a.ix===g.guide?.ix;
+      const danger=known&&(floor.foes[a.ix]?.some(m=>m.hp>0)??g.hostile(r));
+      const marker=(guided?'◆ ':'')+(danger?'⚠ ':'');
+      const name=known||guided?mapName(a.ix):'?';
       // A room search reveals the wall, never the vault contents.
       const draught=known&&a.secret&&floor.searched.includes(a.ix)&&!floor.open[a.ix];
       const wall=draught?cardinal[a.secret.d]+' wall':'';
@@ -919,7 +921,8 @@
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=a.x===g.area.x?columnStyle:'';
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
-      const description=action+(name==='?'?exitLabel(r):name)+(wall?' · '+wall:'');
+      const description=action+(name==='?'?exitLabel(r):name)+
+        (wall?' · '+wall:'')+(danger?' · Enemies present':'');
       if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
       labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
