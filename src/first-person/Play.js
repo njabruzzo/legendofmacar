@@ -548,6 +548,14 @@
   }
   // Field effects and rituals stay visible if Macar turns away. Keep
   // these separate from attack cues so escorts still give fair warning.
+  function areaCue(effect,name,inside,escape){
+    const cover=inside&&g.areaProtection?.(effect);
+    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':escape;
+    return {effect,label:name+' · '+action,style:inside&&!cover?'':'arcane'};
+  }
+  function lightningCue(){
+    return areaCue(g.galleryStrike,'Lightning',g.galleryDanger,'Step out of the circle');
+  }
   function fieldCue(){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
@@ -564,21 +572,14 @@
     }
     if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
-      const danger=g.flareDanger;
-      const label=g.quenched?'Water stops the flare':danger?'Flare · Back away or reach water':'Flare · Stay clear';
-      return bar(g.emberFlare,label,danger);
+      if(g.quenched)return bar(g.emberFlare,'Water stops the flare',false);
+      return areaCue(g.emberFlare,'Flare',g.flareDanger,'Back away or reach water');
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
-    if(g.dragonBreath){
-      const danger=g.breathDanger;
-      const escape=g.canDodge?'Dragon fire · Sidestep or dodge':'Dragon fire · Sidestep';
-      return bar(g.dragonBreath,danger?escape:'Dragon fire · Stay clear',danger);
-    }
-    if(g.galleryStrike){
-      const danger=g.galleryDanger;
-      return bar(g.galleryStrike,danger?'Lightning · Step out of the circle':'Lightning · Stay clear',danger);
-    }
+    if(g.dragonBreath)
+      return areaCue(g.dragonBreath,'Dragon fire',g.breathDanger,g.canDodge?'Sidestep or dodge':'Sidestep');
+    if(g.galleryStrike)return lightningCue();
     return null;
   }
   function fieldMarkup({effect,label,style}){
@@ -1080,7 +1081,8 @@
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
       (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
         simple('pin','Track quest',s.ix))+
-      (g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
+      (g.galleryStrike?'<p><strong>'+lightningCue().label+'</strong>. Strike the Matron when she lands.</p>':
+        g.galleryReady?'<p>The Mage Gallery lies west of the Field Forge. Defeat its mage first, or step off the marked ground and strike the Matron after the lightning falls.</p>':'')+
       poolAdvice()+
       (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+

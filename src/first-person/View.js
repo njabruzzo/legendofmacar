@@ -662,6 +662,70 @@
       face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
     }
   }
+  function goldenNest(a,quad,shadedQuad,at,t){
+    // The two strands trade places over each reed. Vary the lip enough to
+    // break the silhouette without opening gaps into the floor below.
+    const n=16,rim=[],bed=at(0,.105,0);
+    quad('shade',at(-1,.018,.94),at(1,.018,.94),at(1,.018,-.94),at(-1,.018,-.94));
+    for(let i=0;i<n;i++){
+      const angle=i*2*Math.PI/n,x=Math.cos(angle),y=.92*Math.sin(angle);
+      const bump=.023*Math.sin(5*angle),z=.28+.032*Math.cos(3*angle);
+      const weave=i%2?.027:-.027;
+      const reed=(r,h)=>at(x*(r+bump),h,y*(r+bump));
+      rim.push([reed(.34,.11),reed(.54,z-.049),reed(.69,z),reed(.72+weave,z-.069),
+        reed(.65-weave,.114),reed(.55,.009)]);
+    }
+    for(let i=0;i<n;i++){
+      const p=rim[i],q=rim[(i+1)%n],k=.95+.16*Math.sin(i*4.1);
+      quad('oak',bed,p[0],q[0],bed,.73*k,.38,.14);
+      quad('oak',p[0],p[1],q[1],q[0],.86*k,.14,.36);
+      quad('oak',p[1],p[2],q[2],q[1],[1.72*k,1.44*k,1.07*k],.11,.49);
+      for(let j=2;j<5;j++){
+        const light=(j===2?1.26:j===3?.94:.61)*k;
+        quad('oak',p[j],p[j+1],q[j+1],q[j],[1.25*light,light,.78*light],.09,.48);
+      }
+      // Pale straw passes diagonally over the dark willow.
+      const end=rim[(i+2)%n][2];
+      const split=(v,w,f)=>v.map((c,j)=>c+(w[j]-c)*f);
+      quad('bone',p[3],split(p[3],p[2],.26),end,split(end,rim[(i+2)%n][3],.27),[.57*k,.34*k,.12*k]);
+    }
+    if(a.spent)return;
+    // Wider below the equator. The dark reflected horizon separates the
+    // warm crown from the copper bounce off the woven lining.
+    const profile=[[0,0],[.13,.78],[.32,1],[.48,.99],[.62,.92],[.81,.71],[.94,.41],[1,0]];
+    const gold=[[.33,.12,.02],[.94,.44,.06],[.56,.21,.03],[.72,.36,.06],
+      [1.28,.79,.16],[1.42,1.05,.34],[1.16,.67,.14],[1.48,1.17,.52]];
+    const facets=12;
+    const ring=Array.from({length:facets},(_,i)=>{
+      const angle=i*2*Math.PI/facets;
+      return [Math.cos(angle),Math.sin(angle)];
+    });
+    for(const [x,y,r,h,lean] of [[0,-.26,.25,.79,-.036],[-.257,.165,.222,.64,-.083],[.24,.176,.23,.69,.075]]){
+      const contact=r*1.34;
+      quad('shade',at(x-contact,.119,y+contact),at(x+contact,.119,y+contact),
+        at(x+contact,.119,y-contact),at(x-contact,.119,y-contact));
+      let prev;
+      for(let j=0;j<profile.length;j++){
+        const [u,w]=profile[j];
+        const [red,green,blue]=gold[j];
+        const row=ring.map(([cx,cy])=>{
+          const k=1+w*(-.33*cx+.16*cy+.09*cx*cy);
+          const shine=j>=4?Math.pow(Math.abs(cy*.866-cx*.5),16)*(j===5?.69:.13)*w:0;
+          return [...at(x+lean*u+r*w*cx,.104+h*u,y+r*w*cy),.34+.08*w*cx,.58-.16*u,
+            red*k+shine,green*k+shine,blue*k+shine];
+        });
+        if(j)for(let i=0;i<facets;i++){
+          const next=(i+1)%facets;
+          shadedQuad('bone',prev[i],prev[next],row[next],row[i]);
+        }
+        prev=row;
+      }
+      const glint=.084+.058*Math.max(0,Math.sin(t*2+13*x))**6;
+      const u=x+lean*.8-.48*r,z=.104+.8*h,d=y+.61*r;
+      quad('glare',at(u-glint,z-glint,d),at(u+glint,z-glint,d),
+        at(u+glint,z+glint,d),at(u-glint,z+glint,d),[1.16,1.63,2.17]);
+    }
+  }
   function oreSeam(a,quad,at,t){
     // Jagged fracture climbing the rock. Leave the dark pockets behind
     // after mining, with a broken lip around the former mineral deposits.
@@ -846,7 +910,7 @@
     const geo=mesh.batches.filter(b=>(seen.has(b.ix)||seen.has(b.other))&&
       (!b.seal||!g.floor.searched.includes(b.ix)));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
-    const {quad,finish,model}=batches(),lamps=new Float32Array(32);
+    const {quad,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
     const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2&&seen.has(source.cell(a.x,a.y)?.ix);
     const lights=mesh.lights.filter(a=>dist(p,a)<31);
@@ -1036,6 +1100,9 @@
         const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);
         quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.055),at(-1.21,3.055));
         card('aura',a,a.z+1.79,1.43,1.43,.93,.03);
+      }else if(a.act==='eggs'||a.act==='emptyNest'){
+        const at=(u,z,depth)=>point(offset(a,0,u,-depth),a.z+z);
+        goldenNest(a,quad,shadedQuad,at,quiet?0:t);
       }else if(a.art==='chest'){
         shadow(a,a.z+.023,.98,.74);
         model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
