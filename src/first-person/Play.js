@@ -1056,7 +1056,7 @@
       const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
       const amount=low===high?low:low+'–'+high;
       const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'');
-      return simple(type,label,'','',waiting||!missing||!b[type]);
+      return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
@@ -1699,6 +1699,11 @@
     if(cmd==='attack')g.sneak=sneakHeld();
     if(cmd==='dodge'&&!arg)arg=inputs();
     // Ignore confirmations after the originating dialog was dismissed.
+    if(cmd==='ale'||cmd==='potion'){
+      // A potion also has a HUD shortcut. Keep a delayed pack click
+      // distinct so it cannot consume that shortcut after dismissal.
+      if(panel!=='pack'&&(panel||arg==='pack'||cmd==='ale'))return;
+    }
     if(cmd==='rest'){
       if(panel!=='camp')return;
       cmd='camp';

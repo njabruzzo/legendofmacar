@@ -35,3 +35,29 @@ for(const first of ['potion','ale'])test('Respect shared drink recovery after '+
   assert.equal(g.s.bag.potion,remaining-1);
   assert(g.s.party[0].hp>hp);
 });
+
+for(const type of ['ale','potion'])for(const destination of ['play','menu']){
+  test('A delayed pack '+type+' cannot spend supplies in '+destination,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse:true});
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    g.s.party[0].hp=1;
+    const before=g.s.bag[type];
+    click('pack');
+    const button=elements.modal.innerHTML.split('data-cmd="'+type+'"')[1].split('>')[0];
+    const arg=button.match(/data-arg="([^"]*)"/)?.[1];
+    click('close');
+    if(destination==='menu')click('menu');
+    click(type,arg);
+    assert.equal(g.s.bag[type],before);
+    assert.equal(g.s.party[0].hp,1);
+    assert.equal(g.timers.brew,0);
+    if(destination==='menu'){
+      assert(elements.modal.open);
+      click('close');
+    }
+    click('pack');
+    click(type,arg);
+    assert.equal(g.s.bag[type],before-1);
+    assert(g.s.party[0].hp>1);
+  });
+}
