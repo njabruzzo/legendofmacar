@@ -21,13 +21,31 @@
   // The maul canvas is a retained layer. An identical pose need not repaint
   // hundreds of paths, especially during reduced-motion exploration.
   let lastMaulPaint=null;
-  function paintMaul(canvas,rig){
+  function paintMaul(canvas,rig,aim){
+    if(aim)aimMiningStroke(rig,aim);
     const previous=lastMaulPaint;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
       previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
     root.MacarMaul.draw(canvas,rig);
     // Both grip positions are derived from the rigid shaft's transform.
     lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+  }
+  // The portrait hand canvas is 125% of the viewport width and sits
+  // bottom right. Aim for the mineral in screen space, moving the shaft
+  // and both grips together so the sleeves can follow the wrists.
+  function aimMiningStroke(rig,{x,y,base}){
+    // Subtract the same pose without a scoop. This follows the rig's
+    // guard and interruption blends without a separate animation clock.
+    const maul=root.MacarMaul;
+    const contact=maul.pose({digging:maul.timing.dig*.64});
+    const weight=clamp((rig.angle-base.angle)/(contact.angle-maul.pose({}).angle),0,1);
+    const stroke=contact.head;
+    const targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    const dx=clamp(targetX-stroke.x,-120,360)*weight;
+    const dy=clamp(targetY-stroke.y,-345,80)*weight;
+    for(const part of [rig,rig.head,rig.pommel,...rig.grips]){
+      part.x+=dx;part.y+=dy;
+    }
   }
   function prepareDragon(){
     // The sheet retains pale backing between the wing tips, spines and tail.
@@ -602,7 +620,7 @@
   }
   // Work in the wall frame. The outer strands and the rock skirt meet
   // the masonry while the centre stands proud of it, even from the side.
-  function webSite(a,quad,at,t){
+  function webSite(a,quad,at,t,release){
     const silk=[.69,.87,1.12],silver=[.95,1.19,1.47];
     function thread([x,y,z],[u,v,w],r,col=silk){
       const k=r/Math.hypot(x-u,y-v),dx=k*(y-v),dy=k*(u-x);
@@ -629,8 +647,24 @@
       thread(outer,tip,.01,silver);
       if(a.spent)thread(tip,[tip[0]+.045,tip[1]-.23,tip[2]+.025],.008);
     }
-    if(a.spent)return;
     const face=(key,x,z,r,d,c)=>quad(key,at(x-r,z-r,d),at(x+r,z-r,d),at(x+r,z+r,d),at(x-r,z+r,d),c);
+    if(a.spent){
+      if(!release)return;
+      // Leave the torn strands behind as the captive rises into silver dust.
+      const u=clamp((1.05-release)/.82,0,1),lift=u*u*(3-2*u);
+      const x=-.36*lift,z=1.29+.48*lift,d=.24+.22*lift;
+      const size=clamp((release-.24)/.38,0,1);
+      if(size)face('pixie',x,z,.57*size,d,1.08);
+      face('aura',x,z,.81-.42*lift,d-.013,(.45+.48*lift)*Math.min(1,release*3));
+      for(let i=0;i<6;i++){
+        const phase=clamp((1.08-release-.052*i)/.78,0,1);
+        if(!phase||phase===1)continue;
+        const angle=i*2.4,r=.12+.37*phase;
+        face('aura',x+r*Math.cos(angle),z+r*Math.sin(angle)-.22*phase,
+          .067,d+.03,2.4*Math.sin(phase*Math.PI));
+      }
+      return;
+    }
     face('aura',0,1.28,.88,.225,.45);
     face(a.art,0,1.29,.57,.24,1.08);
     // Cross the lower wings with bands, leaving the face free.
@@ -646,7 +680,93 @@
       face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
     }
   }
-  function oreSeam(a,quad,at,t){
+  function goldenNest(a,quad,shadedQuad,at,t){
+    // The two strands trade places over each reed. Vary the lip enough to
+    // break the silhouette without opening gaps into the floor below.
+    const n=16,rim=[],bed=at(0,.105,0);
+    quad('shade',at(-1,.018,.94),at(1,.018,.94),at(1,.018,-.94),at(-1,.018,-.94));
+    for(let i=0;i<n;i++){
+      const angle=i*2*Math.PI/n,x=Math.cos(angle),y=.92*Math.sin(angle);
+      const bump=.023*Math.sin(5*angle),z=.28+.032*Math.cos(3*angle);
+      const weave=i%2?.027:-.027;
+      const reed=(r,h)=>at(x*(r+bump),h,y*(r+bump));
+      rim.push([reed(.34,.11),reed(.54,z-.049),reed(.69,z),reed(.72+weave,z-.069),
+        reed(.65-weave,.114),reed(.55,.009)]);
+    }
+    for(let i=0;i<n;i++){
+      const p=rim[i],q=rim[(i+1)%n],k=.95+.16*Math.sin(i*4.1);
+      quad('oak',bed,p[0],q[0],bed,.73*k,.38,.14);
+      quad('oak',p[0],p[1],q[1],q[0],.86*k,.14,.36);
+      quad('oak',p[1],p[2],q[2],q[1],[1.72*k,1.44*k,1.07*k],.11,.49);
+      for(let j=2;j<5;j++){
+        const light=(j===2?1.26:j===3?.94:.61)*k;
+        quad('oak',p[j],p[j+1],q[j+1],q[j],[1.25*light,light,.78*light],.09,.48);
+      }
+      // Pale straw passes diagonally over the dark willow.
+      const end=rim[(i+2)%n][2];
+      const split=(v,w,f)=>v.map((c,j)=>c+(w[j]-c)*f);
+      quad('bone',p[3],split(p[3],p[2],.26),end,split(end,rim[(i+2)%n][3],.27),[.57*k,.34*k,.12*k]);
+    }
+    if(a.spent)return;
+    // Wider below the equator. The dark reflected horizon separates the
+    // warm crown from the copper bounce off the woven lining.
+    const profile=[[0,0],[.13,.78],[.32,1],[.48,.99],[.62,.92],[.81,.71],[.94,.41],[1,0]];
+    const gold=[[.33,.12,.02],[.94,.44,.06],[.56,.21,.03],[.72,.36,.06],
+      [1.28,.79,.16],[1.42,1.05,.34],[1.16,.67,.14],[1.48,1.17,.52]];
+    const facets=12;
+    const ring=Array.from({length:facets},(_,i)=>{
+      const angle=i*2*Math.PI/facets;
+      return [Math.cos(angle),Math.sin(angle)];
+    });
+    for(const [x,y,r,h,lean] of [[0,-.26,.25,.79,-.036],[-.257,.165,.222,.64,-.083],[.24,.176,.23,.69,.075]]){
+      const contact=r*1.34;
+      quad('shade',at(x-contact,.119,y+contact),at(x+contact,.119,y+contact),
+        at(x+contact,.119,y-contact),at(x-contact,.119,y-contact));
+      let prev;
+      for(let j=0;j<profile.length;j++){
+        const [u,w]=profile[j];
+        const [red,green,blue]=gold[j];
+        const row=ring.map(([cx,cy])=>{
+          const k=1+w*(-.33*cx+.16*cy+.09*cx*cy);
+          const shine=j>=4?Math.pow(Math.abs(cy*.866-cx*.5),16)*(j===5?.69:.13)*w:0;
+          return [...at(x+lean*u+r*w*cx,.104+h*u,y+r*w*cy),.34+.08*w*cx,.58-.16*u,
+            red*k+shine,green*k+shine,blue*k+shine];
+        });
+        if(j)for(let i=0;i<facets;i++){
+          const next=(i+1)%facets;
+          shadedQuad('bone',prev[i],prev[next],row[next],row[i]);
+        }
+        prev=row;
+      }
+      const glint=.084+.058*Math.max(0,Math.sin(t*2+13*x))**6;
+      const u=x+lean*.8-.48*r,z=.104+.8*h,d=y+.61*r;
+      quad('glare',at(u-glint,z-glint,d),at(u+glint,z-glint,d),
+        at(u+glint,z+glint,d),at(u-glint,z+glint,d),[1.16,1.63,2.17]);
+    }
+  }
+  function oreChips(quad,at,remaining){
+    const age=.55-remaining;
+    // Split both minerals from their sockets. Chips vanish before reaching
+    // the floor so there is no suggestion of a second pickup.
+    for(let i=0;i<18;i++){
+      const seconds=age-.009*(i%5);
+      if(seconds<0)continue;
+      const blue=i%2,side=i%3-1,angle=i*2.4;
+      const x=.39*side+.13*blue+Math.cos(angle)*(.06+seconds*1.15);
+      const z=.88+.43*side+.13*blue+seconds*(.68+.69*Math.sin(angle)-4.9*seconds);
+      const d=.33+seconds*(.55+.16*(i%4)),r=(.032+.011*(i%4))*Math.min(1,remaining*5);
+      if(z<2*r)continue;
+      const spin=angle+seconds*(8+i%6),u=r*Math.cos(spin),v=r*Math.sin(spin);
+      const a=at(x-u,z-v,d),b=at(x+v,z-u,d),c=at(x+u,z+v,d),tip=at(x-v,z+u,d+r);
+      quad('iron',a,b,c,c,blue?[.6,1.6,2.8]:[1.6,1.1,.62]);
+      quad('iron',a,c,tip,tip,blue?[1.8,2.6,3.4]:[2.5,1.8,.95]);
+    }
+    if(age<.16){
+      const r=.25+age;
+      quad('aura',at(-r,.92-r,.46),at(r,.92-r,.46),at(r,.92+r,.46),at(-r,.92+r,.46),2*(1-age/.16));
+    }
+  }
+  function oreSeam(a,quad,at,t,remaining){
     // Jagged fracture climbing the rock. Leave the dark pockets behind
     // after mining, with a broken lip around the former mineral deposits.
     for(const [x,z,w,h,lean] of [[-.45,.48,.42,.46,-.13],[.03,.88,.56,.56,.13],[.41,1.44,.44,.57,.12],[-.16,1.28,.31,.37,-.09]]){
@@ -663,7 +783,10 @@
         quad('basalt',rim(i),rim(j),at(x,z,.02),at(x,z,.02),.43*k,.43,.42);
       }
     }
-    if(a.spent)return;
+    if(a.spent&&!(remaining>.55)){
+      if(remaining>0)oreChips(quad,at,remaining);
+      return;
+    }
     for(const [x,z,r,blue] of [[-.55,.44,.18,0],[-.31,.55,.16,1],[-.14,.82,.24,0],[.15,.92,.23,1],
       [.34,1.31,.18,0],[.48,1.56,.17,1],[-.18,1.36,.13,1]]){
       const poly=(i,k,d)=>{
@@ -830,7 +953,7 @@
     const geo=mesh.batches.filter(b=>(seen.has(b.ix)||seen.has(b.other))&&
       (!b.seal||!g.floor.searched.includes(b.ix)));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
-    const {quad,finish,model}=batches(),lamps=new Float32Array(32);
+    const {quad,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
     const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2&&seen.has(source.cell(a.x,a.y)?.ix);
     const lights=mesh.lights.filter(a=>dist(p,a)<31);
@@ -848,6 +971,10 @@
     function shadow(o,z,r,s){
       const x=o.x,y=o.y;
       quad('shade',[x-r,y+s,z],[x+r,y+s,z],[x+r,y-s,z],[x-r,y-s,z]);
+    }
+    // Keep the exit readable even when the fleeing King is out of frame.
+    if(g.goblinKing?.flee)for(const mark of mesh.hourglasses||[]){
+      if(visible(mark,16))card('glare',mark,mark.z-.61,1.22,.88,1.36);
     }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
     for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){
@@ -991,6 +1118,7 @@
         pose(body,body.z+.07,0,1,.76,{x:0,y:0},.71,Math.PI/2);
       }
     }
+    let seam;
     for(const a of g.items)if(visible(a)){
       if(a.dormant){
         // Mark the fallen body from the entrance without revealing the spirit yet.
@@ -1004,8 +1132,13 @@
       const k=a.h;
       if(['pixie','cutWeb','ore','mined'].includes(a.act)){
         const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
-        if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t);
-        else oreSeam(a,quad,at,t);
+        if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t,quiet?0:tm.pixie);
+        else{
+          oreSeam(a,quad,at,t,quiet?0:tm.ore);
+          // Older cached simulations cannot carry the correction into a windup.
+          if(a.spent&&aspect<=1&&!quiet&&typeof g.interruptedOre==='boolean'&&
+              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(0,.92,.46);
+        }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
         digSite(a,quad,model);
@@ -1016,6 +1149,9 @@
         const A=g.world.areas[a.ix],at=(u,z)=>point(offset(A,a.d,u,A.size-.016),z+a.z);
         quad('lion',at(-1.21,0),at(1.21,0),at(1.21,3.055),at(-1.21,3.055));
         card('aura',a,a.z+1.79,1.43,1.43,.93,.03);
+      }else if(a.act==='eggs'||a.act==='emptyNest'){
+        const at=(u,z,depth)=>point(offset(a,0,u,-depth),a.z+z);
+        goldenNest(a,quad,shadedQuad,at,quiet?0:t);
       }else if(a.art==='chest'){
         shadow(a,a.z+.023,.98,.74);
         model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
@@ -1033,7 +1169,7 @@
         card(crowned?'crown':'tooth',a,base,size,size,bronze?[1.25,.76,.43]:1.18,.024);
       }else if(a.act==='hammer'){
         // The lair can be visible before the party steps inside.
-        const guarded=g.s.combat||g.hostile(g.rooms[a.ix]);
+        const guarded=g.interactionGuarded(a.act,a.ix);
         const across=u=>({x:a.x+cs*k*u,y:a.y+sn*k*u});
         shadow(a,a.z+.025,k*.59,k*.23);
         shadow(across(-.30),a.z+.027,k*.14,k*.12);
@@ -2112,9 +2248,17 @@
     // Ease aside on approach, independent of aim and Use range.
     const altar=g.s.n===10&&g.s.flags?.set&&g.items.find(a=>a.act==='smash');
     const rite=altar?clamp((4.7-dist(p,altar))/2,0,1):0;
-    paintMaul($('maul'),root.MacarMaul.pose({rite,
-      remaining:tm.swing||tm.rite,digging:tm.dig,interruptedDig:g.interruptedDig,blocking:g.guardPose,
-      casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet}));
+    const motion={rite,digging:tm.dig,interruptedDig:g.interruptedDig,remaining:tm.swing||tm.rite,blocking:g.guardPose,
+      casting:tm.swing>0&&g.swingKind==='rune',time:t,walk,sway,quiet};
+    let aim;
+    if(seam){
+      const delta=seam.map((v,i)=>v-eye[i]);
+      const dot=axis=>axis[0]*delta[0]+axis[1]*delta[1]+axis[2]*delta[2];
+      const depth=dot(forward);
+      if(depth>.1)aim={base:root.MacarMaul.pose({...motion,digging:0,interruptedDig:0}),
+        x:w*.5*(1+fx*dot(right)/depth),y:h*.5*(1-fy*dot(up)/depth)};
+    }
+    paintMaul($('maul'),root.MacarMaul.pose(motion),aim);
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }

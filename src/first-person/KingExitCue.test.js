@@ -25,3 +25,29 @@ for(const coarse of [true,false])test('Cutoff arrow points to the passage and cl
   g.cleanup();
   assert.doesNotMatch(hint(),/north passage/);
 });
+
+test('Hourglass jambs frame the actual escape lane and leave it passable',()=>{
+  const g=require('./Underworld.test').fresh();
+  global.MacarWorld=require('./Underworld');
+  require('./Models');
+  require('./Stonework');
+  assert.equal(MacarStone.build(g).hourglasses.length,0);
+  g.floor.lever=true;
+  g.command('travel',2);
+  const king=g.goblinKing;
+  g.s.ix=king.ix;
+  g.alert(king.ix);
+  king.hp=1;
+  g.rng=()=>.8;
+  g.checkKingMorale(king);
+  const marks=MacarStone.build(g).hourglasses;
+  assert.equal(marks.length,2);
+  const hall=g.area,exit=king.flee;
+  assert.equal(g.rooms[hall.exits[0]].id,'hourglass-vault');
+  assert(marks[0].x<exit.x&&marks[1].x>exit.x);
+  for(const mark of marks){
+    assert(mark.y<hall.y&&mark.y>exit.y);
+    assert(mark.z>hall.z+1&&mark.z<hall.z+3);
+    assert(g.world.free(exit.x,mark.y,.35));
+  }
+});
