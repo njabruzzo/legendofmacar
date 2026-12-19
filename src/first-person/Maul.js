@@ -6,7 +6,7 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1150,600,-1.17];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
   function scoop(idle,digging,quiet){
@@ -110,7 +110,7 @@
     const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
     // More depth/downward bias reduces portrait elbow flare while retaining
     // outward bends. Scalar math avoids temporary vectors in each grip solve.
-    const px=left?-1:1-.48*(hand.guard||0),py=.65,pz=.6;
+    const px=left?-1:1-.5*(hand.guard||0),py=.65,pz=.6;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
