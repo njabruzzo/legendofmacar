@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Wolf Den targeting · PR #937
+
+WolfDigTrapAim checks deliberate aim between a mound and a pressure plate. WolfTouchUse covers changes during input, including a turn from guarded earth to an active plate. On a phone, check a held Use while turning and confirm a changed action refreshes before activation.
+
 ## Short touch drags
 
 BetweenFrames checks movement completed between frames, cancellation and release without drift. Verify quick starts and stops on a phone while several enemies are attacking.
