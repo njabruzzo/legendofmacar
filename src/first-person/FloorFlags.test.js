@@ -91,29 +91,64 @@ for(let n=2;n<=10;n++)for(const stage of ['alive','escort','cleared'])for(const 
   assert(restored.mobs.some(m=>m.boss&&m.hp>0));
 }
 
-// A stale but well-formed King flag can either seal a defeated hall or
-// let a first-time party skip a living King. No rewards replay on repair.
-for(const stage of ['alive','escort','cleared']){
+// A stale victory marker cannot bypass a living boss or strand a party
+// after the kill. Repairing the marker never grants the rewards again.
+for(let n=2;n<=10;n++){
   const game=new Expedition(book,null,()=>.5);
-  game.floor.lever=true;
-  game.travel(2);
-  const hall=game.goblinKing.ix;
-  if(stage!=='alive'){
-    for(const m of game.floor.foes[hall])if(m.boss||stage==='cleared')m.hp=0;
-    game.cleanup();
+  for(let floor=2;floor<=n;floor++){game.floor.lever=true;game.travel(floor);}
+  const boss=game.mobs.find(m=>m.boss),hall=boss.ix;
+  const load=saved=>new Expedition(book,saved,()=>.5);
+  const saved=copy(game.s);
+  saved.floors[n].boss=true;
+  if(n<10){
+    const traveled=load(copy(game.s));
+    traveled.floor.lever=true;
+    traveled.travel(n+1);
+    traveled.travel(n);
+    traveled.floor.boss=true;
+    assert.equal(load(copy(traveled.s)).stair,true,'Travel already unlocked');
+  }else{
+    for(const progress of [{flags:{set:true},smashes:2},{won:true}]){
+      const ending=load({...copy(saved),...progress});
+      assert.equal(ending.floor.boss,true);
+      assert.equal(ending.s.smashes,progress.won?7:2);
+    }
   }
-  const won=stage!=='alive';
-  for(const flag of [!won,Number(!won),String(!won)]){
-    const saved=copy(game.s),floor=saved.floors[2];
-    floor.boss=flag;
-    if(stage==='escort')Object.assign(floor.foes[hall][0],{boss:'false',hp:{toString:null}});
-    const restored=new Expedition(book,saved,()=>.5);
-    assert.equal(restored.stair,won);
-    assert.equal(!!restored.goblinKing,!won);
-    assert.equal(restored.s.xp,game.s.xp);
-    assert.equal(restored.s.kills,game.s.kills);
-    restored.travel(3);
-    assert.equal(restored.s.n,won?3:2);
+  const group=saved.floors[n].foes[hall];
+  const pending=group.find(m=>m.boss);
+  pending.hp=0;
+  const waiting=load(copy(saved));
+  assert.equal(waiting.stair,false);
+  assert.equal(waiting.s.kills,saved.kills);
+  waiting.cleanup();
+  assert.equal(waiting.stair,true);
+  assert.equal(waiting.s.kills,saved.kills+1);
+  pending.key='unknown';
+  for(const flag of [false,true]){
+    saved.floors[n].boss=flag;
+    assert.equal(load(copy(saved)).stair,flag,'Unknown roster preserves the marker');
+  }
+  for(const stage of ['alive','escort','cleared']){
+    if(stage!=='alive'){
+      for(const m of game.floor.foes[hall])if(m.boss||stage==='cleared')m.hp=0;
+      game.cleanup();
+    }
+    const won=stage!=='alive';
+    for(const flag of [!won,Number(!won),String(!won)]){
+      const state=copy(game.s),floor=state.floors[n];
+      floor.boss=flag;
+      if(stage==='escort')Object.assign(floor.foes[hall][0],{boss:'false',hp:{toString:null}});
+      const restored=load(state);
+      assert.equal(restored.stair,won,'Floor '+n+' '+stage);
+      assert.equal(restored.mobs.some(m=>m.boss),!won);
+      assert.equal(restored.s.xp,game.s.xp);
+      assert.equal(restored.s.kills,game.s.kills);
+      assert.deepEqual(restored.s.bag,game.s.bag);
+      if(n<10){
+        restored.travel(n+1);
+        assert.equal(restored.s.n,won?n+1:n);
+      }
+    }
   }
 }
 
