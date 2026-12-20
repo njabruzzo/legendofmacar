@@ -33,7 +33,13 @@ function duel(hz,ally,{lead=.01,hp=1,heal=false,riposte=false}={}){
     assert(Math.abs(g.pendingStrike.remaining-.015)<1e-9);
     assert(Math.abs(m.wind-.035)<1e-9);
   }
-  for(let i=0;i<hz*.6;i++)g.tick(Math.min(1/hz,.6-i/hz));
+  for(let i=0;i<hz*.6;i++){
+    g.tick(Math.min(1/hz,.6-i/hz));
+    if(!g.s.combat&&g.fx.kin){
+      assert.equal(g.fx.kin.actor.recovery,.46,'Present the full finishing pose before recovery');
+      break;
+    }
+  }
   return {macar:g.s.party[0].hp,foe:m.hp,stagger:m.stagger,outcome:m.outcome,prayer:fight.prayer};
 }
 

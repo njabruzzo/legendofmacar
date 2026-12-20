@@ -3153,7 +3153,9 @@
       }
       this.projectiles(dt,defense);
       if(this.s.dead||this.s.won)return;
-      this.scoutStep(dt);
+      // A finishing hit can end combat partway through this frame.
+      // Present the contact pose before peaceful movement consumes recovery.
+      if(this.s.combat||!this.fx.kin)this.scoutStep(dt);
       this.kinStep(dt);
       this.revivalStep();
       if(this.s.combat||this.pendingDefeat)this.cleanup();
