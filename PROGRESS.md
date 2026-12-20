@@ -158,3 +158,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Stick sprint · HeldStick checks distance and stamina when a held thumb crosses the sprint threshold in either direction late in a 100 ms frame. Repeated crossings while holding the stick retain their individual durations, including before the first movement frame. Check a quick walk, sprint and walk sequence on a phone.
 
 - Combat saves · SavedKinWind checks pagehide before Orbo and Talpor land attacks, including ties, separate targets, legacy saves and damaged records. Verify the final pose before impact on device. Optional combat.kinWind stores only pending actions and is consumed on load.
+
+- QuestHint checks the open stair and unthrown lever together. Verify wrapping on small landscape phones. ScoreRecovery checks interrupted music fades in recorded and synthesized playback. Recheck after an audio device change.
