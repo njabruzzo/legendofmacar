@@ -1,10 +1,26 @@
 # Defects and investigations
 
+## Bones beside a brazier
+
+BrazierBones checks a quick turn between remains and an unspent brazier. Verify on touch that the first tap updates the prompt and only a second tap draws the rune.
+
+## Touch movement on slow frames
+
+HeldStick checks that a late push spends only its actual sprint time, including while walking with W. Recheck on a phone after a frame stall, then release and confirm Macar stops.
+
+## Guard warnings while turning
+
+GuardCostHint checks that crossing the guard arc updates the block cost on the next frame even when the attack stays in the same sector. Confirm on a phone while a companion calls out during an orc slam.
+
 ## Pending defeats
 
 FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
 
 FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
+
+## Companion contact order
+
+KinSequence checks that two companions striking one or more foes roll in contact order. Verify a sweep after Talpor hits and Orbo misses at both 50 and 120 Hz, including after reload.
 
 ## Hall of Names and Throne Room
 

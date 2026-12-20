@@ -1,5 +1,9 @@
 # Current development state
 
+20 December · StoneHallPassage checks the Stone Lord slam across reload, a single reward, Tooth VII and travel to VIII at 30, 60 and 120 Hz. This uses fixed rolls and scripted movement. Repeat on a WebGL phone with the full party.
+
+19 December · LateBashWindow covers the stagger cutoff with and without reload. BoneSealAim and OgreBones cover inspecting bones on floors II, IV and VII. ToolBundle checks the pickaxe before and after search. Confirm visibility and depth on a WebGL phone.
+
 19 December · KinContactOrder checks companion strikes, healing and stagger at six rates. FieldForgeAim and FieldForgeUse verify deliberate tool searches, saved loot and fast turns on Floor IX. Repeat the turn between crafting and searching on a phone.
 
 18 December · GroupWindup checks the 120 ms warning and 320 ms impact gaps for grouped melee at nine exact frame rates and both update orders at 14 rates. PortraitDrag checks the last turn on pointer release while preserving cancellation and capture loss. Verify the miniature on a physical touch device and compare crowded attacks at variable refresh rates.

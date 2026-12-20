@@ -7,6 +7,8 @@ for(const art of [...Object.keys(catalog),...Object.keys(prototypeCatalog)])for(
   const {vertices,bones,indices,skin}=sculpt(art,low);
   assert(skin.vertices.length<bones.length,art+' duplicate positions');
   assert.equal(skin.triangleOffsets.length,indices.length);
+  assert(skin.triangleOffsets instanceof Uint16Array,art+' compact offsets');
+  assert.equal(skin.triangleOffsets.byteLength,2*indices.length);
   original+=bones.length;unique+=skin.vertices.length;corners+=indices.length;
   for(let i=0;i<indices.length;i++){
     const vertex=indices[i],offset=skin.triangleOffsets[i];

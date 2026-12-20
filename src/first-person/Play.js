@@ -1585,6 +1585,8 @@
   competingPair('dig','stone');
   competingPair('dig','trap');
   competingPair('trap','brazier');
+  competingPair('panel','remains');
+  competingPair('brazier','remains');
   competingPair('tools','forge');
   for(const supply of ['barrel','tools']){
     for(const target of ['trap','panel','fallen'])competingPair(supply,target);
@@ -1821,23 +1823,34 @@
     const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
     const dodgeReady=g.canDodge;
     const input=inputs(elapsed>0);
-    // A complete stick drag can fall between frames. Spend only its deflected
-    // time within the existing simulation budget, never as an extra tick.
+    // A held stick may first move late in this frame. Ignore timestamps
+    // outside the performance clock, but keep events newer than the RAF
+    // timestamp pending until their first positive interval.
+    const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
+    const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
     if(elapsed>0){
       mouse.stride=null;
-      if(thumb&&(pad.side||pad.forward))thumb.sampled=true;
+      if(age>0&&thumb&&(pad.side||pad.forward))thumb.sampled=true;
     }
-    let remaining=stride&&!input.side&&!input.forward?Math.min(elapsed,stride.seconds):0;
+    let remaining=0,initial;
+    if(age<elapsed-1e-9){
+      // Keep keyboard movement and other actions before the stick moved.
+      remaining=elapsed-Math.max(0,age);
+      initial={...input,side:input.side-pad.side,forward:input.forward-pad.forward,run:held.has('shift')};
+    }else if(stride&&!input.side&&!input.forward){
+      // A drag released between frames spends only its deflected time.
+      remaining=Math.min(elapsed,stride.seconds);
+      initial={...input,side:stride.side,forward:stride.forward,
+        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
+    }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
-    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,
-      sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
       const span=remaining||elapsed;
       const dt=span>.02&&span<.021?span/2:Math.min(span,.02);
-      g.tick(dt,remaining?moving:input);
+      g.tick(dt,remaining?initial:input);
       if(remaining)remaining-=dt;
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
@@ -1853,7 +1866,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if(visible.prompt&&(moving||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if(visible.prompt&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -1869,7 +1882,7 @@
       const next=g.incoming();
       // Two attackers can share every label while their warning bars differ.
       if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
-        next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+        next?.guardable!==shownThreat?.guardable||next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
     drawScene();
   }

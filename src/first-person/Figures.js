@@ -53,8 +53,9 @@
       }
       offsets[j]=offset;
     }
+    const OffsetArray=3*(representatives.length-1)<=0xffff?Uint16Array:Uint32Array;
     return {vertices:Uint16Array.from(representatives),
-      triangleOffsets:Uint32Array.from(indices,i=>offsets[i])};
+      triangleOffsets:OffsetArray.from(indices,i=>offsets[i])};
   }
   function sculpt(art,low){
     const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
