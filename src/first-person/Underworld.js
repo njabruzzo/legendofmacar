@@ -1358,9 +1358,11 @@
       const {tools,props}=this.area;
       return !!tools&&this.canReachProp(tools)||props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop));
     }
-    brazierInReach(){
-      if(this.floor.spentBraziers?.[this.s.ix]===true)return null;
+    facingBrazier(){
       return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
+    }
+    brazierInReach(){
+      return this.floor.spentBraziers?.[this.s.ix]===true?null:this.facingBrazier();
     }
     nearby(onDistantKin){
       const p=this.p;
@@ -1581,9 +1583,13 @@
       let distantKin;
       const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
       if(!item){
-        // Tools disappear on search. Explain a repeated Use without marking empty ground.
-        const searched=!this.s.combat&&!distantKin&&this.spentSupplyInReach()&&!this.approach();
-        this.message=searched?'Supplies already searched.':'Move closer and face the object.';
+        this.message='Move closer and face the object.';
+        if(distantKin||this.approach())return;
+        // Both bowls stay visible after their shared rune is spent.
+        const spent=f.spentBraziers?.[ix]===true;
+        if((spent||this.s.focus===3)&&this.facingBrazier())
+          this.message=spent?'Rune already drawn.':'Runes full.';
+        else if(!this.s.combat&&this.spentSupplyInReach())this.message='Supplies already searched.';
         return;
       }
       if(this.interactionGuarded(item.act)){
