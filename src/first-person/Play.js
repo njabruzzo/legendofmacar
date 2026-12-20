@@ -690,7 +690,7 @@
     }
     displayedEnemy=enemy;
   }
-  let approachingKin=false;
+  let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
@@ -793,7 +793,7 @@
     // under the reticle before the next HUD update.
     promptFloor=g.s.n;
     promptRoom=g.s.ix;
-    approachingKin=!!distantKin;
+    approachingTarget=!!distantKin;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -836,6 +836,8 @@
     const usedProp=(spent||searched)&&g.area.props.find(prop=>
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
+    const supply=inspect&&!distantKin&&!searched&&!usedProp&&!fullRunes&&g.distantSupply?.();
+    if(supply)approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -877,6 +879,7 @@
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp?'Supplies already searched':
+      supply?'Move closer to search '+supply:
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
@@ -1958,7 +1961,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if((visible.prompt||approachingKin)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
