@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
-const {Expedition}=require('./Underworld');
+const {Expedition,angle}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
 function reload(fields){
@@ -45,8 +45,53 @@ for(const hz of [30,60,144,240])test('Pursuer plants at the last sighting until 
   assert.equal(m.moveForward,0);
   assert.equal(m.moveSide,0);
   assert(Math.abs(m.yaw)<1e-8);
+  // A sighting straight ahead needs no pivot.
+  Object.assign(g.p,{x:m.x,y:m.y-3});
   g.world.clear=()=>true;
   g.enemyStep(m,1/hz);
   assert(m.walking);
   assert.equal(m.lost,0);
+});
+
+for(const hz of [30,60,144])test('An orc turns before pursuing a rear sighting after a pillar search at '+hz+' Hz',()=>{
+  const g=fresh();
+  g.spawn(0,['orc'],false);
+  const m=g.floor.foes[0][0],post=g.area.posts[1];
+  g.mobs=[m];
+  const last={x:post.x+1.4,y:post.y};
+  Object.assign(m,{x:post.x+3,y:post.y,mode:'chase',last,travelled:0,yaw:-Math.PI/2,cd:5,lost:0});
+  Object.assign(g.p,{x:post.x-1.1,y:post.y});
+  assert(g.world.free(g.p.x,g.p.y,.29)&&!g.world.clear(m,g.p));
+  for(let i=0;i<hz*2;i++)g.enemyStep(m,1/hz);
+  assert(!m.walking&&Math.abs(m.x-last.x)<1e-8);
+  g.p.x=m.x+4;
+  assert(g.world.free(g.p.x,g.p.y,.29)&&g.world.clear(m,g.p));
+  for(let i=0;i<hz;i++){
+    const yaw=m.yaw;
+    g.enemyStep(m,1/hz);
+    assert(Math.abs(angle(m.yaw-yaw))<=7/hz+1e-8);
+    if(!i)assert(!m.walking);
+    if(m.walking)assert(m.moveForward>=-1e-8);
+  }
+  assert(m.x>last.x+.5);
+});
+
+test('Saving during a rear pivot preserves the turn without an extra stride',()=>{
+  const [g,m]=reload({yaw:Math.PI,travelled:0,cd:3,lost:1});
+  m.last={x:m.x,y:m.y};
+  Object.assign(g.p,{x:m.x,y:m.y-4});
+  g.world.clear=()=>true;
+  g.enemyStep(m,.02);
+  assert(m.pivoting&&!m.walking);
+  const resumed=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+  const orc=resumed.floor.foes[0][0];
+  resumed.world.clear=()=>true;
+  for(let i=0;i<30;i++){
+    g.enemyStep(m,.02);
+    resumed.enemyStep(orc,.02);
+    assert.equal(orc.walking,m.walking);
+    assert(Math.abs(angle(orc.yaw-m.yaw))<1e-8);
+    assert(Math.abs(orc.travelled-m.travelled)<1e-8);
+  }
+  assert(orc.travelled>0);
 });

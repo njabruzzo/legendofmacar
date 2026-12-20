@@ -2371,6 +2371,10 @@
         if(!flight)return;
         goal=flight.goal;velocity=flight.speed;
       }else if(m.mode==='chase'){
+        // Reacquiring Macar behind a completed search needs the same
+        // planted turn as a patrol alert. Keep moving chases uninterrupted.
+        if(sight&&m.lost>0&&m.last&&dist(m,m.last)<stepThreshold&&
+          Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(m.lost>5||d>18||beyondPursuit(m,m)){
           m.mode='return';m.crossedHall=false;m.wind=0;return;
