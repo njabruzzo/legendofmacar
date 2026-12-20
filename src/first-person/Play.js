@@ -534,10 +534,10 @@
   function guidePrompt(distantKin,nearKin){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
+    const pin=g.floor.pin!=null?'Compass follows your map pin.':'';
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
-      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. Follow the compass diamond next.':
-      g.floor.pin!=null?'Compass follows your map pin.':
-      g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.';
+      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. '+(pin||'Follow the compass diamond next.'):
+      pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
     return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
