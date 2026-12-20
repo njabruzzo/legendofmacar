@@ -12,7 +12,7 @@ FoePosition reproduced a cleanup crash after loading a defeated enemy with a dam
 
 ## Companion contact order
 
-KinSequence checks that two companions striking the same foe roll in contact order. Verify a sweep after Talpor hits and Orbo misses at both 50 and 120 Hz, including after reload.
+KinSequence checks that two companions striking one or more foes roll in contact order. Verify a sweep after Talpor hits and Orbo misses at both 50 and 120 Hz, including after reload.
 
 ## Hall of Names and Throne Room
 

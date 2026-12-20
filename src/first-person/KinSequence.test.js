@@ -5,25 +5,34 @@ require('./Adventure.test');
 const {Expedition}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-for(const hz of [50,60,90,120,144,240])for(const tie of [false,true]){
-  test((tie?'Orbo wins a tie with Talpor':'Talpor hits before Orbo')+' at '+hz+' Hz',()=>{
+for(const hz of [50,60,90,120,144,240])for(const [tie,pair] of [[false,false],[true,false],[false,true]]){
+  test((tie?'Orbo wins a tie with Talpor':'Talpor hits before Orbo')+(pair?' on separate targets':'')+' at '+hz+' Hz',()=>{
     const g=new Expedition(book,null,()=>.95);
     g.mobs=[];
-    g.spawn(0,['goblin'],false);
+    g.spawn(0,pair?['goblin','goblin']:['goblin'],false);
     g.s.scout=3;
     g.s.party[3].up=g.s.party[4].up=true;
-    const m=g.mobs[0];
-    Object.assign(m,{x:g.p.x,y:g.p.y-1.8,sx:g.p.x,sy:g.p.y-1.8,hp:100,max:100,yaw:Math.PI});
+    const [m,other]=g.mobs;
+    for(const [i,foe] of g.mobs.entries()){
+      const x=g.p.x+i*1.7,y=g.p.y-1.8;
+      Object.assign(foe,{x,y,sx:x,sy:y,hp:100,max:100,yaw:Math.PI});
+    }
     g.alert(0);
     m.cd=.245;
+    if(other)other.cd=5;
     g.s.combat.kin=[0,10,10,.115,tie ? .045 : .035];
     g.s.combat.prayer=10;
-    for(let i=0;i<150;i++)g.tick(.005);
+    // Switch lock after Talpor commits, before Orbo chooses a target.
+    for(let i=0;i<150;i++){
+      if(pair)g.locked=i<14?other:m;
+      g.tick(.005);
+    }
+    g.locked=null;
 
     // Spirit fire lands at 5 ms (15 ms for a tie), bash at 15 ms, sweep at 75 ms.
     for(const ally of [3,4]){
       const a=g.company.find(actor=>actor.ally===ally);
-      assert.equal(a.enemy,m);
+      assert.ok(a.enemy===(pair&&ally===4?other:m));
       assert.ok(Math.abs(a.wind-(ally===4&&!tie ? .005 : .015))<1e-9);
     }
     assert.ok(Math.abs(m.wind-.075)<1e-9);
@@ -32,7 +41,8 @@ for(const hz of [50,60,90,120,144,240])for(const tie of [false,true]){
     g.rng=()=>++rolls===4?0:.95;
     const expected=g.s.party[0].hp-(tie?0:6);
     for(let t=0;t<.1-1e-9;t+=1/hz)g.tick(Math.min(1/hz,.1-t));
-    assert.equal(m.hp,87);
+    assert.equal(m.hp,pair?100:87);
+    if(other)assert.equal(other.hp,87);
     assert.equal(g.s.party[0].hp,expected);
     assert.equal(m.outcome,tie?'interrupted':'hit');
     const loaded=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.95);
