@@ -2,6 +2,8 @@
 
 ## Touch prompts and the action bar
 
+At 320 × 240 with a bottom inset, Chrome could redirect the joystick center to Strike. Reserve the left side of the action bar for movement and stack exploration controls above Use. The recruitment smoke test taps the stick with both side insets and checks the party, training, tools and six actions. Verify drag plus Dig and reverse movement near the home indicator on hardware.
+
 With a bottom inset at 480 × 280, tapping the lower edge of Draw one rune could drink a potion. Keep Use and Approach above the bar, including while steering. Check both lower edges on hardware with either cutout orientation. Exploration hints and tiny-screen reticle overlap still need review.
 
 ## Shared brazier charge
@@ -614,3 +616,15 @@ GoblinFlight checks that the fleeing King reports Macar to his guard behind the 
 ## Awakening beside a pinned route
 
 AwakeningCompass checks visible and accessible directions when Talpor is within reach and the compass points to a map pin. Clearing the pin restores guidance to Fendur.
+
+## Short stick movement with keyboard sneak
+
+TouchSneak covers both release orders for C and a stick drag completed between frames. A 30 ms stride now travels 0.0504 m once without spending stamina. Check on a touchscreen with a keyboard attached.
+
+## Brief strafes with keyboard movement
+
+BetweenFrames checks a 30 ms touch strafe while holding W or Up. Displacement matches the same gesture with a frame at release. Check on a tablet with a keyboard.
+
+## Changing pace during a short drag
+
+BetweenFrames checks a 60 ms stick drag split between walking and sprinting before release. Both orders preserve distance and stamina. Cancelling discards the unsampled drag. A late sprint preserves recovery before and after the gesture when its timestamps fall inside the frame.

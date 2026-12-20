@@ -57,6 +57,7 @@
         }
         return false;
       }
+      if(obj===g?.s&&obj.combat)obj=g.combatSnapshot();
       // Keep a fight and its retry history in the same atomic storage write.
       const saved=(key===saveId||key===checkpoint)&&needsRetry(obj)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;
@@ -443,7 +444,7 @@
     if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
-      run:k('shift')||pad.forward>.9,sneak:sneakHeld(),
+      run:k('shift')||stickSprints(pad.forward),sneak:sneakHeld(),
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
       attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
@@ -684,6 +685,7 @@
     }
     displayedEnemy=enemy;
   }
+  let approachingKin=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
@@ -786,6 +788,7 @@
     // under the reticle before the next HUD update.
     promptFloor=g.s.n;
     promptRoom=g.s.ix;
+    approachingKin=!!distantKin;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -1845,23 +1848,45 @@
     const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
     const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
+    const changes=stride?.changes??thumb?.paceChanges;
+    // Released drags use contact duration even when event and frame clocks differ.
+    const timedStride=stride&&stride.start>=now-elapsed*1000&&changes[changes.length-1].at<=now;
+    const timelineEnd=stride&&!timedStride?stride.start+elapsed*1000:now;
     if(elapsed>0){
       mouse.stride=null;
-      if(age>0&&thumb&&(pad.side||pad.forward))thumb.sampled=true;
+      if(age>0&&thumb&&(pad.side||pad.forward)){
+        thumb.sampled=true;
+      }
     }
     let remaining=0,initial;
-    if(age<elapsed-1e-9){
+    if(timedStride){
+      // Recovery and combat timers advance before a late drag begins.
+      remaining=Math.max(0,elapsed-(now-stride.start)/1000);
+      initial=input;
+    }else if(age<elapsed-1e-9){
       // Keep keyboard movement and other actions before the stick moved.
       remaining=elapsed-Math.max(0,age);
-      initial={...input,side:input.side-pad.side,forward:input.forward-pad.forward,run:held.has('shift')};
-    }else if(stride&&!input.side&&!input.forward){
-      // A drag released between frames spends only its deflected time.
-      remaining=Math.min(elapsed,stride.seconds);
-      initial={...input,side:stride.side,forward:stride.forward,
-        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
+      initial={...input,side:input.side-pad.side,
+        forward:input.forward-pad.forward,
+        run:held.has('shift')};
     }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
+    let index=0;
     while(elapsed>0&&!panel){
+      // Each crossing ends the preceding pace. Split ticks at that instant,
+      // leaving events newer than the animation timestamp for the next frame.
+      while(!remaining&&changes&&index<changes.length){
+        const previous=changes[index++];
+        if(!Number.isFinite(previous.at)||(!stride&&previous.at>performance.now()))continue;
+        const age=(timelineEnd-previous.at)/1000;
+        if(age>=elapsed-1e-9)continue;
+        if(!stride&&age<0)index--;
+        remaining=age<=1e-9?elapsed:elapsed-age;
+        initial={...input,side:input.side-pad.side+previous.side,
+          forward:input.forward-pad.forward+previous.forward,
+          sneak:input.sneak||!!stride?.sneak,
+          run:!stride?.sneak&&(held.has('shift')||stickSprints(previous.forward))};
+      }
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
       const span=remaining||elapsed;
@@ -1870,6 +1895,10 @@
       if(remaining)remaining-=dt;
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
+    }
+    if(changes&&index&&thumb?.paceChanges===changes){
+      if(index===changes.length)thumb.paceChanges=null;
+      else changes.splice(0,index);
     }
     if(now-autosave>2250){
       autosave=now;
@@ -1882,7 +1911,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if(visible.prompt&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if((visible.prompt||approachingKin)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -2142,17 +2171,25 @@
     }
   });
   const stickDeadZone=6;
+  function stickSprints(forward){return forward>.9;}
   function sampleStick(e){
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
     if(distance>stickDeadZone){
       thumb.canTap=false;
       // A reversal starts a new stride. Never replay the previous hold backwards.
       if(u*pad.side+v*pad.forward<=0){
+        thumb.paceChanges=null;
         thumb.deflectedAt=e.timeStamp;
+        // A complete stride between frames may outlive either sneak input.
+        thumb.strideSneak=sneakHeld();
         thumb.sampled=false;
+      }else if(stickSprints(pad.forward)!==stickSprints(v/k)){
+        // Preserve the sampled pace until the stick crosses the sprint threshold.
+        (thumb.paceChanges??=[]).push({at:e.timeStamp,side:pad.side,forward:pad.forward});
       }
       pad.side=u/k;pad.forward=v/k;
     }else{
+      thumb.paceChanges=null;
       thumb.deflectedAt=null;
       pad.side=pad.forward=0;
     }
@@ -2246,7 +2283,11 @@
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
         if(cmd==='use')mouse.usedTouch=tap.id;
-        if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
+        if(cmd==='dodge'&&tap.direction){
+          // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
+          const {side,forward}=inputs();
+          dispatch(cmd,{side:side+tap.direction.side,forward:forward+tap.direction.forward});
+        }
         else activateButton(hit);
       }
       return;
@@ -2258,8 +2299,10 @@
         const start=thumb.deflectedAt;
         sampleStick(e);
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
-        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.sneak||!held.has('c'))){
-          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.sneak,seconds:(e.timeStamp-start)/1000};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.strideSneak||!held.has('c'))){
+          const changes=thumb.paceChanges??[];
+          changes.push({at:e.timeStamp,side:pad.side,forward:pad.forward});
+          mouse.stride={start,changes,sneak:thumb.strideSneak};
         }
       }
       // Track the complete drag, including a return to the starting point.
