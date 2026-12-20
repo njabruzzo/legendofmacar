@@ -19,6 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
+  const useAngle=.67;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1459,7 +1460,6 @@
       // visible front brother when the aim angles are indistinguishable.
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
-      const useAngle=.67;
       let beyondAngle=Infinity,distant=null,direct=null;
       let best=null,score=Infinity;
       for(const item of this.items){
@@ -1489,12 +1489,11 @@
         onDistantKin?.(distant);
         return null;
       }
-      // A quest selected by proximity alone can be beside Macar while he
-      // aims straight at supplies. Keep other forward targets in priority.
-      if(best){
-        const diff=Math.abs(angle(bearing(p,best)-p.yaw));
-        if(diff<useAngle||diff<=Math.PI/2&&!supplyFallbacks.has(best.act))return best;
-      }
+      // A nearby brother or seal beside Macar can yield to a direct
+      // supply search without yielding to clues or fires off to the side.
+      const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
+      const lateral=diff<=Math.PI/2;
+      if(diff<useAngle||lateral&&!best.dormant&&best.act!=='panel'&&!supplyFallbacks.has(best.act))return best;
       // In the Wolf Den a plate behind Macar can outrank the mound he
       // faces, or vice versa. Never reach for guarded earth over a plate.
       if(direct&&((best?.act==='dig'&&direct.act==='trap')||
@@ -1522,10 +1521,11 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
+      if(lateral&&best.act==='panel')return best;
       if(questFallback){
         // Looking straight at a candle should not wake the brother behind us.
         if(!this.s.combat){
-          const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
+          const candle=!lateral&&best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
@@ -3344,6 +3344,6 @@
       }
     }
   }
-  const api={Expedition,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);
