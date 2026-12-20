@@ -21,7 +21,7 @@ for(const art of [...Object.keys(catalog),...Object.keys(prototypeCatalog)])for(
   const actor={art,size:1.2,x:1,y:2,phase:.8};
   for(const changes of [{},{walking:true,travelled:.35,moveForward:.5,moveSide:.5},
     {walking:false,wind:.12,attack:'Slam'},{wind:0,recovery:.42,outcome:'block'},
-    {recovery:0,flash:.16},{fallenAt:1},{risingAt:3},
+    {recovery:0,flash:.16},{spirit:true},{flash:0},{spirit:false},{fallenAt:1},{risingAt:3},
     {fallenAt:null,risingAt:null,flash:0,casting:true,wind:.2,attack:'Cast'}]){
     Object.assign(actor,changes);
     for(const yaw of [0,.4,-2.8])for(const quiet of [false,true]){

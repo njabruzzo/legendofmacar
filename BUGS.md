@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Phone encounter stats
+
+At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. At 640 × 360 it also checks that the rune ward fits between health and range. Verify on a phone while using Track during an attack.
+
+## Short phone combat warnings
+
+At 320 × 480 the resting joystick crossed the first word of poisoned block warnings. The Chrome smoke test checks five captions against the stick and action bar. It also checks that the Fire Giant damage notice clears Draw one rune. Repeat with a thumb on the stick during a slam on a phone.
+
 ## Bones beside a brazier
 
 BrazierBones checks a quick turn between remains and an unspent brazier. Verify on touch that the first tap updates the prompt and only a second tap draws the rune.

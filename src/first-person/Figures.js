@@ -536,12 +536,15 @@
     // A moving actor only needs positions refreshed unless its hit flash
     // or spirit tint changes. UVs were initialized with the stream.
     const shade=buf.hit!==hit||buf.spirit!==m.spirit;
-    const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
-    for(let i=0,k=0;i<tri.length;i++,k+=8){
-      const idx=tri[i],p=skin.triangleOffsets[i];
+    const offsets=skin.triangleOffsets;
+    for(let i=0,k=0;i<offsets.length;i++,k+=8){
+      const p=offsets[i];
       out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
-      if(shade){
-        const q=6*idx,tone=v[q+5];
+    }
+    if(shade){
+      const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
+      for(let i=0,k=0;i<tri.length;i++,k+=8){
+        const tone=v[6*tri[i]+5];
         out[k+5]=r*tone;out[k+6]=g*tone;out[k+7]=b*tone;
       }
     }
