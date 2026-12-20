@@ -47,6 +47,18 @@ for(const act of ['tooth','ritual','smash']){
     assert.equal(g.nearby()?.act,'barrel');
     use();
     assert(g.floor.searched.includes(ix));
+    // Backing out of reach must not transfer Use to a quest behind Macar.
+    pose(2.55);
+    const afterSearch=g.s.bag.gp;
+    use();
+    assert.equal(g.s.bag.gp,afterSearch);
+    assert.equal(g.s.flags.set,set);
+    assert.equal(g.altarTeeth,teeth);
+    assert.equal(g.s.smashes,0);
+    assert.match(elements.hint.innerHTML,/Supplies already searched/i);
+    g.p.yaw=yaw+.2;
+    assert.equal(g.nearby()?.act,act);
+    pose(2.35);
     faceRear();
     assert.equal(g.nearby()?.act,act);
     use();

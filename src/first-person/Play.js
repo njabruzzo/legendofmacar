@@ -836,7 +836,7 @@
     const usedProp=(spent||searched)&&g.area.props.find(prop=>
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
-    const supply=inspect&&!distantKin&&!searched&&!usedProp&&!fullRunes&&g.distantSupply?.();
+    const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     if(supply)approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
@@ -878,7 +878,7 @@
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
-      usedProp?'Supplies already searched':
+      usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply:
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
