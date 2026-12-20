@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Guard warnings while turning
+
+GuardCostHint checks that crossing the guard arc updates the block cost on the next frame even when the attack stays in the same sector. Confirm on a phone while a companion calls out during an orc slam.
+
 ## Pending defeats
 
 FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
