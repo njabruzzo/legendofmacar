@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Rune tap over a pressure plate
+
+On VI, IX and X the Disarm button can replace Draw one rune under the same finger. PlateRepeat now verifies that the next rapid tap leaves a rear plate armed and Macar unharmed. Turning toward it or deliberately tapping later still attempts a disarm.
+
 ## Ending keyboard focus
 
 Enter could trigger a hidden Retry or reopen the restart prompt after Cancel. Victory and defeat now focus the heading. Tab reaches the first enabled action. TerminalFocus covers checkpoint returns and safe Cancel defaults.
