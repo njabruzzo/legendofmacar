@@ -114,3 +114,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Directional sound · BoltAudio checks both listener turns, centered overlaps and muted effects for dragon breath, ember flare and gallery impacts. Listen on headphones for balance against the warning tones.
 
 - Gallery lightning · GalleryCue checks the escape arrow after moving off center and turning on both input modes. Check warning width in portrait and exit near a wall on floor V.
+
+- Keyboard and captured mouse turns · SwipePrompt checks the first frame of a target change in West Rats. Verify Arrow Left or a captured turn followed immediately by Use at the crystal.

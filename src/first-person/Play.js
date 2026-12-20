@@ -670,6 +670,7 @@
   let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
+    mouse.lookChanged=false;
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -1815,8 +1816,8 @@
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
-    // A short step can change the target before the next prompt refresh.
-    else if(visible.prompt&&(moving||input.side||input.forward))hud();
+    // A short step or turn can change the target before the next prompt refresh.
+    else if(visible.prompt&&(moving||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -1978,7 +1979,10 @@
     }
   });
   document.addEventListener('mousemove',e=>{
-    if(!panel&&g&&document.pointerLockElement===game)look(e.movementX,e.movementY);
+    if(!panel&&g&&document.pointerLockElement===game){
+      look(e.movementX,e.movementY);
+      if(e.movementX||e.movementY)mouse.lookChanged=true;
+    }
   });
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
