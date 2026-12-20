@@ -1281,7 +1281,10 @@
             const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(limit?' · '+limit:'');
             return simple('trade',label,id,'',!!limit||s.bag.gp<cost);
           }).join('')+
-          (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
+          // Keep the sale's space so a second tap cannot buy the item above it.
+          (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):
+            detail?.toothSale?'<div class="choice" role="status">Bronze tooth sold · +'+detail.toothSale+' gold</div>':'');
+        break;
       case 'travel':
         title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+floors.map((name,n)=>n&&Object.hasOwn(s.floors,n)?simple('go',roman(n)+' · '+name,n,'',n===s.n):'').join('');break;
       case 'descend':
@@ -1784,7 +1787,10 @@
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
+    const sellingTooth=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze;
+    const goldBefore=g.s.bag.gp;
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    if(sellingTooth&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-goldBefore};
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
     if(cmd==='forgeSearch')detail={forgeResult:g.message};

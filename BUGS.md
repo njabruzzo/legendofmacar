@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Bronze tooth sale on short screens
+
+At 480 × 280 the sale button disappeared and a second tap bought starmetal for 25 gold. Keep a receipt in the sale row until the shop closes. Recheck rapid taps on a physical phone and confirm the balance after reload.
+
 ## Touch Use opening a dialog
 
 At the Floor IX Field Forge, a single tap on Visit the forge also brewed a potion when Chrome redirected the click to the new recipe at 640 × 360. Check that opening leaves ingredients intact, a separate tap brews once and reloading preserves the result. Repeat on a physical phone.
