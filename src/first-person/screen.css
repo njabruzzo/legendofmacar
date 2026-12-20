@@ -135,6 +135,14 @@ dialog.map{width:min(670px,94vw)}
   .pack .inner>small,.pack .ornament{display:none}
   .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
 }
+.shop .sheet .row{display:block;text-align:center;min-height:44px;padding:6px}
+@media (max-width:479px),(max-height:279px),(orientation:portrait){
+  dialog.shop{scroll-padding-top:50px}
+  .shop .dismiss{position:sticky;top:0;z-index:2;width:44px;height:44px;margin:0 2px -44px auto;outline-offset:-4px}
+  .shop .inner{padding:0 12px 12px}
+  .shop .inner>small{position:sticky;top:0;z-index:1;display:grid;align-items:center;min-height:44px;margin:0 -12px 8px;padding:0 46px;font-size:14px;letter-spacing:.08em;background:#101b1e;border-bottom:1px solid #826542}
+  .shop .sheet>div{min-width:0}
+}
 dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
 .inner>small{display:block;padding:0 14px;margin-bottom:9px}
@@ -370,7 +378,9 @@ dialog{touch-action:pan-y;cursor:auto}
   .shop .inner h1{grid-area:1/1;align-self:center;font-size:19px}
   .shop .ornament{display:none}
   .shop .sheet{grid-area:2/1/6/2;flex-direction:column;justify-content:center;text-align:center;gap:6px;margin:0}
-  .shop .sheet>.sprite{height:100px;width:100%;object-fit:contain}
+  .shop .sheet>div{flex:0 0 auto;width:100%}
+  .shop .sheet .row{margin-top:4px;font-size:13px}
+  .shop .sheet>.sprite{min-height:0;height:90px;width:100%;object-fit:contain}
   .shop blockquote{font-size:14px;line-height:1.15;margin:0}
   .shop .choice{grid-column:2;min-height:44px;margin:0;padding:4px;font-size:13px;line-height:1.15;align-content:center}
 

@@ -1197,6 +1197,17 @@
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
+  function oreAdvice(){
+    const id='star_hammer';
+    if(g.s.gear.includes(id))return 'Star-Peen Hammer owned';
+    const {current,upgrade}=g.gearFit(id);
+    const {ok,missing}=CraftingEngine.canCraft(id,g.craftBridge());
+    const needs=Object.entries(missing||{}).filter(([item])=>item!=='starmetal')
+      .map(([item,count])=>count+' '+item);
+    const fit=upgrade?'':'Weaker than '+gear[current][0];
+    const status=ok?'Ready to craft':needs.length?'Need '+needs.join(', '):'';
+    return [fit,status].filter(Boolean).join(' · ');
+  }
   function forgeTools(){
     const {n,ix,combat}=g.s;
     // Like Search room, this uses the room's single roll, even facing the anvil.
@@ -1294,10 +1305,14 @@
           simple('chooseCrown','Wear it · 2 extra damage per attack','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
-        t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
+        t='<div class="sheet">'+pic('noz')+'<div><blockquote>'+
+          (s.gear.includes('star_hammer')?'“The king owns everything in these tunnels. I just help it change hands.”':
+            '“A bit of starmetal for a Star-Peen Hammer?”')+'</blockquote>'+
+          button('forge','Field crafting','Field crafting','row','shop')+'</div></div>'+
           MacarFirst.tradeGoods.map(({id,name,cost})=>{
             const limit=g.tradeLimit(id);
-            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(limit?' · '+limit:'');
+            const hint=id==='starmetal'?oreAdvice():limit;
+            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(hint?' · '+hint:'');
             return simple('trade',label,id,'',!!limit||s.bag.gp<cost);
           }).join('')+
           // Keep the sale's space so a second tap cannot buy the item above it.
@@ -1642,6 +1657,7 @@
       return;
     }
     if(!g||sceneLost)return;
+    if(cmd==='forge'&&arg==='shop'&&panel!=='shop')return;
     if(cmd==='camp'&&arg==='pack'&&panel!=='pack')return;
     if(cmd==='pack'&&arg==='camp'&&(panel!=='camp'||detail!=='pack'))return;
     // A delayed activation must still belong to the open encounter.
@@ -2055,6 +2071,7 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
+      else if(panel==='shop'&&keys[k]==='forge')dispatch('forge','shop');
       else if(panel==='pack'&&keys[k]==='camp')dispatch('camp','pack');
       else if(panel==='camp'&&detail==='pack'&&keys[k]==='pack')dispatch('pack','camp');
       else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
