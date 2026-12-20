@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Interaction prompts during a drag
+
+A held touch or mouse drag could leave the old action on screen until release or the next timed refresh. Refresh lost actions and approach hints on the first frame. Keep the second-finger safeguard between two actions. ReachSupply checks both directions in King Hall.
+
 ## Backing away from searched barrels
 
 After F or a step back to 2.55 m, repeated Use could buy a tooth or strike the altar behind Macar. Keep the searched cue on visible barrels through 4 m of direct aim. Hidden picks stay silent. ReachSupply checks payment and altar state before and after turning.
