@@ -1446,6 +1446,15 @@
       }
     }
     modal.scrollTop=0;
+    // Read the preview before a second Enter can spend the last ration.
+    if(kind==='camp'&&arg==='pack'){
+      const heading=modal.querySelector('#dialog-title');
+      if(heading){
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        return;
+      }
+    }
     if(kind==='pack'&&arg==='camp'){
       const camp=modal.querySelector('[data-cmd="camp"]');
       camp?.focus();

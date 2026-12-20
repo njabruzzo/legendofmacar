@@ -93,3 +93,26 @@ test('Delayed camp and pack buttons cannot reopen dismissed dialogs',async()=>{
   click('pack','camp');
   assert(!modal.open);
 });
+
+test('Camp from Pack focuses the preview title and returns focus to Make camp',async()=>{
+  const {listeners,elements:{modal},document}=await boot();
+  const control=name=>({name,focus(){document.activeElement=this;}});
+  const title=control('title'),camp=control('Make camp'),rest=control('Rest'),close=control('Close');
+  modal.querySelector=selector=>{
+    if(selector==='#dialog-title')return title;
+    if(selector==='[data-cmd="camp"]'&&modal.className==='pack')return camp;
+    if(selector==='.primary:not(:disabled)'&&modal.className==='camp')return rest;
+    if(selector==='button:not(:disabled)')return close;
+    return null;
+  };
+  const key=key=>listeners.keydown({key,preventDefault(){}});
+  key('i');
+  key('t');
+  assert.equal(document.activeElement,title);
+  assert.ok(title.tabIndex===-1||/<h1 [^>]*tabindex="-1"/.test(modal.innerHTML));
+  key('i');
+  assert.equal(document.activeElement,camp);
+  key('i');
+  key('t');
+  assert.equal(document.activeElement,rest);
+});
