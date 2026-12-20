@@ -132,3 +132,29 @@ test('Flight resumes from the saved pose, reroutes around props and repairs a co
     assert.ok(king.cornered&&king.y<9.2,'Route from '+x+', '+y);
   }
 });
+
+test('The fleeing King reports a visible attacker to his guard behind a pillar',()=>{
+  const g=lair(()=>.6),m=g.goblinKing,guard=g.floor.foes[m.ix][1];
+  g.alert(m.ix);
+  guard.last={x:44,y:11};
+  Object.assign(g.p,{x:45.5,y:20.75});
+  assert(g.world.free(g.p.x,g.p.y,.35)&&g.world.clear(m,g.p)&&!g.world.clear(guard,g.p));
+  wound(g,7);
+  assert(g.fx.morale.escort);
+  const y=guard.y;
+  g.p.x+=.1;
+  g.enemyStep(guard,.02);
+  assert.deepEqual(guard.last,{x:45.5,y:20.75});
+  assert(guard.y>y);
+});
+
+test('The King cannot report Macar through the north pillar',()=>{
+  const g=lair(()=>.6),m=g.goblinKing,guard=g.floor.foes[m.ix][1];
+  g.alert(m.ix);
+  const reported={x:g.p.x,y:g.p.y};
+  Object.assign(g.p,{x:44,y:10.5});
+  assert(g.world.free(g.p.x,g.p.y,.35)&&!g.world.clear(m,g.p)&&!g.world.clear(guard,g.p));
+  wound(g,7);
+  assert(g.fx.morale.escort);
+  assert.deepEqual(guard.last,reported);
+});
