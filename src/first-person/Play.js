@@ -2182,12 +2182,13 @@
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
     else if(cmd==='use'){
       mouse.touchUsePending=true;
-      // A rapid repeat can land on a new action behind Macar at the same screen position.
+      // A rapid repeat can land on an off-axis action at the same screen position.
       if(prior&&prior.floor===g.s.n&&prior.ix===g.s.ix&&
         e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250&&
         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12){
         const item=g.nearby();
-        if(item?.act===prior.act&&Math.cos(bearing(g.p,item)-g.p.yaw)<0){
+        const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
+        if(item?.act===prior.act&&(diff>Math.PI/2||prior.act==='panel'&&diff>=MacarWorld.useAngle)){
           mouse.usedTouch=e.pointerId;
           return;
         }

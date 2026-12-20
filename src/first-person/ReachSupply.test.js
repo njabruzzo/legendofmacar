@@ -161,3 +161,39 @@ for(const [level,ix,act] of [[2,23,'tooth'],[8,3,'hammer']]){
     if(level===2)assert.equal(g.s.bag.gp,gold-1);
   });
 }
+
+for(const [level,ix,x,y,act,supply] of [
+  [1,0,34.97,62.35,'talpor','barrel'],
+  [6,9,52.45,16.02,'panel','tools']
+]){
+  test('Direct aim at '+supply+' keeps '+act+' to the side until Macar turns',async()=>{
+    const {game:g,frame,elements}=await boot();
+    for(let i=2;i<=level;i++){g.floor.lever=true;g.travel(i);}
+    g.s.ix=ix;
+    if(level===6){
+      g.alert(ix);
+      for(const m of g.floor.foes[ix])m.hp=0;
+      g.cleanup();
+    }
+    Object.assign(g.p,{x,y,yaw:0,pitch:-.35});
+    assert(g.world.free(x,y,.29));
+    const side=g.items.find(o=>o.ix===ix&&o.act===act);
+    const turn=Math.atan2(side.x-x,y-side.y);
+    assert(Math.abs(turn)>.67&&Math.abs(turn)<Math.PI/2);
+    frame(100);
+    assert.equal(g.nearby()?.act,supply);
+    g.command('use');
+    assert(g.floor.searched.includes(ix));
+    if(supply==='barrel'){
+      g.command('use');
+      frame(100);
+      assert.equal(g.allies,0);
+      assert.match(elements.hint.innerHTML,/Supplies already searched/);
+    }else assert(!g.floor.open[ix]);
+    g.p.yaw=turn;
+    assert.equal(g.nearby()?.act,act);
+    g.command('use');
+    if(act==='talpor')assert.equal(g.allies,1);
+    else assert(g.floor.open[ix]);
+  });
+}
