@@ -2995,9 +2995,15 @@
       }
       // Resolve committed companion actions at contact. A prayer can prevent
       // a lethal hit and a bash can open a riposte before the maul lands.
-      // Enemies still win ties. kinStep validates each target at contact.
+      // Enemies still win ties. A discarded attack must not advance other foes.
       if(this.s.combat)for(const a of this.company){
-        if(a.ally&&a.wind>0&&beforeExpiry(a.wind,dt))(contacts??=[]).push(a.wind);
+        if(!a.ally||!(a.wind>0)||!beforeExpiry(a.wind,dt))continue;
+        const m=a.enemy;
+        // Talpor heals the party even if the selected enemy has fallen.
+        if(!a.restore&&(!(m?.hp>0)||m.mode!=='chase'||!this.mobs.includes(m)||this.suspended(m)))continue;
+        const later=wind=>windDue(wind,dt)&&beforeExpiry(a.wind,wind);
+        if(a.restore||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
+          (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
       // at the same instant across frame rates.
