@@ -1094,9 +1094,11 @@
       }
       if(!a.casting){swingArc(a,z,true,paint);return;}
       const e=a.enemy,life=a.wind?1-a.wind/a.duration:0;
-      if(e){
+      if(a.restore&&a.wind){
+        paint('aura',a,z+k*.72-.34,.68,.68,.5+life*1.35,.1);
+      }else if(e){
         const end={x:e.x,y:e.y,z:source.floorAt(e.x,e.y)+e.size*.52};
-        const u=a.restore?0:clamp((life-.52)/.48,0,1);
+        const u=clamp((life-.52)/.48,0,1);
         const at={x:a.x+(end.x-a.x)*u,y:a.y+(end.y-a.y)*u};
         const h=z+k*.72+(end.z-z-k*.72)*u;
         paint('aura',at,h-.34,.68,.68,.5+life*1.35,.1);
