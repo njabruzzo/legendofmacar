@@ -2029,6 +2029,11 @@
     if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
+  // A second native dismissal can ignore preventDefault and hide the ending
+  // after cancel has restored it. Intentional closes clear panel first.
+  modal.addEventListener('close',()=>{
+    if(panel&&!modal.open)modal.showModal();
+  });
   modal.addEventListener('click',e=>{
     if(e.target!==modal||followsTouchUse(e))return;
     const r=modal.getBoundingClientRect();
