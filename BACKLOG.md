@@ -240,3 +240,7 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 - Gallery runes · MatronRunes checks offensive spells and Shield wall through landing. Verify the picker and character sheet on a phone while aiming at the Matron.
 
 - Eye encounter · GazeAim verifies strike guidance across aim, range, stamina and recovery. Check the flank prompt while approaching under the gaze on a phone.
+
+- Pursuit · SavedPursuit checks stopping and reacquisition at 30, 60, 144 and 240 Hz. Watch a pursuer after breaking sight around a corner, then step back into view.
+
+- Room alerts · RoomAlertAim checks idle and returning orcs behind an entrance pillar. Verify that a second alert redirects search without tracking subsequent hidden movement.

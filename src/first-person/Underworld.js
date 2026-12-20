@@ -1544,6 +1544,8 @@
           Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
         if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
+        // A room alert gives the group one shared position until each foe sees Macar.
+        m.last={x:this.p.x,y:this.p.y};
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
         m.lost=0;
       }
@@ -2157,6 +2159,7 @@
       const guards=this.floor.foes[m.ix].filter(a=>a.key==='goblinBoss'&&a.hp>0);
       for(const guard of guards.slice(0,this.dice(call))){
         guard.mode='chase';guard.lost=0;
+        if(dist(m,this.p)<17&&this.world.clear(m,this.p))guard.last={x:this.p.x,y:this.p.y};
         this.fx.morale.escort=true;
       }
       this.startFlight(m,fleeDelay,fleeLimit);
@@ -2340,6 +2343,7 @@
       // A restored defeat awaits cleanup, but cannot alert or attack.
       if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      const wasWalking=m.walking;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       m.stagger=countdown(m.stagger,dt);
@@ -2371,8 +2375,12 @@
         if(!flight)return;
         goal=flight.goal;velocity=flight.speed;
       }else if(m.mode==='chase'){
+        // A search can stop at the sighting or against cover. Use the same
+        // planted turn as a patrol alert. Keep moving chases uninterrupted.
+        if(sight&&m.lost>0&&m.last&&(!wasWalking||dist(m,m.last)<stepThreshold)&&
+          Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
-        if(m.lost>5||d>18||beyondPursuit(m,m)){
+        if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
@@ -2530,7 +2538,9 @@
         }
       }
       if(!obstructed)m.flank=0;
-      const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
+      // Stop at the last sighting instead of crossing it and reversing every frame.
+      const strideLength=goal===m.last?Math.min(velocity*dt,dist(m,goal)):velocity*dt;
+      const k=strideLength/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
       const rate=m.mode==='chase'?7:4;

@@ -502,3 +502,7 @@ GalleryCue reproduces a missing canDodgeThrough during lightning, flare and brea
 ## Checkpoint availability during conflicts
 
 StaleTab checks menu advice when a newer autosave or write failure coincides with a failed checkpoint read. Reopen the menu to retry. Verify recovery with two browser tabs.
+
+## Goblin escort sighting
+
+GoblinFlight checks that the fleeing King reports Macar to his guard behind the south pillar and preserves the previous report when the north pillar hides Macar from both.
