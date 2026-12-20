@@ -11,7 +11,7 @@ test('Pack text and accessible names compare each item with its own worn slot af
     assert.ok(row,'Missing equipment row for '+id);
     const [,label,attributes,body]=row;
     for(const text of [body.replace(/<[^>]+>/g,''),label]){
-      assert.ok(text.includes(detail),id+' expected '+detail+' in '+text);
+      assert.ok(text.includes(detail+(worn?'':' vs worn')),id+' expected '+detail+' in '+text);
       assert.ok(text.endsWith(worn?'Equipped':'Equip'),text);
     }
     assert.equal(attributes.includes('disabled'),worn);
