@@ -57,3 +57,20 @@ for(const coarse of [false,true])test('A dodge during a maul swing reports the l
   click('powers');
   assert.doesNotMatch(elements.modal.innerHTML,/of play remaining/);
 });
+for(const coarse of [false,true])for(const delay of [0,.4]){
+  test('Empty runes explain recharge on picker and combat sheet, delay='+delay+', touch='+coarse,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse});
+    g.s.combat={round:1};
+    g.s.focus=0;
+    g.timers.swing=delay;
+    const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+    for(const cmd of ['powers','hero']){
+      click(cmd,'0');
+      const html=elements.modal.innerHTML;
+      assert.match(html,/Hit or block to recover a rune/);
+      assert.match(html,/data-cmd="power" data-arg="0"[^>]*disabled/);
+      if(delay)assert.match(html,/finish your attack/);
+      click('close');
+    }
+  });
+}

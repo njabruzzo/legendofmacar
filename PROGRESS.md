@@ -124,3 +124,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Guard recovery · GuardBreakHint verifies the first recovered frame on keyboard and touch. Check the transition while holding Block after a slam.
 
 - Gallery · MaulReachHint checks keyboard and touch guidance against the levitating Matron four metres away. Check notice readability while escaping lightning.
+
+- Empty runes · RuneRecovery checks recharge advice on combat sheets and in Spells during a maul swing. Check portrait layout with the Eye blocking magic.

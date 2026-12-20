@@ -1016,7 +1016,11 @@
     if(g.timers.stun===delay)return 'recover from the stun';
     return g.timers.evade===delay?'finish dodging':'finish your attack';
   }
-  function runeNote(){
+  function runeNote(explainFocus=true){
+    const recharge=explainFocus&&!g.s.focus?'<p class="sub">Hit or block to recover a rune.</p>':'';
+    return recharge+runeRestriction();
+  }
+  function runeRestriction(){
     if(!g.strikeDelay&&airborneRuneTarget())
       return '<p class="sub">Wait for the Matron to land or aim at another foe before casting an offensive rune.</p>';
     if(!g.strikeDelay)return gazeNote();
@@ -1076,7 +1080,7 @@
       s.combat?'Leave combat and rest at camp to call this spirit back.':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return (s.combat||prayerKnown?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+    return (s.combat||prayerKnown?runeNote(!prayerKnown):gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (guide!==null&&!s.combat?simple('guide',guide===0?'Walk alone':'Let '+k.name+' lead',guide):'')+
       (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
