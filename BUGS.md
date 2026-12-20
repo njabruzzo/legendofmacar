@@ -1,8 +1,8 @@
 # Defects and investigations
 
-## Repeat taps after searching supplies
+## Repeat taps after searching or drawing a rune
 
-A quick second tap could open a hidden seal or the Field Forge behind Macar. Apply the same one-tap protection as pressure plates when the supply search succeeds. Turning to the new target, using E or tapping again remains available.
+A quick second tap could open a hidden seal or the Field Forge behind Macar. Apply the same one-tap protection as pressure plates when the search or rune draw succeeds. Turning to the new target, using E or tapping again remains available.
 
 ## Interaction prompts during a drag
 

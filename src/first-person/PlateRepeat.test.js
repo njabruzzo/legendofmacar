@@ -71,25 +71,28 @@ for(const [name,level,ix,act,pose] of [
   });
 }
 
-for(const [level,ix,x,y,act,yaw] of [
-  [1,13,67.67,15.24,'panel'],
-  [5,10,52.033,31.168,'panel',5.707],
-  [9,7,1.68,30.9,'forge']
+for(const [level,ix,x,y,act,source,yaw] of [
+  [1,13,67.67,15.24,'panel','tools'],
+  [5,10,52.033,31.168,'panel','barrel',5.707],
+  [9,7,1.68,30.9,'forge','tools'],
+  [10,7,-.730374,35.898262,'panel','brazier',-.889876]
 ])for(const mode of ['repeat','delay','turn']){
-  test(`Floor ${level} · Search supplies with ${act} behind Macar · ${mode}`,async()=>{
+  test(`Floor ${level} · Use ${source} with ${act} behind Macar · ${mode}`,async()=>{
     const {game:g,frame,elements,document,listeners}=await boot({coarse:true,audio:{innerWidth:480,innerHeight:280}});
     for(let n=2;n<=level;n++){g.floor.lever=true;g.travel(n);}
     g.s.ix=ix;
     const bearing=o=>Math.atan2(o.x-x,y-o.y);
     for(const foe of g.floor.foes[ix]||[])foe.hp=0;
     g.cleanup();
-    Object.assign(g.p,{x,y,yaw:yaw??bearing(g.area.tools),pitch:-.55});
+    const draw=source==='brazier';
+    if(draw)g.s.focus=1;
+    Object.assign(g.p,{x,y,yaw:yaw??bearing(g.area.tools),pitch:draw?-.25:-.55});
     frame(100);
     assert(g.world.free(x,y,.29));
-    assert.equal(g.nearby()?.act,yaw==null?'tools':'barrel');
+    assert.equal(g.nearby()?.act,source);
     const tap=touchUse(document,listeners);
     tap(11,1000);
-    assert(g.floor.searched.includes(ix));
+    assert(draw?g.floor.spentBraziers[ix]:g.floor.searched.includes(ix));
     const rear=g.nearby();
     assert.equal(rear?.act,act);
     assert(Math.cos(bearing(rear)-g.p.yaw)<0);

@@ -2364,7 +2364,7 @@
           const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
           activateButton(hit);
           const next=lastUseTarget?.act;
-          const exposed=next==='trap'||search&&(next==='panel'||next==='forge');
+          const exposed=next==='trap'||next==='panel'||next==='forge';
           if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
             mouse.rearTap={floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
         }else if(cmd==='dodge'&&tap.direction){
