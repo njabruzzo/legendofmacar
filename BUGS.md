@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Finding unsearched tools
+
+A stationary cyan wisp extends the painted glow above unsearched tools in the current room. ToolBundle checks quiet mode, combat, search and reload. Verify on a WebGL phone in II/9 at level aim and while looking down. The resting arm still covers much of the pick at level aim.
+
 ## Search tools in landscape
 
 On short landscape phones the Search tools button could hide the pickaxe. Check the south approach in II/9, VIII/7 and IX/5 at level pitch. The prompt should clear the center of the pile and a single tap should search the pile. Verify on a phone with a display cutout.
