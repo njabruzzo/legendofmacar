@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
 async function encounter(coarse,stamina){
-  const {game:g,elements,frame}=await boot({coarse});
+  const {game:g,elements,frame,listeners}=await boot({coarse});
   g.mobs=[];
   g.spawn(0,['orc'],false);
   const m=g.mobs[0];
@@ -16,7 +16,7 @@ async function encounter(coarse,stamina){
   g.roll=()=>1;
   g.receive(m);
   assert(g.timers.stun>0);
-  return {g,elements,frame};
+  return {g,elements,frame,listeners};
 }
 
 for(const coarse of [false,true])for(const stamina of [12,23]){
@@ -45,5 +45,25 @@ for(const coarse of [false,true])for(const stamina of [12,23]){
     frame(120);frame(80);
     assert.match(elements.hint.innerHTML,/Guard broken/);
     assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
+  });
+}
+
+for(const coarse of [false,true])for(const held of [false,true]){
+  test('First recovered guard frame, touch='+coarse+', held='+held,async()=>{
+    const {g,elements,frame,listeners}=await encounter(coarse,12);
+    if(held){
+      if(coarse)listeners.pointerdown({pointerType:'touch',pointerId:1,button:0,isPrimary:true,
+        target:{closest:()=>({dataset:{cmd:'guard'}})}});
+      else listeners.keydown({key:'2',code:'Digit2',preventDefault(){}});
+    }
+    frame(70);
+    for(let i=0;i<5;i++)frame(110);
+    assert(g.timers.stun>0&&g.timers.stun<.016);
+    assert.match(elements.hint.innerHTML,/Guard broken/);
+    frame(16);
+    assert.equal(g.timers.stun,0);
+    assert.doesNotMatch(elements.hint.innerHTML,/Guard broken/);
+    assert.equal(!!g.guarding,held);
+    if(held)assert.match(elements.hint.innerHTML,/Guarding/);
   });
 }
