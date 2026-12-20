@@ -2021,6 +2021,57 @@ async function checkNozShop(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+async function checkCloakTap(p,vp){
+  if(vp!=='phone')return;
+  const id='legendofmacar.underworld.book1.v2',forge='#modal.forge[open]';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    Object.assign(g.s.bag,{hide:2,silk:1,starmetal:1,ironstone:2,timber:1});
+    return g.s;
+  });
+  const session=await p.createCDPSession();
+  try{
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+    const seed=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#tools [data-cmd="menu"]');
+    await p.tap('#modal [data-cmd="forge"]');
+    // Reuse the physical point even when the first craft removes the replacement text.
+    const {x,y}=await p.$eval(forge+' [data-arg="hide_cloak"]:enabled',el=>{
+      el.scrollIntoView({block:'center'});
+      const r=el.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.floor(r.bottom-2);
+      if(!el.contains(document.elementFromPoint(x,y)))throw Error('Cloak edge obscured');
+      return {x,y};
+    });
+    await p.touchscreen.tap(x,y);
+    await p.touchscreen.tap(x,y);
+    await p.$eval(forge,(dialog,k)=>{
+      const {gear,bag}=JSON.parse(localStorage.getItem(k));
+      if(!gear.includes('hide_cloak')||gear.includes('star_hammer')||bag.hide!==0||bag.silk!==0||
+         bag.starmetal!==1||bag.ironstone!==2||bag.timber!==1)throw Error('Cloak taps spent the wrong materials');
+      const receipt=dialog.querySelector('.sub [role="status"]');
+      if(!receipt?.textContent.includes('Hide Cloak'))throw Error('Missing cloak receipt');
+      for(const el of [receipt,dialog.querySelector('.dismiss')]){
+        const r=el.getBoundingClientRect(),d=dialog.getBoundingClientRect();
+        if(r.top<d.top||r.bottom>d.bottom||r.left<d.left||r.right>d.right||
+           !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Obscured crafting feedback or exit '+el.outerHTML);
+      }
+    },id);
+    await p.tap(forge+' .dismiss');
+    await p.waitForSelector(forge,{hidden:true,timeout:5000});
+    console.log('PASS repeated cloak taps preserve hammer materials with visible feedback and exit');
+  }finally{
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+    await session.detach();
+    await p.setViewport(VP.phone);
+  }
+}
+
 async function checkNarrowTooth(p,vp){
   if(vp!=='phone')return;
   const id='legendofmacar.underworld.book1.v2';
@@ -2611,6 +2662,7 @@ async function runExpedition(base,vp,browser){
     await checkCompany(p,vp);
     await checkWorgDecision(p,vp);
     await checkNozShop(p,vp);
+    await checkCloakTap(p,vp);
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
