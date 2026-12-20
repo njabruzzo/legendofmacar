@@ -2083,6 +2083,9 @@ async function checkNarrowTooth(p,vp){
     g.floor.cleared.push(23);
     g.floor.foes[23]=[];
     Object.assign(g.p,{x:49.5,y:14.5,yaw:1.663});
+    g.s.gear=['iron','mail','star_hammer','plate','rune'];
+    g.s.weapon='star_hammer';g.s.armor='plate';
+    g.s.party[0].hp=1;g.s.bag.ale=g.s.bag.potion=1;
     return g.s;
   });
   try{
@@ -2104,6 +2107,22 @@ async function checkNarrowTooth(p,vp){
     await p.tap('#prompt [data-cmd="use"]');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).found.includes('grond_tooth_electrum_2'),{timeout:5000},id);
     console.log('PASS narrow phone takes tooth beside distant approach');
+
+    // Equipping the last weapon used to move Drink Ale under the next tap.
+    await p.setViewport({...VP.phone,width:330,height:568,deviceScaleFactor:1});
+    await p.tap('#tools [data-cmd="pack"]');
+    const {x,y}=await p.$eval('#modal.pack [data-arg="rune"]',el=>{
+      el.scrollIntoView({block:'center'});
+      const r=el.getBoundingClientRect();
+      return {x:Math.round(r.left+36),y:Math.floor(r.bottom-2)};
+    });
+    await p.touchscreen.tap(x,y);
+    await p.touchscreen.tap(x,y);
+    const s=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),id);
+    if(s.weapon!=='rune'||s.bag.ale!==1||s.bag.potion!==1||s.party[0].hp!==1)
+      throw Error('Repeated equip taps changed supplies or failed to equip the rune hammer');
+    await p.tap('#modal.pack .dismiss');
+    console.log('PASS repeat Rune Hammer taps preserve both drinks');
   }finally{await p.setViewport(VP.phone);}
 }
 
