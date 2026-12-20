@@ -1544,6 +1544,8 @@
           Math.abs(angle(bearing(m,this.p)-m.yaw))>Math.PI/2;
         if(m===this.tyrant)this.setGaze(m,true);
         if(m===this.dragon&&this.breathReady)this.drawBreath(m);
+        // A room alert gives the group one shared position until each foe sees Macar.
+        m.last={x:this.p.x,y:this.p.y};
         m.mode='chase';m.cd=Math.max(m.cd,s.combat.initiative>=9 ? .85:.25);
         m.lost=0;
       }
