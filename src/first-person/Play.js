@@ -2051,11 +2051,14 @@
     }
   }
 
+  function dragDistance(e){
+    return turn.amount+Math.abs(e.clientX-(turn.lastX??turn.x))+Math.abs(e.clientY-(turn.lastY??turn.y));
+  }
   // With another button held, the final drag sample arrives as pointermove.
   function finishChordLook(e){
     if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-    if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+    if((dx||dy)&&dragDistance(e)>=6)look(dx,dy,false);
   }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
@@ -2109,8 +2112,14 @@
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
     }else if(e.pointerId===turn?.id){
+      // A manual-look tap also swings the maul. Keep the camera still
+      // until the drag crosses the tap threshold, then apply the full delta.
       const x=e.clientX-turn.x,y=e.clientY-turn.y;
-      turn.x=e.clientX;turn.y=e.clientY;turn.amount+=Math.abs(x)+Math.abs(y);look(x,y,e.pointerType==='touch');
+      turn.amount=dragDistance(e);
+      turn.lastX=e.clientX;turn.lastY=e.clientY;
+      if(manualLook&&turn.tapAttack&&!turn.guarded&&turn.amount<6)return;
+      turn.x=e.clientX;turn.y=e.clientY;
+      look(x,y,e.pointerType==='touch');
     }
   });
   function persistentTouchAction(cmd){
@@ -2162,7 +2171,7 @@
       if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
+        if(dragDistance(e)<6){
           if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
         }
         else{
