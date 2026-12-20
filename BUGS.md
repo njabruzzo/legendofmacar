@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Turning between nearby objects
+
+FendurTurn checks both directions between Fendur and the seal in the Deep Seam. Verify on a phone that a quick turn before tapping updates the prompt without recruiting Fendur or opening the seal. A tap on the updated prompt should act immediately.
+
 ## Quick turns by a brazier
 
 BrazierTurn checks both directions between a shared rune and a seal, toy, forge or chest. On a phone, turn from the seal in Froren’s Anvil to a flame and tap before the prompt updates. Only the next tap should draw the rune.
