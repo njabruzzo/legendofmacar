@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-19T17:12:28+00:00",
+  "checked_at": "2026-12-20T17:25:20+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-19T17:12:28+00:00",
-      "last_success_at": "2026-12-19T17:12:28+00:00",
+      "checked_at": "2026-12-20T17:25:20+00:00",
+      "last_success_at": "2026-12-20T17:25:20+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-19T17:12:28+00:00",
-      "last_success_at": "2026-12-19T17:12:28+00:00",
+      "checked_at": "2026-12-20T17:25:20+00:00",
+      "last_success_at": "2026-12-20T17:25:20+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -70,6 +70,14 @@
           "title": "A hacker exposed VIPs’ passports by probing weaknesses in an immigration database",
           "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxORXZrdV8tU0ZFRGlPOGU4S0R0aUNSOG9OV1hPVEpFTW81ZWdTSk9hcUQ5NUI0UmVHbHViaWE3dUN3NGEyQVZKWU9RYmJBd0JFOU1MVGRrRGFVcHlFRmN1d2hwbm1zdHBCWGRpendOMXBBYjlCcm10UE5URy03ZkRIZFRxSF9lNWhDalJJS19lNG8za3pKTmhPSHhRMA?oc=5",
           "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-b0e482aff53651b362ff",
+          "category": "cyber",
+          "title": "Singapore’s Changi Airport operator investigating data theft from 1.7 million passengers",
+          "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQa2R4X091ajkxYTM4ZW5pZmhreVowYWxMSWY0STlsNVZyVG5MY0hXYUI2bE40Vjg2R0ZpSXRBeF9XczluN1BRcWpRUDBGUmNWUHQ3dVY5bFcwOC1obHNybkRRYktXRC1CMGJMQS1ER0NDRm1kam1IUUpWdlBGbHgzX2ppZEtxVVYxcDFrbWRUNjFmMk04NVVtQXhNUUk4VGRxaUw5ME1lOGR6RzJYWTl5ZVZZRGxBVFB3cmF3?oc=5",
+          "indexed_date": "2026-12-10",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -266,13 +274,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 3,
+      "returned_this_check": 8,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-19T17:12:28+00:00",
-      "last_success_at": "2026-12-19T17:12:28+00:00",
+      "checked_at": "2026-12-20T17:25:20+00:00",
+      "last_success_at": "2026-12-20T17:25:20+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -280,6 +288,14 @@
           "category": "natural",
           "title": "Japan warns of possible major earthquake after magnitude 7.4 quake off Hokkaido",
           "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPZUJLRUJBMGhwZjBOWmFLZTQ5dWt6aUs1alRLMWprcmw1ekJjd2pEMGZaYkZvUkNVRG5XVTE3VnZPRV8tUWRCY2pndmpoY2ZUMkVod0g2dUFycHAxYzdyNlNHSi1lMU1mWXVTYWRGcks1OHEwZ2ctbTJlNG42OWlEZUZMTTBvU2RzZTdweElrdm5GUQ?oc=5",
+          "indexed_date": "2026-12-19",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-b67b256c5bd44694cc0d",
+          "category": "natural",
+          "title": "Ecuador searches for the missing after heavy rains turbocharged by El Niño unleash deadly flooding",
+          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNeGFacUlLbUtvYmRhU2NlcHRyaDNobGd1dGRnU2EwYnhQTUVERlhPOEhTT2ZVUEJKSkxmb0pBelkyakMxdl9kanBTbHdmM0tMR3cza05MU3h3eXF5VnJuS1d1QXFUc25HU0U1YU9Id3g3VVBGcVZZQ0F2cFNjVzdGZFBOam0wNjlrR2VTdEJSb0h6bF9jby1jeFk0Y2FwRFVTUS1DcU9PaWxBUDE2?oc=5",
           "indexed_date": "2026-12-19",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -765,7 +781,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 14,
+      "returned_this_check": 11,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
