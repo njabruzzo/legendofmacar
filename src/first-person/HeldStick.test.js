@@ -42,3 +42,22 @@ for(const ms of [20,50,150]){
 for(const keyboard of [false,true]){
   test('A zero-time frame preserves late stick timing, keyboard='+keyboard,()=>lateDrag(150,{zero:true,keyboard}));
 }
+
+for(const sprintFirst of [false,true])test('A late stick change '+(sprintFirst?'ends':'starts')+' sprint at the input time',async()=>{
+  const {game:g,listeners,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+  const touch=(type,clientY,timeStamp)=>listeners[type]({
+    type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+    clientX:120,clientY,timeStamp,target:{closest:()=>null}
+  });
+  frame(100);
+  touch('pointerdown',280,200);
+  touch('pointermove',sprintFirst?230:261,200);
+  frame(50);
+  const {y,stamina}=g.p;
+  touch('pointermove',sprintFirst?261:230,340);
+  frame(100);
+  const sprint=sprintFirst?.09:.01;
+  assert(Math.abs(stamina-g.p.stamina-17*sprint)<1e-8,'Spent '+(stamina-g.p.stamina));
+  assert(Math.abs(y-g.p.y-6.55*sprint-1.81*(.1-sprint))<1e-8);
+  assert.equal(g.running,!sprintFirst);
+});

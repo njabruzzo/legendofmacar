@@ -154,3 +154,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Entrance · ApproachKin checks the first 16 ms stride into Fendur’s reach with W and the touch stick. Verify the prompt while walking between two bodies on a phone.
 
 - Mixed controls · TouchToolbar checks both release orders for a diagonal dodge using W or Up with the touch stick. Check the same gesture with a tablet keyboard.
+
+- Stick sprint · HeldStick checks distance and stamina when a held thumb crosses the sprint threshold in either direction late in a 100 ms frame. Multiple changes within one frame still use the first crossing and final vector.
