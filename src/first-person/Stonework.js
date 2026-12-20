@@ -508,7 +508,7 @@
       for(const batch of finish())geometry.push({...batch,ix:a.ix});
       // Keep the seal separate from the room's immutable mesh. Searching
       // removes just this batch without rebuilding or uploading the masonry.
-      if(a.tools)dressing.push({...a.tools,z,h:.86,art:'rubble'});
+      if(a.tools)dressing.push({...a.tools,z,h:1,art:'rubble'});
       const casks=a.props.filter(item=>item.name==='Barrel');
       if(casks.length){
         const seals=batches();
