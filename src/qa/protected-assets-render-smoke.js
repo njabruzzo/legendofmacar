@@ -546,6 +546,24 @@ async function checkTouchTraining(p){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
+    await p.setViewport({...original,width:640,height:360,deviceScaleFactor:1});
+    const landscape=await p.$eval(selector,talent=>{
+      const captain=document.querySelector('#party .captain');
+      const points=window.recruitment.game.points;
+      if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
+        throw Error('Missing landscape training prompt '+talent.textContent);
+      const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
+      for(const button of [talent,captain]){
+        const r=button.getBoundingClientRect();
+        if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||
+           !button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
+          throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
+      }
+      if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
+        throw Error('Training overlaps Macar '+JSON.stringify({a,b}));
+      return {talent:a.toJSON(),captain:b.toJSON()};
+    });
+    console.log('PASS landscape talent and captain are reachable '+JSON.stringify(landscape));
   }finally{
     await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
     await p.setViewport(original);

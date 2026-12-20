@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Short landscape party controls
+
+At 640 × 360 a wrapped objective put the training link over Macar’s portrait. Both open his sheet. Check the Ruby Den after returning with a talent point, then try the longer Chapel objective with a full party. Both controls should be legible and independently tappable.
+
 ## Finding unsearched tools
 
 A stationary cyan wisp extends the painted glow above unsearched tools in the current room. ToolBundle checks quiet mode, combat, search and reload. Verify on a WebGL phone in II/9 at level aim and while looking down. The resting arm still covers much of the pick at level aim.
