@@ -486,3 +486,11 @@ LingeringPoison checks the remaining risk on the damage frame, including expiry 
 ## Ogre Cave · 18 December
 
 On codex/nest-guard-recovery, GoldenNest reproduces an early 90 gold pickup after loading a stale clear marker with living guards. The nest now checks the surviving roster and retains the marker to prevent another room bonus. Standalone Chromium showed the pickup prompt only after clearance at desktop and emulated phone sizes. Next check the guarded approach on a physical phone.
+
+## Patrol movement after loading
+
+PatrolTurn and RestoredFoeGait reproduce oversized finite motion values that freeze patrol turns or erase a 5 cm stride. Restore the spawn phase and reset unreadable travel distance while preserving normal saves.
+
+## Delayed pack actions
+
+DrinkRecovery checks that a delayed ale or potion activation after leaving the pack preserves inventory, health and cooldown. The HUD potion shortcut remains available during play.

@@ -56,3 +56,26 @@ test('Load confirmation identifies the checkpoint room and combat state before r
   assert.equal(h.game.s.ix,0);
   assert.equal(h.game.s.party[0].hp,42);
 });
+
+test('Death screen previews the manual checkpoint before a one-click restore',async()=>{
+  const id='legendofmacar.underworld.book1.v2',cp=id+'.checkpoint';
+  const {game}=await boot();
+  const fallen=structuredClone(game.s);
+  fallen.dead=true;
+  fallen.party[0].hp=0;
+  const saved=game.s;
+  delete saved.eye;
+  saved.ix=1;
+  saved.party[0].hp=17;
+  saved.combat={round:1};
+  const data=new Map([[id,JSON.stringify(fallen)],[cp,JSON.stringify(saved)]]);
+  const before=new Map(data);
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  assert.equal(h.elements.modal.className,'dead');
+  const html=h.elements.modal.innerHTML;
+  assert.match(html,/Checkpoint · Floor I/);
+  assert.match(html,/The Cave-In/);
+  assert.match(html,/17 HP · In combat/);
+  assert.deepEqual(data,before);
+  assert(h.game.s.dead);
+});

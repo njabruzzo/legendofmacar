@@ -102,3 +102,28 @@ test('Restored orc windups match the first visible mesh at both detail levels',(
     }
   }
 });
+
+for(const attack of ['Slam','Cast'])for(const hp of [0,-1]){
+  test('A defeated foe cannot finish '+attack+' after reload at '+hp+' HP',()=>{
+    const g=resume({hp,wind:.01,attack,duration:undefined});
+    g.s.combat={round:1,initiative:10};
+    g.roll=sides=>sides;
+    const health=g.s.party[0].hp,kills=g.s.kills;
+    g.tick(.02);
+    assert.equal(g.s.party[0].hp,health);
+    assert.equal(g.shots.length,0);
+    assert.equal(g.s.kills,kills+1);
+    assert.equal(g.floor.remains.length,1);
+  });
+}
+
+test('A pending defeat leaves the first forward step clear',()=>{
+  for(const hp of [0,12]){
+    const g=resume({hp,wind:0});
+    const [m]=g.mobs;
+    m.x=g.p.x;m.y=g.p.y-.62;
+    const y=g.p.y;
+    g.slide(g.p,0,-.05,.29);
+    assert.equal(g.p.y,hp?y:y-.05);
+  }
+});

@@ -157,3 +157,14 @@ for(const quiet of [false,true])for(const yaw of [0,.79]){
     frame();
   }
 }
+
+// Loading can draw once before cleanup transfers a defeat to the body list.
+for(const hp of [0,-1,1])for(const quiet of [true,false]){
+  const p={x:0,y:0,yaw:0};
+  const m={x:0,y:-3,art:'undying',size:3.4,phase:0,mode:'chase',hp,attack:'Sweep',runeGuard:1};
+  let sprites=0,marks=0;
+  render({time:0,mobs:[m]},quiet,p,()=>sprites++,()=>marks++,
+    (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
+  assert.equal(sprites>0,hp>0,'Only a living King stands on the first frame');
+  assert.equal(marks>0,hp>0,'A defeated King must not show rune guard');
+}

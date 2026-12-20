@@ -34,6 +34,12 @@ assert.equal(damaged.moveSide,undefined);
 assert.equal(damaged.hitSide,undefined);
 assert.equal(damaged.travelled,0);
 assert.equal(restore({travelled:-1}).travelled,0);
+// At this magnitude even a whole 5 cm step disappears into rounding.
+const stalled=restore({travelled:2**52,backstepDistance:2**51});
+const start=stalled.travelled;
+locomotion(stalled,stalled.x,stalled.y+.05,1/60,0);
+assert(stalled.travelled>start,'A recovered stride must advance the gait');
+assert(!stalled.backstepDistance);
 const valid={moveForward:.6,moveSide:-.8,hitSide:.4,travelled:123.45};
 const healthy=restore(valid);
 for(const [key,value] of Object.entries(valid))assert.equal(healthy[key],value);

@@ -68,3 +68,21 @@ test('Cancelling the active thumb does not release keyboard C or prime another g
   key('keydown','c');touch('pointercancel',2,195);frame();assert(g.sneak);
   key('keyup','c');touch('pointerdown',3,240);frame();assert(!g.sneak);
 });
+
+for(const end of ['pointerup','pointercancel']){
+  test('Short touch sneak between frames ends with '+end,async()=>{
+    const {g,frame,touch,tap}=await controls();
+    const {y,stamina}=g.p;
+    tap();
+    touch('pointerdown',2,140);
+    touch('pointermove',2,160,120,230);
+    touch(end,2,190,120,230);
+    frame(100);
+    const expected=end==='pointerup'?1.68*.03:0;
+    assert(Math.abs(y-g.p.y-expected)<1e-8);
+    assert.equal(g.p.stamina,stamina);
+    assert(!g.running&&!g.sneak);
+    frame(100);
+    assert(Math.abs(y-g.p.y-expected)<1e-8);
+  });
+}

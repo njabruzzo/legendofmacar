@@ -51,5 +51,8 @@ test('Damaged patrol motion resumes from the spawn phase without changing valid 
   assert(reference[1]>0);
   assert.deepEqual(track(undefined),reference);
   assert.deepEqual(track({toString:null}),reference);
+  for(const phase of [Number.MAX_VALUE,-Number.MAX_VALUE,2**53]){
+    assert.deepEqual(track(phase),reference,'Elapsed time must advance the patrol phase');
+  }
   assert.equal(track(.375)[0],.375);
 });

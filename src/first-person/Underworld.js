@@ -145,7 +145,10 @@
   const followerTurn=6,guideTurn=5;
   // A field impact can leave less than a millisecond in a tick. Keep
   // the same movement test for turning, walking and catch-up decisions.
-  const tookStep=(distance,dt)=>distance>Math.min(.0001,dt*.1);
+  const stepThreshold=.0001;
+  const tookStep=(distance,dt)=>distance>Math.min(stepThreshold,dt*.1);
+  // A finite save value can still be too large to register a stride.
+  const hasStridePrecision=value=>Number.isFinite(value)&&value+stepThreshold!==value;
   // Slide first so a wall can redirect a stride. Plant the feet if even
   // the next turn would leave the step behind the actor, then turn toward
   // the reachable direction. A narrower release angle prevents jitter.
@@ -439,6 +442,7 @@
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
   function restoreWindup(m){
     if(!Number.isFinite(m.aim))delete m.aim;
+    if(m.hp<=0){m.wind=0;m.casting=false;return;}
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
     const duration=windupSeconds(m.attack);
@@ -703,7 +707,7 @@
             m.x=m.sx;m.y=m.sy;
           }
           // The patrol path and animation share the phase assigned at spawn.
-          if(!Number.isFinite(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
+          if(!hasStridePrecision(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
           // Only real booleans can resume a stride or a planted turn.
           for(const flag of ['walking','pivoting']){
@@ -717,10 +721,7 @@
             if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
-          // Distance drives the gait phase; an impossible saved distance
-          // can overflow that phase before the first simulation tick.
-          if(m.travelled!=null&&(!Number.isFinite(m.travelled)||m.travelled<0||
-            m.travelled>Number.MAX_SAFE_INTEGER))m.travelled=0;
+          if(m.travelled!=null&&(!hasStridePrecision(m.travelled)||m.travelled<0))m.travelled=0;
           if(m.backstepDistance!=null&&(!Number.isFinite(m.backstepDistance)||
             m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;
           this.mobs.push(m);
@@ -1682,7 +1683,7 @@
           if(dodging)return true;
           for(const m of this.mobs){
             const clearance=m.key==='firegiant'?giantClearance:.61;
-            if(Math.abs(m.x-x)>=clearance)continue;
+            if(m.hp<=0||Math.abs(m.x-x)>=clearance)continue;
             const after=Math.hypot(m.x-x,m.y-y);
             if(after<clearance&&after<dist(m,o))return false;
           }
@@ -2333,6 +2334,8 @@
       locomotion(m,x,y,dt,face,7);
     }
     think(m,dt,defense=this.timers){
+      // A restored defeat awaits cleanup, but cannot alert or attack.
+      if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
@@ -2574,6 +2577,10 @@
     canLaunchBolt(m){
       return (m.boss&&m!==this.chief)||/shaman|mage|seer|elf|drow|priest|beholder|elemental/i.test(m.key);
     }
+    campaignCaster(ix,key){
+      const room=this.rooms[ix];
+      return room&&(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key);
+    }
     fallenCaster(b,owners){
       const {fallen,ix,key,sx,sy,serial,life}=b;
       if(!Number.isSafeInteger(fallen)||fallen<0||!Number.isSafeInteger(ix)||
@@ -2585,7 +2592,7 @@
         this.world.cell(sx,sy)!==this.world.areas[ix]||
         !Number.isSafeInteger(stamp.hits)||!Array.isArray(stamp.releases)||stamp.releases.length>2||
         !stamp.releases.some(r=>r&&r.serial===serial&&r.life===life)||
-        !(room.foes.includes(key)||room.action==='door'&&this.data.rubyGuardian.key===key)||
+        !this.campaignCaster(ix,key)||
         this.mobs.some(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy))return;
       if(!owners.has(fallen)){
         // Derive damage and boss status from the campaign. This owner never
@@ -2609,7 +2616,10 @@
         if(![x,y,z,vx,vy,life].every(Number.isFinite)||life<=0||life>boltLife||
           Math.abs(Math.hypot(vx,vy)-boltSpeed)>1e-8||!this.world.free(x,y,.02)||
           Math.abs(z-this.world.floorAt(x,y))>10)continue;
-        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&m.hp>0):
+        // Before cleanup the original caster still owns the release. Only
+        // a campaign caster can hand it off to a newly recorded body.
+        const owner=b.fallen==null?this.mobs.find(m=>m.ix===ix&&m.key===key&&m.sx===sx&&m.sy===sy&&
+          (m.hp>0||key!=='orcChief'&&this.campaignCaster(ix,key)&&m.art===root.Chambers.art[key])):
           this.fallenCaster(b,owners);
         if(!owner||!this.canLaunchBolt(owner)||!Number.isSafeInteger(serial)||serial<1||serial>owner.hits||serial<owner.hits-1||
           this.shots.some(shot=>shot.ix===ix&&shot.key===key&&shot.sx===sx&&shot.sy===sy&&
@@ -2801,7 +2811,11 @@
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
           surprise:!!ambush,remaining:maulTiming.contact};
         if(m)this.alert(m.ix);
-        else if(this.aim(this.runeReach))this.message='Close the distance or cast a rune.';
+        else if(this.aim(this.runeReach)){
+          this.message=!s.focus?'Move closer · Hit or block to restore a rune.':
+            this.suppressed?'Move closer or wait for the Eye to blink.':
+            'Move closer or cast a rune.';
+        }
         return;
       }
       this.fx.swing=true;

@@ -1,5 +1,11 @@
 # Prioritized backlog
 
+- Guard break · GuardBreakHint checks the poison label through the final dose with and without dodge stamina. Check the combined prompt on a narrow phone.
+
+- Touch sneak · TouchSneak checks a 30 ms drag between frames. On a phone, tap the stick then make a short drag near a patrol. Verify a quiet step and no sprint on release.
+
+- Maul reach · MaulReachHint tests keyboard and touch advice when a swing falls short. Check notice readability on a phone during the Eye’s glare and with empty focus.
+
 - Stylus · PenRelease on codex/pen-tip-final-look checks the final turn when the tip lifts before the side button. Verify on hardware that hover leaves the camera still and no strike fires.
 
 - Touch movement · BetweenFrames checks that a short reversal after a sampled stride moves once, including after recentering. Confirm forward sprint followed by a brief backstep on a phone. Cancellation should leave Macar stationary.

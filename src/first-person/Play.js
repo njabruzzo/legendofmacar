@@ -571,7 +571,21 @@
     return areaCue(effect,name,inside,escape);
   }
   function lightningCue(){
-    return areaCue(g.galleryStrike,'Lightning',g.galleryDanger,'Step out of the circle');
+    const mark=g.galleryStrike;
+    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
+    if(cue.style||!(dist(mark,g.p)>.1))return cue;
+    // Check the displayed eight-way heading all the way to safety.
+    const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
+    const yaw=g.p.yaw+sector*Math.PI/4;
+    const dx=Math.sin(yaw)*.1,dy=-Math.cos(yaw)*.1;
+    const probe={x:g.p.x,y:g.p.y};
+    while(dist(mark,probe)<mark.radius+.05){
+      probe.x+=dx;
+      probe.y+=dy;
+      if(!g.world.free(probe.x,probe.y,.29))return cue;
+    }
+    cue.label+=' '+directionArrows[(sector+8)%8];
+    return cue;
   }
   function fieldCue(){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
@@ -766,7 +780,8 @@
       return;
     }
     if(b&&t.stun>0){
-      set('hint',g.canDodge?'Guard broken · Dodge':'Guard broken · Step clear');
+      const action=g.canDodge?'Dodge':'Step clear';
+      set('hint','Guard broken · '+action+(shownDoses?' · Poisoned':''));
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
@@ -1056,7 +1071,7 @@
       const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
       const amount=low===high?low:low+'–'+high;
       const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'');
-      return simple(type,label,'','',waiting||!missing||!b[type]);
+      return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
@@ -1275,18 +1290,17 @@
             detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
           return show('checkpointChanged',reason);
         }
-        const summary=line('Floor '+roman(saved.n),attr(preview.room.name))+
-          line('Macar',saved.party[0].hp+' HP'+(saved.dead?' · Fallen':saved.combat?' · In combat':''));
+        const summary=checkpointSummary(preview);
         title='Return to your checkpoint?';
         t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
       case 'dead':{
         detail=rawRead(checkpoint);
-        const saved=loadState(decode(detail))?.s;
+        const preview=loadState(decode(detail)),saved=preview?.s;
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
-            checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
+            checkpointSummary(preview)+checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
       case 'won':{
@@ -1357,6 +1371,13 @@
   let sceneLost=false,graphicsRetry=false;
   function fatalPoison(seconds,hp){
     return seconds>0&&2*Math.ceil(seconds/2)>=hp;
+  }
+  function checkpointSummary(preview){
+    if(!preview)return '';
+    const saved=preview.s;
+    const status=saved.dead?' · Fallen':saved.won?' · Complete':saved.combat?' · In combat':'';
+    return line('Checkpoint · Floor '+roman(saved.n),attr(preview.room.name))+
+      line('Macar',saved.party[0].hp+' HP'+status);
   }
   function checkpointPoison(saved){
     const seconds=saved?.poisonSeconds;
@@ -1458,27 +1479,34 @@
     if(fx.gazeOpen)play([233.08,164.81,116.54],.35,'triangle');
     if(fx.gazeBlink)play([329.63,493.88],.22);
     if(fx.suppressed)noise(.16,280,.35);
+    // Use the marked origin even after the caster moves or the warning ends.
+    function areaPan(mark){
+      if(!mark||(mark.x===g.p.x&&mark.y===g.p.y))return 0;
+      return Math.sin(bearing(g.p,mark)-g.p.yaw);
+    }
     if(fx.flareCast){
-      noise(.54,370,.5);
+      noise(.54,370,.5,areaPan(g.emberFlare));
       play([110,146.83,220],.33,'triangle');
     }
-    if(fx.flareImpact)noise(.4,130,.62);
+    if(fx.flareImpact)noise(.4,130,.62,areaPan(g.flareImpact));
     if(fx.quench){
       noise(.48,3200,.37);
       play([659.25,523.25,392],.22);
     }
     if(fx.breathCast){
-      noise(.86,420,.46);
+      noise(.86,420,.46,areaPan(g.dragonBreath));
       play([73.42,87.31,110],.62,'triangle');
     }
     if(fx.breathImpact){
-      noise(.74,165,.84);
-      noise(.36,930,.58);
+      const pan=areaPan(g.dragonImpact);
+      noise(.74,165,.84,pan);
+      noise(.36,930,.58,pan);
     }
     if(fx.galleryCast)play([220,311.13,440,622.25],.44,'triangle');
     if(fx.galleryImpact){
-      noise(.17,3600,.58);
-      noise(.56,180,.66);
+      const pan=areaPan(g.galleryImpact);
+      noise(.17,3600,.58,pan);
+      noise(.56,180,.66,pan);
     }
     if(fx.boltImpact)noise(.18,2400,.48,Math.sin(bearing(g.p,fx.boltImpact)-g.p.yaw));
     if(fx.miss)noise(.17,940,.31,fx.missPan??0);
@@ -1551,6 +1579,20 @@
       if(panel!=='stone'||detail?.kind!=='supplies'||detail.ix!==arg||arg!==g.s.ix||
         g.s.combat||g.floor.searched.includes(arg))return;
       cmd='search';
+    }
+    if(cmd==='power'){
+      // Only Rune strike has a direct HUD shortcut. Other powers belong
+      // to the picker or the character sheet currently offering them.
+      if(!panel){
+        if(arg!==0)return;
+      }else{
+        if(panel==='hero'){
+          const member=g.s.party[detail];
+          const revival=arg===4&&detail>0&&member?.up&&member.hp===0;
+          if(!revival&&(!g.s.combat||arg!==detail))return;
+        }else if(panel!=='powers')return;
+        if(!runeAvailable(arg))return;
+      }
     }
     if(cmd==='pin'&&!offersPin(arg))return;
     if(cmd==='use'&&g.revivals.length)return;
@@ -1679,6 +1721,11 @@
     if(cmd==='attack')g.sneak=sneakHeld();
     if(cmd==='dodge'&&!arg)arg=inputs();
     // Ignore confirmations after the originating dialog was dismissed.
+    if(cmd==='ale'||cmd==='potion'){
+      // A potion also has a HUD shortcut. Keep a delayed pack click
+      // distinct so it cannot consume that shortcut after dismissal.
+      if(panel!=='pack'&&(panel||arg==='pack'||cmd==='ale'))return;
+    }
     if(cmd==='rest'){
       if(panel!=='camp')return;
       cmd='camp';
@@ -1741,7 +1788,8 @@
     }
     let remaining=stride&&!input.side&&!input.forward?Math.min(elapsed,stride.seconds):0;
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
-    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,run:input.run||stride.forward>.9};
+    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,
+      sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
@@ -2018,11 +2066,14 @@
     }
   }
 
+  function dragDistance(e){
+    return turn.amount+Math.abs(e.clientX-(turn.lastX??turn.x))+Math.abs(e.clientY-(turn.lastY??turn.y));
+  }
   // With another button held, the final drag sample arrives as pointermove.
   function finishChordLook(e){
     if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-    if((dx||dy)&&turn.amount+Math.abs(dx)+Math.abs(dy)>=6)look(dx,dy,false);
+    if((dx||dy)&&dragDistance(e)>=6)look(dx,dy,false);
   }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
@@ -2076,8 +2127,14 @@
       const dot=stick.querySelector('span');
       if(dot)dot.style.transform='translate('+pad.side*31+'px,'+(-pad.forward*31)+'px)';
     }else if(e.pointerId===turn?.id){
+      // A manual-look tap also swings the maul. Keep the camera still
+      // until the drag crosses the tap threshold, then apply the full delta.
       const x=e.clientX-turn.x,y=e.clientY-turn.y;
-      turn.x=e.clientX;turn.y=e.clientY;turn.amount+=Math.abs(x)+Math.abs(y);look(x,y,e.pointerType==='touch');
+      turn.amount=dragDistance(e);
+      turn.lastX=e.clientX;turn.lastY=e.clientY;
+      if(manualLook&&turn.tapAttack&&!turn.guarded&&turn.amount<6)return;
+      turn.x=e.clientX;turn.y=e.clientY;
+      look(x,y,e.pointerType==='touch');
     }
   });
   function persistentTouchAction(cmd){
@@ -2106,8 +2163,8 @@
         const start=thumb.deflectedAt;
         sampleStick(e);
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
-        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&!sneakHeld()){
-          mouse.stride={side:pad.side,forward:pad.forward,seconds:(e.timeStamp-start)/1000};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.sneak||!held.has('c'))){
+          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.sneak,seconds:(e.timeStamp-start)/1000};
         }
       }
       // Track the complete drag, including a return to the starting point.
@@ -2129,7 +2186,7 @@
       if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
         // A short drag can end before the browser delivers its next move.
         const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-        if(turn.amount+Math.abs(dx)+Math.abs(dy)<6){
+        if(dragDistance(e)<6){
           if(manualLook&&turn.tapAttack&&!turn.guarded)dispatch('attack');
         }
         else{

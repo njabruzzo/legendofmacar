@@ -18,13 +18,18 @@ function shot(side,range=1){
   return {x:x*range,y:y*range,z:1,vx:-5.5*x,vy:-5.5*y,life:1,
     owner:{x:-3*x,y:-3*y,name:'Shaman',key:'shaman',damage:'1d6'}};
 }
-function listen(shots,{yaw=0,guard=false,parry=0,cover=false,sound=true,effects=85,quiet=false,slam=false,maul=null}={}){
+function listen(shots,{yaw=0,guard=false,parry=0,cover=false,sound=true,effects=85,quiet=false,slam=false,maul=null,area=null}={}){
   const g=new Expedition(book,null,()=>.95);
   Object.assign(g.p,{x:0,y:0,yaw});g.fx={};g.guarding=guard;g.timers.parry=parry;
   g.world={floorAt:()=>0,free:()=>true,clear:()=>!cover};g.shots=shots;
   if(slam)g.fx.impact={x:1,y:0,attack:'Slam'};
   g.projectiles(.2);
   if(maul)Object.assign(g.fx,maul);
+  if(area){
+    const [cue,field,point]=area;
+    g.fx[cue]=true;
+    Object.defineProperty(g,field,{value:point});
+  }
   const pans=[];
   function node(){
     return {gain:{setTargetAtTime(value){this.value=value;},setValueAtTime(){},
@@ -87,4 +92,17 @@ for(const yaw of [-Math.PI/2,Math.PI/2]){
   assert.equal(m.outcome,'miss');
   const {miss,missPan}=g.fx;
   assert.deepEqual(listen([],{maul:{miss,missPan}}),[-Math.sin(yaw)]);
+}
+
+for(const [cue,field,layers] of [
+  ['breathCast','dragonBreath',1],['breathImpact','dragonImpact',2],
+  ['flareCast','emberFlare',1],['flareImpact','flareImpact',1],
+  ['galleryImpact','galleryImpact',2]
+]){
+  for(const yaw of [-Math.PI/2,Math.PI/2]){
+    const area=[cue,field,{x:0,y:-3}];
+    assert.deepEqual(listen([],{yaw,area}),Array(layers).fill(-Math.sin(yaw)),cue);
+    assert.deepEqual(listen([],{yaw,area,sound:false}),[]);
+    assert.deepEqual(listen([],{yaw,area:[cue,field,{x:0,y:0}]}),Array(layers).fill(0));
+  }
 }

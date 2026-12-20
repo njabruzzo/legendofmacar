@@ -6,7 +6,7 @@ const book=require('../campaign/maps/campaign-levels.json');
 const {Expedition}=require('./Underworld');
 const copy=g=>JSON.parse(JSON.stringify(g.s));
 const load=state=>new Expedition(book,state,()=>.45);
-function flight(hz,blessed){
+function flight(hz,blessed,pending=false){
   const g=load(null);
   for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
   const m=g.shaman;
@@ -16,7 +16,9 @@ function flight(hz,blessed){
   for(let i=0;i<hz*6&&!g.shots.length;i++)g.tick(1/hz);
   assert.equal(g.shots[0].owner,m);
   assert.equal(g.aim(14),m);
-  m.blessed=blessed;m.hp=1;
+  m.blessed=blessed;
+  if(pending){m.hp=0;return g;}
+  m.hp=1;
   g.command('power',0);
   assert.ok(!g.shaman);
   assert.ok(g.incoming().seconds>.7);
@@ -94,4 +96,33 @@ test('A cleared room keeps its last incoming spell through the Play checkpoint l
   assert.equal(h.shots.length,0);
   assert.ok(!h.s.combat);
   assert.equal(h.s.xp,g.s.xp);
+});
+
+for(const hz of [30,60,120])test('Airborne spell crosses a pending shaman defeat at '+hz+' Hz',()=>{
+  const g=flight(hz,2,true);
+  const deadline=g.incoming().seconds,kills=g.s.kills;
+  const first=load(copy(g));
+  assert.equal(first.shots.length,1);
+  assert.equal(first.incoming().seconds,deadline);
+  first.tick(1/hz);
+  assert.equal(first.s.kills,kills+1);
+  const next=load(copy(first));
+  assert.equal(next.shots.length,1);
+  assert(Math.abs(next.incoming().seconds-(deadline-1/hz))<1e-8);
+  let impacts=0;
+  const receive=next.receive.bind(next);
+  next.receive=(owner,...args)=>{
+    if(owner.key==='orcShaman')impacts++;
+    return receive(owner,...args);
+  };
+  for(let i=0;i<hz;i++)next.tick(1/hz);
+  assert.equal(impacts,1);
+  assert.equal(next.s.kills,kills+1);
+  assert.equal(load(copy(next)).shots.length,0);
+});
+
+test('A pending defeat cannot transfer a spell to unrelated remains',()=>{
+  const g=flight(60,2,true);
+  g.shaman.art='rat';
+  assert.equal(load(copy(g)).shots.length,0);
 });

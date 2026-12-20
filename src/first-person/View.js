@@ -1985,6 +1985,8 @@
       else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
+      // The first draw can precede the tick that records a saved defeat.
+      if(m.hp<=0)continue;
       const z=source.floorAt(m.x,m.y),size=m.size;
       const phase=t*(m.mode==='chase'?10:3)+m.phase;
       const wind=m.wind?clamp(1-m.wind/(m.duration||(m.casting ? .84 : .58)),0,1):0;

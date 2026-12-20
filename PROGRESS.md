@@ -106,3 +106,11 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Combat saves · SavedWard checks a restored goblin against its campaign damage and preserves custom dice and fixed damage. A missing roll previously limited even a maximum hit to one HP. Nonempty dice strings still use the existing bounded parser.
 
 - Target selection · RuneAim checks all three offensive runes with a defeated enemy still in front of a living group. Lock and secondary targets now skip the pending defeat.
+
+- Shaman spells · FallenBolt verifies an existing spell survives a save immediately before defeat cleanup. The warning retains its deadline, the spell lands once and a second reload awards no extra kill. Tested at 30, 60 and 120 Hz.
+
+- Death screen · DeathCheckpointRead verifies the manual save preview shows location, health and combat status without writing either slot. Check portrait layout with a poison warning and both retry options.
+
+- Directional sound · BoltAudio checks both listener turns, centered overlaps and muted effects for dragon breath, ember flare and gallery impacts. Listen on headphones for balance against the warning tones.
+
+- Gallery lightning · GalleryCue checks the escape arrow after moving off center and turning on both input modes. Check warning width in portrait and exit near a wall on floor V.
