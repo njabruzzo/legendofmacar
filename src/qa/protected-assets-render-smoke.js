@@ -1013,7 +1013,8 @@ async function checkGuardCaption(p,vp){
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
         const prompt=document.querySelector('#prompt'),notice=document.querySelector('#notice');
         const original=game.className,hidden=notice.hidden;
-        const saved=[hint,prompt,notice].map(el=>[el,[...el.childNodes]]);
+        const focus=document.querySelector('#focus'),focusHidden=focus.hidden;
+        const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
         try{
           game.classList.add('battle');
           const stick=document.querySelector('#stick').getBoundingClientRect();
@@ -1034,7 +1035,22 @@ async function checkGuardCaption(p,vp){
                 throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
             }
           }
-          game.classList.add('giant');
+          focus.hidden=false;
+          for(const [name,health,armor,ward] of [
+            ['Ruby Guardian',120,23,''],
+            ['Undying King',72,20,'<span class="ward">½ rune dmg · 1.8s</span>']
+          ]){
+            game.classList.toggle('giant',name==='Undying King');
+            focus.innerHTML='<div class="enemy"><h2>'+name+'</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>'+health+' / '+health+' HP</span>'+ward+
+              '<span> AC '+armor+' · 12.5 m</span></div><button data-cmd="lock">Tap · Track</button></div>';
+            const [hp,ac]=[...focus.querySelectorAll('.numbers span:not(.ward)')].map(el=>{
+              range.selectNodeContents(el);
+              if(range.getClientRects().length!==1)throw Error('Wrapped '+el.textContent);
+              return range.getBoundingClientRect();
+            });
+            if(hp.top!==ac.top||ac.left-hp.right<4)throw Error('Crowded boss stats '+JSON.stringify({hp,ac,ward}));
+          }
           prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
           notice.hidden=false;
           notice.innerHTML='<span>Guard broken · −20 HP</span>';
@@ -1043,7 +1059,7 @@ async function checkGuardCaption(p,vp){
             throw Error('Giant damage crowds rune prompt '+JSON.stringify({rune,damage}));
         }finally{
           for(const [el,nodes] of saved)el.replaceChildren(...nodes);
-          notice.hidden=hidden;game.className=original;
+          notice.hidden=hidden;focus.hidden=focusHidden;game.className=original;
         }
       });
     }
