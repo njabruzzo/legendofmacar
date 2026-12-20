@@ -209,6 +209,10 @@
   function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals){
     const delta=sub3(end,start),axis=unit3(delta);
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
+    // Every cross section shares the same orientation; only its radius
+    // and center change. Compute the elliptical directions once per limb.
+    const directions=armRingSamples.map(([c,s])=>[
+      c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2]]);
     const centers=[],rings=[],faces=[];
     for(const [t,width] of profile){
       const center=[start[0]+t*delta[0],start[1]+t*delta[1],start[2]+t*delta[2]];
@@ -216,12 +220,9 @@
       // must not grow as the elbow moves farther from the camera.
       const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
       centers.push(center);
-      // Build fixed-size vectors directly to avoid a map callback per vertex.
       const ring=[];
-      for(const [c,s] of armRingSamples){
-        ring.push([center[0]+radius*(c*u[0]+s*v[0]),
-          center[1]+radius*(c*u[1]+s*v[1]),
-          center[2]+radius*(c*u[2]+s*v[2])]);
+      for(const [x,y,z] of directions){
+        ring.push([center[0]+radius*x,center[1]+radius*y,center[2]+radius*z]);
       }
       rings.push(ring);
     }
