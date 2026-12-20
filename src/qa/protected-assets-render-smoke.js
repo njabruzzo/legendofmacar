@@ -546,9 +546,12 @@ async function checkTouchTraining(p){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
-    for(const [width,height] of [[640,360],[480,280],[540,280]]){
+    async function checkLandscape(width,height,inset=0){
       await p.setViewport({...original,width,height,deviceScaleFactor:1});
-      const landscape=await p.$eval(selector,talent=>{
+      const landscape=await p.$eval(selector,(talent,inset)=>{
+        const quest=document.querySelector('#quest').getBoundingClientRect();
+        if(quest.left<inset||quest.right>innerWidth)
+          throw Error('Landscape objective outside safe area '+JSON.stringify({quest,inset}));
         const captain=document.querySelector('#party .captain');
         const points=window.recruitment.game.points;
         if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
@@ -568,7 +571,7 @@ async function checkTouchTraining(p){
         if(members.length!==5)throw Error('Expected five living party members');
         for(const button of [talent,...members]){
           const r=button.getBoundingClientRect();
-          if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||
+          if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<inset||r.right>innerWidth||
              document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')!==button)
             throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
         }
@@ -577,11 +580,21 @@ async function checkTouchTraining(p){
         const stick=document.querySelector('#stick').getBoundingClientRect();
         const stamina=document.querySelector('#party .breath').getBoundingClientRect();
         const party=document.querySelector('#party').getBoundingClientRect();
+        if(stick.left<inset)throw Error('Joystick inside display cutout');
         if(!stick.width||!stamina.height||Math.max(party.bottom,stamina.bottom)>stick.top)
           throw Error('Party crowds joystick '+JSON.stringify({party,stamina,stick}));
-        return {width:innerWidth,height:innerHeight,talent:a.toJSON(),captain:b.toJSON()};
-      });
+        return {width:innerWidth,height:innerHeight,inset,quest:quest.toJSON(),talent:a.toJSON(),captain:b.toJSON()};
+      },inset);
       console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
+    }
+    for(const [width,height] of [[640,360],[480,280],[540,280]])await checkLandscape(width,height);
+    const session=await p.createCDPSession();
+    try{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(480,280,44);
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
     }
   }finally{
     await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
