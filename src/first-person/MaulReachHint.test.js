@@ -32,3 +32,18 @@ for(const coarse of [false,true])for(const state of ['empty','ready','gaze']){
     if(state==='gaze')assert.match(notice,/blink/i);
   });
 }
+
+for(const coarse of [false,true])test('A distant levitating Matron cannot be hit by a rune, touch='+coarse,async()=>{
+  const {game:g,listeners,elements}=await boot({coarse});
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  const m=g.mobs.find(foe=>foe.key==='drowMatron');
+  g.s.ix=m.ix;
+  Object.assign(g.p,{x:m.x,y:m.y+4,yaw:0});
+  m.hp=1;
+  g.callGallery(m);
+  assert(g.suspended(m)&&g.s.focus>0&&g.aim(g.runeReach)===m);
+  if(coarse)listeners.pointerdown({pointerId:1,pointerType:'touch',button:0,
+    target:{closest:()=>({dataset:{cmd:'attack'}})}});
+  else listeners.keydown({key:'1',preventDefault(){}});
+  assert.match(elements.notice.innerHTML,/Wait for the Matron to land/);
+});
