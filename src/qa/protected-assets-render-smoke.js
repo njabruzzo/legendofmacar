@@ -2518,6 +2518,30 @@ async function checkPoisonRetreat(p,vp){
 
 // A restored encounter must keep its own retry history across a death reload.
 // Only synthetic saves are written in this isolated browser context.
+async function checkEndingBounds(p,kind){
+  const session=await p.createCDPSession();
+  try{
+    await p.setViewport({...VP.phone,width:320,height:240,deviceScaleFactor:1});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
+    const reset='#modal.'+kind+'[open] [data-cmd="reset"]';
+    await p.waitForSelector(reset,{visible:true,timeout:60000});
+    await p.$eval(reset,button=>{
+      const dialog=button.closest('dialog');
+      dialog.scrollTop=dialog.scrollHeight;
+      const r=button.getBoundingClientRect();
+      if(dialog.scrollWidth>dialog.clientWidth||r.left<44||r.right>innerWidth-44||
+         r.top<0||r.bottom>innerHeight-34||
+         !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+        throw Error('Expedition restart outside safe area: '+dialog.className);
+    });
+    console.log('PASS short phone restart after '+kind);
+  }finally{
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+    await session.detach();
+    await p.setViewport(VP.phone);
+  }
+}
+
 async function checkVictoryCheckpoint(p,vp){
   const id='legendofmacar.underworld.book1.v2';
   const fixture=await p.evaluate(async id=>{
@@ -2537,6 +2561,7 @@ async function checkVictoryCheckpoint(p,vp){
     if(vp==='phone')await p.tap(selector);
     else await p.click(selector);
   };
+  if(vp==='phone')await checkEndingBounds(p,'won');
   const load='#modal.won[open] [data-cmd="load"]';
   for(const confirm of [false,true]){
     await press(load);
@@ -2586,6 +2611,7 @@ async function checkCheckpointRetry(p,vp){
   await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
     document.querySelector('#modal')?.open&&document.querySelector('#modal [data-cmd="retry"]'));
+  if(vp==='phone')await checkEndingBounds(p,'dead');
   const check='#modal.dead [data-cmd="checkCheckpoint"]';
   await p.waitForSelector(check,{timeout:5000});
   await p.evaluate(()=>{

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Ending and retry controls
+
+On short phones, screen cutouts could cover the edges of restart and checkpoint controls. Victory, defeat and their confirmations now use the safe viewport. The browser smoke test scrolls to restart on both outcomes at 320×240 with 44 px side and 34 px bottom insets.
+
 ## Steam plate double tap
 
 On VII the Disarm button can replace Search beneath the same fingertip. Ignore one rapid repeat on a rear plate within 250 ms and 12 CSS pixels after a successful barrel search. Turning to the plate or tapping later still disarms it. See PlateRepeat and PlateAim.

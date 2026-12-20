@@ -123,7 +123,8 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 
 dialog{color:#f2e6d1;padding:0;background:linear-gradient(137deg,#1d2224 1%,#0c171a 48%,#161113 100%) padding-box,var(--frame) border-box;border:3px solid transparent;width:min(550px,94vw);max-height:89dvh;border-radius:9px;box-shadow:0 0 0 3px #0d0d0c,0 0 0 4px #ba884a,0 18px 55px #000b,inset 0 0 70px #050509b5;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826542 #171411}
 dialog::backdrop{background:#03030aab;backdrop-filter:blur(5px)}
-dialog.forge,dialog.shop,dialog.camp,dialog.pack{
+dialog.forge,dialog.shop,dialog.camp,dialog.pack,
+dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
   left:env(safe-area-inset-left);right:env(safe-area-inset-right);
   width:min(550px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
 }
@@ -135,7 +136,7 @@ dialog.map{width:min(670px,94vw)}
   .pack .inner>small,.pack .ornament{display:none}
   .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
 }
-dialog.shop{
+dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
   top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);
   max-height:min(89dvh,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)
 }
@@ -150,6 +151,11 @@ dialog.shop{
 dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
 .inner>small{display:block;padding:0 14px;margin-bottom:9px}
+@media(max-width:600px),(max-height:580px){
+  dialog:is(.won,.dead,.reset,.resetChanged,.load,.checkpointChanged) .inner{overflow-wrap:anywhere}
+  /* Reserve the upper corner for Close when a narrow confirmation wraps. */
+  dialog:is(.reset,.resetChanged,.load,.checkpointChanged) .inner>small{min-height:30px;padding-inline:32px}
+}
 .inner h1,.inner h2,.inner h3{font-variant:small-caps;font-weight:normal;color:var(--light)}
 .inner h1{font-size:clamp(28px,3.2vw,40px);line-height:1.13;letter-spacing:.02em}
 .inner h2{font-size:26px;margin:6px auto}
@@ -185,6 +191,7 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .row strong{color:var(--ice);font-size:12px;font-weight:normal}
 .line{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 0;border-bottom:1px solid #d8b6772e;color:#dacebd}
 .line strong{font-weight:normal;text-align:right;color:var(--light)}
+.won .line,.dead .line,.load .line{flex-wrap:wrap}
 .stats{gap:0;justify-content:space-between;margin:14px auto 18px;color:var(--gold);font-size:13px;text-transform:uppercase}
 .stats b{display:block;margin-top:.3em;color:#fff0d6;font-size:16px}
 .resources{justify-content:space-evenly}
