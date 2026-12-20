@@ -551,7 +551,8 @@
   // these separate from attack cues so escorts still give fair warning.
   function areaCue(effect,name,inside,escape){
     const cover=inside&&g.areaProtection?.(effect);
-    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':escape;
+    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':
+      g.canDodgeThrough(effect)?'Dodge now':escape;
     return {effect,label:name+' · '+action,style:inside&&!cover?'':'arcane'};
   }
   function fireCue(effect,name,inside,escape,contains){
@@ -587,7 +588,7 @@
   function lightningCue(){
     const mark=g.galleryStrike;
     const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
-    const arrow=!cue.style&&escapeArrow(mark);
+    const arrow=!cue.style&&!g.canDodgeThrough(mark)&&escapeArrow(mark);
     if(arrow)cue.label+=' '+arrow;
     return cue;
   }

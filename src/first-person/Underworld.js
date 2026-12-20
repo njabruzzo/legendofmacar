@@ -1728,6 +1728,9 @@
       return true;
     }
     get canDodge(){return !this.timers.evade&&this.p.stamina>=dodgeCost;}
+    canDodgeThrough(mark){
+      return this.canDodge&&beforeExpiry(mark.remaining,dodgeDuration);
+    }
     dodge(dx=0,dy=0){
       if(!this.canDodge){
         if(!this.timers.evade)this.message='Dodge requires '+dodgeCost+' stamina.';

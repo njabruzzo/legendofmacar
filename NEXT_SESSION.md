@@ -1,5 +1,7 @@
 # Resume development
 
+GalleryCue checks the last safe dodge window on floor V at 21 and 22 stamina. Verify the brief Dodge now prompt on a phone against lightning, flare and dragon breath. AreaShield compares damage with and without a dodge inside each danger area.
+
 ReleaseLook checks mouse, pen and touch taps after pointer lock fails. Verify that a slight tremor leaves maul aim steady and that dragging still turns without striking.
 
 DismissedSpending checks delayed companion casts after leaving Spells. On touch, verify that Shield wall only spends focus from Spells or Orbo’s combat sheet and Stone prayer still works from a dispersed companion’s portrait.
