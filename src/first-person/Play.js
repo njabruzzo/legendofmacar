@@ -1787,10 +1787,9 @@
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
-    const sellingTooth=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze;
-    const goldBefore=g.s.bag.gp;
+    const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
-    if(sellingTooth&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-goldBefore};
+    if(saleStart!=null&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-saleStart};
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
     if(cmd==='forgeSearch')detail={forgeResult:g.message};

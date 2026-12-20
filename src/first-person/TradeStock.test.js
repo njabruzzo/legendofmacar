@@ -65,3 +65,33 @@ for(const stock of ['purchase','found','unequipped'])test('Noz refuses surplus s
   assert.equal(bag.gp,before.gp-10);
   assert.equal(bag.potion,before.potion+1);
 });
+
+for(const coarse of [false,true])test('Noz keeps one bronze tooth receipt until the shop closes, touch='+coarse,async()=>{
+  const {g,click,elements}=await atNoz(coarse);
+  g.s.flags.bronze=true;
+  const bag=g.s.bag,gold=bag.gp;
+  const shop=()=>elements.modal.innerHTML;
+  const receipt='Bronze tooth sold · +50 gold';
+  const checkReceipt=()=>{
+    assert.equal(shop().split(receipt).length-1,1);
+    const text=shop().replace(/<button\b[^>]*>[\s\S]*?<\/button>/g,'');
+    assert.match(text,/role="status"[^>]*>[^<]*Bronze tooth sold · \+50 gold/);
+    assert.doesNotMatch(shop(),/data-arg="bronze"/);
+  };
+  click('use');
+  assert(!shop().includes(receipt));
+  click('trade','bronze');
+  assert.equal(bag.gp,gold+50);
+  checkReceipt();
+  click('trade','bronze');
+  assert.equal(bag.gp,gold+50);
+  checkReceipt();
+  click('trade','potion');
+  assert.equal(bag.gp,gold+40);
+  checkReceipt();
+  click('close');
+  click('use');
+  assert.ok(elements.modal.open);
+  assert(!shop().includes(receipt));
+  assert.doesNotMatch(shop(),/data-arg="bronze"/);
+});
