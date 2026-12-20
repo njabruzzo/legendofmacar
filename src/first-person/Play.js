@@ -456,7 +456,7 @@
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.restTap=null;mouse.plateTap=null;
+    mouse.track=null;mouse.restTap=null;mouse.rearTap=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -2151,8 +2151,8 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
-    const dismissed=mouse.restTap,prior=mouse.plateTap;
-    mouse.restTap=null;mouse.plateTap=null;
+    const dismissed=mouse.restTap,prior=mouse.rearTap;
+    mouse.restTap=null;mouse.rearTap=null;
     mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
@@ -2182,12 +2182,12 @@
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
     else if(cmd==='use'){
       mouse.touchUsePending=true;
-      // A second tap after searching or drawing a rune can land on a newly exposed plate behind Macar.
+      // A rapid repeat can land on a new action behind Macar at the same screen position.
       if(prior&&prior.floor===g.s.n&&prior.ix===g.s.ix&&
         e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250&&
         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12){
-        const plate=g.nearby();
-        if(plate?.act==='trap'&&Math.cos(bearing(g.p,plate)-g.p.yaw)<0){
+        const item=g.nearby();
+        if(item?.act===prior.act&&Math.cos(bearing(g.p,item)-g.p.yaw)<0){
           mouse.usedTouch=e.pointerId;
           return;
         }
@@ -2360,12 +2360,13 @@
           mouse.usedTouch=tap.id;
           const {n,ix}=g.s;
           const act=lastUseTarget?.act;
-          const search=act==='barrel'&&!g.floor.searched.includes(ix);
+          const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
           const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
           activateButton(hit);
-          if(lastUseTarget?.act==='trap'&&
-            (search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
-            mouse.plateTap={floor:n,ix,x:e.clientX,y:e.clientY,at:e.timeStamp};
+          const next=lastUseTarget?.act;
+          const exposed=act==='tools'?(next==='panel'||next==='forge'):next==='trap';
+          if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
+            mouse.rearTap={floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
         }else if(cmd==='dodge'&&tap.direction){
           // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
           const {side,forward}=inputs();
