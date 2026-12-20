@@ -1461,8 +1461,8 @@
       }
     }
     modal.scrollTop=0;
-    // Read the preview before a second Enter can spend the last ration.
-    if(kind==='camp'&&arg==='pack'){
+    // Read the outcome or camp preview before Enter can retry or spend a ration.
+    if(!canClose||(kind==='camp'&&arg==='pack')){
       const heading=modal.querySelector('#dialog-title');
       if(heading){
         heading.tabIndex=-1;

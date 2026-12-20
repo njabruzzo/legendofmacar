@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Ending keyboard focus
+
+Enter could trigger a hidden Retry or reopen the restart prompt after Cancel. Victory and defeat now focus the heading. Tab reaches the first enabled action. TerminalFocus covers checkpoint returns and safe Cancel defaults.
+
 ## Repeated Escape at the end of an expedition
 
 A second native dismissal could hide victory or defeat while the game still waited for an action. Play now restores an active dialog after the browser closes it. EndingClose checks both outcomes and ordinary Pack dismissal.
