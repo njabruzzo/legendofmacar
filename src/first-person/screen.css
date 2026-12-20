@@ -321,6 +321,15 @@ dialog{touch-action:pan-y;cursor:auto}
   .inner{padding:18px}
 }
 
+@media (orientation:landscape) and (min-width:540px) and (min-height:300px) and (max-height:580px){
+  /* Leave room for wrapped objectives and the training button above the party. */
+  .touch:not(.battle) #hud{
+    display:grid;grid-template-rows:15vh auto 1fr;align-items:start;justify-items:start
+  }
+  .touch:not(.battle) #quest{position:relative;top:auto;grid-row:2}
+  .touch:not(.battle) #party{position:relative;top:auto;grid-row:3;margin-top:8px}
+}
+
 .talent{font:inherit;color:#83fff2;text-shadow:inherit;padding:4px 0}
 
 /* Party miniatures */
