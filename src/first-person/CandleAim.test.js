@@ -1,0 +1,52 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+require('./Adventure.test');
+const {Expedition,bearing}=require('./Underworld');
+const book=require('../campaign/maps/campaign-levels.json');
+
+function atStand(){
+  const g=new Expedition(book,null,()=>.5);
+  Object.assign(g.p,{x:29.22,y:61.38,yaw:0});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  const stand=g.area.props.find(p=>p.name==='Candelabrum_tall');
+  assert(g.canReachProp(stand));
+  assert.equal(bearing(g.p,stand),0);
+  return g;
+}
+
+test('Aimed entrance candle leaves Fendur asleep until Macar turns to him',()=>{
+  const g=atStand(),body=g.items.find(o=>o.act==='fendur');
+  assert.equal(g.nearby()?.label,'Read the flames');
+  g.command('use');
+  assert.deepEqual(g.fx.candle,{ix:6});
+  assert.equal(g.allies,0);
+  assert(!g.s.party[2].up);
+  assert(body.dormant);
+  g.face(bearing(g.p,body)-g.p.yaw);
+  assert.equal(g.nearby(),body);
+  g.command('use');
+  assert(g.s.party[2].up);
+  assert.equal(g.revivals[0].art,'fendur');
+});
+
+test('Off-axis candle keeps the close brother available',()=>{
+  const g=atStand();
+  g.face(.2);
+  assert.equal(g.nearby()?.act,'fendur');
+});
+
+for(const danger of ['combat','hostile room']){
+  test('Aiming at the entrance candle during '+danger+' grants no clue or awakening',()=>{
+    const g=atStand();
+    if(danger==='combat')g.s.combat={round:1};
+    else {
+      g.room.foes=['orc'];
+      assert(g.hostile(g.room));
+    }
+    assert.notEqual(g.nearby()?.act,'candle');
+    g.command('use');
+    assert.equal(g.fx.candle,undefined);
+    assert.equal(g.allies,0);
+  });
+}
