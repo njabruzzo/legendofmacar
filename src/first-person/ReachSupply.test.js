@@ -54,3 +54,25 @@ for(const act of ['tooth','ritual','smash']){
     else assert.equal(g.altarTeeth,act==='smash'?6:7);
   });
 }
+
+for(const coarse of [false,true])test('First stride into tool reach replaces the hint with Search tools, touch='+coarse,async()=>{
+  const {game:g,elements,listeners,frame}=await boot({coarse,audio:{innerWidth:844,innerHeight:390}});
+  g.s.ix=g.rooms.findIndex(room=>room.id==='burial');
+  const {x,y}=g.area.tools;
+  Object.assign(g.p,{x:x-2.41,y,yaw:Math.PI/2});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  frame(80);frame(80);
+  assert.match(elements.hint.innerHTML,/Move closer to search tools/);
+  assert.doesNotMatch(elements.prompt.innerHTML,/Search tools/);
+  if(coarse){
+    for(const [type,clientY] of [['pointerdown',280],['pointermove',230]]){
+      listeners[type]({type,pointerId:1,pointerType:'touch',isPrimary:true,button:0,
+        clientX:120,clientY,target:{closest:()=>null}});
+    }
+  }else listeners.keydown({key:'w',preventDefault(){}});
+  frame(16);
+  assert.equal(g.nearby()?.act,'tools');
+  assert.match(elements.prompt.innerHTML,/Search tools/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
+  assert(!g.floor.searched.includes(g.s.ix));
+});
