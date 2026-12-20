@@ -100,3 +100,28 @@ for(const coarse of [false,true])test('First stride into tool reach replaces the
   assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
   assert(!g.floor.searched.includes(g.s.ix));
 });
+
+for(const coarse of [false,true])test('Drag across a spent barrel updates the tooth prompt both ways, touch='+coarse,async()=>{
+  const {game:g,frame,listeners,elements}=await boot({coarse,audio:{innerWidth:844,innerHeight:390}});
+  g.floor.lever=true;g.travel(2);
+  g.s.ix=23;g.alert(23);
+  for(const m of g.floor.foes[23])m.hp=0;
+  g.cleanup();
+  const barrel=g.area.props.find(o=>o.name==='Barrel'&&o.h>1),yaw=Math.asin(.4);
+  Object.assign(g.p,{x:barrel.x-2.55*Math.sin(yaw),y:barrel.y+2.55*Math.cos(yaw),yaw:yaw+.12,pitch:-.35});
+  g.floor.searched.push(23);
+  frame(80);
+  const drag=(type,clientX)=>listeners[type]({type,pointerId:3,pointerType:coarse?'touch':'mouse',
+    isPrimary:true,button:0,buttons:1,clientX,clientY:180,target:{closest:()=>null}});
+  assert.equal(elements.prompt.innerHTML,'');
+  drag('pointerdown',600);
+  drag('pointermove',600+(coarse?15:37));
+  frame(16);
+  assert.equal(g.nearby()?.act,'tooth');
+  assert.match(elements.prompt.innerHTML,/Take the tooth/);
+  assert.doesNotMatch(elements.hint.innerHTML,/already searched/i);
+  drag('pointermove',600);
+  frame(16);
+  assert.equal(elements.prompt.innerHTML,'');
+  assert.match(elements.hint.innerHTML,/Supplies already searched/i);
+});
