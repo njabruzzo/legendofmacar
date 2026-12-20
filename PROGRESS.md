@@ -134,3 +134,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Obstructed search · SavedPursuit covers rear reacquisition when an entrance pillar stops the orc before its destination. Verify on device with Macar doubling back around cover.
 
 - Search duration · SavedPursuit verifies that a saved alert behind an entrance pillar expires at five seconds at six rates from 30 to 240 Hz.
+
+- South brazier · GoblinFlight checks the escort reaches attack range without crossing props or exceeding stride speed at 30, 60 and 144 Hz during the King’s flight.

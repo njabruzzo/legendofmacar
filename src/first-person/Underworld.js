@@ -1708,17 +1708,23 @@
       const startX=o.x,startY=o.y;
       if(free(o.x+x,o.y))o.x+=x;
       if(free(o.x,o.y+y))o.y+=y;
-      if(!glide||o.x!==startX||o.y!==startY)return;
+      if(!glide||(o.x===startX+x&&o.y===startY+y))return;
+      // A tiny axis slide can pin a pursuer against a brazier indefinitely.
+      // Try the tangent from the original position within the same stride.
+      if(o.x!==startX||o.y!==startY){
+        if(o.mode!=='chase'||Math.hypot(o.x-startX,o.y-startY)>=.5*Math.hypot(x,y))return;
+      }
       // Both axes can point into a round obstacle on a glancing approach.
       // Keep only the stride along its tangent and recheck all collisions.
       for(const prop of this.world.cell(o.x,o.y).props){
-        if(!prop.r||Math.hypot(o.x+x-prop.x,o.y+y-prop.y)>=prop.r+r)continue;
-        const nx=o.x-prop.x,ny=o.y-prop.y;
+        if(!prop.r||Math.hypot(startX+x-prop.x,startY+y-prop.y)>=prop.r+r)continue;
+        const nx=startX-prop.x,ny=startY-prop.y;
         const length=Math.hypot(nx,ny);
         if(!length)return;
         const along=(y*nx-x*ny)/length;
         if(Math.abs(along)<.1*Math.hypot(x,y))return;
-        const tx=o.x-ny*along/length,ty=o.y+nx*along/length;
+        if(Math.abs(along)<=Math.hypot(o.x-startX,o.y-startY))return;
+        const tx=startX-ny*along/length,ty=startY+nx*along/length;
         if(free(tx,ty)){o.x=tx;o.y=ty;}
         return;
       }
@@ -2369,7 +2375,7 @@
       if(m===this.dragon&&m.breath){
         m.yaw=turnTowards(m.yaw,m.breath.yaw,dt,7);return;
       }
-      let goal,velocity,flankAngle=0;
+      let goal,velocity,flankAngle=0,escort=false;
       if(m===this.goblinKing&&m.flee){
         const flight=this.flightGoal(m,dt);
         if(!flight)return;
@@ -2485,7 +2491,8 @@
         goal=sight?p:m.last||p;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
-        if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
+        escort=m.key==='goblinBoss'&&!!this.goblinKing?.flee&&m.ix===this.goblinKing.ix;
+        if(escort)velocity=3.25;
       }else{
         if(m.mode==='return'){
           // Rejoin a stable slot before following the moving patrol target.
@@ -2542,7 +2549,7 @@
       const strideLength=goal===m.last?Math.min(velocity*dt,dist(m,goal)):velocity*dt;
       const k=strideLength/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
-      this.slide(m,vx*k,vy*k,.35);
+      this.slide(m,vx*k,vy*k,.35,escort);
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
