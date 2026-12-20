@@ -1007,32 +1007,34 @@ async function checkThumbRelease(p,thumb,x,y){
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
   try{
-    await p.setViewport({...VP.phone,width:320,height:480,deviceScaleFactor:1});
-    await p.evaluate(()=>{
-      const game=document.querySelector('#game'),hint=document.querySelector('#hint');
-      const original=game.className,nodes=[...hint.childNodes];
-      try{
-        game.classList.add('battle');
-        const stick=document.querySelector('#stick').getBoundingClientRect();
-        const actions=document.querySelector('#actions').getBoundingClientRect();
-        if(!stick.width||!actions.height)throw Error('Touch controls hidden');
-        const range=document.createRange();
-        for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
-          'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
-          hint.textContent=warning+' · Poisoned';
-          range.selectNodeContents(hint);
-          const lines=range.getClientRects();
-          if(!lines.length)throw Error('Missing guard caption');
-          for(const line of lines){
-            const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
-            const dx=Math.max(0,line.left-x,x-line.right);
-            const dy=Math.max(0,line.top-y,y-line.bottom);
-            if(Math.hypot(dx,dy)<stick.width/2||line.left<0||line.right>innerWidth||line.bottom>actions.top)
-              throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
+    for(const [width,height] of [[320,480],[516,621]]){
+      await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        const game=document.querySelector('#game'),hint=document.querySelector('#hint');
+        const original=game.className,nodes=[...hint.childNodes];
+        try{
+          game.classList.add('battle');
+          const stick=document.querySelector('#stick').getBoundingClientRect();
+          const actions=document.querySelector('#actions').getBoundingClientRect();
+          if(!stick.width||!actions.height)throw Error('Touch controls hidden');
+          const range=document.createRange();
+          for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
+            hint.textContent=warning+' · Poisoned';
+            range.selectNodeContents(hint);
+            const lines=range.getClientRects();
+            if(!lines.length)throw Error('Missing guard caption');
+            for(const line of lines){
+              const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+              const dx=Math.max(0,line.left-x,x-line.right);
+              const dy=Math.max(0,line.top-y,y-line.bottom);
+              if(Math.hypot(dx,dy)<stick.width/2||line.left<0||line.right>innerWidth||line.bottom>actions.top)
+                throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
+            }
           }
-        }
-      }finally{hint.replaceChildren(...nodes);game.className=original;}
-    });
+        }finally{hint.replaceChildren(...nodes);game.className=original;}
+      });
+    }
     console.log('PASS poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }
