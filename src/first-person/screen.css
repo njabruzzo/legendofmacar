@@ -485,6 +485,7 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep all four companions above the stick on short portrait boss screens.
    Allow for the left cutout beside the second row and the rune prompt. */
 @media (orientation:portrait) and (max-height:700px){
+  .battle.giant.touch #notice{right:max(3vw,env(safe-area-inset-right));max-width:calc(84vw - 54px - max(3vw,env(safe-area-inset-right)))}
   .battle.giant.touch #party{display:grid;grid-template-columns:repeat(2,28px);--face:32px}
   .battle.giant.touch .captain{grid-column:1/-1;width:max-content;line-height:1.2}
   .battle.giant.touch .member:before{pointer-events:none}
@@ -514,6 +515,16 @@ dialog.speech{width:min(570px,94vw)}
     bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 29px);
     width:auto;transform:none;white-space:pre-wrap
   }
+}
+/* Keep damage between Draw and the combat hint when the home indicator is tall. */
+@media (orientation:portrait) and (max-height:568px){
+  .battle.giant.touch #hint{
+    font-size:11px;line-height:13px;letter-spacing:0;
+    bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 24px)
+  }
+  .battle.giant.touch #prompt:has(.interact) + #notice{padding:0 4px;gap:5px;font-size:11px;line-height:12px}
+  .battle.giant.touch #notice .d20{width:22px}
+  .battle.giant.touch #notice .d20 b{font-size:12px}
 }
 @media (orientation:portrait) and (max-height:620px){
   .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
@@ -738,6 +749,11 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant.touch #focus .warn{padding:0 3px 2px;line-height:12px;margin-top:1px}
   .battle.giant.touch #focus .warn span{font-size:1em}
   .battle.giant.touch #notice{max-width:calc(50vw - var(--boss-right) - 16px);padding:0 6px}
+  /* Reserve 36px above damage, 2px for borders, 4px of space and 32 + 39px for Draw and its offset. */
+  .battle.giant.touch #notice .d20{
+    width:clamp(20px,100vh - var(--tile) - var(--action-bottom) - var(--boss-top) - 113px,32px)
+  }
+  .battle.giant.touch #notice .d20 b{font-size:13px}
   .battle.giant.touch #prompt:has(> .interact:only-child){
     left:auto;right:calc(var(--boss-right) + 8px);transform:none;
     max-width:calc(50vw - var(--boss-right) - 24px);

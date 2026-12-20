@@ -1269,7 +1269,7 @@ async function checkGuardCaption(p,vp){
       for(const [width,height,fire,insets={}] of [
         [320,480,false],[360,480,true,{left:44,bottom:34}],[480,480,false,{right:44,bottom:34}],
         [414,568,false],[540,600,true],
-        [568,208,false],[568,208,false,cutout],[540,240,true,cutout],
+        [568,208,false],[568,208,false,cutout],[568,208,false,{left:0,right:59,bottom:47}],[540,240,true,cutout],
         [540,280,false,cutout],[640,280,false],[568,311,true,cutout],[540,350,true,cutout]
       ]){
         await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
@@ -1340,7 +1340,8 @@ function checkStickLayout({fixture=false,fire=false,ward=false,insets={}}={}){
       prompt.hidden=false;
       prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
     }
-    if(short){
+    const square=innerWidth===innerHeight;
+    if(short||square){
       hint.hidden=false;
       hint.textContent=ward?'Move closer for a maul hit':'Release Block to recover stamina · Poisoned';
       notice.hidden=ward;
@@ -1357,6 +1358,16 @@ function checkStickLayout({fixture=false,fire=false,ward=false,insets={}}={}){
         if(range.getClientRects().length!==1||box(span).right>box(stats).right+1)
           throw Error('Wrapped or clipped King stats '+span.textContent);
       }
+    }
+    if(square){
+      const damage=box(notice),use=box(prompt.firstElementChild),range=document.createRange();
+      range.selectNodeContents(hint);
+      const text=range.getBoundingClientRect();
+      const overlaps=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+      if([damage,text,use].some(r=>!r.width||!r.height||r.left<(insets.left||0)||
+         r.right>innerWidth-(insets.right||0)||r.top<0||r.bottom>actions.top)||
+         overlaps(damage,use)||overlaps(damage,text)||overlaps(text,use))
+        throw Error('Obstructed square boss feedback '+JSON.stringify({damage,use,text,actions}));
     }
     if(short){
       const tools=box(document.querySelector('#tools')),damage=box(notice),use=box(prompt.firstElementChild);
