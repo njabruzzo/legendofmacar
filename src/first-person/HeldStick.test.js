@@ -61,3 +61,25 @@ for(const sprintFirst of [false,true])test('A late stick change '+(sprintFirst?'
   assert(Math.abs(y-g.p.y-6.55*sprint-1.81*(.1-sprint))<1e-8);
   assert.equal(g.running,!sprintFirst);
 });
+
+for(const sampled of [false,true])for(const sprintFirst of [false,true])test('Two held stick pace changes survive a missed frame, sampled='+sampled+', sprint first='+sprintFirst,async()=>{
+  const {game:g,listeners,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+  const touch=(type,clientY,timeStamp)=>listeners[type]({
+    type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+    clientX:120,clientY,timeStamp,target:{closest:()=>null}
+  });
+  frame(100);
+  touch('pointerdown',280,200);
+  touch('pointermove',sprintFirst?230:261,200);
+  if(sampled)frame(50);
+  const start=sampled?250:200;
+  const {y,stamina}=g.p;
+  touch('pointermove',sprintFirst?261:230,start+20);
+  touch('pointermove',sprintFirst?230:261,start+50);
+  frame(0);
+  frame(100);
+  const sprint=sprintFirst?.07:.03;
+  assert(Math.abs(stamina-g.p.stamina-17*sprint)<1e-8,'Spent '+(stamina-g.p.stamina));
+  assert(Math.abs(y-g.p.y-6.55*sprint-1.81*(.1-sprint))<1e-8);
+  assert.equal(g.running,sprintFirst);
+});

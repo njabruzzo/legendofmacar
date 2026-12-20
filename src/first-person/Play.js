@@ -438,7 +438,6 @@
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
   const sneakHeld=()=>held.has('c')||!!thumb?.sneak;
-  const stickSprints=forward=>forward>.9;
   function inputs(consumeTaps=false){
     const guardTap=consumeTaps&&pendingGuard.size>0;
     if(consumeTaps)pendingGuard.clear();
@@ -1845,24 +1844,23 @@
     // A held stick may first move late in this frame. Ignore timestamps
     // outside the performance clock, but keep events newer than the RAF
     // timestamp pending until their first positive interval.
-    const previous=thumb?.beforeSprintChange;
-    const start=previous?previous.at:thumb&&!thumb.sampled?thumb.deflectedAt:null;
+    const changes=thumb?.paceChanges;
+    const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
     const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
     if(elapsed>0){
       mouse.stride=null;
       if(age>0&&thumb&&(pad.side||pad.forward)){
         thumb.sampled=true;
-        thumb.beforeSprintChange=null;
       }
     }
     let remaining=0,initial;
     if(age<elapsed-1e-9){
       // Keep keyboard movement and other actions before the stick moved.
       remaining=elapsed-Math.max(0,age);
-      initial={...input,side:input.side-pad.side+(previous?.side??0),
-        forward:input.forward-pad.forward+(previous?.forward??0),
-        run:held.has('shift')||stickSprints(previous?.forward)};
+      initial={...input,side:input.side-pad.side,
+        forward:input.forward-pad.forward,
+        run:held.has('shift')};
     }else if(stride){
       // A drag released between frames spends only its deflected time.
       remaining=Math.min(elapsed,stride.seconds);
@@ -1870,7 +1868,21 @@
         sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stickSprints(stride.forward))};
     }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
+    let index=0;
     while(elapsed>0&&!panel){
+      // Each crossing ends the preceding pace. Split ticks at that instant,
+      // leaving events newer than the animation timestamp for the next frame.
+      while(!remaining&&changes&&index<changes.length){
+        const previous=changes[index++];
+        if(!Number.isFinite(previous.at)||previous.at>performance.now())continue;
+        const age=(now-previous.at)/1000;
+        if(age>=elapsed-1e-9)continue;
+        if(age<0)index--;
+        remaining=age<=1e-9?elapsed:elapsed-age;
+        initial={...input,side:input.side-pad.side+previous.side,
+          forward:input.forward-pad.forward+previous.forward,
+          run:held.has('shift')||stickSprints(previous.forward)};
+      }
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
       const span=remaining||elapsed;
@@ -1879,6 +1891,10 @@
       if(remaining)remaining-=dt;
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
+    }
+    if(changes&&index&&thumb?.paceChanges===changes){
+      if(index===changes.length)thumb.paceChanges=null;
+      else changes.splice(0,index);
     }
     if(now-autosave>2250){
       autosave=now;
@@ -2151,24 +2167,25 @@
     }
   });
   const stickDeadZone=6;
+  function stickSprints(forward){return forward>.9;}
   function sampleStick(e){
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
     if(distance>stickDeadZone){
       thumb.canTap=false;
       // A reversal starts a new stride. Never replay the previous hold backwards.
       if(u*pad.side+v*pad.forward<=0){
-        thumb.beforeSprintChange=null;
+        thumb.paceChanges=null;
         thumb.deflectedAt=e.timeStamp;
         // A complete stride between frames may outlive either sneak input.
         thumb.strideSneak=sneakHeld();
         thumb.sampled=false;
-      }else if(thumb.sampled&&stickSprints(pad.forward)!==stickSprints(v/k)){
+      }else if(stickSprints(pad.forward)!==stickSprints(v/k)){
         // Preserve the sampled pace until the stick crosses the sprint threshold.
-        thumb.beforeSprintChange??={at:e.timeStamp,side:pad.side,forward:pad.forward};
+        (thumb.paceChanges??=[]).push({at:e.timeStamp,side:pad.side,forward:pad.forward});
       }
       pad.side=u/k;pad.forward=v/k;
     }else{
-      thumb.beforeSprintChange=null;
+      thumb.paceChanges=null;
       thumb.deflectedAt=null;
       pad.side=pad.forward=0;
     }
