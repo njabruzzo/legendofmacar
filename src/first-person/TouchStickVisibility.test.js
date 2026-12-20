@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+const portrait=css.match(/@media\s*\(orientation:portrait\)\s*\{\s*#world #maul\.hand\{[^}]+\}([\s\S]*?)\n\}/);
+assert(portrait,'Find the existing portrait maul layout');
+const alpha=(source,selector)=>{
+  const rule=source.split(selector+'{')[1]?.split('}')[0];
+  const color=rule?.match(/background:#([a-f\d]{8})(?:;|$)/i);
+  assert(color,'Expected eight-digit translucent background: '+selector);
+  return parseInt(color[1].slice(6),16)/255;
+};
+const ring=alpha(portrait[1],'#stick:not(.sneak)');
+const knob=alpha(portrait[1],'#stick:not(.sneak) span');
+const baseRing=alpha(css,'#stick'),baseKnob=alpha(css,'#stick span');
+const opacity=(a,b)=>1-(1-a)*(1-b);
+assert(ring<=.25&&knob<=.45,'Ordinary portrait pad must let the weapon show through');
+assert(opacity(ring,knob)<opacity(baseRing,baseKnob)-.2,'Reduce central fill opacity by at least 20 percentage points');
+assert.match(css,/#stick\{[^}]*width:92px;height:92px;[^}]*border:2px solid #ecdba89c/);
+assert.match(css,/#stick span\{[^}]*width:38px;height:38px;border:1px solid #f3e2bddd/);
+assert.match(css,/#stick\.sneak span\{border-color:#c8fff3;background:#286b68df\}/);
+console.log('Portrait control fill: '+opacity(baseRing,baseKnob).toFixed(3)+' -> '+opacity(ring,knob).toFixed(3)+'; base dimensions and sneak marker preserved');
