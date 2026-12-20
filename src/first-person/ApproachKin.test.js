@@ -28,3 +28,23 @@ for(const coarse of [false,true]){
     assert.doesNotMatch(elements.hint.innerHTML,/Move closer|kin-approach/);
   });
 }
+
+for(const coarse of [false,true])test('Crossing into awakening range refreshes the prompt on the first stride, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse,audio:{innerWidth:844,innerHeight:390}});
+  const body=g.items.find(o=>o.act==='fendur');
+  const yaw=Math.atan2(body.x-g.p.x,g.p.y-body.y);
+  Object.assign(g.p,{yaw,x:body.x-3.36*Math.sin(yaw),y:body.y+3.36*Math.cos(yaw)});
+  frame(80);frame(80);
+  assert.match(elements.hint.innerHTML,/Move closer to Fendur/);
+  if(coarse){
+    for(const [type,clientY] of [['pointerdown',280],['pointermove',230]]){
+      listeners[type]({type,pointerId:1,pointerType:'touch',isPrimary:true,button:0,
+        clientX:120,clientY,target:{closest:()=>null}});
+    }
+  }else listeners.keydown({key:'w',preventDefault(){}});
+  frame(16);
+  assert.equal(g.nearby()?.act,'fendur');
+  assert.match(elements.prompt.innerHTML,/Awaken Fendur/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
+  assert.equal(g.allies,0);
+});
