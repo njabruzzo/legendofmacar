@@ -2108,6 +2108,7 @@
   });
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
+    if(dx||dy)mouse.lookChanged=true;
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
     if(g.locked){
       // Use net motion within this drag or pointer-lock sweep. A mouse
@@ -2142,7 +2143,6 @@
   document.addEventListener('mousemove',e=>{
     if(!panel&&g&&document.pointerLockElement===game){
       look(e.movementX,e.movementY);
-      if(e.movementX||e.movementY)mouse.lookChanged=true;
     }
   });
   document.addEventListener('pointerdown',e=>{
