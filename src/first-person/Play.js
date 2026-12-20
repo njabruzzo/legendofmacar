@@ -1190,9 +1190,11 @@
     const tools=forgeTools();
     const search=tools?simple('forgeSearch','Search tools',tools):
       detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
+    const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
+      'Materials show how many you have / need.';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
+    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
@@ -1780,7 +1782,10 @@
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
-    if(cmd==='forgeSearch'||cmd==='craft'&&detail?.forgeResult)detail={forgeResult:g.message};
+    // The HUD notice sits behind the dialog. Keep the search clue above
+    // the pack counts and show the latest recipe result in the hint line.
+    if(cmd==='forgeSearch')detail={forgeResult:g.message,craftResult:detail?.craftResult};
+    if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
