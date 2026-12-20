@@ -160,3 +160,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Combat saves · SavedKinWind checks pagehide before Orbo and Talpor land attacks, including ties, separate targets, legacy saves and damaged records. Verify the final pose before impact on device. Optional combat.kinWind stores only pending actions and is consumed on load.
 
 - QuestHint checks the open stair and unthrown lever together. Verify wrapping on small landscape phones. ScoreRecovery checks interrupted music fades in recorded and synthesized playback. Recheck after an audio device change.
+
+- PinDetour covers the floor VI stair and the floor X lift on the way to the rite. Walk around the back of the lift with both relics, follow the compass, then repeat after reloading. Check on touch that the bearing clears the lift without losing the altar objective.
