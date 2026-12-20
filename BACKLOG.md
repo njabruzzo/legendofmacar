@@ -236,3 +236,5 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 - Pen controls · PenButtons checks auxiliary and eraser inputs. Verify on a tablet that only tip contact swings the maul and the barrel still guards.
 
 - Dodge recovery · DodgeReturn checks the first ready frame after closing with an orc. Verify the touch hint while chaining two dodges.
+
+- Gallery runes · MatronRunes checks offensive spells and Shield wall through landing. Verify the picker and character sheet on a phone while aiming at the Matron.

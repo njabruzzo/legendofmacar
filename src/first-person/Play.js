@@ -999,9 +999,13 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  function airborneRuneTarget(){
+    const target=g.galleryStrike&&g.aim(g.runeReach,.35);
+    return target&&g.suspended(target);
+  }
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay;
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay&&!(i<3&&airborneRuneTarget());
   }
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
@@ -1013,6 +1017,8 @@
     return g.timers.evade===delay?'finish dodging':'finish your attack';
   }
   function runeNote(){
+    if(!g.strikeDelay&&airborneRuneTarget())
+      return '<p class="sub">Wait for the Matron to land or aim at another foe before casting an offensive rune.</p>';
     if(!g.strikeDelay)return gazeNote();
     const action=runeRecoveryAction();
     return '<p class="sub">Resume play to '+action+' before casting a rune. '+recoveryTime(g.strikeDelay)+'.</p>'+gazeNote();
