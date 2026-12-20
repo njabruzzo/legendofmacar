@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Supplies beside a brother or seal
+
+Aiming at the entrance barrel could wake Talpor. On Floor VI the seal beside a pick could open instead of searching. ReachSupply checks both turns. PlateRepeat checks a quick second tap over the seal after the pick disappears.
+
 ## Side-on quest targets
 
 In King Hall, a tooth nearly 90 degrees from the reticle could spend gold while Macar aimed at a barrel. Direct supply aim now takes priority over quest items outside the usual use angle. Turning or looking away from the barrel restores the nearby action.

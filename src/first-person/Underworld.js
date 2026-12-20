@@ -1493,7 +1493,8 @@
       // supply search without yielding to clues or fires off to the side.
       const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
       const lateral=diff<=Math.PI/2;
-      if(diff<useAngle||lateral&&!best.dormant&&best.act!=='panel'&&!supplyFallbacks.has(best.act))return best;
+      const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
+      if(diff<useAngle||lateral&&!questFallback&&best.act!=='panel')return best;
       // In the Wolf Den a plate behind Macar can outrank the mound he
       // faces, or vice versa. Never reach for guarded earth over a plate.
       if(direct&&((best?.act==='dig'&&direct.act==='trap')||
@@ -1505,7 +1506,6 @@
         if(this.s.combat||this.hostile(this.room))return best;
         return this.crystalInReach(aimed)||best;
       }
-      const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
       const rearTrap=best?.act==='trap';
       if(best&&!questFallback&&!rearTrap&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.

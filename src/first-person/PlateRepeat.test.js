@@ -74,10 +74,11 @@ for(const [name,level,ix,act,pose] of [
 for(const [level,ix,x,y,act,source,yaw] of [
   [1,13,67.67,15.24,'panel','tools'],
   [5,10,52.033,31.168,'panel','barrel',5.707],
+  [6,9,52.45,16.02,'panel','tools'],
   [9,7,1.68,30.9,'forge','tools'],
   [10,7,-.730374,35.898262,'panel','brazier',-.889876]
 ])for(const mode of ['repeat','delay','turn']){
-  test(`Floor ${level} · Use ${source} with ${act} behind Macar · ${mode}`,async()=>{
+  test(`Floor ${level} · Use ${source} with ${act} off axis · ${mode}`,async()=>{
     const {game:g,frame,elements,document,listeners}=await boot({coarse:true,audio:{innerWidth:480,innerHeight:280}});
     for(let n=2;n<=level;n++){g.floor.lever=true;g.travel(n);}
     g.s.ix=ix;
@@ -95,7 +96,9 @@ for(const [level,ix,x,y,act,source,yaw] of [
     assert(draw?g.floor.spentBraziers[ix]:g.floor.searched.includes(ix));
     const rear=g.nearby();
     assert.equal(rear?.act,act);
-    assert(Math.cos(bearing(rear)-g.p.yaw)<0);
+    const cosine=Math.cos(bearing(rear)-g.p.yaw);
+    if(level===6)assert(cosine>0&&cosine<Math.cos(.67));
+    else assert(cosine<0);
     const opened=()=>act==='panel'?!!g.floor.open[ix]:!!elements.modal.open;
     assert(!opened());
     if(mode==='turn')g.p.yaw=bearing(rear);
@@ -103,7 +106,7 @@ for(const [level,ix,x,y,act,source,yaw] of [
     frame(delay);
     tap(12,1000+delay);
     if(mode==='repeat'){
-      assert(!opened(),'Repeat tap activated '+act+' behind Macar');
+      assert(!opened(),'Repeat tap activated '+act+' off axis');
       frame(40);
       tap(13,1000+delay+40);
     }
