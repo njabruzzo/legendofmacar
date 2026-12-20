@@ -456,7 +456,7 @@
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.restTap=null;
+    mouse.track=null;mouse.restTap=null;mouse.searchTap=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -2138,8 +2138,8 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
-    const dismissed=mouse.restTap;
-    mouse.restTap=null;
+    const dismissed=mouse.restTap,search=mouse.searchTap;
+    mouse.restTap=null;mouse.searchTap=null;
     mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
@@ -2169,6 +2169,16 @@
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
     else if(cmd==='use'){
       mouse.touchUsePending=true;
+      // A second tap on Search can land on a newly exposed plate behind Macar.
+      if(search&&search.floor===g.s.n&&search.ix===g.s.ix&&
+        e.timeStamp>=search.at&&e.timeStamp-search.at<=250&&
+        Math.hypot(e.clientX-search.x,e.clientY-search.y)<=12){
+        const plate=g.nearby();
+        if(plate?.act==='trap'&&Math.cos(bearing(g.p,plate)-g.p.yaw)<0){
+          mouse.usedTouch=e.pointerId;
+          return;
+        }
+      }
       // A double tap on Rest can land on Use as the dialog disappears.
       // Ignore only the next press at the same spot, never a chain of Uses.
       if(dismissed&&e.isPrimary&&e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
@@ -2332,8 +2342,14 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
-        if(cmd==='use')mouse.usedTouch=tap.id;
-        if(cmd==='dodge'&&tap.direction){
+        if(cmd==='use'){
+          mouse.usedTouch=tap.id;
+          const {n,ix}=g.s;
+          const search=lastUseTarget?.act==='barrel'&&!g.floor.searched.includes(ix);
+          activateButton(hit);
+          if(search&&g.floor.searched.includes(ix)&&lastUseTarget?.act==='trap')
+            mouse.searchTap={floor:n,ix,x:e.clientX,y:e.clientY,at:e.timeStamp};
+        }else if(cmd==='dodge'&&tap.direction){
           // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
           const {side,forward}=inputs();
           dispatch(cmd,{side:side+tap.direction.side,forward:forward+tap.direction.forward});

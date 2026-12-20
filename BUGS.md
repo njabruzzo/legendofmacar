@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Steam plate double tap
+
+On VII the Disarm button can replace Search beneath the same fingertip. Ignore one rapid repeat on a rear plate within 250 ms and 12 CSS pixels after a successful barrel search. Turning to the plate or tapping later still disarms it. See PlateRepeat and PlateAim.
+
 ## Repeated barrel use
 
 A second Use on a searched barrel could wake Talpor, cost a coin for a tooth, claim a relic or strike the altar behind Macar. Direct aim now keeps the searched hint outside combat. Looking past the barrel restores proximity selection. SpentAim, HallOfNames, HammerAim and ThroneAim cover both directions.
