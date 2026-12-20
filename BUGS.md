@@ -1,10 +1,74 @@
 # Defects and investigations
 
+## Bronze tooth sale on short screens
+
+At 480 × 280 the sale button disappeared and a second tap bought starmetal for 25 gold. Keep a receipt in the sale row until the shop closes. Recheck rapid taps on a physical phone and confirm the balance after reload.
+
+## Touch Use opening a dialog
+
+At the Floor IX Field Forge, a single tap on Visit the forge also brewed a potion when Chrome redirected the click to the new recipe at 640 × 360. Check that opening leaves ingredients intact, a separate tap brews once and reloading preserves the result. Repeat on a physical phone.
+
+## Landscape display cutouts
+
+At 480 × 280 with a 44px left inset, the objective and training link lost 32px and the resting stick lost 3px. Keep the compass dial centered and wrap the destination between the objective and notices. Recheck five portraits, training and steering on a physical phone with a cutout.
+
+## Companion taps on small landscape phones
+
+At 540 × 280 in the Ruby Den, the talent link intercepted taps on Pordum and opened Macar’s sheet. Check all five portraits and training with wrapped objectives at 480 × 280 and 540 × 280. The stamina bar must clear the resting stick.
+
+## Short landscape party controls
+
+At 640 × 360 a wrapped objective put the training link over Macar’s portrait. Both open his sheet. Check the Ruby Den after returning with a talent point, then try the longer Chapel objective with a full party. Both controls should be legible and independently tappable.
+
+## Finding unsearched tools
+
+A stationary cyan wisp extends the painted glow above unsearched tools in the current room. ToolBundle checks quiet mode, combat, search and reload. Verify on a WebGL phone in II/9 at level aim and while looking down. The resting arm still covers much of the pick at level aim.
+
+## Search tools in landscape
+
+On short landscape phones the Search tools button could hide the pickaxe. Check the south approach in II/9, VIII/7 and IX/5 at level pitch. The prompt should clear the center of the pile and a single tap should search the pile. Verify on a phone with a display cutout.
+
+## Approach hints on short phones
+
+ApproachKin and the Chrome caption check cover the hint when a brother is out of reach. On a 320 × 480 phone, face Fendur from the entrance seal and check that the resting stick clears both lines. Turn away and verify ordinary captions return.
+
+## Turning between nearby objects
+
+FendurTurn checks both directions between Fendur and the seal in the Deep Seam. Verify on a phone that a quick turn before tapping updates the prompt without recruiting Fendur or opening the seal. A tap on the updated prompt should act immediately.
+
+## Quick turns by a brazier
+
+BrazierTurn checks both directions between a shared rune and a seal, toy, forge or chest. On a phone, turn from the seal in Froren’s Anvil to a flame and tap before the prompt updates. Only the next tap should draw the rune.
+
+## Phone encounter stats
+
+At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. At 640 × 360 it also checks that the rune ward fits between health and range. Verify on a phone while using Track during an attack.
+
+## Short phone combat warnings
+
+At 320 × 480 the resting joystick crossed the first word of poisoned block warnings. The Chrome smoke test checks five captions against the stick and action bar. It also checks that the Fire Giant damage notice clears Draw one rune. Repeat with a thumb on the stick during a slam on a phone.
+
+## Bones beside a brazier
+
+BrazierBones checks a quick turn between remains and an unspent brazier. Verify on touch that the first tap updates the prompt and only a second tap draws the rune.
+
+## Touch movement on slow frames
+
+HeldStick checks that a late push spends only its actual sprint time, including while walking with W. Recheck on a phone after a frame stall, then release and confirm Macar stops.
+
+## Guard warnings while turning
+
+GuardCostHint checks that crossing the guard arc updates the block cost on the next frame even when the attack stays in the same sector. Confirm on a phone while a companion calls out during an orc slam.
+
 ## Pending defeats
 
 FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
 
 FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
+
+## Companion contact order
+
+KinSequence checks that two companions striking one or more foes roll in contact order. Verify a sweep after Talpor hits and Orbo misses at both 50 and 120 Hz, including after reload.
 
 ## Hall of Names and Throne Room
 

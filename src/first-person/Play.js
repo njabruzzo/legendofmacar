@@ -684,7 +684,7 @@
     }
     displayedEnemy=enemy;
   }
-  let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=false;
@@ -783,6 +783,8 @@
       (b&&interact.act!=='trap'&&interact.act!=='brazier'));
     // Guarded earth has no button, but a turn can put an armed plate
     // under the reticle before the next HUD update.
+    promptFloor=g.s.n;
+    promptRoom=g.s.ix;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -793,6 +795,7 @@
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
+      usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue(target);
@@ -827,8 +830,10 @@
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    let urgentGuard=false;
     if(g.guarding&&threat?.guardable){
       const cost=g.guardCost(threat.attack);
+      urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
       else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
     }
@@ -857,7 +862,8 @@
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
-      distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
+        (coarse?' · Left thumb to move':' · W to move')+'</span>':
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
@@ -866,7 +872,7 @@
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
-    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[
     '',
@@ -1174,10 +1180,21 @@
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
+  function forgeTools(){
+    const {n,ix,combat}=g.s;
+    // Like Search room, this uses the room's single roll, even facing the anvil.
+    return !combat&&g.room.action==='forge'&&g.area.tools&&!g.floor.searched.includes(ix)
+      ?n+':'+ix:null;
+  }
   function forge(){
+    const tools=forgeTools();
+    const search=tools?simple('forgeSearch','Search tools',tools):
+      detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
+    const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
+      'Materials show how many you have / need.';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return '<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
+    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
@@ -1259,9 +1276,15 @@
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
-          MacarFirst.tradeGoods.map(({id,name,cost})=>
-            simple('trade',name+' · '+cost+' gold · In pack '+s.bag[id],id,'',s.bag.gp<cost)).join('')+
-          (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
+          MacarFirst.tradeGoods.map(({id,name,cost})=>{
+            const limit=g.tradeLimit(id);
+            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(limit?' · '+limit:'');
+            return simple('trade',label,id,'',!!limit||s.bag.gp<cost);
+          }).join('')+
+          // Keep the sale's space so a second tap cannot buy the item above it.
+          (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):
+            detail?.toothSale?'<div class="choice" role="status">Bronze tooth sold · +'+detail.toothSale+' gold</div>':'');
+        break;
       case 'travel':
         title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+floors.map((name,n)=>n&&Object.hasOwn(s.floors,n)?simple('go',roman(n)+' · '+name,n,'',n===s.n):'').join('');break;
       case 'descend':
@@ -1571,30 +1594,13 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
-  const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
-  // Adjacent objects that can trade priority during a quick turn.
-  const competingActions=new Map();
-  function competingPair(a,b){
-    if(!competingActions.has(a))competingActions.set(a,new Set());
-    if(!competingActions.has(b))competingActions.set(b,new Set());
-    competingActions.get(a).add(b);
-    competingActions.get(b).add(a);
-  }
-  competingPair('dig','stone');
-  competingPair('dig','trap');
-  competingPair('trap','brazier');
-  competingPair('tools','forge');
-  for(const supply of ['barrel','tools']){
-    for(const target of ['trap','panel','fallen'])competingPair(supply,target);
-  }
-  for(const target of ['tooth','hammer','anvil','ritual','smash'])competingPair('barrel',target);
+  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',equip:'pack',train:'hero'};
   function useTargetChanged(previous){
-    if(!previous)return false;
-    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
-    if(!alternatives)return false;
+    // A quick turn can change the action before the next HUD update.
+    // Only compare prompts inside the same room. Both flames share one rune.
+    if(!previous||promptFloor!==g.s.n||promptRoom!==g.s.ix)return false;
     const current=g.nearby();
-    if(!current||current.act===previous.act)return false;
-    return (previous.dormant&&current.dormant)||alternatives.has(current.dormant?'fallen':current.act);
+    return current&&current.act!==previous.act;
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
@@ -1776,11 +1782,18 @@
     }
     const keep=Object.hasOwn(actionPanel,cmd);
     if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
+    if(cmd==='forgeSearch'&&(!arg||arg!==forgeTools()))return;
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
-    g.command(cmd,arg);
+    const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
+    g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    if(saleStart!=null&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-saleStart};
+    // The HUD notice sits behind the dialog. Keep the search clue above
+    // the pack counts and show the latest recipe result in the hint line.
+    if(cmd==='forgeSearch')detail={forgeResult:g.message};
+    if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
@@ -1819,23 +1832,34 @@
     const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
     const dodgeReady=g.canDodge;
     const input=inputs(elapsed>0);
-    // A complete stick drag can fall between frames. Spend only its deflected
-    // time within the existing simulation budget, never as an extra tick.
+    // A held stick may first move late in this frame. Ignore timestamps
+    // outside the performance clock, but keep events newer than the RAF
+    // timestamp pending until their first positive interval.
+    const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
+    const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
     if(elapsed>0){
       mouse.stride=null;
-      if(thumb&&(pad.side||pad.forward))thumb.sampled=true;
+      if(age>0&&thumb&&(pad.side||pad.forward))thumb.sampled=true;
     }
-    let remaining=stride&&!input.side&&!input.forward?Math.min(elapsed,stride.seconds):0;
+    let remaining=0,initial;
+    if(age<elapsed-1e-9){
+      // Keep keyboard movement and other actions before the stick moved.
+      remaining=elapsed-Math.max(0,age);
+      initial={...input,side:input.side-pad.side,forward:input.forward-pad.forward,run:held.has('shift')};
+    }else if(stride&&!input.side&&!input.forward){
+      // A drag released between frames spends only its deflected time.
+      remaining=Math.min(elapsed,stride.seconds);
+      initial={...input,side:stride.side,forward:stride.forward,
+        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
+    }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
-    const moving=remaining&&{...input,side:stride.side,forward:stride.forward,
-      sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
     while(elapsed>0&&!panel){
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
       const span=remaining||elapsed;
       const dt=span>.02&&span<.021?span/2:Math.min(span,.02);
-      g.tick(dt,remaining?moving:input);
+      g.tick(dt,remaining?initial:input);
       if(remaining)remaining-=dt;
       if(g.message||Object.keys(g.fx).length||g.s.dead)event();
       elapsed-=dt;
@@ -1851,7 +1875,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if(visible.prompt&&(moving||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if(visible.prompt&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -1867,7 +1891,7 @@
       const next=g.incoming();
       // Two attackers can share every label while their warning bars differ.
       if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
-        next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+        next?.guardable!==shownThreat?.guardable||next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
     drawScene();
   }
@@ -1903,7 +1927,14 @@
   }
   // A swipe can suppress the next native click. Touch Use commits on
   // pointerup, so ignore the compatibility click for that same contact.
+  // Opening a dialog on release can redirect that click to a recipe or
+  // the backdrop. A fresh press or keyboard activation remains independent.
+  function followsTouchUse(e){
+    return e.detail&&mouse.usedTouch!=null&&
+      (e.pointerId==null||e.pointerId===mouse.usedTouch);
+  }
   document.addEventListener('click',e=>{
+    if(followsTouchUse(e))return;
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
@@ -1914,7 +1945,7 @@
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
-    if(e.target!==modal)return;
+    if(e.target!==modal||followsTouchUse(e))return;
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
@@ -2019,6 +2050,7 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
+    mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
     // Discard a missed release only for the reused ID, without firing a tap.
@@ -2196,6 +2228,7 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
+        if(cmd==='use')mouse.usedTouch=tap.id;
         if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
         else activateButton(hit);
       }

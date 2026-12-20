@@ -17,6 +17,34 @@ for(const key of names.slice(1)){
   g.command('use');
   assert.equal(g.allies,0);
 }
+// A close seal or vault stays usable unless Macar aims away at a distant brother.
+for(const [x,y] of [[27,64.5],[26.5,64.9]]){
+  const g=fresh(),seal=g.items.find(a=>a.ix===0&&a.act==='panel');
+  function checkAim(item){
+    const brother=g.items.find(a=>a.act==='fendur');
+    assert(g.world.free(g.p.x,g.p.y,.29));
+    assert(dist(g.p,item)<.96&&dist(g.p,brother)>3.35);
+    g.p.yaw=bearing(g.p,brother);
+    let distant;
+    assert.equal(g.nearby(body=>{distant=body;}),null);
+    assert.equal(distant,brother);
+    g.command('use');
+    assert(!g.floor.vaults[0]);
+    if(item===seal)assert(!g.floor.open[0]);
+    g.p.yaw-=.2;
+    assert.equal(g.nearby(),item);
+    g.p.yaw=bearing(g.p,item);
+    assert.equal(g.nearby(),item);
+    g.command('use');
+  }
+  Object.assign(g.p,{x,y});
+  checkAim(seal);
+  assert(g.floor.open[0]);
+  for(let i=0;i<20;i++)g.tick(.05);
+  Object.assign(g.p,{x:26.1,y:64});
+  checkAim(g.items.find(a=>a.ix===0&&a.act==='vault'));
+  assert(g.floor.vaults[0]);
+}
 // A diagonal approach can put two brothers in the narrow aiming cone.
 const pair=fresh();
 for(let i=0;i<23;i++)pair.tick(1/60,{forward:1,side:1});

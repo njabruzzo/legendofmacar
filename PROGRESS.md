@@ -1,5 +1,15 @@
 # Current development state
 
+20 December · TradeStock covers the one piece of starmetal needed for the Star-Peen Hammer. Noz stops selling ore when the party has enough or owns the hammer. Found ore and saved stacks stay intact. Check the trader and forge with a display cutout on either side.
+
+20 December · PackCraft checks that Field crafting reports the latest recipe result inside the dialog and clears it on reopening. Check repeated brewing on a small phone after finding the Floor X secret-wall clue.
+
+20 December · Six forge rooms now offer Search tools from Field crafting. FieldForgeUse covers Floor IX. It shares the room search reward and updates recipes immediately. Repeat on a phone at the Field Forge and check the Floor X draught clue.
+
+20 December · StoneHallPassage checks the Stone Lord slam across reload, a single reward, Tooth VII and travel to VIII at 30, 60 and 120 Hz. This uses fixed rolls and scripted movement. Repeat on a WebGL phone with the full party.
+
+19 December · LateBashWindow covers the stagger cutoff with and without reload. BoneSealAim and OgreBones cover inspecting bones on floors II, IV and VII. ToolBundle checks the pickaxe before and after search. Confirm visibility and depth on a WebGL phone.
+
 19 December · KinContactOrder checks companion strikes, healing and stagger at six rates. FieldForgeAim and FieldForgeUse verify deliberate tool searches, saved loot and fast turns on Floor IX. Repeat the turn between crafting and searching on a phone.
 
 18 December · GroupWindup checks the 120 ms warning and 320 ms impact gaps for grouped melee at nine exact frame rates and both update orders at 14 rates. PortraitDrag checks the last turn on pointer release while preserving cancellation and capture loss. Verify the miniature on a physical touch device and compare crowded attacks at variable refresh rates.
@@ -138,3 +148,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Search duration · SavedPursuit verifies that a saved alert behind an entrance pillar expires at five seconds at six rates from 30 to 240 Hz.
 
 - South brazier · GoblinFlight checks the escort reaches attack range without crossing props or exceeding stride speed at 30, 60 and 144 Hz during the King’s flight.
+
+- Guard cues · GuardCostHint checks that companion captions yield to parry and block-cost warnings for Slam and Sweep, then resume while still active. Check portrait layout during a crowded fight.

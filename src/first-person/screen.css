@@ -123,6 +123,10 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 
 dialog{color:#f2e6d1;padding:0;background:linear-gradient(137deg,#1d2224 1%,#0c171a 48%,#161113 100%) padding-box,var(--frame) border-box;border:3px solid transparent;width:min(550px,94vw);max-height:89dvh;border-radius:9px;box-shadow:0 0 0 3px #0d0d0c,0 0 0 4px #ba884a,0 18px 55px #000b,inset 0 0 70px #050509b5;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826542 #171411}
 dialog::backdrop{background:#03030aab;backdrop-filter:blur(5px)}
+dialog.forge,dialog.shop{
+  left:env(safe-area-inset-left);right:env(safe-area-inset-right);
+  width:min(550px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
+}
 dialog.map{width:min(670px,94vw)}
 dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
@@ -149,6 +153,7 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .choices,.resources,.stats{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-items:stretch;margin:10px 0}
 .choice,.row{display:block;width:100%;margin:9px 0 0;border:1px solid #907044;border-radius:4px;background:linear-gradient(#342a21,#201911);color:#f6e1b8;padding:13px 12px;font-size:15px;line-height:1.24;min-height:45px}
 .choices>.choice{width:calc(50% - 5px);margin:0}
+.shop .choice[role="status"]{background:none;border-color:transparent;color:var(--ice)}
 .choice.primary{background:linear-gradient(#195055,#0e3134);border-color:#e7b767;font-weight:bold;color:#ffebbd}
 .choice:disabled,.row:disabled{opacity:.64;filter:saturate(.65)}
 .row{display:flex;align-items:center;text-align:left;gap:14px;background:#ffffff06;border-color:#83684480;font-size:14px;line-height:1.44;color:#c3bdaf}
@@ -226,6 +231,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 #stick{display:none;top:72%;left:16%;transform:translate(-50%,-50%);width:92px;height:92px;background:#04080861;border:2px solid #ecdba89c;border-radius:50%;box-shadow:0 1px 4px #000a}
 #stick span{display:block;width:38px;height:38px;border:1px solid #f3e2bddd;border-radius:50%;background:#455359b0;box-shadow:0 0 7px #0006}
 .touch #stick{display:grid;place-items:center}
+/* A drag may begin directly over a combat warning. Keep the text visible. */
+.battle.touch #hint{z-index:1}
 #stick.sneak{border-color:#8ce8d9;box-shadow:inset 0 0 12px #47c9c06b,0 1px 4px #000a}
 #stick.sneak span{border-color:#c8fff3;background:#286b68df}
 .touch kbd{display:none}
@@ -319,6 +326,40 @@ dialog{touch-action:pan-y;cursor:auto}
   .inner{padding:18px}
 }
 
+@media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px){
+  /* Leave room for wrapped objectives and the training button above the party. */
+  .touch:not(.battle){
+    --landscape-inset:env(safe-area-inset-left,0px);
+    --hud-left:max(var(--edge),var(--landscape-inset))
+  }
+  .touch:not(.battle) #stick{left:max(16%,var(--landscape-inset) + 36px)}
+  /* Wrap the destination between the objective and notices. Keep the dial centered. */
+  .touch:not(.battle) .bearing{
+    margin-left:max(0px,var(--hud-left) + max(30vw,162px) + 4px - 50vw + 50%);
+    margin-right:max(0px,50% - 19.5vw + 4px)
+  }
+  .touch:not(.battle) #hud{
+    display:grid;grid-template-rows:15vh auto 1fr;align-items:start;justify-items:start
+  }
+  .touch:not(.battle) #quest{position:relative;left:var(--hud-left);top:auto;grid-row:2}
+  /* A two-line pin can extend below a short objective after points are spent. */
+  .touch:not(.battle) #hud:has(.bearing) #quest{min-height:34px}
+  .touch:not(.battle) #party{position:relative;top:auto;grid-row:3;margin-top:8px}
+}
+
+@media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
+  .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
+  .touch:not(.battle) #quest{font-size:11px;line-height:1.05;max-width:max(30vw,162px);letter-spacing:0}
+  .touch:not(.battle) #party{margin-top:2px;gap:4px}
+  .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;margin-top:1px}
+  .touch:not(.battle) #place small{letter-spacing:0}
+  .touch:not(.battle) .captain .bio{width:69px}
+  .touch:not(.battle) .captain .bio small{letter-spacing:0}
+  .touch:not(.battle) .pips{gap:3px}
+  .touch:not(.battle) .pips i{width:5px;height:5px}
+  .touch:not(.battle) .captain{gap:8px}
+}
+
 .talent{font:inherit;color:#83fff2;text-shadow:inherit;padding:4px 0}
 
 /* Party miniatures */
@@ -383,8 +424,13 @@ dialog.speech{width:min(570px,94vw)}
   .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
 }
 @media (orientation:portrait){
+  /* Keep health and range with their units when the attack cue disappears. */
+  .battle .enemy{min-width:clamp(59vw,230px,84vw)}
   /* Keep the damage roll away from the target and the guard cue. */
   .battle.giant #notice{top:61vh}
+  /* Leave the reticle clear above the brazier and the damage roll below it. */
+  .battle.giant.touch #prompt{top:calc(50vh + 21px)}
+  .battle.giant.touch #prompt:has(.interact) + #notice{top:max(61vh,50vh + 66px);padding-block:2px}
   /* Reserve the ward row and incoming spell cue below the target. */
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
@@ -396,6 +442,15 @@ dialog.speech{width:min(570px,94vw)}
     width:auto;transform:none;white-space:normal
   }
   .touch #hint .directions{max-width:100%}
+}
+@media (orientation:portrait) and (max-height:700px){
+  /* On short screens the stick reaches down into combat captions and approach hints. */
+  .touch #hint:is(:has(> .kin-approach)),
+  .battle.touch #hint{
+    left:calc(16% + 54px);right:max(var(--edge),env(safe-area-inset-right));
+    bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 29px);
+    width:auto;transform:none;white-space:pre-wrap
+  }
 }
 @media (orientation:portrait) and (max-height:620px){
   .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
@@ -440,7 +495,7 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #focus{
     left:max(env(safe-area-inset-left),var(--edge));
     top:calc(max(env(safe-area-inset-top),3.2vh) + clamp(28px,2.5vw,40px));
-    transform:none;width:clamp(216px,29vw,350px)
+    transform:none;width:min(29vw,350px);min-width:232px
   }
   .giant #focus .enemy{
     display:grid;grid-template-columns:1fr auto;align-items:center;
@@ -456,6 +511,12 @@ dialog.speech{width:min(570px,94vw)}
 }
 @media (orientation:landscape) and (min-width:540px) and (max-height:580px){
   .battle.giant.touch #party{top:max(154px,30vh)}
+  /* Keep the search button off the center of the tool pile. */
+  .touch #prompt:has(> .tool-search:only-child){
+    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 41px);
+    transform:translateX(min(92px + 11.5vw - 50%,50vw - 100% - env(safe-area-inset-right) - 12px))
+  }
+  .touch #prompt > .tool-search:only-child{padding-inline:1em;min-height:44px}
 }
 
 @media (orientation:landscape) and (min-width:540px) and (max-height:350px){

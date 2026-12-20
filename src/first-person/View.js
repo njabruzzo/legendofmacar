@@ -1044,7 +1044,12 @@
     }
     for(const a of mesh.dressing)if(visible(a,24)){
       if(a.art==='rubble'&&g.floor.searched.includes(a.ix))continue;
-      card(a.art,a,a.z-.04,a.h,a.h*1.14,.81);shadow(a,a.z+.027,a.h*.72,a.h*.31);
+      // Keep the steel pick at full brightness against dark stone.
+      card(a.art,a,a.z-.04,a.h,a.h*1.14);shadow(a,a.z+.027,a.h*.72,a.h*.31);
+      // Extend the painted wisp above the pick without lifting the tools off the ground.
+      if(a.art==='rubble'&&a.ix===g.s.ix&&!g.s.combat&&source.clear(p,a)){
+        card('aura',a,a.z+.86,.38,.12,.44);
+      }
     }
     // A ribbon follows the committed attack angle rather than the camera.
     // Its brightest point crosses the target at the damage frame.

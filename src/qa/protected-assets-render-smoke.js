@@ -546,10 +546,86 @@ async function checkTouchTraining(p){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
+    async function checkLandscape(width,height,inset=0){
+      await p.setViewport({...original,width,height,deviceScaleFactor:1});
+      const landscape=await p.$eval(selector,(talent,inset)=>{
+        const quest=document.querySelector('#quest').getBoundingClientRect();
+        if(quest.top<document.querySelector("#place").getBoundingClientRect().bottom||quest.left<inset||quest.right>innerWidth)
+          throw Error('Landscape objective outside safe area '+JSON.stringify({quest,inset}));
+        const captain=document.querySelector('#party .captain');
+        const points=window.recruitment.game.points;
+        if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
+          throw Error('Missing landscape training prompt '+talent.textContent);
+        const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
+        // At higher levels the current and maximum HP both reach three digits.
+        const hp=captain.querySelector('.bio small'),saved=hp.textContent;
+        try{
+          hp.textContent='106 / 106';
+          const range=document.createRange();
+          range.selectNodeContents(hp);
+          if(range.getClientRects().length!==1||
+             range.getBoundingClientRect().right>=captain.querySelector('.pips i').getBoundingClientRect().left)
+            throw Error('Focus overlaps health at '+innerWidth);
+        }finally{hp.textContent=saved;}
+        const members=document.querySelectorAll('#party .member:not(.fallen):not(.down)');
+        if(members.length!==5)throw Error('Expected five living party members');
+        for(const button of [talent,...members]){
+          const r=button.getBoundingClientRect();
+          if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<inset||r.right>innerWidth||
+             document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')!==button)
+            throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
+        }
+        if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
+          throw Error('Training overlaps Macar '+JSON.stringify({a,b}));
+        const stick=document.querySelector('#stick').getBoundingClientRect();
+        const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+        const party=document.querySelector('#party').getBoundingClientRect();
+        if(stick.left<inset)throw Error('Joystick inside display cutout');
+        if(!stick.width||!stamina.height||Math.max(party.bottom,stamina.bottom)>stick.top)
+          throw Error('Party crowds joystick '+JSON.stringify({party,stamina,stick}));
+        return {width:innerWidth,height:innerHeight,inset,quest:quest.toJSON(),talent:a.toJSON(),captain:b.toJSON()};
+      },inset);
+      console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
+    }
+    for(const [width,height] of [[640,360],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
+    const session=await p.createCDPSession();
+    try{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(480,280,44);
+      await p.evaluate(()=>{
+        const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
+        const pin=document.createElement('span');
+        pin.className='bearing';
+        pin.textContent='‹ Salamander Chapel 128 m';
+        const compass=document.querySelector('#compass'),original=[...compass.childNodes];
+        try{
+          quest.textContent='Descend to floor 2';
+          compass.replaceChildren(...original.filter(el=>!el.matches?.('.bearing')),pin);
+          const label=pin.getBoundingClientRect();
+          if(label.left<quest.getBoundingClientRect().right||
+             label.bottom>document.querySelector('#party').getBoundingClientRect().top)
+            throw Error('Wrapped pin crowds objective or companions');
+        }finally{
+          compass.replaceChildren(...original);
+          quest.replaceChildren(...saved);
+        }
+      });
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
   }finally{
     await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
     await p.setViewport(original);
   }
+}
+
+// Scripted movement can finish before the HUD has painted the new action.
+async function waitForUsePrompt(p,act){
+  await p.waitForFunction(expected=>{
+    const item=window.recruitment.game.nearby();
+    return item?.act===expected&&document.querySelector('#prompt [data-cmd="use"]')?.getAttribute('aria-label')===item.label;
+  },{timeout:15000},act);
 }
 
 async function checkCandleRoute(p,vp){
@@ -563,6 +639,7 @@ async function checkCandleRoute(p,vp){
   });
   try{
     if(vp==='phone')await p.setViewport({...original,width:320,height:568});
+    await waitForUsePrompt(p,'candle');
     await p.keyboard.press('e');
     const selector='#modal[open] [data-cmd="pin"][data-arg="6"]';
     await p.waitForSelector(selector,{visible:true,timeout:8000});
@@ -642,6 +719,7 @@ async function checkRemainingKin(p,vp){
         }
         throw Error('Could not approach '+key);
       },key);
+      await waitForUsePrompt(p,key);
       await p.keyboard.press('e');
       try{
         // The game caps elapsed time per frame on slow software renderers.
@@ -1001,6 +1079,99 @@ async function checkThumbRelease(p,thumb,x,y){
       delete window.reverseInputs;
     });
   }
+}
+
+// Measure the rendered warnings without racing the stun and parry timers.
+async function checkGuardCaption(p,vp){
+  if(vp!=='phone')return;
+  try{
+    for(const [width,height] of [[320,480],[516,621],[640,360]]){
+      await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        const game=document.querySelector('#game'),hint=document.querySelector('#hint');
+        const prompt=document.querySelector('#prompt'),notice=document.querySelector('#notice');
+        const original=game.className,hidden=notice.hidden;
+        const focus=document.querySelector('#focus'),focusHidden=focus.hidden;
+        const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
+        try{
+          const portrait=innerHeight>=innerWidth;
+          const range=document.createRange();
+          function checkCaption(label){
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(!stick.width||!actions.height)throw Error('Touch controls hidden');
+            range.selectNodeContents(label);
+            const lines=range.getClientRects();
+            if(!lines.length)throw Error('Missing caption '+label.textContent);
+            for(const line of lines){
+              const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+              const dx=Math.max(0,line.left-x,x-line.right);
+              const dy=Math.max(0,line.top-y,y-line.bottom);
+              if(!line.height||line.top<0||Math.hypot(dx,dy)<stick.width/2||
+                 line.left<0||line.right>innerWidth||line.bottom>actions.top)
+                throw Error('Obstructed '+label.textContent+' '+JSON.stringify({line,stick,actions}));
+            }
+          }
+          // A distant brother has no Use button and no combat caption styling.
+          game.classList.remove('battle','giant');
+          prompt.replaceChildren();
+          hint.innerHTML='<span class="kin-approach">Move closer to Fendur · Left thumb to move</span>';
+          checkCaption(hint.firstElementChild);
+          if(!portrait){
+            // Keep a 160px opening around the reticle for the tool pile.
+            prompt.innerHTML='<button class="interact tool-search" data-cmd="use"><kbd>E</kbd>Search tools</button>';
+            const button=prompt.firstElementChild,box=button.getBoundingClientRect();
+            const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(box.left<innerWidth/2+80||box.right>innerWidth||box.top<0||box.bottom>actions.top||
+               !box.width||!box.height||!button.contains(hit))
+              throw Error('Obstructed tool search '+JSON.stringify({box,actions}));
+            prompt.replaceChildren();
+          }
+          game.classList.add('battle');
+          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
+            hint.textContent=warning+' · Poisoned';
+            checkCaption(hint);
+          }
+          focus.hidden=false;
+          for(const [name,health,armor,ward] of [
+            ['Ruby Guardian',120,23,''],
+            ['Undying King',72,20,'<span class="ward">½ rune dmg · 1.8s</span>']
+          ]){
+            if(!portrait&&!ward)continue;
+            game.classList.toggle('giant',name==='Undying King');
+            focus.innerHTML='<div class="enemy"><h2>'+name+'</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>'+health+' / '+health+' HP</span>'+ward+
+              '<span> AC '+armor+' · 12.5 m</span></div><button data-cmd="lock">Tap · Track</button></div>';
+            const [hp,ac]=[...focus.querySelectorAll('.numbers span:not(.ward)')].map(el=>{
+              range.selectNodeContents(el);
+              if(range.getClientRects().length!==1)throw Error('Wrapped '+el.textContent);
+              return range.getBoundingClientRect();
+            });
+            if(hp.top!==ac.top||ac.left-hp.right<4)throw Error('Crowded boss stats '+JSON.stringify({hp,ac,ward}));
+          }
+          if(!portrait){
+            const ward=focus.querySelector('.ward');
+            range.selectNodeContents(ward);
+            if(range.getClientRects().length!==1||ward.offsetTop!==ward.previousElementSibling.offsetTop)
+              throw Error('Wrapped landscape ward');
+            return;
+          }
+          prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
+          notice.hidden=false;
+          notice.innerHTML='<span>Guard broken · −20 HP</span>';
+          const rune=prompt.firstElementChild.getBoundingClientRect(),damage=notice.getBoundingClientRect();
+          if(!rune.height||!damage.height||damage.top-rune.bottom<7.9)
+            throw Error('Giant damage crowds rune prompt '+JSON.stringify({rune,damage}));
+        }finally{
+          for(const [el,nodes] of saved)el.replaceChildren(...nodes);
+          notice.hidden=hidden;focus.hidden=focusHidden;game.className=original;
+        }
+      });
+    }
+    console.log('PASS kin approach and poisoned guard captions clear phone controls');
+  }finally{await p.setViewport(VP.phone);}
 }
 
 async function checkPartyStick(p,vp){
@@ -2371,6 +2542,7 @@ async function runExpedition(base,vp,browser){
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
     await checkPackCraft(p,vp);
+    await checkGuardCaption(p,vp);
     await checkPartyStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);

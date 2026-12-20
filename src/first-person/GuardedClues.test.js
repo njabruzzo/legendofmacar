@@ -61,10 +61,12 @@ for(const [act,room,hint,states] of clues)for(const state of states){
 }
 
 test('Candle clues still offer a usable brazier in a known hostile room',async()=>{
-  const {game:g,elements,listeners}=await boot();
+  const {game:g,elements,listeners,frame}=await boot();
   Object.assign(g.p,{x:31.12,y:59.78,yaw:-Math.PI/2,pitch:-.15});
   g.floor.spentBraziers={6:true,16:true};
   g.floor.visited.push(15);
+  frame(100);
+  assert.match(elements.prompt.innerHTML,/Read the flames/);
   assert.equal(g.candleClue().ix,15);
   assert(g.hostile(g.rooms[15]));
   assert(!g.interactionGuarded('brazier',15));

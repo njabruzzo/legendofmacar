@@ -1391,7 +1391,9 @@
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
         if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
-      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
+      // A seal or vault selected by proximity alone must not steal a look at distant kin.
+      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
+          (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=.67)){
         onDistantKin?.(distant);
         return null;
       }
@@ -1432,8 +1434,11 @@
       // With no searchable cask, only a usable bowl can override the plate.
       if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
-      const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
-      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+      // A seal behind Macar yields only to deliberate aim at bones in a cleared room.
+      const canInspect=best?best.act==='panel'&&!this.interactionGuarded('panel'):
+        !this.s.combat&&!this.hostile(this.room);
+      const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&aimed(pile)&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         // The left bowl and bones can line up. Keep level controls usable
         // by yaw alone, but let a deliberate tilt pick the lower target.
         const aimError=(o,height)=>{
@@ -3002,7 +3007,14 @@
         // Talpor heals the party even if the selected enemy has fallen.
         if(!a.restore&&(!(m?.hp>0)||m.mode!=='chase'||!this.mobs.includes(m)||this.suspended(m)))continue;
         const later=wind=>windDue(wind,dt)&&beforeExpiry(a.wind,wind);
-        if(a.restore||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
+        // Even a swing due next frame can be interrupted now. Start the
+        // stagger and both cooldowns at bash contact, including before a save.
+        const bash=a.ally===3&&!m?.boss&&beforeExpiry(a.wind,m?.wind);
+        // Companions share the same rolls even against different foes.
+        // Resolve earlier hits first and preserve formation order on ties.
+        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining)||
+          this.company.some(b=>b.ally&&!b.restore&&later(b.wind)&&b.enemy?.hp>0&&
+            b.enemy.mode==='chase'&&this.mobs.includes(b.enemy)&&!this.suspended(b.enemy)))
           (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
