@@ -995,6 +995,13 @@
       }
       return best;
     }
+    altarPrompt(){
+      const hammer=this.s.found.includes('holy_hammer'),anvil=this.s.found.includes('holy_anvil');
+      if(!hammer&&!anvil)return 'Altar · Need both relics';
+      if(!hammer)return 'Altar · Need Holy Hammer';
+      if(!anvil)return 'Altar · Need Holy Anvil';
+      return actions.ritual[1];
+    }
     landmarks(){
       const f=this.floor,out=[];
       for(const a of this.world.areas){
@@ -1008,6 +1015,7 @@
           const location=body||{...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0)};
           out.push({...location,act,art,spirit,
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
+              act==='ritual'?this.altarPrompt():
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
         }else if(r.action==='eggs'&&f.looted.includes(a.ix)){
           out.push({...a.anchor,ix:a.ix,z:a.z,h:.25,act:'emptyNest',spent:true});
@@ -1496,14 +1504,18 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(rearQuest)return best;
+      if(rearQuest){
+        // Looking straight at a candle should not wake the brother behind us.
+        if(best.dormant&&!this.s.combat&&!this.hostile(this.room))return this.candleInReach(aimed)||best;
+        return best;
+      }
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
       // With no searchable cask, only a usable bowl can override the plate.
       if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
-      // A seal behind Macar yields only to deliberate aim at bones in a cleared room.
+      // A rear seal can yield to a deliberately targeted clue in a cleared room.
       const canInspect=best?best.act==='panel'&&!this.interactionGuarded('panel'):
         !this.s.combat&&!this.hostile(this.room);
       const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
@@ -1520,10 +1532,14 @@
       }
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
       if(this.s.combat||this.hostile(this.room))return best;
+      const candle=this.candleInReach(aimed);
+      if(candle)return candle;
+      if(best&&!canInspect)return best;
+      return this.crystalInReach(aimed)||best;
+    }
+    candleInReach(aimed){
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
-      if(stand)return this.approach()?best:{...stand,ix,act:'candle',label:'Read the flames'};
-      if(best)return best;
-      return this.crystalInReach(aimed);
+      return stand&&!this.approach()?{...stand,ix:this.s.ix,act:'candle',label:'Read the flames'}:null;
     }
     crystalInReach(aimed){
       const crystal=this.area.crystals?.find(c=>aimed(c)&&this.canReachProp(c));
