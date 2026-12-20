@@ -159,6 +159,9 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .row{display:flex;align-items:center;text-align:left;gap:14px;background:#ffffff06;border-color:#83684480;font-size:14px;line-height:1.44;color:#c3bdaf}
 .row .sprite{height:48px;width:48px;object-fit:contain;flex-shrink:0;border-radius:5px}
 .row span{flex:1}
+/* Changing Equip to Equipped must not move another action under a second tap. */
+.pack .row>strong{flex:0 0 5em;text-align:right}
+.pack .row>span{min-width:0;overflow-wrap:anywhere}
 .row b{display:block;color:var(--light);font-size:16px;font-weight:normal}
 .row strong{color:var(--ice);font-size:12px;font-weight:normal}
 .line{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 0;border-bottom:1px solid #d8b6772e;color:#dacebd}

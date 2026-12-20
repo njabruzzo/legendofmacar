@@ -1109,7 +1109,7 @@
       const {count,sides,bonus}=g.drinkFormula(type);
       const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
       const amount=low===high?low:low+'–'+high;
-      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'');
+      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
       return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
