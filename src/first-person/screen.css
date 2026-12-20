@@ -323,17 +323,29 @@ dialog{touch-action:pan-y;cursor:auto}
 
 @media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px){
   /* Leave room for wrapped objectives and the training button above the party. */
+  .touch:not(.battle){
+    --landscape-inset:env(safe-area-inset-left,0px);
+    --hud-left:max(var(--edge),var(--landscape-inset))
+  }
+  .touch:not(.battle) #stick{left:max(16%,var(--landscape-inset) + 36px)}
+  /* Wrap the destination between the objective and notices. Keep the dial centered. */
+  .touch:not(.battle) .bearing{
+    margin-left:max(0px,var(--hud-left) + max(30vw,162px) + 4px - 50vw + 50%);
+    margin-right:max(0px,50% - 19.5vw + 4px)
+  }
   .touch:not(.battle) #hud{
     display:grid;grid-template-rows:15vh auto 1fr;align-items:start;justify-items:start
   }
-  .touch:not(.battle) #quest{position:relative;top:auto;grid-row:2}
+  .touch:not(.battle) #quest{position:relative;left:var(--hud-left);top:auto;grid-row:2}
+  /* A two-line pin can extend below a short objective after points are spent. */
+  .touch:not(.battle) #hud:has(.bearing) #quest{min-height:34px}
   .touch:not(.battle) #party{position:relative;top:auto;grid-row:3;margin-top:8px}
 }
 
-@media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px) and ((width < 540px) or (height < 300px)){
-  .touch:not(.battle) #hud{grid-template-rows:max(15vh,51px) auto 1fr}
+@media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
+  .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
   .touch:not(.battle) #quest{font-size:11px;line-height:1.05;max-width:max(30vw,162px);letter-spacing:0}
-  .touch:not(.battle) #party{margin-top:4px;gap:4px}
+  .touch:not(.battle) #party{margin-top:2px;gap:4px}
   .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;margin-top:1px}
   .touch:not(.battle) #place small{letter-spacing:0}
   .touch:not(.battle) .captain .bio{width:69px}
