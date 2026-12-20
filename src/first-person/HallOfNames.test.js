@@ -25,6 +25,10 @@ test('Search the aimed barrel before taking the tooth behind Macar',()=>{
   g.command('use');
   assert(g.floor.searched.includes(1));
   assert(!g.s.found.includes('grond_tooth_electrum_4'));
+  assert.equal(g.nearby(),null);
+  g.command('use');
+  assert(!g.s.found.includes('grond_tooth_electrum_4'));
+  g.p.yaw+=.2;
   assert.equal(g.nearby(),tooth);
   g.p.yaw=bearing(g.p,tooth);
   g.command('use');

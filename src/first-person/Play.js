@@ -456,7 +456,7 @@
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.restTap=null;
+    mouse.track=null;mouse.restTap=null;mouse.searchTap=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -1197,6 +1197,17 @@
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
+  function oreAdvice(){
+    const id='star_hammer';
+    if(g.s.gear.includes(id))return 'Star-Peen Hammer owned';
+    const {current,upgrade}=g.gearFit(id);
+    const {ok,missing}=CraftingEngine.canCraft(id,g.craftBridge());
+    const needs=Object.entries(missing||{}).filter(([item])=>item!=='starmetal')
+      .map(([item,count])=>count+' '+item);
+    const fit=upgrade?'':'Weaker than '+gear[current][0];
+    const status=ok?'Ready to craft':needs.length?'Need '+needs.join(', '):'';
+    return [fit,status].filter(Boolean).join(' · ');
+  }
   function forgeTools(){
     const {n,ix,combat}=g.s;
     // Like Search room, this uses the room's single roll, even facing the anvil.
@@ -1294,10 +1305,14 @@
           simple('chooseCrown','Wear it · 2 extra damage per attack','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
-        t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
+        t='<div class="sheet">'+pic('noz')+'<div><blockquote>'+
+          (s.gear.includes('star_hammer')?'“The king owns everything in these tunnels. I just help it change hands.”':
+            '“A bit of starmetal for a Star-Peen Hammer?”')+'</blockquote>'+
+          button('forge','Field crafting','Field crafting','row','shop')+'</div></div>'+
           MacarFirst.tradeGoods.map(({id,name,cost})=>{
             const limit=g.tradeLimit(id);
-            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(limit?' · '+limit:'');
+            const hint=id==='starmetal'?oreAdvice():limit;
+            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(hint?' · '+hint:'');
             return simple('trade',label,id,'',!!limit||s.bag.gp<cost);
           }).join('')+
           // Keep the sale's space so a second tap cannot buy the item above it.
@@ -1642,6 +1657,7 @@
       return;
     }
     if(!g||sceneLost)return;
+    if(cmd==='forge'&&arg==='shop'&&panel!=='shop')return;
     if(cmd==='camp'&&arg==='pack'&&panel!=='pack')return;
     if(cmd==='pack'&&arg==='camp'&&(panel!=='camp'||detail!=='pack'))return;
     // A delayed activation must still belong to the open encounter.
@@ -2013,6 +2029,11 @@
     if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
+  // A second native dismissal can ignore preventDefault and hide the ending
+  // after cancel has restored it. Intentional closes clear panel first.
+  modal.addEventListener('close',()=>{
+    if(panel&&!modal.open)modal.showModal();
+  });
   modal.addEventListener('click',e=>{
     if(e.target!==modal||followsTouchUse(e))return;
     const r=modal.getBoundingClientRect();
@@ -2055,6 +2076,7 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
+      else if(panel==='shop'&&keys[k]==='forge')dispatch('forge','shop');
       else if(panel==='pack'&&keys[k]==='camp')dispatch('camp','pack');
       else if(panel==='camp'&&detail==='pack'&&keys[k]==='pack')dispatch('pack','camp');
       else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
@@ -2121,8 +2143,8 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
-    const dismissed=mouse.restTap;
-    mouse.restTap=null;
+    const dismissed=mouse.restTap,search=mouse.searchTap;
+    mouse.restTap=null;mouse.searchTap=null;
     mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
@@ -2152,6 +2174,16 @@
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
     else if(cmd==='use'){
       mouse.touchUsePending=true;
+      // A second tap on Search can land on a newly exposed plate behind Macar.
+      if(search&&search.floor===g.s.n&&search.ix===g.s.ix&&
+        e.timeStamp>=search.at&&e.timeStamp-search.at<=250&&
+        Math.hypot(e.clientX-search.x,e.clientY-search.y)<=12){
+        const plate=g.nearby();
+        if(plate?.act==='trap'&&Math.cos(bearing(g.p,plate)-g.p.yaw)<0){
+          mouse.usedTouch=e.pointerId;
+          return;
+        }
+      }
       // A double tap on Rest can land on Use as the dialog disappears.
       // Ignore only the next press at the same spot, never a chain of Uses.
       if(dismissed&&e.isPrimary&&e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
@@ -2315,8 +2347,14 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
-        if(cmd==='use')mouse.usedTouch=tap.id;
-        if(cmd==='dodge'&&tap.direction){
+        if(cmd==='use'){
+          mouse.usedTouch=tap.id;
+          const {n,ix}=g.s;
+          const search=lastUseTarget?.act==='barrel'&&!g.floor.searched.includes(ix);
+          activateButton(hit);
+          if(search&&g.floor.searched.includes(ix)&&lastUseTarget?.act==='trap')
+            mouse.searchTap={floor:n,ix,x:e.clientX,y:e.clientY,at:e.timeStamp};
+        }else if(cmd==='dodge'&&tap.direction){
           // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
           const {side,forward}=inputs();
           dispatch(cmd,{side:side+tap.direction.side,forward:forward+tap.direction.forward});
