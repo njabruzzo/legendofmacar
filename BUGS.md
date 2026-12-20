@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Touch movement on slow frames
+
+HeldStick checks that a late push spends only its actual sprint time, including while walking with W. Recheck on a phone after a frame stall, then release and confirm Macar stops.
+
 ## Guard warnings while turning
 
 GuardCostHint checks that crossing the guard arc updates the block cost on the next frame even when the attack stays in the same sector. Confirm on a phone while a companion calls out during an orc slam.
