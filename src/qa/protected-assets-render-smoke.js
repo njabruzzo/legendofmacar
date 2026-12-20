@@ -550,7 +550,7 @@ async function checkTouchTraining(p){
       await p.setViewport({...original,width,height,deviceScaleFactor:1});
       const landscape=await p.$eval(selector,(talent,inset)=>{
         const quest=document.querySelector('#quest').getBoundingClientRect();
-        if(quest.left<inset||quest.right>innerWidth)
+        if(quest.top<document.querySelector("#place").getBoundingClientRect().bottom||quest.left<inset||quest.right>innerWidth)
           throw Error('Landscape objective outside safe area '+JSON.stringify({quest,inset}));
         const captain=document.querySelector('#party .captain');
         const points=window.recruitment.game.points;
@@ -587,11 +587,29 @@ async function checkTouchTraining(p){
       },inset);
       console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
     }
-    for(const [width,height] of [[640,360],[480,280],[540,280]])await checkLandscape(width,height);
+    for(const [width,height] of [[640,360],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
     const session=await p.createCDPSession();
     try{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
       await checkLandscape(480,280,44);
+      await p.evaluate(()=>{
+        const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
+        const pin=document.createElement('span');
+        pin.className='bearing';
+        pin.textContent='‹ Salamander Chapel 128 m';
+        const compass=document.querySelector('#compass'),original=[...compass.childNodes];
+        try{
+          quest.textContent='Descend to floor 2';
+          compass.replaceChildren(...original.filter(el=>!el.matches?.('.bearing')),pin);
+          const label=pin.getBoundingClientRect();
+          if(label.left<quest.getBoundingClientRect().right||
+             label.bottom>document.querySelector('#party').getBoundingClientRect().top)
+            throw Error('Wrapped pin crowds objective or companions');
+        }finally{
+          compass.replaceChildren(...original);
+          quest.replaceChildren(...saved);
+        }
+      });
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();
