@@ -1300,7 +1300,7 @@
             const crest=anchor(226,24,423,466);
             card('glare',crest,crest.z-.135,.27,.8,.77,.05);
           }
-          if(m.recovery&&!m.casting)return anchor(146,266,423,466);
+          if(m.recovery&&!m.casting)return anchor(140,244,423,466);
         }
         if(m.key==='spiderQueen'&&m.wind&&!m.casting){
           for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);

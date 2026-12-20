@@ -214,7 +214,7 @@ for(const yaw of [0,.8])for(const quiet of [false,true])for(const distance of [1
     assert.equal(glows.length,stagger?1:0,'Exactly one stagger cue while stunned');
     if(stagger)assert(onPixel(226,24,glows[0]),'Stagger cue follows hair');
     if(recovery&&!quiet){
-      assert(contact&&onPixel(146,266,[contact.x,contact.y,contact.z]),'Contact follows the painted blade');
+      assert(contact&&onPixel(140,244,[contact.x,contact.y,contact.z]),'Contact follows the painted blade');
     }
   }
 }
