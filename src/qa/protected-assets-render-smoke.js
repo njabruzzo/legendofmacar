@@ -1173,11 +1173,12 @@ async function checkGuardCaption(p,vp){
     await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
     const session=await p.createCDPSession();
     try{
-      for(const insets of [{},{left:44},{right:44}]){
+      for(const insets of [{},{left:44},{right:44},{left:44,right:44,bottom:34}]){
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
-        await p.evaluate(()=>{
+        await p.evaluate(({right=0})=>{
           const game=document.querySelector('#game'),focus=document.querySelector('#focus');
-          const original=game.className,hidden=focus.hidden,nodes=[...focus.childNodes];
+          const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
+          const original=game.className,saved=[focus,hint,notice].map(el=>[el,el.hidden,[...el.childNodes]]);
           try{
             game.classList.add('battle','giant','fire-giant');
             focus.hidden=false;
@@ -1194,10 +1195,19 @@ async function checkGuardCaption(p,vp){
             const track=focus.querySelector('button'),r=track.getBoundingClientRect();
             if(!track.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
               throw Error('Fire giant Track is obstructed');
+            notice.hidden=hint.hidden=false;
+            notice.textContent='Parried · Strike now';
+            hint.textContent='Release Block to recover stamina · Poisoned';
+            const range=document.createRange();
+            range.selectNodeContents(hint);
+            const box=range.getBoundingClientRect();
+            if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
+              throw Error('Fire giant feedback clips at cutout');
           }finally{
-            game.className=original;focus.hidden=hidden;focus.replaceChildren(...nodes);
+            game.className=original;
+            for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
           }
-        });
+        },insets);
       }
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});

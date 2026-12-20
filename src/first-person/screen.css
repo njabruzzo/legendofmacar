@@ -555,7 +555,11 @@ dialog.speech{width:min(570px,94vw)}
     top:calc(100% - max(6px,env(safe-area-inset-bottom)) - var(--ring)/2);
     width:var(--ring);height:var(--ring);left:max(16%,env(safe-area-inset-left) + 31px)
   }
-  .fire-giant.touch #hint{left:max(50%,env(safe-area-inset-left) + 268px)}
+  .battle.fire-giant.touch #notice{right:max(env(safe-area-inset-right),var(--edge))}
+  .fire-giant.touch #hint{
+    left:calc(max(var(--edge),env(safe-area-inset-left)) + 164px);right:max(var(--edge),env(safe-area-inset-right));
+    transform:none;width:auto;white-space:normal;text-wrap:balance
+  }
 }
 
 /* A Fire Giant or the King fills the upper centre. Keep the face
