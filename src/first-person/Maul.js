@@ -271,9 +271,45 @@
     const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
     fillLimb(ctx,upperArmMesh(elbow,left,false),sleeve);
   }
+  // Adjacent visible polygons have opposing shared edges. Cancel those
+  // edges before filling/clipping, preserving the nonzero winding region
+  // while avoiding internal Canvas path segments. Fall back for ambiguous
+  // junctions rather than guessing how to connect their contours.
+  function limbOutline(faces){
+    const original=()=>faces.map(({points})=>points);
+    const outgoing=new Map();
+    for(const {points} of faces)for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length];
+      const reverse=outgoing.get(b);
+      if(reverse?.delete(a)){
+        if(!reverse.size)outgoing.delete(b);
+        continue;
+      }
+      let next=outgoing.get(a);
+      if(!next){next=new Set();outgoing.set(a,next);}
+      if(next.has(b))return original();
+      next.add(b);
+    }
+    if(!outgoing.size||[...outgoing.values()].some(next=>next.size!==1))return original();
+    const loops=[];
+    while(outgoing.size){
+      const start=outgoing.keys().next().value,points=[];
+      let point=start;
+      do{
+        const next=outgoing.get(point);
+        if(!next)return original();
+        points.push(point);
+        outgoing.delete(point);
+        point=next.values().next().value;
+      }while(point!==start);
+      if(points.length<3)return original();
+      loops.push(points);
+    }
+    return loops;
+  }
   function fillLimb(ctx,mesh,shade){
     ctx.beginPath();
-    for(const {points} of mesh.faces){
+    for(const points of limbOutline(mesh.faces)){
       for(let i=0;i<points.length;i++){
         const [x,y]=points[i];
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
@@ -570,7 +606,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,pommelOcclusion,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 

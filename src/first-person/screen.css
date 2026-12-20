@@ -327,6 +327,30 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 
 @media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px){
+  dialog.forge{scroll-padding-top:54px}
+  .forge .dismiss{position:sticky;z-index:2;top:6px;margin:0 5px -36px auto}
+  .forge .inner{padding:0 12px 10px}
+  .forge .inner>small,.forge .ornament{display:none}
+  .forge .inner h1{font-size:21px;padding:10px 42px}
+  .forge .inner>.sub{position:sticky;top:0;z-index:1;margin:0 -12px;padding:5px 46px;min-height:46px;font-size:13px;line-height:18px;background:#101b1e;border-bottom:1px solid #826542}
+  .forge .inner>.sub [role=status]{color:var(--ice)}
+  .forge .row{gap:8px;margin-top:7px;padding:6px 8px;font-size:13px;line-height:1.28}
+  .forge .row b{font-size:15px}
+  .forge .row .sprite{width:40px;height:40px}
+  .forge .inner>[data-cmd=forgeSearch],.forge .inner>p[role=status]{margin:0 0 4px;min-height:48px;align-content:center}
+  .forge .inner>p[role=status]{font-size:14px;line-height:18px}
+
+  /* Keep Noz, the balance and all four trades visible, including the sale receipt. */
+  .shop .inner{display:grid;grid-template-columns:38% minmax(0,1fr);gap:4px 10px;grid-template-rows:36px repeat(4,minmax(44px,auto));padding:6px 10px}
+  .shop .dismiss{top:5px;right:7px}
+  .shop .inner>small{grid-area:1/2;align-self:center;margin:0;padding:0 36px 0 0;font-size:14px}
+  .shop .inner h1{grid-area:1/1;align-self:center;font-size:19px}
+  .shop .ornament{display:none}
+  .shop .sheet{grid-area:2/1/6/2;flex-direction:column;justify-content:center;text-align:center;gap:6px;margin:0}
+  .shop .sheet>.sprite{height:100px;width:100%;object-fit:contain}
+  .shop blockquote{font-size:14px;line-height:1.15;margin:0}
+  .shop .choice{grid-column:2;min-height:44px;margin:0;padding:4px;font-size:13px;line-height:1.15;align-content:center}
+
   /* Leave room for wrapped objectives and the training button above the party. */
   .touch:not(.battle){
     --landscape-inset:env(safe-area-inset-left,0px);

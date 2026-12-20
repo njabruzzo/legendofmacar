@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,forearm,upperArmMesh,draw}=require('./Maul');
+const {pose,timing,forearm,upperArmMesh,limbOutline,draw}=require('./Maul');
 let cases=0;
 for(const quiet of [false,true])for(const rite of [false,true])
 for(let i=0;i<=60;i++){
@@ -38,11 +38,11 @@ let sleeves=0,subpaths=0,depth=0,moves=0;
 const ctx=new Proxy({createLinearGradient:()=>({colors:[],addColorStop(_,c){this.colors.push(c);}}),
   beginPath(){moves=0;},moveTo(){moves++;},
   save(){depth++;},restore(){depth--;},
-  fill(){if(ctx.fillStyle?.colors?.[0]==='#251719'&&moves>1){sleeves++;subpaths+=moves;}}
+  fill(){if(ctx.fillStyle?.colors?.[0]==='#251719'){sleeves++;subpaths+=moves;}}
 },{get(target,key){return key in target?target[key]:(()=>{});}});
 const rig=pose({blocking:1});
 draw({width:1280,height:960,getContext:()=>ctx},rig);
 assert.equal(depth,0);
 assert.equal(sleeves,2,'Each projected sleeve is filled once');
-assert.equal(subpaths,rig.grips.reduce((n,h,i)=>n+upperArmMesh(forearm(h,i===0).elbow,i===0).faces.length,0));
+assert.equal(subpaths,rig.grips.reduce((n,h,i)=>n+limbOutline(upperArmMesh(forearm(h,i===0).elbow,i===0).faces).length,0));
 console.log(cases+' camera-space sleeve cases; each sleeve uses one seam-free compound fill');
