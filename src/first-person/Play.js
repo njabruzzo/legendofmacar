@@ -2187,8 +2187,8 @@
         e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250&&
         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12){
         const item=g.nearby();
-        const limit=prior.act==='panel'?MacarWorld.useAngle:Math.PI/2;
-        if(item?.act===prior.act&&Math.abs(angle(bearing(g.p,item)-g.p.yaw))>limit){
+        const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
+        if(item?.act===prior.act&&(diff>Math.PI/2||prior.act==='panel'&&diff>=MacarWorld.useAngle)){
           mouse.usedTouch=e.pointerId;
           return;
         }
