@@ -130,3 +130,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Eye targeting · GazeAim measured two maul scans per suppressed HUD refresh before reuse and one after. Check rapid turns on device. Frame time remains unmeasured.
 
 - Pursuit · SavedPursuit checks rear reacquisition around an entrance pillar at 30, 60 and 144 Hz. Watch the feet as the orc turns and verify that a forward sighting resumes immediately.
+
+- Obstructed search · SavedPursuit covers rear reacquisition when an entrance pillar stops the orc before its destination. Verify on device with Macar doubling back around cover.
