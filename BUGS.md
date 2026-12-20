@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Touch Use opening a dialog
+
+At the Floor IX Field Forge, a single tap on Visit the forge also brewed a potion when Chrome redirected the click to the new recipe at 640 × 360. Check that opening leaves ingredients intact, a separate tap brews once and reloading preserves the result. Repeat on a physical phone.
+
 ## Landscape display cutouts
 
 At 480 × 280 with a 44px left inset, the objective and training link lost 32px and the resting stick lost 3px. Keep the compass dial centered and wrap the destination between the objective and notices. Recheck five portraits, training and steering on a physical phone with a cutout.
