@@ -555,18 +555,21 @@
   // Only shaft-local artwork is invariant. Rebuild the heel and arm every pose.
   // Use three samples per two units to smooth rotation without a full 2x layer.
   function retainedLayer(x,y,width,height,paint){
-    let layer;
+    let layer,ink,owner;
     return (ctx,data)=>{
       const doc=ctx.canvas?.ownerDocument;
       if(!doc?.createElement||!ctx.drawImage)return paint(ctx,data);
+      // A lost backing surface or a different document cannot reuse old pixels.
+      if(layer&&(owner!==doc||ink.isContextLost?.()))layer=null;
       if(!layer){
         const surface=doc.createElement('canvas');
         surface.width=1.5*width;surface.height=1.5*height;
-        const ink=surface.getContext('2d');
-        if(!ink||ink.isContextLost?.())return paint(ctx,data);
+        const nextInk=surface.getContext('2d');
+        if(!nextInk||nextInk.isContextLost?.())return paint(ctx,data);
+        ink=nextInk;owner=doc;
         ink.scale(1.5,1.5);ink.translate(x,y);ink.lineJoin='round';
         paint(ink,data);
-        surface.addEventListener('contextlost',()=>{layer=null;},{once:true});
+        surface.addEventListener('contextlost',()=>{if(layer===surface)layer=null;},{once:true});
         layer=surface;
       }
       ctx.drawImage(layer,-x,-y,width,height);

@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const Maul=require('./Maul');
+function context(canvas){
+  const gradient={addColorStop(){}};
+  const noop=()=>{};
+  return new Proxy({canvas,lost:false,draws:[],isContextLost(){return this.lost;},
+    createLinearGradient(){return gradient;},
+    drawImage(surface){this.draws.push(surface);}},
+    {get(target,key){return key in target?target[key]:noop;}});
+}
+function document(){
+  const surfaces=[];
+  const doc={surfaces,createElement(){
+    const surface={ownerDocument:doc,listeners:{},addEventListener(name,fn){this.listeners[name]=fn;}};
+    const ink=context(surface);surface.getContext=()=>ink;surfaces.push(surface);return surface;
+  }};
+  return doc;
+}
+function target(doc){
+  const canvas={ownerDocument:doc,width:1280,height:960};
+  const ink=context(canvas);canvas.getContext=()=>ink;return {canvas,ink};
+}
+const a=document(),b=document(),first=target(a),second=target(b);
+const draw=t=>Maul.draw(t.canvas,Maul.pose({quiet:true}));
+draw(first);
+assert.equal(a.surfaces.length,3,'One cached surface per invariant layer');
+draw(first);
+assert.equal(a.surfaces.length,3,'Same document reuses surfaces');
+draw(second);
+assert.equal(b.surfaces.length,3,'Different document gets its own surfaces');
+assert(second.ink.draws.every(s=>s.ownerDocument===b),'No cross-document cached pixels');
+const old=b.surfaces[0];
+old.getContext('2d').lost=true;
+draw(second);
+assert.equal(b.surfaces.length,4,'Lost cache is rebuilt even before event delivery');
+const active=b.surfaces.at(-1);
+assert(second.ink.draws.includes(active));
+old.listeners.contextlost();
+draw(second);
+assert.equal(b.surfaces.length,4,'Delayed event must not invalidate the replacement');
+active.listeners.contextlost();
+draw(second);
+assert.equal(b.surfaces.length,5,'Current surface loss invalidates only its layer');
+console.log('Maul backing layer ownership and context recovery passed');
