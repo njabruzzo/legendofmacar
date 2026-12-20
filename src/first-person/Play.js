@@ -1806,7 +1806,12 @@
     if(keep&&panel){
       const y=modal.scrollTop,active=document.activeElement?.dataset;
       const same=active?.cmd===cmd&&active.arg===String(arg);
+      // Equipping a recipe removes its comparison line. Keep the next recipe
+      // out of the old tap area, even when the dialog is scrolled to the end.
+      const rows='[data-cmd="craft"]';
+      const heights=cmd==='craft'&&Array.from(modal.querySelectorAll(rows),b=>b.getBoundingClientRect().height);
       show(panel,detail);
+      if(heights)modal.querySelectorAll(rows).forEach((b,i)=>{b.style.minHeight=heights[i]+'px';});
       modal.scrollTop=y;
       if(same){
         const previous=Array.from(modal.querySelectorAll('button[data-cmd]')).find(b=>
