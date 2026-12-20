@@ -37,6 +37,25 @@
   }
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
+  // Front/back seams and end caps repeat positions with different UVs or
+  // shade. Skin each distinct position once per joint, without welding the
+  // authored texture vertices or changing triangle order.
+  function skinPlan(vertices,bones,indices){
+    const seen=new Map(),representatives=[],offsets=new Uint32Array(bones.length);
+    const signed=n=>Object.is(n,-0)?'-0':String(n);
+    for(let j=0,i=0;j<bones.length;j++,i+=6){
+      const key=bones[j]+':'+signed(vertices[i])+','+signed(vertices[i+1])+','+signed(vertices[i+2]);
+      let offset=seen.get(key);
+      if(offset===undefined){
+        offset=3*representatives.length;
+        seen.set(key,offset);
+        representatives.push(j);
+      }
+      offsets[j]=offset;
+    }
+    return {vertices:Uint16Array.from(representatives),
+      triangleOffsets:Uint32Array.from(indices,i=>offsets[i])};
+  }
   function sculpt(art,low){
     const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
@@ -305,8 +324,10 @@
       [(strikeSection[0]-X)*scale,strikeSection[2]*scale,(sole-strikeSection[1])*scale]:
       pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
     const palm=art==='elf'?[(301-X)*scale,111*scale,(sole-95)*scale]:null;
-    return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
-      split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
+    const data=new Float32Array(vertices),jointIds=new Uint8Array(bones);
+    const indices=new Uint16Array([...front,...back]);
+    return {contact,palm,vertices:data,bones:jointIds,split:front.length,indices,
+      pivots:Object.values(pivots),skin:skinPlan(data,jointIds,indices)};
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
@@ -436,7 +457,7 @@
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
-    const {vertices:v,indices:tri,bones,pivots}=model;
+    const {vertices:v,indices:tri,bones,pivots,skin}=model;
     let buf=actors.get(m);
     if(!buf||buf.model!==model){
       const stream=new Float32Array(8*tri.length);
@@ -446,7 +467,7 @@
         const q=6*tri[i];
         stream[k+3]=v[q+3];stream[k+4]=v[q+4];
       }
-      buf={model,points:new Float32Array(3*bones.length),stream,
+      buf={model,points:new Float32Array(3*skin.vertices.length),stream,
         transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
         rear:{key:'mantles',data:stream.subarray(model.split*8)}};
@@ -489,8 +510,9 @@
     }
     const size=(m.size||m.h)*.94,cs=cos(yaw),sn=sin(yaw),cf=cos(fall*PI/2),sf=sin(fall*PI/2);
     let floor=Infinity;
-    for(let j=0,i=0,k=0;j<bones.length;j++,i+=6,k+=3){
-      const b=transforms[bones[j]],u=v[i],f=v[i+1],w=v[i+2];
+    for(let j=0,k=0;j<skin.vertices.length;j++,k+=3){
+      const index=skin.vertices[j],i=6*index;
+      const b=transforms[bones[index]],u=v[i],f=v[i+1],w=v[i+2];
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]);
       const y=b[4]*u+b[5]*f+b[6]*w+b[7],h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       const d=y*cf-(h-.32)*sf;
@@ -515,7 +537,7 @@
     const shade=buf.hit!==hit||buf.spirit!==m.spirit;
     const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
     for(let i=0,k=0;i<tri.length;i++,k+=8){
-      const idx=tri[i],p=3*idx;
+      const idx=tri[i],p=skin.triangleOffsets[i];
       out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
       if(shade){
         const q=6*idx,tone=v[q+5];
