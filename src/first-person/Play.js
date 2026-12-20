@@ -571,7 +571,21 @@
     return areaCue(effect,name,inside,escape);
   }
   function lightningCue(){
-    return areaCue(g.galleryStrike,'Lightning',g.galleryDanger,'Step out of the circle');
+    const mark=g.galleryStrike;
+    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
+    if(cue.style||!(dist(mark,g.p)>.1))return cue;
+    // Check the displayed eight-way heading all the way to safety.
+    const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
+    const yaw=g.p.yaw+sector*Math.PI/4;
+    const dx=Math.sin(yaw)*.1,dy=-Math.cos(yaw)*.1;
+    const probe={x:g.p.x,y:g.p.y};
+    while(dist(mark,probe)<mark.radius+.05){
+      probe.x+=dx;
+      probe.y+=dy;
+      if(!g.world.free(probe.x,probe.y,.29))return cue;
+    }
+    cue.label+=' '+directionArrows[(sector+8)%8];
+    return cue;
   }
   function fieldCue(){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});

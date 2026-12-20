@@ -29,3 +29,24 @@ for(const [effect,risk,warning] of [
   frame(70);
   assert.equal(elements.hint.innerHTML,'Follow me');
 });
+
+for(const coarse of [false,true])test('Lightning points out of danger only along a clear exit, coarse='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  g.p.yaw=0;
+  const mark={x:g.p.x,y:g.p.y,radius:1.5,remaining:.8,duration:1.6};
+  Object.defineProperties(g,{galleryStrike:{get:()=>mark},galleryDanger:{get:()=>true}});
+  let wall=false;
+  g.world.free=(x,y)=>!wall||x<g.p.x+.4;
+  const hint=()=>{frame(70);return elements.hint.innerHTML;};
+  assert.doesNotMatch(hint(),/[↑↗→↘↓↙←↖]/);
+  mark.x-=.5;
+  assert.match(hint(),/Step out of the circle →/);
+  g.face(Math.PI/2);
+  assert.match(hint(),/Step out of the circle ↑/);
+  wall=true;
+  assert.doesNotMatch(hint(),/↑/);
+  wall=false;
+  g.areaProtection=()=>'evade';
+  assert.match(hint(),/Lightning · Dodging/);
+  assert.doesNotMatch(hint(),/↑/);
+});
