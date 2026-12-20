@@ -1189,7 +1189,7 @@
   function forge(){
     const tools=forgeTools();
     const search=tools?simple('forgeSearch','Search tools',tools):
-      detail?.search?'<p role="status">'+attr(detail.search)+'</p>':'';
+      detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
     return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
@@ -1780,7 +1780,7 @@
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
-    if(cmd==='forgeSearch')detail={search:g.message};
+    if(cmd==='forgeSearch'||cmd==='craft'&&detail?.forgeResult)detail={forgeResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;

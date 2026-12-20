@@ -18,7 +18,8 @@ for(const coarse of [false,true]){
     const count=b.potion;
     click('pack');
     assert.match(sheet(),/data-cmd="forge"/);
-    click('forge');
+    click('forge','');
+    assert.doesNotMatch(sheet(),/forgeSearch|role="status"|native code/);
     assert.match(sheet(),/barley 1\/1/);
     click('craft','healing_potion');
     assert.equal(b.potion,count+1);
