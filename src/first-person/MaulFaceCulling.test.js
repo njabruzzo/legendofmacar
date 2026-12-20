@@ -22,3 +22,33 @@ for(const blocking of [0,.25,.5,.75,1])for(let k=0;k<=20;k++){
   });
 }
 assert(faces>0);
+
+// Independent reference culling from camera-space rings. Keep generic
+// centroid arithmetic here so the quad fast path cannot certify itself.
+function referenceFaces(rings){
+  const faces=[];
+  function face(vertices){
+    const [o,a,b]=vertices;
+    const u=a.map((x,i)=>x-o[i]),v=b.map((x,i)=>x-o[i]);
+    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const center=[0,0,0];
+    for(const p of vertices)for(let i=0;i<3;i++)center[i]+=p[i]/vertices.length;
+    if(n[0]*center[0]+n[1]*center[1]+n[2]*center[2]>=0)return;
+    faces.push({points:vertices.map(([x,y,z])=>[640+900*x/z,480+900*y/z])});
+  }
+  for(let k=0;k<rings.length-1;k++)for(let j=0;j<rings[k].length;j++){
+    const n=(j+1)%rings[k].length;
+    face([rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]]);
+  }
+  face(rings[0].slice().reverse());face(rings.at(-1));
+  return faces;
+}
+for(const quiet of [false,true])for(const blocking of [0,.2,.5,.8,1])
+for(const sway of [-1,0,1])for(let k=0;k<=30;k++){
+  const rig=pose({quiet,blocking,sway,remaining:k*.57/30,walk:.9});
+  for(let i=0;i<2;i++){
+    const hand=rig.grips[i],left=i===0,{elbow}=forearm(hand,left);
+    for(const mesh of [upperArmMesh(elbow,left,false),forearmMesh(hand,elbow,false)])
+      assert.deepEqual(mesh.faces,referenceFaces(mesh.rings));
+  }
+}

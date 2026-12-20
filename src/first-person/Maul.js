@@ -244,7 +244,14 @@
       const bx=b[0]-origin[0],by=b[1]-origin[1],bz=b[2]-origin[2];
       const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
       let cx=0,cy=0,cz=0;
-      for(const vertex of vertices){
+      if(vertices.length===4){
+        // Side faces are quads. Keep the same summation order and scale
+        // by the exact binary fraction; caps still use the general loop.
+        const d=vertices[3];
+        cx=origin[0]*.25+a[0]*.25+b[0]*.25+d[0]*.25;
+        cy=origin[1]*.25+a[1]*.25+b[1]*.25+d[1]*.25;
+        cz=origin[2]*.25+a[2]*.25+b[2]*.25+d[2]*.25;
+      }else for(const vertex of vertices){
         cx+=vertex[0]/vertices.length;
         cy+=vertex[1]/vertices.length;
         cz+=vertex[2]/vertices.length;
