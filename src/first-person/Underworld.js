@@ -1432,7 +1432,8 @@
         const d=dist(p,prop);
         return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
       };
-      if(tools&&aimed(tools))return 'tools';
+      // The pick disappears after searching, but the barrels remain.
+      if(tools&&!this.floor.searched.includes(this.s.ix)&&aimed(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&aimed(b))?'supplies':null;
     }
     clearPropRim(prop,d){
@@ -1523,10 +1524,9 @@
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
-          const supplies=this.floor.searched.includes(this.s.ix)?
-            this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b)):
-            this.distantSupply();
-          if(supplies&&!this.approach())return null;
+          const spentBarrel=this.floor.searched.includes(this.s.ix)&&
+            this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
+          if((spentBarrel||this.distantSupply())&&!this.approach())return null;
         }
         return best;
       }
@@ -1693,7 +1693,8 @@
         const spent=f.spentBraziers?.[ix]===true;
         if((spent||this.s.focus===3)&&this.facingBrazier())
           this.message=spent?'Rune already drawn.':'Runes full.';
-        else if(!this.s.combat&&this.spentSupplyInReach())this.message='Supplies already searched.';
+        else if(!this.s.combat&&f.searched.includes(ix)&&(this.spentSupplyInReach()||this.distantSupply()))
+          this.message='Supplies already searched.';
         return;
       }
       if(this.interactionGuarded(item.act)){
