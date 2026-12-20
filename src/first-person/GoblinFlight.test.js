@@ -158,3 +158,16 @@ test('The King cannot report Macar through the north pillar',()=>{
   assert(g.fx.morale.escort);
   assert.deepEqual(guard.last,reported);
 });
+
+for(const xPos of [45,45.25,45.5])for(const hz of [30,60,144])test('The escort rounds the south brazier at '+hz+' Hz, x='+xPos,()=>{
+  const g=lair(()=>.6),m=g.goblinKing,guard=g.floor.foes[m.ix][1];
+  Object.assign(g.p,{x:xPos,y:20.75});
+  wound(g,7);
+  for(let i=0;i<4*hz&&!guard.wind;i++){
+    const {x,y}=guard;
+    g.tick(1/hz);
+    assert(g.world.free(guard.x,guard.y,.35));
+    assert(dist(guard,{x,y})<=3.25/hz+1e-9);
+  }
+  assert(guard.wind>0);
+});

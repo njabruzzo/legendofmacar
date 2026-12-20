@@ -2171,6 +2171,19 @@
       m.moraleChecked=true;m.mode='chase';m.lost=0;
       m.wind=0;m.casting=false;m.recovery=0;m.resetStep=0;
     }
+    escortWaypoint(m,goal){
+      // Approach from the open aisle instead of the gap between brazier and post.
+      const hall=this.world.areas[m.ix],dx=goal.x-m.x,dy=goal.y-m.y;
+      for(const fire of hall.props){
+        if(!fire.brazier||m.y>=fire.y||goal.y<=fire.y)continue;
+        const x=fire.x-m.x,y=fire.y-m.y,r=fire.r+.35;
+        const t=clamp((x*dx+y*dy)/(dx*dx+dy*dy),0,1);
+        if((x-t*dx)**2+(y-t*dy)**2<r*r){
+          return {x:fire.x+Math.sign(hall.x-fire.x)*r*1.6,y:fire.y-r};
+        }
+      }
+      return goal;
+    }
     flightWaypoint(m){
       // Turn through the hall centre from a side passage, keeping the
       // visible escape trail on the same route as the King.
@@ -2485,7 +2498,10 @@
         goal=sight?p:m.last||p;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
-        if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss')velocity=3.25;
+        if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss'){
+          velocity=3.25;
+          goal=this.escortWaypoint(m,goal);
+        }
       }else{
         if(m.mode==='return'){
           // Rejoin a stable slot before following the moving patrol target.
