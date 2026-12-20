@@ -90,3 +90,9 @@ During a validated attack windup, saved aim determines the body heading and hit 
 
 ### Looping creature clips
 Idle, walk and run sample a fraction in [0, 1) within their own clip. Preserve ordinary positive remainders. Wrap negative cycles and use the first frame if addition rounds to one or the cycle overflows. One-shot attacks, flinches and deaths can still reach their final frame. Creatures.test.js checks the packed skins.
+
+### Companion actions in combat saves
+
+Play requests an Expedition combat snapshot at storage time. Optional combat.kinWind records are keyed by party index. Attack records identify the foe by room, slot, key and spawn position. Talpor’s prayer needs only the caster pose and remaining time because the recipient is selected at contact. Reload consumes these records after rebuilding the formation. Invalid entries are skipped independently. Older saves continue with their existing cooldowns.
+
+A companion attack whose target has died carries lostTarget in combat.kinWind. Reload resumes the remaining windup without a target, so normal contact checks resolve the miss and start recovery. Living targets retain their identity while returning or idle, with pursuit and sight checked at contact.

@@ -73,3 +73,50 @@ for(const broken of ['duration','position','target','legacy']){
     assert(!h.s.combat.kinWind);
   });
 }
+
+for(const ally of [1,2,4])test('Reload a committed action from companion '+ally,async()=>{
+  const data=new Map();
+  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+  const {game:g,listeners}=await boot({localStorage});
+  g.mobs=[];
+  g.spawn(0,['goblin','goblin'],false);
+  g.s.scout=ally;
+  g.s.party[ally].up=true;
+  if(ally===4)g.s.party[0].hp=10;
+  for(const [i,m] of g.mobs.entries()){
+    const x=g.p.x+i*1.7,y=g.p.y-1.8;
+    Object.assign(m,{x,y,sx:x,sy:y,hp:100,max:100,cd:5});
+  }
+  g.alert(0);
+  g.s.combat.kin=[0,0,0,0,0];
+  for(let i=0;i<40;i++)g.tick(.01);
+  const actor=g.company.find(a=>a.ally===ally);
+  assert(actor.wind>0);
+  if(ally===4){
+    assert(actor.restore);
+    actor.enemy.hp=0;
+    g.cleanup();
+    assert(g.s.combat);
+  }
+  listeners.pagehide({});
+  const {game:h}=await boot({localStorage});
+  const restored=h.company.find(a=>a.ally===ally);
+  assert.equal(restored.wind,actor.wind);
+  for(const game of [g,h]){
+    game.rng=()=>.95;
+    for(let i=0;i<40;i++)game.tick(.01);
+    if(ally===4)assert(game.s.party[0].hp>10);
+    else assert(game.floor.foes[0].some(m=>m.hp<100));
+  }
+  assert.equal(h.s.party[0].hp,g.s.party[0].hp);
+});
+
+test('The prayer aura stays on Talpor without an enemy reference',()=>{
+  const source=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
+  const body=source.slice(source.indexOf('function soul('),source.indexOf('const figures=[]',source.indexOf('function soul(')));
+  const soul=new Function('quiet',body+';return soul')(true);
+  const draws=[];
+  const actor={x:4,y:6,size:1.54,casting:true,wind:.36,duration:.72,restore:true,enemy:null};
+  soul(actor,0,(...args)=>draws.push(args));
+  assert(draws.some(([art,at,,width])=>art==='aura'&&at.x===4&&at.y===6&&width===.68));
+});

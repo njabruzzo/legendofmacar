@@ -516,7 +516,13 @@ dialog.speech{width:min(570px,94vw)}
      distinct stronger fill. Desktop and landscape are unchanged. */
   #stick:not(.sneak){background:#04080833}
   #stick:not(.sneak) span{background:#45535966}
-  /* The resting knob can cross the forward fist during follow-through. */
+  /* Let the resting pad share #game's stacking context. The maul can then
+     pass over its outline without obscuring active or sneak feedback. */
+  .touch #hud{isolation:auto}
+  /* Keep startup errors above HUD hints and tooltips even without isolation. */
+  .touch #loading{z-index:11}
+  .touch #world :is(#scene,.glow,#flash){z-index:-2}
+  .touch #stick:not(.active):not(.sneak){z-index:-1}
   #stick:not(.active):not(.sneak) span{background:#45535933}
 }
 

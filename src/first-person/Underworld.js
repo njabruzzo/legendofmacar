@@ -806,27 +806,50 @@
     combatSnapshot(){
       // Save scalar references only. The live actors point into the enemy roster.
       const kinWind={};
+      let clocks;
       for(const a of this.company){
+        // A failed action can have a shorter retry timer than its recovery.
+        // On reload the formation is rebuilt, so retain the later deadline.
+        if(a.ally&&a.recovery>this.s.combat.kin?.[a.ally]){
+          clocks??=this.s.combat.kin.slice();
+          clocks[a.ally]=a.recovery;
+        }
         const m=a.enemy;
-        if(!a.ally||!a.wind||!m||m.hp<=0)continue;
-        const slot=this.floor.foes[m.ix]?.indexOf(m);
-        if(!(slot>=0))continue;
-        kinWind[a.ally]={ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy,
-          x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:a.restore};
+        if(!a.ally||!a.wind)continue;
+        const action=kinWind[a.ally]={x:a.x,y:a.y,aim:a.aim,wind:a.wind};
+        if(a.ally===4&&a.restore){
+          action.restore=true;
+          continue;
+        }
+        // Finish a committed miss without redirecting it to another foe.
+        const slot=m&&this.floor.foes[m.ix]?.indexOf(m);
+        if(!m||m.hp<=0||!(slot>=0))action.lostTarget=true;
+        else Object.assign(action,{ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy});
       }
-      if(!Object.keys(kinWind).length)return this.s;
-      return {...this.s,combat:{...this.s.combat,kinWind}};
+      const pending=Object.keys(kinWind).length;
+      if(!pending&&!clocks)return this.s;
+      const combat={...this.s.combat};
+      if(clocks)combat.kin=clocks;
+      if(pending)combat.kinWind=kinWind;
+      return {...this.s,combat};
     }
     restoreKinWind(saved){
       for(const a of this.company){
         const i=a.ally,w=saved[i];
         if(!i||!w||this.s.combat.kin?.[i]!==0)continue;
         const ranged=i===2||i===4,duration=kinWindDuration[i];
-        if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot)||!Number.isFinite(w.wind)||
+        if(!Number.isFinite(w.wind)||
           w.wind<=0||w.wind>duration||![w.x,w.y,w.aim].every(Number.isFinite)||
           Math.abs(w.aim)>Math.PI||dist(w,this.p)>12||!this.world.free(w.x,w.y,.29))continue;
-        const m=this.floor.foes[w.ix]?.[w.slot];
-        if(!m||m.hp<=0||m.mode!=='chase'||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+        let m=null;
+        if(w.restore===true){
+          if(i!==4||this.s.combat.prayer)continue;
+        }else if(w.lostTarget!==true){
+          if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot))continue;
+          m=this.floor.foes[w.ix]?.[w.slot];
+          // Chase and sight are checked at contact, as in uninterrupted combat.
+          if(!m||m.hp<=0||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+        }
         Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw:w.aim,enemy:m,
           restore:i===4&&w.restore===true,casting:ranged,attack:ranged?'Cast':i===3?'Slam':'Sweep'});
       }
