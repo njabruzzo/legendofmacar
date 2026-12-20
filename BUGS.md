@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Quick turns by a brazier
+
+BrazierTurn checks both directions between a shared rune and a seal, toy, forge or chest. On a phone, turn from the seal in Froren’s Anvil to a flame and tap before the prompt updates. Only the next tap should draw the rune.
+
 ## Phone encounter stats
 
 At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. At 640 × 360 it also checks that the rune ward fits between health and range. Verify on a phone while using Track during an attack.
