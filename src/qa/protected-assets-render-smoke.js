@@ -554,6 +554,16 @@ async function checkTouchTraining(p){
         if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
           throw Error('Missing landscape training prompt '+talent.textContent);
         const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
+        // At higher levels the current and maximum HP both reach three digits.
+        const hp=captain.querySelector('.bio small'),saved=hp.textContent;
+        try{
+          hp.textContent='106 / 106';
+          const range=document.createRange();
+          range.selectNodeContents(hp);
+          if(range.getClientRects().length!==1||
+             range.getBoundingClientRect().right>=captain.querySelector('.pips i').getBoundingClientRect().left)
+            throw Error('Focus overlaps health at '+innerWidth);
+        }finally{hp.textContent=saved;}
         const members=document.querySelectorAll('#party .member:not(.fallen):not(.down)');
         if(members.length!==5)throw Error('Expected five living party members');
         for(const button of [talent,...members]){
