@@ -12,7 +12,7 @@ function context(canvas){
     drawImage(surface,x,y,w,h){
       blits.push(surface);
       assert.deepEqual(surface.offset,[-x,-y]);
-      assert.deepEqual([surface.width,surface.height],[2*w,2*h]);
+      assert.deepEqual([surface.width,surface.height],[1.5*w,1.5*h]);
       surface.rect=[x,y,w,h];
     }
   },{get:(obj,key)=>key in obj?obj[key]:()=>{}});

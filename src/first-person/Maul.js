@@ -145,7 +145,10 @@
     // fixed bone lengths and the established rear-elbow tuck at full guard.
     const guard=hand.guard||0;
     const edge=left?smooth((650-hand.x)/250):smooth((hand.x-970)/200)*(1-guard);
-    const px=left?-1:1-.5*guard,py=.65,pz=.6+.65*edge;
+    // Keep the rear elbow visibly bent when the hand crosses the body.
+    // Ease the pole upward without moving the wrist or shoulder anchors.
+    const across=left?0:smooth((900-hand.x)/370);
+    const px=left?-1:1-.5*guard,py=.65-.45*across,pz=.6+.65*edge;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
@@ -498,7 +501,7 @@
   // large transparent regions on either side of the narrow shaft.
   const paintHead=retainedLayer(128,464,264,120,drawHead);
   // Only shaft-local artwork is invariant. Rebuild the heel and arm every pose.
-  // Two samples per unit keep the edges smooth when the shaft rotates.
+  // Use three samples per two units to smooth rotation without a full 2x layer.
   function retainedLayer(x,y,width,height,paint){
     let layer;
     return (ctx,data)=>{
@@ -506,10 +509,10 @@
       if(!doc?.createElement||!ctx.drawImage)return paint(ctx,data);
       if(!layer){
         const surface=doc.createElement('canvas');
-        surface.width=2*width;surface.height=2*height;
+        surface.width=1.5*width;surface.height=1.5*height;
         const ink=surface.getContext('2d');
         if(!ink||ink.isContextLost?.())return paint(ctx,data);
-        ink.scale(2,2);ink.translate(x,y);ink.lineJoin='round';
+        ink.scale(1.5,1.5);ink.translate(x,y);ink.lineJoin='round';
         paint(ink,data);
         surface.addEventListener('contextlost',()=>{layer=null;},{once:true});
         layer=surface;
