@@ -3005,7 +3005,10 @@
         // Talpor heals the party even if the selected enemy has fallen.
         if(!a.restore&&(!(m?.hp>0)||m.mode!=='chase'||!this.mobs.includes(m)||this.suspended(m)))continue;
         const later=wind=>windDue(wind,dt)&&beforeExpiry(a.wind,wind);
-        if(a.restore||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
+        // Even a swing due next frame can be interrupted now. Start the
+        // stagger and both cooldowns at bash contact, including before a save.
+        const bash=a.ally===3&&!m?.boss&&beforeExpiry(a.wind,m?.wind);
+        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
           (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
