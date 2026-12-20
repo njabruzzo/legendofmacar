@@ -9,6 +9,37 @@
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
+  // Keep the wall-directed stroke rigid and within the articulated arm reach.
+  // Most aims need no correction; shorten only an unreachable adjustment.
+  function aimPose(rig,dx,dy,turn,weight){
+    const reachable=amount=>{
+      const c=Math.cos(turn*amount),s=Math.sin(turn*amount);
+      return rig.grips.every((hand,i)=>{
+        const u=hand.x-rig.x,v=hand.y-rig.y;
+        const x=rig.x+dx*amount+c*u-s*v,y=rig.y+dy*amount+s*u+c*v;
+        const reach=Math.hypot(((x-armCenterX)*1.3-((i===0?450:1240)-armCenterX))/armLens,
+          ((y-armCenterY)*1.3-(1080-armCenterY))/armLens,.3);
+        return reach<1.199;
+      });
+    };
+    if(!reachable(weight)){
+      // The unadjusted authored pose is reachable. Keep a feasible lower
+      // bound while finding a nearby reachable point along the aim path.
+      let low=0,high=weight;
+      for(let i=0;i<12;i++){
+        const mid=(low+high)/2;
+        if(reachable(mid))low=mid;else high=mid;
+      }
+      weight=low;
+    }
+    const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
+    for(const part of [rig.pommel,rig.head,...rig.grips]){
+      const x=part.x-rig.x,y=part.y-rig.y;
+      part.x=rig.x+dx*weight+cs*x-sn*y;
+      part.y=rig.y+dy*weight+sn*x+cs*y;
+    }
+    rig.x+=dx*weight;rig.y+=dy*weight;rig.angle+=angle;
+  }
   function scoop(idle,digging,quiet){
     const t=1-(digging%timing.dig)/timing.dig;
     const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
@@ -478,7 +509,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 

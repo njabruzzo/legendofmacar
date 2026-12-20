@@ -55,13 +55,7 @@
     const u=contact.x-stroke.x,v=contact.y-stroke.y;
     const dx=across+Math.cos(turn)*u-Math.sin(turn)*v-u;
     const dy=clamp(targetY-stroke.y,-345,80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
-    const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
-    for(const part of [rig.pommel,rig.head,...rig.grips]){
-      const x=part.x-rig.x,y=part.y-rig.y;
-      part.x=rig.x+dx*weight+cs*x-sn*y;
-      part.y=rig.y+dy*weight+sn*x+cs*y;
-    }
-    rig.x+=dx*weight;rig.y+=dy*weight;rig.angle+=angle;
+    maul.aimPose(rig,dx,dy,turn,weight);
   }
   function prepareDragon(){
     // The sheet retains pale backing between the wing tips, spines and tail.
