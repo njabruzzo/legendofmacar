@@ -1262,6 +1262,41 @@ async function checkGuardCaption(p,vp){
           }
         },insets);
       }
+      // Short boss encounters used to put Macar's character button under the stick.
+      for(const [width,height,fire] of [[568,208,false],[540,240,true],[640,280,false],[568,311,true],[540,350,true]]){
+        await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+        const insets=fire?{left:44,right:44,bottom:34}:{};
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(({fire,insets})=>{
+          const game=document.querySelector('#game'),original=game.className;
+          const focus=document.querySelector('#focus'),hidden=focus.hidden,nodes=[...focus.childNodes];
+          try{
+            game.classList.add('battle','giant');
+            game.classList.toggle('fire-giant',fire);
+            focus.hidden=false;
+            focus.innerHTML='<div class="enemy"><h2>'+(fire?'Fire giant':'Undying King')+'</h2>'+
+              '<div class="hp"><i></i></div><div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+              '<button data-cmd="lock">Tap · Track</button></div><div class="warn">Ahead · Slam · Parry or dodge</div>';
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            if(!stick.width||stick.left<(insets.left||0)||stick.bottom>innerHeight-(insets.bottom||0))
+              throw Error('Boss joystick outside safe area '+JSON.stringify(stick));
+            for(const y of [stick.top+4,stick.top+stick.height/2,stick.bottom-4]){
+              const hit=document.elementFromPoint(stick.left+stick.width/2,y);
+              if(!hit||hit.closest('button'))throw Error('Boss joystick obstructed at '+innerWidth+' × '+innerHeight);
+            }
+            const party=document.querySelectorAll('#party .member:not(.fallen)');
+            if(party.length!==5)throw Error('Expected a full party');
+            for(const button of [...party,focus.querySelector('button'),...document.querySelectorAll('#tools button,#actions button')]){
+              const r=button.getBoundingClientRect();
+              if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                throw Error('Obstructed boss control '+button.dataset.cmd);
+            }
+          }finally{
+            game.className=original;
+            focus.hidden=hidden;focus.replaceChildren(...nodes);
+          }
+        },{fire,insets});
+      }
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();

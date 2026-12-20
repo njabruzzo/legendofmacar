@@ -669,9 +669,31 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 @media (orientation:landscape) and (min-width:540px) and (max-height:350px){
-  .battle.giant.touch #stick{top:82%}
   .battle.giant:not(.touch) #party{display:grid;grid-template-columns:auto auto;gap:4px;bottom:10vh}
   .battle.giant:not(.touch) .captain{grid-column:1/-1;grid-row:3;justify-self:start}
+  /* Below the boss panel the party can intercept steering. Keep all five
+     portraits above Track and leave the lower left for the movement stick. */
+  .battle.giant.touch #party{top:max(5px,env(safe-area-inset-top));gap:5px}
+  .battle.giant.touch .member:before{pointer-events:none}
+  .battle.giant.touch .captain{gap:8px;margin:0}
+  .battle.giant.touch .captain .portrait{width:24px}
+  .battle.giant.touch .captain .bio{width:80px;gap:2px}
+  .battle.giant.touch .captain strong{display:none}
+  .battle.giant.touch .pips{gap:3px}
+  .battle.giant.touch .pips i{width:5px;height:5px}
+  .battle.giant.touch .breath{left:32px;width:80px}
+  .battle.giant.touch #place{
+    left:calc(max(var(--edge),env(safe-area-inset-left)) + 236px);
+    right:calc(max(var(--edge),env(safe-area-inset-right)) + 156px)
+  }
+  .battle.giant.touch #place>div{min-width:0}
+  .battle.giant.touch #place h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .battle.giant.touch #stick{
+    width:54px;height:54px;place-content:center;
+    left:max(16%,env(safe-area-inset-left) + 27px);
+    top:min(82%,100% - var(--action-bottom) - 27px)
+  }
+  .battle.giant.touch #stick span{width:64px;height:64px;scale:.4}
 }
 
 /* On landscape tablets, the full party runs down the left edge. Leave
