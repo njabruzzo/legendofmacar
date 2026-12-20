@@ -40,14 +40,17 @@ for(const end of ['dead','won'])test('Retry graphics stays available when loadin
   }});
   data.set('legendofmacar.underworld.book1.v2.checkpoint',JSON.stringify({...h.game.s,[end]:true}));
   const modal=h.elements.modal;
-  modal.querySelector=selector=>selector==='#dialog-title'?{
+  const title={
+    focus(){h.document.activeElement=this;},
     insertAdjacentHTML(position,html){modal.innerHTML+=html;}
-  }:null;
+  };
+  modal.querySelector=selector=>selector==='#dialog-title'?title:null;
   const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
   click('menu');click('load');
   const render=h.view.render;
   h.view.render=()=>{throw Error('No frame');};
   click('restore');
+  assert.equal(h.document.activeElement,title);
   assert.match(modal.innerHTML,/Retry graphics/);
   h.view.render=render;
   click('retryGraphics');
