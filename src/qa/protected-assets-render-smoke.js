@@ -1978,6 +1978,49 @@ async function checkWorgDecision(p,vp){
   console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
 }
 
+async function checkNozShop(p,vp){
+  if(vp!=='phone')return;
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    g.floor.lever=true;g.travel(2);
+    const trader=g.items.find(o=>o.act==='noz');
+    g.s.ix=trader.ix;
+    g.floor.cleared.push(trader.ix);g.floor.foes[trader.ix]=[];
+    Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
+    g.s.bag.gp=100;g.s.flags.bronze=true;
+    return g.s;
+  });
+  const shop='#modal.shop[open]';
+  const check=gold=>p.$eval(shop,(dialog,gold)=>{
+    const balance=dialog.querySelector('.inner>small'),rows=dialog.querySelectorAll('.choice');
+    if(balance.textContent!==gold+' gold'||rows.length!==4||dialog.scrollHeight>dialog.clientHeight+1||
+       dialog.scrollWidth>dialog.clientWidth+1)throw Error('Noz stock or balance clipped at '+gold+' gold');
+    for(const el of [balance,dialog.querySelector('.dismiss'),...rows]){
+      const r=el.getBoundingClientRect();
+      if(r.left<0||r.top<0||r.bottom>innerHeight||r.right>innerWidth||
+         !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+        throw Error('Obscured shop control '+el.outerHTML);
+    }
+  },gold);
+  try{
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    const seed=await p.evaluateOnNewDocument(state=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state)),save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#prompt [data-cmd="use"]');
+    await check(100);
+    await p.tap(shop+' [data-arg="starmetal"]');
+    await check(75);
+    await p.tap(shop+' [data-arg="bronze"]');
+    await check(125);
+    await p.tap(shop+' .dismiss');
+    await p.waitForSelector(shop,{hidden:true,timeout:5000});
+    console.log('PASS short phone keeps Noz stock, balance and Close visible through purchase and sale');
+  }finally{await p.setViewport(VP.phone);}
+}
+
 async function checkNarrowTooth(p,vp){
   if(vp!=='phone')return;
   const id='legendofmacar.underworld.book1.v2';
@@ -2567,6 +2610,7 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkWorgDecision(p,vp);
+    await checkNozShop(p,vp);
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
