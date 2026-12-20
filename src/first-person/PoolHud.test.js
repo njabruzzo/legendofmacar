@@ -23,3 +23,18 @@ for(const coarse of [true,false])test('Flare cue changes as Macar wades into the
   g.p.y+=1.3;
   assert.doesNotMatch(hint(),/Water blocks/);
 });
+
+for(const coarse of [true,false])test('Flare does not point through the west wall, coarse='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  for(let n=2;n<=6;n++){g.floor.lever=true;g.command('travel',n);}
+  const lord=g.emberLord;
+  g.s.ix=lord.ix;
+  Object.assign(lord,{x:14.15,y:-4,hp:1});
+  Object.assign(g.p,{x:12.95,y:-4,yaw:0});
+  g.alert(lord.ix);
+  g.kindle(lord);
+  assert(g.flareDanger&&g.world.free(g.p.x,g.p.y,.29));
+  assert(!g.world.free(lord.x-g.emberFlare.radius,g.p.y,.29));
+  frame(70);
+  assert.match(elements.hint.innerHTML,/Flare · Leave ring or reach water/);
+});

@@ -50,3 +50,38 @@ for(const coarse of [false,true])test('Lightning points out of danger only along
   assert.match(hint(),/Lightning · Dodging/);
   assert.doesNotMatch(hint(),/↑/);
 });
+
+for(const coarse of [false,true])test('Lightning only calls for an immediately effective dodge, coarse='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const mark={x:g.p.x,y:g.p.y,radius:1.6,remaining:.27,duration:1.6};
+  Object.defineProperties(g,{galleryStrike:{get:()=>mark},galleryDanger:{get:()=>true}});
+  const hint=()=>{frame(70);return elements.hint.innerHTML;};
+  assert.match(hint(),/Step out/);
+  mark.remaining=.26;
+  g.timers.regen=1;
+  g.p.stamina=21;
+  assert.match(hint(),/Step out/);
+  g.p.stamina=22;
+  assert.match(hint(),/Lightning · Dodge now/);
+  if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'dodge'}})},detail:1});
+  else listeners.keydown({key:' ',preventDefault(){}});
+  assert.equal(g.p.stamina,0);
+  assert.equal(g.areaProtection(mark),'evade');
+  mark.remaining=.19;
+  assert.match(hint(),/Lightning · Dodging/);
+});
+
+for(const [effect,risk,label] of [
+  ['galleryStrike','galleryDanger',/Lightning · Step out of the circle/],
+  ['dragonBreath','breathDanger',/Dragon fire · Sidestep/],
+  ['emberFlare','flareDanger',/Flare · .*reach water/]
+])test(effect+' stays playable with a cached world missing dodge timing',async()=>{
+  const {game:g,elements,frame}=await boot();
+  g.canDodgeThrough=undefined;
+  const mark={x:g.p.x,y:g.p.y,radius:1.6,remaining:.12,duration:1.6};
+  Object.defineProperties(g,{[effect]:{get:()=>mark},[risk]:{get:()=>true}});
+  frame(70);
+  assert.match(elements.hint.innerHTML,label);
+  frame(70);
+  assert.doesNotMatch(elements.hint.innerHTML,/Dodge now/);
+});

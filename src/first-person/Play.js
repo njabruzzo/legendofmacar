@@ -14,7 +14,17 @@
   let preserveSave=false,retryKind='beforeFight';
   const unread=new Set(),failedWrites=new Set();
   let pausedRead=false,expectedSave,saveConflict=false;
-  const conflictWarning='Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.';
+  const conflictReason='Autosave paused because another tab changed this save.';
+  const conflictWarning=conflictReason+' Reload to use that progress or save a checkpoint to keep this session.';
+  function saveStatus(){
+    if(pausedRead)return readWarning;
+    const reason=saveConflict?conflictReason:!storageOK||failedWrites.size?'Automatic saving failed.':
+      preserveSave?'Autosave is paused to protect the original save.':'';
+    if(unread.has(checkpoint))return (reason?reason+' ':'')+'Checkpoint unavailable. Reopen the menu to retry.';
+    if(saveConflict)return conflictWarning;
+    if(!reason)return 'Progress saves automatically in this browser.';
+    return reason+(preserveSave?' Save a checkpoint to keep this session.':' Try Save checkpoint before leaving.');
+  }
   const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
@@ -551,7 +561,8 @@
   // these separate from attack cues so escorts still give fair warning.
   function areaCue(effect,name,inside,escape){
     const cover=inside&&g.areaProtection?.(effect);
-    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':escape;
+    const action=!inside?'Stay clear':cover==='shield'?'Shield holds':cover==='evade'?'Dodging':
+      g.canDodgeThrough?.(effect)?'Dodge now':escape;
     return {effect,label:name+' · '+action,style:inside&&!cover?'':'arcane'};
   }
   function fireCue(effect,name,inside,escape,contains){
@@ -570,10 +581,8 @@
     if(effect===g.emberFlare&&g.quenched)return {effect,label:'Water stops the flare',style:'arcane'};
     return areaCue(effect,name,inside,escape);
   }
-  function lightningCue(){
-    const mark=g.galleryStrike;
-    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
-    if(cue.style||!(dist(mark,g.p)>.1))return cue;
+  function escapeArrow(mark){
+    if(!(dist(mark,g.p)>.1))return '';
     // Check the displayed eight-way heading all the way to safety.
     const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
     const yaw=g.p.yaw+sector*Math.PI/4;
@@ -582,9 +591,15 @@
     while(dist(mark,probe)<mark.radius+.05){
       probe.x+=dx;
       probe.y+=dy;
-      if(!g.world.free(probe.x,probe.y,.29))return cue;
+      if(!g.world.free(probe.x,probe.y,.29))return '';
     }
-    cue.label+=' '+directionArrows[(sector+8)%8];
+    return directionArrows[(sector+8)%8];
+  }
+  function lightningCue(){
+    const mark=g.galleryStrike;
+    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
+    const arrow=!cue.style&&!g.canDodgeThrough?.(mark)&&escapeArrow(mark);
+    if(arrow)cue.label+=' '+arrow;
     return cue;
   }
   function fieldCue(){
@@ -604,10 +619,10 @@
     if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
       const mark=g.emberFlare;
-      const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
-      const arrow=directionArrows[(sector+8)%8];
-      const escape=arrow==='↓'?'Back away or reach water':arrow+' Leave ring or reach water';
-      return fireCue(mark,'Flare',g.flareDanger,escape,a=>g.flareContains(a,mark));
+      const inside=g.flareDanger;
+      const arrow=inside&&escapeArrow(mark);
+      const escape=arrow==='↓'?'Back away or reach water':(arrow?arrow+' ':'')+'Leave ring or reach water';
+      return fireCue(mark,'Flare',inside,escape,a=>g.flareContains(a,mark));
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
@@ -665,6 +680,7 @@
   let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
+    mouse.lookChanged=false;
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -1243,7 +1259,7 @@
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
           next===0?'Walk alone':'Let '+kin[next].name+' lead';
-        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+
+        t='<p class="sub">'+saveStatus()+'</p>'+
           (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
           simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
@@ -1274,7 +1290,9 @@
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
       case 'reset':
         detail=resetSnapshot();
-        title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
+        title='Start again?';
+        t=detail.includes(undefined)?'<p><strong>Saved progress could not be read.</strong> Starting again may erase it. Cancel and reload to try reading it again.</p>':'';
+        t+='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'checkpointChanged':
         title='Checkpoint not loaded';
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
@@ -1810,8 +1828,8 @@
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
-    // A short step can change the target before the next prompt refresh.
-    else if(visible.prompt&&(moving||input.side||input.forward))hud();
+    // A short step or turn can change the target before the next prompt refresh.
+    else if(visible.prompt&&(moving||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -1973,7 +1991,10 @@
     }
   });
   document.addEventListener('mousemove',e=>{
-    if(!panel&&g&&document.pointerLockElement===game)look(e.movementX,e.movementY);
+    if(!panel&&g&&document.pointerLockElement===game){
+      look(e.movementX,e.movementY);
+      if(e.movementX||e.movementY)mouse.lookChanged=true;
+    }
   });
   document.addEventListener('pointerdown',e=>{
     if(panel||!g)return;
@@ -1982,8 +2003,8 @@
     const id=e.pointerId;
     if(id!=null&&(id===turn?.id||id===thumb?.id||id===mouse.promptTap?.id||
       id===attackPointer||id===blockPointer))up({type:'pointercancel',pointerId:id});
-    // An inverted stylus reports eraser contact as button 5.
-    if(e.pointerType==='pen'&&e.button===5)return;
+    // Only the pen tip and the guard barrel button own game input.
+    if(e.pointerType==='pen'&&e.button!==0&&e.button!==2)return;
     audioStart();
     // Only the very next contact can complete a tap-and-hold. A second
     // finger may look or attack without stealing an active sneak.
@@ -2073,7 +2094,9 @@
   function finishChordLook(e){
     if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-    if((dx||dy)&&dragDistance(e)>=6)look(dx,dy,false);
+    if(dragDistance(e)<6)return;
+    if(dx||dy)look(dx,dy,false);
+    hud();
   }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
@@ -2191,7 +2214,7 @@
         }
         else{
           if(dx||dy)look(dx,dy,e.pointerType==='touch');
-          refreshAim=turn.touch;
+          refreshAim=true;
         }
       }
       turn=null;

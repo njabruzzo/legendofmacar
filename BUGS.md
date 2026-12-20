@@ -494,3 +494,11 @@ PatrolTurn and RestoredFoeGait reproduce oversized finite motion values that fre
 ## Delayed pack actions
 
 DrinkRecovery checks that a delayed ale or potion activation after leaving the pack preserves inventory, health and cooldown. The HUD potion shortcut remains available during play.
+
+## Mixed browser caches
+
+GalleryCue reproduces a missing canDodgeThrough during lightning, flare and breath. Keep movement advice until the world script provides dodge timing. Verify after a warm reload between releases.
+
+## Checkpoint availability during conflicts
+
+StaleTab checks menu advice when a newer autosave or write failure coincides with a failed checkpoint read. Reopen the menu to retry. Verify recovery with two browser tabs.
