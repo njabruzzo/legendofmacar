@@ -1268,7 +1268,7 @@
       const chief=m.key==='orcChief',goblin=m.art==='goblinKing',ember=m.art==='ember';
       // The Lord can meet Macar right at the water's edge. Ease into
       // the low stance all the way down to body contact, even mid-flare.
-      const ruler=king||matron||dragon||eye||chief||goblin||ember;
+      const ruler=king||matron||dragon||eye||chief||goblin||ember||m.key==='firegiant';
       const close=ruler?clamp((4.9-dist(m,p))/(ember?4.5:3.1),0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
       const crouch=ember ? .425 : king ? .24 : .31;
