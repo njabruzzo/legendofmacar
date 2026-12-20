@@ -8,11 +8,11 @@ GuardCostHint checks that crossing the guard arc updates the block cost on the n
 
 FoeHealth checks an interrupted save with a defeated ruby guardian but no combat marker. The first live step releases the lever and awards the kill once. Confirm that a second reload keeps the passage available.
 
+FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
+
 ## Companion contact order
 
 KinSequence checks that two companions striking the same foe roll in contact order. Verify a sweep after Talpor hits and Orbo misses at both 50 and 120 Hz, including after reload.
-
-FoePosition reproduced a cleanup crash after loading a defeated enemy with a damaged position. Recover the fall location from patrol data and verify one kill and one body across two loads.
 
 ## Hall of Names and Throne Room
 
