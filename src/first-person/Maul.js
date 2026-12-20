@@ -209,13 +209,20 @@
     return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
       forearmProfile,1.3,1.3,includeNormals,outlineSlot);
   }
-  // Four paint slots keep only the last visible topology, never stale
-  // projected points. Every authored limb has at most 50 faces, so a
-  // Number mask represents each face exactly without 32-bit truncation.
-  const limbContours=new Array(4);
+  // Four bounded caches retain recently visible topology, never stale
+  // projected points. A guard or swing often revisits an earlier mask.
+  // Every authored limb has at most 50 faces, so a Number mask is exact.
+  const contourCacheLimit=8;
+  const limbContours=Array.from({length:4},()=>[]);
   function contourIndices(slot,ringCount,mask){
-    const cached=limbContours[slot];
-    if(cached?.ringCount===ringCount&&cached.mask===mask)return cached.loops;
+    const entries=limbContours[slot];
+    for(let i=0;i<entries.length;i++){
+      const entry=entries[i];
+      if(entry.ringCount===ringCount&&entry.mask===mask){
+        if(i>0){entries.splice(i,1);entries.unshift(entry);}
+        return entry.loops;
+      }
+    }
     const faces=[];
     let bit=1;
     function face(points){
@@ -229,7 +236,8 @@
     face(Array.from({length:armSides},(_,i)=>armSides-1-i));
     face(Array.from({length:armSides},(_,i)=>(ringCount-1)*armSides+i));
     const loops=limbOutline(faces);
-    limbContours[slot]={ringCount,mask,loops};
+    entries.unshift({ringCount,mask,loops});
+    if(entries.length>contourCacheLimit)entries.pop();
     return loops;
   }
   function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals,outlineSlot){

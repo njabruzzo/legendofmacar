@@ -70,3 +70,21 @@ for(let i=0;i<64;i++){
 }
 assert.deepEqual(upperArmMesh(retainedElbow,true,true),retainedMesh);
 console.log('64 alternating aimed poses retained original mesh precision');
+
+// Revisit and evict masks using a single shared slot. Cached contours must
+// remain ordered and use current projected vertices, even after a reversal.
+const revisited=Array.from({length:48},(_,i)=>{
+  const rig=pose({remaining:timing.duration*i/48,blocking:i%3*.4,time:i/9});
+  aimPose(rig,65*Math.sin(i),-30,.2*Math.cos(i),.8);
+  return rig;
+});
+for(const rig of [...revisited,...revisited.slice().reverse(),...revisited]){
+  for(let j=0;j<2;j++){
+    const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+    assert.deepEqual(upperArmMesh(elbow,left,false,0).outline,
+      limbOutline(upperArmMesh(elbow,left,false).faces));
+    assert.deepEqual(forearmMesh(hand,elbow,false,0).outline,
+      limbOutline(forearmMesh(hand,elbow,false).faces));
+  }
+}
+console.log('576 revisited and evicted contour comparisons passed');
