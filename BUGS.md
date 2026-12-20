@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pack equipment and drinks
+
+At 330 × 568, two taps at the lower edge of Rune Hammer could equip it and drink ale. Reserve the same width for Equip and Equipped, and show the stock with each healing range. Repeat at large text sizes and check that the drink count stays unchanged.
+
 ## Camp ration cost
 
 At 480 × 280 the ration count and Close button scrolled away before Rest came into view. CampPreview checks the cost, cancellation and repeated taps. Verify a long tale with poison and dragon warnings on a phone with a display cutout.
