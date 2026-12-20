@@ -120,3 +120,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Reset confirmation · ResetConflict checks unread primary and backup warnings, cancellation and recovery. Check phone layout with storage unavailable.
 
 - Concurrent expeditions · ResetConflict checks a newer save arriving before confirmation opens. Verify in two tabs that Cancel preserves the newer expedition and a current tab sees no extra warning.
+
+- Guard recovery · GuardBreakHint verifies the first recovered frame on keyboard and touch. Check the transition while holding Block after a slam.
