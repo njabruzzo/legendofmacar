@@ -1506,7 +1506,15 @@
       }
       if(rearQuest){
         // Looking straight at a candle should not wake the brother behind us.
-        if(best.dormant&&!this.s.combat&&!this.hostile(this.room))return this.candleInReach(aimed)||best;
+        if(!this.s.combat){
+          const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
+          if(candle)return candle;
+          // Repeating Use on a visible, searched barrel must not spend gold,
+          // wake a brother or strike the altar behind Macar.
+          if(this.floor.searched.includes(this.s.ix)&&
+              this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b))&&
+              !this.approach())return null;
+        }
         return best;
       }
       const {focus,ix}=this.s;
