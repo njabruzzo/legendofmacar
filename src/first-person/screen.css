@@ -577,7 +577,10 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #compass b{top:9px;width:6px;height:6px}
   .touch:not(.battle) .bearing{font-size:10px;letter-spacing:-.21px;word-spacing:-.5px;margin-top:4px;line-height:10px}
   .touch:not(.battle) #notice:empty{display:none}
-  .touch:not(.battle) #notice{top:65px;left:var(--start);right:var(--end);max-width:calc(100vw - var(--start) - var(--end));font-size:10px;padding:2px 4px;line-height:11px}
+  .touch:not(.battle) #notice{
+    top:64px;left:var(--start);right:var(--end);width:auto;max-width:none;min-height:20px;
+    z-index:1;background:#080f12;font-size:10px;padding:1px 4px;line-height:10px
+  }
 }
 
 /* Put companions below Macar so Track cannot intercept portrait taps. */
