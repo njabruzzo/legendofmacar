@@ -18,6 +18,7 @@
     hide_cloak:['Hide Cloak','shield','+1 armor class',1],
     plate:['Adamantine plate','shield','+2 armor class',2]
   };
+  const knownGear=id=>typeof id==='string'&&Object.hasOwn(gear,id);
   const actions={
     pordoom:['pordoom','Call to Pordum'],fendur:['fendur','Raise Fendur'],orbo:['orbo','Raise Orbo'],talpor:['talpor','Raise Talpor'],
     door:['door','Touch the ruby'],lever:['lever','Throw the lever'],lift:['lift','Ride the lift'],stair:['','Take the stairs'],
@@ -229,13 +230,27 @@
         recoverRoomHistory(state,this.maps);
         // A partial pack can omit a worn item. Keep it available after swapping
         // equipment and prevent a second material charge at the forge.
-        for(const id of [state.weapon,state.armor]){
-          if(Array.isArray(state.gear)&&typeof id==='string'&&Object.hasOwn(gear,id)&&!state.gear.includes(id))state.gear.push(id);
+        if(!Array.isArray(state.gear))state.gear=[];
+        for(const [slot,kind,starter] of [['weapon','hammer','iron'],['armor','shield','mail']]){
+          const id=state[slot];
+          // Preserve a known item even if the save put it in the wrong slot.
+          if(knownGear(id)&&!state.gear.includes(id))state.gear.push(id);
+          if(!knownGear(id)||gear[id][1]!==kind){
+            state[slot]=starter;
+            if(!state.gear.includes(starter))state.gear.push(starter);
+          }
         }
-        // The quest record prevents a second pickup. Repair the pack without
-        // auto-equipping the hammer over the player's chosen weapon.
-        if(Array.isArray(state.found)&&state.found.includes('holy_hammer')&&
-          Array.isArray(state.gear)&&!state.gear.includes('holy_hammer'))state.gear.push('holy_hammer');
+        // Keep the chosen weapon. Gear alone cannot establish quest progress.
+        if(Array.isArray(state.found)){
+          const hammer='holy_hammer';
+          if(state.found.includes(hammer)){
+            if(!state.gear.includes(hammer))state.gear.push(hammer);
+          }else if(state.gear.includes(hammer)){
+            const ix=this.maps[8].find(r=>r.action==='hammer')?.ix;
+            const loot=state.floors[8]?.looted;
+            if(Number.isInteger(ix)&&Array.isArray(loot)&&loot.includes(ix))state.found.push(hammer);
+          }
+        }
         // Decode before health recovery and ritual progress read these flags.
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
         state.dead=recoverFlag(state.dead)===true;
@@ -354,9 +369,11 @@
     gearFit(id){
       const slot=gear[id][1]==='hammer'?'weapon':'armor';
       const current=this.s[slot];
-      return {slot,current,upgrade:gear[id][3]>gear[current][3]};
+      const delta=gear[id][3]-gear[current][3];
+      return {slot,current,delta,upgrade:delta>0};
     }
     addGear(id){
+      if(!knownGear(id))return;
       const s=this.s;
       if(!s.gear.includes(id))s.gear.push(id);
       const {slot,upgrade}=this.gearFit(id);
@@ -452,6 +469,7 @@
         if(!s.flags.set)return ['The final rite','Prepare the altar with both holy relics'];
         return ['The final rite','Strike the teeth with the Holy Hammer',s.smashes+' / '+L10.RITUAL.teeth];
       }
+      if(this.floor.guard&&!this.floor.lever&&this.stair)return ['A way down','Throw the lift lever or take the stairs to floor '+(s.n+1)];
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
       if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
       if(s.n===1&&this.allies===4){
@@ -844,7 +862,12 @@
         case 'search':this.search();break;
         case 'camp':this.camp();break;
         case 'potion':case 'ale':this.drink(cmd);break;
-        case 'equip':if(s.gear.includes(i)){s[gear[i][1]==='hammer'?'weapon':'armor']=i;this.say(gear[i][0]+' equipped.');}break;
+        case 'equip':
+          if(knownGear(i)&&s.gear.includes(i)){
+            s[this.gearFit(i).slot]=i;
+            this.say(gear[i][0]+' equipped.');
+          }
+          break;
         case 'craft':this.craft(i);break;
         case 'crown':
           if(!validCrownChoice(i)||this.active()!=='crown')break;

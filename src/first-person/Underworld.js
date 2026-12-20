@@ -1090,9 +1090,20 @@
           const dx=area.x-this.p.x,dy=area.y-this.p.y;
           const side=dx*(obstacle.y-this.p.y)-dy*(obstacle.x-this.p.x)>0?-1:1;
           const scale=side/dist(area,this.p);
-          const via={x:obstacle.x-dy*scale,y:obstacle.y+dx*scale};
-          if(this.world.free(via.x,via.y)&&!itemInPath(this,via))
+          // Close behind a lift, the diagonal to its side still crosses it.
+          // Try stepping sideways first, then rejoin the same route.
+          let via={x:obstacle.x-dy*scale,y:obstacle.y+dx*scale};
+          if(obstacle.art==='lift'&&itemInPath(this,via)){
+            if(area.ix===0&&area.x!==obstacle.x){
+              const direction=Math.sign(this.p.x-obstacle.x)||1;
+              via={x:obstacle.x+direction*1.5,y:this.p.y};
+              // A pier beside the offset lift can cut the sidestep short.
+              if(!this.world.free(via.x,via.y))via={x:obstacle.x+direction*.9,y:obstacle.y};
+            }else via={x:this.p.x-dy*scale*.75,y:this.p.y+dx*scale*.75};
+          }
+          if(this.world.free(via.x,via.y)&&!itemInPath(this,via)){
             this.guide={...approach,towards:via,waypoint:via,remaining:dist(via,area)+approach.remaining,via:approach};
+          }
         }
       }else this.guide=next;
     }
@@ -1879,6 +1890,9 @@
       if(a.ix!==s.ix){
         s.ix=a.ix;
         if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
+        this.guidance();
+      }else if(a.ix===0&&s.n>1&&p.y>a.anchor.y&&this.guide?.ix&&itemInPath(this,this.guide.towards)){
+        // Circling behind the arrival lift can block the route without a room change.
         this.guidance();
       }
       const guide=this.guide;

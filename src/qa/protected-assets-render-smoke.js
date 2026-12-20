@@ -1115,11 +1115,12 @@ async function checkGuardCaption(p,vp){
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
         const prompt=document.querySelector('#prompt'),notice=document.querySelector('#notice');
-        const original=game.className,hidden=notice.hidden;
-        const focus=document.querySelector('#focus'),focusHidden=focus.hidden;
-        const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
+        const original=game.className;
+        const focus=document.querySelector('#focus');
+        const saved=[hint,prompt,notice,focus].map(el=>[el,el.hidden,[...el.childNodes]]);
         try{
           const portrait=innerHeight>=innerWidth;
+          prompt.hidden=false;
           const range=document.createRange();
           function checkCaption(label){
             const stick=document.querySelector('#stick').getBoundingClientRect();
@@ -1195,8 +1196,8 @@ async function checkGuardCaption(p,vp){
           if(!rune.height||!damage.height||damage.top-rune.bottom<7.9)
             throw Error('Giant damage crowds rune prompt '+JSON.stringify({rune,damage}));
         }finally{
-          for(const [el,nodes] of saved)el.replaceChildren(...nodes);
-          notice.hidden=hidden;focus.hidden=focusHidden;game.className=original;
+          for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
+          game.className=original;
         }
       });
     }
@@ -1235,6 +1236,7 @@ async function checkGuardCaption(p,vp){
             if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
               throw Error('Fire giant feedback clips at cutout');
             if(bottom===34&&!right){
+              prompt.hidden=false;
               prompt.innerHTML='<button type="button" class="interact" data-cmd="use" data-arg="" aria-label="Draw one rune"><kbd>E</kbd>Draw one rune</button>';
               for(const battle of [true,false]){
                 game.classList.toggle('battle',battle);
@@ -1262,6 +1264,21 @@ async function checkGuardCaption(p,vp){
           }
         },insets);
       }
+      // Short boss layouts must keep every party control off the movement stick.
+      const cutout={left:44,right:44,bottom:34};
+      for(const [width,height,fire,insets={}] of [
+        [320,480,false],[360,480,true,{left:44,bottom:34}],[480,480,false,{right:44,bottom:34}],
+        [414,568,false],[540,600,true],
+        [568,208,false],[568,208,false,cutout],[568,208,false,{left:0,right:59,bottom:47}],[540,240,true,cutout],
+        [540,280,false,cutout],[640,280,false],[568,311,true,cutout],[540,350,true,cutout]
+      ]){
+        await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(checkStickLayout,{fixture:true,fire,insets});
+        if(!fire&&insets.right&&width>height)
+          await p.evaluate(checkStickLayout,{fixture:true,ward:true,insets});
+        if(height<280&&insets.right)await checkBossSteering(p,fire);
+      }
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();
@@ -1271,27 +1288,157 @@ async function checkGuardCaption(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+// Run in the page so native steering and staged HUD checks use the same
+// browser hit tests. Keep synthetic boss markup local to a single evaluation.
+function checkStickLayout({fixture=false,fire=false,ward=false,insets={}}={}){
+  const box=el=>el.getBoundingClientRect();
+  const party=document.querySelector('#party');
+  const members=party.querySelectorAll('.member:not(.fallen)');
+  if(members.length!==5)throw Error('Expected a full party');
+  const portrait=innerHeight>=innerWidth;
+  function probe(){
+    const stick=box(document.querySelector('#stick'));
+    if(!stick.width||stick.right>innerWidth*.41)throw Error('Stick outside the movement zone');
+    if((innerWidth===320||fixture&&portrait)&&box(party).bottom>stick.top)
+      throw Error('Portrait party extends into the movement stick');
+    const x=stick.left+stick.width/2,y=stick.top+stick.height/2;
+    function clear(u,v){
+      const hit=document.elementFromPoint(u,v);
+      if(!hit||hit.closest('button'))throw Error('Joystick obstructed at '+JSON.stringify({u,v,stick}));
+    }
+    // Shadows may intercept a touch even when the centre is clear.
+    clear(x,y);
+    clear(x,stick.top+4);
+    clear(x,stick.bottom-4);
+    for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8,r=stick.width/2-2;
+      clear(x+r*Math.cos(angle),y+r*Math.sin(angle));
+    }
+    if(innerWidth===320&&innerHeight===480)clear(27,333);
+    return {x,y,stick};
+  }
+  if(!fixture){const {x,y}=probe();return {x,y};}
+  const game=document.querySelector('#game'),original=game.className;
+  const focus=document.querySelector('#focus'),notice=document.querySelector('#notice');
+  const prompt=document.querySelector('#prompt'),hint=document.querySelector('#hint');
+  const saved=[focus,notice,prompt,hint].map(el=>[el,el.hidden,[...el.childNodes]]);
+  try{
+    game.classList.add('battle','giant');
+    game.classList.toggle('fire-giant',fire);
+    focus.hidden=false;
+    focus.innerHTML=ward?
+      '<div class="enemy"><h2>Undying King</h2><div class="hp"><i></i></div>'+
+      '<div class="numbers"><span>53 / 72 HP</span><span class="ward">½ rune dmg · 1.0s</span><span> AC 20 · 2.9 m</span></div>'+
+      '<button data-cmd="lock" aria-pressed="false">Tap · Track</button></div>'+
+      '<div class="warn arcane"><span aria-hidden="true">↖</span> Front left · Spell · Block or dodge<i></i></div>':
+      '<div class="enemy"><h2>'+(fire?'Fire giant':'Undying King')+'</h2>'+
+      '<div class="hp"><i></i></div><div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+      '<button data-cmd="lock">Tap · Track</button></div><div class="warn"><span aria-hidden="true">↑</span> Ahead · Slam · Parry or dodge<i></i></div>';
+    const short=innerHeight<280&&insets.right;
+    if(portrait){notice.hidden=true;hint.hidden=false;hint.textContent='Move closer for a maul hit';}
+    if(portrait||short){
+      prompt.hidden=false;
+      prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
+    }
+    const square=innerWidth===innerHeight;
+    if(short||square){
+      hint.hidden=false;
+      hint.textContent=ward?'Move closer for a maul hit':'Release Block to recover stamina · Poisoned';
+      notice.hidden=ward;
+      if(!ward)notice.innerHTML='<span class="d20"><b>18</b></span><span>Guard broken · −20 HP</span>';
+    }
+    const {stick}=probe(),actions=box(document.querySelector('#actions'));
+    if(stick.left<(insets.left||0)||stick.bottom>innerHeight-(insets.bottom||0)||
+       (portrait&&stick.bottom>actions.top))
+      throw Error('Boss joystick outside safe area '+JSON.stringify(stick));
+    if(ward){
+      const stats=focus.querySelector('.numbers'),range=document.createRange();
+      for(const span of stats.children){
+        range.selectNodeContents(span);
+        if(range.getClientRects().length!==1||box(span).right>box(stats).right+1)
+          throw Error('Wrapped or clipped King stats '+span.textContent);
+      }
+    }
+    if(square){
+      const damage=box(notice),use=box(prompt.firstElementChild),range=document.createRange();
+      range.selectNodeContents(hint);
+      const text=range.getBoundingClientRect();
+      const overlaps=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+      if([damage,text,use].some(r=>!r.width||!r.height||r.left<(insets.left||0)||
+         r.right>innerWidth-(insets.right||0)||r.top<0||r.bottom>actions.top)||
+         overlaps(damage,use)||overlaps(damage,text)||overlaps(text,use))
+        throw Error('Obstructed square boss feedback '+JSON.stringify({damage,use,text,actions}));
+    }
+    if(short){
+      const tools=box(document.querySelector('#tools')),damage=box(notice),use=box(prompt.firstElementChild);
+      const range=document.createRange();range.selectNodeContents(hint);
+      const text=range.getBoundingClientRect();
+      for(const panel of focus.children){
+        const r=box(panel);
+        if(!r.width||!r.height||r.left<insets.left||r.right>innerWidth/2-15||r.bottom>stick.top)
+          throw Error('Boss panel obscures face or stick '+JSON.stringify({r,stick}));
+      }
+      if(!ward&&(!damage.height||damage.top<tools.bottom||damage.bottom>use.top||damage.right>innerWidth-insets.right))
+        throw Error('Obstructed boss damage '+JSON.stringify({damage,tools,use}));
+      if(!text.height||!use.height||use.right>innerWidth-insets.right||use.left<innerWidth/2+15||
+         use.bottom>text.top||text.bottom>actions.top||text.left<stick.right||text.right>innerWidth-insets.right||
+         !prompt.contains(document.elementFromPoint(use.x+use.width/2,use.y+use.height/2)))
+        throw Error('Obstructed short boss feedback '+JSON.stringify({use,text,actions,stick}));
+    }
+    const buttons=[...members,focus.querySelector('button'),...document.querySelectorAll('#tools button,#actions button')];
+    if(portrait||short)buttons.push(prompt.firstElementChild);
+    for(const button of buttons){
+      const r=box(button);
+      if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+        throw Error('Obstructed boss control '+button.dataset.cmd);
+    }
+  }finally{
+    game.className=original;
+    for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
+  }
+}
+
+// Keep the encounter stable while a native touch travels from the resting
+// stick to the simulation input boundary. Do not advance enemies or spend stamina.
+async function checkBossSteering(p,fire){
+  await p.evaluate(fire=>{
+    const proto=MacarWorld.Expedition.prototype,tick=proto.tick;
+    const probe=window.bossStick={restore(){proto.tick=tick;}};
+    proto.tick=function(dt,input){
+      if(!probe.game){
+        const combat=this.s.combat;
+        probe.game=this;
+        this.s.combat={round:1};
+        this.encounterTarget=()=>({key:fire?'firegiant':'king',name:fire?'Fire giant':'Undying King',
+          x:this.p.x,y:this.p.y-1.7,hp:53,max:53,ac:17});
+        probe.restore=()=>{proto.tick=tick;this.s.combat=combat;delete this.encounterTarget;};
+      }
+      if(input?.forward>.9)probe.forward=true;
+    };
+  },fire);
+  try{
+    await p.waitForFunction(name=>window.bossStick.game&&
+      document.querySelector('#game.giant.battle.touch #focus h2')?.textContent===name,
+      {timeout:5000},fire?'Fire giant':'Undying King');
+    const {x,y}=await p.evaluate(checkStickLayout);
+    const touch=await p.touchscreen.touchStart(x,y);
+    try{
+      await touch.move(x,y-42);
+      await p.waitForFunction(()=>window.bossStick.forward&&
+        document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+    }finally{await touch.end();}
+  }finally{
+    await p.evaluate(()=>{window.bossStick.restore();delete window.bossStick;});
+  }
+  console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
     for(const [width,height] of [[320,568],[800,600],[1024,768]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
-      const {x,y}=await p.evaluate(()=>{
-        const stick=document.querySelector('#stick').getBoundingClientRect();
-        const party=document.querySelector('#party');
-        if(party.querySelectorAll('.member:not(.fallen)').length!==5)throw Error('Expected a full party');
-        if(innerWidth===320&&party.getBoundingClientRect().bottom>stick.top)
-          throw Error('Portrait party extends into the movement stick');
-        if(!stick.width||stick.right>innerWidth*.41)throw Error('Stick outside the movement zone');
-        const x=stick.left+stick.width/2,y=stick.top+stick.height/2;
-        // Button shadows can intercept touches beyond the button bounds.
-        for(let i=0;i<16;i++){
-          const angle=i*Math.PI/8,r=stick.width/2-2;
-          const hit=document.elementFromPoint(x+r*Math.cos(angle),y+r*Math.sin(angle));
-          if(hit.closest('button'))throw Error('Button overlaps joystick at '+innerWidth);
-        }
-        return {x,y};
-      });
+      const {x,y}=await p.evaluate(checkStickLayout);
       const touch=await p.touchscreen.touchStart(x,y);
       try{
         await touch.move(x,y-42);

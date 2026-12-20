@@ -482,6 +482,22 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
+/* Keep all four companions above the stick on short portrait boss screens.
+   Allow for the left cutout beside the second row and the rune prompt. */
+@media (orientation:portrait) and (max-height:700px){
+  .battle.giant.touch #notice{right:max(3vw,env(safe-area-inset-right));max-width:calc(84vw - 54px - max(3vw,env(safe-area-inset-right)))}
+  .battle.giant.touch #party{display:grid;grid-template-columns:repeat(2,28px);--face:32px}
+  .battle.giant.touch .captain{grid-column:1/-1;width:max-content;line-height:1.2}
+  .battle.giant.touch .member:before{pointer-events:none}
+  .battle.giant.touch #prompt{left:calc(50% + env(safe-area-inset-left)/2)}
+  .battle.giant.touch #stick{
+    width:56px;height:56px;place-content:center;
+    left:max(16%,env(safe-area-inset-left) + 28px);
+    top:min(72%,100% - var(--tile) - max(2.35vh,env(safe-area-inset-bottom)) - 58px)
+  }
+  .battle.giant.touch #stick span{width:64px;height:64px;scale:.4}
+}
+
 /* Reserve the resting stick and an 8px gap beside the first power lesson. */
 @media (orientation:portrait) and (max-height:960px){
   .touch #hint:has(.directions){
@@ -499,6 +515,16 @@ dialog.speech{width:min(570px,94vw)}
     bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 29px);
     width:auto;transform:none;white-space:pre-wrap
   }
+}
+/* Keep damage between Draw and the combat hint when the home indicator is tall. */
+@media (orientation:portrait) and (max-height:568px){
+  .battle.giant.touch #hint{
+    font-size:11px;line-height:13px;letter-spacing:0;
+    bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 24px)
+  }
+  .battle.giant.touch #prompt:has(.interact) + #notice{padding:0 4px;gap:5px;font-size:11px;line-height:12px}
+  .battle.giant.touch #notice .d20{width:22px}
+  .battle.giant.touch #notice .d20 b{font-size:12px}
 }
 @media (orientation:portrait) and (max-height:620px){
   .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
@@ -669,9 +695,71 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 @media (orientation:landscape) and (min-width:540px) and (max-height:350px){
-  .battle.giant.touch #stick{top:82%}
   .battle.giant:not(.touch) #party{display:grid;grid-template-columns:auto auto;gap:4px;bottom:10vh}
   .battle.giant:not(.touch) .captain{grid-column:1/-1;grid-row:3;justify-self:start}
+  /* Reserve the centre of the view even when a cutout shifts Track inward. */
+  .battle.giant.touch{
+    --boss-top:max(3vh,env(safe-area-inset-top));
+    --boss-right:max(var(--edge),env(safe-area-inset-right))
+  }
+  .battle.giant.touch #focus{min-width:min(232px,50vw - max(var(--edge),env(safe-area-inset-left)) - 16px)}
+  .battle.giant.touch #tools,.battle.giant.touch #place{top:var(--boss-top)}
+  .battle.giant.touch #notice{top:max(16vh,var(--boss-top) + 36px);right:var(--boss-right)}
+  /* Below the boss panel the party can intercept steering. Keep all five
+     portraits above Track and leave the lower left for the movement stick. */
+  .battle.giant.touch #party{top:max(5px,env(safe-area-inset-top));gap:5px}
+  .battle.giant.touch .member:before{pointer-events:none}
+  .battle.giant.touch .captain{gap:8px;margin:0}
+  .battle.giant.touch .captain .portrait{width:24px}
+  .battle.giant.touch .captain .bio{width:80px;gap:2px}
+  .battle.giant.touch .captain strong{display:none}
+  .battle.giant.touch .pips{gap:3px}
+  .battle.giant.touch .pips i{width:5px;height:5px}
+  .battle.giant.touch .breath{left:32px;width:80px}
+  .battle.giant.touch #place{
+    left:calc(max(var(--edge),env(safe-area-inset-left)) + 236px);
+    right:calc(var(--boss-right) + 156px)
+  }
+  .battle.giant.touch #place>div{min-width:0}
+  .battle.giant.touch #place h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .battle.giant.touch #stick{
+    width:54px;height:54px;place-content:center;
+    left:max(16%,env(safe-area-inset-left) + 27px);
+    top:min(82%,100% - var(--action-bottom) - 27px)
+  }
+  .battle.giant.touch #stick span{width:64px;height:64px;scale:.4}
+}
+
+/* Let the King's ward use six pixels of the panel padding on each side
+   without moving Track when the ward appears or expires. */
+@media (orientation:landscape) and (min-width:540px) and (min-height:280px) and (max-height:350px){
+  .battle.giant.touch #focus .numbers:has(.ward){margin-inline:-6px;letter-spacing:-.3px}
+  .battle.giant.touch #focus .ward{margin-inline:1px}
+}
+
+/* Shorter than the normal landscape prompt layout. Leave the centre clear
+   between the warning and the rune prompt, with feedback above the actions. */
+@media (orientation:landscape) and (min-width:540px) and (height < 280px){
+  .battle.giant.touch #focus .enemy{padding:0 4px}
+  .battle.giant.touch #focus h2{font-size:15px;letter-spacing:0}
+  .battle.giant.touch #focus button{padding-inline:2px}
+  .battle.giant.touch #focus .numbers{padding-top:0;line-height:12px}
+  .battle.giant.touch #focus .numbers:has(.ward){letter-spacing:-.3px}
+  .battle.giant.touch #focus .ward{margin-inline:1px}
+  .battle.giant.touch #focus .warn{padding:0 3px 2px;line-height:12px;margin-top:1px}
+  .battle.giant.touch #focus .warn span{font-size:1em}
+  .battle.giant.touch #notice{max-width:calc(50vw - var(--boss-right) - 16px);padding:0 6px}
+  /* Reserve 36px above damage, 2px for borders, 4px of space and 32 + 39px for Draw and its offset. */
+  .battle.giant.touch #notice .d20{
+    width:clamp(20px,100vh - var(--tile) - var(--action-bottom) - var(--boss-top) - 113px,32px)
+  }
+  .battle.giant.touch #notice .d20 b{font-size:13px}
+  .battle.giant.touch #prompt:has(> .interact:only-child){
+    left:auto;right:calc(var(--boss-right) + 8px);transform:none;
+    max-width:calc(50vw - var(--boss-right) - 24px);
+    bottom:calc(var(--action-bottom) + var(--tile) + 39px)
+  }
+  .battle.giant.touch #prompt > .interact:only-child{font-size:15px;min-height:32px;padding:2px .6em}
 }
 
 /* On landscape tablets, the full party runs down the left edge. Leave
