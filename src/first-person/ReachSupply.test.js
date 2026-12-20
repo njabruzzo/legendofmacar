@@ -55,7 +55,19 @@ for(const act of ['tooth','ritual','smash']){
     assert.equal(g.s.flags.set,set);
     assert.equal(g.altarTeeth,teeth);
     assert.equal(g.s.smashes,0);
+
     assert.match(elements.hint.innerHTML,/Supplies already searched/i);
+    if(n===2){
+      g.p.yaw=yaw+.14;
+      frame(80);
+      assert.equal(elements.prompt.innerHTML,'');
+      listeners.keydown({key:'ArrowRight',preventDefault(){}});
+      frame(16);
+      listeners.keyup({key:'ArrowRight'});
+      assert.equal(g.nearby()?.act,'tooth');
+      assert.match(elements.prompt.innerHTML,/Take the tooth/);
+      assert.doesNotMatch(elements.hint.innerHTML,/already searched/i);
+    }
     g.p.yaw=yaw+.2;
     assert.equal(g.nearby()?.act,act);
     pose(2.35);
