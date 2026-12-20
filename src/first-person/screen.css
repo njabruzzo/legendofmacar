@@ -135,6 +135,10 @@ dialog.map{width:min(670px,94vw)}
   .pack .inner>small,.pack .ornament{display:none}
   .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
 }
+dialog.shop{
+  top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);
+  max-height:min(89dvh,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)
+}
 .shop .sheet .row{display:block;text-align:center;min-height:44px;padding:6px}
 @media (max-width:479px),(max-height:279px),(orientation:portrait){
   dialog.shop{scroll-padding-top:50px}
