@@ -1003,6 +1003,54 @@ async function checkThumbRelease(p,thumb,x,y){
   }
 }
 
+// Measure the rendered warnings without racing the stun and parry timers.
+async function checkGuardCaption(p,vp){
+  if(vp!=='phone')return;
+  try{
+    for(const [width,height] of [[320,480],[516,621]]){
+      await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        const game=document.querySelector('#game'),hint=document.querySelector('#hint');
+        const prompt=document.querySelector('#prompt'),notice=document.querySelector('#notice');
+        const original=game.className,hidden=notice.hidden;
+        const saved=[hint,prompt,notice].map(el=>[el,[...el.childNodes]]);
+        try{
+          game.classList.add('battle');
+          const stick=document.querySelector('#stick').getBoundingClientRect();
+          const actions=document.querySelector('#actions').getBoundingClientRect();
+          if(!stick.width||!actions.height)throw Error('Touch controls hidden');
+          const range=document.createRange();
+          for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
+            hint.textContent=warning+' · Poisoned';
+            range.selectNodeContents(hint);
+            const lines=range.getClientRects();
+            if(!lines.length)throw Error('Missing guard caption');
+            for(const line of lines){
+              const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+              const dx=Math.max(0,line.left-x,x-line.right);
+              const dy=Math.max(0,line.top-y,y-line.bottom);
+              if(Math.hypot(dx,dy)<stick.width/2||line.left<0||line.right>innerWidth||line.bottom>actions.top)
+                throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
+            }
+          }
+          game.classList.add('giant');
+          prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
+          notice.hidden=false;
+          notice.innerHTML='<span>Guard broken · −20 HP</span>';
+          const rune=prompt.firstElementChild.getBoundingClientRect(),damage=notice.getBoundingClientRect();
+          if(!rune.height||!damage.height||damage.top-rune.bottom<7.9)
+            throw Error('Giant damage crowds rune prompt '+JSON.stringify({rune,damage}));
+        }finally{
+          for(const [el,nodes] of saved)el.replaceChildren(...nodes);
+          notice.hidden=hidden;game.className=original;
+        }
+      });
+    }
+    console.log('PASS poisoned guard captions clear phone controls');
+  }finally{await p.setViewport(VP.phone);}
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -2371,6 +2419,7 @@ async function runExpedition(base,vp,browser){
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
     await checkPackCraft(p,vp);
+    await checkGuardCaption(p,vp);
     await checkPartyStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
