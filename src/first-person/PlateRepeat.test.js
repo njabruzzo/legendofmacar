@@ -3,6 +3,17 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
+function touchUse(document,listeners){
+  return (id,timeStamp,dx=0)=>{
+    const target={dataset:{cmd:'use'},closest(){return this;}};
+    document.elementFromPoint=()=>target;
+    for(const type of ['pointerdown','pointerup','click']){
+      listeners[type]({type,target,pointerType:'touch',pointerId:id,isPrimary:true,isTrusted:true,
+        button:0,clientX:240+dx,clientY:196,detail:type==='click'?1:0,timeStamp:timeStamp+(type==='pointerdown'?0:8)});
+    }
+  };
+}
+
 for(const [name,level,ix,act,pose] of [
   ['VII Xorn West · Search',7,4,'barrel',{x:.60,y:28.31,pitch:-.45}],
   ['VI Beetle North · Draw rune',6,5,'brazier',{x:31.35,y:34.97,pitch:-.25}]
@@ -32,14 +43,7 @@ for(const [name,level,ix,act,pose] of [
     frame(100);
     assert.equal(g.nearby()?.act,act);
     assert.match(elements.prompt.innerHTML,draw?/Draw one rune/:/Search supplies/);
-    const tap=(id,timeStamp,dx=0)=>{
-      const target={dataset:{cmd:'use'},closest(){return this;}};
-      document.elementFromPoint=()=>target;
-      for(const type of ['pointerdown','pointerup','click']){
-        listeners[type]({type,target,pointerType:'touch',pointerId:id,isPrimary:true,isTrusted:true,
-          button:0,clientX:240+dx,clientY:196,detail:type==='click'?1:0,timeStamp:timeStamp+(type==='pointerdown'?0:8)});
-      }
-    };
+    const tap=touchUse(document,listeners);
     const hp=g.s.party[0].hp;
     g.roll=()=>draw?1:20;
     tap(11,1000);
@@ -64,5 +68,40 @@ for(const [name,level,ix,act,pose] of [
     assert(g.floor.traps[ix],'A deliberate tap should still attempt to disarm');
     if(draw)assert.equal(g.s.party[0].hp,hp-7);
     else assert.equal(g.s.xp,xp+90);
+  });
+}
+
+for(const [level,ix,x,y,act] of [
+  [1,13,67.67,15.24,'panel'],
+  [9,7,1.68,30.9,'forge']
+])for(const mode of ['repeat','delay','turn']){
+  test(`Search tools with ${act} behind Macar · ${mode}`,async()=>{
+    const {game:g,frame,elements,document,listeners}=await boot({coarse:true,audio:{innerWidth:480,innerHeight:280}});
+    for(let n=2;n<=level;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=ix;
+    const bearing=o=>Math.atan2(o.x-x,y-o.y);
+    Object.assign(g.p,{x,y,yaw:bearing(g.area.tools),pitch:-.55});
+    frame(100);
+    assert(g.world.free(x,y,.29));
+    assert.equal(g.nearby()?.act,'tools');
+    const tap=touchUse(document,listeners);
+    tap(11,1000);
+    assert(g.floor.searched.includes(ix));
+    const rear=g.nearby();
+    assert.equal(rear?.act,act);
+    assert(Math.cos(bearing(rear)-g.p.yaw)<0);
+    const opened=()=>act==='panel'?!!g.floor.open[ix]:!!elements.modal.open;
+    assert(!opened());
+    if(mode==='turn')g.p.yaw=bearing(rear);
+    const delay=mode==='delay'?259:120;
+    frame(delay);
+    tap(12,1000+delay);
+    if(mode==='repeat'){
+      assert(!opened(),'Repeat tap activated '+act+' behind Macar');
+      frame(40);
+      tap(13,1000+delay+40);
+    }
+    assert(opened(),'Deliberate tap did not activate '+act);
+    if(act==='forge')assert.match(elements.modal.innerHTML,/Field crafting/);
   });
 }
