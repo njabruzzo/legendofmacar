@@ -1170,6 +1170,40 @@ async function checkGuardCaption(p,vp){
         }
       });
     }
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    const session=await p.createCDPSession();
+    try{
+      for(const insets of [{},{left:44},{right:44}]){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(()=>{
+          const game=document.querySelector('#game'),focus=document.querySelector('#focus');
+          const original=game.className,hidden=focus.hidden,nodes=[...focus.childNodes];
+          try{
+            game.classList.add('battle','giant','fire-giant');
+            focus.hidden=false;
+            focus.innerHTML='<div class="enemy"><h2>Fire giant</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+              '<button data-cmd="lock" aria-pressed="false">Tap · Track</button></div>'+
+              '<div class="warn"><span aria-hidden="true">↑</span> Ahead · Slam · Parry or dodge<i></i></div>';
+            for(const el of focus.children){
+              const r=el.getBoundingClientRect();
+              if(!r.width||!r.height||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||
+                 (r.left<innerWidth/2+15&&r.right>innerWidth/2-15))
+                throw Error('Fire giant HUD obscures face or clips '+JSON.stringify(r));
+            }
+            const track=focus.querySelector('button'),r=track.getBoundingClientRect();
+            if(!track.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Fire giant Track is obstructed');
+          }finally{
+            game.className=original;focus.hidden=hidden;focus.replaceChildren(...nodes);
+          }
+        });
+      }
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
+    console.log('PASS narrow Fire giant framing and Track with side insets');
     console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }
