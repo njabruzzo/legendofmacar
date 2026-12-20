@@ -438,12 +438,13 @@
     if(visible[id]!==value){visible[id]=value;html(id,value);}
   }
   const sneakHeld=()=>held.has('c')||!!thumb?.sneak;
+  const stickSprints=forward=>forward>.9;
   function inputs(consumeTaps=false){
     const guardTap=consumeTaps&&pendingGuard.size>0;
     if(consumeTaps)pendingGuard.clear();
     const k=key=>held.has(key)?1:0;
     return {side:k('d')-k('a')+pad.side,forward:Math.max(k('w'),k('arrowup'))-Math.max(k('s'),k('arrowdown'))+pad.forward,
-      run:k('shift')||pad.forward>.9,sneak:sneakHeld(),
+      run:k('shift')||stickSprints(pad.forward),sneak:sneakHeld(),
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
       attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
@@ -1844,23 +1845,29 @@
     // A held stick may first move late in this frame. Ignore timestamps
     // outside the performance clock, but keep events newer than the RAF
     // timestamp pending until their first positive interval.
-    const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
+    const previous=thumb?.beforeSprintChange;
+    const start=previous?previous.at:thumb&&!thumb.sampled?thumb.deflectedAt:null;
     const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
     if(elapsed>0){
       mouse.stride=null;
-      if(age>0&&thumb&&(pad.side||pad.forward))thumb.sampled=true;
+      if(age>0&&thumb&&(pad.side||pad.forward)){
+        thumb.sampled=true;
+        thumb.beforeSprintChange=null;
+      }
     }
     let remaining=0,initial;
     if(age<elapsed-1e-9){
       // Keep keyboard movement and other actions before the stick moved.
       remaining=elapsed-Math.max(0,age);
-      initial={...input,side:input.side-pad.side,forward:input.forward-pad.forward,run:held.has('shift')};
+      initial={...input,side:input.side-pad.side+(previous?.side??0),
+        forward:input.forward-pad.forward+(previous?.forward??0),
+        run:held.has('shift')||stickSprints(previous?.forward)};
     }else if(stride){
       // A drag released between frames spends only its deflected time.
       remaining=Math.min(elapsed,stride.seconds);
       initial={...input,side:input.side+stride.side,forward:input.forward+stride.forward,
-        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
+        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stickSprints(stride.forward))};
     }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
     while(elapsed>0&&!panel){
@@ -2150,13 +2157,18 @@
       thumb.canTap=false;
       // A reversal starts a new stride. Never replay the previous hold backwards.
       if(u*pad.side+v*pad.forward<=0){
+        thumb.beforeSprintChange=null;
         thumb.deflectedAt=e.timeStamp;
         // A complete stride between frames may outlive either sneak input.
         thumb.strideSneak=sneakHeld();
         thumb.sampled=false;
+      }else if(thumb.sampled&&stickSprints(pad.forward)!==stickSprints(v/k)){
+        // Preserve the sampled pace until the stick crosses the sprint threshold.
+        thumb.beforeSprintChange??={at:e.timeStamp,side:pad.side,forward:pad.forward};
       }
       pad.side=u/k;pad.forward=v/k;
     }else{
+      thumb.beforeSprintChange=null;
       thumb.deflectedAt=null;
       pad.side=pad.forward=0;
     }
