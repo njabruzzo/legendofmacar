@@ -86,3 +86,23 @@ for(const end of ['pointerup','pointercancel']){
     assert(Math.abs(y-g.p.y-expected)<1e-8);
   });
 }
+
+for(const keyFirst of [true,false]){
+  test('A short stick stride starts under C and stays quiet when '+(keyFirst?'C':'the stick')+' lifts first',async()=>{
+    const {g,frame,touch,key}=await controls();
+    const {y,stamina}=g.p;
+    key('keydown','c');
+    touch('pointerdown',1,140);
+    touch('pointermove',1,160,120,230);
+    if(keyFirst)key('keyup','c');
+    touch('pointerup',1,190,120,230);
+    if(!keyFirst)key('keyup','c');
+    frame(100);
+    assert(Math.abs(y-g.p.y-1.68*.03)<1e-8,'Distance '+(y-g.p.y));
+    assert.equal(g.p.stamina,stamina);
+    assert(!g.running&&!g.sneak);
+    const stopped=g.p.y;
+    frame(100);
+    assert.equal(g.p.y,stopped);
+  });
+}

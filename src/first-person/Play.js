@@ -2151,6 +2151,8 @@
       // A reversal starts a new stride. Never replay the previous hold backwards.
       if(u*pad.side+v*pad.forward<=0){
         thumb.deflectedAt=e.timeStamp;
+        // A complete stride between frames may outlive either sneak input.
+        thumb.strideSneak=sneakHeld();
         thumb.sampled=false;
       }
       pad.side=u/k;pad.forward=v/k;
@@ -2260,8 +2262,8 @@
         const start=thumb.deflectedAt;
         sampleStick(e);
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
-        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.sneak||!held.has('c'))){
-          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.sneak,seconds:(e.timeStamp-start)/1000};
+        if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.strideSneak||!held.has('c'))){
+          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.strideSneak,seconds:(e.timeStamp-start)/1000};
         }
       }
       // Track the complete drag, including a return to the starting point.

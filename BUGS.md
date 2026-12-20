@@ -616,3 +616,7 @@ GoblinFlight checks that the fleeing King reports Macar to his guard behind the 
 ## Awakening beside a pinned route
 
 AwakeningCompass checks visible and accessible directions when Talpor is within reach and the compass points to a map pin. Clearing the pin restores guidance to Fendur.
+
+## Short stick movement with keyboard sneak
+
+TouchSneak covers both release orders for C and a stick drag completed between frames. A 30 ms stride now travels 0.0504 m once without spending stamina. Check on a touchscreen with a keyboard attached.
