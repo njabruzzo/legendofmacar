@@ -140,3 +140,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Search duration · SavedPursuit verifies that a saved alert behind an entrance pillar expires at five seconds at six rates from 30 to 240 Hz.
 
 - South brazier · GoblinFlight checks the escort reaches attack range without crossing props or exceeding stride speed at 30, 60 and 144 Hz during the King’s flight.
+
+- Guard cues · GuardCostHint checks that companion captions yield to parry and block-cost warnings for Slam and Sweep, then resume while still active. Check portrait layout during a crowded fight.
