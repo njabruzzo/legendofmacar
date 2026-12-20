@@ -1170,6 +1170,50 @@ async function checkGuardCaption(p,vp){
         }
       });
     }
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    const session=await p.createCDPSession();
+    try{
+      for(const insets of [{},{left:44},{right:44},{left:44,right:44,bottom:34}]){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(({right=0})=>{
+          const game=document.querySelector('#game'),focus=document.querySelector('#focus');
+          const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
+          const original=game.className,saved=[focus,hint,notice].map(el=>[el,el.hidden,[...el.childNodes]]);
+          try{
+            game.classList.add('battle','giant','fire-giant');
+            focus.hidden=false;
+            focus.innerHTML='<div class="enemy"><h2>Fire giant</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+              '<button data-cmd="lock" aria-pressed="false">Tap · Track</button></div>'+
+              '<div class="warn"><span aria-hidden="true">↑</span> Ahead · Slam · Parry or dodge<i></i></div>';
+            for(const el of focus.children){
+              const r=el.getBoundingClientRect();
+              if(!r.width||!r.height||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||
+                 (r.left<innerWidth/2+15&&r.right>innerWidth/2-15))
+                throw Error('Fire giant HUD obscures face or clips '+JSON.stringify(r));
+            }
+            const track=focus.querySelector('button'),r=track.getBoundingClientRect();
+            if(!track.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Fire giant Track is obstructed');
+            notice.hidden=hint.hidden=false;
+            notice.textContent='Parried · Strike now';
+            hint.textContent='Release Block to recover stamina · Poisoned';
+            const range=document.createRange();
+            range.selectNodeContents(hint);
+            const box=range.getBoundingClientRect();
+            if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
+              throw Error('Fire giant feedback clips at cutout');
+          }finally{
+            game.className=original;
+            for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
+          }
+        },insets);
+      }
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
+    console.log('PASS narrow Fire giant framing and Track with side insets');
     console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }

@@ -691,7 +691,8 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Fire Giant tracking on narrow phones
+
+At 480 × 280 the Track control and Slam warning obscured the painted face. Move both left in this encounter and keep the party between the warning and movement pad. Recheck Track, Release and parry with all companions and a display cutout.
+
 ## Hoard Watch face framing
 
 At 1.7 m during Slam, the painted Fire Giant’s eyes rose beyond a level desktop view and behind the phone combat panel. Use the close stance for the painting and follow its crest and sword guard with stagger and impact effects. Recheck on hardware with Track and free look. GiantClose covers the separate Prototype rig.
