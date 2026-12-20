@@ -1,8 +1,8 @@
 # Defects and investigations
 
-## Portrait encounter stats
+## Phone encounter stats
 
-At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. Verify on a phone while using Track during an attack.
+At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. At 640 × 360 it also checks that the rune ward fits between health and range. Verify on a phone while using Track during an attack.
 
 ## Short phone combat warnings
 

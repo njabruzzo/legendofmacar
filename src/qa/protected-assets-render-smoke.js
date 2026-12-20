@@ -1007,7 +1007,7 @@ async function checkThumbRelease(p,thumb,x,y){
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[320,480],[516,621]]){
+    for(const [width,height] of [[320,480],[516,621],[640,360]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
@@ -1017,11 +1017,12 @@ async function checkGuardCaption(p,vp){
         const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
         try{
           game.classList.add('battle');
+          const portrait=innerHeight>=innerWidth;
           const stick=document.querySelector('#stick').getBoundingClientRect();
           const actions=document.querySelector('#actions').getBoundingClientRect();
           if(!stick.width||!actions.height)throw Error('Touch controls hidden');
           const range=document.createRange();
-          for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
             'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
             hint.textContent=warning+' · Poisoned';
             range.selectNodeContents(hint);
@@ -1040,6 +1041,7 @@ async function checkGuardCaption(p,vp){
             ['Ruby Guardian',120,23,''],
             ['Undying King',72,20,'<span class="ward">½ rune dmg · 1.8s</span>']
           ]){
+            if(!portrait&&!ward)continue;
             game.classList.toggle('giant',name==='Undying King');
             focus.innerHTML='<div class="enemy"><h2>'+name+'</h2><div class="hp"><i></i></div>'+
               '<div class="numbers"><span>'+health+' / '+health+' HP</span>'+ward+
@@ -1050,6 +1052,13 @@ async function checkGuardCaption(p,vp){
               return range.getBoundingClientRect();
             });
             if(hp.top!==ac.top||ac.left-hp.right<4)throw Error('Crowded boss stats '+JSON.stringify({hp,ac,ward}));
+          }
+          if(!portrait){
+            const ward=focus.querySelector('.ward');
+            range.selectNodeContents(ward);
+            if(range.getClientRects().length!==1||ward.offsetTop!==ward.previousElementSibling.offsetTop)
+              throw Error('Wrapped landscape ward');
+            return;
           }
           prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
           notice.hidden=false;
