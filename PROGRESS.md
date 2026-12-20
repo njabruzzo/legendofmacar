@@ -126,3 +126,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Gallery · MaulReachHint checks keyboard and touch guidance against the levitating Matron four metres away. Check notice readability while escaping lightning.
 
 - Empty runes · RuneRecovery checks recharge advice on combat sheets and in Spells during a maul swing. Check portrait layout with the Eye blocking magic.
+
+- Eye targeting · GazeAim measured two maul scans per suppressed HUD refresh before reuse and one after. Check rapid turns on device. Frame time remains unmeasured.
