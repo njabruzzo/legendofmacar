@@ -57,3 +57,56 @@ test('Failed reset cannot leave future autosaves unguarded',async()=>{
   h.listeners.pagehide({});
   assert.equal(JSON.parse(data.get(id)).days,17);
 });
+
+test('A stale tab offers checkpoint recovery only once storage is readable',async()=>{
+  const data=new Map();
+  let blocked=false;
+  const h=await boot({localStorage:{
+    getItem(key){
+      if(blocked&&key===id+'.checkpoint')throw Error('unavailable');
+      return data.get(key)??null;
+    },
+    setItem:(key,value)=>data.set(key,value)
+  }});
+  const latest=JSON.stringify({...h.game.s,days:42});
+  data.set(id,latest);
+  blocked=true;
+  h.listeners.blur({});
+  const menu=()=>h.elements.modal.innerHTML;
+  assert.match(menu(),/another tab changed/);
+  assert.match(menu(),/Checkpoint unavailable/);
+  assert.doesNotMatch(menu(),/save a checkpoint to keep/);
+  blocked=false;
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
+  click('close');click('menu');
+  assert.match(menu(),/save a checkpoint to keep/);
+  click('save');
+  assert.equal(JSON.parse(data.get(id+'.checkpoint')).days,h.game.s.days);
+  assert.equal(data.get(id),latest);
+});
+
+test('An unavailable checkpoint does not hide a failed autosave',async()=>{
+  const data=new Map();
+  let blocked=false;
+  const h=await boot({localStorage:{
+    getItem(key){
+      if(blocked&&key===id+'.checkpoint')throw Error('unavailable');
+      return data.get(key)??null;
+    },
+    setItem(key,value){
+      if(blocked&&key===id)throw Error('quota');
+      data.set(key,value);
+    }
+  }});
+  h.game.s.days=7;
+  blocked=true;
+  h.listeners.blur({});
+  assert.match(h.elements.modal.innerHTML,/Automatic saving failed/);
+  assert.match(h.elements.modal.innerHTML,/Checkpoint unavailable/);
+  assert.doesNotMatch(h.elements.modal.innerHTML,/Try Save checkpoint/);
+  blocked=false;
+  h.listeners.click({target:{closest:()=>({dataset:{cmd:'close'}})},detail:0});
+  h.listeners.blur({});
+  assert.equal(JSON.parse(data.get(id)).days,7);
+  assert.match(h.elements.modal.innerHTML,/Progress saves automatically/);
+});
