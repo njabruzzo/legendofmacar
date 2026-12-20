@@ -128,3 +128,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Empty runes · RuneRecovery checks recharge advice on combat sheets and in Spells during a maul swing. Check portrait layout with the Eye blocking magic.
 
 - Eye targeting · GazeAim measured two maul scans per suppressed HUD refresh before reuse and one after. Check rapid turns on device. Frame time remains unmeasured.
+
+- Pursuit · SavedPursuit checks rear reacquisition around an entrance pillar at 30, 60 and 144 Hz. Watch the feet as the orc turns and verify that a forward sighting resumes immediately.
