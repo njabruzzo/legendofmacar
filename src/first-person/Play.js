@@ -570,10 +570,8 @@
     if(effect===g.emberFlare&&g.quenched)return {effect,label:'Water stops the flare',style:'arcane'};
     return areaCue(effect,name,inside,escape);
   }
-  function lightningCue(){
-    const mark=g.galleryStrike;
-    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
-    if(cue.style||!(dist(mark,g.p)>.1))return cue;
+  function escapeArrow(mark){
+    if(!(dist(mark,g.p)>.1))return '';
     // Check the displayed eight-way heading all the way to safety.
     const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
     const yaw=g.p.yaw+sector*Math.PI/4;
@@ -582,9 +580,15 @@
     while(dist(mark,probe)<mark.radius+.05){
       probe.x+=dx;
       probe.y+=dy;
-      if(!g.world.free(probe.x,probe.y,.29))return cue;
+      if(!g.world.free(probe.x,probe.y,.29))return '';
     }
-    cue.label+=' '+directionArrows[(sector+8)%8];
+    return directionArrows[(sector+8)%8];
+  }
+  function lightningCue(){
+    const mark=g.galleryStrike;
+    const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
+    const arrow=!cue.style&&escapeArrow(mark);
+    if(arrow)cue.label+=' '+arrow;
     return cue;
   }
   function fieldCue(){
@@ -604,10 +608,10 @@
     if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
     if(g.emberFlare){
       const mark=g.emberFlare;
-      const sector=Math.round(angle(bearing(mark,g.p)-g.p.yaw)*4/Math.PI);
-      const arrow=directionArrows[(sector+8)%8];
-      const escape=arrow==='↓'?'Back away or reach water':arrow+' Leave ring or reach water';
-      return fireCue(mark,'Flare',g.flareDanger,escape,a=>g.flareContains(a,mark));
+      const inside=g.flareDanger;
+      const arrow=inside&&escapeArrow(mark);
+      const escape=arrow==='↓'?'Back away or reach water':(arrow?arrow+' ':'')+'Leave ring or reach water';
+      return fireCue(mark,'Flare',inside,escape,a=>g.flareContains(a,mark));
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
