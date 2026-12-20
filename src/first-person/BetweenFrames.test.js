@@ -164,3 +164,46 @@ for(const key of ['w','ArrowUp'])test('A brief side drag while holding '+key+' s
   assert(Math.abs(sampled.right-missed.right)<1e-8,'Strafe '+missed.right);
   assert(Math.abs(sampled.forward-missed.forward)<1e-8);
 });
+
+for(const sprintFirst of [false,true])for(const cancel of [false,true]){
+  test('A short drag changes pace before release, sprint first='+sprintFirst+', cancel='+cancel,async()=>{
+    const {frame,send,game:g}=await startDrag();
+    const {y,stamina}=g.p;
+    // Begin a new drag after cancelling the fixture's forward movement.
+    send('pointercancel',230,225);
+    send('pointerdown',280,230);
+    send('pointermove',sprintFirst?230:261,240);
+    send('pointermove',sprintFirst?261:230,260);
+    send(cancel?'pointercancel':'pointerup',sprintFirst?261:230,300);
+    frame(0);
+    frame(120);
+    const sprint=sprintFirst?.02:.04;
+    const moved=cancel?0:6.55*sprint+1.81*(.06-sprint);
+    assert(Math.abs(y-g.p.y-moved)<1e-8,'Distance '+(y-g.p.y));
+    assert(Math.abs(stamina-g.p.stamina-(cancel?0:17*sprint))<1e-8);
+    frame(80);
+    assert(Math.abs(y-g.p.y-moved)<1e-8);
+  });
+}
+
+test('A late released sprint preserves recovery before and after the drag',async()=>{
+  async function run(sampled){
+    const {game:g,listeners,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+    const touch=(type,clientY,timeStamp)=>listeners[type]({
+      type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+      clientX:120,clientY,timeStamp,target:{closest:()=>null}
+    });
+    frame(100);
+    g.p.stamina=40;
+    if(sampled)frame(70);
+    touch('pointerdown',280,270);
+    touch('pointermove',230,270);
+    if(sampled)frame(30);
+    touch('pointerup',230,300);
+    frame(sampled?20:120);
+    return {stamina:g.p.stamina,delay:g.s.regenSeconds};
+  }
+  const missed=await run(false),sampled=await run(true);
+  assert(Math.abs(missed.stamina-sampled.stamina)<1e-8);
+  assert(Math.abs(missed.delay-sampled.delay)<1e-8);
+});
