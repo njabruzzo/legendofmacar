@@ -494,7 +494,9 @@
     fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
   }
-  const paintWeapon=retainedLayer(128,464,264,480,drawWeapon);
+  // Cache the detailed head tightly. A full weapon bitmap would resample
+  // large transparent regions on either side of the narrow shaft.
+  const paintHead=retainedLayer(128,464,264,120,drawHead);
   // Only shaft-local artwork is invariant. Rebuild the heel and arm every pose.
   // Two samples per unit keep the edges smooth when the shaft rotates.
   function retainedLayer(x,y,width,height,paint){
@@ -515,13 +517,20 @@
       ctx.drawImage(layer,-x,-y,width,height);
     };
   }
-  function drawWeapon(ctx){
+  const paintShaft=retainedLayer(24,408,48,424,drawShaft);
+  function paintWeapon(ctx){
+    paintShaft(ctx);
+    paintHead(ctx);
+  }
+  function drawShaft(ctx){
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
     polygon(ctx,[[-12,10],[12,10],[10,-399],[-10,-399]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
     for(let i=0;i<20;i++){ctx.beginPath();ctx.moveTo(-11,-22-i*14);ctx.lineTo(11,-30-i*14);ctx.stroke();}
     gripContactShadows(ctx);
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
+  }
+  function drawHead(ctx){
     const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
     polygon(ctx,[[-101,-437],[89,-437],[107,-418],[107,-356],[-101,-356],[-113,-374],[-113,-420]],steel,'#10191f',3);
     polygon(ctx,[[-101,-437],[-81,-455],[109,-455],[89,-437]],'#aeb9b9');

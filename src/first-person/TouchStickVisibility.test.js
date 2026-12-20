@@ -13,11 +13,13 @@ const alpha=(source,selector)=>{
 };
 const ring=alpha(portrait[1],'#stick:not(.sneak)');
 const knob=alpha(portrait[1],'#stick:not(.sneak) span');
+const resting=alpha(portrait[1],'#stick:not(.active):not(.sneak) span');
 const baseRing=alpha(css,'#stick'),baseKnob=alpha(css,'#stick span');
 const opacity=(a,b)=>1-(1-a)*(1-b);
 assert(ring<=.25&&knob<=.45,'Ordinary portrait pad must let the weapon show through');
 assert(opacity(ring,knob)<opacity(baseRing,baseKnob)-.2,'Reduce central fill opacity by at least 20 percentage points');
+assert(opacity(ring,resting)<=.36&&knob>=.4,'Keep the resting fist visible and restore movement feedback on contact');
 assert.match(css,/#stick\{[^}]*width:92px;height:92px;[^}]*border:2px solid #ecdba89c/);
 assert.match(css,/#stick span\{[^}]*width:38px;height:38px;border:1px solid #f3e2bddd/);
 assert.match(css,/#stick\.sneak span\{border-color:#c8fff3;background:#286b68df\}/);
-console.log('Portrait control fill: '+opacity(baseRing,baseKnob).toFixed(3)+' -> '+opacity(ring,knob).toFixed(3)+'; base dimensions and sneak marker preserved');
+console.log('Portrait control fill '+opacity(ring,resting).toFixed(3)+' resting, '+opacity(ring,knob).toFixed(3)+' active');
