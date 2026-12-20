@@ -23,5 +23,14 @@ for(const coarse of [false,true])for(const [attack,stamina,seconds,expected] of 
     frame(75);
     assert.ok(elements.hint.innerHTML.includes(expected),elements.hint.innerHTML);
     assert.equal(g.p.stamina,stamina);
+    g.tick=()=>{};
+    g.kinCue={caption:'Fendur strikes',until:g.time+1};
+    frame(80);
+    if(expected==='Guarding')assert.equal(elements.hint.innerHTML,'Fendur strikes');
+    else assert.ok(elements.hint.innerHTML.includes(expected),elements.hint.innerHTML);
+    g.mobs[0].wind=0;
+    g.guarding=false;
+    frame(80);
+    assert.equal(elements.hint.innerHTML,'Fendur strikes');
   });
 }
