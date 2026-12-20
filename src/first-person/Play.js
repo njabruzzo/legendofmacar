@@ -1282,6 +1282,9 @@
         detail=resetSnapshot();
         title='Start again?';
         t=detail.includes(undefined)?'<p><strong>Saved progress could not be read.</strong> Starting again may erase it. Cancel and reload to try reading it again.</p>':'';
+        if(detail[0]!=null&&detail[0]!==expectedSave){
+          t+='<p><strong>The saved expedition differs from this session.</strong> Starting again will replace that save. Cancel and reload to review it first.</p>';
+        }
         t+='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'checkpointChanged':
         title='Checkpoint not loaded';

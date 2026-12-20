@@ -118,3 +118,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Keyboard and captured mouse turns · SwipePrompt checks the first frame of a target change in West Rats. Verify Arrow Left or a captured turn followed immediately by Use at the crystal.
 
 - Reset confirmation · ResetConflict checks unread primary and backup warnings, cancellation and recovery. Check phone layout with storage unavailable.
+
+- Concurrent expeditions · ResetConflict checks a newer save arriving before confirmation opens. Verify in two tabs that Cancel preserves the newer expedition and a current tab sees no extra warning.
