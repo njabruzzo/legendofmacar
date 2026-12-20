@@ -450,7 +450,7 @@
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;
+    mouse.track=null;mouse.restTap=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -691,7 +691,8 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b&&(e?.key==='firegiant'||e?.key==='king')?'giant ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';
@@ -1109,7 +1110,7 @@
       const {count,sides,bonus}=g.drinkFormula(type);
       const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
       const amount=low===high?low:low+'–'+high;
-      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'');
+      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
       return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
     return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
@@ -1244,7 +1245,8 @@
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
       case 'camp':{
-        const fire=g.spentDragonBreaths,hero=s.party[0];
+        const fire=g.spentDragonBreaths,hero=s.party[0],food=s.bag.rations;
+        const meal=food>1?'Spend 1 of '+food+' rations':food===1?'Spend last ration':'Cold camp';
         const returning=s.party.flatMap((p,i)=>i&&p.up&&p.hp===0?
           [kin[i].name+' · '+g.restoredHealth(p,s.bag.rations>0)+' HP']:[]);
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+(s.bag.rations===1?' ration':' rations');
@@ -1253,7 +1255,7 @@
           (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
           (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
-          simple('rest','Rest until dawn','','primary');break;
+          simple('rest','Rest until dawn · '+meal,'','primary');break;
       }
       case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
@@ -1806,7 +1808,12 @@
     if(keep&&panel){
       const y=modal.scrollTop,active=document.activeElement?.dataset;
       const same=active?.cmd===cmd&&active.arg===String(arg);
+      // Equipping a recipe removes its comparison line. Keep the next recipe
+      // out of the old tap area, even when the dialog is scrolled to the end.
+      const rows='[data-cmd="craft"]';
+      const heights=cmd==='craft'&&Array.from(modal.querySelectorAll(rows),b=>b.getBoundingClientRect().height);
       show(panel,detail);
+      if(heights)modal.querySelectorAll(rows).forEach((b,i)=>{b.style.minHeight=heights[i]+'px';});
       modal.scrollTop=y;
       if(same){
         const previous=Array.from(modal.querySelectorAll('button[data-cmd]')).find(b=>
@@ -1941,7 +1948,9 @@
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
+    const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
     activateButton(b);
+    if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
@@ -2050,6 +2059,8 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
+    const dismissed=mouse.restTap;
+    mouse.restTap=null;
     mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
@@ -2077,7 +2088,13 @@
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
-    else if(cmd==='use')mouse.touchUsePending=true;
+    else if(cmd==='use'){
+      mouse.touchUsePending=true;
+      // A double tap on Rest can land on Use as the dialog disappears.
+      // Ignore only the next press at the same spot, never a chain of Uses.
+      if(dismissed&&e.isPrimary&&e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
+        Math.hypot(e.clientX-dismissed.x,e.clientY-dismissed.y)<=12)return;
+    }
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
       (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){

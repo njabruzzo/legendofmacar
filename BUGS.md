@@ -1,5 +1,37 @@
 # Defects and investigations
 
+## Matron Hall touch controls
+
+On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 Track still covers the Matron’s brow at 8 m.
+
+## Rest above a world action
+
+At 480 × 280 a second tap on Rest could search a barrel or dig after camp closed. Ignore one primary touch on Use within 12 CSS pixels and 250 ms of a touch Rest confirmation. Check a fresh Use, movement while digging and keyboard activation on phones.
+
+## Fire Giant tracking on narrow phones
+
+At 480 × 280 the Track control and Slam warning obscured the painted face. Move both left in this encounter and keep the party between the warning and movement pad. Recheck Track, Release and parry with all companions and a display cutout.
+
+## Hoard Watch face framing
+
+At 1.7 m during Slam, the painted Fire Giant’s eyes rose beyond a level desktop view and behind the phone combat panel. Use the close stance for the painting and follow its crest and sword guard with stagger and impact effects. Recheck on hardware with Track and free look. GiantClose covers the separate Prototype rig.
+
+## Pack equipment and drinks
+
+At 330 × 568, two taps at the lower edge of Rune Hammer could equip it and drink ale. Reserve the same width for Equip and Equipped, and show the stock with each healing range. Repeat at large text sizes and check that the drink count stays unchanged.
+
+## Camp ration cost
+
+At 480 × 280 the ration count and Close button scrolled away before Rest came into view. CampPreview checks the cost, cancellation and repeated taps. Verify a long tale with poison and dragon warnings on a phone with a display cutout.
+
+## Field crafting after equipping gear
+
+At 480 × 280, tapping the bottom of Hide Cloak twice could spend ore on the hammer when the comparison line disappeared. Preserve recipe heights through crafting and keep the latest result visible in short landscape layouts. Check repeated edge taps after scrolling on a physical phone.
+
+## Short landscape shop
+
+At 480 × 280, scrolling to trade hid the balance and Close button. Keep them beside Noz with all four rows visible through a purchase and sale. Repeat on a physical phone with a display cutout.
+
 ## Bronze tooth sale on short screens
 
 At 480 × 280 the sale button disappeared and a second tap bought starmetal for 25 gold. Keep a receipt in the sale row until the shop closes. Recheck rapid taps on a physical phone and confirm the balance after reload.

@@ -29,6 +29,7 @@ for(const coarse of [false,true])for(const type of ['ale','potion']){
       const [low,high]=results;
       const amount=low===high?String(low):low+'–'+high;
       assert.ok(label.includes('+'+amount+' HP'),label);
+      assert.ok(label.endsWith(' · '+stock+' in pack'),label);
     }
   });
 }

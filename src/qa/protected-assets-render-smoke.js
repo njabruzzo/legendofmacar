@@ -1085,7 +1085,7 @@ async function checkThumbRelease(p,thumb,x,y){
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[320,480],[516,621],[640,360]]){
+    for(const [width,height] of [[320,480],[320,568],[516,621],[640,360]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
@@ -1134,6 +1134,11 @@ async function checkGuardCaption(p,vp){
             hint.textContent=warning+' · Poisoned';
             checkCaption(hint);
           }
+          if(innerWidth===320&&innerHeight===568){
+            // Measure the Floor V escape arrow before the Dodge window opens.
+            hint.innerHTML='<div class="warn">Lightning · Step out of the circle →<i style="width:50%"></i></div>';
+            checkCaption(hint.firstElementChild.firstChild);
+          }
           focus.hidden=false;
           for(const [name,health,armor,ward] of [
             ['Ruby Guardian',120,23,''],
@@ -1170,6 +1175,59 @@ async function checkGuardCaption(p,vp){
         }
       });
     }
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    const session=await p.createCDPSession();
+    try{
+      for(const insets of [{},{left:44},{right:44},{left:44,right:44,bottom:34}]){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(({right=0})=>{
+          const game=document.querySelector('#game'),focus=document.querySelector('#focus');
+          const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
+          const original=game.className,saved=[focus,hint,notice].map(el=>[el,el.hidden,[...el.childNodes]]);
+          try{
+            game.classList.add('battle','giant','fire-giant');
+            focus.hidden=false;
+            focus.innerHTML='<div class="enemy"><h2>Fire giant</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+              '<button data-cmd="lock" aria-pressed="false">Tap · Track</button></div>'+
+              '<div class="warn"><span aria-hidden="true">↑</span> Ahead · Slam · Parry or dodge<i></i></div>';
+            for(const el of focus.children){
+              const r=el.getBoundingClientRect();
+              if(!r.width||!r.height||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||
+                 (r.left<innerWidth/2+15&&r.right>innerWidth/2-15))
+                throw Error('Fire giant HUD obscures face or clips '+JSON.stringify(r));
+            }
+            const track=focus.querySelector('button'),r=track.getBoundingClientRect();
+            if(!track.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Fire giant Track is obstructed');
+            notice.hidden=hint.hidden=false;
+            notice.textContent='Parried · Strike now';
+            hint.textContent='Release Block to recover stamina · Poisoned';
+            const range=document.createRange();
+            range.selectNodeContents(hint);
+            const box=range.getBoundingClientRect();
+            if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
+              throw Error('Fire giant feedback clips at cutout');
+            game.classList.remove('giant','fire-giant');
+            focus.innerHTML='<div class="enemy"><h2>Drow Matron</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>1 / 32 HP</span><span> AC 19 · 8.0 m</span></div>'+
+              '<button data-cmd="lock">Tap · Track</button></div>';
+            for(const button of [document.querySelector('#party [data-arg="2"]'),focus.querySelector('button')]){
+              const rect=button.getBoundingClientRect();
+              if(!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+                throw Error('Obstructed Fendur or Matron Track '+JSON.stringify(rect));
+            }
+          }finally{
+            game.className=original;
+            for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
+          }
+        },insets);
+      }
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
+    console.log('PASS narrow Fire giant framing and Track with side insets');
     console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }
@@ -1978,6 +2036,100 @@ async function checkWorgDecision(p,vp){
   console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
 }
 
+async function checkNozShop(p,vp){
+  if(vp!=='phone')return;
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    g.floor.lever=true;g.travel(2);
+    const trader=g.items.find(o=>o.act==='noz');
+    g.s.ix=trader.ix;
+    g.floor.cleared.push(trader.ix);g.floor.foes[trader.ix]=[];
+    Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
+    g.s.bag.gp=100;g.s.flags.bronze=true;
+    return g.s;
+  });
+  const shop='#modal.shop[open]';
+  const check=gold=>p.$eval(shop,(dialog,gold)=>{
+    const balance=dialog.querySelector('.inner>small'),rows=dialog.querySelectorAll('.choice');
+    if(balance.textContent!==gold+' gold'||rows.length!==4||dialog.scrollHeight>dialog.clientHeight+1||
+       dialog.scrollWidth>dialog.clientWidth+1)throw Error('Noz stock or balance clipped at '+gold+' gold');
+    for(const el of [balance,dialog.querySelector('.dismiss'),...rows]){
+      const r=el.getBoundingClientRect();
+      if(r.left<0||r.top<0||r.bottom>innerHeight||r.right>innerWidth||
+         !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+        throw Error('Obscured shop control '+el.outerHTML);
+    }
+  },gold);
+  try{
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    const seed=await p.evaluateOnNewDocument(state=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state)),save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#prompt [data-cmd="use"]');
+    await check(100);
+    await p.tap(shop+' [data-arg="starmetal"]');
+    await check(75);
+    await p.tap(shop+' [data-arg="bronze"]');
+    await check(125);
+    await p.tap(shop+' .dismiss');
+    await p.waitForSelector(shop,{hidden:true,timeout:5000});
+    console.log('PASS short phone keeps Noz stock, balance and Close visible through purchase and sale');
+  }finally{await p.setViewport(VP.phone);}
+}
+
+async function checkCloakTap(p,vp){
+  if(vp!=='phone')return;
+  const id='legendofmacar.underworld.book1.v2',forge='#modal.forge[open]';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    Object.assign(g.s.bag,{hide:2,silk:1,starmetal:1,ironstone:2,timber:1});
+    return g.s;
+  });
+  const session=await p.createCDPSession();
+  try{
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+    const seed=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#tools [data-cmd="menu"]');
+    await p.tap('#modal [data-cmd="forge"]');
+    // Reuse the physical point even when the first craft removes the replacement text.
+    const {x,y}=await p.$eval(forge+' [data-arg="hide_cloak"]:enabled',el=>{
+      el.scrollIntoView({block:'center'});
+      const r=el.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.floor(r.bottom-2);
+      if(!el.contains(document.elementFromPoint(x,y)))throw Error('Cloak edge obscured');
+      return {x,y};
+    });
+    await p.touchscreen.tap(x,y);
+    await p.touchscreen.tap(x,y);
+    await p.$eval(forge,(dialog,k)=>{
+      const {gear,bag}=JSON.parse(localStorage.getItem(k));
+      if(!gear.includes('hide_cloak')||gear.includes('star_hammer')||bag.hide!==0||bag.silk!==0||
+         bag.starmetal!==1||bag.ironstone!==2||bag.timber!==1)throw Error('Cloak taps spent the wrong materials');
+      const receipt=dialog.querySelector('.sub [role="status"]');
+      if(!receipt?.textContent.includes('Hide Cloak'))throw Error('Missing cloak receipt');
+      for(const el of [receipt,dialog.querySelector('.dismiss')]){
+        const r=el.getBoundingClientRect(),d=dialog.getBoundingClientRect();
+        if(r.top<d.top||r.bottom>d.bottom||r.left<d.left||r.right>d.right||
+           !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Obscured crafting feedback or exit '+el.outerHTML);
+      }
+    },id);
+    await p.tap(forge+' .dismiss');
+    await p.waitForSelector(forge,{hidden:true,timeout:5000});
+    console.log('PASS repeated cloak taps preserve hammer materials with visible feedback and exit');
+  }finally{
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+    await session.detach();
+    await p.setViewport(VP.phone);
+  }
+}
+
 async function checkNarrowTooth(p,vp){
   if(vp!=='phone')return;
   const id='legendofmacar.underworld.book1.v2';
@@ -1989,6 +2141,9 @@ async function checkNarrowTooth(p,vp){
     g.floor.cleared.push(23);
     g.floor.foes[23]=[];
     Object.assign(g.p,{x:49.5,y:14.5,yaw:1.663});
+    g.s.gear=['iron','mail','star_hammer','plate','rune'];
+    g.s.weapon='star_hammer';g.s.armor='plate';
+    g.s.party[0].hp=1;g.s.bag.ale=g.s.bag.potion=1;
     return g.s;
   });
   try{
@@ -2010,6 +2165,22 @@ async function checkNarrowTooth(p,vp){
     await p.tap('#prompt [data-cmd="use"]');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).found.includes('grond_tooth_electrum_2'),{timeout:5000},id);
     console.log('PASS narrow phone takes tooth beside distant approach');
+
+    // Equipping the last weapon used to move Drink Ale under the next tap.
+    await p.setViewport({...VP.phone,width:330,height:568,deviceScaleFactor:1});
+    await p.tap('#tools [data-cmd="pack"]');
+    const {x,y}=await p.$eval('#modal.pack [data-arg="rune"]',el=>{
+      el.scrollIntoView({block:'center'});
+      const r=el.getBoundingClientRect();
+      return {x:Math.round(r.left+36),y:Math.floor(r.bottom-2)};
+    });
+    await p.touchscreen.tap(x,y);
+    await p.touchscreen.tap(x,y);
+    const s=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),id);
+    if(s.weapon!=='rune'||s.bag.ale!==1||s.bag.potion!==1||s.party[0].hp!==1)
+      throw Error('Repeated equip taps changed supplies or failed to equip the rune hammer');
+    await p.tap('#modal.pack .dismiss');
+    console.log('PASS repeat Rune Hammer taps preserve both drinks');
   }finally{await p.setViewport(VP.phone);}
 }
 
@@ -2567,6 +2738,8 @@ async function runExpedition(base,vp,browser){
     await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkWorgDecision(p,vp);
+    await checkNozShop(p,vp);
+    await checkCloakTap(p,vp);
     await checkNarrowTooth(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
