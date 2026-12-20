@@ -452,6 +452,7 @@
         if(!s.flags.set)return ['The final rite','Prepare the altar with both holy relics'];
         return ['The final rite','Strike the teeth with the Holy Hammer',s.smashes+' / '+L10.RITUAL.teeth];
       }
+      if(this.floor.guard&&!this.floor.lever&&this.stair)return ['A way down','Throw the lift lever or take the stairs to floor '+(s.n+1)];
       if(this.floor.lever||this.stair)return ['A way down','Descend to floor '+(s.n+1)];
       if(this.floor.guard)return ['The ruby door','Throw the lift lever'];
       if(s.n===1&&this.allies===4){

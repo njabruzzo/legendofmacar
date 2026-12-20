@@ -39,7 +39,7 @@ async function setup(){
   key('w');
   await flush();
   assert.equal(contexts[0].state,'running');
-  return {ctx:contexts[0],contexts,tracks,gains,decoders,timers,key,visible,mute};
+  return {ctx:contexts[0],contexts,tracks,gains,decoders,timers,key,visible,mute,input:h.elements.modal.events.input};
 }
 
 test('After an interruption the next input wakes the same audio context',async()=>{
@@ -79,4 +79,58 @@ test('Deferred decoding, mute and returning to the tab preserve a single synchro
   assert.equal(timers.length,1);
   assert.equal(tracks.length,2);
   assert.equal(tracks[0].when,tracks[1].when);
+});
+
+function slider(level,value){
+  return {target:{type:'range',dataset:{level},value,nextElementSibling:{}}};
+}
+
+test('A mixer adjustment resumes the interrupted context and keeps the same score',async()=>{
+  const {ctx,key,contexts,gains,timers,input}=await setup();
+  key('Escape');
+  ctx.state='interrupted';
+  const change=slider('music','73');
+  input(change);
+  await flush();
+  assert.equal(ctx.state,'running');
+  assert.equal(gains[1].target,.73);
+  assert.equal(change.target.nextElementSibling.textContent,'73%');
+  assert.equal(contexts.length,1);
+  assert.equal(timers.length,1);
+});
+
+test('Mixer adjustments while muted or hidden change levels without waking audio',async()=>{
+  const {ctx,key,gains,input,visible,mute}=await setup();
+  key('Escape');
+  mute();
+  ctx.state='interrupted';
+  input(slider('ambience','0'));
+  await flush();
+  assert.equal(ctx.state,'interrupted');
+  assert.equal(gains[0].target,0);
+  assert.equal(gains[2].target,0);
+  mute();
+  await flush();
+  assert.equal(ctx.state,'running');
+  visible(false);
+  await flush();
+  input(slider('effects','100'));
+  await flush();
+  assert.equal(ctx.state,'suspended');
+  assert.equal(gains[3].target,1);
+});
+
+test('Invalid mixer input cannot wake audio or change a channel',async()=>{
+  const {ctx,key,gains,input}=await setup();
+  key('Escape');
+  ctx.state='interrupted';
+  const before=gains[1].target;
+  for(const event of [slider('other','12'),slider('music',''),slider('music','bad'),
+    slider('music','-1'),slider('music','101')]){
+    input(event);
+    await flush();
+    assert.equal(ctx.state,'interrupted');
+    assert.equal(gains[1].target,before);
+    assert.equal(event.target.nextElementSibling.textContent,undefined);
+  }
 });

@@ -226,9 +226,14 @@
   modal.addEventListener('input',e=>{
     const key=e.target.dataset.level;
     if(!Object.hasOwn(channels,key))return;
-    opts.levels[key]=+e.target.value;
-    e.target.nextElementSibling.textContent=e.target.value+'%';
-    mix();saveOptions();
+    const value=e.target.value;
+    if(typeof value!=='string'||!value.trim())return;
+    const level=Number(value);
+    if(!Number.isFinite(level)||level<0||level>100)return;
+    opts.levels[key]=level;
+    e.target.nextElementSibling.textContent=level+'%';
+    // Native range controls handle their own arrow keys and pointer gestures.
+    audioStart();mix();saveOptions();
   });
   function ambience(){
     // Keep the wind, footsteps and combat cues on devices without stereo panning.

@@ -87,11 +87,13 @@
     function update(mode,until=ctx.currentTime+.32){
       const now=ctx.currentTime;
       if(state!==mode){
-        state=mode;
+        // A partial ramp leaves neither scene fully applied. Retry next tick.
+        state='';
         const strong=mode==='boss'||mode==='battle';
         rhythm.gain.setTargetAtTime(strong?1:mode==='danger' ? .29 : 0,now,strong ? .18 : .83);
         horn.gain.setTargetAtTime(mode==='boss'?1:strong ? .4 : 0,now,.53);
         mix.gain.setTargetAtTime(mode==='lost' ? .12 : mode==='rest' ? .72 : 1,now,.55);
+        state=mode;
       }
       if(next<now)next=now+.025;
       while(next<until){beat(cursor++,next);next+=pulse;}
@@ -132,6 +134,8 @@
       if(!parts||active===next)return;
       const now=ctx.currentTime,targets=levels[next]||levels.halls;
       const speed=!active ? .2 : (next==='battle'||next==='boss') ? .25 : .78;
+      // If either ramp fails, even a return to the previous scene needs a fade.
+      active='';
       parts.forEach(({gain},i)=>gain.setTargetAtTime(1.65*targets[i],now,speed));
       active=next;
     }
