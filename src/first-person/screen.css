@@ -520,7 +520,7 @@ dialog.speech{width:min(570px,94vw)}
   :root{--action-bottom:max(2.3vh,env(safe-area-inset-bottom,0px))}
   #actions{bottom:var(--action-bottom)}
   /* Keep the lower edge of Use above Drink. */
-  .touch #prompt:has(> .interact:only-child){
+  .touch #prompt:has(> .interact){
     top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 21px)
   }
   .hot{line-height:12px}
