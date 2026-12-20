@@ -1,5 +1,17 @@
 # Defects and investigations
 
+## Out-of-reach supplies
+
+At 2.55 m, Use could spend gold in King Hall or strike the Throne Room altar behind Macar. Direct sight of fresh supplies now cues a step closer through 4 m. Search still needs 2.4 m. ReachSupply covers turning, payment, preparation and strikes.
+
+## Rune tap over a pressure plate
+
+On VI, IX and X the Disarm button can replace Draw one rune under the same finger. PlateRepeat now verifies that the next rapid tap leaves a rear plate armed and Macar unharmed. Turning toward it or deliberately tapping later still attempts a disarm.
+
+## Ending keyboard focus
+
+Enter could trigger a hidden Retry or reopen the restart prompt after Cancel. Victory and defeat now focus the heading. Tab reaches the first enabled action. TerminalFocus covers checkpoint returns and safe Cancel defaults.
+
 ## Repeated Escape at the end of an expedition
 
 A second native dismissal could hide victory or defeat while the game still waited for an action. Play now restores an active dialog after the browser closes it. EndingClose checks both outcomes and ordinary Pack dismissal.
