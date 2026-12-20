@@ -102,3 +102,19 @@ render();
 assert(contact(transition));
 transition.risingAt=1;
 assert.equal(contact(transition),undefined);
+
+// Two consecutive attacks can share a phase if the renderer misses intervening
+// frames. A different attack serial or attack type cannot reuse an old contact.
+const serial={art:'orc',size:1,x:0,y:0,recovery:.42,attack:'Slam',hits:1};
+draw(serial,0,1,false,0);
+assert(contact(serial));
+serial.hits=2;
+assert.equal(contact(serial),undefined);
+draw(serial,0,2,false,0);
+assert(contact(serial));
+serial.attack='Sweep';
+assert.equal(contact(serial),undefined);
+serial.attack='Slam';
+assert.equal(contact(serial),undefined);
+draw(serial,0,2,false,0);
+assert(contact(serial));

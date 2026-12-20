@@ -537,6 +537,7 @@
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       buf.contactKind=palm?'cast':'strike';
+      buf.contactHits=m.hits;buf.contactAttack=m.attack;
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
     const out=buf.stream;
@@ -571,7 +572,7 @@
     const kind=m.casting&&m.wind&&buf.model.palm?'cast':
       m.recovery&&!m.casting?'strike':null;
     if(buf.batch.key!==m.art||m.fallenAt!=null||m.risingAt!=null||
-      kind!==buf.contactKind){
+      kind!==buf.contactKind||buf.contactHits!==m.hits||buf.contactAttack!==m.attack){
       buf.contact=undefined;
       return;
     }
