@@ -7,7 +7,10 @@
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
+  const mix=(a,b,t)=>{
+    const weight=smooth(t);
+    return [a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight,a[2]+(b[2]-a[2])*weight];
+  };
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
   // Keep the wall-directed stroke rigid and within the articulated arm reach.
   // Most aims need no correction; shorten only an unreachable adjustment.
@@ -79,10 +82,13 @@
       if(remaining<=0)phase='guard';
     }
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
-    rig.grips=[point(rig,0,-215),point(rig,0,-100)];
+    // All four shaft anchors share the same rigid transform.
+    const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+    const onShaft=y=>({x:rig.x+0*c-y*s,y:rig.y+0*s+y*c});
+    rig.grips=[onShaft(-215),onShaft(-100)];
     // Tuck the rear elbow as guard rises so the pommel clears the bracer.
     if(blocking)rig.grips[1].guard=smooth(Number(blocking));
-    rig.head=point(rig,0,-390);rig.pommel=point(rig,0,0);
+    rig.head=onShaft(-390);rig.pommel=onShaft(0);
     return rig;
   }
   function polygon(ctx,vertices,fill,stroke='#171416',width=2){

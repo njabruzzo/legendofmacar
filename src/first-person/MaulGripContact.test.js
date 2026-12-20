@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,draw}=require('./Maul');
+const {pose,timing,draw,point}=require('./Maul');
 let cases=0;
 for(const quiet of [false,true])for(const rite of [false,true])
 for(let i=0;i<=30;i++){
@@ -40,3 +40,23 @@ for(let i=0;i<=30;i++){
   }
 }
 console.log(cases+' grip contact shadow poses passed');
+
+// All shaft anchors use one rigid transform, even during interrupted digs,
+// reduced motion, partial guard and fractional altar transitions.
+let anchors=0;
+for(const quiet of [false,true])for(const rite of [0,.5,1])for(let i=0;i<=64;i++){
+  const q=i/64;
+  for(const state of [{remaining:timing.duration*q},{blocking:q},
+    {digging:timing.dig*q},{casting:true,remaining:timing.cast*q},
+    {remaining:timing.duration*q,interruptedDig:.2,blocking:q}]){
+    const rig=pose({...state,quiet,rite,time:q,walk:.8,sway:-.7});
+    const actual=[rig.grips[0],rig.grips[1],rig.head,rig.pommel];
+    for(let j=0;j<4;j++){
+      const {x,y}=actual[j];
+      assert.deepEqual({x,y},point(rig,0,[-215,-100,-390,0][j]));
+      anchors++;
+    }
+  }
+}
+assert.equal(anchors,7800);
+console.log(anchors+' shared shaft anchor comparisons passed');
