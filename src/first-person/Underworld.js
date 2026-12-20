@@ -2379,7 +2379,7 @@
         if(sight&&m.lost>0&&m.last&&(!wasWalking||dist(m,m.last)<stepThreshold)&&
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
-        if(m.lost>5||d>18||beyondPursuit(m,m)){
+        if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
