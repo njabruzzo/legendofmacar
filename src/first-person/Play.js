@@ -1799,6 +1799,7 @@
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
+    const dodgeReady=g.canDodge;
     const input=inputs(elapsed>0);
     // A complete stick drag can fall between frames. Spend only its deflected
     // time within the existing simulation budget, never as an extra tick.
@@ -1836,7 +1837,7 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
-    else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier())hud();
+    else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
     else if(shownDoses!==Math.ceil(g.timers.poison/2)||
       shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
     // Crossing a hazard boundary changes the safe action immediately.
