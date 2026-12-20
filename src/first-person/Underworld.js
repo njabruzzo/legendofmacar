@@ -1459,6 +1459,7 @@
       // visible front brother when the aim angles are indistinguishable.
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
+      const useAngle=.67;
       let beyondAngle=Infinity,distant=null,direct=null;
       let best=null,score=Infinity;
       for(const item of this.items){
@@ -1480,17 +1481,20 @@
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
-        if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
+        if((d<.96||diff<useAngle)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
       // A seal or vault selected by proximity alone must not steal a look at distant kin.
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
-          (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=.67)){
+          (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
         onDistantKin?.(distant);
         return null;
       }
-      // A nearby brother, altar, seal, relic or trap behind Macar is a fallback. Only deliberate
-      // aim at the corresponding usable prop can override it.
-      if(best&&Math.abs(angle(bearing(p,best)-p.yaw))<=Math.PI/2)return best;
+      // A quest selected by proximity alone can be beside Macar while he
+      // aims straight at supplies. Keep other forward targets in priority.
+      if(best){
+        const diff=Math.abs(angle(bearing(p,best)-p.yaw));
+        if(diff<useAngle||diff<=Math.PI/2&&!supplyFallbacks.has(best.act))return best;
+      }
       // In the Wolf Den a plate behind Macar can outrank the mound he
       // faces, or vice versa. Never reach for guarded earth over a plate.
       if(direct&&((best?.act==='dig'&&direct.act==='trap')||
@@ -1502,9 +1506,9 @@
         if(this.s.combat||this.hostile(this.room))return best;
         return this.crystalInReach(aimed)||best;
       }
-      const rearQuest=best&&(best.dormant||supplyFallbacks.has(best.act));
+      const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
       const rearTrap=best?.act==='trap';
-      if(best&&!rearQuest&&!rearTrap&&best.act!=='panel')return best;
+      if(best&&!questFallback&&!rearTrap&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
@@ -1518,7 +1522,7 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(rearQuest){
+      if(questFallback){
         // Looking straight at a candle should not wake the brother behind us.
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);

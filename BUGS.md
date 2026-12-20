@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Side-on quest targets
+
+In King Hall, a tooth nearly 90 degrees from the reticle could spend gold while Macar aimed at a barrel. Direct supply aim now takes priority over quest items outside the usual use angle. Turning or looking away from the barrel restores the nearby action.
+
 ## Repeat taps after searching or drawing a rune
 
 A quick second tap could open a hidden seal or the Field Forge behind Macar. Apply the same one-tap protection as pressure plates when the search or rune draw succeeds. Turning to the new target, using E or tapping again remains available.
