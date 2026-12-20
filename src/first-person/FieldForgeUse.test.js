@@ -63,3 +63,72 @@ test('Opening the Field Forge cannot brew a potion on the same touch',async()=>{
   send('click',recipe,10);
   assert.deepEqual([bag.barley,bag.resin,bag.potion],[1,1,count+1]);
 });
+
+test('The Field Forge searches its tools once and refreshes recipes without leaving crafting',async()=>{
+  const {game:g,frame,elements,listeners}=await boot({coarse:true});
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=7;
+  const forge=g.items.find(o=>o.act==='forge');
+  Object.assign(g.p,{x:1.68,y:30.9,pitch:-.65});
+  g.p.yaw=Math.atan2(forge.x-g.p.x,g.p.y-forge.y);
+  const bag=g.s.bag,gold=bag.gp;
+  bag.barley=bag.resin=0;
+  g.rng=()=>.5;
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  frame(100);
+  click('use');
+  const modal=elements.modal;
+  assert.ok(modal.open);
+  assert.match(modal.innerHTML,/data-cmd="forgeSearch" data-arg="9:7"/);
+  const potionButton=()=>modal.innerHTML.match(/<button [^>]*data-arg="healing_potion"[^>]*>/)[0];
+  assert.match(potionButton(),/ disabled/);
+  click('forgeSearch','8:7');
+  click('forgeSearch','9:6');
+  assert.ok(modal.open&&!g.floor.searched.includes(7));
+  assert.equal(bag.gp,gold);
+  click('forgeSearch','9:7');
+  assert.ok(modal.open);
+  assert.deepEqual([...g.floor.searched],[7]);
+  assert.deepEqual([bag.gp,bag.barley,bag.resin],[gold+14,1,1]);
+  assert.doesNotMatch(modal.innerHTML,/data-cmd="forgeSearch"/);
+  assert.doesNotMatch(potionButton(),/ disabled/);
+  assert.match(modal.innerHTML,/role="status".*Cache/);
+  const after={...bag};
+  click('forgeSearch','9:7');
+  assert.deepEqual({...bag},after);
+  click('craft','healing_potion');
+  assert.match(modal.innerHTML,/role="status".*Crafted Healing Potion/);
+  assert.ok(modal.open);
+});
+
+test('Crafting cannot search absent tools, search during combat or accept a dismissed offer',async()=>{
+  const {game:g,elements,listeners}=await boot();
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  const modal=elements.modal;
+  g.s.ix=16;
+  assert.equal(g.room.action,'forge');
+  assert.ok(!g.area.tools);
+  const before={...g.s.bag};
+  click('forge');
+  assert.ok(modal.open);
+  assert.doesNotMatch(modal.innerHTML,/data-cmd="forgeSearch"/);
+  click('forgeSearch','1:16');
+  assert.ok(!g.floor.searched.includes(16));
+  assert.deepEqual({...g.s.bag},before);
+  click('close');
+
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=7;
+  const bag={...g.s.bag};
+  click('forge');
+  assert.match(modal.innerHTML,/data-cmd="forgeSearch" data-arg="9:7"/);
+  g.s.combat={};
+  click('forgeSearch','9:7');
+  assert.ok(modal.open&&!g.floor.searched.includes(7));
+  assert.deepEqual({...g.s.bag},bag);
+  g.s.combat=null;
+  click('close');
+  click('forgeSearch','9:7');
+  assert.ok(!modal.open&&!g.floor.searched.includes(7));
+  assert.deepEqual({...g.s.bag},bag);
+});
