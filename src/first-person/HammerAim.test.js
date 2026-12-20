@@ -53,11 +53,16 @@ for(const [floor,act,title,x,y] of [
       });
     }
     test('Search the barrel before claiming the '+title+' on '+(coarse?'touch':'keyboard'),async()=>{
-      const {g,relic,use,prompt}=await lair(coarse);
+      const {g,relic,frame,use,prompt}=await lair(coarse);
       assert.match(prompt.innerHTML,/aria-label="Search supplies"/);
       use();
       assert(g.floor.searched.includes(3));
       assert(!g.s.found.includes(id));
+      assert.equal(prompt.innerHTML,'');
+      use();
+      assert(!g.s.found.includes(id));
+      g.p.yaw+=.2;
+      frame(100);
       assert.match(prompt.innerHTML,new RegExp('aria-label="Claim the '+title+'"'));
       g.p.yaw=bearing(g.p,relic);
       use();

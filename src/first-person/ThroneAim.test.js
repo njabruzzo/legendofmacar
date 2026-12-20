@@ -39,6 +39,11 @@ for(const act of ['ritual','smash']){
     assert.equal(g.s.bag.gp,gold+15);
     assert.equal(g.altarTeeth,teeth);
     assert.equal(g.s.smashes,0);
+    assert.equal(g.nearby(),null);
+    g.command('use');
+    assert.equal(g.altarTeeth,teeth);
+    assert.equal(g.s.smashes,0);
+    g.p.yaw+=.2;
     assert.equal(g.nearby()?.act,act);
     const bag={...g.s.bag};
     g.command('search');

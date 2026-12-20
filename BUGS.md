@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Repeated barrel use
+
+A second Use on a searched barrel could wake Talpor, cost a coin for a tooth, claim a relic or strike the altar behind Macar. Direct aim now keeps the searched hint outside combat. Looking past the barrel restores proximity selection. SpentAim, HallOfNames, HammerAim and ThroneAim cover both directions.
+
 ## Partial equipment records
 
 A carried Holy Hammer with no matching quest entry could send players back to VIII. Recovery requires the Floor VIII pickup record. HammerRestore checks both worn and packed resumes through the altar on X. GearRestore covers direct game loads with absent packs or invalid slots. Browser validation still rejects malformed slots and preserves recovery copies.
