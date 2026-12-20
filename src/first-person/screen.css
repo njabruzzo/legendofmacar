@@ -558,7 +558,7 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #place{top:4px;left:var(--start);max-width:calc(100vw - var(--start) - var(--end) - 136px)}
   .touch:not(.battle) #place .crest,.touch:not(.battle) .captain strong{display:none}
   .touch:not(.battle) #place>div{min-width:0}
-  .touch:not(.battle) #place small{display:block;font-size:9px;letter-spacing:0;text-transform:none;white-space:nowrap}
+  .touch:not(.battle) #place small{display:block;font-size:9px;letter-spacing:-.25px;word-spacing:-.75px;text-transform:none;white-space:nowrap}
   .touch:not(.battle) #place h1{font-size:13px;margin-top:0;overflow:hidden;text-overflow:ellipsis;text-transform:none;white-space:nowrap}
   .touch:not(.battle) #tools{right:var(--end);top:4px;gap:5px}
   .touch:not(.battle) .tool{width:27px}
@@ -570,12 +570,12 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) .captain .bio small{letter-spacing:0}
   .touch:not(.battle) .breath{width:71px;left:29px;bottom:-2px;height:4px}
   .touch:not(.battle) #quest{top:64px;left:var(--start);max-width:calc(100vw - var(--start) - var(--end));line-height:10px;font-size:10px;letter-spacing:0}
-  .touch:not(.battle) .talent{position:absolute;top:19px;left:0;width:104px;text-align:left;padding:0}
-  .touch:not(.battle) #compass{top:79px;right:calc(var(--end) + 3px);width:calc(100vw - var(--start) - var(--end) - 116px);left:auto;transform:none}
-  .touch:not(.battle) .scale{height:10px}
+  .touch:not(.battle) .talent{position:absolute;top:20px;left:0;width:83px;letter-spacing:-.05px;text-align:left;padding:0}
+  .touch:not(.battle) #compass{top:84px;right:calc(var(--end) + 3px);width:calc(100vw - var(--start) - var(--end) - 92px);left:auto;transform:none}
+  .touch:not(.battle) .scale{height:7px}
   .touch:not(.battle) #compass .wind{font-size:10px}
-  .touch:not(.battle) #compass b{top:13px;width:6px;height:6px}
-  .touch:not(.battle) .bearing{font-size:10px;letter-spacing:0;margin-top:5px;line-height:10px}
+  .touch:not(.battle) #compass b{top:9px;width:6px;height:6px}
+  .touch:not(.battle) .bearing{font-size:10px;letter-spacing:-.21px;word-spacing:-.5px;margin-top:4px;line-height:10px}
   .touch:not(.battle) #notice:empty{display:none}
   .touch:not(.battle) #notice{top:65px;left:var(--start);right:var(--end);max-width:calc(100vw - var(--start) - var(--end));font-size:10px;padding:2px 4px;line-height:11px}
 }
