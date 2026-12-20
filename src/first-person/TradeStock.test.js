@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const coarse of [false,true])test('Noz shows purchases, remaining gold and affordability, touch='+coarse,async()=>{
+async function atNoz(coarse){
   const {game:g,listeners,elements}=await boot({coarse});
   const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
   const floor=g.maps.findIndex(rooms=>rooms?.some(r=>r.action==='noz'));
@@ -13,6 +13,11 @@ for(const coarse of [false,true])test('Noz shows purchases, remaining gold and a
   g.floor.cleared.push(trader.ix);
   g.floor.foes[trader.ix]=[];
   Object.assign(g.p,{x:trader.x,y:trader.y+1.3,yaw:0});
+  return {g,click,elements};
+}
+
+for(const coarse of [false,true])test('Noz shows purchases, remaining gold and affordability, touch='+coarse,async()=>{
+  const {g,click,elements}=await atNoz(coarse);
   const bag=g.s.bag;
   bag.gp=40;
   g.s.flags.bronze=true;
@@ -31,4 +36,32 @@ for(const coarse of [false,true])test('Noz shows purchases, remaining gold and a
   assert.equal(bag.gp,50);
   assert.doesNotMatch(row('potion'),/disabled/);
   assert.doesNotMatch(elements.modal.innerHTML,/Sell bronze tooth/);
+});
+
+for(const stock of ['purchase','found','unequipped'])test('Noz refuses surplus starmetal after '+stock,async()=>{
+  const {g,click,elements}=await atNoz(true);
+  const bag=g.s.bag;
+  bag.gp=100;
+  if(stock==='found')bag.starmetal=3;
+  if(stock==='unequipped'){
+    g.addGear('star_hammer');
+    g.command('equip','iron');
+    assert.equal(g.s.weapon,'iron');
+  }
+  click('use');
+  const offer=()=>elements.modal.innerHTML.match(/<button [^>]*data-arg="starmetal"[^>]*>/)[0];
+  if(stock==='purchase'){
+    assert.doesNotMatch(offer(),/disabled/);
+    click('trade','starmetal');
+    assert.deepEqual([bag.gp,bag.starmetal],[75,1]);
+  }
+  const before={...bag};
+  assert.match(offer(),/disabled/);
+  // A delayed click or direct command must respect the same limit as the shop.
+  click('trade','starmetal');
+  g.command('trade','starmetal');
+  assert.deepEqual({...bag},before);
+  click('trade','potion');
+  assert.equal(bag.gp,before.gp-10);
+  assert.equal(bag.potion,before.potion+1);
 });

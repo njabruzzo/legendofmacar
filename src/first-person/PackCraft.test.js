@@ -22,11 +22,14 @@ for(const coarse of [false,true]){
     assert.doesNotMatch(sheet(),/forgeSearch|role="status"|native code/);
     assert.match(sheet(),/barley 1\/1/);
     click('craft','healing_potion');
+    assert.match(sheet(),/<span role="status">Crafted Healing Potion[.]<\/span>/);
     assert.equal(b.potion,count+1);
     assert.equal(b.barley+b.resin,0);
     assert.match(sheet(),/data-cmd="pack"/);
     click('pack');
     assert.ok(sheet().includes((count+1)+' potions'));
+    click('forge','');
+    assert.doesNotMatch(sheet(),/Crafted Healing Potion/);
     click('close');
     g.s.combat={round:1};
     click('pack');
