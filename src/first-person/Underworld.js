@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
+  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   function savedHealth(value){
@@ -2993,13 +2993,16 @@
             (contacts??=[]).push(foe.wind);
         }
       }
-      // Resolve Orbo's bash before a later swing or cast in this step.
-      // Enemies still win ties. Only a successful hit can interrupt.
+      // Resolve committed companion actions at contact. A prayer can prevent
+      // a lethal hit and a bash can open a riposte before the maul lands.
+      // Enemies still win ties. A discarded attack must not advance other foes.
       if(this.s.combat)for(const a of this.company){
+        if(!a.ally||!(a.wind>0)||!beforeExpiry(a.wind,dt))continue;
         const m=a.enemy;
-        // Cleanup can remove a hunter before Orbo finishes his windup.
-        if(a.ally===3&&a.wind>0&&windDue(m?.wind,dt)&&beforeExpiry(a.wind,m.wind)&&
-            m.hp>0&&m.mode==='chase'&&this.mobs.includes(m)&&!this.suspended(m))
+        // Talpor heals the party even if the selected enemy has fallen.
+        if(!a.restore&&(!(m?.hp>0)||m.mode!=='chase'||!this.mobs.includes(m)||this.suspended(m)))continue;
+        const later=wind=>windDue(wind,dt)&&beforeExpiry(a.wind,wind);
+        if(a.restore||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
           (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
@@ -3150,7 +3153,9 @@
       }
       this.projectiles(dt,defense);
       if(this.s.dead||this.s.won)return;
-      this.scoutStep(dt);
+      // A finishing hit can end combat partway through this frame.
+      // Present the contact pose before peaceful movement consumes recovery.
+      if(this.s.combat||!this.fx.kin)this.scoutStep(dt);
       this.kinStep(dt);
       this.revivalStep();
       if(this.s.combat||this.pendingDefeat)this.cleanup();
