@@ -526,6 +526,10 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (max-height:580px){
   :root{--action-bottom:max(2.3vh,env(safe-area-inset-bottom,0px))}
   #actions{bottom:var(--action-bottom)}
+  /* Keep the lower edge of Use above Drink. */
+  .touch #prompt:has(> .interact){
+    top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 21px)
+  }
   .hot{line-height:12px}
   #hint,.battle:not(.touch) #hint{bottom:calc(var(--action-bottom) + var(--tile) + 21px)}
   #world #maul.hand{
@@ -600,6 +604,16 @@ dialog.speech{width:min(570px,94vw)}
   .giant #focus .numbers:has(.ward){font-size:clamp(10px,1.25vw,13px)}
   .giant #focus button{grid-area:1/2;min-height:32px;padding-inline:5px}
   .giant #focus .warn{max-width:100%;padding-inline:6px;text-wrap:balance}
+}
+/* Leave room for the combat warning below and the party on the left. */
+@media (orientation:landscape) and (min-width:480px) and (max-width:840px) and (min-height:280px) and (max-height:580px){
+  .battle.touch #prompt:has(> .interact:only-child){
+    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 57px);
+    --prompt-edge:max(14px,env(safe-area-inset-right) + 12px);
+    max-width:calc(50vw - var(--prompt-edge) - 17px);
+    left:auto;right:var(--prompt-edge);transform:none
+  }
+  .battle.touch #prompt > .interact:only-child{font-size:15px;min-height:44px;padding-inline:.6em}
 }
 @media (orientation:landscape) and (min-width:540px) and (max-height:580px){
   .battle.giant.touch #party{top:max(154px,30vh)}
