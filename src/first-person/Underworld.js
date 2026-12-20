@@ -2159,6 +2159,7 @@
       const guards=this.floor.foes[m.ix].filter(a=>a.key==='goblinBoss'&&a.hp>0);
       for(const guard of guards.slice(0,this.dice(call))){
         guard.mode='chase';guard.lost=0;
+        if(dist(m,this.p)<17&&this.world.clear(m,this.p))guard.last={x:this.p.x,y:this.p.y};
         this.fx.morale.escort=true;
       }
       this.startFlight(m,fleeDelay,fleeLimit);
