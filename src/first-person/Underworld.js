@@ -1432,8 +1432,11 @@
       // With no searchable cask, only a usable bowl can override the plate.
       if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
-      const pile=!best&&!this.s.combat&&!this.hostile(this.room)&&this.area.props.find(prop=>prop.name==='Bones');
-      if(pile&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+      // A seal behind Macar yields only to deliberate aim at bones in a cleared room.
+      const canInspect=best?best.act==='panel'&&!this.interactionGuarded('panel'):
+        !this.s.combat&&!this.hostile(this.room);
+      const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
+      if(pile&&aimed(pile)&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
         // The left bowl and bones can line up. Keep level controls usable
         // by yaw alone, but let a deliberate tilt pick the lower target.
         const aimError=(o,height)=>{
