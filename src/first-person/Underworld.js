@@ -1391,7 +1391,9 @@
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
         if((d<.96||diff<.67)&&better&&this.world.clear(p,item)){best=item;score=v;}
       }
-      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score)){
+      // A seal or vault selected by proximity alone must not steal a look at distant kin.
+      if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
+          (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=.67)){
         onDistantKin?.(distant);
         return null;
       }

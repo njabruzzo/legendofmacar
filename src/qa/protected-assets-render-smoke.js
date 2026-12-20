@@ -552,6 +552,14 @@ async function checkTouchTraining(p){
   }
 }
 
+// Scripted movement can finish before the HUD has painted the new action.
+async function waitForUsePrompt(p,act){
+  await p.waitForFunction(expected=>{
+    const item=window.recruitment.game.nearby();
+    return item?.act===expected&&document.querySelector('#prompt [data-cmd="use"]')?.getAttribute('aria-label')===item.label;
+  },{timeout:15000},act);
+}
+
 async function checkCandleRoute(p,vp){
   const original=p.viewport();
   const previous=await p.evaluate(()=>{
@@ -563,6 +571,7 @@ async function checkCandleRoute(p,vp){
   });
   try{
     if(vp==='phone')await p.setViewport({...original,width:320,height:568});
+    await waitForUsePrompt(p,'candle');
     await p.keyboard.press('e');
     const selector='#modal[open] [data-cmd="pin"][data-arg="6"]';
     await p.waitForSelector(selector,{visible:true,timeout:8000});
@@ -642,6 +651,7 @@ async function checkRemainingKin(p,vp){
         }
         throw Error('Could not approach '+key);
       },key);
+      await waitForUsePrompt(p,key);
       await p.keyboard.press('e');
       try{
         // The game caps elapsed time per frame on slow software renderers.
