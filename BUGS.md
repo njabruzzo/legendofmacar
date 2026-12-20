@@ -2,6 +2,8 @@
 
 ## Touch prompts and the action bar
 
+At 320 × 240 with a bottom inset, Chrome could redirect the joystick center to Strike. Reserve the left side of the action bar for movement and stack exploration controls above Use. The recruitment smoke test taps the stick with both side insets and checks the party, training, tools and six actions. Verify drag plus Dig and reverse movement near the home indicator on hardware.
+
 With a bottom inset at 480 × 280, tapping the lower edge of Draw one rune could drink a potion. Keep Use and Approach above the bar, including while steering. Check both lower edges on hardware with either cutout orientation. Exploration hints and tiny-screen reticle overlap still need review.
 
 ## Shared brazier charge

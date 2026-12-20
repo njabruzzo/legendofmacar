@@ -610,6 +610,31 @@ async function checkTouchTraining(p){
           quest.replaceChildren(...saved);
         }
       });
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
+      await checkLandscape(320,240,44);
+      // Chromium can redirect a touch to Strike even when elementFromPoint misses it.
+      const {x,y}=await p.evaluate(()=>{
+        for(const button of document.querySelectorAll('#tools button,#actions button')){
+          const r=button.getBoundingClientRect();
+          if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Obstructed control '+button.dataset.cmd);
+        }
+        const stick=document.querySelector('#stick').getBoundingClientRect();
+        if(!stick.width)throw Error('Missing landscape joystick');
+        document.addEventListener('pointerdown',e=>{
+          window.stickTarget=e.target.closest('button')?.dataset.cmd||'movement';
+          e.stopPropagation();
+        },{capture:true,once:true});
+        return {x:stick.x+stick.width/2,y:stick.y+stick.height/2};
+      });
+      await p.touchscreen.tap(x,y);
+      const target=await p.evaluate(()=>{const cmd=window.stickTarget;delete window.stickTarget;return cmd;});
+      if(target!=='movement')throw Error('Joystick tap reached '+target);
+      await p.evaluate(()=>{
+        const r=document.querySelector('#stick').getBoundingClientRect();
+        const hit=document.elementFromPoint(r.x+r.width*.75,r.y+r.height/2);
+        if(!hit||hit.closest('button'))throw Error('Joystick right side obstructed');
+      });
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();
