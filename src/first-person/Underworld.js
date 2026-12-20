@@ -808,7 +808,13 @@
       const kinWind={};
       for(const a of this.company){
         const m=a.enemy;
-        if(!a.ally||!a.wind||!m||m.hp<=0)continue;
+        if(!a.ally||!a.wind)continue;
+        // A prayer targets the party even after the foe that triggered it falls.
+        if(a.ally===4&&a.restore){
+          kinWind[4]={x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:true};
+          continue;
+        }
+        if(!m||m.hp<=0)continue;
         const slot=this.floor.foes[m.ix]?.indexOf(m);
         if(!(slot>=0))continue;
         kinWind[a.ally]={ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy,
@@ -822,11 +828,17 @@
         const i=a.ally,w=saved[i];
         if(!i||!w||this.s.combat.kin?.[i]!==0)continue;
         const ranged=i===2||i===4,duration=kinWindDuration[i];
-        if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot)||!Number.isFinite(w.wind)||
+        if(!Number.isFinite(w.wind)||
           w.wind<=0||w.wind>duration||![w.x,w.y,w.aim].every(Number.isFinite)||
           Math.abs(w.aim)>Math.PI||dist(w,this.p)>12||!this.world.free(w.x,w.y,.29))continue;
-        const m=this.floor.foes[w.ix]?.[w.slot];
-        if(!m||m.hp<=0||m.mode!=='chase'||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+        let m=null;
+        if(w.restore===true){
+          if(i!==4||this.s.combat.prayer)continue;
+        }else{
+          if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot))continue;
+          m=this.floor.foes[w.ix]?.[w.slot];
+          if(!m||m.hp<=0||m.mode!=='chase'||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+        }
         Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw:w.aim,enemy:m,
           restore:i===4&&w.restore===true,casting:ranged,attack:ranged?'Cast':i===3?'Slam':'Sweep'});
       }
