@@ -1096,6 +1096,9 @@
       const e=a.enemy,life=a.wind?1-a.wind/a.duration:0;
       if(a.restore&&a.wind){
         paint('aura',a,z+k*.72-.34,.68,.68,.5+life*1.35,.1);
+      }else if(a.wind&&(!e||e.hp<=0)){
+        // A lost cast fades on the caster, even after reload removes the fallen target.
+        paint('aura',a,z+k*.72-.34,.68,.68,.5*(1-life),.1);
       }else if(e){
         const end={x:e.x,y:e.y,z:source.floorAt(e.x,e.y)+e.size*.52};
         const u=clamp((life-.52)/.48,0,1);
