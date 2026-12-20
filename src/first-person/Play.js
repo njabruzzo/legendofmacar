@@ -1125,8 +1125,14 @@
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
-        return button('equip',pic(art)+'<span><b>'+name+'</b>'+desc+'</span><strong>'+action+'</strong>',
-          name+' · '+desc+' · '+action,'row',id,wear||!!s.combat);
+        let detail=desc;
+        if(!wear&&!s.combat&&!g.suppressed){
+          const {slot,current,delta}=g.gearFit(id);
+          const change=(delta>0?'+':'−')+Math.abs(delta)+(slot==='weapon'?' to hit and damage':' AC');
+          if(delta)detail=(!gear[current][3]?'':desc+' · ')+change+' vs worn';
+        }
+        return button('equip',pic(art)+'<span><b>'+name+'</b>'+detail+'</span><strong>'+action+'</strong>',
+          name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
       }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
       line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
