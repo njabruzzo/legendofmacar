@@ -1,5 +1,21 @@
 # Defects and investigations
 
+## Repeated Escape at the end of an expedition
+
+A second native dismissal could hide victory or defeat while the game still waited for an action. Play now restores an active dialog after the browser closes it. EndingClose checks both outcomes and ordinary Pack dismissal.
+
+## Ending and retry controls
+
+On short phones, screen cutouts could cover the edges of restart and checkpoint controls. Victory, defeat and their confirmations now use the safe viewport. The browser smoke test scrolls to restart on both outcomes at 320×240 with 44 px side and 34 px bottom insets.
+
+## Steam plate double tap
+
+On VII the Disarm button can replace Search beneath the same fingertip. Ignore one rapid repeat on a rear plate within 250 ms and 12 CSS pixels after a successful barrel search. Turning to the plate or tapping later still disarms it. See PlateRepeat and PlateAim.
+
+## Repeated barrel use
+
+A second Use on a searched barrel could wake Talpor, cost a coin for a tooth, claim a relic or strike the altar behind Macar. Direct aim now keeps the searched hint outside combat. Looking past the barrel restores proximity selection. SpentAim, HallOfNames, HammerAim and ThroneAim cover both directions.
+
 ## Partial equipment records
 
 A carried Holy Hammer with no matching quest entry could send players back to VIII. Recovery requires the Floor VIII pickup record. HammerRestore checks both worn and packed resumes through the altar on X. GearRestore covers direct game loads with absent packs or invalid slots. Browser validation still rejects malformed slots and preserves recovery copies.

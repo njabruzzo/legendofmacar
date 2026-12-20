@@ -1,5 +1,7 @@
 # Current development state
 
+20 December · NozForge checks a direct route from Noz to Field crafting with K or a tap. The ore offer checks missing materials and warns of a weaker hammer. Check the balance and Close button while scrolling on phones.
+
 20 December · PackCamp covers Make camp beside rations, returning without resting, and a confirmed dawn with or without food. Try T from the pack and I or P to return. Check short screens with the poison and dragon warnings visible.
 
 20 December · CrystalAim and CandleAim check deliberate aim at Floor I clues with a seal or brother behind Macar. AltarPrompt checks the missing relics and lift directions on X. Verify on a phone that turning back still selects the seal or brother.
