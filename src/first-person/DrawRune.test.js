@@ -86,3 +86,46 @@ for(const coarse of [false,true]){
     }
   });
 }
+
+test('Floor IX Use explains full and spent braziers only within reach',async()=>{
+  const {game:g,elements,frame,listeners}=await boot();
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=5;
+  g.floor.cleared.push(5);g.floor.foes[5]=[];
+  g.mobs=g.mobs.filter(m=>m.ix!==5);
+  const [left,right]=g.area.props.filter(p=>p.brazier);
+  const face=(b,d=1.6)=>{
+    Object.assign(g.p,{x:b.x,y:b.y-d,yaw:Math.PI});
+    assert.ok(g.world.free(g.p.x,g.p.y,.29));
+    frame(100);
+  };
+  const use=()=>{
+    listeners.keydown({key:'e',preventDefault(){}});
+    listeners.keyup({key:'e'});
+  };
+  face(right);
+  use();
+  assert.match(elements.notice.innerHTML,/full/i);
+  assert.equal(g.s.focus,3);
+  assert.ok(!g.floor.spentBraziers?.[5]);
+  g.s.focus=1;
+  face(right);
+  assert.match(elements.prompt.innerHTML,/Draw one rune/);
+  use();
+  assert.equal(g.s.focus,2);
+  assert.equal(g.floor.spentBraziers[5],true);
+  face(left);
+  use();
+  assert.match(elements.notice.innerHTML,/already drawn|spent/i);
+  assert.equal(g.s.focus,2);
+  g.s.focus=3; // A spent pair takes precedence over a full pool.
+  face(right);
+  use();
+  assert.match(elements.notice.innerHTML,/already drawn|spent/i);
+  assert.equal(g.s.focus,3);
+  g.s.focus=2;
+  face(left,2.45);
+  use();
+  assert.match(elements.notice.innerHTML,/Move closer/);
+  assert.equal(g.s.focus,2);
+});
