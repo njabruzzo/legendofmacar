@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Matron Hall touch controls
+
+On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 Track still covers the Matron’s brow at 8 m.
+
 ## Rest above a world action
 
 At 480 × 280 a second tap on Rest could search a barrel or dig after camp closed. Ignore one primary touch on Use within 12 CSS pixels and 250 ms of a touch Rest confirmation. Check a fresh Use, movement while digging and keyboard activation on phones.

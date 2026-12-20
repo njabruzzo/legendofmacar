@@ -1085,7 +1085,7 @@ async function checkThumbRelease(p,thumb,x,y){
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[320,480],[516,621],[640,360]]){
+    for(const [width,height] of [[320,480],[320,568],[516,621],[640,360]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
@@ -1133,6 +1133,11 @@ async function checkGuardCaption(p,vp){
             'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
             hint.textContent=warning+' · Poisoned';
             checkCaption(hint);
+          }
+          if(innerWidth===320&&innerHeight===568){
+            // Measure the Floor V escape arrow before the Dodge window opens.
+            hint.innerHTML='<div class="warn">Lightning · Step out of the circle →<i style="width:50%"></i></div>';
+            checkCaption(hint.firstElementChild.firstChild);
           }
           focus.hidden=false;
           for(const [name,health,armor,ward] of [
@@ -1203,6 +1208,15 @@ async function checkGuardCaption(p,vp){
             const box=range.getBoundingClientRect();
             if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
               throw Error('Fire giant feedback clips at cutout');
+            game.classList.remove('giant','fire-giant');
+            focus.innerHTML='<div class="enemy"><h2>Drow Matron</h2><div class="hp"><i></i></div>'+
+              '<div class="numbers"><span>1 / 32 HP</span><span> AC 19 · 8.0 m</span></div>'+
+              '<button data-cmd="lock">Tap · Track</button></div>';
+            for(const button of [document.querySelector('#party [data-arg="2"]'),focus.querySelector('button')]){
+              const rect=button.getBoundingClientRect();
+              if(!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+                throw Error('Obstructed Fendur or Matron Track '+JSON.stringify(rect));
+            }
           }finally{
             game.className=original;
             for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
