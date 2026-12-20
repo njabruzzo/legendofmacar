@@ -694,7 +694,7 @@
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
-    mouse.lookChanged=false;
+    mouse.lookChanged=mouse.dragChanged=false;
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -1959,9 +1959,14 @@
       }
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
+    // During a drag, clear a lost action or update an approach cue. Keep
+    // action-to-action swaps subject to the second-finger Use check.
+    const dragged=mouse.dragChanged;
+    mouse.dragChanged=false;
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
     else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if(dragged&&(approachingTarget||visible.prompt&&!g.nearby()))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -2108,7 +2113,6 @@
   });
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
-    if(dx||dy)mouse.lookChanged=true;
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
     if(g.locked){
       // Use net motion within this drag or pointer-lock sweep. A mouse
@@ -2143,6 +2147,7 @@
   document.addEventListener('mousemove',e=>{
     if(!panel&&g&&document.pointerLockElement===game){
       look(e.movementX,e.movementY);
+      if(e.movementX||e.movementY)mouse.lookChanged=true;
     }
   });
   document.addEventListener('pointerdown',e=>{
@@ -2334,6 +2339,7 @@
       if(manualLook&&turn.tapAttack&&!turn.guarded&&turn.amount<6)return;
       turn.x=e.clientX;turn.y=e.clientY;
       look(x,y,e.pointerType==='touch');
+      if(x||y)mouse.dragChanged=true;
     }
   });
   function persistentTouchAction(cmd){

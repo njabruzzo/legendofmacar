@@ -2,7 +2,7 @@
 
 ## Interaction prompts during a drag
 
-A held touch or mouse drag could leave the old action on screen until release or the next timed refresh. Share the pointer-lock movement flag so active prompts and approach hints follow the first frame of the turn. ReachSupply checks both directions in King Hall.
+A held touch or mouse drag could leave the old action on screen until release or the next timed refresh. Refresh lost actions and approach hints on the first frame. Keep the second-finger safeguard between two actions. ReachSupply checks both directions in King Hall.
 
 ## Backing away from searched barrels
 
