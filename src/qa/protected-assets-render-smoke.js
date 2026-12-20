@@ -2168,14 +2168,27 @@ async function checkNarrowTooth(p,vp){
     await p.waitForFunction(()=>document.querySelector('#loading').hidden);
     await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=()=>{};});
     await p.waitForSelector('#prompt [data-cmd="approach"]',{visible:true,timeout:5000});
-    await p.evaluate(()=>{
+    const checkPair=()=>{
+      const bar=document.querySelector('#actions').getBoundingClientRect();
       for(const cmd of ['use','approach']){
         const b=document.querySelector('#prompt [data-cmd="'+cmd+'"]');
-        const r=b.getBoundingClientRect();
-        if(r.left<0||r.right>innerWidth||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-          throw Error('Unreachable paired control '+cmd);
+        const r=b.getBoundingClientRect(),x=r.x+r.width/2;
+        if(r.left<0||r.right>innerWidth||!b.contains(document.elementFromPoint(x,r.y+r.height/2))||
+           !b.contains(document.elementFromPoint(x,r.bottom-3))||r.bottom>bar.top)
+          throw Error('Unreachable paired control '+cmd+' '+JSON.stringify({r,bar}));
       }
-    });
+    };
+    const session=await p.createCDPSession();
+    try{
+      await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,bottom:34}});
+      await p.evaluate(checkPair);
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+      await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    }
+    await p.evaluate(checkPair);
     await p.tap('#prompt [data-cmd="use"]');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).found.includes('grond_tooth_electrum_2'),{timeout:5000},id);
     console.log('PASS narrow phone takes tooth beside distant approach');

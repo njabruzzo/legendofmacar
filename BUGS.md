@@ -2,7 +2,7 @@
 
 ## Touch prompts and the action bar
 
-With a bottom inset at 480 × 280, tapping the lower edge of Draw one rune could drink a potion. Keep single prompts clear of the action bar and combat warnings. Verify on hardware with both cutout orientations. Paired prompts and exploration hints still need review.
+With a bottom inset at 480 × 280, tapping the lower edge of Draw one rune could drink a potion. Keep Use and Approach above the bar, including while steering. Check both lower edges on hardware with either cutout orientation. Exploration hints and tiny-screen reticle overlap still need review.
 
 ## Shared brazier charge
 
