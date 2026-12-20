@@ -398,7 +398,12 @@ dialog.speech{width:min(570px,94vw)}
   .touch #hint .directions{max-width:100%}
 }
 @media (orientation:portrait) and (max-height:620px){
-  .touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
+  /* On short screens the stick reaches down into the combat captions. */
+  .battle.touch #hint{
+    left:calc(16% + 54px);right:max(var(--edge),env(safe-area-inset-right));
+    width:auto;transform:none;white-space:pre-wrap
+  }
+  .battle.touch #hint,.touch #hint:has(.directions){bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 26px)}
   .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
 }
 

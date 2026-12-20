@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Short phone combat warnings
+
+At 320 × 480 the resting joystick crossed the first word of poisoned block warnings. The Chrome smoke test checks five captions against the stick and action bar. Repeat with a thumb on the stick during a slam on a phone.
+
 ## Bones beside a brazier
 
 BrazierBones checks a quick turn between remains and an unspent brazier. Verify on touch that the first tap updates the prompt and only a second tap draws the rune.
