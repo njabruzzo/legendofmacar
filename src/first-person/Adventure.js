@@ -240,12 +240,16 @@
             if(!state.gear.includes(starter))state.gear.push(starter);
           }
         }
-        // Either record proves this unique pickup. Keep the chosen weapon.
+        // Keep the chosen weapon. Gear alone cannot establish quest progress.
         if(Array.isArray(state.found)){
           const hammer='holy_hammer';
           if(state.found.includes(hammer)){
             if(!state.gear.includes(hammer))state.gear.push(hammer);
-          }else if(state.gear.includes(hammer))state.found.push(hammer);
+          }else if(state.gear.includes(hammer)){
+            const ix=this.maps[8].find(r=>r.action==='hammer')?.ix;
+            const loot=state.floors[8]?.looted;
+            if(Number.isInteger(ix)&&Array.isArray(loot)&&loot.includes(ix))state.found.push(hammer);
+          }
         }
         // Decode before health recovery and ritual progress read these flags.
         if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;

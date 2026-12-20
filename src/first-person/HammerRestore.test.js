@@ -48,3 +48,27 @@ for(const worn of [true,false]){
     assert.equal(loaded.s.weapon,hammer);
   });
 }
+
+test('A pack entry without a floor VIII pickup cannot unlock the final rite',async()=>{
+  const run=await bootPlay(),g=run.game;
+  for(let n=1;n<=10;n++){
+    for(const m of g.mobs)m.hp=0;
+    g.cleanup();
+    if(n===9)use(run,'anvil');
+    if(n<10){g.floor.lever=true;g.command('travel',n+1);}
+  }
+  g.s.gear.push('holy_hammer');
+  const raw=JSON.stringify(g.s);
+  const resumed=await bootPlay({localStorage:{
+    getItem:key=>key==='legendofmacar.underworld.book1.v2'?raw:null,setItem(){}
+  }});
+  const loaded=resumed.game;
+  assert.equal(loaded.s.n,10);
+  assert.ok(!loaded.s.found.includes('holy_hammer'));
+  assert.match(loaded.riteLift[1],/floor 8 for the Holy Hammer/);
+  use(resumed,'ritual');
+  assert.ok(!loaded.s.flags.set);
+  loaded.command('travel',8);
+  assert.equal(loaded.s.n,8);
+  assert.ok(loaded.items.some(i=>i.act==='hammer'));
+});
