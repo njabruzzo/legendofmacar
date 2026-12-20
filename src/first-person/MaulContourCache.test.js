@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,forearm,upperArmMesh,forearmMesh,limbOutline}=require('./Maul');
+const {pose,timing,aimPose,forearm,upperArmMesh,forearmMesh,limbOutline}=require('./Maul');
 // Compare ordered paths, not just their area. A warm cache must reproject
 // the current vertices, and a changed face mask must rebuild the topology.
 let meshes=0;
@@ -30,3 +30,27 @@ for(const quiet of [false,true])for(const rite of [0,.5,1])for(let i=0;i<=32;i++
 }
 assert.equal(meshes,4752);
 console.log(meshes+' exact ordered sleeve paths; cross-profile slot invalidation passed');
+
+// Aim changes the visible face mask during attacks and guard transitions.
+let aimedMeshes=0;
+for(const quiet of [false,true])for(let i=0;i<=40;i++){
+  const t=i/40;
+  for(const state of [{remaining:timing.duration*t},{blocking:t},
+    {casting:true,remaining:timing.cast*t},{digging:timing.dig*t}]){
+    const rig=pose({...state,quiet,rite:.5,time:t,walk:.8,sway:-.7});
+    aimPose(rig,60*Math.sin(t*7),-35*t,.2*Math.cos(t*9),t);
+    for(let j=0;j<2;j++){
+      const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+      for(const [diagnostic,paint] of [
+        [upperArmMesh(elbow,left,true),upperArmMesh(elbow,left,false,j)],
+        [forearmMesh(hand,elbow,true),forearmMesh(hand,elbow,false,j+2)]]){
+        assert.deepEqual(paint.outline,limbOutline(diagnostic.faces));
+        assert.deepEqual(paint.rings,diagnostic.rings);
+        assert.deepEqual(paint.centers,diagnostic.centers);
+        aimedMeshes++;
+      }
+    }
+  }
+}
+assert.equal(aimedMeshes,1312);
+console.log(aimedMeshes+' exact aimed sleeve paths');

@@ -261,41 +261,40 @@
       if(!point){point=projectArm(vertex);projections.set(vertex,point);}
       return point;
     }
-    function face(vertices){
+    function face(origin,a,b,d,cap){
       const bit=faceBit;
       if(contourPaint)faceBit*=2;
       // Face orientation does not depend on normal length. Cull before
       // normalizing; only visible faces need a unit normal.
-      const origin=vertices[0],a=vertices[1],b=vertices[2];
       const ax=a[0]-origin[0],ay=a[1]-origin[1],az=a[2]-origin[2];
       const bx=b[0]-origin[0],by=b[1]-origin[1],bz=b[2]-origin[2];
       const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
       let cx=0,cy=0,cz=0;
-      if(vertices.length===4){
+      if(d){
         // Side faces are quads. Keep the same summation order and scale
         // by the exact binary fraction; caps still use the general loop.
-        const d=vertices[3];
         cx=origin[0]*.25+a[0]*.25+b[0]*.25+d[0]*.25;
         cy=origin[1]*.25+a[1]*.25+b[1]*.25+d[1]*.25;
         cz=origin[2]*.25+a[2]*.25+b[2]*.25+d[2]*.25;
-      }else for(const vertex of vertices){
-        cx+=vertex[0]/vertices.length;
-        cy+=vertex[1]/vertices.length;
-        cz+=vertex[2]/vertices.length;
+      }else for(const vertex of cap){
+        cx+=vertex[0]/cap.length;
+        cy+=vertex[1]/cap.length;
+        cz+=vertex[2]/cap.length;
       }
       if(nx*cx+ny*cy+nz*cz>=0)return; // back face
       if(contourPaint){mask+=bit;return;}
       // The compound silhouette renderer uses points only. Preserve normalized
       // normals for geometry inspection, without computing them in paint.
-      faces.push(includeNormals?{normal:unit3([nx,ny,nz]),points:vertices.map(projected)}:
-        {points:vertices.map(projected)});
+      const points=(d?[origin,a,b,d]:cap).map(projected);
+      faces.push(includeNormals?{normal:unit3([nx,ny,nz]),points}:{points});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
       const n=(j+1)%armSides;
-      face([rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]]);
+      // Paint-only culling needs no temporary vertex array per quad.
+      face(rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]);
     }
-    face(rings[0].slice().reverse());
-    face(rings.at(-1));
+    for(const cap of [rings[0].slice().reverse(),rings.at(-1)])
+      face(cap[0],cap[1],cap[2],null,cap);
     if(contourPaint){
       const outline=contourIndices(outlineSlot,rings.length,mask).map(loop=>loop.map(index=>
         projectArm(rings[Math.floor(index/armSides)][index%armSides])));
