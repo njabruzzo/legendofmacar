@@ -33,3 +33,33 @@ for(const coarse of [false,true])for(const search of [false,true]){
     assert.equal(g.floor.searched.includes(7),search);
   });
 }
+
+test('Opening the Field Forge cannot brew a potion on the same touch',async()=>{
+  const {game:g,frame,elements,document,listeners}=await boot({coarse:true});
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=7;
+  const forge=g.items.find(o=>o.act==='forge');
+  Object.assign(g.p,{x:1.68,y:30.9,pitch:-.65});
+  g.p.yaw=Math.atan2(forge.x-g.p.x,g.p.y-forge.y);
+  const bag=g.s.bag,count=bag.potion;
+  bag.barley=bag.resin=2;
+  frame(100);
+  assert.match(elements.prompt.innerHTML,/Visit the forge/);
+  const use={dataset:{cmd:'use'},closest:()=>use};
+  const recipe={dataset:{cmd:'craft',arg:'healing_potion'},closest:()=>recipe};
+  const send=(type,target,pointerId)=>listeners[type]({type,target,pointerId,pointerType:'touch',
+    isPrimary:true,button:0,clientX:240,clientY:180,detail:type==='click'?1:0,preventDefault(){}});
+  document.elementFromPoint=()=>use;
+  send('pointerdown',use,9);
+  send('pointerup',use,9);
+  assert.ok(elements.modal.open);
+  assert.match(elements.modal.innerHTML,/data-arg="healing_potion"/);
+  // The dialog can put a recipe under the finger before the native click arrives.
+  document.elementFromPoint=()=>recipe;
+  send('click',recipe,9);
+  assert.deepEqual([bag.barley,bag.resin,bag.potion],[2,2,count]);
+  send('pointerdown',recipe,10);
+  send('pointerup',recipe,10);
+  send('click',recipe,10);
+  assert.deepEqual([bag.barley,bag.resin,bag.potion],[1,1,count+1]);
+});
