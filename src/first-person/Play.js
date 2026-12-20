@@ -450,7 +450,7 @@
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;
+    mouse.track=null;mouse.restTap=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -1948,7 +1948,9 @@
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
+    const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
     activateButton(b);
+    if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
@@ -2057,6 +2059,8 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
+    const dismissed=mouse.restTap;
+    mouse.restTap=null;
     mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
@@ -2084,7 +2088,13 @@
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
-    else if(cmd==='use')mouse.touchUsePending=true;
+    else if(cmd==='use'){
+      mouse.touchUsePending=true;
+      // A double tap on Rest can land on Use as the dialog disappears.
+      // Ignore only the next press at the same spot, never a chain of Uses.
+      if(dismissed&&e.isPrimary&&e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
+        Math.hypot(e.clientX-dismissed.x,e.clientY-dismissed.y)<=12)return;
+    }
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
       (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){
