@@ -309,6 +309,48 @@
       ctx.fill();
     }
   }
+  // The rear plate can pass in front of the lower shaft during a guard
+  // lift. Preserve the rigid weapon and both grips; only mask the part
+  // of the terminal shaft covered by the projected plate silhouette.
+  function bracerPlate(length){
+    const end=length*.64;
+    return [[-35,32],[35,32],[56,end],[0,end+17],[-56,end]];
+  }
+  function pommelOcclusion(rig,arm){
+    const hand=rig.grips[1],c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+    const a=arm.angle-rig.angle,ca=Math.cos(a),sa=Math.sin(a);
+    const dx=hand.x-rig.x,dy=hand.y-rig.y,x=dx*c+dy*s,y=dy*c-dx*s;
+    let points=bracerPlate(arm.length).map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]);
+    // Stay below the rear grip contact shadows (which end at -58).
+    for(const [axis,edge,sign] of [[0,-18,1],[0,18,-1],[1,-54,1],[1,12,-1]]){
+      const clipped=[];
+      for(let i=0;i<points.length;i++){
+        const p=points[i],q=points[(i+1)%points.length];
+        const dp=(p[axis]-edge)*sign,dq=(q[axis]-edge)*sign;
+        if(dp>=0)clipped.push(p);
+        if((dp>=0)!==(dq>=0)){
+          const t=dp/(dp-dq);
+          clipped.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+        }
+      }
+      points=clipped;
+      if(points.length<3)return [];
+    }
+    return points;
+  }
+  function paintOccludedWeapon(ctx,rig,arm){
+    const mask=pommelOcclusion(rig,arm);
+    if(!mask.length)return paintWeapon(ctx);
+    ctx.save();ctx.beginPath();
+    ctx.moveTo(-144,-480);ctx.lineTo(144,-480);
+    ctx.lineTo(144,32);ctx.lineTo(-144,32);ctx.closePath();
+    for(let i=0;i<mask.length;i++){
+      const [x,y]=mask[i];
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.clip('evenodd');
+    paintWeapon(ctx);ctx.restore();
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
     const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
@@ -334,7 +376,7 @@
     // wrist cuff and bracer remain attached to the rigid projected grip.
     // Continuous glove heel underneath the palm and the flared wrist band.
     polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
-    polygon(ctx,[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]],iron,'#10131b',3);
+    polygon(ctx,bracerPlate(length),iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
     // Tapered bevels follow the actual bracer plate, not the screen.
@@ -444,7 +486,7 @@
     const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
     arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
-    paintWeapon(ctx);
+    paintOccludedWeapon(ctx,rig,right);
     fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
   }
@@ -509,7 +551,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,pommelOcclusion,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 
