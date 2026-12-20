@@ -123,11 +123,18 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 
 dialog{color:#f2e6d1;padding:0;background:linear-gradient(137deg,#1d2224 1%,#0c171a 48%,#161113 100%) padding-box,var(--frame) border-box;border:3px solid transparent;width:min(550px,94vw);max-height:89dvh;border-radius:9px;box-shadow:0 0 0 3px #0d0d0c,0 0 0 4px #ba884a,0 18px 55px #000b,inset 0 0 70px #050509b5;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826542 #171411}
 dialog::backdrop{background:#03030aab;backdrop-filter:blur(5px)}
-dialog.forge,dialog.shop{
+dialog.forge,dialog.shop,dialog.camp,dialog.pack{
   left:env(safe-area-inset-left);right:env(safe-area-inset-right);
   width:min(550px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
 }
 dialog.map{width:min(670px,94vw)}
+@media (max-width:600px),(max-height:580px){
+  dialog.pack{scroll-padding-top:50px}
+  .pack .dismiss{position:sticky;top:0;z-index:2;width:44px;height:44px;margin:0 2px -44px auto;outline-offset:-4px}
+  .pack .inner{padding:0 15px 16px}
+  .pack .inner>small,.pack .ornament{display:none}
+  .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
+}
 dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
 .inner>small{display:block;padding:0 14px;margin-bottom:9px}
@@ -159,6 +166,9 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .row{display:flex;align-items:center;text-align:left;gap:14px;background:#ffffff06;border-color:#83684480;font-size:14px;line-height:1.44;color:#c3bdaf}
 .row .sprite{height:48px;width:48px;object-fit:contain;flex-shrink:0;border-radius:5px}
 .row span{flex:1}
+/* Changing Equip to Equipped must not move another action under a second tap. */
+.pack .row>strong{flex:0 0 5em;text-align:right}
+.pack .row>span{min-width:0;overflow-wrap:anywhere}
 .row b{display:block;color:var(--light);font-size:16px;font-weight:normal}
 .row strong{color:var(--ice);font-size:12px;font-weight:normal}
 .line{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:9px 0;border-bottom:1px solid #d8b6772e;color:#dacebd}
@@ -327,6 +337,19 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 
 @media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px){
+  /* Keep the ration count and exit accessible above long camp stories. */
+  dialog.camp{scroll-padding-top:48px}
+  .camp .dismiss{position:sticky;top:0;z-index:2;width:44px;height:44px;margin:0 2px -44px auto;outline-offset:-4px}
+  .camp .inner{padding:0 12px 10px}
+  .camp .inner>small{position:sticky;top:0;z-index:1;display:grid;align-items:center;min-height:44px;margin:0 -12px 8px;padding:0 48px 0 122px;font-size:12px;letter-spacing:.08em;background:#101b1e;border-bottom:1px solid #826542}
+  .camp .inner h1{position:sticky;top:0;z-index:1;display:grid;align-items:center;width:110px;height:44px;margin:-52px 0 8px;font-size:20px}
+  .camp .ornament{display:none}
+  .camp .talisman{float:left;width:25%;margin:0 10px 6px 0}
+  .camp .talisman img{width:100%;max-width:94px}
+  .camp .inner p,.camp blockquote{font-size:15px;line-height:1.24;margin:6px 0}
+  .camp .inner .warn{clear:both;font-size:14px;padding:4px 8px}
+  .camp .choice{clear:both;min-height:44px;margin-top:6px;padding:8px 6px;font-size:14px}
+
   dialog.forge{scroll-padding-top:54px}
   .forge .dismiss{position:sticky;z-index:2;top:6px;margin:0 5px -36px auto}
   .forge .inner{padding:0 12px 10px}

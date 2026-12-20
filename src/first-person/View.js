@@ -1262,7 +1262,7 @@
       const chief=m.key==='orcChief',goblin=m.art==='goblinKing',ember=m.art==='ember';
       // The Lord can meet Macar right at the water's edge. Ease into
       // the low stance all the way down to body contact, even mid-flare.
-      const ruler=king||matron||dragon||eye||chief||goblin||ember;
+      const ruler=king||matron||dragon||eye||chief||goblin||ember||m.key==='firegiant';
       const close=ruler?clamp((4.9-dist(m,p))/(ember?4.5:3.1),0,1):0;
       const brace=close*close*(3-2*close)*Math.max(0,1-fall/.9);
       const crouch=ember ? .425 : king ? .24 : .31;
@@ -1288,6 +1288,14 @@
         return {x:x+(tx-x)*up+a*side,y:y+(ty-y)*up+b*side,z:z+lift*up};
       }
       if(m.fallenAt==null){
+        if(m.key==='firegiant'){
+          // The crest and sword guard follow the painted giant's close stance.
+          if(m.stagger){
+            const crest=anchor(226,24,423,466);
+            card('glare',crest,crest.z-.135,.27,.8,.77,.05);
+          }
+          if(m.recovery&&!m.casting)return anchor(140,244,423,466);
+        }
         if(m.key==='spiderQueen'&&m.wind&&!m.casting){
           for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);
         }
@@ -2014,7 +2022,7 @@
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
       const stance=modeled?.stance||m;
       shadow(stance,z+.032,size*.57,size*.28);
-      let proceduralContact,castingHand;
+      let proceduralContact,castingHand,paintedGiant=false;
       if(!modeled){
         if(rigged(m)){
           proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
@@ -2029,12 +2037,14 @@
         }else{
           const lift=m.attack==='Pounce' ? .27*impact : m.casting&&m.art!=='ember'&&m.art!=='undying'&&m.art!=='matron'&&m.art!=='dragon'&&m.art!=='eye'&&m.art!=='goblinKing' ? .17*coil : 0;
           castingHand=pose(m,z+.018+(quiet?0:lift),lean,stretch,quiet?1:1+.14*impact,shift,hit?[1.6,.55,.43]:1.02,0,wind);
+          paintedGiant=m.key==='firegiant';
+          if(paintedGiant)proceduralContact=castingHand;
         }
       }
       if(m.flee&&m.art==='goblinKing')flightTrail(m);
       if(m.wind&&!m.casting)card('attack',stance,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
       if(m.wind&&!m.casting&&modeled?.fangs)for(const at of modeled.fangs)fangLight(at,size,wind);
-      if(m.stagger)card('glare',stance,z+size*.9,.27,.8,.77,.05);
+      if(m.stagger&&!paintedGiant)card('glare',stance,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
         const palm=modeled&&m.art==='elf'&&root.MacarFigures.contact(m);

@@ -39,3 +39,16 @@ const a=[0,0],b=[1,0],c=[0,1],d=[-1,0],e=[0,-1];
 const touching=[{points:[a,b,c]},{points:[a,d,e]}];
 assert.deepEqual(limbOutline(touching),touching.map(f=>f.points),'Ambiguous vertex falls back');
 console.log(meshes+' sleeve meshes, '+previousEdges+' original segments, '+outlineEdges+' outline segments');
+
+
+// Two disconnected loops retain their original projected point identity.
+const separate=[{points:[a,b,c]},{points:[[4,0],[5,0],[4,1]]}];
+const separated=limbOutline(separate);
+assert.equal(separated.length,2);
+for(let j=0;j<2;j++)for(let k=0;k<3;k++)assert.equal(separated[j][k],separate[j].points[k]);
+// Duplicate directed edges must retain the original nonzero winding fallback.
+const repeated=[{points:[a,b,c]},{points:[a,b,c]}];
+assert.deepEqual(limbOutline(repeated),repeated.map(f=>f.points));
+// Opposing edges between adjacent triangles cancel, not their outer contour.
+const square=[1,1],joined=[{points:[a,b,c]},{points:[b,square,c]}];
+assert.deepEqual(limbOutline(joined),[[a,b,square,c]]);

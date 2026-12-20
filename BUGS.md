@@ -1,5 +1,17 @@
 # Defects and investigations
 
+## Hoard Watch face framing
+
+At 1.7 m during Slam, the painted Fire Giant’s eyes rose beyond a level desktop view and behind the phone combat panel. Use the close stance for the painting and follow its crest and sword guard with stagger and impact effects. Recheck on hardware with Track and free look. GiantClose covers the separate Prototype rig.
+
+## Pack equipment and drinks
+
+At 330 × 568, two taps at the lower edge of Rune Hammer could equip it and drink ale. Reserve the same width for Equip and Equipped, and show the stock with each healing range. Repeat at large text sizes and check that the drink count stays unchanged.
+
+## Camp ration cost
+
+At 480 × 280 the ration count and Close button scrolled away before Rest came into view. CampPreview checks the cost, cancellation and repeated taps. Verify a long tale with poison and dragon warnings on a phone with a display cutout.
+
 ## Field crafting after equipping gear
 
 At 480 × 280, tapping the bottom of Hide Cloak twice could spend ore on the hammer when the comparison line disappeared. Preserve recipe heights through crafting and keep the latest result visible in short landscape layouts. Check repeated edge taps after scrolling on a physical phone.

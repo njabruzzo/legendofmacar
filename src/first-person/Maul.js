@@ -281,16 +281,22 @@
     for(const {points} of faces)for(let i=0;i<points.length;i++){
       const a=points[i],b=points[(i+1)%points.length];
       const reverse=outgoing.get(b);
-      if(reverse?.delete(a)){
-        if(!reverse.size)outgoing.delete(b);
-        continue;
+      if(reverse){
+        const index=reverse.indexOf(a);
+        if(index!==-1){
+          reverse.splice(index,1);
+          if(!reverse.length)outgoing.delete(b);
+          continue;
+        }
       }
-      let next=outgoing.get(a);
-      if(!next){next=new Set();outgoing.set(a,next);}
-      if(next.has(b))return original();
-      next.add(b);
+      const next=outgoing.get(a);
+      if(next){
+        if(next.includes(b))return original();
+        next.push(b);
+      }else outgoing.set(a,[b]);
     }
-    if(!outgoing.size||[...outgoing.values()].some(next=>next.size!==1))return original();
+    if(!outgoing.size)return original();
+    for(const next of outgoing.values())if(next.length!==1)return original();
     const loops=[];
     while(outgoing.size){
       const start=outgoing.keys().next().value,points=[];
@@ -300,7 +306,7 @@
         if(!next)return original();
         points.push(point);
         outgoing.delete(point);
-        point=next.values().next().value;
+        point=next[0];
       }while(point!==start);
       if(points.length<3)return original();
       loops.push(points);
