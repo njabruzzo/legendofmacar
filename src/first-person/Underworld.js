@@ -2530,7 +2530,9 @@
         }
       }
       if(!obstructed)m.flank=0;
-      const k=velocity*dt/Math.max(1,Math.hypot(vx,vy));
+      // Stop at the last sighting instead of crossing it and reversing every frame.
+      const strideLength=goal===m.last?Math.min(velocity*dt,dist(m,goal)):velocity*dt;
+      const k=strideLength/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
       this.slide(m,vx*k,vy*k,.35);
       const rate=m.mode==='chase'?7:4;

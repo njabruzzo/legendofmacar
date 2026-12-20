@@ -32,3 +32,21 @@ test('A valid last sighting and remaining search time survive reload',()=>{
   g.enemyStep(m,.02);
   assert.equal(m.mode,'return');
 });
+
+for(const hz of [30,60,144,240])test('Pursuer plants at the last sighting until Macar reappears, '+hz+' Hz',()=>{
+  const [g,m]=reload({yaw:0,travelled:0,cd:3});
+  g.mobs=[m];
+  m.last={x:m.x,y:m.y-.37};
+  for(let i=0;i<hz;i++)g.enemyStep(m,1/hz);
+  assert.equal(m.mode,'chase');
+  assert(Math.abs(m.y-m.last.y)<1e-8);
+  assert(Math.abs(m.travelled-.37)<1e-8);
+  assert(!m.walking);
+  assert.equal(m.moveForward,0);
+  assert.equal(m.moveSide,0);
+  assert(Math.abs(m.yaw)<1e-8);
+  g.world.clear=()=>true;
+  g.enemyStep(m,1/hz);
+  assert(m.walking);
+  assert.equal(m.lost,0);
+});
