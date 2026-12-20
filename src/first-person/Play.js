@@ -684,6 +684,7 @@
     }
     displayedEnemy=enemy;
   }
+  let approachingKin=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
@@ -786,6 +787,7 @@
     // under the reticle before the next HUD update.
     promptFloor=g.s.n;
     promptRoom=g.s.ix;
+    approachingKin=!!distantKin;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -1882,7 +1884,7 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if(visible.prompt&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if((visible.prompt||approachingKin)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
