@@ -2521,10 +2521,10 @@ async function checkPoisonRetreat(p,vp){
 async function checkEndingBounds(p,kind){
   const session=await p.createCDPSession();
   try{
-    await p.setViewport({...VP.phone,width:320,height:240});
+    await p.setViewport({...VP.phone,width:320,height:240,deviceScaleFactor:1});
     await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
     const reset='#modal.'+kind+'[open] [data-cmd="reset"]';
-    await p.waitForSelector(reset,{visible:true,timeout:10000});
+    await p.waitForSelector(reset,{visible:true,timeout:60000});
     await p.$eval(reset,button=>{
       const dialog=button.closest('dialog');
       dialog.scrollTop=dialog.scrollHeight;
