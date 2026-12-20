@@ -1180,10 +1180,19 @@
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
+  function forgeTools(){
+    const {n,ix,combat}=g.s;
+    // Like Search room, this uses the room's single roll, even facing the anvil.
+    return !combat&&g.room.action==='forge'&&g.area.tools&&!g.floor.searched.includes(ix)
+      ?n+':'+ix:null;
+  }
   function forge(){
+    const tools=forgeTools();
+    const search=tools?simple('forgeSearch','Search tools',tools):
+      detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return '<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
+    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
@@ -1577,7 +1586,7 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
-  const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
+  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',equip:'pack',train:'hero'};
   function useTargetChanged(previous){
     // A quick turn can change the action before the next HUD update.
     // Only compare prompts inside the same room. Both flames share one rune.
@@ -1765,11 +1774,13 @@
     }
     const keep=Object.hasOwn(actionPanel,cmd);
     if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
+    if(cmd==='forgeSearch'&&(!arg||arg!==forgeTools()))return;
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
-    g.command(cmd,arg);
+    g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    if(cmd==='forgeSearch'||cmd==='craft'&&detail?.forgeResult)detail={forgeResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
@@ -1903,7 +1914,14 @@
   }
   // A swipe can suppress the next native click. Touch Use commits on
   // pointerup, so ignore the compatibility click for that same contact.
+  // Opening a dialog on release can redirect that click to a recipe or
+  // the backdrop. A fresh press or keyboard activation remains independent.
+  function followsTouchUse(e){
+    return e.detail&&mouse.usedTouch!=null&&
+      (e.pointerId==null||e.pointerId===mouse.usedTouch);
+  }
   document.addEventListener('click',e=>{
+    if(followsTouchUse(e))return;
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
@@ -1914,7 +1932,7 @@
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   modal.addEventListener('click',e=>{
-    if(e.target!==modal)return;
+    if(e.target!==modal||followsTouchUse(e))return;
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
@@ -2019,6 +2037,7 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
+    mouse.usedTouch=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
     // Discard a missed release only for the reused ID, without firing a tap.
@@ -2196,6 +2215,7 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
+        if(cmd==='use')mouse.usedTouch=tap.id;
         if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
         else activateButton(hit);
       }

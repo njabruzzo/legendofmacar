@@ -1,5 +1,7 @@
 # Current development state
 
+20 December · Six forge rooms now offer Search tools from Field crafting. FieldForgeUse covers Floor IX. It shares the room search reward and updates recipes immediately. Repeat on a phone at the Field Forge and check the Floor X draught clue.
+
 20 December · StoneHallPassage checks the Stone Lord slam across reload, a single reward, Tooth VII and travel to VIII at 30, 60 and 120 Hz. This uses fixed rolls and scripted movement. Repeat on a WebGL phone with the full party.
 
 19 December · LateBashWindow covers the stagger cutoff with and without reload. BoneSealAim and OgreBones cover inspecting bones on floors II, IV and VII. ToolBundle checks the pickaxe before and after search. Confirm visibility and depth on a WebGL phone.

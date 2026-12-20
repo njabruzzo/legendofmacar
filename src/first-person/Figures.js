@@ -536,6 +536,7 @@
       const b=transforms[palm?6:2],[u,f,w]=palm||model.contact;
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
+      buf.contactKind=palm?'cast':'strike';
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
     const out=buf.stream;
@@ -564,6 +565,16 @@
   }
   root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>{
     const buf=actors.get(m);
-    return buf?.batch.key===m.art?buf.contact:undefined;
+    if(!buf?.contact)return;
+    // Effects can query between simulation and the next modeled draw.
+    // Invalidate on phase or art changes so an old strike cannot reappear.
+    const kind=m.casting&&m.wind&&buf.model.palm?'cast':
+      m.recovery&&!m.casting?'strike':null;
+    if(buf.batch.key!==m.art||m.fallenAt!=null||m.risingAt!=null||
+      kind!==buf.contactKind){
+      buf.contact=undefined;
+      return;
+    }
+    return buf.contact;
   }};
 })(globalThis);

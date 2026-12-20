@@ -69,3 +69,36 @@ assert(contact(changing),'new model has its own contact');
 changing.recovery=0;
 draw(changing,0,2,true,0);
 assert.equal(contact(changing),undefined);
+
+// Simulation may end or change an attack before the renderer draws again.
+// Querying during that gap must not expose or later revive old contact.
+const transition={art:'elf',size:1,x:0,y:0,recovery:.42,attack:'Slam'};
+const render=()=>draw(transition,0,1,false,0);
+render();
+assert(contact(transition));
+transition.recovery=0;
+assert.equal(contact(transition),undefined);
+transition.recovery=.42;
+assert.equal(contact(transition),undefined);
+render();
+assert(contact(transition));
+transition.casting=true;
+transition.wind=.2;
+transition.attack='Cast';
+assert.equal(contact(transition),undefined);
+render();
+assert(contact(transition));
+transition.fallenAt=1;
+assert.equal(contact(transition),undefined);
+transition.fallenAt=null;
+assert.equal(contact(transition),undefined);
+render();
+assert(contact(transition));
+transition.art='orc';
+assert.equal(contact(transition),undefined);
+transition.art='elf';
+assert.equal(contact(transition),undefined);
+render();
+assert(contact(transition));
+transition.risingAt=1;
+assert.equal(contact(transition),undefined);
