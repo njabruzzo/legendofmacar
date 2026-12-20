@@ -546,24 +546,74 @@ async function checkTouchTraining(p){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
-    await p.setViewport({...original,width:640,height:360,deviceScaleFactor:1});
-    const landscape=await p.$eval(selector,talent=>{
-      const captain=document.querySelector('#party .captain');
-      const points=window.recruitment.game.points;
-      if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
-        throw Error('Missing landscape training prompt '+talent.textContent);
-      const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
-      for(const button of [talent,captain]){
-        const r=button.getBoundingClientRect();
-        if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||
-           !button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
-          throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
-      }
-      if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
-        throw Error('Training overlaps Macar '+JSON.stringify({a,b}));
-      return {talent:a.toJSON(),captain:b.toJSON()};
-    });
-    console.log('PASS landscape talent and captain are reachable '+JSON.stringify(landscape));
+    async function checkLandscape(width,height,inset=0){
+      await p.setViewport({...original,width,height,deviceScaleFactor:1});
+      const landscape=await p.$eval(selector,(talent,inset)=>{
+        const quest=document.querySelector('#quest').getBoundingClientRect();
+        if(quest.top<document.querySelector("#place").getBoundingClientRect().bottom||quest.left<inset||quest.right>innerWidth)
+          throw Error('Landscape objective outside safe area '+JSON.stringify({quest,inset}));
+        const captain=document.querySelector('#party .captain');
+        const points=window.recruitment.game.points;
+        if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
+          throw Error('Missing landscape training prompt '+talent.textContent);
+        const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
+        // At higher levels the current and maximum HP both reach three digits.
+        const hp=captain.querySelector('.bio small'),saved=hp.textContent;
+        try{
+          hp.textContent='106 / 106';
+          const range=document.createRange();
+          range.selectNodeContents(hp);
+          if(range.getClientRects().length!==1||
+             range.getBoundingClientRect().right>=captain.querySelector('.pips i').getBoundingClientRect().left)
+            throw Error('Focus overlaps health at '+innerWidth);
+        }finally{hp.textContent=saved;}
+        const members=document.querySelectorAll('#party .member:not(.fallen):not(.down)');
+        if(members.length!==5)throw Error('Expected five living party members');
+        for(const button of [talent,...members]){
+          const r=button.getBoundingClientRect();
+          if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<inset||r.right>innerWidth||
+             document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')!==button)
+            throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
+        }
+        if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
+          throw Error('Training overlaps Macar '+JSON.stringify({a,b}));
+        const stick=document.querySelector('#stick').getBoundingClientRect();
+        const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+        const party=document.querySelector('#party').getBoundingClientRect();
+        if(stick.left<inset)throw Error('Joystick inside display cutout');
+        if(!stick.width||!stamina.height||Math.max(party.bottom,stamina.bottom)>stick.top)
+          throw Error('Party crowds joystick '+JSON.stringify({party,stamina,stick}));
+        return {width:innerWidth,height:innerHeight,inset,quest:quest.toJSON(),talent:a.toJSON(),captain:b.toJSON()};
+      },inset);
+      console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
+    }
+    for(const [width,height] of [[640,360],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
+    const session=await p.createCDPSession();
+    try{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(480,280,44);
+      await p.evaluate(()=>{
+        const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
+        const pin=document.createElement('span');
+        pin.className='bearing';
+        pin.textContent='‹ Salamander Chapel 128 m';
+        const compass=document.querySelector('#compass'),original=[...compass.childNodes];
+        try{
+          quest.textContent='Descend to floor 2';
+          compass.replaceChildren(...original.filter(el=>!el.matches?.('.bearing')),pin);
+          const label=pin.getBoundingClientRect();
+          if(label.left<quest.getBoundingClientRect().right||
+             label.bottom>document.querySelector('#party').getBoundingClientRect().top)
+            throw Error('Wrapped pin crowds objective or companions');
+        }finally{
+          compass.replaceChildren(...original);
+          quest.replaceChildren(...saved);
+        }
+      });
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
   }finally{
     await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
     await p.setViewport(original);

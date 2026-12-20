@@ -49,3 +49,23 @@ for(const changes of [{walking:true,travelled:.2},{walking:false},{fallenAt:1},
 }
 assert.notStrictEqual(draw({...actor},0,4,true,0),first);
 assert.notStrictEqual(draw(actor,0,4,true,0,true),first);
+
+// A model-to-painted fallback invalidates a previously rendered strike.
+// Restoring the old art must not resurrect that stale contact.
+const changing={art:'macar',size:1,x:0,y:0,recovery:.42,attack:'Slam'};
+draw(changing,0,1,false,0);
+assert(contact(changing),'modeled strike has a contact');
+changing.art='unsupported-art';
+assert.equal(contact(changing),undefined);
+assert.equal(draw(changing,0,1,false,0),null);
+changing.art='macar';
+assert.equal(contact(changing),undefined);
+draw(changing,0,1,false,0);
+assert(contact(changing),'modeled contact restored only after drawing');
+changing.art='orc';
+assert.equal(contact(changing),undefined);
+draw(changing,0,1,false,0);
+assert(contact(changing),'new model has its own contact');
+changing.recovery=0;
+draw(changing,0,2,true,0);
+assert.equal(contact(changing),undefined);

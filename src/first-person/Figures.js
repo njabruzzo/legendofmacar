@@ -454,7 +454,11 @@
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key)){
+      // A painted/fallback actor must not expose its last modeled strike.
+      actors.delete(m);
+      return null;
+    }
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
@@ -558,5 +562,8 @@
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
     return buf.batches;
   }
-  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>{
+    const buf=actors.get(m);
+    return buf?.batch.key===m.art?buf.contact:undefined;
+  }};
 })(globalThis);

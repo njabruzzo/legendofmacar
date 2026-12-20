@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Landscape display cutouts
+
+At 480 × 280 with a 44px left inset, the objective and training link lost 32px and the resting stick lost 3px. Keep the compass dial centered and wrap the destination between the objective and notices. Recheck five portraits, training and steering on a physical phone with a cutout.
+
+## Companion taps on small landscape phones
+
+At 540 × 280 in the Ruby Den, the talent link intercepted taps on Pordum and opened Macar’s sheet. Check all five portraits and training with wrapped objectives at 480 × 280 and 540 × 280. The stamina bar must clear the resting stick.
+
 ## Short landscape party controls
 
 At 640 × 360 a wrapped objective put the training link over Macar’s portrait. Both open his sheet. Check the Ruby Den after returning with a talent point, then try the longer Chapel objective with a full party. Both controls should be legible and independently tappable.
