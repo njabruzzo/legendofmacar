@@ -1180,10 +1180,19 @@
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
+  function forgeTools(){
+    const {n,ix,combat}=g.s;
+    // Like Search room, this uses the room's single roll, even facing the anvil.
+    return !combat&&g.room.action==='forge'&&g.area.tools&&!g.floor.searched.includes(ix)
+      ?n+':'+ix:null;
+  }
   function forge(){
+    const tools=forgeTools();
+    const search=tools?simple('forgeSearch','Search tools',tools):
+      detail?.search?'<p role="status">'+attr(detail.search)+'</p>':'';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return '<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
+    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>Materials show how many you have / need.</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
@@ -1577,7 +1586,7 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
-  const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
+  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',equip:'pack',train:'hero'};
   function useTargetChanged(previous){
     // A quick turn can change the action before the next HUD update.
     // Only compare prompts inside the same room. Both flames share one rune.
@@ -1765,11 +1774,13 @@
     }
     const keep=Object.hasOwn(actionPanel,cmd);
     if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
+    if(cmd==='forgeSearch'&&(!arg||arg!==forgeTools()))return;
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
-    g.command(cmd,arg);
+    g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    if(cmd==='forgeSearch')detail={search:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
