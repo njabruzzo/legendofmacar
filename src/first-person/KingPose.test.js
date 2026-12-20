@@ -8,6 +8,7 @@ const render=new Function('g','quiet','p','quad','card','dist','clamp','root',`
   const visible=()=>true,shadow=()=>{},swingArc=()=>{},animal=()=>false,miniature=()=>false,rigged=()=>false;
   ${pose}
   ${living}
+    if(g.readContact)g.readContact(proceduralContact);
   }
 `);
 
@@ -192,4 +193,28 @@ for(const hp of [0,-1,1])for(const quiet of [true,false]){
     (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
   assert.equal(sprites>0,hp>0,'Only a living King stands on the first frame');
   assert.equal(marks>0,hp>0,'A defeated King must not show rune guard');
+}
+
+// The painted Fire Giant's stagger cue and blade follow the moving sprite,
+// including the low close stance, full impact and recoil.
+for(const yaw of [0,.8])for(const quiet of [false,true])for(const distance of [1.7,2.195,3.5,5]){
+  const p={x:0,y:0,yaw};
+  for(const recovery of [0,.46,.17])for(const stagger of [0,.6]){
+    const m={key:'firegiant',art:'giant',size:3.1,hp:12,phase:1,mode:'chase',attack:'Slam',
+      x:Math.sin(yaw)*distance,y:-Math.cos(yaw)*distance,recovery,stagger};
+    const glows=[];
+    let corners,contact;
+    render({time:2,mobs:[m],readContact:pt=>{contact=pt;}},quiet,p,
+      (key,a,b,c,d)=>{if(key==='giant')corners=[a,b,c,d];},
+      (key,pt,z,h)=>{if(key==='glare')glows.push([pt.x,pt.y,z+h/2]);},
+      (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
+    const [a,b,,top]=corners;
+    const onPixel=(u,v,pt)=>Math.hypot(...a.map((x,i)=>
+      x+(b[i]-x)*u/423+(top[i]-x)*(1-v/466)-pt[i]))<1e-7;
+    assert.equal(glows.length,stagger?1:0,'Exactly one stagger cue while stunned');
+    if(stagger)assert(onPixel(226,24,glows[0]),'Stagger cue follows hair');
+    if(recovery&&!quiet){
+      assert(contact&&onPixel(146,266,[contact.x,contact.y,contact.z]),'Contact follows the painted blade');
+    }
+  }
 }
