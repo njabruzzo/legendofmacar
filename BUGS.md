@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Camp ration cost
+
+At 480 × 280 the ration count and Close button scrolled away before Rest came into view. CampPreview checks the cost, cancellation and repeated taps. Verify a long tale with poison and dragon warnings on a phone with a display cutout.
+
 ## Field crafting after equipping gear
 
 At 480 × 280, tapping the bottom of Hide Cloak twice could spend ore on the hammer when the comparison line disappeared. Preserve recipe heights through crafting and keep the latest result visible in short landscape layouts. Check repeated edge taps after scrolling on a physical phone.

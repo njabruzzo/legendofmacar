@@ -1244,7 +1244,8 @@
       case 'pack':title='Macar’s pack';t=pack();break;
       case 'forge':title='Field crafting';t=forge();break;
       case 'camp':{
-        const fire=g.spentDragonBreaths,hero=s.party[0];
+        const fire=g.spentDragonBreaths,hero=s.party[0],food=s.bag.rations;
+        const meal=food>1?'Spend 1 of '+food+' rations':food===1?'Spend last ration':'Cold camp';
         const returning=s.party.flatMap((p,i)=>i&&p.up&&p.hp===0?
           [kin[i].name+' · '+g.restoredHealth(p,s.bag.rations>0)+' HP']:[]);
         title='Make camp';eyebrow='Day '+s.days+' · '+s.bag.rations+(s.bag.rations===1?' ration':' rations');
@@ -1253,7 +1254,7 @@
           (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
           (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
-          simple('rest','Rest until dawn','','primary');break;
+          simple('rest','Rest until dawn · '+meal,'','primary');break;
       }
       case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
