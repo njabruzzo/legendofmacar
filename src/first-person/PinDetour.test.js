@@ -43,11 +43,11 @@ test('Returning for the rite from behind the arrival lift gives a walkable beari
   for(const m of seed.mobs)m.hp=0;
   seed.cleanup();
   seed.s.found.push('holy_hammer','holy_anvil');
-  for(const reload of [false,true])for(const hz of [30,60,120])for(const run of [false,true]){
+  for(const [left,reload] of [[19,false],[19,true],[28,false]])for(const hz of [30,60,120])for(const run of [false,true]){
     let g=new Expedition(book,JSON.parse(JSON.stringify(seed.s)),()=>.5);
-    // Walk around the lift into the narrow space between it and the south wall.
-    for(const [frames,side,forward] of [[12,1,0],[23,0,-1],[12,-1,0]])
-      for(let i=0;i<frames;i++)g.walk(1/30,{side,forward});
+    // Stop directly behind the lift or continue across to the other side.
+    for(const [frames,side,forward] of [[19,1,0],[43,0,-1],[left,-1,0]])
+      for(let i=0;i<frames;i++)g.walk(1/60,{side,forward});
     const lift=g.items.find(o=>o.act==='return'&&o.ix===0);
     assert(g.p.y>lift.y&&dist(g.p,lift)<.8);
     if(reload)g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);

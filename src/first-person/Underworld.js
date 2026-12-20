@@ -1885,7 +1885,7 @@
         s.ix=a.ix;
         if(!this.floor.visited.includes(s.ix)){this.floor.visited.push(s.ix);this.fx.discover=true;this.xp(25);}
         this.guidance();
-      }else if(a.ix===0&&s.n>1&&p.y>a.anchor.y&&this.guide?.ix&&!this.guide.via&&itemInPath(this,this.guide.towards)){
+      }else if(a.ix===0&&s.n>1&&a.anchor.x===a.x&&p.y>a.anchor.y&&this.guide?.ix&&itemInPath(this,this.guide.towards)){
         // Circling behind the arrival lift can block the route without a room change.
         this.guidance();
       }
