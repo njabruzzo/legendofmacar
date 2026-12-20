@@ -684,7 +684,7 @@
     }
     displayedEnemy=enemy;
   }
-  let lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=false;
@@ -783,6 +783,8 @@
       (b&&interact.act!=='trap'&&interact.act!=='brazier'));
     // Guarded earth has no button, but a turn can put an armed plate
     // under the reticle before the next HUD update.
+    promptFloor=g.s.n;
+    promptRoom=g.s.ix;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -793,6 +795,7 @@
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
+      usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue(target);
@@ -859,7 +862,8 @@
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
-      distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
+        (coarse?' · Left thumb to move':' · W to move')+'</span>':
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
@@ -1574,31 +1578,12 @@
     else if(fx.travel)show('descend',fx.travel);
   }
   const actionPanel={trade:'shop',craft:'forge',equip:'pack',train:'hero'};
-  // Adjacent objects that can trade priority during a quick turn.
-  const competingActions=new Map();
-  function competingPair(a,b){
-    if(!competingActions.has(a))competingActions.set(a,new Set());
-    if(!competingActions.has(b))competingActions.set(b,new Set());
-    competingActions.get(a).add(b);
-    competingActions.get(b).add(a);
-  }
-  competingPair('dig','stone');
-  competingPair('dig','trap');
-  competingPair('trap','brazier');
-  competingPair('panel','remains');
-  competingPair('brazier','remains');
-  competingPair('tools','forge');
-  for(const supply of ['barrel','tools']){
-    for(const target of ['trap','panel','fallen'])competingPair(supply,target);
-  }
-  for(const target of ['tooth','hammer','anvil','ritual','smash'])competingPair('barrel',target);
   function useTargetChanged(previous){
-    if(!previous)return false;
-    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
-    if(!alternatives)return false;
+    // A quick turn can change the action before the next HUD update.
+    // Only compare prompts inside the same room. Both flames share one rune.
+    if(!previous||promptFloor!==g.s.n||promptRoom!==g.s.ix)return false;
     const current=g.nearby();
-    if(!current||current.act===previous.act)return false;
-    return (previous.dormant&&current.dormant)||alternatives.has(current.dormant?'fallen':current.act);
+    return current&&current.act!==previous.act;
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){

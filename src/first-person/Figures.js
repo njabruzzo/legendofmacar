@@ -472,6 +472,8 @@
         transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
         rear:{key:'mantles',data:stream.subarray(model.split*8)}};
+      // The renderer reads these two actor-owned batches without changing their order.
+      buf.batches=[buf.batch,buf.rear];
       actors.set(m,buf);
     }
     const {batch,points,rear}=buf;
@@ -482,7 +484,7 @@
     const cached=buf.quietAt;
     if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
       cached.yaw===yaw&&cached.size===(m.size||m.h)&&cached.spirit===m.spirit&&
-      cached.hit===clamp((m.flash||0)/.32))return [batch,rear];
+      cached.hit===clamp((m.flash||0)/.32))return buf.batches;
     // A settled corpse can be reused only at the same world transform.
     // A revival or restored actor must never inherit a frozen corpse mesh.
     const settled=buf.settledAt;
@@ -491,7 +493,7 @@
       (quiet||time-m.fallenAt>=fallDuration)&&
       settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
       settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
-      return [batch,rear];
+      return buf.batches;
     const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet);
     if(fall){
@@ -554,7 +556,7 @@
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
-    return [batch,rear];
+    return buf.batches;
   }
   root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
 })(globalThis);

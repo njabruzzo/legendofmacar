@@ -37,3 +37,15 @@ for(const art of [...Object.keys(catalog),...Object.keys(prototypeCatalog)])for(
   }
 }
 console.log(original+' -> '+unique+' skin positions; '+corners+' triangle corners; '+poses+' pose checks');
+
+// The returned batch pair is actor-owned, just like its existing mutable streams.
+// Reuse it through dynamic, reduced-motion, settled and revival paths.
+const actor={art:'macar',size:1,x:0,y:0};
+const first=draw(actor,0,0,false,0);
+for(const changes of [{walking:true,travelled:.2},{walking:false},{fallenAt:1},
+  {risingAt:3},{fallenAt:null,risingAt:null}]){
+  Object.assign(actor,changes);
+  for(const quiet of [false,true,true])assert.strictEqual(draw(actor,0,4,quiet,0),first);
+}
+assert.notStrictEqual(draw({...actor},0,4,true,0),first);
+assert.notStrictEqual(draw(actor,0,4,true,0,true),first);

@@ -546,10 +546,36 @@ async function checkTouchTraining(p){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS narrow phone talent tap with five portraits '+JSON.stringify(layout));
+    await p.setViewport({...original,width:640,height:360,deviceScaleFactor:1});
+    const landscape=await p.$eval(selector,talent=>{
+      const captain=document.querySelector('#party .captain');
+      const points=window.recruitment.game.points;
+      if(!points||talent.textContent!=='+ '+points+' talent points · Tap to train')
+        throw Error('Missing landscape training prompt '+talent.textContent);
+      const a=talent.getBoundingClientRect(),b=captain.getBoundingClientRect();
+      for(const button of [talent,captain]){
+        const r=button.getBoundingClientRect();
+        if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||
+           !button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
+          throw Error('Inaccessible landscape control '+button.getAttribute('aria-label'));
+      }
+      if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
+        throw Error('Training overlaps Macar '+JSON.stringify({a,b}));
+      return {talent:a.toJSON(),captain:b.toJSON()};
+    });
+    console.log('PASS landscape talent and captain are reachable '+JSON.stringify(landscape));
   }finally{
     await p.evaluate(value=>{window.recruitment.game.s.lv=value;},level);
     await p.setViewport(original);
   }
+}
+
+// Scripted movement can finish before the HUD has painted the new action.
+async function waitForUsePrompt(p,act){
+  await p.waitForFunction(expected=>{
+    const item=window.recruitment.game.nearby();
+    return item?.act===expected&&document.querySelector('#prompt [data-cmd="use"]')?.getAttribute('aria-label')===item.label;
+  },{timeout:15000},act);
 }
 
 async function checkCandleRoute(p,vp){
@@ -563,6 +589,7 @@ async function checkCandleRoute(p,vp){
   });
   try{
     if(vp==='phone')await p.setViewport({...original,width:320,height:568});
+    await waitForUsePrompt(p,'candle');
     await p.keyboard.press('e');
     const selector='#modal[open] [data-cmd="pin"][data-arg="6"]';
     await p.waitForSelector(selector,{visible:true,timeout:8000});
@@ -642,6 +669,7 @@ async function checkRemainingKin(p,vp){
         }
         throw Error('Could not approach '+key);
       },key);
+      await waitForUsePrompt(p,key);
       await p.keyboard.press('e');
       try{
         // The game caps elapsed time per frame on slow software renderers.
@@ -1016,25 +1044,45 @@ async function checkGuardCaption(p,vp){
         const focus=document.querySelector('#focus'),focusHidden=focus.hidden;
         const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
         try{
-          game.classList.add('battle');
           const portrait=innerHeight>=innerWidth;
-          const stick=document.querySelector('#stick').getBoundingClientRect();
-          const actions=document.querySelector('#actions').getBoundingClientRect();
-          if(!stick.width||!actions.height)throw Error('Touch controls hidden');
           const range=document.createRange();
-          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
-            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
-            hint.textContent=warning+' · Poisoned';
-            range.selectNodeContents(hint);
+          function checkCaption(label){
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(!stick.width||!actions.height)throw Error('Touch controls hidden');
+            range.selectNodeContents(label);
             const lines=range.getClientRects();
-            if(!lines.length)throw Error('Missing guard caption');
+            if(!lines.length)throw Error('Missing caption '+label.textContent);
             for(const line of lines){
               const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
               const dx=Math.max(0,line.left-x,x-line.right);
               const dy=Math.max(0,line.top-y,y-line.bottom);
-              if(Math.hypot(dx,dy)<stick.width/2||line.left<0||line.right>innerWidth||line.bottom>actions.top)
-                throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
+              if(!line.height||line.top<0||Math.hypot(dx,dy)<stick.width/2||
+                 line.left<0||line.right>innerWidth||line.bottom>actions.top)
+                throw Error('Obstructed '+label.textContent+' '+JSON.stringify({line,stick,actions}));
             }
+          }
+          // A distant brother has no Use button and no combat caption styling.
+          game.classList.remove('battle','giant');
+          prompt.replaceChildren();
+          hint.innerHTML='<span class="kin-approach">Move closer to Fendur · Left thumb to move</span>';
+          checkCaption(hint.firstElementChild);
+          if(!portrait){
+            // Keep a 160px opening around the reticle for the tool pile.
+            prompt.innerHTML='<button class="interact tool-search" data-cmd="use"><kbd>E</kbd>Search tools</button>';
+            const button=prompt.firstElementChild,box=button.getBoundingClientRect();
+            const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(box.left<innerWidth/2+80||box.right>innerWidth||box.top<0||box.bottom>actions.top||
+               !box.width||!box.height||!button.contains(hit))
+              throw Error('Obstructed tool search '+JSON.stringify({box,actions}));
+            prompt.replaceChildren();
+          }
+          game.classList.add('battle');
+          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
+            hint.textContent=warning+' · Poisoned';
+            checkCaption(hint);
           }
           focus.hidden=false;
           for(const [name,health,armor,ward] of [
@@ -1072,7 +1120,7 @@ async function checkGuardCaption(p,vp){
         }
       });
     }
-    console.log('PASS poisoned guard captions clear phone controls');
+    console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }
 

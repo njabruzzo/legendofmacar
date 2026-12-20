@@ -1,5 +1,29 @@
 # Defects and investigations
 
+## Short landscape party controls
+
+At 640 × 360 a wrapped objective put the training link over Macar’s portrait. Both open his sheet. Check the Ruby Den after returning with a talent point, then try the longer Chapel objective with a full party. Both controls should be legible and independently tappable.
+
+## Finding unsearched tools
+
+A stationary cyan wisp extends the painted glow above unsearched tools in the current room. ToolBundle checks quiet mode, combat, search and reload. Verify on a WebGL phone in II/9 at level aim and while looking down. The resting arm still covers much of the pick at level aim.
+
+## Search tools in landscape
+
+On short landscape phones the Search tools button could hide the pickaxe. Check the south approach in II/9, VIII/7 and IX/5 at level pitch. The prompt should clear the center of the pile and a single tap should search the pile. Verify on a phone with a display cutout.
+
+## Approach hints on short phones
+
+ApproachKin and the Chrome caption check cover the hint when a brother is out of reach. On a 320 × 480 phone, face Fendur from the entrance seal and check that the resting stick clears both lines. Turn away and verify ordinary captions return.
+
+## Turning between nearby objects
+
+FendurTurn checks both directions between Fendur and the seal in the Deep Seam. Verify on a phone that a quick turn before tapping updates the prompt without recruiting Fendur or opening the seal. A tap on the updated prompt should act immediately.
+
+## Quick turns by a brazier
+
+BrazierTurn checks both directions between a shared rune and a seal, toy, forge or chest. On a phone, turn from the seal in Froren’s Anvil to a flame and tap before the prompt updates. Only the next tap should draw the rune.
+
 ## Phone encounter stats
 
 At 320 × 480 the health and range units wrapped when the Fire Giant attack cue cleared. The Chrome smoke test checks a two-digit range against the Ruby Guardian and the warded Undying King. At 640 × 360 it also checks that the rune ward fits between health and range. Verify on a phone while using Track during an attack.
