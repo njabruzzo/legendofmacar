@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash']);
+  const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
   function savedHealth(value){
@@ -2993,14 +2993,11 @@
             (contacts??=[]).push(foe.wind);
         }
       }
-      // Resolve Orbo's bash before a later swing or cast in this step.
-      // Enemies still win ties. Only a successful hit can interrupt.
+      // Resolve committed companion actions at contact. A prayer can prevent
+      // a lethal hit and a bash can open a riposte before the maul lands.
+      // Enemies still win ties. kinStep validates each target at contact.
       if(this.s.combat)for(const a of this.company){
-        const m=a.enemy;
-        // Cleanup can remove a hunter before Orbo finishes his windup.
-        if(a.ally===3&&a.wind>0&&windDue(m?.wind,dt)&&beforeExpiry(a.wind,m.wind)&&
-            m.hp>0&&m.mode==='chase'&&this.mobs.includes(m)&&!this.suspended(m))
-          (contacts??=[]).push(a.wind);
+        if(a.ally&&a.wind>0&&beforeExpiry(a.wind,dt))(contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
       // at the same instant across frame rates.
