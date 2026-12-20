@@ -209,3 +209,25 @@ for(const floor of [6,9])for(const coarse of [false,true]){
     assert.doesNotMatch(hint(),/exposed/);
   });
 }
+
+for(const [floor,name] of [[5,'Lightning'],[6,'Flare'],[9,'Dragon fire']]){
+  test(name+' dodge prompt saves Macar even inside the impact area',async()=>{
+    const g=await encounter(floor);
+    g.timers.shield=0;
+    g.recordShield();
+    for(const dodge of [false,true]){
+      const {game:h,elements,frame}=await restorePlay(g,id+'.checkpoint');
+      warning(h).remaining=.13;
+      h.p.stamina=22;
+      frame(70);
+      assert.ok(elements.hint.innerHTML.includes(name+' · Dodge now'),elements.hint.innerHTML);
+      const hp=h.s.party[0].hp;
+      if(dodge)h.dodge(1,0);
+      for(let i=0;i<7&&warning(h)?.remaining>.02;i++)h.tick(.02);
+      assert(h.galleryDanger||h.flareDanger||h.breathDanger);
+      h.tick(.02);
+      assert.equal(warning(h),null);
+      assert.equal(h.s.party[0].hp<hp,!dodge);
+    }
+  });
+}
