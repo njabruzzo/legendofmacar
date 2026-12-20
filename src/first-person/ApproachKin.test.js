@@ -13,6 +13,7 @@ for(const coarse of [false,true]){
       Object.assign(g.p,{yaw,x:body.x-4*Math.sin(yaw),y:body.y+4*Math.cos(yaw)});
       frame(80);
       assert.equal(g.nearby(),null);
+      assert.match(elements.hint.innerHTML,/class="kin-approach"/);
       assert.match(elements.hint.innerHTML,new RegExp('Move closer to '+name));
       assert.doesNotMatch(elements.prompt.innerHTML,/Awaken/);
       g.command('use');
@@ -20,10 +21,10 @@ for(const coarse of [false,true]){
       Object.assign(g.p,{x:body.x-2.5*Math.sin(yaw),y:body.y+2.5*Math.cos(yaw)});
       frame(80);
       assert.match(elements.prompt.innerHTML,new RegExp('Awaken '+name));
-      assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
+      assert.doesNotMatch(elements.hint.innerHTML,/Move closer|kin-approach/);
     }
     Object.assign(g.p,start,{yaw:Math.PI});
     frame(80);
-    assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
+    assert.doesNotMatch(elements.hint.innerHTML,/Move closer|kin-approach/);
   });
 }

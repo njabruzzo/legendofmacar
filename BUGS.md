@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Approach hints on short phones
+
+ApproachKin and the Chrome caption check cover the hint when a brother is out of reach. On a 320 × 480 phone, face Fendur from the entrance seal and check that the resting stick clears both lines. Turn away and verify ordinary captions return.
+
 ## Turning between nearby objects
 
 FendurTurn checks both directions between Fendur and the seal in the Deep Seam. Verify on a phone that a quick turn before tapping updates the prompt without recruiting Fendur or opening the seal. A tap on the updated prompt should act immediately.
