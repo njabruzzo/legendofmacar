@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Shared brazier charge
+
+Use now explains when runes are full or both braziers have already spent their shared rune. DrawRune covers both flames on Floor IX and stepping beyond reach. Check the Draw prompt near the action bar on landscape phones with a bottom inset.
+
 ## Matron Hall touch controls
 
 On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 Track still covers the Matron’s brow at 8 m.
