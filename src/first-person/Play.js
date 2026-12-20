@@ -2248,7 +2248,11 @@
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
         if(cmd==='use')mouse.usedTouch=tap.id;
-        if(cmd==='dodge'&&tap.direction)dispatch(cmd,tap.direction);
+        if(cmd==='dodge'&&tap.direction){
+          // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
+          const {side,forward}=inputs();
+          dispatch(cmd,{side:side+tap.direction.side,forward:forward+tap.direction.forward});
+        }
         else activateButton(hit);
       }
       return;

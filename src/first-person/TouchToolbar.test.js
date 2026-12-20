@@ -15,7 +15,7 @@ async function heldStick(){
   touch('pointerdown',1,120,280);
   touch('pointermove',1,156,280);
   frame();
-  return {g,button,document,touch};
+  return {g,button,document,touch,listeners:l};
 }
 
 test('Second finger dodges in the direction held by the movement thumb',async()=>{
@@ -121,4 +121,21 @@ for(const cancel of [false,true])test('Replacing the movement thumb before Dodge
   assert.equal(g.timers.evade,0);
   touch('pointerup',2,730,300);
   assert(cancel?g.dash.y>.99:g.dash.x<-.99);
+});
+
+for(const key of ['w','ArrowUp'])test('Holding '+key+' keeps a diagonal Dodge in either touch release order',async()=>{
+  const dash=async stickFirst=>{
+    const {g,touch,listeners}=await heldStick();
+    listeners.keydown({key,preventDefault(){}});
+    touch('pointerdown',2,730,300);
+    if(stickFirst)touch('pointerup',1,156,280);
+    touch('pointerup',2,730,300);
+    if(!stickFirst)touch('pointerup',1,156,280);
+    return g.dash;
+  };
+  const expected=await dash(false);
+  assert(expected.x>.6&&expected.y<-.6);
+  const actual=await dash(true);
+  assert.equal(actual.x,expected.x);
+  assert.equal(actual.y,expected.y);
 });
