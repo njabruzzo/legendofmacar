@@ -548,7 +548,11 @@
   function gazeHint(){
     const gaze=g.eyeGaze;
     if(!gaze)return '';
-    if(g.suppressed)return 'Magic blocked · Strike or flank';
+    if(g.suppressed){
+      const target=g.maulTarget;
+      if(target&&g.canCounter(target,true))return 'Magic blocked · Strike or flank';
+      return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
+    }
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     const opening=gaze.open?'Outside the gaze':'Eye shut';
     if(g.strikeDelay)return opening+' · Recovering';
@@ -999,9 +1003,13 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  function airborneRuneTarget(){
+    const target=g.galleryStrike&&g.aim(g.runeReach,.35);
+    return target&&g.suspended(target);
+  }
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay;
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay&&!(i<3&&airborneRuneTarget());
   }
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
@@ -1012,7 +1020,13 @@
     if(g.timers.stun===delay)return 'recover from the stun';
     return g.timers.evade===delay?'finish dodging':'finish your attack';
   }
-  function runeNote(){
+  function runeNote(explainFocus=true){
+    const recharge=explainFocus&&!g.s.focus?'<p class="sub">Hit or block to recover a rune.</p>':'';
+    return recharge+runeRestriction();
+  }
+  function runeRestriction(){
+    if(!g.strikeDelay&&airborneRuneTarget())
+      return '<p class="sub">Wait for the Matron to land or aim at another foe before casting an offensive rune.</p>';
     if(!g.strikeDelay)return gazeNote();
     const action=runeRecoveryAction();
     return '<p class="sub">Resume play to '+action+' before casting a rune. '+recoveryTime(g.strikeDelay)+'.</p>'+gazeNote();
@@ -1070,7 +1084,7 @@
       s.combat?'Leave combat and rest at camp to call this spirit back.':'Rest at camp to call this spirit back.';
     const model='<figure class="turntable" hidden><canvas width="544" height="544" aria-label="'+k.name+' miniature"></canvas>'+
       '<label>Rotate <input type="range" min="-180" max="180" step="3" value="0" aria-label="Rotate '+k.name+'"></label></figure>';
-    return (s.combat||prayerKnown?runeNote():gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
+    return (s.combat||prayerKnown?runeNote(!prayerKnown):gazeNote())+'<div class="sheet">'+model+pic(k.key)+'<div><h3>'+k.job+' · Level '+s.lv+'</h3><p>'+prayerHint+status+'</p>'+line('Armor class',g.ac(i))+line('Damage',i?'1d6 + 1':'1d8 + '+(4+g.bonus))+
       '<h3>'+k.power+'</h3><p>'+powerInfo(i)+'</p></div></div><div class="stats">'+stats+'</div>'+(!i?talents():'')+
       (guide!==null&&!s.combat?simple('guide',guide===0?'Walk alone':'Let '+k.name+' lead',guide):'')+
       (revive?simple('power','Cast Stone prayer · 1 rune',4,'primary'):
@@ -1292,6 +1306,9 @@
         detail=resetSnapshot();
         title='Start again?';
         t=detail.includes(undefined)?'<p><strong>Saved progress could not be read.</strong> Starting again may erase it. Cancel and reload to try reading it again.</p>':'';
+        if(detail[0]!=null&&detail[0]!==expectedSave){
+          t+='<p><strong>The saved expedition differs from this session.</strong> Starting again will replace that save. Cancel and reload to review it first.</p>';
+        }
         t+='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'checkpointChanged':
         title='Checkpoint not loaded';
@@ -1795,7 +1812,8 @@
     try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
-    const tier=staminaTier(),guarding=g.guarding;
+    const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
+    const dodgeReady=g.canDodge;
     const input=inputs(elapsed>0);
     // A complete stick drag can fall between frames. Spend only its deflected
     // time within the existing simulation budget, never as an extra tick.
@@ -1833,7 +1851,7 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
-    else if(guarding!==g.guarding||tier!==staminaTier())hud();
+    else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
     else if(shownDoses!==Math.ceil(g.timers.poison/2)||
       shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
     // Crossing a hazard boundary changes the safe action immediately.
