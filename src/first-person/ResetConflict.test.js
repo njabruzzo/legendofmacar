@@ -76,3 +76,26 @@ for(const slot of [id,id+'.safe'])test('Reset warns before replacing unread prog
   click('menu');click('reset');
   assert.doesNotMatch(h.elements.modal.innerHTML,/could not be read/);
 });
+
+test('Reset identifies newer progress saved before confirmation opens',async()=>{
+  const data=new Map();
+  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+  const first=await boot({localStorage});
+  first.game.s.days=4;
+  first.listeners.pagehide({});
+  const second=await boot({localStorage});
+  const click=cmd=>first.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  click('menu');
+  second.game.s.days=19;
+  second.listeners.pagehide({});
+  const before=new Map(data);
+  click('reset');
+  assert.match(first.elements.modal.innerHTML,/saved expedition differs from this session/);
+  assert.match(first.elements.modal.innerHTML,/manual checkpoint intact/);
+  click('close');
+  first.listeners.pagehide({});
+  assert.deepEqual(data,before);
+  const current=await boot({localStorage});
+  current.listeners.click({target:{closest:()=>({dataset:{cmd:'reset'}})},detail:1});
+  assert.doesNotMatch(current.elements.modal.innerHTML,/differs from this session/);
+});
