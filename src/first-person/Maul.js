@@ -194,19 +194,19 @@
   };
   const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
   const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
-  function upperArmMesh(elbow,left){
+  function upperArmMesh(elbow,left,includeNormals=true){
     const shoulder=shoulderAnchor(left);
     const start=unprojectArm(elbow,elbow.z??1.35),end=unprojectArm(shoulder,1.0);
-    return limbMesh(start,end,armRingProfile,1.3,1);
+    return limbMesh(start,end,armRingProfile,1.3,1,includeNormals);
   }
   // The padded forearm spans the wrist and elbow in the same camera space
   // as the skeletal upper arm. The final ring overlaps the elbow cap.
   const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
-  function forearmMesh(hand,elbow){
+  function forearmMesh(hand,elbow,includeNormals=true){
     return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
-      forearmProfile,1.3,1.3);
+      forearmProfile,1.3,1.3,includeNormals);
   }
-  function limbMesh(start,end,profile,nearDepth,farDepth){
+  function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals){
     const delta=sub3(end,start),axis=unit3(delta);
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     const centers=[],rings=[],faces=[];
@@ -243,7 +243,10 @@
         cz+=vertex[2]/vertices.length;
       }
       if(normal[0]*cx+normal[1]*cy+normal[2]*cz>=0)return; // back face
-      faces.push({normal:unit3(normal),points:vertices.map(projected)});
+      // The compound silhouette renderer uses points only. Preserve normalized
+      // normals for geometry inspection, without computing them in paint.
+      faces.push(includeNormals?{normal:unit3(normal),points:vertices.map(projected)}:
+        {points:vertices.map(projected)});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
       const n=(j+1)%armSides;
@@ -259,7 +262,7 @@
     // A transverse cloth gradient restores curved lighting across the sleeve.
     const {near,far}=sleeveGeometry(elbow,left);
     const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
-    fillLimb(ctx,upperArmMesh(elbow,left),sleeve);
+    fillLimb(ctx,upperArmMesh(elbow,left,false),sleeve);
   }
   function fillLimb(ctx,mesh,shade){
     ctx.beginPath();
@@ -359,7 +362,7 @@
       elbow.x+nx*60,elbow.y+ny*60,
       left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
         ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
-    const padding=forearmMesh(hand,elbow);
+    const padding=forearmMesh(hand,elbow,false);
     fillLimb(ctx,padding,cloth);
     // Reuse the projected padding path as a clip before changing coordinates.
     // A crease must never extend into the exposed wrist or beyond the sleeve.
