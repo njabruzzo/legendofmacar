@@ -57,6 +57,7 @@
         }
         return false;
       }
+      if(obj===g?.s&&obj.combat)obj=g.combatSnapshot();
       // Keep a fight and its retry history in the same atomic storage write.
       const saved=(key===saveId||key===checkpoint)&&needsRetry(obj)?
         {...cleanState(obj),_retry:{kind:retryKind,state:JSON.parse(lastSafe)}}:obj;

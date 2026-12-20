@@ -156,3 +156,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Mixed controls · TouchToolbar checks both release orders for a diagonal dodge using W or Up with the touch stick. Check the same gesture with a tablet keyboard.
 
 - Stick sprint · HeldStick checks distance and stamina when a held thumb crosses the sprint threshold in either direction late in a 100 ms frame. Repeated crossings while holding the stick retain their individual durations, including before the first movement frame. Check a quick walk, sprint and walk sequence on a phone.
+
+- Combat saves · SavedKinWind checks pagehide before Orbo and Talpor land attacks, including ties, separate targets, legacy saves and damaged records. Verify the final pose before impact on device. Optional combat.kinWind stores only pending actions and is consumed on load.
