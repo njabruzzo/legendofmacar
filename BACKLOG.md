@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Guard break · GuardBreakHint checks the poison label through the final dose with and without dodge stamina. Check the combined prompt on a narrow phone.
+
 - Touch sneak · TouchSneak checks a 30 ms drag between frames. On a phone, tap the stick then make a short drag near a patrol. Verify a quiet step and no sprint on release.
 
 - Maul reach · MaulReachHint tests keyboard and touch advice when a swing falls short. Check notice readability on a phone during the Eye’s glare and with empty focus.

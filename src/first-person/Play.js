@@ -766,7 +766,8 @@
       return;
     }
     if(b&&t.stun>0){
-      set('hint',g.canDodge?'Guard broken · Dodge':'Guard broken · Step clear');
+      const action=g.canDodge?'Dodge':'Step clear';
+      set('hint','Guard broken · '+action+(shownDoses?' · Poisoned':''));
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
