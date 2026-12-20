@@ -461,9 +461,13 @@
     for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
       polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
       polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
+      // The two separated rivets share a fill. Start each circle with
+      // its own subpath so Canvas cannot connect them with a stray edge.
+      ctx.beginPath();
       for(const x of [-w+7,w-7]){
-        ctx.beginPath();ctx.arc(x,y+7,2.5,0,Math.PI*2);ctx.fillStyle='#54361b';ctx.fill();
+        ctx.moveTo(x+2.5,y+7);ctx.arc(x,y+7,2.5,0,Math.PI*2);
       }
+      ctx.fillStyle='#54361b';ctx.fill();
     }
     const mid=(end+44)*.5;
     polygon(ctx,[[0,52],[16,mid],[0,end-5],[-16,mid]],brass,'#422913');
