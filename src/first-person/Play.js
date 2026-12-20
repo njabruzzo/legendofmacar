@@ -1135,7 +1135,9 @@
           name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
       }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
       '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
-      line('Rations',b.rations)+(s.combat?'':simple('forge','Field crafting'))+line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
+      line('Rations',b.rations)+(s.combat?'':'<div class="choices">'+
+        simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
+      line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
   }
@@ -1269,7 +1271,8 @@
           (returning.length?'<p>Returning at dawn<br>'+returning.join('<br>')+'</p>':'')+
           (hero.hp<hero.max?'<p>Macar · '+hero.hp+' → '+g.restoredHealth(hero,s.bag.rations>0)+' HP at dawn</p>':'')+
           (fire?'<p class="warn">The red dragon has '+fire.remaining+' of '+fire.total+' breaths left today. Rest restores them at dawn.</p>':'')+
-          simple('rest','Rest until dawn · '+meal,'','primary');break;
+          simple('rest','Rest until dawn · '+meal,'','primary')+
+          (arg==='pack'?simple('pack','Back to pack','camp'):'');break;
       }
       case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
@@ -1328,10 +1331,10 @@
             '<p>Drag with your left thumb to move and your right to look. Push the stick all the way forward to sprint.</p>'+
             '<p><b>Sneak</b> · Tap the stick, then immediately touch it again and drag. Keep your thumb down and tap Strike with the other hand to ambush. Lift your thumb to stop sneaking.</p>'+
             '<p>Tap a prompt to interact or Track to follow a foe. Hold Strike to keep attacking. Hold Block to guard or move and tap Dodge. Tap Rune for a ranged attack or Spells for other powers.</p>'+
-            '<p>Open the menu to search a room, make camp or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo. During a solo fight, tap a living companion’s portrait to call the company back.</p>':
+            '<p>Make camp from your pack or the menu. Open the menu to search a room or gather the company. Tap a companion’s portrait to choose a guide. Tap your guide’s portrait and choose Walk alone to travel solo. During a solo fight, tap a living companion’s portrait to call the company back.</p>':
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
-          line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+
+          line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+'<p>From the pack, press T to preview camp. Press I or P to return without resting.</p>'+
           line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
           '<p>Hold 1 to keep striking. Hold 2 to block.</p>'+
           '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
@@ -1443,6 +1446,12 @@
       }
     }
     modal.scrollTop=0;
+    if(kind==='pack'&&arg==='camp'){
+      const camp=modal.querySelector('[data-cmd="camp"]');
+      camp?.focus();
+      camp?.scrollIntoView?.({block:'nearest'});
+      return;
+    }
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   }
   let sceneLost=false,graphicsRetry=false;
@@ -1624,6 +1633,8 @@
       return;
     }
     if(!g||sceneLost)return;
+    if(cmd==='camp'&&arg==='pack'&&panel!=='pack')return;
+    if(cmd==='pack'&&arg==='camp'&&(panel!=='camp'||detail!=='pack'))return;
     // A delayed activation must still belong to the open encounter.
     if(cmd==='check'||cmd==='bait'){
       if(panel!=='approach'||arg!==detail)return;
@@ -2035,6 +2046,8 @@
       else if(panel==='powers'&&/^[1-5]$/.test(k)){
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
+      else if(panel==='pack'&&keys[k]==='camp')dispatch('camp','pack');
+      else if(panel==='camp'&&detail==='pack'&&keys[k]==='pack')dispatch('pack','camp');
       else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
       else if(k==='e'&&(panel==='speech'||panel==='remains'||panel==='candle'||panel==='stone'))close();
       return;
