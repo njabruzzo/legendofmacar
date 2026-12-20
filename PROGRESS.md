@@ -1,5 +1,7 @@
 # Current development state
 
+20 December · TradeStock covers the one piece of starmetal needed for the Star-Peen Hammer. Noz stops selling ore when the party has enough or owns the hammer. Found ore and saved stacks stay intact. Check the trader and forge with a display cutout on either side.
+
 20 December · PackCraft checks that Field crafting reports the latest recipe result inside the dialog and clears it on reopening. Check repeated brewing on a small phone after finding the Floor X secret-wall clue.
 
 20 December · Six forge rooms now offer Search tools from Field crafting. FieldForgeUse covers Floor IX. It shares the room search reward and updates recipes immediately. Repeat on a phone at the Field Forge and check the Floor X draught clue.

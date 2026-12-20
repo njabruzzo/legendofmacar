@@ -1276,8 +1276,11 @@
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';
         t='<div class="sheet">'+pic('noz')+'<blockquote>“The king owns everything in these tunnels. I just help it change hands.”</blockquote></div>'+
-          MacarFirst.tradeGoods.map(({id,name,cost})=>
-            simple('trade',name+' · '+cost+' gold · In pack '+s.bag[id],id,'',s.bag.gp<cost)).join('')+
+          MacarFirst.tradeGoods.map(({id,name,cost})=>{
+            const limit=g.tradeLimit(id);
+            const label=name+' · '+cost+' gold · In pack '+s.bag[id]+(limit?' · '+limit:'');
+            return simple('trade',label,id,'',!!limit||s.bag.gp<cost);
+          }).join('')+
           (s.flags.bronze?simple('trade','Sell bronze tooth · 50 gold','bronze'):'');break;
       case 'travel':
         title='The lift';t='<p>'+toothWarning()+'Choose a floor you’ve reached.</p>'+floors.map((name,n)=>n&&Object.hasOwn(s.floors,n)?simple('go',roman(n)+' · '+name,n,'',n===s.n):'').join('');break;

@@ -536,6 +536,12 @@
       this.restore(fed);this.fx.heal=true;
       this.say(fed?'Day '+s.days+' · The company shares a meal. Health and runes restored.':'Day '+s.days+' · A cold camp restores 40% health and your runes.');
     }
+    // The Star-Peen Hammer is the only field recipe that uses starmetal.
+    tradeLimit(id){
+      if(id!=='starmetal')return '';
+      if(this.s.gear.includes('star_hammer'))return 'Star-Peen Hammer owned';
+      return this.s.bag.starmetal>0?'Enough for the Star-Peen Hammer':'';
+    }
     craftBridge(){
       const s=this.s;
       return {getResource:k=>s.bag[k]||0,
@@ -851,7 +857,7 @@
           if(i==='bronze'&&s.flags.bronze){s.flags.bronze=false;s.bag.gp+=50;this.say('Noz trades 50 gold for the bronze tooth.');}
           else{
             const item=tradeGoods.find(good=>good.id===i);
-            if(!item)break;
+            if(!item||this.tradeLimit(i))break;
             const {cost}=item;
             if(s.bag.gp>=cost){s.bag.gp-=cost;s.bag[i]++;this.say('Noz pockets '+cost+' gold.');}
           }break;
