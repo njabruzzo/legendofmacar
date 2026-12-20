@@ -1026,25 +1026,34 @@ async function checkGuardCaption(p,vp){
         const focus=document.querySelector('#focus'),focusHidden=focus.hidden;
         const saved=[hint,prompt,notice,focus].map(el=>[el,[...el.childNodes]]);
         try{
-          game.classList.add('battle');
           const portrait=innerHeight>=innerWidth;
-          const stick=document.querySelector('#stick').getBoundingClientRect();
-          const actions=document.querySelector('#actions').getBoundingClientRect();
-          if(!stick.width||!actions.height)throw Error('Touch controls hidden');
           const range=document.createRange();
-          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
-            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
-            hint.textContent=warning+' · Poisoned';
-            range.selectNodeContents(hint);
+          function checkCaption(label){
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(!stick.width||!actions.height)throw Error('Touch controls hidden');
+            range.selectNodeContents(label);
             const lines=range.getClientRects();
-            if(!lines.length)throw Error('Missing guard caption');
+            if(!lines.length)throw Error('Missing caption '+label.textContent);
             for(const line of lines){
               const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
               const dx=Math.max(0,line.left-x,x-line.right);
               const dy=Math.max(0,line.top-y,y-line.bottom);
-              if(Math.hypot(dx,dy)<stick.width/2||line.left<0||line.right>innerWidth||line.bottom>actions.top)
-                throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
+              if(!line.height||line.top<0||Math.hypot(dx,dy)<stick.width/2||
+                 line.left<0||line.right>innerWidth||line.bottom>actions.top)
+                throw Error('Obstructed '+label.textContent+' '+JSON.stringify({line,stick,actions}));
             }
+          }
+          // A distant brother has no Use button and no combat caption styling.
+          game.classList.remove('battle','giant');
+          prompt.replaceChildren();
+          hint.innerHTML='<span class="kin-approach">Move closer to Fendur · Left thumb to move</span>';
+          checkCaption(hint.firstElementChild);
+          game.classList.add('battle');
+          if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
+            'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
+            hint.textContent=warning+' · Poisoned';
+            checkCaption(hint);
           }
           focus.hidden=false;
           for(const [name,health,armor,ward] of [
@@ -1082,7 +1091,7 @@ async function checkGuardCaption(p,vp){
         }
       });
     }
-    console.log('PASS poisoned guard captions clear phone controls');
+    console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
 }
 

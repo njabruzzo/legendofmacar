@@ -861,7 +861,8 @@
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
-      distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+(coarse?' · Left thumb to move':' · W to move'):
+      distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
+        (coarse?' · Left thumb to move':' · W to move')+'</span>':
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
