@@ -506,3 +506,7 @@ StaleTab checks menu advice when a newer autosave or write failure coincides wit
 ## Goblin escort sighting
 
 GoblinFlight checks that the fleeing King reports Macar to his guard behind the south pillar and preserves the previous report when the north pillar hides Macar from both.
+
+## Awakening beside a pinned route
+
+AwakeningCompass checks visible and accessible directions when Talpor is within reach and the compass points to a map pin. Clearing the pin restores guidance to Fendur.

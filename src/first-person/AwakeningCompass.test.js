@@ -64,6 +64,13 @@ for(const coarse of [true,false])test('Awakening directions respect a different 
   assert.match(elements.hint.innerHTML,/aria-description="[^"]*Talpor is within reach/);
   assert.match(elements.hint.innerHTML,/<br>Talpor is within reach/);
   assert.doesNotMatch(elements.hint.innerHTML,/Fendur/);
+  g.command('pin',1);
+  frame(80);
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.match(elements.hint.innerHTML,/<br>Talpor is within reach\. Compass follows your map pin\./);
+  assert.match(elements.hint.innerHTML,/aria-description="[^"]*Talpor is within reach\. Compass follows your map pin\./);
+  assert.doesNotMatch(elements.hint.innerHTML,/Follow the compass diamond next/);
+  g.command('pin',1);
   Object.assign(g.p,start);
   g.p.yaw=initial;
   frame(80);
