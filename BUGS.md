@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Repeat taps after searching or drawing a rune
+
+A quick second tap could open a hidden seal or the Field Forge behind Macar. Apply the same one-tap protection as pressure plates when the search or rune draw succeeds. Turning to the new target, using E or tapping again remains available.
+
 ## Interaction prompts during a drag
 
 A held touch or mouse drag could leave the old action on screen until release or the next timed refresh. Refresh lost actions and approach hints on the first frame. Keep the second-finger safeguard between two actions. ReachSupply checks both directions in King Hall.
