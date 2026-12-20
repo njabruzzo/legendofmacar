@@ -98,3 +98,19 @@ test('Saving during a rear pivot preserves the turn without an extra stride',()=
   }
   assert(orc.travelled>0);
 });
+
+for(const hz of [30,60,90,120,144,240])test('A saved search ends at five seconds behind cover at '+hz+' Hz',()=>{
+  const game=fresh(),post=game.area.posts[1];
+  game.spawn(0,['orc'],false);
+  Object.assign(game.floor.foes[0][0],{x:post.x+3,y:post.y,yaw:-Math.PI/2,mode:'idle'});
+  Object.assign(game.p,{x:post.x-1.1,y:post.y});
+  game.alert(0);
+  game.p.y+=.3;
+  const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+  const m=g.floor.foes[0][0];
+  for(let i=1;i<5*hz;i++)g.enemyStep(m,1/hz);
+  assert.equal(m.mode,'chase');
+  assert.deepEqual(m.last,{x:post.x-1.1,y:post.y});
+  g.enemyStep(m,1/hz);
+  assert.equal(m.mode,'return');
+});
