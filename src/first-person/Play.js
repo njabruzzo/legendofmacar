@@ -545,11 +545,10 @@
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
-  function gazeHint(){
-    const gaze=g.eyeGaze;
-    if(!gaze)return '';
-    if(g.suppressed){
-      const target=g.maulTarget;
+  function gazeHint(gaze,suppressed,maulTarget){
+    if(suppressed){
+      // A null target is a completed scan. Only between HUD updates do we need a fresh one.
+      const target=maulTarget===undefined?g.maulTarget:maulTarget;
       if(target&&g.canCounter(target,true))return 'Magic blocked · Strike or flank';
       return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
     }
@@ -606,7 +605,7 @@
     if(arrow)cue.label+=' '+arrow;
     return cue;
   }
-  function fieldCue(){
+  function fieldCue(maulTarget){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
     if(exit){
@@ -620,7 +619,11 @@
       const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
       return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
     }
-    if(g.eyeGaze)return bar(g.eyeGaze,gazeHint(),g.suppressed);
+    const gaze=g.eyeGaze;
+    if(gaze){
+      const suppressed=g.suppressed;
+      return bar(gaze,gazeHint(gaze,suppressed,maulTarget),suppressed);
+    }
     if(g.emberFlare){
       const mark=g.emberFlare;
       const inside=g.flareDanger;
@@ -792,7 +795,7 @@
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
-    const cue=fieldCue();
+    const cue=fieldCue(target);
     shownField=cue?.label;
     if(cue){
       guideUntil=0;

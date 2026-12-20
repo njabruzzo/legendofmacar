@@ -57,3 +57,22 @@ for(const coarse of [false,true])test('Gaze only recommends a ready maul strike 
   g.timers.swing=0;
   assert.match(hint(),/Strike or flank/);
 });
+
+test('A suppressed HUD refresh shares one maul scan with the reticle',async()=>{
+  const {game:g,elements,frame}=await boot();
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  const eye=g.tyrant;
+  g.s.ix=eye.ix;
+  Object.assign(g.p,{x:eye.x,y:eye.y+2,yaw:0});
+  g.alert(eye.ix);
+  const scan=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(g),'maulTarget').get;
+  let scans=0;
+  Object.defineProperty(g,'maulTarget',{get(){scans++;return scan.call(g);}});
+  frame(75);
+  assert.match(elements.hint.innerHTML,/Strike or flank/);
+  assert.equal(scans,1);
+  g.p.yaw=Math.PI;
+  frame(75);
+  assert.doesNotMatch(elements.hint.innerHTML,/Strike/);
+  assert.equal(scans,2);
+});
