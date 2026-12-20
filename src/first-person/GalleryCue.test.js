@@ -70,3 +70,18 @@ for(const coarse of [false,true])test('Lightning only calls for an immediately e
   mark.remaining=.19;
   assert.match(hint(),/Lightning · Dodging/);
 });
+
+for(const [effect,risk,label] of [
+  ['galleryStrike','galleryDanger',/Lightning · Step out of the circle/],
+  ['dragonBreath','breathDanger',/Dragon fire · Sidestep/],
+  ['emberFlare','flareDanger',/Flare · .*reach water/]
+])test(effect+' stays playable with a cached world missing dodge timing',async()=>{
+  const {game:g,elements,frame}=await boot();
+  g.canDodgeThrough=undefined;
+  const mark={x:g.p.x,y:g.p.y,radius:1.6,remaining:.12,duration:1.6};
+  Object.defineProperties(g,{[effect]:{get:()=>mark},[risk]:{get:()=>true}});
+  frame(70);
+  assert.match(elements.hint.innerHTML,label);
+  frame(70);
+  assert.doesNotMatch(elements.hint.innerHTML,/Dodge now/);
+});
