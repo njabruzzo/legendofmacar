@@ -1586,6 +1586,7 @@
   competingPair('dig','trap');
   competingPair('trap','brazier');
   competingPair('panel','remains');
+  competingPair('brazier','remains');
   competingPair('tools','forge');
   for(const supply of ['barrel','tools']){
     for(const target of ['trap','panel','fallen'])competingPair(supply,target);

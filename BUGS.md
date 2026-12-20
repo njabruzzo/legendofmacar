@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Bones beside a brazier
+
+BrazierBones checks a quick turn between remains and an unspent brazier. Verify on touch that the first tap updates the prompt and only a second tap draws the rune.
+
 ## Touch movement on slow frames
 
 HeldStick checks that a late push spends only its actual sprint time, including while walking with W. Recheck on a phone after a frame stall, then release and confirm Macar stops.
