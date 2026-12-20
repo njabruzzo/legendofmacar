@@ -816,16 +816,15 @@
         }
         const m=a.enemy;
         if(!a.ally||!a.wind)continue;
-        // A prayer targets the party even after the foe that triggered it falls.
+        const action=kinWind[a.ally]={x:a.x,y:a.y,aim:a.aim,wind:a.wind};
         if(a.ally===4&&a.restore){
-          kinWind[4]={x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:true};
+          action.restore=true;
           continue;
         }
-        if(!m||m.hp<=0)continue;
-        const slot=this.floor.foes[m.ix]?.indexOf(m);
-        if(!(slot>=0))continue;
-        kinWind[a.ally]={ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy,
-          x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:a.restore};
+        // Finish a committed miss without redirecting it to another foe.
+        const slot=m&&this.floor.foes[m.ix]?.indexOf(m);
+        if(!m||m.hp<=0||!(slot>=0))action.lostTarget=true;
+        else Object.assign(action,{ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy});
       }
       const pending=Object.keys(kinWind).length;
       if(!pending&&!clocks)return this.s;
@@ -845,10 +844,11 @@
         let m=null;
         if(w.restore===true){
           if(i!==4||this.s.combat.prayer)continue;
-        }else{
+        }else if(w.lostTarget!==true){
           if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot))continue;
           m=this.floor.foes[w.ix]?.[w.slot];
-          if(!m||m.hp<=0||m.mode!=='chase'||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+          // Chase and sight are checked at contact, as in uninterrupted combat.
+          if(!m||m.hp<=0||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
         }
         Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw:w.aim,enemy:m,
           restore:i===4&&w.restore===true,casting:ranged,attack:ranged?'Cast':i===3?'Slam':'Sweep'});
