@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {pose,timing,forearm,upperArmMesh,forearmMesh,limbOutline}=require('./Maul');
+// Compare ordered paths, not just their area. A warm cache must reproject
+// the current vertices, and a changed face mask must rebuild the topology.
+let meshes=0;
+for(const quiet of [false,true])for(const rite of [0,.5,1])for(let i=0;i<=32;i++){
+  const t=i/32;
+  for(const state of [{remaining:timing.duration*t},{blocking:t},
+    {remaining:timing.duration*t,blocking:.5},{digging:timing.dig*t},
+    {casting:true,remaining:timing.cast*t},{remaining:0,blocking:0}]){
+    const rig=pose({...state,quiet,rite,time:t,walk:.8,sway:-.7});
+    for(let j=0;j<2;j++){
+      const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+      for(const [reference,paint] of [
+        [upperArmMesh(elbow,left,false),upperArmMesh(elbow,left,false,j)],
+        [forearmMesh(hand,elbow,false),forearmMesh(hand,elbow,false,j+2)]]){
+        assert.deepEqual(paint.outline,limbOutline(reference.faces));
+        assert.deepEqual(paint.rings,reference.rings);
+        assert.deepEqual(paint.centers,reference.centers);
+        meshes++;
+      }
+      // Even a different topology using the same slot must invalidate it.
+      const shared=forearmMesh(hand,elbow,false,j);
+      assert.deepEqual(shared.outline,limbOutline(forearmMesh(hand,elbow,false).faces));
+      assert.deepEqual(upperArmMesh(elbow,left,false,j).outline,
+        limbOutline(upperArmMesh(elbow,left,false).faces));
+    }
+  }
+}
+assert.equal(meshes,4752);
+console.log(meshes+' exact ordered sleeve paths; cross-profile slot invalidation passed');

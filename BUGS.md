@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Partial equipment records
+
+A carried Holy Hammer with no matching quest entry could send players back to VIII. Recovery requires the Floor VIII pickup record. HammerRestore checks both worn and packed resumes through the altar on X. GearRestore covers direct game loads with absent packs or invalid slots. Browser validation still rejects malformed slots and preserves recovery copies.
+
+## Boss damage on short screens
+
+The damage roll could cover Draw at 568 × 208 or the poisoned guard hint at 480 × 480. Chrome now checks both with simulated insets. Check the die, Draw and guard text together on a phone with a home indicator.
+
 ## Touch prompts and the action bar
 
 At 320 × 240 with a bottom inset, Chrome could redirect the joystick center to Strike. Reserve the left side of the action bar for movement and stack exploration controls above Use. The recruitment smoke test taps the stick with both side insets and checks the party, training, tools and six actions. Verify drag plus Dig and reverse movement near the home indicator on hardware.

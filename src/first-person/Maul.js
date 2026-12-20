@@ -197,19 +197,42 @@
   };
   const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
   const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
-  function upperArmMesh(elbow,left,includeNormals=true){
+  function upperArmMesh(elbow,left,includeNormals=true,outlineSlot){
     const shoulder=shoulderAnchor(left);
     const start=unprojectArm(elbow,elbow.z??1.35),end=unprojectArm(shoulder,1.0);
-    return limbMesh(start,end,armRingProfile,1.3,1,includeNormals);
+    return limbMesh(start,end,armRingProfile,1.3,1,includeNormals,outlineSlot);
   }
   // The padded forearm spans the wrist and elbow in the same camera space
   // as the skeletal upper arm. The final ring overlaps the elbow cap.
   const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
-  function forearmMesh(hand,elbow,includeNormals=true){
+  function forearmMesh(hand,elbow,includeNormals=true,outlineSlot){
     return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
-      forearmProfile,1.3,1.3,includeNormals);
+      forearmProfile,1.3,1.3,includeNormals,outlineSlot);
   }
-  function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals){
+  // Four paint slots keep only the last visible topology, never stale
+  // projected points. Every authored limb has at most 50 faces, so a
+  // Number mask represents each face exactly without 32-bit truncation.
+  const limbContours=new Array(4);
+  function contourIndices(slot,ringCount,mask){
+    const cached=limbContours[slot];
+    if(cached?.ringCount===ringCount&&cached.mask===mask)return cached.loops;
+    const faces=[];
+    let bit=1;
+    function face(points){
+      if(Math.floor(mask/bit)%2)faces.push({points});
+      bit*=2;
+    }
+    for(let k=0;k<ringCount-1;k++)for(let j=0;j<armSides;j++){
+      const n=(j+1)%armSides,a=k*armSides,b=a+armSides;
+      face([a+j,a+n,b+n,b+j]);
+    }
+    face(Array.from({length:armSides},(_,i)=>armSides-1-i));
+    face(Array.from({length:armSides},(_,i)=>(ringCount-1)*armSides+i));
+    const loops=limbOutline(faces);
+    limbContours[slot]={ringCount,mask,loops};
+    return loops;
+  }
+  function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals,outlineSlot){
     const delta=sub3(end,start),axis=unit3(delta);
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     // Every cross section shares the same orientation; only its radius
@@ -230,13 +253,17 @@
       rings.push(ring);
     }
     // Project each shared ring vertex once, rather than once per visible face.
-    const projections=new Map();
+    const contourPaint=!includeNormals&&Number.isInteger(outlineSlot)&&outlineSlot>=0&&outlineSlot<limbContours.length;
+    let mask=0,faceBit=1;
+    const projections=contourPaint?null:new Map();
     function projected(vertex){
       let point=projections.get(vertex);
       if(!point){point=projectArm(vertex);projections.set(vertex,point);}
       return point;
     }
     function face(vertices){
+      const bit=faceBit;
+      if(contourPaint)faceBit*=2;
       // Face orientation does not depend on normal length. Cull before
       // normalizing; only visible faces need a unit normal.
       const origin=vertices[0],a=vertices[1],b=vertices[2];
@@ -257,6 +284,7 @@
         cz+=vertex[2]/vertices.length;
       }
       if(nx*cx+ny*cy+nz*cz>=0)return; // back face
+      if(contourPaint){mask+=bit;return;}
       // The compound silhouette renderer uses points only. Preserve normalized
       // normals for geometry inspection, without computing them in paint.
       faces.push(includeNormals?{normal:unit3([nx,ny,nz]),points:vertices.map(projected)}:
@@ -268,6 +296,11 @@
     }
     face(rings[0].slice().reverse());
     face(rings.at(-1));
+    if(contourPaint){
+      const outline=contourIndices(outlineSlot,rings.length,mask).map(loop=>loop.map(index=>
+        projectArm(rings[Math.floor(index/armSides)][index%armSides])));
+      return {centers:centers.map(projectArm),rings,outline};
+    }
     return {centers:centers.map(projectArm),rings,faces};
   }
   function drawUpperArm(ctx,elbow,left){
@@ -276,7 +309,7 @@
     // A transverse cloth gradient restores curved lighting across the sleeve.
     const {near,far}=sleeveGeometry(elbow,left);
     const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
-    fillLimb(ctx,upperArmMesh(elbow,left,false),sleeve);
+    fillLimb(ctx,upperArmMesh(elbow,left,false,left?0:1),sleeve);
   }
   // Adjacent visible polygons have opposing shared edges. Cancel those
   // edges before filling/clipping, preserving the nonzero winding region
@@ -322,7 +355,7 @@
   }
   function fillLimb(ctx,mesh,shade){
     ctx.beginPath();
-    for(const points of limbOutline(mesh.faces)){
+    for(const points of mesh.outline??limbOutline(mesh.faces)){
       for(let i=0;i<points.length;i++){
         const [x,y]=points[i];
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
@@ -418,7 +451,7 @@
       elbow.x+nx*60,elbow.y+ny*60,
       left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
         ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
-    const padding=forearmMesh(hand,elbow,false);
+    const padding=forearmMesh(hand,elbow,false,left?2:3);
     fillLimb(ctx,padding,cloth);
     // Reuse the projected padding path as a clip before changing coordinates.
     // A crease must never extend into the exposed wrist or beyond the sleeve.
