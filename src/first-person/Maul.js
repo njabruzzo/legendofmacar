@@ -220,6 +220,18 @@
   // Every authored limb has at most 50 faces, so a Number mask is exact.
   const contourCacheLimit=8;
   const limbContours=Array.from({length:4},()=>[]);
+  // Index connectivity depends only on the authored ring count. Share
+  // these private face descriptors across visibility-cache misses.
+  const contourTopology=Object.fromEntries([armRingProfile.length,forearmProfile.length].map(ringCount=>{
+    const faces=[];
+    for(let k=0;k<ringCount-1;k++)for(let j=0;j<armSides;j++){
+      const n=(j+1)%armSides,a=k*armSides,b=a+armSides;
+      faces.push({points:[a+j,a+n,b+n,b+j]});
+    }
+    faces.push({points:Array.from({length:armSides},(_,i)=>armSides-1-i)});
+    faces.push({points:Array.from({length:armSides},(_,i)=>(ringCount-1)*armSides+i)});
+    return [ringCount,faces];
+  }));
   function contourIndices(slot,ringCount,mask){
     const entries=limbContours[slot];
     for(let i=0;i<entries.length;i++){
@@ -231,16 +243,10 @@
     }
     const faces=[];
     let bit=1;
-    function face(points){
-      if(Math.floor(mask/bit)%2)faces.push({points});
+    for(const face of contourTopology[ringCount]){
+      if(Math.floor(mask/bit)%2)faces.push(face);
       bit*=2;
     }
-    for(let k=0;k<ringCount-1;k++)for(let j=0;j<armSides;j++){
-      const n=(j+1)%armSides,a=k*armSides,b=a+armSides;
-      face([a+j,a+n,b+n,b+j]);
-    }
-    face(Array.from({length:armSides},(_,i)=>armSides-1-i));
-    face(Array.from({length:armSides},(_,i)=>(ringCount-1)*armSides+i));
     const loops=limbOutline(faces);
     entries.unshift({ringCount,mask,loops});
     if(entries.length>contourCacheLimit)entries.pop();

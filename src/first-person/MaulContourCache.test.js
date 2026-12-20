@@ -88,3 +88,18 @@ for(const rig of [...revisited,...revisited.slice().reverse(),...revisited]){
   }
 }
 console.log('576 revisited and evicted contour comparisons passed');
+
+// Returned projected contours must not alias private topology or another
+// mesh after the same slot is used with both ring counts.
+for(const rig of revisited){
+  for(let j=0;j<2;j++){
+    const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+    const expected=limbOutline(upperArmMesh(elbow,left,false).faces);
+    const paint=upperArmMesh(elbow,left,false,0);
+    assert.deepEqual(paint.outline,expected);
+    if(paint.outline.length)paint.outline[0][0][0]+=100;
+    forearmMesh(hand,elbow,false,0);
+    assert.deepEqual(upperArmMesh(elbow,left,false,0).outline,expected);
+  }
+}
+console.log('96 projected contours remain isolated from reused topology');
