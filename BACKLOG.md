@@ -228,3 +228,5 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 - ContactCooldown checks normal and parried attacks at four rates. Combined staging passed 1547 tests with the same matrix as the recovery change. Check the next windup after a parry on hardware.
 
 - Input methods · CompositionKeys covers candidate selection, pause and movement release. Verify a physical keyboard with an active input method and confirm normal potion use resumes after composition.
+
+- Ember Flare · PoolHud verifies the blocked west exit on VI at (12.95, −4). Check portrait readability while turning from the wall toward water.
