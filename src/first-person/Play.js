@@ -694,7 +694,7 @@
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   function hud(threat=g.incoming()){
     const {s,p}=g,b=s.combat,t=g.timers;
-    mouse.lookChanged=false;
+    mouse.lookChanged=mouse.dragChanged=false;
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
@@ -836,8 +836,8 @@
     const usedProp=(spent||searched)&&g.area.props.find(prop=>
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
-    const supply=inspect&&!distantKin&&!searched&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    if(supply)approachingTarget=true;
+    const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
+    if(supply||usedProp)approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -878,7 +878,7 @@
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
-      usedProp?'Supplies already searched':
+      usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply:
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
@@ -1959,9 +1959,14 @@
       }
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
+    // During a drag, clear a lost action or update an approach cue. Keep
+    // action-to-action swaps subject to the second-finger Use check.
+    const dragged=mouse.dragChanged;
+    mouse.dragChanged=false;
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
     else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if(dragged&&(approachingTarget||visible.prompt&&!g.nearby()))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
@@ -2334,6 +2339,7 @@
       if(manualLook&&turn.tapAttack&&!turn.guarded&&turn.amount<6)return;
       turn.x=e.clientX;turn.y=e.clientY;
       look(x,y,e.pointerType==='touch');
+      if(x||y)mouse.dragChanged=true;
     }
   });
   function persistentTouchAction(cmd){
