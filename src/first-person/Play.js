@@ -827,8 +827,10 @@
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    let urgentGuard=false;
     if(g.guarding&&threat?.guardable){
       const cost=g.guardCost(threat.attack);
+      urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
       else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
     }
@@ -866,7 +868,7 @@
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
-    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[
     '',
