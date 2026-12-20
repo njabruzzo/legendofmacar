@@ -1262,6 +1262,65 @@ async function checkGuardCaption(p,vp){
           }
         },insets);
       }
+      // Short boss encounters used to put Macar's character button under the stick.
+      for(const [width,height,fire,cutout] of [[568,208,false],[568,208,false,true],[540,240,true],[640,280,false],[568,311,true],[540,350,true]]){
+        await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+        const insets=fire||cutout?{left:44,right:44,bottom:34}:{};
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+        await p.evaluate(({fire,insets})=>{
+          const game=document.querySelector('#game'),original=game.className;
+          const focus=document.querySelector('#focus'),notice=document.querySelector('#notice');
+          const prompt=document.querySelector('#prompt'),hint=document.querySelector('#hint');
+          const saved=[focus,notice,prompt,hint].map(el=>[el,el.hidden,[...el.childNodes]]);
+          try{
+            game.classList.add('battle','giant');
+            game.classList.toggle('fire-giant',fire);
+            focus.hidden=false;
+            focus.innerHTML='<div class="enemy"><h2>'+(fire?'Fire giant':'Undying King')+'</h2>'+
+              '<div class="hp"><i></i></div><div class="numbers"><span>53 / 53 HP</span><span> AC 17 · 1.7 m</span></div>'+
+              '<button data-cmd="lock">Tap · Track</button></div><div class="warn"><span aria-hidden="true">↑</span> Ahead · Slam · Parry or dodge<i></i></div>';
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            if(!stick.width||stick.left<(insets.left||0)||stick.bottom>innerHeight-(insets.bottom||0))
+              throw Error('Boss joystick outside safe area '+JSON.stringify(stick));
+            if(innerHeight<280&&insets.right){
+              hint.hidden=prompt.hidden=notice.hidden=false;
+              hint.textContent='Release Block to recover stamina · Poisoned';
+              notice.innerHTML='<span class="d20"><b>18</b></span><span>Guard broken · −20 HP</span>';
+              prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
+              const box=el=>el.getBoundingClientRect();
+              const tools=box(document.querySelector('#tools')),actions=box(document.querySelector('#actions'));
+              const damage=box(notice),use=box(prompt.firstElementChild);
+              const range=document.createRange();range.selectNodeContents(hint);
+              const text=range.getBoundingClientRect();
+              for(const panel of focus.children){
+                const r=box(panel);
+                if(!r.width||!r.height||r.left<insets.left||r.right>innerWidth/2-15||r.bottom>stick.top)
+                  throw Error('Boss panel obscures face or stick '+JSON.stringify({r,stick}));
+              }
+              if(!damage.height||!text.height||!use.height||damage.top<tools.bottom||damage.bottom>use.top||
+                 damage.right>innerWidth-insets.right||use.right>innerWidth-insets.right||use.left<innerWidth/2+15||
+                 use.bottom>text.top||text.bottom>actions.top||text.left<stick.right||text.right>innerWidth-insets.right||
+                 !prompt.contains(document.elementFromPoint(use.x+use.width/2,use.y+use.height/2)))
+                throw Error('Obstructed short boss feedback '+JSON.stringify({damage,tools,use,text,actions,stick}));
+            }
+            for(const y of [stick.top+4,stick.top+stick.height/2,stick.bottom-4]){
+              const hit=document.elementFromPoint(stick.left+stick.width/2,y);
+              if(!hit||hit.closest('button'))throw Error('Boss joystick obstructed at '+innerWidth+' × '+innerHeight);
+            }
+            const party=document.querySelectorAll('#party .member:not(.fallen)');
+            if(party.length!==5)throw Error('Expected a full party');
+            for(const button of [...party,focus.querySelector('button'),...document.querySelectorAll('#tools button,#actions button')]){
+              const r=button.getBoundingClientRect();
+              if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                throw Error('Obstructed boss control '+button.dataset.cmd);
+            }
+          }finally{
+            game.className=original;
+            for(const [el,hidden,nodes] of saved){el.hidden=hidden;el.replaceChildren(...nodes);}
+          }
+        },{fire,insets});
+        if(height<280&&insets.right)await checkBossSteering(p,fire);
+      }
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();
@@ -1269,6 +1328,50 @@ async function checkGuardCaption(p,vp){
     console.log('PASS narrow Fire giant framing and Track with side insets');
     console.log('PASS kin approach and poisoned guard captions clear phone controls');
   }finally{await p.setViewport(VP.phone);}
+}
+
+// Keep the encounter stable while a native touch travels from the resting
+// stick to the simulation input boundary. Do not advance enemies or spend stamina.
+async function checkBossSteering(p,fire){
+  await p.evaluate(fire=>{
+    const proto=MacarWorld.Expedition.prototype,tick=proto.tick;
+    const probe=window.bossStick={restore(){proto.tick=tick;}};
+    proto.tick=function(dt,input){
+      if(!probe.game){
+        const combat=this.s.combat;
+        probe.game=this;
+        this.s.combat={round:1};
+        this.encounterTarget=()=>({key:fire?'firegiant':'king',name:fire?'Fire giant':'Undying King',
+          x:this.p.x,y:this.p.y-1.7,hp:53,max:53,ac:17});
+        probe.restore=()=>{proto.tick=tick;this.s.combat=combat;delete this.encounterTarget;};
+      }
+      if(input?.forward>.9)probe.forward=true;
+    };
+  },fire);
+  try{
+    await p.waitForFunction(name=>window.bossStick.game&&
+      document.querySelector('#game.giant.battle.touch #focus h2')?.textContent===name,
+      {timeout:5000},fire?'Fire giant':'Undying King');
+    const {x,y}=await p.$eval('#stick',el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      if(!r.width||r.right>innerWidth*.41)throw Error('Boss stick outside movement zone');
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8,d=r.width/2-2;
+        const hit=document.elementFromPoint(x+d*Math.cos(angle),y+d*Math.sin(angle));
+        if(!hit||hit.closest('button'))throw Error('Boss stick rim obstructed at '+innerWidth);
+      }
+      return {x,y};
+    });
+    const touch=await p.touchscreen.touchStart(x,y);
+    try{
+      await touch.move(x,y-42);
+      await p.waitForFunction(()=>window.bossStick.forward&&
+        document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+    }finally{await touch.end();}
+  }finally{
+    await p.evaluate(()=>{window.bossStick.restore();delete window.bossStick;});
+  }
+  console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
 }
 
 async function checkPartyStick(p,vp){
