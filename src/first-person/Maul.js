@@ -237,8 +237,15 @@
     const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
     // Every cross section shares the same orientation; only its radius
     // and center change. Compute the elliptical directions once per limb.
-    const directions=armRingSamples.map(([c,s])=>[
-      c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2]]);
+    // A packed per-limb buffer avoids allocating a separate array for
+    // each angular sample. Preserve full precision and operation order.
+    const directions=new Float64Array(armSides*3);
+    for(let i=0;i<armSides;i++){
+      const [c,s]=armRingSamples[i],j=i*3;
+      directions[j]=c*u[0]+s*v[0];
+      directions[j+1]=c*u[1]+s*v[1];
+      directions[j+2]=c*u[2]+s*v[2];
+    }
     const centers=[],rings=[],faces=[];
     for(const [t,width] of profile){
       const center=[start[0]+t*delta[0],start[1]+t*delta[1],start[2]+t*delta[2]];
@@ -247,8 +254,8 @@
       const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
       centers.push(center);
       const ring=[];
-      for(const [x,y,z] of directions){
-        ring.push([center[0]+radius*x,center[1]+radius*y,center[2]+radius*z]);
+      for(let j=0;j<directions.length;j+=3){
+        ring.push([center[0]+radius*directions[j],center[1]+radius*directions[j+1],center[2]+radius*directions[j+2]]);
       }
       rings.push(ring);
     }

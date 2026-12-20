@@ -54,3 +54,19 @@ for(const quiet of [false,true])for(let i=0;i<=40;i++){
 }
 assert.equal(aimedMeshes,1312);
 console.log(aimedMeshes+' exact aimed sleeve paths');
+
+// Alternate distinct aimed poses and return to the first. Direction buffers
+// must remain local and preserve every previously returned mesh vertex.
+const retainedRig=pose({blocking:.7,quiet:true});
+const retainedElbow=forearm(retainedRig.grips[0],true).elbow;
+const retainedMesh=upperArmMesh(retainedElbow,true,true);
+const retainedSnapshot=JSON.stringify(retainedMesh);
+for(let i=0;i<64;i++){
+  const rig=pose({remaining:timing.duration*i/64,blocking:i%2*.6,time:i/11});
+  aimPose(rig,70*Math.sin(i),-45,.2*Math.cos(i),.8);
+  const hand=rig.grips[1],{elbow}=forearm(hand,false);
+  assert.deepEqual(forearmMesh(hand,elbow,false,3).rings,forearmMesh(hand,elbow,true).rings);
+  assert.equal(JSON.stringify(retainedMesh),retainedSnapshot);
+}
+assert.deepEqual(upperArmMesh(retainedElbow,true,true),retainedMesh);
+console.log('64 alternating aimed poses retained original mesh precision');
