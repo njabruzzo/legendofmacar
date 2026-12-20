@@ -624,3 +624,7 @@ TouchSneak covers both release orders for C and a stick drag completed between f
 ## Brief strafes with keyboard movement
 
 BetweenFrames checks a 30 ms touch strafe while holding W or Up. Displacement matches the same gesture with a frame at release. Check on a tablet with a keyboard.
+
+## Changing pace during a short drag
+
+BetweenFrames checks a 60 ms stick drag split between walking and sprinting before release. Both orders preserve distance and stamina. Cancelling discards the unsampled drag. A late sprint preserves recovery before and after the gesture when its timestamps fall inside the frame.

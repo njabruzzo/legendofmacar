@@ -1844,10 +1844,13 @@
     // A held stick may first move late in this frame. Ignore timestamps
     // outside the performance clock, but keep events newer than the RAF
     // timestamp pending until their first positive interval.
-    const changes=thumb?.paceChanges;
     const start=thumb&&!thumb.sampled?thumb.deflectedAt:null;
     const age=Number.isFinite(start)&&start<=performance.now()?(now-start)/1000:Infinity;
     const stride=mouse.stride;
+    const changes=stride?.changes??thumb?.paceChanges;
+    // Released drags use contact duration even when event and frame clocks differ.
+    const timedStride=stride&&stride.start>=now-elapsed*1000&&changes[changes.length-1].at<=now;
+    const timelineEnd=stride&&!timedStride?stride.start+elapsed*1000:now;
     if(elapsed>0){
       mouse.stride=null;
       if(age>0&&thumb&&(pad.side||pad.forward)){
@@ -1855,17 +1858,16 @@
       }
     }
     let remaining=0,initial;
-    if(age<elapsed-1e-9){
+    if(timedStride){
+      // Recovery and combat timers advance before a late drag begins.
+      remaining=Math.max(0,elapsed-(now-stride.start)/1000);
+      initial=input;
+    }else if(age<elapsed-1e-9){
       // Keep keyboard movement and other actions before the stick moved.
       remaining=elapsed-Math.max(0,age);
       initial={...input,side:input.side-pad.side,
         forward:input.forward-pad.forward,
         run:held.has('shift')};
-    }else if(stride){
-      // A drag released between frames spends only its deflected time.
-      remaining=Math.min(elapsed,stride.seconds);
-      initial={...input,side:input.side+stride.side,forward:input.forward+stride.forward,
-        sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stickSprints(stride.forward))};
     }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
     let index=0;
@@ -1874,14 +1876,15 @@
       // leaving events newer than the animation timestamp for the next frame.
       while(!remaining&&changes&&index<changes.length){
         const previous=changes[index++];
-        if(!Number.isFinite(previous.at)||previous.at>performance.now())continue;
-        const age=(now-previous.at)/1000;
+        if(!Number.isFinite(previous.at)||(!stride&&previous.at>performance.now()))continue;
+        const age=(timelineEnd-previous.at)/1000;
         if(age>=elapsed-1e-9)continue;
-        if(age<0)index--;
+        if(!stride&&age<0)index--;
         remaining=age<=1e-9?elapsed:elapsed-age;
         initial={...input,side:input.side-pad.side+previous.side,
           forward:input.forward-pad.forward+previous.forward,
-          run:held.has('shift')||stickSprints(previous.forward)};
+          sneak:input.sneak||!!stride?.sneak,
+          run:!stride?.sneak&&(held.has('shift')||stickSprints(previous.forward))};
       }
       // A sub-millisecond tail can erase the walking pose just before render.
       // Share that time across the last two ticks without exceeding 20 ms.
@@ -2296,7 +2299,9 @@
         sampleStick(e);
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
         if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.strideSneak||!held.has('c'))){
-          mouse.stride={side:pad.side,forward:pad.forward,sneak:thumb.strideSneak,seconds:(e.timeStamp-start)/1000};
+          const changes=thumb.paceChanges??[];
+          changes.push({at:e.timeStamp,side:pad.side,forward:pad.forward});
+          mouse.stride={start,changes,sneak:thumb.strideSneak};
         }
       }
       // Track the complete drag, including a return to the starting point.
