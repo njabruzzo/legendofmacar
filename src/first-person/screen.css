@@ -151,7 +151,8 @@ dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,
 dialog.camp .warn{width:auto;max-width:100%;text-wrap:balance}
 .inner{padding:clamp(20px,3.5vw,36px);text-align:center}
 .inner>small{display:block;padding:0 14px;margin-bottom:9px}
-@media(max-width:480px){
+@media(max-width:600px),(max-height:580px){
+  dialog:is(.won,.dead,.reset,.resetChanged,.load,.checkpointChanged) .inner{overflow-wrap:anywhere}
   /* Reserve the upper corner for Close when a narrow confirmation wraps. */
   dialog:is(.reset,.resetChanged,.load,.checkpointChanged) .inner>small{min-height:30px;padding-inline:32px}
 }
