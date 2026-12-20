@@ -806,7 +806,14 @@
     combatSnapshot(){
       // Save scalar references only. The live actors point into the enemy roster.
       const kinWind={};
+      let clocks;
       for(const a of this.company){
+        // A failed action can have a shorter retry timer than its recovery.
+        // On reload the formation is rebuilt, so retain the later deadline.
+        if(a.ally&&a.recovery>this.s.combat.kin?.[a.ally]){
+          clocks??=this.s.combat.kin.slice();
+          clocks[a.ally]=a.recovery;
+        }
         const m=a.enemy;
         if(!a.ally||!a.wind)continue;
         // A prayer targets the party even after the foe that triggered it falls.
@@ -820,8 +827,12 @@
         kinWind[a.ally]={ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy,
           x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:a.restore};
       }
-      if(!Object.keys(kinWind).length)return this.s;
-      return {...this.s,combat:{...this.s.combat,kinWind}};
+      const pending=Object.keys(kinWind).length;
+      if(!pending&&!clocks)return this.s;
+      const combat={...this.s.combat};
+      if(clocks)combat.kin=clocks;
+      if(pending)combat.kinWind=kinWind;
+      return {...this.s,combat};
     }
     restoreKinWind(saved){
       for(const a of this.company){

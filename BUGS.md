@@ -628,3 +628,7 @@ BetweenFrames checks a 30 ms touch strafe while holding W or Up. Displacement ma
 ## Changing pace during a short drag
 
 BetweenFrames checks a 60 ms stick drag split between walking and sprinting before release. Both orders preserve distance and stamina. Cancelling discards the unsampled drag. A late sprint preserves recovery before and after the gesture when its timestamps fall inside the frame.
+
+## Companion retry timing
+
+SavedKinRecovery compares uninterrupted combat with reloading after a lost target or redundant prayer. The saved clock retains the full remaining recovery while the live retry timer stays at 350 ms.
