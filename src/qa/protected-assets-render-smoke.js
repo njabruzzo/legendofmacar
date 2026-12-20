@@ -1011,7 +1011,9 @@ async function checkGuardCaption(p,vp){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),hint=document.querySelector('#hint');
-        const original=game.className,nodes=[...hint.childNodes];
+        const prompt=document.querySelector('#prompt'),notice=document.querySelector('#notice');
+        const original=game.className,hidden=notice.hidden;
+        const saved=[hint,prompt,notice].map(el=>[el,[...el.childNodes]]);
         try{
           game.classList.add('battle');
           const stick=document.querySelector('#stick').getBoundingClientRect();
@@ -1032,7 +1034,17 @@ async function checkGuardCaption(p,vp){
                 throw Error('Obstructed '+hint.textContent+' '+JSON.stringify({line,stick,actions}));
             }
           }
-        }finally{hint.replaceChildren(...nodes);game.className=original;}
+          game.classList.add('giant');
+          prompt.innerHTML='<button class="interact" data-cmd="use"><kbd>E</kbd>Draw one rune</button>';
+          notice.hidden=false;
+          notice.innerHTML='<span>Guard broken · −20 HP</span>';
+          const rune=prompt.firstElementChild.getBoundingClientRect(),damage=notice.getBoundingClientRect();
+          if(!rune.height||!damage.height||damage.top-rune.bottom<7.9)
+            throw Error('Giant damage crowds rune prompt '+JSON.stringify({rune,damage}));
+        }finally{
+          for(const [el,nodes] of saved)el.replaceChildren(...nodes);
+          notice.hidden=hidden;game.className=original;
+        }
       });
     }
     console.log('PASS poisoned guard captions clear phone controls');

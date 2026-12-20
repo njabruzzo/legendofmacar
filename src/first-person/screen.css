@@ -226,6 +226,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 #stick{display:none;top:72%;left:16%;transform:translate(-50%,-50%);width:92px;height:92px;background:#04080861;border:2px solid #ecdba89c;border-radius:50%;box-shadow:0 1px 4px #000a}
 #stick span{display:block;width:38px;height:38px;border:1px solid #f3e2bddd;border-radius:50%;background:#455359b0;box-shadow:0 0 7px #0006}
 .touch #stick{display:grid;place-items:center}
+/* A drag may begin directly over a combat warning. Keep the text visible. */
+.battle.touch #hint{z-index:1}
 #stick.sneak{border-color:#8ce8d9;box-shadow:inset 0 0 12px #47c9c06b,0 1px 4px #000a}
 #stick.sneak span{border-color:#c8fff3;background:#286b68df}
 .touch kbd{display:none}
@@ -385,6 +387,9 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:portrait){
   /* Keep the damage roll away from the target and the guard cue. */
   .battle.giant #notice{top:61vh}
+  /* Leave the reticle clear above the brazier and the damage roll below it. */
+  .battle.giant.touch #prompt{top:calc(50vh + 21px)}
+  .battle.giant.touch #prompt:has(.interact) + #notice{top:max(61vh,50vh + 66px);padding-block:2px}
   /* Reserve the ward row and incoming spell cue below the target. */
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
