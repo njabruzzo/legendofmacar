@@ -1,5 +1,9 @@
 # Current development state
 
+20 December · PackCamp covers Make camp beside rations, returning without resting, and a confirmed dawn with or without food. Try T from the pack and I or P to return. Check short screens with the poison and dragon warnings visible.
+
+20 December · CrystalAim and CandleAim check deliberate aim at Floor I clues with a seal or brother behind Macar. AltarPrompt checks the missing relics and lift directions on X. Verify on a phone that turning back still selects the seal or brother.
+
 20 December · TradeStock covers the one piece of starmetal needed for the Star-Peen Hammer. Noz stops selling ore when the party has enough or owns the hammer. Found ore and saved stacks stay intact. Check the trader and forge with a display cutout on either side.
 
 20 December · PackCraft checks that Field crafting reports the latest recipe result inside the dialog and clears it on reopening. Check repeated brewing on a small phone after finding the Floor X secret-wall clue.
