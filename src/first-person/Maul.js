@@ -239,17 +239,20 @@
     function face(vertices){
       // Face orientation does not depend on normal length. Cull before
       // normalizing; only visible faces need a unit normal.
-      const normal=cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0]));
+      const origin=vertices[0],a=vertices[1],b=vertices[2];
+      const ax=a[0]-origin[0],ay=a[1]-origin[1],az=a[2]-origin[2];
+      const bx=b[0]-origin[0],by=b[1]-origin[1],bz=b[2]-origin[2];
+      const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
       let cx=0,cy=0,cz=0;
       for(const vertex of vertices){
         cx+=vertex[0]/vertices.length;
         cy+=vertex[1]/vertices.length;
         cz+=vertex[2]/vertices.length;
       }
-      if(normal[0]*cx+normal[1]*cy+normal[2]*cz>=0)return; // back face
+      if(nx*cx+ny*cy+nz*cz>=0)return; // back face
       // The compound silhouette renderer uses points only. Preserve normalized
       // normals for geometry inspection, without computing them in paint.
-      faces.push(includeNormals?{normal:unit3(normal),points:vertices.map(projected)}:
+      faces.push(includeNormals?{normal:unit3([nx,ny,nz]),points:vertices.map(projected)}:
         {points:vertices.map(projected)});
     }
     for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
