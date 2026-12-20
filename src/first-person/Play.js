@@ -548,7 +548,11 @@
   function gazeHint(){
     const gaze=g.eyeGaze;
     if(!gaze)return '';
-    if(g.suppressed)return 'Magic blocked · Strike or flank';
+    if(g.suppressed){
+      const target=g.maulTarget;
+      if(target&&g.canCounter(target,true))return 'Magic blocked · Strike or flank';
+      return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
+    }
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     const opening=gaze.open?'Outside the gaze':'Eye shut';
     if(g.strikeDelay)return opening+' · Recovering';

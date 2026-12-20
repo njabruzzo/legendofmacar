@@ -238,3 +238,5 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 - Dodge recovery · DodgeReturn checks the first ready frame after closing with an orc. Verify the touch hint while chaining two dodges.
 
 - Gallery runes · MatronRunes checks offensive spells and Shield wall through landing. Verify the picker and character sheet on a phone while aiming at the Matron.
+
+- Eye encounter · GazeAim verifies strike guidance across aim, range, stamina and recovery. Check the flank prompt while approaching under the gaze on a phone.
