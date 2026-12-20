@@ -1049,6 +1049,17 @@ async function checkGuardCaption(p,vp){
           prompt.replaceChildren();
           hint.innerHTML='<span class="kin-approach">Move closer to Fendur · Left thumb to move</span>';
           checkCaption(hint.firstElementChild);
+          if(!portrait){
+            // Keep a 160px opening around the reticle for the tool pile.
+            prompt.innerHTML='<button class="interact tool-search" data-cmd="use"><kbd>E</kbd>Search tools</button>';
+            const button=prompt.firstElementChild,box=button.getBoundingClientRect();
+            const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+            const actions=document.querySelector('#actions').getBoundingClientRect();
+            if(box.left<innerWidth/2+80||box.right>innerWidth||box.top<0||box.bottom>actions.top||
+               !box.width||!box.height||!button.contains(hit))
+              throw Error('Obstructed tool search '+JSON.stringify({box,actions}));
+            prompt.replaceChildren();
+          }
           game.classList.add('battle');
           if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
             'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
