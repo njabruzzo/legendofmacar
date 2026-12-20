@@ -43,3 +43,28 @@ active.listeners.contextlost();
 draw(second);
 assert.equal(b.surfaces.length,5,'Current surface loss invalidates only its layer');
 console.log('Maul backing layer ownership and context recovery passed');
+
+
+// Context loss while populating a fresh layer must not submit its pixels.
+// The affected layer draws directly on this frame and is retried on reuse.
+const c=document(),third=target(c);
+const create=c.createElement;
+let loseFirst=true;
+c.createElement=function(){
+  const surface=create.call(this);
+  if(loseFirst){
+    loseFirst=false;
+    const ink=surface.getContext('2d');
+    ink.fill=function(){this.lost=true;};
+  }
+  return surface;
+};
+draw(third);
+assert.equal(c.surfaces.length,3);
+assert(!third.ink.draws.includes(c.surfaces[0]),'Lost surface must not be composited');
+assert(third.ink.draws.includes(c.surfaces[1]));
+assert(third.ink.draws.includes(c.surfaces[2]));
+draw(third);
+assert.equal(c.surfaces.length,4,'Only failed layer is recreated');
+assert(third.ink.draws.includes(c.surfaces[3]));
+assert(!third.ink.draws.includes(c.surfaces[0]));

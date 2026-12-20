@@ -606,6 +606,8 @@
         ink=nextInk;owner=doc;
         ink.scale(1.5,1.5);ink.translate(x,y);ink.lineJoin='round';
         paint(ink,data);
+        // A backing context can be lost during rasterization as well as between draws.
+        if(ink.isContextLost?.())return paint(ctx,data);
         surface.addEventListener('contextlost',()=>{if(layer===surface)layer=null;},{once:true});
         layer=surface;
       }
