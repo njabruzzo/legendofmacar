@@ -1584,9 +1584,7 @@
   }
   competingPair('dig','stone');
   competingPair('dig','trap');
-  competingPair('trap','brazier');
   competingPair('panel','remains');
-  competingPair('brazier','remains');
   competingPair('tools','forge');
   for(const supply of ['barrel','tools']){
     for(const target of ['trap','panel','fallen'])competingPair(supply,target);
@@ -1594,11 +1592,13 @@
   for(const target of ['tooth','hammer','anvil','ritual','smash'])competingPair('barrel',target);
   function useTargetChanged(previous){
     if(!previous)return false;
-    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
-    if(!alternatives)return false;
     const current=g.nearby();
     if(!current||current.act===previous.act)return false;
-    return (previous.dormant&&current.dormant)||alternatives.has(current.dormant?'fallen':current.act);
+    // Both flames share a single rune. Show the new prompt before switching
+    // between drawing it and any other action in the room.
+    if(previous.act==='brazier'||current.act==='brazier')return true;
+    const alternatives=competingActions.get(previous.dormant?'fallen':previous.act);
+    return (previous.dormant&&current.dormant)||alternatives?.has(current.dormant?'fallen':current.act);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
