@@ -45,6 +45,31 @@ for(const yaw of [0,.8,Math.PI])for(const quiet of [false,true]){
   }
 }
 
+// The default painting uses pose(), not the optional fighter rig in GiantClose.
+// A level approach and a tracked Slam must leave room above the giant's head.
+for(const distance of [1.692,1.73,2.195,3.1,4.9])for(const quiet of [false,true]){
+  const p={x:0,y:0,yaw:0};
+  for(let i=0;i<=46;i++){
+    const m={key:'firegiant',art:'giant',size:3.1,x:0,y:-distance,mode:'chase',phase:5,
+      hp:53,attack:'Slam',duration:.58,wind:.58*(1-i/46),recovery:i===46 ? .46 : 0};
+    let corners;
+    render({time:i/60,mobs:[m]},quiet,p,(_,a,b,c,d)=>{corners=[a,b,c,d];},()=>{},
+      (a,b)=>Math.hypot(a.x-b.x,a.y-b.y),(v,lo,hi)=>Math.max(lo,Math.min(v,hi)));
+    const [a,b,c,d]=corners;
+    assert.equal(a[2],.018);
+    assert.equal(b[2],.018);
+    if(distance===4.9&&quiet)assert.equal(c[2]-a[2],m.size,'Full size beyond melee');
+    for(const pitch of [0,Math.atan2(m.size*.56-1.46,distance)]){
+      for(const [x,y,z] of [c,d]){
+        const depth=-y*Math.cos(pitch)+(z-1.46)*Math.sin(pitch);
+        const up=(z-1.46)*Math.cos(pitch)+y*Math.sin(pitch);
+        assert(.93*Math.abs(x)<depth,'Painted weapon stays inside the sides');
+        assert(1.74*up<.94*depth,'Painted giant needs headroom at '+distance+' m');
+      }
+    }
+  }
+}
+
 // The Matron and Priestess use the same portrait. Their spells must stay
 // attached to its hand rather than occupying the plane of their faces.
 for(const key of ['drowMatron','drowPriestess'])for(const quiet of [false,true]){

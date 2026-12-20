@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Hoard Watch face framing
+
+At 1.7 m during Slam, the painted Fire Giant’s eyes rose beyond a level desktop view and behind the phone combat panel. Use the close stance for the painting and follow its crest and sword guard with stagger and impact effects. Recheck on hardware with Track and free look. GiantClose covers the separate Prototype rig.
+
 ## Pack equipment and drinks
 
 At 330 × 568, two taps at the lower edge of Rune Hammer could equip it and drink ale. Reserve the same width for Equip and Equipped, and show the stock with each healing range. Repeat at large text sizes and check that the drink count stays unchanged.
