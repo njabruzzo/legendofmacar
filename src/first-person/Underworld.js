@@ -3008,7 +3008,10 @@
         // Even a swing due next frame can be interrupted now. Start the
         // stagger and both cooldowns at bash contact, including before a save.
         const bash=a.ally===3&&!m?.boss&&beforeExpiry(a.wind,m?.wind);
-        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining))
+        // Two attacks on the same foe must roll in contact order, even
+        // when the earlier attacker stands later in the formation.
+        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining)||
+          this.company.some(b=>b.ally&&!b.restore&&b.enemy===m&&later(b.wind)))
           (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
