@@ -467,7 +467,7 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant.touch #party{top:max(154px,30vh)}
   /* Keep the search button off the center of the tool pile. */
   .touch #prompt:has(> .tool-search:only-child){
-    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 24px);
+    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 41px);
     transform:translateX(min(92px + 11.5vw - 50%,50vw - 100% - env(safe-area-inset-right) - 12px))
   }
   .touch #prompt > .tool-search:only-child{padding-inline:1em;min-height:44px}
