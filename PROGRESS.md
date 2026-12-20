@@ -152,3 +152,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Guard cues · GuardCostHint checks that companion captions yield to parry and block-cost warnings for Slam and Sweep, then resume while still active. Check portrait layout during a crowded fight.
 
 - Entrance · ApproachKin checks the first 16 ms stride into Fendur’s reach with W and the touch stick. Verify the prompt while walking between two bodies on a phone.
+
+- Mixed controls · TouchToolbar checks both release orders for a diagonal dodge using W or Up with the touch stick. Check the same gesture with a tablet keyboard.
