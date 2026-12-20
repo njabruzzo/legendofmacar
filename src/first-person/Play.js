@@ -1987,8 +1987,8 @@
     const id=e.pointerId;
     if(id!=null&&(id===turn?.id||id===thumb?.id||id===mouse.promptTap?.id||
       id===attackPointer||id===blockPointer))up({type:'pointercancel',pointerId:id});
-    // An inverted stylus reports eraser contact as button 5.
-    if(e.pointerType==='pen'&&e.button===5)return;
+    // Only the pen tip and the guard barrel button own game input.
+    if(e.pointerType==='pen'&&e.button!==0&&e.button!==2)return;
     audioStart();
     // Only the very next contact can complete a tap-and-hold. A second
     // finger may look or attack without stealing an active sneak.
@@ -2078,7 +2078,9 @@
   function finishChordLook(e){
     if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
-    if((dx||dy)&&dragDistance(e)>=6)look(dx,dy,false);
+    if(dragDistance(e)<6)return;
+    if(dx||dy)look(dx,dy,false);
+    hud();
   }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
@@ -2196,7 +2198,7 @@
         }
         else{
           if(dx||dy)look(dx,dy,e.pointerType==='touch');
-          refreshAim=turn.touch;
+          refreshAim=true;
         }
       }
       turn=null;

@@ -230,3 +230,7 @@ SavePosition checks all four entrance corners at legacy clearance. Check a saved
 - Input methods · CompositionKeys covers candidate selection, pause and movement release. Verify a physical keyboard with an active input method and confirm normal potion use resumes after composition.
 
 - Ember Flare · PoolHud verifies the blocked west exit on VI at (12.95, −4). Check portrait readability while turning from the wall toward water.
+
+- Manual look · SwipePrompt checks the first frame after turning from stone to dig in West Rats. Try a fast drag and immediate Use with pointer lock denied.
+
+- Pen controls · PenButtons checks auxiliary and eraser inputs. Verify on a tablet that only tip contact swings the maul and the barrel still guards.
