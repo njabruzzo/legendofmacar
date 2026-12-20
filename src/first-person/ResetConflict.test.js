@@ -51,3 +51,28 @@ test('A delayed confirmation after cancellation cannot replace the expedition',a
   assert.equal(h.game.s.days,9);
   assert.deepEqual(data,before);
 });
+
+for(const slot of [id,id+'.safe'])test('Reset warns before replacing unread progress in '+slot,async()=>{
+  const data=new Map();
+  let unavailable=false;
+  const h=await boot({localStorage:{
+    getItem(key){
+      if(unavailable&&key===slot)throw Error('storage offline');
+      return data.get(key)??null;
+    },
+    setItem:(key,value)=>data.set(key,value)
+  }});
+  h.game.s.days=9;
+  h.frame(3000);
+  const before=new Map(data);
+  const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  unavailable=true;
+  click('menu');click('reset');
+  assert.match(h.elements.modal.innerHTML,/could not be read/);
+  assert.match(h.elements.modal.innerHTML,/manual checkpoint intact/);
+  click('close');
+  assert.deepEqual(data,before);
+  unavailable=false;
+  click('menu');click('reset');
+  assert.doesNotMatch(h.elements.modal.innerHTML,/could not be read/);
+});

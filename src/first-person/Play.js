@@ -1280,7 +1280,9 @@
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
       case 'reset':
         detail=resetSnapshot();
-        title='Start again?';t='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
+        title='Start again?';
+        t=detail.includes(undefined)?'<p><strong>Saved progress could not be read.</strong> Starting again may erase it. Cancel and reload to try reading it again.</p>':'';
+        t+='<p>This replaces the current first-person expedition and leaves your manual checkpoint intact.</p>'+simple('fresh','Start a new expedition')+simple('close','Cancel','','primary');break;
       case 'checkpointChanged':
         title='Checkpoint not loaded';
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+

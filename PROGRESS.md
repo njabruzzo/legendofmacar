@@ -116,3 +116,5 @@ MaulCombat checks held strikes starting at the stamina threshold after weapon re
 - Gallery lightning · GalleryCue checks the escape arrow after moving off center and turning on both input modes. Check warning width in portrait and exit near a wall on floor V.
 
 - Keyboard and captured mouse turns · SwipePrompt checks the first frame of a target change in West Rats. Verify Arrow Left or a captured turn followed immediately by Use at the crystal.
+
+- Reset confirmation · ResetConflict checks unread primary and backup warnings, cancellation and recovery. Check phone layout with storage unavailable.
