@@ -1424,6 +1424,19 @@
     canReachProp(prop){
       const p=this.p,d=dist(p,prop);
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
+      return this.clearPropRim(prop,d);
+    }
+    distantSupply(){
+      const p=this.p,{tools,props}=this.area;
+      const aimed=prop=>{
+        const d=dist(p,prop);
+        return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
+      };
+      if(tools&&aimed(tools))return 'tools';
+      return props.some(b=>b.name==='Barrel'&&aimed(b))?'supplies':null;
+    }
+    clearPropRim(prop,d){
+      const p=this.p;
       // Test the near rim, since the centre lies inside a solid prop.
       const t=(prop.r+.03)/d;
       return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
@@ -1509,11 +1522,11 @@
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
-          // Repeating Use on a visible, searched barrel must not spend gold,
-          // wake a brother or strike the altar behind Macar.
-          if(this.floor.searched.includes(this.s.ix)&&
-              this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b))&&
-              !this.approach())return null;
+          // Don't spend gold, wake kin or strike an altar while aiming at supplies.
+          const supplies=this.floor.searched.includes(this.s.ix)?
+            this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b)):
+            this.distantSupply();
+          if(supplies&&!this.approach())return null;
         }
         return best;
       }
