@@ -6,7 +6,7 @@ const {Expedition,bearing,dist}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
 
-for(const [n,ix,sector,act] of [[2,2,11,'chest'],[4,3,5,'stair'],[7,2,5,'stair'],[8,2,5,'stair']]){
+for(const [n,ix,sector,act] of [[2,2,11,'chest'],[4,3,5,'stair'],[6,2,5,'stair'],[7,2,5,'stair'],[8,2,5,'stair']]){
   test('Compass leads around the '+act+' on floor '+n,()=>{
     for(const hz of [30,60,120])for(const run of [false,true]){
       const g=new Expedition(book,null,()=>.5);
@@ -33,3 +33,33 @@ for(const [n,ix,sector,act] of [[2,2,11,'chest'],[4,3,5,'stair'],[7,2,5,'stair']
     }
   });
 }
+
+test('Returning for the rite from behind the arrival lift gives a walkable bearing',()=>{
+  const seed=new Expedition(book,null,()=>.5);
+  for(let n=2;n<=10;n++){
+    seed.floor.guard=seed.floor.lever=true;
+    seed.travel(n);
+  }
+  for(const m of seed.mobs)m.hp=0;
+  seed.cleanup();
+  seed.s.found.push('holy_hammer','holy_anvil');
+  for(const reload of [false,true])for(const hz of [30,60,120])for(const run of [false,true]){
+    let g=new Expedition(book,JSON.parse(JSON.stringify(seed.s)),()=>.5);
+    // Walk around the lift into the narrow space between it and the south wall.
+    for(const [frames,side,forward] of [[12,1,0],[23,0,-1],[12,-1,0]])
+      for(let i=0;i<frames;i++)g.walk(1/30,{side,forward});
+    const lift=g.items.find(o=>o.act==='return'&&o.ix===0);
+    assert(g.p.y>lift.y&&dist(g.p,lift)<.8);
+    if(reload)g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+    assert.equal(g.guide.goal.act,'ritual');
+    for(let i=0;g.nearby()!==g.guide.goal;i++){
+      assert(i<15*hz);
+      const {x,y}=g.p;
+      g.p.yaw=bearing(g.p,g.guide.towards);
+      g.walk(1/hz,{forward:1,run});
+      assert(dist(g.p,{x,y})>.001,'Compass stalled at '+g.room.name);
+    }
+    g.command('use');
+    assert.equal(g.guide.goal.act,'smash');
+  }
+});
