@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Short landscape shop
+
+At 480 × 280, scrolling to trade hid the balance and Close button. Keep them beside Noz with all four rows visible through a purchase and sale. Repeat on a physical phone with a display cutout.
+
 ## Bronze tooth sale on short screens
 
 At 480 × 280 the sale button disappeared and a second tap bought starmetal for 25 gold. Keep a receipt in the sale row until the shop closes. Recheck rapid taps on a physical phone and confirm the balance after reload.
