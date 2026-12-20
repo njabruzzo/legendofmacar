@@ -1178,12 +1178,13 @@ async function checkGuardCaption(p,vp){
     await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
     const session=await p.createCDPSession();
     try{
-      for(const insets of [{},{left:44},{right:44},{left:44,right:44,bottom:34}]){
+      for(const insets of [{},{left:44},{right:44},{left:44,bottom:34},{left:44,right:44,bottom:34}]){
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
-        await p.evaluate(({right=0})=>{
+        await p.evaluate(({right=0,bottom=0})=>{
           const game=document.querySelector('#game'),focus=document.querySelector('#focus');
           const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
-          const original=game.className,saved=[focus,hint,notice].map(el=>[el,el.hidden,[...el.childNodes]]);
+          const prompt=document.querySelector('#prompt');
+          const original=game.className,saved=[focus,hint,notice,prompt].map(el=>[el,el.hidden,[...el.childNodes]]);
           try{
             game.classList.add('battle','giant','fire-giant');
             focus.hidden=false;
@@ -1208,6 +1209,19 @@ async function checkGuardCaption(p,vp){
             const box=range.getBoundingClientRect();
             if(!box.width||box.right>innerWidth-right||notice.getBoundingClientRect().right>innerWidth-right)
               throw Error('Fire giant feedback clips at cutout');
+            if(bottom===34&&!right){
+              prompt.innerHTML='<button type="button" class="interact" data-cmd="use" data-arg="" aria-label="Draw one rune"><kbd>E</kbd>Draw one rune</button>';
+              for(const battle of [true,false]){
+                game.classList.toggle('battle',battle);
+                const draw=prompt.firstElementChild,rect=draw.getBoundingClientRect();
+                const bar=document.querySelector('#actions').getBoundingClientRect();
+                const hit=document.elementFromPoint(rect.right-30,rect.bottom-3);
+                if(!draw.contains(hit)||rect.bottom>bar.top)
+                  throw Error('Draw one rune overlaps actions '+JSON.stringify({battle,rect,bar,cmd:hit?.closest('button')?.dataset.cmd}));
+              }
+              game.classList.add('battle');
+              prompt.replaceChildren();
+            }
             game.classList.remove('giant','fire-giant');
             focus.innerHTML='<div class="enemy"><h2>Drow Matron</h2><div class="hp"><i></i></div>'+
               '<div class="numbers"><span>1 / 32 HP</span><span> AC 19 · 8.0 m</span></div>'+

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Touch prompts and the action bar
+
+With a bottom inset at 480 × 280, tapping the lower edge of Draw one rune could drink a potion. Keep single prompts clear of the action bar and combat warnings. Verify on hardware with both cutout orientations. Paired prompts and exploration hints still need review.
+
 ## Shared brazier charge
 
 Use now explains when runes are full or both braziers have already spent their shared rune. DrawRune covers both flames on Floor IX and stepping beyond reach. Check the Draw prompt near the action bar on landscape phones with a bottom inset.
