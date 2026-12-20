@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Search tools in landscape
+
+On short landscape phones the Search tools button could hide the pickaxe. Check the south approach in II/9, VIII/7 and IX/5 at level pitch. The prompt should clear the center of the pile and a single tap should search the pile. Verify on a phone with a display cutout.
+
 ## Approach hints on short phones
 
 ApproachKin and the Chrome caption check cover the hint when a brother is out of reach. On a 320 × 480 phone, face Fendur from the entrance seal and check that the resting stick clears both lines. Turn away and verify ordinary captions return.
