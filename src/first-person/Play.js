@@ -1787,7 +1787,7 @@
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
-    if(cmd==='forgeSearch')detail={forgeResult:g.message,craftResult:detail?.craftResult};
+    if(cmd==='forgeSearch')detail={forgeResult:g.message};
     if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
