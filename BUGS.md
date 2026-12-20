@@ -618,3 +618,7 @@ AwakeningCompass checks visible and accessible directions when Talpor is within 
 ## Short stick movement with keyboard sneak
 
 TouchSneak covers both release orders for C and a stick drag completed between frames. A 30 ms stride now travels 0.0504 m once without spending stamina. Check on a touchscreen with a keyboard attached.
+
+## Brief strafes with keyboard movement
+
+BetweenFrames checks a 30 ms touch strafe while holding W or Up. Displacement matches the same gesture with a frame at release. Check on a tablet with a keyboard.

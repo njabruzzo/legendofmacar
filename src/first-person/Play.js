@@ -1856,10 +1856,10 @@
       // Keep keyboard movement and other actions before the stick moved.
       remaining=elapsed-Math.max(0,age);
       initial={...input,side:input.side-pad.side,forward:input.forward-pad.forward,run:held.has('shift')};
-    }else if(stride&&!input.side&&!input.forward){
+    }else if(stride){
       // A drag released between frames spends only its deflected time.
       remaining=Math.min(elapsed,stride.seconds);
-      initial={...input,side:stride.side,forward:stride.forward,
+      initial={...input,side:input.side+stride.side,forward:input.forward+stride.forward,
         sneak:input.sneak||stride.sneak,run:!stride.sneak&&(input.run||stride.forward>.9)};
     }
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;

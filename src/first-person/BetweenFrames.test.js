@@ -141,3 +141,26 @@ for(const recenter of [false,true])for(const cancel of [false,true]){
     assert(Math.abs(distance()-expected)<1e-8);
   });
 }
+
+for(const key of ['w','ArrowUp'])test('A brief side drag while holding '+key+' survives a missed frame',async()=>{
+  async function walk(sample){
+    const {listeners,game:g,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+    frame(100);
+    const {x,y}=g.p;
+    listeners.keydown({key,preventDefault(){}});
+    const touch=(type,clientX,timeStamp)=>listeners[type]({
+      type,pointerType:'touch',pointerId:1,isPrimary:true,button:0,
+      clientX,clientY:280,timeStamp,target:{closest:()=>null}
+    });
+    touch('pointerdown',120,200);
+    touch('pointermove',170,200);
+    if(sample)frame(30);
+    touch('pointerup',170,230);
+    frame(sample?70:100);
+    return {right:g.p.x-x,forward:y-g.p.y};
+  }
+  const sampled=await walk(true),missed=await walk(false);
+  assert(sampled.right>0);
+  assert(Math.abs(sampled.right-missed.right)<1e-8,'Strafe '+missed.right);
+  assert(Math.abs(sampled.forward-missed.forward)<1e-8);
+});
