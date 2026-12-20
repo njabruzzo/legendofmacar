@@ -2259,7 +2259,24 @@ async function checkNozShop(p,vp){
     await check(75);
     await p.tap(shop+' [data-arg="bronze"]');
     await check(125);
-    await p.tap(shop+' .dismiss');
+    const session=await p.createCDPSession();
+    try{
+      await p.setViewport({...VP.phone,width:320,height:240,deviceScaleFactor:1});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
+      await p.$eval(shop,dialog=>{
+        dialog.scrollTop=dialog.scrollHeight;
+        for(const selector of ['.dismiss','.inner>small','[role=status]']){
+          const el=dialog.querySelector(selector),r=el.getBoundingClientRect();
+          if(r.left<44||r.right>innerWidth-44||r.bottom>innerHeight-34||r.top<0||
+             !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Noz control outside safe area: '+selector);
+        }
+      });
+      await p.tap(shop+' .dismiss');
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
     await p.waitForSelector(shop,{hidden:true,timeout:5000});
     console.log('PASS short phone keeps Noz stock, balance and Close visible through purchase and sale');
   }finally{await p.setViewport(VP.phone);}
