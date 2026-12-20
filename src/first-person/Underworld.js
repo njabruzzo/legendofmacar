@@ -434,6 +434,7 @@
     return false;
   }
   const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
+  const kinWindDuration=[0,.53,.72,.65,.72];
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
   const kinDelays=[0,.36,.72,1.14,1.5];
@@ -797,6 +798,38 @@
       });
       this.revivals=[];
       this.refresh();this.scoutStep(0);
+      if(s.combat?.kinWind){
+        this.restoreKinWind(s.combat.kinWind);
+        delete s.combat.kinWind;
+      }
+    }
+    combatSnapshot(){
+      // Save scalar references only. The live actors point into the enemy roster.
+      const kinWind={};
+      for(const a of this.company){
+        const m=a.enemy;
+        if(!a.ally||!a.wind||!m||m.hp<=0)continue;
+        const slot=this.floor.foes[m.ix]?.indexOf(m);
+        if(!(slot>=0))continue;
+        kinWind[a.ally]={ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy,
+          x:a.x,y:a.y,aim:a.aim,wind:a.wind,restore:a.restore};
+      }
+      if(!Object.keys(kinWind).length)return this.s;
+      return {...this.s,combat:{...this.s.combat,kinWind}};
+    }
+    restoreKinWind(saved){
+      for(const a of this.company){
+        const i=a.ally,w=saved[i];
+        if(!i||!w||this.s.combat.kin?.[i]!==0)continue;
+        const ranged=i===2||i===4,duration=kinWindDuration[i];
+        if(!Number.isInteger(w.ix)||!Number.isInteger(w.slot)||!Number.isFinite(w.wind)||
+          w.wind<=0||w.wind>duration||![w.x,w.y,w.aim].every(Number.isFinite)||
+          Math.abs(w.aim)>Math.PI||dist(w,this.p)>12||!this.world.free(w.x,w.y,.29))continue;
+        const m=this.floor.foes[w.ix]?.[w.slot];
+        if(!m||m.hp<=0||m.mode!=='chase'||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
+        Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw:w.aim,enemy:m,
+          restore:i===4&&w.restore===true,casting:ranged,attack:ranged?'Cast':i===3?'Slam':'Sweep'});
+      }
     }
     spawnPoint(a,k,i,count,guard){
       const t=2*Math.PI*i/count;
@@ -1147,7 +1180,7 @@
           a.restore=i===4&&s.party.some(h=>h.up&&h.hp>0&&h.hp<h.max*.55)&&!combat.prayer;
           a.casting=ranged;
           a.attack=ranged?'Cast':i===3?'Slam':'Sweep';
-          a.wind=a.duration=ranged ? .72 : i===3 ? .65 : .53;
+          a.wind=a.duration=kinWindDuration[i];
           a.aim=bearing(a,m);
           continue;
         }
