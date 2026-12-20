@@ -14,7 +14,17 @@
   let preserveSave=false,retryKind='beforeFight';
   const unread=new Set(),failedWrites=new Set();
   let pausedRead=false,expectedSave,saveConflict=false;
-  const conflictWarning='Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.';
+  const conflictReason='Autosave paused because another tab changed this save.';
+  const conflictWarning=conflictReason+' Reload to use that progress or save a checkpoint to keep this session.';
+  function saveStatus(){
+    if(pausedRead)return readWarning;
+    const reason=saveConflict?conflictReason:!storageOK||failedWrites.size?'Automatic saving failed.':
+      preserveSave?'Autosave is paused to protect the original save.':'';
+    if(unread.has(checkpoint))return (reason?reason+' ':'')+'Checkpoint unavailable. Reopen the menu to retry.';
+    if(saveConflict)return conflictWarning;
+    if(!reason)return 'Progress saves automatically in this browser.';
+    return reason+(preserveSave?' Save a checkpoint to keep this session.':' Try Save checkpoint before leaving.');
+  }
   const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
@@ -1249,7 +1259,7 @@
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
           next===0?'Walk alone':'Let '+kin[next].name+' lead';
-        t='<p class="sub">'+(pausedRead?readWarning:saveConflict?conflictWarning:unread.has(checkpoint)?'Checkpoint unavailable. Reopen the menu to retry.':!storageOK||failedWrites.size?'Automatic saving failed. Try Save checkpoint before leaving.':preserveSave?'Autosave is paused to protect the original save. Save a checkpoint to keep this session.':'Progress saves automatically in this browser.')+'</p>'+
+        t='<p class="sub">'+saveStatus()+'</p>'+
           (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
           simple('close','Resume','','primary')+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
