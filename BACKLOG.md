@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Room search · DismissedSpending covers a delayed Search after Menu closes or Pack opens. Check on a phone that cancelling leaves Search available and a deliberate search disables it for that room.
+
 - Rune tracking · TrackingCast tests both sides of the reticle. Check the brief wait cue while locking a moving orc before casting on a phone. GazeAim checks vertical correction and immediate Cast now recovery during an Eye blink.
 
 - Touch combat · LostStick covers mouse, pen and touch missed releases of Strike and Block. Check on a phone that lifting the combat finger outside the viewport stops repeating actions while the other thumb still steers.

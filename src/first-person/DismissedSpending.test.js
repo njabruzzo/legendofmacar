@@ -156,3 +156,23 @@ for(const cmd of ['attack','lock','use','guard'])test('Assistive '+cmd+' cannot 
   click(cmd);
   if(cmd!=='guard')assert.deepEqual(calls,[cmd]);
 });
+
+for(const coarse of [false,true])test('Dismissed menu cannot spend the room search, touch='+coarse,async()=>{
+  const {game:g,listeners,elements}=await boot({coarse});
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  click('menu');
+  const button=elements.modal.innerHTML.match(/<button[^>]*data-cmd="search"[^>]*>/)[0];
+  const arg=button.match(/data-arg="([^"]*)"/)?.[1];
+  click('close');
+  click('search',arg);
+  assert.ok(!g.floor.searched.includes(g.s.ix));
+  click('pack');
+  click('search',arg);
+  assert.ok(elements.modal.open);
+  assert.ok(!g.floor.searched.includes(g.s.ix));
+  click('close');
+  click('menu');
+  click('search',arg);
+  assert.ok(g.floor.searched.includes(g.s.ix));
+  assert.ok(!elements.modal.open);
+});
