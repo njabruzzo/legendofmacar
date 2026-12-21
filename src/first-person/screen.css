@@ -393,6 +393,15 @@ dialog{touch-action:pan-y;cursor:auto}
   #game:not(.battle) .captain{margin-bottom:4px}
   #game:not(.battle) #notice{position:static;grid-area:3/3;justify-self:end;max-width:calc(100% - 8px);margin-top:8px}
 }
+/* Follow the captain's actual text height. Share the first row so stamina
+   clears enlarged HP and runes without displacing the four companions. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:450px) and (max-height:860px){
+  #game.touch:not(.battle) #party{display:grid;justify-items:start}
+  .touch:not(.battle) .captain{grid-area:1/1}
+  .touch:not(.battle) .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
+  .touch:not(.battle) .captain .pips{gap:3px}
+  .touch:not(.battle) .breath{grid-area:1/1;align-self:end;position:relative;top:3px;bottom:auto}
+}
 @media(max-height:580px) and (orientation:landscape){
   :root{--tile:min(7vw,11vh);--face:8vh;--edge:2.5vw}
   #place,#tools{top:3vh}
@@ -596,6 +605,12 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #prompt{
     left:var(--prompt-start);right:max(var(--edge),env(safe-area-inset-right));
     width:auto;transform:none
+  }
+  /* The lone awakening shares a row with Macar's runes at enlarged text sizes. */
+  @media (min-width:320px) and (max-width:359px) and (min-height:450px){
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){
+      left:max(128px,var(--prompt-start));right:max(7px,env(safe-area-inset-right))
+    }
   }
   .touch:not(.battle) .interact{padding:.25em .4em;font-size:14px;min-height:36px;letter-spacing:0}
   /* Keep the decorative diamonds clear of the first and last letters. */
