@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const useAngle=.67;
+  const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1427,6 +1427,14 @@
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
+    distantWallAction(){
+      // Identify an intact relief from the room centre without extending Use.
+      const act=this.room.action;
+      if((act!=='pixie'&&act!=='ore')||!this.active())return null;
+      const target=this.area.anchor,p=this.p,d=dist(p,target);
+      return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
+        this.world.clear(p,target)?act:null;
+    }
     distantSupply(){
       const p=this.p,{tools,props}=this.area;
       const aimed=prop=>{
@@ -1465,7 +1473,7 @@
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
+        const reach=item.dormant?3.35:item.act==='panel'?2.4:useReach;
         if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
         if(d>reach){
