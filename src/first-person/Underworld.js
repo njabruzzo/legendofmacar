@@ -757,6 +757,9 @@
           for(const flag of ['walking','pivoting']){
             if(Object.hasOwn(m,flag)&&typeof m[flag]!=='boolean')m[flag]=false;
           }
+          // A save can retain the planted pose but lose the chase transition.
+          // Resume only an existing pivot, never a combat sidestep.
+          if(m.turnToChase==null&&m.mode==='chase'&&m.pivoting&&!m.walking)m.turnToChase=true;
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
