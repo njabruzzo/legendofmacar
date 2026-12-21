@@ -848,7 +848,9 @@
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     const landmark=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
-    if(supply||usedProp||landmark||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
+    const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
+    const guardedRelic=blocked==='hammer'||blocked==='anvil';
+    if(supply||usedProp||landmark||guardedRelic||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -886,9 +888,17 @@
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
+      guardedRelic?'Guarded · Clear the hall first':
+      guardedAltar?'Altar guarded · Clear the hall':
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
+      landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
+      landmark==='smash'?'Move closer to the prepared altar':
+      landmark==='hammer'?'Move closer to claim the Holy Hammer':
+      landmark==='anvil'?'Move closer to claim the Holy Anvil':
+      landmark==='crown'?'Move closer to examine the crown':
+      landmark==='tooth'?'Move closer to take the tooth':
       landmark==='eggs'?'Move closer to take the eggs':
       landmark==='pixie'?'Move closer to free the pixie':
       landmark==='ore'?'Move closer to mine the seam':

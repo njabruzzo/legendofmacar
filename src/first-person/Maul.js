@@ -350,13 +350,18 @@
     }
     return {centers,rings,faces};
   }
+  // Anchor the transverse cloth shading to the projected ring itself.
+  // Fixed screen-space widths drift as the arm foreshortens in camera space.
+  function ringShade(ctx,ring,colors){
+    return gradient(ctx,...projectArm(ring[0]),...projectArm(ring[armSides/2]),colors);
+  }
   function drawUpperArm(ctx,elbow,left){
     // The visible faces form a consistently wound silhouette. Fill them
     // as one compound path to avoid internal facet seams and per-face draws.
     // A transverse cloth gradient restores curved lighting across the sleeve.
-    const {near,far}=sleeveGeometry(elbow,left);
-    const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
-    fillLimb(ctx,upperArmMesh(elbow,left,false,left?0:1),sleeve);
+    const mesh=upperArmMesh(elbow,left,false,left?0:1);
+    const sleeve=ringShade(ctx,mesh.rings[1],['#251719','#502d25','#87513a','#512e25','#351f1b']);
+    fillLimb(ctx,mesh,sleeve);
   }
   // Adjacent visible polygons have opposing shared edges. Cancel those
   // edges before filling/clipping, preserving the nonzero winding region
@@ -492,13 +497,10 @@
   }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
-    const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
-    const nx=dy/length,ny=-dx/length;
-    const cloth=gradient(ctx,elbow.x-nx*60,elbow.y-ny*60,
-      elbow.x+nx*60,elbow.y+ny*60,
+    const padding=forearmMesh(hand,elbow,false,left?2:3);
+    const cloth=ringShade(ctx,padding.rings[2],
       left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
         ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
-    const padding=forearmMesh(hand,elbow,false,left?2:3);
     fillLimb(ctx,padding,cloth);
     // Reuse the projected padding path as a clip before changing coordinates.
     // A crease must never extend into the exposed wrist or beyond the sleeve.

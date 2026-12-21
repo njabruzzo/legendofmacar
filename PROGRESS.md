@@ -1,5 +1,11 @@
 # Current development state
 
+21 December · Face the altar on Floor X from up to six metres away to see whether the hall is guarded, which relics are missing or when to move closer. Preparation and strikes still require normal reach.
+
+21 December · Aim at the Holy Hammer on VIII or Holy Anvil on IX from up to six metres away to see whether defenders remain or the relic is safe to approach. Check narrow phone readability in the boss halls.
+
+21 December · Aiming at a guarded altar or an unclaimed electrum tooth on I–VII gives guidance within six metres. The Chapel hint follows either Bone Crown choice. Check readability on a physical phone.
+
 21 December · Face the golden eggs in Ogre Cave from up to six metres away for a guarded or move-closer hint. Taking them still requires normal reach. Check the transition on a physical phone.
 
 20 December · Reopening a combat save with lethal poison and a ready drink now pauses in Pack before the first dose. Press 4 or choose a drink. Closing spends nothing. Automatic loads outside combat still resume normally. Check heading focus after graphics recovery on a phone.
