@@ -1025,9 +1025,11 @@
       const h=this.world.floorAt(m.x,m.y),eye=this.eyeZ;
       return this.p.pitch-clamp(this.p.pitch,Math.atan2(h-eye,d),Math.atan2(h+m.size-eye,d));
     }
-    withinAim(side,vertical,d,arc,acquiring){
-      const tolerance=acquiring&&d<3 ? .97:.36;
-      return side<arc+Math.atan2(.36,d)&&vertical<tolerance;
+    aimOffset(m,side,d,arc,acquiring=false){
+      // Skip terrain height and pitch calculations outside the horizontal arc.
+      if(side>=arc+Math.atan2(.36,d))return Infinity;
+      const vertical=Math.abs(this.pitchOffset(m,d));
+      return vertical<(acquiring&&d<3 ? .97:.36)?vertical:Infinity;
     }
     trackingBand(){
       const m=this.locked;
@@ -1036,11 +1038,11 @@
       if(d>this.runeReach)return 'far';
       if(d>maulReach)return this.runeAligned(m,d)?'cast':'turn';
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
-      return this.withinAim(side,Math.abs(this.pitchOffset(m,d)),d,maulArc,false)?'strike':'close';
+      return Number.isFinite(this.aimOffset(m,side,d,maulArc))?'strike':'close';
     }
     runeAligned(m,d){
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
-      return this.withinAim(side,Math.abs(this.pitchOffset(m,d)),d,.35,false);
+      return Number.isFinite(this.aimOffset(m,side,d,.35));
     }
     aim(range,arc=.35,acquiring=false){
       const p=this.p;
@@ -1050,11 +1052,12 @@
         const d=dist(p,m);
         if(d>range)continue;
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
-        const vertical=Math.abs(this.pitchOffset(m,d));
+        const vertical=this.aimOffset(m,side,d,arc,acquiring);
+        if(!Number.isFinite(vertical))continue;
         const value=d*.045+side+vertical;
         // Only a tracked foe can displace a better visible candidate.
         if(m!==this.locked&&value>=score)continue;
-        if(this.withinAim(side,vertical,d,arc,acquiring)&&this.world.clear(p,m)){
+        if(this.world.clear(p,m)){
           if(m===this.locked)return m;
           best=m;score=value;
         }
