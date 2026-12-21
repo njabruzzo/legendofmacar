@@ -955,8 +955,14 @@
       this.say('Macar masters '+({might:'Hammer lore',vigor:'Iron lungs',lore:'Rune carving'})[key]+' · Rank '+t[key]);
     }
     get runeReach(){return 14;}
+    runeTarget(){
+      const target=this.aim(this.runeReach,.35);
+      // A crossing enemy can enter the reticle while tracking catches up.
+      if(this.locked?.hp>0&&target!==this.locked)return null;
+      return target;
+    }
     get enemies(){
-      return this.runeTargets(this.aim(this.runeReach,.35));
+      return this.runeTargets(this.runeTarget());
     }
     runeTargets(target){
       if(!target||target.hp<=0)return [];
@@ -3039,7 +3045,7 @@
       }
       const ambush=cast?null:this.ambushTarget;
       const support=rune===3||rune===4;
-      const m=support?null:cast?this.aim(this.runeReach,.35):ambush||this.maulTarget;
+      const m=support?null:cast?this.runeTarget():ambush||this.maulTarget;
       if(m&&!support&&this.suspended(m)){this.message='Wait for the Matron to land.';return;}
       // Alert the eye before spending focus, including an opening ranged shot.
       if(cast&&this.tyrant){
@@ -3050,7 +3056,11 @@
           return;
         }
       }
-      if(cast&&!m&&!support){this.message='Aim at an enemy within '+this.runeReach+' metres.';return;}
+      if(cast&&!m&&!support){
+        this.message=this.locked?.hp>0&&dist(this.p,this.locked)<=this.runeReach?
+          'Tracking · Wait to cast':'Aim at an enemy within '+this.runeReach+' metres.';
+        return;
+      }
       if(!cast&&!this.spend(strikeCost)){
         this.message='Strike requires '+strikeCost+' stamina.'+(this.guarding?' Release Block to recover.':'');
         return;

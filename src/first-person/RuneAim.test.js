@@ -45,3 +45,29 @@ for(const rune of [0,1,2])test('Rune '+rune+' skips pending defeats before clean
   assert.equal(right.hp<100,rune!==1);
   assert.equal(fallen.hp,0);
 });
+
+for(const rune of [0,1,2])test('Rune '+rune+' waits for a tracked enemy crossing another target',()=>{
+  const g=new Expedition(book,null,()=>.5);
+  g.mobs=[];
+  g.spawn(0,['orc','goblin'],false);
+  for(const hero of g.s.party)hero.up=true;
+  const [orc,goblin]=g.mobs;
+  const {x,y}=g.p;
+  Object.assign(orc,{x,y:y-5,hp:100,max:100});
+  Object.assign(goblin,{x:x+2,y:y-2,hp:100,max:100});
+  g.toggleLock();
+  assert.equal(g.locked,orc);
+  orc.x+=2.5;
+  goblin.x=x;
+  const focus=g.s.focus;
+  g.strike(rune);
+  assert.equal(g.s.focus,focus);
+  assert.equal(goblin.hp,100);
+  assert.equal(g.target,undefined);
+  assert.equal(g.strikeDelay,0);
+  for(let i=0;i<12;i++)g.track(.02);
+  assert.equal(g.target,orc);
+  g.strike(rune);
+  assert.equal(g.s.focus,focus-1);
+  assert.ok(orc.hp<100);
+});

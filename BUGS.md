@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Crossing enemies during Rune tracking
+
+A goblin crossing the reticle could take a spell intended for a tracked orc. RuneAim checks all three offensive powers before and after alignment. Verify the wait cue during a moving group fight on touch.
+
 ## Older backup replacing recoverable progress
 
 A single missing health limit and a legacy text level could select an older expedition. HealthLimitRecovery covers two reloads and explicit checkpoint restoration. Remaining brothers must agree with the text level. Conflicting evidence still takes the recovery path.
