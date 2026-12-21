@@ -270,10 +270,21 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 /* Show the grip through the held stick. Keep the filled knob on the
    compressed boss and landscape controls. */
 @media (orientation:portrait){
-  /* Tighten spacing only when enlarged labels compete for the same row. */
+  /* ch follows the rendered font even with a browser minimum font size. */
   .touch:not(.giant) .hot{
-    margin-inline:clamp(-.8px,calc(1.65vw - .35em),0px);
-    letter-spacing:clamp(-.045em,calc(1.5vw - .3em),.035em)
+    margin-inline:clamp(-.8px,calc(1.65vw - .7ch),0px);
+    letter-spacing:clamp(-.09ch,calc(1.5vw - .6ch),.07ch)
+  }
+  /* On very narrow screens condense enlarged words without shrinking the hit areas. */
+  @media (max-width:319px){
+    @supports (scale:calc(1px / 1px)){
+      .touch:not(.giant) .hot>span:last-child{
+        --squeeze:clamp(0,calc((2ch - 5.5vw) / 4.6px),1);
+        scale:calc(1 - .22 * var(--squeeze)) 1;
+        margin-inline:calc(-.5ch * var(--squeeze));
+        letter-spacing:clamp(-.024ch,calc(1.5vw - .6ch),.07ch)
+      }
+    }
   }
   @supports (paint-order:stroke fill){
     .touch:not(.giant) #hud:has(#stick:is(.active,.sneak)) #hint:not(:has(*)){
