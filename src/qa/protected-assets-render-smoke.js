@@ -1155,6 +1155,22 @@ async function checkGuardCaption(p,vp){
             prompt.replaceChildren();
           }
           game.classList.add('battle');
+          if(portrait){
+            const hp=document.querySelector('.captain .bio small');
+            const savedSize=hp.style.fontSize,savedText=hp.textContent;
+            const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+            try{
+              hp.style.fontSize='20px';
+              hp.textContent='116 / 116';
+              range.selectNodeContents(hp);
+              const text=range.getBoundingClientRect();
+              const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+              const focusPips=[...document.querySelectorAll('.captain .pips i')].map(el=>el.getBoundingClientRect());
+              if(!text.width||range.getClientRects().length!==1||!stamina.width||text.bottom>=stamina.top||
+                 focusPips.length!==3||focusPips.some(r=>!r.width||intersects(r,text)||intersects(r,stamina)))
+                throw Error('Crowded combat resources '+JSON.stringify({text,stamina,focusPips}));
+            }finally{hp.style.fontSize=savedSize;hp.textContent=savedText;}
+          }
           if(portrait)for(const warning of ['Guard broken · Step clear','Guard broken · Dodge',
             'Need 24 stamina to block','Parry ready · Hold Block','Release Block to recover stamina']){
             hint.textContent=warning+' · Poisoned';
