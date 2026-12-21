@@ -825,9 +825,14 @@
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
     if(pitchCue.close){
+      const d=dist(g.p,pitchCue.foe);
+      if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
+        pitchCue.yaw=g.p.yaw;
+        if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
+      }
       if(pitchCue.pitch===g.p.pitch)return false;
       pitchCue.pitch=g.p.pitch;
-      const offset=g.pitchOffset(pitchCue.foe,dist(g.p,pitchCue.foe));
+      const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
     }
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
@@ -1054,7 +1059,7 @@
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     // A swipe can enter the rune cone and reverse before the next HUD tick.
     // Beyond close acquisition range the displayed unlocked foe is aligned.
-    if(b&&!g.locked&&e&&distance>=3&&distance<=g.runeReach&&g.runeAligned){
+    if(b&&!g.locked&&e&&distance>3&&distance<=g.runeReach&&g.runeAligned){
       pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
     }
     const lowGuard=p.stamina<g.guardCost('Strike');
@@ -1079,8 +1084,10 @@
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
     // Close acquisition can show a hostile reticle above a short foe.
-    if(b&&e&&!g.locked&&distance<3&&!threat&&!g.suspended(e)){
+    if(b&&e&&!g.locked&&distance<=3&&!threat&&!g.suspended(e)){
       pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
+      // Close acquisition extends just beyond the Rune cone.
+      if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
     }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
