@@ -80,20 +80,20 @@
     if(clearAisle(g,g.p,{[axis]:area[axis],[cross]:g.p[cross]}))return;
     for(const post of area.posts){
       const side=Math.sign(post[axis]-area[axis]),radius=post.r+.29;
-      const offset=side*(g.p[axis]-post[axis]);
+      const pierOffset=side*(g.p[axis]-post[axis]);
       // On the fallback route the player may have rounded the centre of
       // the pier already, but still be behind its inner edge.
       const outside=Math.sign(post[cross]-area[cross])*(g.p[cross]-post[cross]);
-      if(offset < -radius||outside < (axis==='x'?0:-radius))continue;
+      if(pierOffset < -radius||outside < (axis==='x'?0:-radius))continue;
       // Leave enough space to round the corner on a sprint step.
-      const edge=post[axis]+side*Math.max(offset,radius+.4);
+      const edge=post[axis]+side*Math.max(pierOffset,radius+.4);
       const turn={[axis]:edge,[cross]:g.p[cross]},end={[axis]:edge,[cross]:area[cross]};
       if(!g.world.free(turn.x,turn.y)||!g.world.free(end.x,end.y)||
         !clearAisle(g,g.p,turn)||!clearAisle(g,turn,end)||!clearAisle(g,end,area))continue;
       const leg=(point,next)=>({...approach,towards:point,waypoint:point,
         remaining:dist(point,next.waypoint)+next.remaining,aisle:next,cross});
       const aisle=leg(end,approach);
-      return offset>=radius+.15?aisle:leg(turn,aisle);
+      return pierOffset>=radius+.15?aisle:leg(turn,aisle);
     }
   }
   // The warning and the impact use the same committed swing geometry.
