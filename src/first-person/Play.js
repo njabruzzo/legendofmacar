@@ -283,17 +283,33 @@
   }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(document.hidden||!grain||!opts.sound||!sound)return;
+    let src,gain,eq,place;
     try{
-      const src=sound.createBufferSource(),gain=sound.createGain(),eq=sound.createBiquadFilter(),place=sound.createStereoPanner?.();
+      src=sound.createBufferSource();
+      gain=sound.createGain();
+      eq=sound.createBiquadFilter();
       src.buffer=grain;eq.type='lowpass';eq.frequency.value=hz;
-      if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
+      try{
+        place=sound.createStereoPanner?.();
+        if(place){place.pan.value=clamp(x,-1,1);place.connect(bus);}
+      }catch{
+        releaseCue(place);
+        place=null;
+      }
       const now=sound.currentTime;
       gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
       gain.gain.exponentialRampToValueAtTime(.001,now+duration);
       src.connect(eq).connect(gain).connect(place||bus);
       src.onended=()=>releaseCue(src,eq,gain,place);
       src.start(now,Math.random());src.stop(now+duration+.02);
-    }catch(error){droppedCue(error);}
+    }catch(error){
+      if(src){
+        src.onended=null;
+        try{src.stop();}catch{}
+      }
+      releaseCue(src,eq,gain,place);
+      droppedCue(error);
+    }
   }
   function soundscape(){
     if(document.hidden||!air||!g||!opts.sound)return;

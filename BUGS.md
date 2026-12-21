@@ -712,3 +712,7 @@ ConfirmKeys checks that repeated Space cannot arm a newly focused dialog button.
 ## Missing party health limit
 
 HealthLimitRecovery checks two loads after one missing or null HP limit with a numeric level. Preserve current health and inventory. Multiple missing limits, missing current health, a missing level or an object limit still use backup recovery and retain the rejected bytes.
+
+## Lost footsteps and impacts on partial stereo support
+
+A browser exposing a failing stereo panner dropped the whole noise cue. Play now routes directly to the intended mixer bus if placement fails and releases partial nodes on playback failure. MonoAudio exercises the graph and mute behavior. Check spatial balance with headphones on a physical phone.
