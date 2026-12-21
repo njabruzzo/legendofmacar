@@ -1583,10 +1583,10 @@
     if(!g.s.combat)return allowCamp?'camp':'';
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
-  function replace(state,fromCheckpoint=false){
+  function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
-    g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    if(fromCheckpoint)selectRetry(state,true);
+    g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
     if(!rescue&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
@@ -1600,7 +1600,7 @@
     if(saveConflict)notice=conflictWarning;
     else if(pausedRead)notice=readWarning;
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
-    else if(fromCheckpoint)notice=ringReminder();
+    else if(checkpointGame)notice=ringReminder();
     notify(notice,{story:true});hud();
     // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
@@ -1871,8 +1871,10 @@
       if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
       if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
       const c=decode(raw);
-      if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
-      replace(c,true);
+      // Validation rebuilds pending actions. Keep that expedition for play.
+      const restored=loadState(c);
+      if(!restored)return show('checkpointChanged','This checkpoint cannot be read.');
+      replace(c,restored);
       return;
     }
     if(cmd==='leader'){show('hero',0);return;}

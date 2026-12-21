@@ -139,3 +139,29 @@ for(const embedded of [false,true])test('Combat retry keeps pending companion ac
   assert.deepEqual(retry.state.combat.kinWind,pending);
   assert(!retry.state._retry);
 });
+
+for(const dead of [false,true])test('Manual checkpoint validation preserves both pending attacks, dead='+dead,async()=>{
+  const {localStorage,data}=await prepare(false,true);
+  const id='legendofmacar.underworld.book1.v2';
+  const checkpoint=data.get(id);
+  data.set(id+'.checkpoint',checkpoint);
+  data.delete(id);
+  const h=await boot({localStorage});
+  const click=cmd=>h.listeners.click({detail:1,target:{closest:()=>({dataset:{cmd}})}});
+  if(dead){
+    h.game.wound(0,999);
+    h.frame();h.frame();
+    assert.equal(h.elements.modal.className,'dead');
+  }else{
+    click('menu');click('load');
+  }
+  click('restore');
+  h.frame(0);
+  assert.equal(data.get(id+'.checkpoint'),checkpoint);
+  const saved=JSON.parse(checkpoint).combat.kinWind;
+  for(const ally of [3,4]){
+    const actor=h.game.company.find(a=>a.ally===ally);
+    assert.equal(actor.wind,saved[ally].wind);
+    assert.equal(actor.enemy,h.game.floor.foes[0][saved[ally].slot]);
+  }
+});
