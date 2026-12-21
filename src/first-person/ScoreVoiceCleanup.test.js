@@ -112,9 +112,15 @@ for(const voice of [0,1])for(const index of [0,1])for(const fault of ['gain','co
   assert.equal(failed.onended,null);
   if(gain)assert.equal(gain.disconnected,1);
   if(fault==='stop')assert.equal(stops,2);
-  if(!voice)assert.equal(f.panners[0].disconnected,index?0:1);
-  if(index)finish(f,[f.voices[0]]);
-  if(!voice)assert.equal(f.panners[0].disconnected,1);
+  if(!voice){
+    assert.equal(f.voices.length,9,'Attempt every harmonic despite one failure');
+    assert.equal(f.panners[0].disconnected,0);
+    const surviving=f.voices.filter(o=>o!==failed);
+    finish(f,surviving.slice(0,-1));
+    assert.equal(f.panners[0].disconnected,0);
+    finish(f,surviving.slice(-1));
+    assert.equal(f.panners[0].disconnected,1);
+  }else if(index)finish(f,[f.voices[0]]);
   assert.equal(f.output.disconnected,0);
 }
 
@@ -171,4 +177,26 @@ for(const failure of [1,2,5,7]){
   assert(starts.length>before,'Next beat is scheduled');
   for(const time of starts.slice(before))assert(Math.abs(time-.4)<1e-9,'Keep the original pulse');
   assert.equal(f.output.disconnected,0);
+}
+
+// One transient oscillator allocation failure must preserve the other eight
+// harmonics, at their original times, even when it hits the first tap.
+for(const failure of [0,1,3,6,8]){
+  const f=fixture(true),create=f.ctx.createOscillator,starts=[];
+  let index=0;
+  const error=Error('one allocation rejected');
+  f.ctx.createOscillator=()=>{
+    if(index++===failure)throw error;
+    const o=create();
+    o.start=t=>starts.push(t);
+    return o;
+  };
+  assert.throws(()=>signal(f.ctx,f.output,0,.4),e=>e===error);
+  assert.equal(index,9);
+  assert.equal(starts.length,8);
+  const expected=[0,0,0,.165,.165,.165,.61,.61,.61].filter((_,i)=>i!==failure);
+  for(let i=0;i<expected.length;i++)assert(Math.abs(starts[i]-(.015+expected[i]))<1e-9);
+  assert.equal(f.panners[0].disconnected,0);
+  finish(f,f.voices);
+  assert.equal(f.panners[0].disconnected,1);
 }
