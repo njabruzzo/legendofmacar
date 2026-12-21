@@ -2682,6 +2682,7 @@
       // A restored defeat awaits cleanup, but cannot alert or attack.
       if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      const previousSide=m.strafe;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       // Recovery and stagger overlap. Pursuit can use only the
@@ -2779,16 +2780,28 @@
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
           const step=Math.min(dt-movementDelay,m.resetStep),face=bearing(m,p);
           if(step<=0)return;
-          const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
-          const x=m.x,y=m.y;
-          this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
-            (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
+          const back=d<reach-.23?.7:.06;
+          const x=m.x,y=m.y,cs=Math.cos(face),sn=Math.sin(face);
+          // Keep the open shoulder for the rest of this recovery stride.
+          const direction=previousSide===1||previousSide===-1?previousSide:(m.hits%2?1:-1);
+          const side=direction*1.14;
+          this.slide(m,(cs*side-sn*back)*step,(sn*side+cs*back)*step,.35);
+          const first=(m.x-x)*cs+(m.y-y)*sn;
+          if(first*direction<step*.5){
+            const ax=m.x,ay=m.y;
+            m.x=x;m.y=y;
+            this.slide(m,(-cs*side-sn*back)*step,(-sn*side+cs*back)*step,.35);
+            if(((m.x-x)*cs+(m.y-y)*sn)*-direction<=Math.abs(first)){
+              m.x=ax;m.y=ay;
+            }
+          }
           m.resetStep-=step;
           const moved=locomotion(m,x,y,step,face,7);
           // Count only resolved backwards strides. A blocked retreat or
           // sideways slide must not advance the reverse walk cycle.
           if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
-          m.strafe=m.walking?Math.sign(side):0;
+          const lateral=(m.x-x)*cs+(m.y-y)*sn;
+          m.strafe=m.walking&&Math.abs(lateral)>step*.1?Math.sign(lateral):0;
           return;
         }
         m.strafe=0;m.resetStep=0;
