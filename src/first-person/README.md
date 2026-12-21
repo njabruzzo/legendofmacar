@@ -4,10 +4,13 @@
 
 Serve the repository as static files and open `first-person.html`. The web entry at `index.html` starts this edition. The original top-down game remains available at `index.html?classic=1`. For a single offline file run `node tools/build-first-person.js Macar-Underworld.html` from the repository root. Open the result in a browser with JavaScript enabled. The file contains every texture, model, campaign record and script. No downloads or installs are needed to play.
 
+First person shows only the maul during a strike. Behind Macar pulls back to show your character. In tight spaces or when looking down, the view returns to first person if Macar would block your aim.
+
 Pordum is within reach as you enter. Step toward the blue lights and aim directly at a brother to choose him when several are close. If a body is out of reach, move closer until the prompt appears. Check the name in the prompt and press **E** to wake him. Follow the compass diamond to your brothers or mark a different destination on the map. Look behind you on arrival at later floors to find the return lift. The game pauses for dialogue, maps, menus and when the window loses focus. Progress saves automatically when local storage is available. The menu has an independent manual checkpoint. This edition has a separate save slot from both earlier editions.
 
 | Control | Action |
 | --- | --- |
+| O or Menu → Camera | Switch between First person (default) and Behind Macar. Your choice stays on this device. |
 | W A S D | Move forward, strafe left, back up and strafe right |
 | Click the world, then move the mouse | Capture the pointer and look around |
 | Drag, arrow keys, Page Up and Page Down | Alternative camera and movement controls |

@@ -1,0 +1,90 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {pose,draw,point,timing}=require('./Maul');
+
+// Capture all filled outlines, including transparent decoration.
+function outlines(rig){
+  const fills=[],stack=[];
+  let transform=(x,y)=>[x,y],path;
+  function append(local){
+    const parent=transform;
+    transform=(x,y)=>parent(...local(x,y));
+  }
+  function vertex([x,y]){
+    assert.ok(Number.isFinite(x)&&Number.isFinite(y),rig.phase+' has a non-finite path vertex');
+    path.push([x,y]);
+  }
+  const ctx={
+    save(){stack.push(transform);},
+    restore(){transform=stack.pop();},
+    translate(dx,dy){append((x,y)=>[x+dx,y+dy]);},
+    scale(a,b){append((x,y)=>[a*x,b*y]);},
+    rotate(angle){
+      const c=Math.cos(angle),s=Math.sin(angle);
+      append((x,y)=>[x*c-y*s,x*s+y*c]);
+    },
+    beginPath(){path=[];},
+    moveTo(x,y){vertex(transform(x,y));},
+    lineTo(x,y){vertex(transform(x,y));},
+    quadraticCurveTo(cx,cy,x,y){
+      const [a,b]=path.at(-1),[u,v]=transform(cx,cy),[p,q]=transform(x,y);
+      for(let i=1;i<=16;i++){
+        const t=i/16,r=1-t;
+        vertex([r*r*a+2*r*t*u+t*t*p,r*r*b+2*r*t*v+t*t*q]);
+      }
+    },
+    arc(x,y,r,start,end){
+      for(let i=0;i<=32;i++){
+        const a=start+(end-start)*i/32;
+        this.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
+      }
+    },
+    fill(){fills.push(path);},
+    createLinearGradient(){return {stops:[],addColorStop(_,color){this.stops.push(color);}};},
+    clearRect(){},closePath(){},stroke(){},clip(){}
+  };
+  draw({width:1280,height:960,getContext:()=>ctx},rig);
+  return fills;
+}
+
+function inside(path,x,y){
+  let hit=false;
+  for(let i=0,j=path.length-1;i<path.length;j=i++){
+    const [a,b]=path[j],[c,d]=path[i];
+    if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))hit=!hit;
+  }
+  return hit;
+}
+
+for(const quiet of [false,true]){
+  test('Only a strike paints the weapon, quiet='+quiet,()=>{
+    for(const state of [{},{rite:1},{blocking:1},{blocking:.3},{digging:.25},
+      {casting:true,remaining:.3},{remaining:timing.duration},{remaining:0}]){
+      const rig=pose({...state,quiet});
+      const clears=[];
+      draw({width:640,height:480,getContext:()=>({clearRect(...args){clears.push(args);}})},rig);
+      assert.deepEqual(clears,[[0,0,640,480]],rig.phase);
+    }
+  });
+  test('Exposed shaft runs from head to bottom edge throughout strike, quiet='+quiet,()=>{
+    for(let ms=5;ms<570;ms+=5){
+      const rig=pose({remaining:timing.duration-ms/1000,quiet});
+      const fills=outlines(rig);
+      const shaft=fills.find(path=>inside(path,rig.head.x,rig.head.y+rig.drop)&&
+        inside(path,rig.x,rig.y+rig.drop));
+      assert(shaft,rig.phase);
+      if(rig.head.y+rig.drop<960){
+        const bottom=point(rig,0,(960-rig.y-rig.drop)/Math.cos(rig.angle));
+        assert(inside(shaft,bottom.x,960),'Floating shaft '+ms);
+      }
+      // Allow 10px for clipped texture paths beyond the head.
+      // Below that, only the narrow haft and its bands remain.
+      const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+      for(const path of fills)for(const [x,y] of path){
+        const dx=x-rig.x,dy=y-rig.y-rig.drop;
+        if(-s*dx+c*dy>-345)assert(Math.abs(c*dx+s*dy)<=16.01,'Unexpected outline beside shaft');
+      }
+    }
+  });
+}

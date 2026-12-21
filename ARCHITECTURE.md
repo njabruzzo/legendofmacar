@@ -1,5 +1,13 @@
 # Architecture
 
+RetreatWindow on codex/retreat-window applies the same overlapping stagger and recovery clocks to caster and fire giant retreats as to pursuit. Cooldowns still advance for the whole frame. In the 480-encounter matrix only floor IV mixed seeds 508, 642 and 1178 changed, each taking 20 ms longer.
+
+GuardAim on codex/guard-aim-tracking keeps pursuer aim active while a defensive hint owns the text. The usual visibility test still excludes orcs behind pillars.
+
+Free look · FlankSwipe on codex/flank-strike-swipe checks the gap between close target acquisition and the wider maul swing. During a swipe the HUD compares the indicated foe’s direction and aim against the existing attack rules. It refreshes the arrow when the target changes sides or leaves the swing.
+
+[Camera comparison](docs/review/macar-camera.jpg) on codex/macar-chase-view. Maul.js draws only the weapon during strikes. View.js positions the optional rear camera with Underworld.behindCamera and draws the armored player through Figures.hero in both renderers. The camera returns to the eyes when the helmet would obstruct aim or a wall leaves too little room. Play.js keeps the choice in options. Combat and interaction distances still use Macar’s position. BehindCamera, CameraPreference, HeroFigure and MaulLayer cover these changes. Next check movement in tight passages on a physical phone.
+
 FlareExit checks that shield and dodge cues skip the escape route when it cannot appear. The visible arrow still checks terrain through the edge of the ring.
 
 Aim selection checks horizontal alignment before sampling floor heights. AimPitchCost checks that enemies behind and beside Macar require no pitch samples until he turns.
@@ -20,6 +28,8 @@ On expedition reload, trim saved enemy artwork keys before the campaign fallback
 | `tools/` and `src/qa/` | Standalone packing, asset conversion/captures, recursive test runner and browser smoke |
 
 ## First-person flow
+
+PillarSight checks Rune prompts behind both edges of the entrance pillar. The simulation records changes in pursuer visibility using existing sight checks. The HUD responds to changes after the first observation. Visibility history stays outside saved enemy records. Check moving cover during touch aim on a phone.
 
 Incoming attack warnings filter protected and later impacts before tracing cover. WarningCover checks a blocked earlier bolt and a shielded volley. Damage resolution uses the original projectile path.
 

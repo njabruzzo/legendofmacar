@@ -10,14 +10,14 @@ assert.match(phone,/--bar-height:calc\(var\(--action-bottom\) \+ var\(--tile\) \
 assert.match(phone,/translate\(min\(-50%,calc\(50vw - 100%\)\)/);
 const [,travel,reserve]=phone.match(/max\(0px,calc\(([\d.]+)% - var\(--action-bottom\) - var\(--tile\) - (\d+)px\)\)/);
 
-// Project the hand and steel outlines throughout the swing, guard and dig.
+// Check the head while fully raised, from release through follow-through.
 // Include the extreme walk bob and sway, not just the held combat poses.
 const corners=[[-113,-420],[-81,-455],[109,-455],[127,-432],[127,-375],[-101,-356]];
 let lowest=0,highest=960,left=1280,right=0;
-for(let i=0;i<=570;i++){
-  for(const state of [{remaining:i/1000},{blocking:i/570},{digging:timing.dig*i/570}]){
-    const rig=pose(state);
-    for(const grip of rig.grips)lowest=Math.max(lowest,grip.y+44+7);
+for(let i=120;i<=280;i++){
+  for(const quiet of [false,true])for(const rite of [false,true]){
+    const rig=pose({remaining:timing.duration-i/1000,quiet,rite});
+    assert.equal(rig.drop,0);
     for(const [u,v] of corners){
       const {x,y}=point(rig,u,v);
       highest=Math.min(highest,y-7);lowest=Math.max(lowest,y+7);
@@ -35,8 +35,8 @@ for(const [w,h,safe] of [[320,240,0],[320,240,34],[480,240,34],[740,256,34],[480
   const x=Math.min((w-width)/2,w-width),y=h-960*scale+dy;
   const bar=h-bottom-tile-4-12; // label gap and line height
   const size=w+'×'+h+' with '+safe+'px inset';
-  assert(y+lowest*scale<bar,'Fist or head under actions at '+size);
+  assert(y+lowest*scale<bar,'Head under actions at '+size);
   assert(x+left*scale>=0&&x+right*scale<=w&&y+highest*scale>=0,'Head cropped at '+size);
-  assert(y+960*scale>=h-1e-6,'Sleeve ends visible at '+size);
+  assert(y+960*scale>=h-1e-6,'Shaft ends visible at '+size);
 }
 console.log('Landscape maul clears actions and home indicator across short and ultrawide phones');

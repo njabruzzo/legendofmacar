@@ -187,13 +187,14 @@
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
   }
-  const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const savedOptions=read(tools),defaults={sound:true,behindMacar:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const opts=record(savedOptions)?{...defaults,...savedOptions}:defaults;
-  for(const key of ['sound','quiet'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
+  for(const key of ['sound','quiet','behindMacar'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
   // Options are persisted independently of saves; only known display values
   // may enter the menu markup or the renderer/input mode selectors.
   if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
   if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
+  const cameraLabel=()=>opts.behindMacar?'Camera · Behind Macar':'Camera · First person';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
   const levels=record(opts.levels)?opts.levels:{};
@@ -826,23 +827,54 @@
     if(Math.abs(delta)<.35+Math.atan2(.36,d))return '';
     return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
   }
+  // Follow just the indicated foe between full HUD updates. Either actor
+  // can step through an aim boundary while the camera angles stay fixed.
+  function movedInSight(cue){
+    const {p}=g,m=cue.foe;
+    if(cue.mx===m.x&&cue.my===m.y&&cue.px===p.x&&cue.py===p.y)return false;
+    cue.mx=m.x;cue.my=m.y;cue.px=p.x;cue.py=p.y;
+    return true;
+  }
   const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
+  // Beyond Rune range only the narrower encounter cone can show a foe.
+  function distantAim(foe){
+    const side=Math.abs(angle(bearing(g.p,foe)-g.p.yaw));
+    return Number.isFinite(g.aimOffset(foe,side,dist(g.p,foe),.28));
+  }
   function pitchCueChanged(){
-    if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(!pitchCue)return false;
+    const moved=movedInSight(pitchCue);
+    if(!moved&&pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.freeLook){
+      const {foe,freeLook}=pitchCue;
+      if(g.freeLookBand(foe,dist(g.p,foe))!==freeLook)return true;
+      if(freeLook==='left'||freeLook==='right'){
+        pitchCue.pitch=g.p.pitch;
+        pitchCue.yaw=g.p.yaw;
+        return false;
+      }
+    }
     if(pitchCue.close){
       const d=dist(g.p,pitchCue.foe);
-      if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
+      if(pitchCue.turn!==undefined&&(moved||pitchCue.yaw!==g.p.yaw)){
         pitchCue.yaw=g.p.yaw;
+        // The encounter panel stays visible just beyond Rune alignment.
+        if(Math.abs(angle(bearing(g.p,pitchCue.foe)-g.p.yaw))>=.36+Math.atan2(.36,d))return true;
         if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
       }
-      if(pitchCue.pitch===g.p.pitch)return false;
+      if(!moved&&pitchCue.pitch===g.p.pitch)return false;
       pitchCue.pitch=g.p.pitch;
       const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
     }
+    // Remember the checked angles so a settled swipe does no extra aim work.
+    const turned=pitchCue.yaw!==g.p.yaw;
+    pitchCue.pitch=g.p.pitch;
+    pitchCue.yaw=g.p.yaw;
+    if(pitchCue.distant!==undefined)return distantAim(pitchCue.foe)!==pitchCue.distant;
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
-    if(pitchCue.yaw!==g.p.yaw&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
+    if((moved||turned)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
     if(turn)return false;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
@@ -867,6 +899,7 @@
     if(!foe)return '';
     let turn=horizontalCue(p,foe,nearest);
     pitchCue={foe,turn,pitch:p.pitch,yaw:p.yaw};
+    if(reachBand(nearest)==='maul'&&g.freeLookBand)pitchCue.freeLook=g.freeLookBand(foe,nearest);
     // Test yaw alone so a pitch correction never asks for a redundant turn.
     if(!turn){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
@@ -903,12 +936,14 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
-  let shownTracking=null,waitingForMaul=false;
+  let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
   function hud(threat=g.incoming()){
     pitchCue=null;
+    shownSneak=g.sneak;
+    shownSight=g.sightRevision;
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=mouse.dragChanged=false;
@@ -920,7 +955,7 @@
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';
@@ -1094,20 +1129,23 @@
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
-    if(b&&poisonHint){
-      guideUntil=0;
-      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
-      return;
+    // Defensive hints take priority below, but aim still tracks a pursuer.
+    const offTarget=b&&!e&&!target&&!threat?pursuerHint():'';
+    if(!pitchCue&&unlockedFoe&&shownReach==='far'&&g.aimOffset){
+      pitchCue={foe:unlockedFoe,distant:distantAim(unlockedFoe),pitch:p.pitch,yaw:p.yaw};
     }
-    const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
     // Close acquisition can show a hostile reticle above a short foe.
     if(b&&e&&!g.locked&&distance<=3&&!threat&&!g.suspended(e)){
       pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
-      // Close acquisition extends just beyond the Rune cone.
-      if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
+      // A sideways swipe can also leave a melee target between HUD ticks.
+      pitchCue.turn=horizontalCue(p,e,distance);
     }
+    if(b&&!e&&!g.locked&&reachable&&!threat&&g.freeLookBand){
+      pitchCue={foe:target,freeLook:g.freeLookBand(target,dist(p,target)),pitch:p.pitch,yaw:p.yaw};
+    }
+    if(pitchCue)movedInSight(pitchCue);
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
@@ -1132,6 +1170,12 @@
       !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+    // Poison owns the text, but the reticle still needs the aim cues above.
+    if(b&&poisonHint){
+      guideUntil=0;
+      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
+      return;
+    }
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
@@ -1157,7 +1201,10 @@
       usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply:
       distantFire?'Move closer to restore a rune':
-      g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
+      g.sneak?'Moving quietly':
+      // Leave the contact pose clear of passive controls on short landscape screens.
+      t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
+      s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
@@ -1647,7 +1694,7 @@
         t='<p class="sub">'+saveStatus()+'</p>'+
           (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
           simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room',searchRoomId(),'',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room',searchRoomId(),'',searched||!!s.combat)+simple('full','Fullscreen')+simple('camera',cameraLabel())+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
@@ -1661,7 +1708,7 @@
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+'<p>From the pack, press T to preview camp. Press I or P to return without resting.</p>'+
-          line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
+          line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Switch camera','O')+line('Menu · Free cursor','Esc')+
           '<p>Hold 1 to keep striking. Hold 2 to block.</p>'+
           '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
@@ -1829,6 +1876,7 @@
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
     g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    g.behindMacar=opts.behindMacar;
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
@@ -2043,9 +2091,13 @@
       g.command('scout',arg);close();event(true);hud();return;
     }
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
-    if(cmd==='style'||cmd==='motion'||cmd==='speed'){
+    if(cmd==='style'||cmd==='motion'||cmd==='speed'||cmd==='camera'){
       let label;
-      if(cmd==='style'){
+      if(cmd==='camera'){
+        opts.behindMacar=!opts.behindMacar;
+        g.behindMacar=opts.behindMacar;
+        label=cameraLabel();
+      }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
         label='Creatures · '+opts.creatures;
       }else if(cmd==='motion'){
@@ -2206,6 +2258,14 @@
     if(amount>=g.guardCost('Strike'))return 2;
     return amount>=MacarWorld.strikeCost?1:0;
   }
+  function dragPromptChanged(){
+    if(approachingTarget)return true;
+    if(!visible.prompt)return false;
+    const current=g.nearby();
+    // A held swipe can cross two fallen brothers before the next HUD tick.
+    // A second finger still has to confirm the displayed target on release.
+    return !current||(lastUseTarget?.dormant&&current.dormant&&current.act!==lastUseTarget.act);
+  }
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
@@ -2290,14 +2350,17 @@
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
     else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
-    else if(dragged&&(approachingTarget||visible.prompt&&!g.nearby()))hud();
+    else if(dragged&&dragPromptChanged())hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     // The Rune countdown is absent when focus is empty or suppressed.
     else if(waitingForMaul&&!g.heldStrikeDelay)hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
+    // Crouching changes eye height even when the stick and camera stay still.
+    else if(shownSneak!==g.sneak)hud();
     // Check one pursuer during a vertical correction, including overshoots.
+    else if(g.s.combat&&shownSight!==g.sightRevision)hud();
     else if(pitchCueChanged())hud();
     // Check the displayed foe without scanning the encounter between HUD ticks.
     else if(unlockedFoe&&reachBand(dist(g.p,unlockedFoe))!==shownReach)hud();
@@ -2422,7 +2485,7 @@
     }
     audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
-      x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+      o:'camera',x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       // A held Enter can otherwise activate a newly focused confirmation
       // or repeat a purchase through the browser's default button click.
@@ -2810,7 +2873,20 @@
   // Cancel only the lifted contact, leaving other held controls active.
   // Losing capture alone does not mean the finger has lifted.
   function releaseLostPointer(e){
-    if(e.pointerId==null||e.buttons!==0)return;
+    if(e.pointerId==null)return;
+    // A missed chord release can leave the other mouse button held.
+    // Cancel only the missing button, without turning a lost drag into a tap.
+    if(e.pointerType==='mouse'&&e.buttons>0){
+      if(!(e.buttons&1)){
+        if(attackPointer===e.pointerId){mouse.attack=false;attackPointer=null;}
+        if(turn?.id===e.pointerId)turn=null;
+      }
+      if(blockPointer===e.pointerId&&!(e.buttons&blockButton)){
+        pendingGuard.delete(e.pointerId);
+        mouse.block=false;blockPointer=null;
+      }
+    }
+    if(e.buttons!==0)return;
     // A delayed click can still arrive after the document missed pointerup.
     if(mouse.promptTap?.id===e.pointerId)rememberTouch(e.pointerId);
     up({type:'pointercancel',pointerId:e.pointerId});
@@ -2885,6 +2961,7 @@
     loadingAssets=false;
     V.prepare();
     const recovery=resume();
+    g.behindMacar=opts.behindMacar;
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');

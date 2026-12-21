@@ -509,6 +509,10 @@
       // The first render can precede the next AI tick. Match the locked
       // hit direction even if a legacy save omitted the body heading.
       m.yaw=m.aim;
+      // A committed attack has already completed its approach turn.
+      // Older saves can still carry the planted pose into the return walk.
+      m.pivoting=false;
+      m.turnToChase=false;
       m.walking=false;
       m.moveForward=m.moveSide=0;
       return;
@@ -643,6 +647,8 @@
       this.pendingStrike=null;this.interruptedDig=0;this.interruptedOre=false;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
+      this.pursuerSight=new WeakMap();
+      this.sightRevision=0;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
@@ -786,7 +792,7 @@
           }
           // A save can retain the planted pose but lose the chase transition.
           // Resume only an existing pivot, never a combat sidestep.
-          if(m.turnToChase==null&&m.mode==='chase'&&m.pivoting&&!m.walking)m.turnToChase=true;
+          if(typeof m.turnToChase!=='boolean'&&m.mode==='chase'&&m.pivoting&&!m.walking)m.turnToChase=true;
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
@@ -1017,6 +1023,49 @@
     get area(){return this.world.areas[this.s.ix];}
     get z(){return this.world.floorAt(this.p.x,this.p.y);}
     get eyeZ(){return this.z+(this.sneak ? .93:1.46);}
+    // Move only the rendered eye. Combat, interaction and saves retain Macar's pose.
+    behindCamera(eye=this.p){
+      const dx=-Math.sin(eye.yaw),dy=Math.cos(eye.yaw),reach=2.6;
+      const camera={...eye};
+      function position(d){
+        camera.x=eye.x+dx*d;
+        camera.y=eye.y+dy*d;
+      }
+      // Limit the boom at the first solid item, even if its far end is clear.
+      let distance=reach;
+      for(const item of this.items){
+        if(!solidItem(item,this.s.ix))continue;
+        const x=item.x-eye.x,y=item.y-eye.y,along=x*dx+y*dy;
+        const chord2=itemClearance**2-(x*dy-y*dx)**2;
+        if(along>0&&chord2>0)distance=Math.min(distance,Math.max(0,along-Math.sqrt(chord2)));
+      }
+      const fits=d=>{
+        position(d);
+        return this.world.free(camera.x,camera.y,.24)&&this.world.clear(eye,camera,.24);
+      };
+      if(!fits(distance)){
+        let blocked=distance;
+        distance=0;
+        for(let i=0;i<10;i++){
+          const mid=(distance+blocked)/2;
+          if(fits(mid))distance=mid;
+          else blocked=mid;
+        }
+        position(distance);
+      }
+      // Ease back to eye level in tight corners. Keep the reticle on the
+      // original aim ray at 3.5 m, including while climbing or crouched.
+      const z=eye.z??this.eyeZ;
+      // Crouching lowers the eyes farther than the helmet. Scale the extra
+      // lift with the boom and keep it below lintels on downhill passages.
+      // At full reach both poses put the crown about .09 radians below aim.
+      const lift=(this.sneak ? 1.04:.36)*Math.min(1,distance/1.8);
+      const rise=Math.min(lift,Math.max(0,this.world.floorAt(camera.x,camera.y)+2.65-z));
+      camera.distance=distance;
+      camera.z=z+rise;
+      camera.pitch=Math.atan2(3.5*Math.tan(eye.pitch)-rise,3.5+distance);
+      return camera;
+    }
     travel(to){
       const n=this.s.n;super.travel(to);
       if(n===this.s.n)return;
@@ -1077,6 +1126,14 @@
       if(d>maulReach)return this.runeAligned(m,d)?'cast':'turn';
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return Number.isFinite(this.aimOffset(m,side,d,maulArc))?'strike':'close';
+    }
+    // A foe can leave the encounter panel while still inside a maul swing.
+    freeLookBand(m,d){
+      if(d>maulReach)return 'outside';
+      const delta=angle(bearing(this.p,m)-this.p.yaw),side=Math.abs(delta);
+      if(Number.isFinite(this.aimOffset(m,side,d,.36,true)))return 'center';
+      if(!Number.isFinite(this.aimOffset(m,side,d,maulArc)))return 'outside';
+      return delta<0?'left':'right';
     }
     runeAligned(m,d){
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
@@ -2664,6 +2721,7 @@
     // Keep facing Macar. When backed against a wall, try the open shoulder
     // instead of turning away or walking into the stone.
     retreatStep(m,d,dt,clearance){
+      if(dt<=0)return;
       const face=bearing(m,this.p),x=m.x,y=m.y;
       const step=Math.min(1.65*dt,clearance-d);
       if(step>0){
@@ -2682,8 +2740,12 @@
       // A restored defeat awaits cleanup, but cannot alert or attack.
       if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
+      const previousSide=m.strafe;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
+      // Recovery and stagger overlap. Pursuit can use only the
+      // portion of the frame after both movement locks expire.
+      const movementDelay=Math.max(m.stagger||0,m.recovery||0);
       m.stagger=countdown(m.stagger,dt);
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
@@ -2691,6 +2753,11 @@
       if(!defense.deflected?.has(m))m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
+      // Reuse the AI trace for cover changes without adding fields to saves.
+      if(m.mode==='chase'&&this.pursuerSight&&this.pursuerSight.get(m)!==sight){
+        if(this.pursuerSight.has(m))this.sightRevision++;
+        this.pursuerSight.set(m,sight);
+      }
       // A returning foe can see the player just beyond its patrol range.
       // Let it walk home instead of rolling initiative every frame.
       const withdrawing=m.mode==='return'&&(beyondPursuit(m,m)||beyondPursuit(m,p));
@@ -2760,6 +2827,9 @@
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // An aligned attacker can commit at release. Turning toward Macar
+        // uses only the time remaining after both locks expire.
+        const turnTime=Math.max(0,dt-movementDelay);
         // Hold the central eye still. A close fighter can still be bitten.
         // Leave time for a complete eye-ray windup before reopening.
         if(m===this.tyrant&&m.gaze){
@@ -2771,20 +2841,33 @@
         // A dodge may end inside the giant's stance. Give ground during
         // cooldown without interrupting a crossing or delaying the next hit.
         if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
-          this.retreatStep(m,d,dt,giantClearance);return;
+          this.retreatStep(m,d,dt-movementDelay,giantClearance);return;
         }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
-          const step=Math.min(dt,m.resetStep),face=bearing(m,p);
-          const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
-          const x=m.x,y=m.y;
-          this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
-            (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
+          const step=Math.min(dt-movementDelay,m.resetStep),face=bearing(m,p);
+          if(step<=0)return;
+          const back=d<reach-.23?.7:.06;
+          const x=m.x,y=m.y,cs=Math.cos(face),sn=Math.sin(face);
+          // Keep the open shoulder for the rest of this recovery stride.
+          const direction=previousSide===1||previousSide===-1?previousSide:(m.hits%2?1:-1);
+          const side=direction*1.14;
+          this.slide(m,(cs*side-sn*back)*step,(sn*side+cs*back)*step,.35);
+          const first=(m.x-x)*cs+(m.y-y)*sn;
+          if(first*direction<step*.5){
+            const ax=m.x,ay=m.y;
+            m.x=x;m.y=y;
+            this.slide(m,(-cs*side-sn*back)*step,(-sn*side+cs*back)*step,.35);
+            if(((m.x-x)*cs+(m.y-y)*sn)*-direction<=Math.abs(first)){
+              m.x=ax;m.y=ay;
+            }
+          }
           m.resetStep-=step;
-          const moved=locomotion(m,x,y,dt,face,7);
+          const moved=locomotion(m,x,y,step,face,7);
           // Count only resolved backwards strides. A blocked retreat or
           // sideways slide must not advance the reverse walk cycle.
           if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
-          m.strafe=m.walking?Math.sign(side):0;
+          const lateral=(m.x-x)*cs+(m.y-y)*sn;
+          m.strafe=m.walking&&Math.abs(lateral)>step*.1?Math.sign(lateral):0;
           return;
         }
         m.strafe=0;m.resetStep=0;
@@ -2794,7 +2877,7 @@
           // Finish turning before committing a telegraph. An actor coming out
           // of a flank must not snap instantly to face a new target bearing.
           const targetYaw=bearing(m,p);
-          m.yaw=turnTowards(m.yaw,targetYaw,dt,7);
+          m.yaw=turnTowards(m.yaw,targetYaw,turnTime,7);
           if(Math.abs(angle(targetYaw-m.yaw))>1e-7)return;
           const cast=ranged&&d>reach;
           // Punish a raised guard with a slower, costlier blow. A timed
@@ -2808,20 +2891,24 @@
           if(!cast&&overlapsMelee(m,duration,this.mobs,defense))return;
           // A close ambush can reach windup without a pursuit step.
           m.turnToChase=false;
+          // Committing the attack completes the turn, even if pursuit ends mid-swing.
+          m.pivoting=false;
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&ranged&&!m.boss&&m.cd&&d<8){
-          this.retreatStep(m,d,dt,5);return;
+          this.retreatStep(m,d,dt-movementDelay,5);return;
         }
         if(sight&&d<reach-.24){
-          m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+          m.yaw=turnTowards(m.yaw,bearing(m,p),turnTime,7);return;
         }
         if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         // Older saves can lack a sighting. Keep the search clock running
         // without following the player's unseen position through cover.
+        dt-=movementDelay;
+        if(dt<=0)return;
         goal=sight?p:m.last;
         if(!goal)return;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
@@ -2831,6 +2918,9 @@
           goal=this.escortWaypoint(m,goal);
         }
       }else{
+        // Losing pursuit does not cancel a stagger or attack recovery.
+        dt-=movementDelay;
+        if(dt<=0)return;
         if(m.mode==='return'){
           // Rejoin a stable slot before following the moving patrol target.
           goal={x:m.sx,y:m.sy};
@@ -2927,7 +3017,7 @@
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
       // Hits count lifetime attacks, including fights before returning home.
-      const opening=m.turnToChase===true&&!m.flee;
+      const opening=m.turnToChase===true&&!(m===this.goblinKing&&m.flee);
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);

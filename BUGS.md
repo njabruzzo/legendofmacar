@@ -1,5 +1,25 @@
 # Defects and investigations
 
+## Loaded attack turns
+
+LoadedPivot on codex/restore-committed-turn checks the first return step when pursuit ends after loading a Slam with a stale planted turn. The warning retains its aim and 0.25 s remaining. Check beside the entrance doorway after loading an older checkpoint.
+
+## Settled aim
+
+SettledAim on codex/settled-aim measured five repeated Rune alignment checks over five 8 ms frames after one camera correction. Storing the checked angles reduced this to one while retaining the next turn and pursuer movement checks. Frame time on physical hardware remains unmeasured.
+
+## Sidestepping across the reticle
+
+LateralAim on codex/sidestep-reticle checks an orc leaving and returning to clear sight at 2.5 and 5 m between HUD updates. Repeat with two pursuers overlapping behind the entrance pillar. Pages 50896654946 deployed FlankSwipe and PaddedEncounter together.
+
+## Padded encounter identities
+
+PaddedEncounter on codex/trim-hall-role reproduces repeated ruby fights on I–X and stale boss victory on II–X when the saved key has surrounding whitespace. Restore only the role expected in that room before checking progress. Verify a mid-fight checkpoint through the lever on a phone.
+
+## Prepared altar on first load
+
+EscortRelics on codex/altar-escort-recovery reproduces a missing hammer and anvil after restoring a blank escort key and missing King victory marker. The first load now applies the prepared altar inventory rule after escort recovery. Verify a mid-rite checkpoint on a phone with a different weapon equipped.
+
 ## Saved enemy identity
 
 SavedArtIdentity checks floors I–X when a missing enemy key coincides with spaces around the saved artwork identifier. Trim the identifier before comparing the guardian and boss records. Verify a mid-fight restore and lever use on a phone.

@@ -1,10 +1,18 @@
 # Prioritized backlog
 
-- Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. BlankBoss on codex/blank-hall-identity (#1175) checks empty keys and malformed keys during pending deaths, with one XP payout through reload on II–X. Verify established travel remains available with damaged keys next.
+- Recovery facing · RecoveryFacing on codex/recovery-facing checks an orc 0.02 radians from attack alignment at 30, 60 and 144 Hz. Verify a sidestep during the last moment of stagger at a pillar.
+
+- Entrance controls · KinConfirm on codex/confirm-kin-touch checks two-finger releases across a change of brother before and after a HUD refresh. Check on a physical phone that lifting the Use finger after turning from Pordum to Orbo leaves both fallen until a fresh press.
+
+- Poison targeting · PoisonAim on codex/poison-reticle checks the warning and reticle together during swipes at 1.8 and 2.5 m. Verify during the last dose with a shield active. ChordExit deployed via Pages 50897450791.
+
+- Mouse guard · ChordExit on codex/mouse-chord-exit checks the left, right and middle button masks after capture loss and pointer exit. Try leaving the window during a right-button guard while keeping Strike pressed.
+
+- Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. BlankBoss on codex/blank-hall-identity (#1175) checks empty keys and malformed keys during pending deaths, with one XP payout through reload on II–X. ReturnHall on codex/return-hall-travel checks repeat travel after winning stairs or bypassing via lever on II–IX, with no extra XP, kills or supplies. Check the final ritual separately on X.
 
 - Slope aim · SlopeDrag checks first-frame reticle acquisition and overshoot standing and sneaking uphill. Check the downhill swipe and a diagonal turn on a physical phone.
 
-- Restored pursuit · SavedPivot checks a missing chase transition during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.
+- Restored pursuit · SavedPivot on codex/recover-planted-turn checks missing and malformed chase transitions during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.
 
 - Pillar pursuit · PostChase covers clear edges of the southwest entrance pillar. PostLamp checks the outside route around the northwest pillar and candelabrum at 30, 60 and 144 Hz. Watch a second pursuer approaching while Macar changes sides.
 

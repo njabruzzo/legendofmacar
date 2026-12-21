@@ -1,5 +1,17 @@
 # Resume development
 
+HomeLock on codex/withdrawal-recovery checks a goblin leaving pursuit during stagger or recovery. Check the return stride through a doorway after a parry. Pages 50903002492 deployed KinDrag with KinConfirm coverage.
+
+KinDrag on codex/held-awakening-swipe checks a held swipe between Pordum and Orbo after stepping 0.8 m forward. Check two-finger confirmation on a phone. FendurTurn still requires a fresh Use for the seal.
+
+ShieldStatus on codex/last-shield-dose checks the final poison dose with a shield active on touch and desktop. PaddedDamage Block probe after reload took 3 HP for both plain and padded 2d4+1 rolls at maximum, 1 HP for the bounded fallback.
+
+PaddedDamage on codex/saved-damage-whitespace restores bounded damage rolls without changing stored strings. Check a saved melee encounter with Block held after reload. Pages 50895726155 deployed the landscape awakening and close swipe fixes.
+
+Landscape awakening on codex/landscape-awakening addresses lower grip overlap recorded by #1194 at 640×320 and 844×390. Check the opening Pordum button and longer brother names on a physical phone with a notch.
+
+SwingHint on codex/landscape-contact checks that passive exploration controls give way during a short landscape maul swing. The Use prompt stays active. Verify Pordum’s prompt position at contact on a phone. PillarSight deployed through Pages 50890727368.
+
 ThroneEscort on codex/throne-escort restores the last wight after the King falls. Check the journal before the last kill and altar preparation afterwards on a phone. MaulReachHint deployed through Pages 50887194505.
 
 MaulReachHint on codex/crossing-maul-notice checks a goblin crossing a tracked orc after a missed swing. Test the tracking notice and an out-of-range lock on a phone. MaulCrossing deployed through Pages 50884925876.

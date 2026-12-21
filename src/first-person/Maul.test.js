@@ -9,7 +9,7 @@ for(const rite of [false,true])for(const quiet of [false,true])for(const blockin
   for(const [grip,length] of [[a,215],[b,100],[p.head,390]]){
     assert(Math.abs(Math.hypot(grip.x-p.pommel.x,grip.y-p.pommel.y)-length)<1e-9);
     const cross=(grip.x-p.pommel.x)*(p.head.y-p.pommel.y)-(grip.y-p.pommel.y)*(p.head.x-p.pommel.x);
-    assert(Math.abs(cross)<1e-7,'Hand detached from shaft');
+    assert(Math.abs(cross)<1e-7,'Shaft anchors diverged');
   }
 }
 for(const elapsed of [.12,timing.contact,.28,timing.duration]){
@@ -24,32 +24,21 @@ assert.equal(pose({remaining:.74,casting:true}).phase,'idle');
 assert.deepEqual(pose({quiet:true,time:0}),pose({quiet:true,time:400,walk:1,sway:1}));
 console.log('Maul rigid grip constraints, phase continuity, deterministic sampling and reduced motion passed');
 
-// The full fist silhouette must stay inside the camera-space canvas, even
-// at the bottom of a swing. The 44px margin encloses its rotated outline.
-for(const rite of [false,true])for(const quiet of [false,true])for(let i=0;i<=570;i+=2)for(const blocking of [0,.5,1]){
-  for(const walk of [-1,1])for(const sway of [-1,1]){
-    const p=pose({rite,remaining:i/1000,blocking,quiet,walk,sway,time:i/17});
-    for(const {x,y} of p.grips){
-      assert(x>=44&&x<=1236&&y>=44&&y<=676,'Grip clipped during '+p.phase);
-    }
-  }
-}
-
-// Each sleeve has to connect the wrist to the bottom of the camera while
-// the hands keep their spacing through a swing, a guard and a dig.
-const {forearm}=require('./Maul');
-for(const rite of [false,true])for(const quiet of [false,true])for(let i=0;i<=100;i++){
-  const t=i/100;
-  for(const params of [{remaining:timing.duration*t},{blocking:t},{digging:timing.dig*t}]){
-    const rig=pose({...params,quiet,rite});
-    rig.grips.forEach((hand,index)=>{
-      const {elbow,length,angle}=forearm(hand,index===0);
-      assert(index===0?elbow.x<hand.x:elbow.x>hand.x);
-      assert(elbow.y>hand.y&&elbow.y<960);
-      assert(Math.abs(hand.x-length*Math.sin(angle)-elbow.x)<1e-8);
-      assert(Math.abs(hand.y+length*Math.cos(angle)-elbow.y)<1e-8);
-      assert(hand.y<645,'Fingers must clear the bottom edge');
-    });
+// A strike enters from below the canvas, fully raised from release
+// through follow-through. Reduced motion keeps the shaft in place.
+for(const quiet of [false,true]){
+  let previous=0;
+  for(let ms=0;ms<=570;ms++){
+    const rig=pose({remaining:timing.duration-ms/1000,quiet});
+    const lift=quiet?rig.opacity:1-rig.drop/780;
+    if(ms===0||ms===570)assert.equal(rig.opacity,0);
+    else assert(rig.opacity>0&&rig.opacity<=1);
+    if(quiet)assert.equal(rig.drop,0);
+    if(ms<=120)assert(lift>=previous);
+    if(ms>=120&&ms<=280)assert.equal(lift,1);
+    if(ms>=280)assert(lift<=previous);
+    assert(Math.abs(lift-previous)<.013);
+    previous=lift;
   }
 }
 const dig=pose({digging:timing.dig*.64});

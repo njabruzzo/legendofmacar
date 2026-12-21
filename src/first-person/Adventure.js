@@ -167,8 +167,23 @@
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
+  // The prepared altar after the King's defeat already holds both relics.
+  // The last escort's identity can establish victory after inventory recovery.
+  function restoreAltarRelics(state){
+    if(!state.flags.set||!state.floors[10]?.boss||!Array.isArray(state.found))return;
+    for(const id of ['holy_hammer','holy_anvil'])if(!state.found.includes(id))state.found.push(id);
+    if(!state.gear.includes('holy_hammer'))state.gear.push('holy_hammer');
+  }
   function onlyEscorts(hall,group,boss){
     return group.length>0&&group.every(m=>m?.key!==boss&&hall.foes.includes(m?.key));
+  }
+  // Match only the campaign role assigned to this room. Preserve unknown
+  // keys and let missing identities follow the existing evidence checks.
+  function normalizeRoleKey(group,key){
+    if(!Array.isArray(group))return;
+    for(const foe of group){
+      if(typeof foe?.key==='string'&&foe.key.trim()===key)foe.key=key;
+    }
   }
   function recoverRoomHistory(state,maps){
     const {floors}=state;
@@ -193,9 +208,11 @@
         const flag=recoverFlag(value);
         floor[key]=flag===true;
       }
+      const door=maps[n].find(r=>r.action==='door');
+      const guardians=door&&floor.foes?.[door.ix];
+      if(guardians)normalizeRoleKey(guardians,Table.level(n).rubyGuardian.key);
       if(floor.guard||floor.lever){
-        const door=maps[n].find(r=>r.action==='door');
-        const group=door&&floor.foes?.[door.ix];
+        const group=guardians;
         // Ruby rooms have no regular spawns. An occupied room contradicts
         // both progress flags, even if a saved foe lost its guardian key.
         if(Array.isArray(group)){
@@ -240,6 +257,7 @@
       if(!hall)continue;
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
+        normalizeRoleKey(group,boss);
         // Whitespace carries no identity. Keep explicit null for unknown foes.
         for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
         // Resolve omitted identities before trusting a stale victory marker.
@@ -283,11 +301,7 @@
         // Keep the chosen weapon. Gear alone cannot establish quest progress.
         if(Array.isArray(state.found)){
           const hammer='holy_hammer';
-          // The prepared altar after the King's defeat already holds both
-          // relics. A missing inventory record must not send the party back.
-          if(state.flags.set&&state.floors[10]?.boss){
-            for(const id of [hammer,'holy_anvil'])if(!state.found.includes(id))state.found.push(id);
-          }
+          restoreAltarRelics(state);
           if(state.found.includes(hammer)){
             if(!state.gear.includes(hammer))state.gear.push(hammer);
           }else if(state.gear.includes(hammer)){
@@ -346,6 +360,7 @@
       const boss=this.data.boss?.key;
       if(boss&&room.foes.includes(boss)&&onlyEscorts(room,this.floor.foes[room.ix],boss)){
         this.floor.boss=true;
+        if(this.s.n===10)restoreAltarRelics(this.s);
       }
     }
     get floor(){ return this.s.floors[this.s.n]; }
@@ -399,7 +414,7 @@
       // Saved attacks can supply damage. Keep invalid expressions out of the
       // roll loop and avoid consuming the random stream on recovery.
       if(typeof d!=='string'&&typeof d!=='number')return 1;
-      const match=String(d).match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+      const match=String(d).trim().match(/^(\d+)d(\d+)([+-]\d+)?$/i);
       if(!match)return Number.isSafeInteger(+d)&&+d>0?+d:1;
       const count=Number(match[1]),sides=Number(match[2]);
       let sum=Number(match[3]||0);
