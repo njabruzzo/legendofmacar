@@ -2830,7 +2830,20 @@
   // Cancel only the lifted contact, leaving other held controls active.
   // Losing capture alone does not mean the finger has lifted.
   function releaseLostPointer(e){
-    if(e.pointerId==null||e.buttons!==0)return;
+    if(e.pointerId==null)return;
+    // A missed chord release can leave the other mouse button held.
+    // Cancel only the missing button, without turning a lost drag into a tap.
+    if(e.pointerType==='mouse'&&e.buttons>0){
+      if(!(e.buttons&1)){
+        if(attackPointer===e.pointerId){mouse.attack=false;attackPointer=null;}
+        if(turn?.id===e.pointerId)turn=null;
+      }
+      if(blockPointer===e.pointerId&&!(e.buttons&blockButton)){
+        pendingGuard.delete(e.pointerId);
+        mouse.block=false;blockPointer=null;
+      }
+    }
+    if(e.buttons!==0)return;
     // A delayed click can still arrive after the document missed pointerup.
     if(mouse.promptTap?.id===e.pointerId)rememberTouch(e.pointerId);
     up({type:'pointercancel',pointerId:e.pointerId});
