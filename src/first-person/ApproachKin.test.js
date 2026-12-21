@@ -461,7 +461,8 @@ for(const coarse of [false,true])test('Guarded chest advice supersedes a missed 
   assert(g.interactionGuarded('chest'));
 });
 
-for(const coarse of [false,true])test('Turning from searched supplies to Talpor clears the refusal, touch='+coarse,async()=>{
+for(const coarse of [false,true])for(const target of ['talpor','fendur'])
+test('Turning from searched supplies to '+target+' clears the refusal, touch='+coarse,async()=>{
   const {game:g,elements,frame,listeners}=await boot({coarse});
   g.floor.searched.push(g.s.ix);
   Object.assign(g.p,{x:33,y:59.25});
@@ -474,8 +475,9 @@ for(const coarse of [false,true])test('Turning from searched supplies to Talpor 
   listeners.keyup({key:'e',preventDefault(){}});
   assert.equal(elements.notice.hidden,false);
   assert.match(elements.notice.innerHTML,/Supplies already searched/);
-  face(g.items.find(o=>o.act==='talpor'));
-  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  face(g.items.find(o=>o.act===target));
+  if(target==='fendur')assert.match(elements.hint.innerHTML,/Move closer to Fendur/);
+  else assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
   assert.equal(elements.notice.hidden,true);
   assert.equal(g.allies,0);
 });
@@ -521,3 +523,34 @@ for(const stale of [false,true])for(const coarse of [false,true]){
     assert.equal(g.s.bag.potion,previous+1);
   });
 }
+
+for(const coarse of [false,true])for(const [x,y,from,to,hint] of [
+  [51,33,'fire','barrel','search supplies'],
+  [51,31.5,'barrel','fire','restore a rune'],
+  [47,36,'leftFire','chest','open the chest']
+])test('Floor V clears the old refusal when turning to '+to+', touch='+coarse,async()=>{
+  const {game:g,frame,elements,listeners}=await boot({coarse});
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=g.rooms.findIndex(r=>r.id==='chest');
+  const [leftFire,fire]=g.area.props.filter(p=>p.brazier);
+  const barrel=g.area.props.filter(p=>p.name==='Barrel')[1];
+  const targets={leftFire,fire,barrel,chest:g.area.anchor};
+  const face=p=>{g.p.yaw=Math.atan2(p.x-x,y-p.y);frame(80);};
+  const use=()=>{
+    listeners.keydown({key:'e',preventDefault(){}});
+    listeners.keyup({key:'e',preventDefault(){}});
+    frame(80);
+  };
+  assert(g.world.free(x,y,.29));
+  Object.assign(g.p,{x,y});
+  g.s.focus=from==='barrel'?2:3;
+  face(targets[from]);
+  if(from==='barrel')use();
+  use();
+  assert.equal(elements.notice.hidden,false);
+  assert.match(elements.notice.innerHTML,from==='barrel'?/Supplies already searched/:/Runes full/);
+  face(targets[to]);
+  assert.equal(elements.hint.innerHTML,'Move closer to '+hint);
+  assert.equal(elements.prompt.innerHTML,'');
+  assert.equal(elements.notice.hidden,true);
+});
