@@ -1,6 +1,6 @@
 # Resume development
 
-PursuerHint covers Aim up and Aim down and the 14 m Rune boundary. Check the cue on slopes while crouched, then raise the reticle to recover the target.
+PursuerHint checks pitch recovery on the entrance slope standing and sneaking with both input modes. On a phone, check that an off-center orc 5 m uphill gives Aim up and reacquires with a vertical drag alone. Keep the horizontal angle within 0.34 radians.
 
 DismissedSpending checks Dodge during Pack, Menu and Spells. On touch, open Spells while steering, release Dodge and confirm stamina stays unchanged until a deliberate dodge after closing.
 

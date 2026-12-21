@@ -90,3 +90,27 @@ for(const coarse of [false,true])test('Close tracking does not suggest a strike 
     assert.doesNotMatch(elements.hint.innerHTML,/Aim down/);
   }
 });
+
+for(const coarse of [false,true])test('Pitch alone recovers a pursuer on the entrance slope, touch='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  g.tick=()=>{};
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  g.s.combat={round:1};
+  const [foe]=g.mobs;
+  for(const sneak of [true,false])for(const uphill of [true,false]){
+    g.sneak=sneak;
+    // Keep the orc near the edge of the encounter cone throughout the correction.
+    Object.assign(g.p,{x:32,y:uphill?58:53,yaw:(uphill?0:Math.PI)+.34,pitch:uphill?-1:1});
+    Object.assign(foe,{mode:'chase',x:32,y:uphill?53:58});
+    assert.ok(g.world.clear(g.p,foe));
+    assert.equal(g.aim(g.runeReach),null);
+    frame(90);
+    assert.match(elements.hint.innerHTML,uphill?/Aim up/:/Aim down/);
+    g.p.pitch=Math.atan2(g.world.floorAt(32,foe.y)+foe.size/2-g.eyeZ,5);
+    frame(90);
+    assert.equal(g.encounterTarget(),foe);
+    assert.equal(g.aim(g.runeReach),foe);
+    assert.doesNotMatch(elements.hint.innerHTML,/Aim up|Aim down|Turn left/);
+  }
+});
