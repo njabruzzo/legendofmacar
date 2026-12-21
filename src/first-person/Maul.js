@@ -495,6 +495,24 @@
     ctx.closePath();ctx.clip('evenodd');
     paintWeapon(ctx);ctx.restore();
   }
+  function trim(ctx,y,w,h,brass){
+    polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
+    polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
+    // The two separated rivets share a fill. Start each circle with
+    // its own subpath so Canvas cannot connect them with a stray edge.
+    ctx.beginPath();
+    for(const x of [-w+7,w-7]){
+      ctx.moveTo(x+2.5,y+7);ctx.arc(x,y+7,2.5,0,Math.PI*2);
+    }
+    ctx.fillStyle='#54361b';ctx.fill();
+  }
+  // The narrow rear cuff covers the shaft before the palm closes over it.
+  // Draw its full lip so the pommel clip cannot cut a notch in the brass.
+  function rearCuff(ctx,arm,rig,brass){
+    ctx.save();ctx.translate(0,-100);ctx.rotate(arm.angle-rig.angle);
+    trim(ctx,34,38,12,brass);
+    ctx.restore();
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
     const padding=forearmMesh(hand,elbow,false,left?2:3);
@@ -540,22 +558,14 @@
       }
       ctx.stroke();
     }
-    for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
-      polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
-      polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
-      // The two separated rivets share a fill. Start each circle with
-      // its own subpath so Canvas cannot connect them with a stray edge.
-      ctx.beginPath();
-      for(const x of [-w+7,w-7]){
-        ctx.moveTo(x+2.5,y+7);ctx.arc(x,y+7,2.5,0,Math.PI*2);
-      }
-      ctx.fillStyle='#54361b';ctx.fill();
-    }
+    if(left)trim(ctx,34,38,12,brass);
+    trim(ctx,end-9,57,10,brass);
     const mid=(end+44)*.5;
     polygon(ctx,[[0,52],[16,mid],[0,end-5],[-16,mid]],brass,'#422913');
     polygon(ctx,[[0,61],[9,mid],[0,end-15],[-9,mid]],'#213442','#ffd98b',1);
     polygon(ctx,[[0,mid-7],[4,mid],[0,mid+7],[-4,mid]],'#8ee4da',null);
     ctx.restore();
+    return brass;
   }
   // Finger pads stay locked around the shaft while the palm heel follows
   // its own forearm, including when the guard changes the projected angle.
@@ -632,9 +642,11 @@
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
     const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
-    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
+    arm(ctx,rig.grips[0],true,left);
+    const rightBrass=arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
     paintOccludedWeapon(ctx,rig,right);
+    rearCuff(ctx,right,rig,rightBrass);
     fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
     return !ctx.isContextLost?.();
