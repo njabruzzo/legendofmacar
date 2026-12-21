@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · KinStrideWindow on codex/kin-recovery-stride compares whole and split recovery frames for all four brothers. Check the first stride toward a new combat station after a bash. SlamPivot deployed via Pages 50903499341.
+
 21 December · SlamPivot on codex/finish-slam-turn checks both 60° return paths after a rear turn interrupted by a close Slam. Tests at 30, 60 and 144 Hz verify the first return stride and turning limit. Check the transition at a doorway.
 
 21 December · StanceAim on codex/stance-maul-aim checks rats at 1.4 and 2 m on keyboard and touch. Crouch and stand now refresh the reticle on the first frame. Verify a tap-and-hold beside a rat on a phone.
