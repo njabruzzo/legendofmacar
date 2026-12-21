@@ -51,3 +51,40 @@ for(const phase of ['prepare','render'])test('Retry a failed graphics '+phase+' 
   frame();frame();
   assert.ok(game.time>before);
 });
+
+test('Retry graphics returns focus to the lethal poison warning and keeps the pack paused',async()=>{
+  const {game:g,elements,frame,listeners,view}=await boot();
+  const {scene,modal}=elements;
+  g.spawn(0,['orc'],false);
+  g.alert(0);
+  g.s.party[0].hp=2;
+  g.s.bag.potion=1;
+  g.timers.poison=g.s.poisonSeconds=.001;
+  let focus;
+  const heading={insertAdjacentHTML(){},setAttribute(){},focus(){focus='heading';}};
+  modal.querySelector=selector=>{
+    if(selector==='#dialog-title')return heading;
+    if(selector==='#pack-poison')return modal.innerHTML.includes('id="pack-poison"')?{}:null;
+    if(selector==='[data-cmd="retryGraphics"]'||selector==='[data-cmd="close"]')
+      return {focus(){focus=selector;}};
+    return null;
+  };
+  const click=cmd=>listeners.click({detail:0,target:{closest:()=>({dataset:{cmd}})}});
+  click('pack');
+  assert.equal(focus,'heading');
+  const before=g.time,prepare=view.prepare;
+  scene.events.webglcontextlost({preventDefault(){}});
+  view.prepare=()=>{throw Error('Device still unavailable');};
+  scene.events.webglcontextrestored();
+  assert.equal(focus,'[data-cmd="retryGraphics"]');
+  view.prepare=prepare;
+  click('retryGraphics');
+  frame();frame();
+  assert.ok(modal.open);
+  assert.equal(modal.className,'pack');
+  assert.equal(g.time,before);
+  assert.equal(g.timers.poison,.001);
+  assert.equal(g.s.party[0].hp,2);
+  assert.equal(g.s.bag.potion,1);
+  assert.equal(focus,'heading');
+});
