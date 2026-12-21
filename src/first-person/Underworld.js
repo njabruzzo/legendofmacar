@@ -1015,6 +1015,15 @@
       const tolerance=acquiring&&d<3 ? .97:.36;
       return side<arc+Math.atan2(.36,d)&&vertical<tolerance;
     }
+    trackingBand(){
+      const m=this.locked;
+      if(!m||m.hp<=0)return null;
+      const d=dist(this.p,m);
+      if(d>this.runeReach)return 'far';
+      if(d>maulReach)return this.runeAligned(m,d)?'cast':'turn';
+      const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
+      return this.withinAim(side,Math.abs(this.pitchOffset(m,d)),d,maulArc,false)?'strike':'close';
+    }
     runeAligned(m,d){
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return this.withinAim(side,Math.abs(this.pitchOffset(m,d)),d,.35,false);

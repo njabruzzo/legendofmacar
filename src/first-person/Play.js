@@ -774,7 +774,9 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let shownTracking=null;
   function hud(threat=g.incoming()){
+    shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=mouse.dragChanged=false;
     shownDoses=Math.ceil(t.poison/2);
@@ -2123,6 +2125,8 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    // Check only the locked opponent between regular HUD refreshes.
+    else if((g.locked?g.trackingBand?.():null)!==shownTracking)hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
     else if(stunned&&dodging!==(g.timers.evade>0))hud();
     else if(shownDoses!==Math.ceil(g.timers.poison/2)||
