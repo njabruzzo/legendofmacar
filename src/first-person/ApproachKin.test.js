@@ -152,3 +152,58 @@ for(const coarse of [false,true])test('Golden eggs show guards, approach and a s
   assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
   assert.doesNotMatch(elements.prompt.innerHTML,/Gather the golden eggs/);
 });
+
+for(const coarse of [false,true])test('Chapel guidance follows the crown choice through tooth pickup, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const altar=g.items.find(o=>o.act==='crown'),ix=altar.ix;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:altar.x,y:altar.y+d,yaw:0});
+    frame(80);
+  };
+  // Keep both skeletons away from the south entrance.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:35.4-i,y:-3});
+  listeners.keydown({key:'c',preventDefault(){}});
+  face(4);
+  assert(!g.s.combat&&!g.approach());
+  assert.match(elements.hint.innerHTML,/Altar guarded · Clear the hall/);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.floor.cleared.push(ix);
+  g.floor.foes[ix]=[];
+  const guidance=/Move closer to (examine the crown|take the tooth)|Altar guarded/;
+  for(const [act,hint,label] of [
+    ['crown',/Move closer to examine the crown/,/Examine the crown/],
+    ['tooth',/Move closer to take the tooth/,/Take the tooth/]
+  ]){
+    face(6.1);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    face(6);
+    assert(g.world.clear(g.p,altar));
+    assert.match(elements.hint.innerHTML,hint);
+    g.p.yaw+=.16;
+    frame(80);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    face(2.71);
+    assert.match(elements.hint.innerHTML,hint);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    g.command('use');
+    assert.notEqual(g.fx.panel,'crown');
+    assert(!g.s.found.includes(g.data.quest.id));
+    face(2.69);
+    assert.equal(g.nearby()?.act,act);
+    assert.match(elements.prompt.innerHTML,label);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    g.command('use');
+    if(act==='crown'){
+      assert.equal(g.fx.panel,'crown');
+      g.command('crown',coarse?'wear':'break');
+    }
+  }
+  assert(g.s.found.includes(g.data.quest.id));
+  for(const d of [4,2]){
+    face(d);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Examine the crown|Take the tooth/);
+  }
+});
