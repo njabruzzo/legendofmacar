@@ -1,5 +1,7 @@
 # Resume development
 
+DiagonalChase on codex/diagonal-pillar checks shallow approaches at the southwest entrance post. Eight of twelve cases stalled before the change. All twelve reach melee within three seconds at 30, 60 and 144 Hz with the original encounter matrix intact. Check two pursuers when Macar reverses behind the pillar next.
+
 KeyboardPauseTouch checks an interrupted Dodge across keyboard pauses. Verify on a touchscreen laptop that switching windows while holding Dodge leaves stamina unchanged on return.
 
 FallenBolt checks that a fallen shaman with spaces around its saved model key keeps one airborne bolt across reload. Verify a second save during flight and confirm the release record clears on impact.

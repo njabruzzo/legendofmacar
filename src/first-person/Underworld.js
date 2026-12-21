@@ -63,6 +63,8 @@
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
+  // Allow shallow approaches up to 15 degrees from either pillar face.
+  const pillarApproach=Math.sin(Math.PI/12);
   const playerClearance=m=>m.key==='firegiant'?giantClearance:.61;
   const itemClearance=.51;
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
@@ -2886,7 +2888,7 @@
       let stepX=vx*k,stepY=vy*k;
       // A sight line can skim a square post while the pursuer's body cannot.
       // Follow the near face until the shoulder clears the visible edge.
-      if(goal===p&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<.15){
+      if(goal===p&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<pillarApproach){
         for(const post of w.cell?.(x,y)?.posts||[]){
           const rx=x-post.x,ry=y-post.y,h=post.r+.35;
           if(Math.abs(rx+stepX)>=h||Math.abs(ry+stepY)>=h)continue;
