@@ -1007,6 +1007,10 @@
       this.face(trackingDelta(error,dt,6),
         trackingDelta(pitch-p.pitch,dt,3));
     }
+    pitchOffset(m,d){
+      const h=this.world.floorAt(m.x,m.y),eye=this.eyeZ;
+      return this.p.pitch-clamp(this.p.pitch,Math.atan2(h-eye,d),Math.atan2(h+m.size-eye,d));
+    }
     aim(range,arc=.35,acquiring=false){
       const p=this.p;
       let best=null,score=Infinity;
@@ -1015,11 +1019,10 @@
         const d=dist(p,m);
         if(d>range)continue;
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
-        const h=this.world.floorAt(m.x,m.y);
-        const look=clamp(p.pitch,Math.atan2(h-this.eyeZ,d),Math.atan2(h+m.size-this.eyeZ,d));
-        const value=d*.045+side+Math.abs(p.pitch-look);
+        const vertical=Math.abs(this.pitchOffset(m,d));
+        const value=d*.045+side+vertical;
         const tolerance=acquiring&&d<3 ? .97:.36;
-        if(side<arc+Math.atan2(.36,d)&&Math.abs(p.pitch-look)<tolerance&&this.world.clear(p,m)){
+        if(side<arc+Math.atan2(.36,d)&&vertical<tolerance&&this.world.clear(p,m)){
           if(m===this.locked)return m;
           if(value>=score)continue;
           best=m;score=value;

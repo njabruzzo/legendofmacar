@@ -917,9 +917,12 @@
       return;
     }
     const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
+    // Close tracking accepts a wider vertical angle than either attack.
+    const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
+      Math.abs(offset)>=.36?(offset>0?'Aim down':'Aim up'):
       ward&&p.stamina<MacarWorld.strikeCost?'Step back to recover stamina':
       ward&&atRange?'Move closer for a maul hit':
       ward?'Break the ward with a maul hit':

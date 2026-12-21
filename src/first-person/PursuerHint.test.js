@@ -67,3 +67,26 @@ for(const coarse of [false,true])test('Vertical aim cue returns a visible pursue
     assert.doesNotMatch(elements.hint.innerHTML,/Aim down|Aim up/);
   }
 });
+
+for(const coarse of [false,true])test('Close tracking does not suggest a strike above the target, touch='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  g.tick=()=>{};
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  const [foe]=g.mobs;
+  g.world.clear=()=>true;
+  g.s.combat={round:1};
+  for(const distance of [2,2.9]){
+    Object.assign(foe,{mode:'chase',x:g.p.x,y:g.p.y-distance});
+    g.p.yaw=0;
+    g.p.pitch=.8;
+    frame(90);
+    assert.equal(g.encounterTarget(),foe);
+    assert.equal(g.aim(g.runeReach),null);
+    assert.match(elements.hint.innerHTML,/Aim down/);
+    g.p.pitch=0;
+    frame(90);
+    assert.equal(g.aim(g.runeReach),foe);
+    assert.doesNotMatch(elements.hint.innerHTML,/Aim down/);
+  }
+});
