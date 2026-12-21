@@ -1046,7 +1046,7 @@
       atRange&&g.locked===e&&g.runeAligned?.(e,distance)===false?'Tracking · Wait to cast':
       atRange&&distance<=3&&e&&!g.locked&&g.runeAligned?.(e,distance)===false?
         (angle(bearing(p,e)-p.yaw)<0?'Turn left':'Turn right'):
-      !atRange&&!g.canDodge?'Step clear':
+      !atRange&&!g.canDodge?(defense||'Step clear'):
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
