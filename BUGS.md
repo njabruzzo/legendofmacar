@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Sidestepping across the reticle
+
+LateralAim on codex/sidestep-reticle checks an orc leaving and returning to clear sight at 2.5 and 5 m between HUD updates. Repeat with two pursuers overlapping behind the entrance pillar. Pages 50896654946 deployed FlankSwipe and PaddedEncounter together.
+
 ## Padded encounter identities
 
 PaddedEncounter on codex/trim-hall-role reproduces repeated ruby fights on I–X and stale boss victory on II–X when the saved key has surrounding whitespace. Restore only the role expected in that room before checking progress. Verify a mid-fight checkpoint through the lever on a phone.

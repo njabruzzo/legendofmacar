@@ -826,9 +826,19 @@
     if(Math.abs(delta)<.35+Math.atan2(.36,d))return '';
     return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
   }
+  // Follow just the indicated foe between full HUD updates. Either actor
+  // can step through an aim boundary while the camera angles stay fixed.
+  function movedInSight(cue){
+    const {p}=g,m=cue.foe;
+    if(cue.mx===m.x&&cue.my===m.y&&cue.px===p.x&&cue.py===p.y)return false;
+    cue.mx=m.x;cue.my=m.y;cue.px=p.x;cue.py=p.y;
+    return true;
+  }
   const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
   function pitchCueChanged(){
-    if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(!pitchCue)return false;
+    const moved=movedInSight(pitchCue);
+    if(!moved&&pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
     if(pitchCue.freeLook){
       const {foe,freeLook}=pitchCue;
       if(g.freeLookBand(foe,dist(g.p,foe))!==freeLook)return true;
@@ -840,20 +850,20 @@
     }
     if(pitchCue.close){
       const d=dist(g.p,pitchCue.foe);
-      if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
+      if(pitchCue.turn!==undefined&&(moved||pitchCue.yaw!==g.p.yaw)){
         pitchCue.yaw=g.p.yaw;
         // The encounter panel stays visible just beyond Rune alignment.
         if(Math.abs(angle(bearing(g.p,pitchCue.foe)-g.p.yaw))>=.36+Math.atan2(.36,d))return true;
         if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
       }
-      if(pitchCue.pitch===g.p.pitch)return false;
+      if(!moved&&pitchCue.pitch===g.p.pitch)return false;
       pitchCue.pitch=g.p.pitch;
       const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
     }
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
-    if(pitchCue.yaw!==g.p.yaw&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
+    if((moved||pitchCue.yaw!==g.p.yaw)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
     if(turn)return false;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
@@ -1124,6 +1134,7 @@
     if(b&&!e&&!g.locked&&reachable&&!threat&&g.freeLookBand){
       pitchCue={foe:target,freeLook:g.freeLookBand(target,dist(p,target)),pitch:p.pitch,yaw:p.yaw};
     }
+    if(pitchCue)movedInSight(pitchCue);
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
