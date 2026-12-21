@@ -114,3 +114,25 @@ for(const hz of [30,60,90,120,144,240])test('A saved search ends at five seconds
   g.enemyStep(m,1/hz);
   assert.equal(m.mode,'return');
 });
+
+for(const hz of [30,60,144])test('A restored orc without a sighting cannot track through cover at '+hz+' Hz',()=>{
+  const [g,m]=reload({yaw:0,travelled:0,cd:3,lost:.1});
+  const {x,y}=m;
+  g.mobs=[m];
+  for(let i=0;i<hz;i++){
+    g.p.x=x+Math.sin(i/hz)*2;
+    g.enemyStep(m,1/hz);
+  }
+  assert.equal(m.travelled,0);
+  assert.equal(m.yaw,0);
+  assert.equal(m.walking,false);
+  Object.assign(g.p,{x,y:y+4});
+  g.world.clear=()=>true;
+  for(let i=0;i<hz;i++){
+    const yaw=m.yaw;
+    g.enemyStep(m,1/hz);
+    assert(Math.abs(angle(m.yaw-yaw))<=7/hz+1e-8);
+    if(m.walking)assert(m.moveForward>=-1e-8);
+  }
+  assert(m.y>y+.5);
+});
