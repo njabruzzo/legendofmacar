@@ -581,7 +581,9 @@
     const left=index===0,y=left?-215:-100;
     const {heel,fingers}=gripAnatomy(rig,index,projection);
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
-    const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
+    // Light the moving heel across its wrist edge, not along the rigid shaft.
+    // The pads retain their shaft-local shading and cached contact geometry.
+    const palm=gradient(ctx,...heel[1],...heel[2],['#cc915d','#935636','#4b2a22']);
     // Preserve the wrist axis and soften only the projecting heel corners.
     // A smaller radius than the fingers keeps the palm-to-cuff overlap.
     roundedSkin(ctx,heel,palm,'#422820',1.5,.12);
