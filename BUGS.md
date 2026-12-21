@@ -1,5 +1,17 @@
 # Defects and investigations
 
+## Supplies beside a brother or seal
+
+Aiming at the entrance barrel could wake Talpor. On Floor VI the seal beside a pick could open instead of searching. ReachSupply checks both turns. PlateRepeat checks a quick second tap over the seal after the pick disappears.
+
+## Side-on quest targets
+
+In King Hall, a tooth nearly 90 degrees from the reticle could spend gold while Macar aimed at a barrel. Direct supply aim now takes priority over quest items outside the usual use angle. Turning or looking away from the barrel restores the nearby action.
+
+## Repeat taps after searching or drawing a rune
+
+A quick second tap could open a hidden seal or the Field Forge behind Macar. Apply the same one-tap protection as pressure plates when the search or rune draw succeeds. Turning to the new target, using E or tapping again remains available.
+
 ## Interaction prompts during a drag
 
 A held touch or mouse drag could leave the old action on screen until release or the next timed refresh. Refresh lost actions and approach hints on the first frame. Keep the second-finger safeguard between two actions. ReachSupply checks both directions in King Hall.
