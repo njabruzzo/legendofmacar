@@ -2875,6 +2875,9 @@
           goal=this.escortWaypoint(m,goal);
         }
       }else{
+        // Losing pursuit does not cancel a stagger or attack recovery.
+        dt-=movementDelay;
+        if(dt<=0)return;
         if(m.mode==='return'){
           // Rejoin a stable slot before following the moving patrol target.
           goal={x:m.sx,y:m.sy};
