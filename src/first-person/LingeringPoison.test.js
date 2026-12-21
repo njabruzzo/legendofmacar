@@ -189,3 +189,17 @@ for(const coarse of [false,true])for(const hp of [1,2]){
     assert.equal(!!h.game.s.dead,hp===1);
   });
 }
+
+for(const coarse of [false,true])test('Fatal poison explains disabled drinks before equipment, touch='+coarse,async()=>{
+  const {game:g,listeners,elements}=await boot({coarse});
+  g.s.combat={round:1};
+  g.s.party[0].hp=2;
+  g.s.bag.potion=1;
+  g.timers.poison=.1;
+  g.timers.brew=.5;
+  listeners.keydown({key:'i',preventDefault(){}});
+  const html=elements.modal.innerHTML;
+  assert.match(html.split('Drink ale')[0],/id="pack-poison"[^<]*Resume play before drinking again/);
+  assert.equal(html.split('Resume play before drinking again').length,2);
+  assert.equal(g.timers.brew,.5);
+});

@@ -1188,8 +1188,9 @@
       const {count,bonus}=g.drinkFormula('ale');
       if(fatalPoison(g.timers.poison,s.party[0].hp+Math.min(missing,count+bonus)))aleWarning='. Ale may heal too little.';
     }
+    const cooldown=waiting?'Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.':'';
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
-    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+'</p>'+drinks:'')+
+    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+(waiting?'. '+cooldown:'')+'</p>'+drinks:'')+
       '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
@@ -1202,7 +1203,7 @@
         }
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+detail+'</span><strong>'+action+'</strong>',
           name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
-      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
+      }).join('')+(waiting&&!urgent?'<p class="sub">'+cooldown+'</p>':'')+
       (urgent?'':drinks)+
       line('Rations',b.rations)+(s.combat?'':'<div class="choices">'+
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
