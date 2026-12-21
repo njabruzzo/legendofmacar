@@ -37,6 +37,26 @@
   }
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
+  // Front/back seams and end caps repeat positions with different UVs or
+  // shade. Skin each distinct position once per joint, without welding the
+  // authored texture vertices or changing triangle order.
+  function skinPlan(vertices,bones,indices){
+    const seen=new Map(),representatives=[],offsets=new Uint32Array(bones.length);
+    const signed=n=>Object.is(n,-0)?'-0':String(n);
+    for(let j=0,i=0;j<bones.length;j++,i+=6){
+      const key=bones[j]+':'+signed(vertices[i])+','+signed(vertices[i+1])+','+signed(vertices[i+2]);
+      let offset=seen.get(key);
+      if(offset===undefined){
+        offset=3*representatives.length;
+        seen.set(key,offset);
+        representatives.push(j);
+      }
+      offsets[j]=offset;
+    }
+    const OffsetArray=3*(representatives.length-1)<=0xffff?Uint16Array:Uint32Array;
+    return {vertices:Uint16Array.from(representatives),
+      triangleOffsets:OffsetArray.from(indices,i=>offsets[i])};
+  }
   function sculpt(art,low){
     const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
@@ -305,8 +325,10 @@
       [(strikeSection[0]-X)*scale,strikeSection[2]*scale,(sole-strikeSection[1])*scale]:
       pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
     const palm=art==='elf'?[(301-X)*scale,111*scale,(sole-95)*scale]:null;
-    return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
-      split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
+    const data=new Float32Array(vertices),jointIds=new Uint8Array(bones);
+    const indices=new Uint16Array([...front,...back]);
+    return {contact,palm,vertices:data,bones:jointIds,split:front.length,indices,
+      pivots:Object.values(pivots),skin:skinPlan(data,jointIds,indices)};
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
@@ -432,11 +454,15 @@
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key)){
+      // A painted/fallback actor must not expose its last modeled strike.
+      actors.delete(m);
+      return null;
+    }
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
-    const {vertices:v,indices:tri,bones,pivots}=model;
+    const {vertices:v,indices:tri,bones,pivots,skin}=model;
     let buf=actors.get(m);
     if(!buf||buf.model!==model){
       const stream=new Float32Array(8*tri.length);
@@ -446,10 +472,12 @@
         const q=6*tri[i];
         stream[k+3]=v[q+3];stream[k+4]=v[q+4];
       }
-      buf={model,points:new Float32Array(3*bones.length),stream,
+      buf={model,points:new Float32Array(3*skin.vertices.length),stream,
         transforms:jointOrder.map(()=>new Float64Array(12)),scratch:new Float64Array(12),
         batch:{key,data:stream.subarray(0,model.split*8)},
         rear:{key:'mantles',data:stream.subarray(model.split*8)}};
+      // The renderer reads these two actor-owned batches without changing their order.
+      buf.batches=Object.freeze([buf.batch,buf.rear]);
       actors.set(m,buf);
     }
     const {batch,points,rear}=buf;
@@ -460,7 +488,7 @@
     const cached=buf.quietAt;
     if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
       cached.yaw===yaw&&cached.size===(m.size||m.h)&&cached.spirit===m.spirit&&
-      cached.hit===clamp((m.flash||0)/.32))return [batch,rear];
+      cached.hit===clamp((m.flash||0)/.32))return buf.batches;
     // A settled corpse can be reused only at the same world transform.
     // A revival or restored actor must never inherit a frozen corpse mesh.
     const settled=buf.settledAt;
@@ -469,7 +497,7 @@
       (quiet||time-m.fallenAt>=fallDuration)&&
       settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
       settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
-      return [batch,rear];
+      return buf.batches;
     const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet);
     if(fall){
@@ -489,8 +517,9 @@
     }
     const size=(m.size||m.h)*.94,cs=cos(yaw),sn=sin(yaw),cf=cos(fall*PI/2),sf=sin(fall*PI/2);
     let floor=Infinity;
-    for(let j=0,i=0,k=0;j<bones.length;j++,i+=6,k+=3){
-      const b=transforms[bones[j]],u=v[i],f=v[i+1],w=v[i+2];
+    for(let j=0,k=0;j<skin.vertices.length;j++,k+=3){
+      const index=skin.vertices[j],i=6*index;
+      const b=transforms[bones[index]],u=v[i],f=v[i+1],w=v[i+2];
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]);
       const y=b[4]*u+b[5]*f+b[6]*w+b[7],h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
       const d=y*cf-(h-.32)*sf;
@@ -507,18 +536,23 @@
       const b=transforms[palm?6:2],[u,f,w]=palm||model.contact;
       const x=-(b[0]*u+b[1]*f+b[2]*w+b[3]),y=b[4]*u+b[5]*f+b[6]*w+b[7];
       const h=b[8]*u+b[9]*f+b[10]*w+b[11]+lift;
+      buf.contactKind=palm?'cast':'strike';
+      buf.contactHits=m.hits;buf.contactAttack=m.attack;
       buf.contact={x:m.x+size*(cs*x+sn*y),y:m.y+size*(sn*x-cs*y),z:z+raise+size*h};
     }
     const out=buf.stream;
     // A moving actor only needs positions refreshed unless its hit flash
     // or spirit tint changes. UVs were initialized with the stream.
     const shade=buf.hit!==hit||buf.spirit!==m.spirit;
-    const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
-    for(let i=0,k=0;i<tri.length;i++,k+=8){
-      const idx=tri[i],p=3*idx;
+    const offsets=skin.triangleOffsets;
+    for(let i=0,k=0;i<offsets.length;i++,k+=8){
+      const p=offsets[i];
       out[k]=points[p];out[k+1]=points[p+1];out[k+2]=points[p+2]+raise;
-      if(shade){
-        const q=6*idx,tone=v[q+5];
+    }
+    if(shade){
+      const r=(m.spirit ? .84:1)+.55*hit,g=(m.spirit ? .93:1)*(1-.54*hit),b=(m.spirit?1.02:1)*(1-.7*hit);
+      for(let i=0,k=0;i<tri.length;i++,k+=8){
+        const tone=v[6*tri[i]+5];
         out[k+5]=r*tone;out[k+6]=g*tone;out[k+7]=b*tone;
       }
     }
@@ -528,7 +562,20 @@
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
-    return [batch,rear];
+    return buf.batches;
   }
-  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>{
+    const buf=actors.get(m);
+    if(!buf?.contact)return;
+    // Effects can query between simulation and the next modeled draw.
+    // Invalidate on phase or art changes so an old strike cannot reappear.
+    const kind=m.casting&&m.wind&&buf.model.palm?'cast':
+      m.recovery&&!m.casting?'strike':null;
+    if(buf.batch.key!==m.art||m.fallenAt!=null||m.risingAt!=null||
+      kind!==buf.contactKind||buf.contactHits!==m.hits||buf.contactAttack!==m.attack){
+      buf.contact=undefined;
+      return;
+    }
+    return buf.contact;
+  }};
 })(globalThis);
