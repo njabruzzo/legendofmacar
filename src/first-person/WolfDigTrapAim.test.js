@@ -62,3 +62,20 @@ test('Keep the nearby plate for guarded earth and imprecise aim',async()=>{
   g.p.yaw=Math.atan2(mound.x-g.p.x,g.p.y-mound.y);
   assert.equal(g.nearby()?.act,'trap');
 });
+
+for(const coarse of [false,true])test('Disarm stays available over guarded earth, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+  const mound=g.items.find(i=>i.act==='dig');
+  g.s.ix=mound.ix;
+  const plate=g.area.trap;
+  Object.assign(g.p,{x:1.4,y:17.5,yaw:Math.atan2(plate.x-1.4,17.5-plate.y)});
+  assert(g.world.free(g.p.x,g.p.y,.29)&&g.world.clear(g.p,plate));
+  assert(g.interactionGuarded('dig'));
+  frame(70);
+  assert.equal(g.nearby()?.act,'trap');
+  assert.match(elements.prompt.innerHTML,/Disarm/);
+  g.command('use');
+  assert(g.floor.traps[mound.ix]);
+  assert(!g.floor.dig);
+});

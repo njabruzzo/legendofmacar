@@ -1570,7 +1570,7 @@
       // visible front brother when the aim angles are indistinguishable.
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
-      let beyondAngle=Infinity,distant=null,direct=null;
+      let beyondAngle=Infinity,distant=null,direct=null,aimedPlate=null;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
@@ -1586,7 +1586,8 @@
           }
           continue;
         }
-        if(diff<.15&&(item.act==='trap'||item.act==='dig'))direct=item;
+        if(diff<.15&&item.act==='trap')aimedPlate=item;
+        if(diff<.15&&item.act==='dig')direct=item;
         // A deliberate aim at an outer brother should beat a closer body.
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
@@ -1604,12 +1605,12 @@
       const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
+      // A guarded mound can line up with the plate and hide Disarm.
+      if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
+          this.world.clear(p,aimedPlate))return aimedPlate;
       if(diff<useAngle)return best;
-      // In the Wolf Den, a mound beside Macar must not hide a plate he aims at.
-      // Keep a plate ahead of him selected over a dig site, even at the edge.
-      if(best?.act==='dig'&&direct?.act==='trap'&&this.world.clear(p,direct))return direct;
       if(lateral&&!questFallback&&best.act!=='panel')return best;
-      if(best?.act==='trap'&&direct?.act==='dig'&&!this.interactionGuarded('dig')&&
+      if(best?.act==='trap'&&direct&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
