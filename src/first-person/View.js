@@ -39,7 +39,7 @@
   }
   // The portrait weapon canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
-  // and both grips together so the sleeves can follow the wrists.
+  // and its anchor points together.
   function aimMiningStroke(rig,{x,y,base}){
     // Subtract the same pose without a scoop. This follows the rig's
     // guard and interruption blends without a separate animation clock.
@@ -965,6 +965,8 @@
   }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
+      // A fresh expedition must establish its own idle or strike layer.
+      lastMaulPaint=null;
       source=g.world;renderer.reset();mesh=build(g);
     }
     const p=g.p,t=quiet?0:g.time,tm=g.timers;

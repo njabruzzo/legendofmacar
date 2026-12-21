@@ -137,7 +137,14 @@ async function checkMaul(p,vp){
       phases.push(rig.phase);
       if(!striking){
         const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-        for(let i=3;i<pixels.length;i+=4)if(pixels[i])throw Error('Unexpected weapon during '+rig.phase);
+        let count=0,peak=0;
+        for(let i=3;i<pixels.length;i+=4)if(pixels[i]){
+          count++;
+          peak=Math.max(peak,pixels[i]);
+        }
+        if(count)throw Error('Unexpected weapon during '+rig.phase+' '+JSON.stringify({
+          count,peak,phases,opacity:rig.opacity,behind:g.behindMacar,remaining:g.timers.swing
+        }));
         return rig.head;
       }
       function check(center,span,label){
