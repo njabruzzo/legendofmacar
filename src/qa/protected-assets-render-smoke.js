@@ -2409,6 +2409,38 @@ async function checkWorgDecision(p,vp){
   if(state.bag.rations!==2||!state.floors[4].cleared.includes(12)||state.combat)
     throw Error('Expected one peaceful ration trade');
   console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
+  if(vp!=='phone')return;
+  save.bag.rations=0;
+  const empty=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.evaluate(()=>{MacarWorld.Expedition.prototype.tick=()=>{};});
+    await p.waitForSelector(approach,{visible:true,timeout:5000});
+    await activate(approach);
+    await p.waitForSelector(decision,{visible:true,timeout:5000});
+    await p.setViewport({...VP.phone,width:320,height:480,deviceScaleFactor:1});
+    const reconsider='#modal.approach[open] .choice[data-cmd="close"]';
+    await p.evaluate(()=>{
+      const dialog=document.querySelector('#modal.approach[open]');
+      if(!dialog.textContent.includes('No rations left')||!dialog.querySelector('[data-cmd="bait"]:disabled'))
+        throw Error('Empty pen offer still recommends bait');
+    });
+    for(const selector of [decision+'[data-cmd="check"]',reconsider]){
+      await p.$eval(selector,button=>{
+        button.scrollIntoView({block:'center'});
+        const r=button.getBoundingClientRect();
+        if(button.disabled||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Blocked pen choice '+button.textContent);
+      });
+    }
+    await p.tap(reconsider);
+    await p.waitForFunction(()=>!document.querySelector('#modal').open,{timeout:5000});
+    console.log('PASS narrow empty pen choices and reconsider');
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(empty.identifier);
+    await p.setViewport(VP.phone);
+  }
 }
 
 async function checkNozShop(p,vp){
