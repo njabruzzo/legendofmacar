@@ -1,5 +1,7 @@
 # Resume development
 
+Camera preview · codex/strike-diagnostics redraws paused strikes on camera changes and rejects clicks from dismissed menus. Verify a mid-strike toggle on a phone. If idle weapon pixels recur, retain the actual pose and last paint from the Chrome smoke failure.
+
 HomeLock on codex/withdrawal-recovery checks a goblin leaving pursuit during stagger or recovery. Check the return stride through a doorway after a parry. Pages 50903002492 deployed KinDrag with KinConfirm coverage.
 
 KinDrag on codex/held-awakening-swipe checks a held swipe between Pordum and Orbo after stepping 0.8 m forward. Check two-finger confirmation on a phone. FendurTurn still requires a fresh Use for the seal.

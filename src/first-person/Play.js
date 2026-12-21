@@ -2116,6 +2116,8 @@
         control.textContent=label;
         control.setAttribute('aria-label',label);
       }else if(panel==='menu'||cmd==='style')show('menu');
+      // The menu pauses frame updates. Reproject the same instant in the new view.
+      if(cmd==='camera'&&panel==='menu')drawScene();
       return;
     }
     if(cmd==='full'){
@@ -2413,8 +2415,8 @@
     let {cmd,arg}=button.dataset;
     // Rune strike shares its command and index between the HUD and Spells.
     // Closing a dialog leaves its buttons in the DOM until the next redraw.
-    // G and X dispatch directly. Button activations belong to the current menu.
-    if((cmd==='scout'||cmd==='rally')&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
+    // G, X and O dispatch directly. Button activations belong to the current menu.
+    if((cmd==='scout'||cmd==='rally'||cmd==='camera')&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);

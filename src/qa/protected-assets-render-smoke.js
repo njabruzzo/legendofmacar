@@ -130,10 +130,30 @@ async function checkMaul(p,vp){
       throw Error('Hidden maul layer');
     const {contact}=MacarMaul.timing;
     const phases=[];
+    // Observe the actual pose, including altar strikes and third-person masking.
+    // The retained layer can skip draw entirely when the previous pose matches.
+    let lastPaint=null;
     function sample(quiet=false,striking=false){
-      MacarView.render(g,quiet);
-      const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time,
-        digging:g.timers.dig,interruptedDig:g.interruptedDig,casting:g.swingKind==='rune',quiet});
+      const {pose,draw}=MacarMaul;
+      let rig,painted=false;
+      MacarMaul.pose=motion=>{
+        const result=pose(motion);
+        // Mining also requests reference poses without the strike clock.
+        if(motion&&Object.hasOwn(motion,'remaining'))rig=result;
+        return result;
+      };
+      MacarMaul.draw=(layer,current)=>{
+        draw(layer,current);
+        painted=true;
+        lastPaint={phase:current.phase,opacity:current.opacity};
+      };
+      try{
+        MacarView.render(g,quiet);
+      }finally{
+        MacarMaul.pose=pose;
+        MacarMaul.draw=draw;
+      }
+      if(!rig)throw Error('Missing maul pose during render');
       phases.push(rig.phase);
       if(!striking){
         const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
@@ -143,7 +163,8 @@ async function checkMaul(p,vp){
           peak=Math.max(peak,pixels[i]);
         }
         if(count)throw Error('Unexpected weapon during '+rig.phase+' '+JSON.stringify({
-          count,peak,phases,opacity:rig.opacity,behind:g.behindMacar,remaining:g.timers.swing
+          count,peak,phases,painted,lastPaint,opacity:rig.opacity,behind:g.behindMacar,
+          remaining:g.timers.swing,rite:g.timers.rite,kind:g.swingKind,recovery:g.s.maulRecovery,won:g.s.won
         }));
         return rig.head;
       }
