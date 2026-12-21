@@ -255,6 +255,12 @@
     if(!audioWarning)console.warn('Dungeon audio cue unavailable',error);
     audioWarning=true;
   }
+  function releaseCue(...nodes){
+    // A failed disconnect must not strand the remaining nodes of this cue.
+    for(const node of nodes){
+      try{node?.disconnect();}catch{}
+    }
+  }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
     if(document.hidden||!grain||!opts.sound||!sound)return;
     try{
@@ -265,7 +271,7 @@
       gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
       gain.gain.exponentialRampToValueAtTime(.001,now+duration);
       src.connect(eq).connect(gain).connect(place||bus);
-      src.onended=()=>{src.disconnect();eq.disconnect();gain.disconnect();place?.disconnect();};
+      src.onended=()=>releaseCue(src,eq,gain,place);
       src.start(now,Math.random());src.stop(now+duration+.02);
     }catch(error){droppedCue(error);}
   }
@@ -340,7 +346,7 @@
         const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
         osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
         gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
-        osc.onended=()=>{osc.disconnect();gain.disconnect();};
+        osc.onended=()=>releaseCue(osc,gain);
         osc.start(t);osc.stop(t+duration+.05);
       }
     }catch(error){droppedCue(error);}
