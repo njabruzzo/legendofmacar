@@ -126,7 +126,13 @@
         state=mode;
       }
       if(next<now)next=now+.025;
-      while(next<until){beat(cursor++,next);next+=pulse;}
+      while(next<until){
+        // Advance the beat and its clock together before scheduling. A
+        // failed voice must not compress the next beat onto this downbeat.
+        const time=next;
+        next+=pulse;
+        beat(cursor++,time);
+      }
     }
     return {update};
   }
