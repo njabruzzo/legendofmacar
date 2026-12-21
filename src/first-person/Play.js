@@ -1558,10 +1558,10 @@
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
     notify(notice,{story:true});hud();
-    // Open an ending before drawing so a failure cannot lose its retry control.
+    // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
-    if(!drawScene())return;
-    if(rescue){show(rescue);relock=resumeLook;}
+    else if(rescue){show(rescue);relock=resumeLook;}
+    drawScene();
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
