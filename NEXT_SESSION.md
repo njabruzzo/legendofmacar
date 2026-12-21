@@ -1,5 +1,7 @@
 # Resume development
 
+SwingHint on codex/landscape-contact checks that passive exploration controls give way during a short landscape maul swing. The Use prompt stays active. Verify Pordum’s prompt position at contact on a phone. PillarSight deployed through Pages 50890727368.
+
 ThroneEscort on codex/throne-escort restores the last wight after the King falls. Check the journal before the last kill and altar preparation afterwards on a phone. MaulReachHint deployed through Pages 50887194505.
 
 MaulReachHint on codex/crossing-maul-notice checks a goblin crossing a tracked orc after a missed swing. Test the tracking notice and an out-of-range lock on a phone. MaulCrossing deployed through Pages 50884925876.
