@@ -378,6 +378,15 @@ dialog{touch-action:pan-y;cursor:auto}
   .row{gap:8px}
   .row img.sprite{height:36px;width:36px}
 }
+/* Leave the tools their own column and centre the floor and room above
+   the compass, including a two-line room name at enlarged text sizes. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:399px) and (min-height:568px){
+  .touch:not(.battle) #place{
+    top:env(safe-area-inset-top);height:min(64px,10% - env(safe-area-inset-top));min-height:min-content;max-width:46vw
+  }
+  .touch:not(.battle) #place small{display:block;letter-spacing:0;word-spacing:-.16em;line-height:1.1}
+  .touch:not(.battle) #place h1{margin-top:0;letter-spacing:0;line-height:1}
+}
 /* Let a wrapped objective or talent link set the party's starting line.
    Combat has its own positioning for enemy warnings. */
 @media(max-aspect-ratio:1/1) and (max-height:860px){
