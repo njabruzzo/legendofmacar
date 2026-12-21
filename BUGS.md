@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Padded encounter identities
+
+PaddedEncounter on codex/trim-hall-role reproduces repeated ruby fights on I–X and stale boss victory on II–X when the saved key has surrounding whitespace. Restore only the role expected in that room before checking progress. Verify a mid-fight checkpoint through the lever on a phone.
+
 ## Prepared altar on first load
 
 EscortRelics on codex/altar-escort-recovery reproduces a missing hammer and anvil after restoring a blank escort key and missing King victory marker. The first load now applies the prepared altar inventory rule after escort recovery. Verify a mid-rite checkpoint on a phone with a different weapon equipped.
