@@ -126,3 +126,19 @@ for(const fromPicker of [false,true])test('Rune strike ignores a delayed '+(from
   click(fromPicker?toolbar:picker);
   assert.equal(g.s.focus,focus-1);
 });
+
+for(const panel of ['pack','menu','powers'])test('A late Dodge leaves '+panel+' paused and preserves stamina',async()=>{
+  const {game:g,listeners,elements}=await boot({coarse:true});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  const before=g.p.stamina;
+  click(panel);
+  click('dodge');
+  assert.ok(elements.modal.open);
+  assert.equal(elements.modal.className,panel);
+  assert.equal(g.p.stamina,before);
+  assert.equal(g.timers.evade,0);
+  click('close');
+  click('dodge');
+  assert.ok(g.timers.evade>0);
+  assert.ok(g.p.stamina<before);
+});

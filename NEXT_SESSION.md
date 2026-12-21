@@ -1,5 +1,7 @@
 # Resume development
 
+DismissedSpending checks Dodge during Pack, Menu and Spells. On touch, open Spells while steering, release Dodge and confirm stamina stays unchanged until a deliberate dodge after closing.
+
 FieldForgeUse covers overlapping recipe presses after opening the forge. On touch check that one intentional brew consumes one barley and one resin.
 
 TouchToolbar checks that a secondary touch opening Spells cannot spend focus with a redirected click from the same pointer. The regression also covers an intervening finger and reuse of the original pointer. On device, steer while opening Spells and verify the first deliberate cast still works.

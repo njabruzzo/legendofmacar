@@ -1915,7 +1915,10 @@
     }
     // Strike commits its target immediately, before the next movement tick.
     if(cmd==='attack')g.sneak=sneakHeld();
-    if(cmd==='dodge'&&!arg)arg=inputs();
+    if(cmd==='dodge'){
+      if(panel)return;
+      if(!arg)arg=inputs();
+    }
     // Ignore confirmations after the originating dialog was dismissed.
     if(cmd==='ale'||cmd==='potion'){
       // A potion also has a HUD shortcut. Keep a delayed pack click
