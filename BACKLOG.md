@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-- Goblin King · KingExitCue checks both side approaches with touch and keyboard. Test a sprint toward the north passage while the surviving escort attacks. The isolated walk checks navigation only.
+- Goblin King · KingExitCue checks both side approaches with touch and keyboard. Test a sprint toward the north passage while the surviving escort attacks. Simulated keyboard sprints with the escort active cornered the King on both sides at 30, 60 and 144 Hz. Check arrow stability on a physical phone.
 
 - Scout movement · ScoutGlide checks the entrance at 30, 60 and 144 Hz. Follow the spirit past the round prop and check for smooth cornering before and after combat.
 
