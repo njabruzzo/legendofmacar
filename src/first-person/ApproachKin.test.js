@@ -261,3 +261,66 @@ for(const coarse of [false,true])for(const [floor,act,name] of [
     assert.doesNotMatch(elements.prompt.innerHTML,label);
   }
 });
+
+for(const coarse of [false,true])test('Floor X altar guides the approach without preparing or striking from afar, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=10;n++){g.floor.lever=true;g.travel(n);}
+  const altar=g.items.find(o=>o.act==='ritual'),ix=altar.ix;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:altar.x,y:altar.y+d,yaw:0});
+    frame(80);
+  };
+  // Leave the King and escort alive but out of the sightline.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:g.area.x-2.5,y:g.area.y-3+i*1.5});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [4,2.5]){
+    face(d);
+    assert.equal(elements.hint.innerHTML,'Altar guarded · Clear the hall');
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.alert(ix);
+  face(4);
+  assert(g.s.combat);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  for(const m of g.floor.foes[ix])m.hp=0;
+  g.cleanup();
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  face(6);
+  assert.equal(elements.hint.innerHTML,'Altar · Need both relics');
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  // Look directly at the altar through the north-east pillar.
+  const x=21.2,y=-4.9;
+  Object.assign(g.p,{x,y,yaw:Math.atan2(altar.x-x,y-altar.y)});
+  frame(80);
+  assert(!g.world.clear(g.p,altar));
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  g.s.found.push(coarse?'holy_hammer':'holy_anvil');
+  g.refresh();
+  face(4);
+  assert.equal(elements.hint.innerHTML,coarse?'Altar · Need Holy Anvil':'Altar · Need Holy Hammer');
+  g.s.found.push(coarse?'holy_anvil':'holy_hammer');
+  g.refresh();
+  for(const [hint,label] of [
+    ['Move closer to prepare the altar',/Prepare the altar/],
+    ['Move closer to the prepared altar',/Strike with the Holy Hammer/]
+  ]){
+    face(2.71);
+    assert.equal(elements.hint.innerHTML,hint);
+    assert.equal(g.nearby(),null);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    const prepared=g.s.flags.set;
+    g.command('use');
+    assert.equal(g.s.flags.set,prepared);
+    assert.equal(g.s.smashes,0);
+    face(2.69);
+    assert.match(elements.prompt.innerHTML,label);
+    assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+    g.command('use');
+  }
+  assert.equal(g.s.smashes,1);
+});

@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const guidedLandmarks=new Set(['pixie','ore','eggs','crown','tooth','hammer','anvil']);
+  const guidedLandmarks=new Set(['pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -997,12 +997,12 @@
       }
       return best;
     }
-    altarPrompt(){
+    altarPrompt(ready=actions.ritual[1]){
       const hammer=this.s.found.includes('holy_hammer'),anvil=this.s.found.includes('holy_anvil');
       if(!hammer&&!anvil)return 'Altar · Need both relics';
       if(!hammer)return 'Altar · Need Holy Hammer';
       if(!anvil)return 'Altar · Need Holy Anvil';
-      return actions.ritual[1];
+      return ready;
     }
     landmarks(){
       const f=this.floor,out=[];
@@ -1429,7 +1429,7 @@
       return this.clearPropRim(prop,d);
     }
     distantLandmark(){
-      // Identify a visible reward without extending Use.
+      // Identify a visible landmark without extending Use.
       // The Chapel holds a tooth after either choice about the crown.
       if(!guidedLandmarks.has(this.room.action))return null;
       const act=this.active();
