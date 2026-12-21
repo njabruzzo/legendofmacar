@@ -2643,13 +2643,15 @@
     if(tap&&tap.id===e.pointerId){
       mouse.promptTap=null;
       if(e.type!=='pointerup'||panel)return;
+      // Release decides the tap, including a slide off the original button.
+      // A compatibility click cannot restore or redirect a cancelled action.
+      rememberTouch(tap.id);
       const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cmd]');
       const {cmd,arg}=tap.button.dataset;
       // Focus and potion counts can rebuild the toolbar during a tap.
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
-        rememberTouch(tap.id);
         if(cmd==='use'){
           mouse.usedTouch=tap.id;
           mouse.anonymousUseClick=true;

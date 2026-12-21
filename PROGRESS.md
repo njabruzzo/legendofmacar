@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · CancelledToolbar verifies that sliding off a toolbar command with a steering thumb held discards the follow-up click. The same pointer can immediately start a fresh Dodge or panel tap.
+
 21 December · WarningSource checks a saved orc swing with unexpected owner data. The first HUD uses the attacker for melee and cast warnings. Only airborne bolts use a separate owner. PlayHarness verified resume and safe slot preservation.
 
 21 December · RearThreat and SpellWindow check a rear sweep and a bolt while aiming five metres ahead. A bolt interrupts ranged advice when a dodge would last through impact. The cue updates on the next frame and clears when the threat ends.
