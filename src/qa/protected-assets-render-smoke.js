@@ -2720,6 +2720,38 @@ async function checkNarrowTooth(p,vp){
       throw Error('Repeated equip taps changed supplies or failed to equip the rune hammer');
     await p.tap('#modal.pack .dismiss');
     console.log('PASS repeat Rune Hammer taps preserve both drinks');
+
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    // Keep the roar open for layout and real touch input. Only the current
+    // expedition is frozen. The next fixture loads an independent save.
+    await p.evaluate(()=>{
+      const proto=MacarWorld.Expedition.prototype;
+      const previous=proto.tick;
+      proto.tick=function(){
+        proto.tick=previous;
+        this.tick=()=>{};
+        for(let n=3;n<=4;n++){this.floor.lever=true;this.travel(n);}
+        this.s.ix=this.chief.ix;
+        Object.assign(this.p,{x:32,y:37.4,pitch:0});
+        this.alert(this.chief.ix);
+        this.p.yaw=MacarWorld.bearing(this.p,this.chief);
+        this.toggleLock();
+        if(this.locked!==this.chief)throw Error('Chief not tracked');
+      };
+    });
+    const lock='#focus [data-cmd="lock"]';
+    await p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Tap Release'),{timeout:8000});
+    const width=await p.evaluate(()=>{
+      const warning=document.querySelector('#hint .warn'),r=warning.getBoundingClientRect();
+      const bar=document.querySelector('#actions').getBoundingClientRect();
+      if(!r.width||r.left<0||r.right>innerWidth||r.bottom>bar.top||
+          warning.scrollWidth>warning.clientWidth+1||!warning.textContent.includes('Bless'))
+        throw Error('Clipped Bless cue '+JSON.stringify({r,bar}));
+      return r.width;
+    });
+    await p.tap(lock);
+    await p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Target the shaman'),{timeout:8000});
+    console.log('PASS narrow phone releases chief during Bless',width);
   }finally{await p.setViewport(VP.phone);}
 }
 
