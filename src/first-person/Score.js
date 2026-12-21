@@ -22,6 +22,13 @@
     if(game.room.scene==='camp')return 'rest';
     return game.mobs.some(m=>m.hp>0&&Math.hypot(m.x-game.p.x,m.y-game.p.y)<8&&game.world.clear(game.p,m))?'danger':'halls';
   }
+  // Scheduling can fail before onended is guaranteed to fire.
+  function abortVoice(o,env){
+    o.onended=null;
+    try{o.stop();}catch{}
+    try{o.disconnect();}catch{}
+    try{env?.disconnect();}catch{}
+  }
   // Retire one-shot voices without disconnecting the shared mix buses.
   function retireVoice(oscillator,envelope,after){
     oscillator.onended=()=>{
@@ -68,12 +75,7 @@
         retireVoice(o,env);
         o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
       }catch(error){
-        // A device failure can interrupt allocation or scheduling before
-        // onended is guaranteed to fire. Retire only this incomplete voice.
-        o.onended=null;
-        try{o.stop();}catch{}
-        try{o.disconnect();}catch{}
-        try{env?.disconnect();}catch{}
+        abortVoice(o,env);
         throw error;
       }
     }
@@ -250,6 +252,21 @@
       });
     return {update:refresh,ready};
   }
+  function scheduleSignal(ctx,out,start,end,configure,after){
+    const o=ctx.createOscillator();
+    let env;
+    try{
+      env=ctx.createGain();
+      configure(o,env.gain);
+      retireVoice(o,env,after);
+      o.connect(env).connect(out);
+      o.start(start);
+      o.stop(end);
+    }catch(error){
+      abortVoice(o,env);
+      throw error;
+    }
+  }
   // A miner signals through stone with two close taps and a long third.
   // Answer on the harp with a shared D–A figure. The final brother
   // resolves the phrase regardless of the order the player found them.
@@ -258,34 +275,41 @@
       const answer=complete?[293.66,440,587.33,880]:[293.66,440,[0,587.33,698.46,349.23,523.25][voice]];
       answer.forEach((pitch,i)=>{
         const t=ctx.currentTime+.08*i,duration=complete&&i===3?1.55:.76;
-        const o=ctx.createOscillator(),env=ctx.createGain();
-        o.frequency.setValueAtTime(pitch,t);
-        env.gain.setValueAtTime(0,t);
-        env.gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
-        env.gain.exponentialRampToValueAtTime(.0001,t+duration);
-        retireVoice(o,env);
-        o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.03);
+        scheduleSignal(ctx,bus,t,t+duration+.03,(o,gain)=>{
+          o.frequency.setValueAtTime(pitch,t);
+          gain.setValueAtTime(0,t);
+          gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
+          gain.exponentialRampToValueAtTime(.0001,t+duration);
+        });
       });
       return;
     }
     const pan=ctx.createStereoPanner?.();
-    if(pan){pan.pan.value=x;pan.connect(bus);}
     let pending=0;
-    const when=ctx.currentTime+.015;
-    for(const [i,offset] of [0,.165,.61].entries()){
-      const decay=i===2?.68:.26;
-      const pitch=147;
-      for(const [ratio,level,length] of [[1,.46,1],[2.73,.19,.32],[5.08,.105,.15]]){
-        const o=ctx.createOscillator(),env=ctx.createGain(),t=when+offset;
-        o.frequency.setValueAtTime(pitch*ratio*1.23,t);
-        o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.024);
-        env.gain.setValueAtTime(0,t);
-        env.gain.linearRampToValueAtTime(level*volume,t+.004);
-        env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
-        if(pan)pending++;
-        retireVoice(o,env,pan?()=>{if(--pending===0){try{pan.disconnect();}catch{}}}:null);
-        o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
+    function releasePan(){
+      if(pan&&pending===0){try{pan.disconnect();}catch{}}
+    }
+    function ended(){pending--;releasePan();}
+    try{
+      if(pan){pan.pan.value=x;pan.connect(bus);}
+      const when=ctx.currentTime+.015;
+      for(const [i,offset] of [0,.165,.61].entries()){
+        const decay=i===2?.68:.26;
+        const pitch=147,t=when+offset;
+        for(const [ratio,level,length] of [[1,.46,1],[2.73,.19,.32],[5.08,.105,.15]]){
+          scheduleSignal(ctx,pan||bus,t,t+length*decay+.014,(o,gain)=>{
+            o.frequency.setValueAtTime(pitch*ratio*1.23,t);
+            o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.024);
+            gain.setValueAtTime(0,t);
+            gain.linearRampToValueAtTime(level*volume,t+.004);
+            gain.exponentialRampToValueAtTime(.0001,t+length*decay);
+          },pan?ended:null);
+          // Only fully scheduled voices can deliver an ended event.
+          if(pan)pending++;
+        }
       }
+    }finally{
+      releasePan();
     }
   }
   const api={create,theme,synth,signal};
