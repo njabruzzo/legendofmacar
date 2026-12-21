@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · PenLookTap checks both stylus release orders after pointer lock fails. Verify on hardware that lifting the barrel before the tip cannot swing the maul or interrupt touch Block. ChestGlide merged at 88a7966 after Chrome and Node run 50853392224 passed.
+
 21 December · ChestGlide checks glancing movement and direct stops against the Floor I chest at 30, 60 and 144 Hz. Repeat by walking diagonally along the chest, then facing it to interact.
 
 21 December · SavedWindup checks extreme saved enemy headings. A restored slam now tests the same direction the model faces. Check the first turn and warning after reloading a fight.

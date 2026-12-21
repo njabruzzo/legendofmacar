@@ -2516,6 +2516,8 @@
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
     if(e.pointerType==='pen'&&e.buttons!=null){
+      // A barrel press during a look drag must never become a tip tap.
+      if(e.pointerId===turn?.id&&e.button===2&&(e.buttons&2))turn.guarded=true;
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
         if(e.pointerId===turn?.id)finishChordLook(e);
