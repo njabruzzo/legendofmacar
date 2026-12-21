@@ -142,3 +142,17 @@ for(const panel of ['pack','menu','powers'])test('A late Dodge leaves '+panel+' 
   assert.ok(g.timers.evade>0);
   assert.ok(g.p.stamina<before);
 });
+
+for(const cmd of ['attack','lock','use','guard'])test('Assistive '+cmd+' cannot dismiss a paused Pack',async()=>{
+  const {game:g,listeners,elements}=await boot();
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
+  click('pack');
+  const calls=[];
+  g.command=action=>calls.push(action);
+  click(cmd);
+  assert.ok(elements.modal.open);
+  assert.deepEqual(calls,[]);
+  click('close');
+  click(cmd);
+  if(cmd!=='guard')assert.deepEqual(calls,[cmd]);
+});
