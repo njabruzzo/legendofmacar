@@ -14,7 +14,7 @@
 
 - Scout movement · ScoutGlide checks the entrance at 30, 60 and 144 Hz. Follow the spirit past the round prop and check for smooth cornering before and after combat.
 
-- Ruby lift recovery · QuestCompass covers stale false guardian markers after pulling the lever. Check a restored Floor I lift with no recruited kin, then repeat with a living guardian to verify the door stays sealed.
+- Ruby lift recovery · QuestCompass covers stale false guardian markers after pulling the lever. RubyIdentity on codex/blank-ruby-key checks empty and whitespace guardian keys on I–X with no recruits. Name, artwork and role must agree before restoring the guardian. Verify opening the lift after a mid-battle reload on a phone.
 
 - Close combat · EnemyGlide tests oblique walks and direct stops against stationary orcs and fire giants at 30, 60 and 144 Hz. Check circling a winding-up giant beside a pillar with touch controls.
 
