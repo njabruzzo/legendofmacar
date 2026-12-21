@@ -19,6 +19,8 @@ On expedition reload, trim saved enemy artwork keys before the campaign fallback
 
 ## First-person flow
 
+Incoming attack warnings filter protected and later impacts before tracing cover. WarningCover checks a blocked earlier bolt and a shielded volley. Damage resolution uses the original projectile path.
+
 `Chambers.js` builds connected chamber layouts. `Adventure.js` owns campaign/rules/state; `Underworld.js` extends it with continuous simulation, world collision, actors, interaction and combat. Use injected/seeded randomness for deterministic tests. Coordinates are +X east, +Y south, +Z up; keep navigation, facing and rendering conventions consistent.
 
 `Play.js` translates browser input to commands/ticks, controls modal pause, HUD, storage and audio. `View.js` renders scene/presentation through WebGL or `Software.js`; `Stonework.js` builds geometry. `Figures.js`, `Creatures.js`, Skin scripts and Models supply actors/props; `Maul.js` supplies weapon presentation; `Score.js` handles musical behavior. Preserve this simulation/presentation separation when extracting modules.
