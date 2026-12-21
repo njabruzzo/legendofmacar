@@ -564,6 +564,27 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
+/* On short portrait screens a tap on the resting stick can snap to Strike
+   or Use. Reserve a thumb-sized space between companions and the prompt. */
+@media (orientation:portrait) and (max-height:480px){
+  .touch:not(.battle){
+    --thumb-x:max(16vw,var(--edge) + 58px);
+    --prompt-start:calc(var(--thumb-x) + 36px)
+  }
+  .touch:not(.battle) .member:before{pointer-events:none}
+  .touch:not(.battle) #stick:not(.active,.sneak){
+    width:48px;height:48px;left:var(--thumb-x);
+    /* Rest needs 28px above the actions instead of the held knob's 53px. */
+    top:min(72%,var(--bar-limit,100%) + 25px,100% - max(2.35vh,env(safe-area-inset-bottom)) - var(--tile) - 44px)
+  }
+  .touch:not(.battle) #stick:not(.active,.sneak) span{width:26px;height:26px}
+  .touch:not(.battle) #prompt{
+    left:var(--prompt-start);right:max(var(--edge),env(safe-area-inset-right));
+    width:auto;transform:none
+  }
+  .touch:not(.battle) .interact{padding:.25em .4em;font-size:14px;min-height:36px;letter-spacing:0}
+}
+
 /* Keep all four companions above the stick on short portrait boss screens.
    Allow for the left cutout beside the second row and the rune prompt. */
 @media (orientation:portrait) and (max-height:700px){

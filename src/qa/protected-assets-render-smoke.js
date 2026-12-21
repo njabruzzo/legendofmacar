@@ -1502,6 +1502,43 @@ async function checkLowStick(p,x){
     getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});
 }
 
+async function checkShortPortraitStick(p){
+  const session=await p.createCDPSession();
+  try{
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
+    for(const [width,height] of [[320,320],[280,320],[390,390]]){
+      await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+      const {x,y}=await p.evaluate(()=>{
+        const center=element=>{
+          const r=element.getBoundingClientRect();
+          return {x:r.left+r.width/2,y:r.top+r.height/2};
+        };
+        const buttons=document.querySelectorAll('#actions .hot');
+        if(buttons.length!==6)throw Error('Missing action on short portrait screen');
+        for(const button of buttons){
+          const {x,y}=center(button);
+          if(!button.contains(document.elementFromPoint(x,y)))throw Error('Action obscured: '+button.dataset.cmd);
+        }
+        return center(document.querySelector('#stick'));
+      });
+      // Native touch can snap to a nearby button even when hit testing looks clear.
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      try{
+        await p.waitForSelector('#stick.active',{timeout:5000});
+      }finally{
+        // Cancel so the next size cannot turn the probe into a double tap for sneak.
+        await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+      }
+      await p.waitForSelector('#stick:not(.active)',{timeout:3000});
+    }
+    console.log('PASS short portrait stick receives touch above six actions');
+  }finally{
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+    await session.detach();
+    await p.setViewport(VP.phone);
+  }
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -3101,7 +3138,10 @@ async function runExpedition(base,vp,browser){
     console.log('PASS '+vp+' late Rune shortcut leaves Spells open');
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
-    if(vp==='phone')await checkPortraitGuide(p);
+    if(vp==='phone'){
+      await checkPortraitGuide(p);
+      await checkShortPortraitStick(p);
+    }
     await checkKinCall(p,vp);
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
