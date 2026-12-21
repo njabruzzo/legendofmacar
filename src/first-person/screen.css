@@ -74,6 +74,9 @@ small{font-weight:bold;color:var(--gold);font-size:clamp(10px,1.3vh,14px);text-t
 .fallen .bio small{color:#b5d6dc;font-size:clamp(9px,1.12vh,13px);letter-spacing:.15em}
 .hp{height:clamp(7px,1vh,11px);width:100%;border:1px solid #b19158;box-shadow:0 0 0 1px #0f0d0c;background:#1d1818;transform:skewX(-12deg);overflow:hidden}
 .hp i{height:100%;display:block;background:linear-gradient(#f57c62,#c33225 50%,#7b180e)}
+.captain .hp:has(.venom-risk){border-color:#d6ed77}
+.captain .hp i{position:relative}
+.venom-risk{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(120deg,#e1ff86 0 2px,#445419 2px 4px)}
 .hp.spirit i{background:linear-gradient(#affaff,#28a9b7 45%,#175769)}
 .pips{display:flex;gap:6px;position:absolute;right:1px;bottom:3px}
 .pips i{width:8px;height:8px;border:1px solid #b89867;background:#18181b;transform:rotate(45deg)}
