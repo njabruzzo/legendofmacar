@@ -809,6 +809,14 @@
     const meter=effect?'<i style="width:'+elapsed+'%"></i>':'';
     return '<div class="warn '+style+'">'+label+meter+'</div>';
   }
+  let pitchCue;
+  function pitchCueChanged(){
+    if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
+    const {foe,down}=pitchCue;
+    const offset=g.pitchOffset(foe,dist(g.p,foe));
+    return Math.abs(offset)<.36||(offset>0)!==down;
+  }
   function pursuerHint(){
     const p=g.p;
     let nearest=g.runeReach,foe;
@@ -824,7 +832,9 @@
     // Test yaw alone so a pitch correction never asks for a redundant turn.
     if(Math.abs(delta)<.35+Math.atan2(.36,nearest)){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
-      turn=p.pitch>Math.atan2(center-g.eyeZ,nearest)?'Aim down':'Aim up';
+      const down=p.pitch>Math.atan2(center-g.eyeZ,nearest);
+      pitchCue={foe,down,pitch:p.pitch,yaw:p.yaw};
+      turn=down?'Aim down':'Aim up';
     }else turn=Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
     return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
   }
@@ -857,6 +867,7 @@
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownTracking=null,waitingForMaul=false;
   function hud(threat=g.incoming()){
+    pitchCue=null;
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=mouse.dragChanged=false;
@@ -1021,6 +1032,11 @@
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
+    // A swipe can enter the rune cone and reverse before the next HUD tick.
+    // Beyond close acquisition range the displayed unlocked foe is aligned.
+    if(b&&!g.locked&&e&&distance>=3&&distance<=g.runeReach&&g.runeAligned){
+      pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
+    }
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
     let urgentGuard=false;
@@ -2231,6 +2247,8 @@
     else if(waitingForMaul&&!g.heldStrikeDelay)hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
+    // Check one pursuer during a vertical correction, including overshoots.
+    else if(pitchCueChanged())hud();
     // Check only the locked opponent between regular HUD refreshes.
     else if((g.locked?g.trackingBand?.():null)!==shownTracking)hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
