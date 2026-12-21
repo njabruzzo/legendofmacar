@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-- Pillar pursuit · PostChase covers clear edges of the southwest entrance pillar. The northwestern pillar and candelabrum together can still trap a pursuer approaching from the north. Check a route around both without crossing cover.
+- Pillar pursuit · PostChase covers clear edges of the southwest entrance pillar. PostLamp checks the outside route around the northwest pillar and candelabrum at 30, 60 and 144 Hz. Watch a second pursuer approaching while Macar changes sides.
 
 - Rune alignment · RuneEdgeAim checks an orc 5 m away at 0.4 radians on both sides. Check vertical aim recovery and the hostile reticle on touch. TrackingChoice keeps the central enemy selected in crowds.
 

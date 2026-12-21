@@ -2845,6 +2845,27 @@
           break;
         }
       }
+      // A narrow gap admits a sight line but not a pursuer. Follow the
+      // outside tangent, using only the last sighting when the prop occludes Macar.
+      if(!obstructed&&(goal===p||goal===m.last)){
+        const room=w.cell?.(x,y);
+        for(const prop of room?.props||[]){
+          const nx=x-prop.x,ny=y-prop.y;
+          if(!prop.r||(!nx&&!ny)||nx*vx+ny*vy>=0||nx*nx+ny*ny>(prop.r+.35+strideLength)**2)continue;
+          for(const post of room.posts){
+            const dx=prop.x-post.x,dy=prop.y-post.y;
+            if(Math.min(Math.abs(dx),Math.abs(dy))>=post.r)continue;
+            const gap=Math.max(Math.abs(dx),Math.abs(dy))-post.r-prop.r;
+            if(gap<=0||gap>=.7)continue;
+            const cross=dx*vy-dy*vx;
+            if(Math.abs(cross)>Math.abs(dx*vx+dy*vy)){
+              const turn=Math.sign(cross)*strideLength/Math.hypot(nx,ny);
+              stepX=-ny*turn;stepY=nx*turn;
+              break;
+            }
+          }
+        }
+      }
       this.slide(m,stepX,stepY,.35,true);
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
