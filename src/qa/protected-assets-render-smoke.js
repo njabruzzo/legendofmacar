@@ -1462,6 +1462,30 @@ function checkLargeActionLabels(){
   }
 }
 
+async function checkLowStick(p,x){
+  const lowY=await p.evaluate(()=>document.querySelector('#actions').getBoundingClientRect().top-24);
+  const low=await p.touchscreen.touchStart(x,lowY);
+  try{
+    await low.move(x,lowY+42);
+    await p.waitForFunction(()=>document.querySelector('#stick.active span')?.style.transform,{timeout:5000});
+    await p.evaluate(()=>{
+      const stick=document.querySelector('#stick'),actions=document.querySelector('#actions').getBoundingClientRect();
+      // Check both styles at the same native deflection without timing a double tap.
+      try{
+        for(const mode of ['active','sneak']){
+          stick.className=mode;
+          const ring=stick.getBoundingClientRect(),knob=stick.querySelector('span').getBoundingClientRect();
+          if(!ring.width||!knob.width||knob.bottom<=ring.bottom||Math.max(ring.bottom,knob.bottom)>actions.top)
+            throw Error('Low '+mode+' stick lacks clear downward travel '+JSON.stringify({ring,knob,actions}));
+        }
+      }finally{stick.className='active';}
+    });
+    await p.evaluate(checkLargeActionLabels);
+  }finally{await low.end();}
+  await p.waitForFunction(()=>!document.querySelector('#stick').className&&
+    getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -1494,27 +1518,11 @@ async function checkPartyStick(p,vp){
               throw Error('Left edge clips the held stick');
           });
         }finally{await edge.end();}
-        const lowY=await p.evaluate(()=>document.querySelector('#actions').getBoundingClientRect().top-24);
-        const low=await p.touchscreen.touchStart(x,lowY);
-        try{
-          await low.move(x,lowY+42);
-          await p.waitForFunction(()=>document.querySelector('#stick.active span')?.style.transform,{timeout:5000});
-          await p.evaluate(()=>{
-            const stick=document.querySelector('#stick'),actions=document.querySelector('#actions').getBoundingClientRect();
-            // Check both styles at the same native deflection without timing a double tap.
-            try{
-              for(const mode of ['active','sneak']){
-                stick.className=mode;
-                const ring=stick.getBoundingClientRect(),knob=stick.querySelector('span').getBoundingClientRect();
-                if(!ring.width||!knob.width||knob.bottom<=ring.bottom||Math.max(ring.bottom,knob.bottom)>actions.top)
-                  throw Error('Low '+mode+' stick lacks clear downward travel '+JSON.stringify({ring,knob,actions}));
-              }
-            }finally{stick.className='active';}
-          });
-          await p.evaluate(checkLargeActionLabels);
-        }finally{await low.end();}
-        await p.waitForFunction(()=>!document.querySelector('#stick').className&&
-          getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});
+        await checkLowStick(p,x);
+        if(await p.evaluate(()=>CSS.supports('scale:calc(1px / 1px)'))){
+          await p.setViewport({...VP.phone,width:280,height:568,deviceScaleFactor:1});
+          await checkLowStick(p,45);
+        }
       }
     }
     console.log('PASS narrow phone joystick clears five portraits and accepts touch');

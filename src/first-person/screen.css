@@ -275,8 +275,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
     margin-inline:clamp(-.8px,calc(1.65vw - .7ch),0px);
     letter-spacing:clamp(-.09ch,calc(1.5vw - .6ch),.07ch)
   }
-  /* On very narrow screens condense enlarged words without shrinking the hit areas. */
-  @media (max-width:319px){
+  /* On very narrow screens condense enlarged words while keeping their full height. */
+  @media (max-width:320px){
     @supports (scale:calc(1px / 1px)){
       .touch:not(.giant) .hot>span:last-child{
         --squeeze:clamp(0,calc((2ch - 5.5vw) / 4.6px),1);
