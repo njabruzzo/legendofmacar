@@ -2388,6 +2388,7 @@ async function checkWorgDecision(p,vp){
     g.s.bag.rations=3;
     return g.s;
   });
+  if(vp==='phone')save.bag.rations=1;
   const seed=await p.evaluateOnNewDocument((k,state)=>localStorage.setItem(k,JSON.stringify(state)),id,save);
   try{await p.reload({waitUntil:'load',timeout:60000});}
   finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
@@ -2402,11 +2403,13 @@ async function checkWorgDecision(p,vp){
     if(vp==='phone')await activate(approach);else await p.keyboard.press('b');
     const choice=decision+'[data-cmd="'+(cmd||'bait')+'"]';
     await p.waitForSelector(choice,{visible:true,timeout:5000});
+    const warned=await p.$eval('#modal.approach',d=>d.textContent.includes('Last ration.'));
+    if(warned!==(save.bag.rations===1))throw Error('Incorrect last ration warning');
     if(cmd)await checkDismissedChoice(p,choice);
     else await activate(choice);
   }
   const state=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),id);
-  if(state.bag.rations!==2||!state.floors[4].cleared.includes(12)||state.combat)
+  if(state.bag.rations!==save.bag.rations-1||!state.floors[4].cleared.includes(12)||state.combat)
     throw Error('Expected one peaceful ration trade');
   console.log('PASS '+vp+' dismissed pen decisions and one ration spent');
   if(vp!=='phone')return;

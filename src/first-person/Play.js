@@ -1357,7 +1357,8 @@
         if(a.bait){
           const advice=s.bag.rations?'Spend 1 ration to slip past without a roll. You earn the same XP but no hides.':
             'No rations left. Roll the die or reconsider.';
-          t+='<p>'+advice+'</p>'+
+          const warning=s.bag.rations===1?'<p class="warn">Last ration. Without more food, a cold camp restores only 40% health.</p>':'';
+          t+='<p>'+advice+'</p>'+warning+
             simple('bait','Toss 1 ration · '+s.bag.rations+' in pack',a.ix,'',!s.bag.rations);
         }
         t+=simple('close','Reconsider');
