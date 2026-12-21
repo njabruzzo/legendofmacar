@@ -97,22 +97,29 @@
       const [bass,fifth,third,tune]=bars[bar];
       const intense=state==='battle'||state==='boss';
       const answer=Math.floor(index/(6*bars.length))%2;
+      // A missing voice should not silence the rest of this beat.
+      let failed=false,failure;
+      const play=(...args)=>{
+        try{note(...args);}
+        catch(error){if(!failed){failed=true;failure=error;}}
+      };
       if(i===0){
-        note(mix,t,bass,2.9,.41,.27,bow,-4);
-        note(mix,t+.025,fifth,2.68,.63,.14,bow,5);
-        note(mix,t+.08,third,2.5,.54,.09,bow,-6);
-        note(horn,t,bass+12,1.94,.17,.24,brass);
+        play(mix,t,bass,2.9,.41,.27,bow,-4);
+        play(mix,t+.025,fifth,2.68,.63,.14,bow,5);
+        play(mix,t+.08,third,2.5,.54,.09,bow,-6);
+        play(horn,t,bass+12,1.94,.17,.24,brass);
       }
       if(tune[i]){
         const lead=tune[i]-(answer?12:0);
-        note(mix,t,lead,1.78,.012,.29,harp);
-        if(i===0&&answer)note(mix,t+.05,lead+12,1.96,.36,.13,bow,6);
+        play(mix,t,lead,1.78,.012,.29,harp);
+        if(i===0&&answer)play(mix,t+.05,lead+12,1.96,.36,.13,bow,6);
       }
-      if(i===1||i===4)note(mix,t,i===1?fifth+12:third+12,1.17,.014,.11,harp,4);
+      if(i===1||i===4)play(mix,t,i===1?fifth+12:third+12,1.17,.014,.11,harp,4);
       if(i===0||i===3||i===5||intense&&i===2){
-        note(rhythm,t,i===0?35:41,.65,.007,i===0 ? .75 : i===3 ? .46 : .28,null);
+        play(rhythm,t,i===0?35:41,.65,.007,i===0 ? .75 : i===3 ? .46 : .28,null);
       }
-      if(intense)note(rhythm,t,[bass,fifth,bass,bass+12,fifth,third][i],.33,.026,.28,bow);
+      if(intense)play(rhythm,t,[bass,fifth,bass,bass+12,fifth,third][i],.33,.026,.28,bow);
+      if(failed)throw failure;
     }
     function update(mode,until=ctx.currentTime+.32){
       const now=ctx.currentTime;
@@ -126,13 +133,16 @@
         state=mode;
       }
       if(next<now)next=now+.025;
+      let failed=false,failure;
       while(next<until){
-        // Advance the beat and its clock together before scheduling. A
-        // failed voice must not compress the next beat onto this downbeat.
+        // Advance the clock even when a voice fails; later due beats still
+        // belong to their original timestamps in this scheduling window.
         const time=next;
         next+=pulse;
-        beat(cursor++,time);
+        try{beat(cursor++,time);}
+        catch(error){if(!failed){failed=true;failure=error;}}
       }
+      if(failed)throw failure;
     }
     return {update};
   }
