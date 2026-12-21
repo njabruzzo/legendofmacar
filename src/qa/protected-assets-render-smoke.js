@@ -406,10 +406,45 @@ async function checkCompany(p,vp){
 
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
+async function checkOpeningGrip(p){
+  const original=p.viewport();
+  try{
+    for(const [width,height] of [[640,320],[844,390]]){
+      await p.setViewport({...original,width,height,deviceScaleFactor:1});
+      const result=await p.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        const button=document.querySelector('#prompt [data-cmd="use"]');
+        if(!button?.textContent.includes('Pordum'))throw Error('Missing first awakening control');
+        const box=button.getBoundingClientRect();
+        const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+        if(!button.contains(hit))throw Error('Opening Use control covered at '+innerWidth);
+        const canvas=document.querySelector('#maul'),rect=canvas.getBoundingClientRect();
+        if(!rect.width||!rect.height)throw Error('Missing opening maul');
+        const {duration,contact}=MacarMaul.timing;
+        // Project pose centres into the real HUD without swinging at a fallen brother.
+        const covered=remaining=>{
+          const {grips,head}=MacarMaul.pose({remaining});
+          return [head,...grips].map(pt=>{
+            const x=rect.left+pt.x*rect.width/canvas.width;
+            const y=rect.top+pt.y*rect.height/canvas.height;
+            return x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
+          });
+        };
+        return {width:innerWidth,height:innerHeight,ready:covered(0),contact:covered(duration-contact)};
+      });
+      console.log('PASS opening Use hit target, overlap [head, upper grip, lower grip]',JSON.stringify(result));
+    }
+  }finally{
+    await p.setViewport(original);
+  }
+}
+
 async function checkFirstAwakening(p,vp){
   await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
     {timeout:5000});
   console.log('PASS '+vp+' compass names Pordum');
+  if(vp==='phone')await checkOpeningGrip(p);
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
