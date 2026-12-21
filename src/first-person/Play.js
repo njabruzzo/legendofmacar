@@ -1050,6 +1050,8 @@
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       lowGuard?'Step back to recover stamina':
+      b&&!e&&reachable&&!threat&&!g.heldStrikeDelay?
+        (angle(bearing(p,target)-p.yaw)<0?'↖':'↗')+(coarse?' Tap Strike':' 1  Strike'):
       offTarget?offTarget:
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':

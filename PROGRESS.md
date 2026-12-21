@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · FlankStrike checks both sides of the maul sweep on touch and keyboard, including low stamina, incoming attacks and recovery. Check a moving enemy crossing the reticle on a physical phone.
+
 21 December · DelayedDodge checks that a late click after two touch releases cannot spend a second 22 stamina when Dodge becomes ready. A fresh tap with a reused pointer ID still works.
 
 21 December · AimVisibility checks target selection with cover and tracking. A seeded 3,000-query comparison in twelve-orc layouts kept every target and cut cover checks from 11,971 to 6,029. Frame time remains unmeasured. Pages 50857656806 deployed ruby lift and stylus fixes at 333504e.
