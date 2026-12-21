@@ -1135,7 +1135,7 @@
     };
     const urgent=s.combat&&fatalPoison(g.timers.poison,s.party[0].hp);
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
-    return (urgent?'<p class="warn">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
+    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
       '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
@@ -1476,10 +1476,12 @@
       }
     }
     modal.scrollTop=0;
-    // Read the outcome or camp preview before Enter can retry or spend a ration.
-    if(!canClose||(kind==='camp'&&arg==='pack')){
+    // Focus the warning before Enter can dismiss a rescue or spend supplies.
+    const poisonWarning=kind==='pack'&&modal.querySelector('#pack-poison');
+    if(poisonWarning||!canClose||(kind==='camp'&&arg==='pack')){
       const heading=modal.querySelector('#dialog-title');
       if(heading){
+        if(poisonWarning)heading.setAttribute('aria-describedby','pack-poison');
         heading.tabIndex=-1;
         heading.focus({preventScroll:true});
         return;

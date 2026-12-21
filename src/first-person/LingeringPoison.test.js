@@ -97,7 +97,7 @@ for(const coarse of [false,true])test('A lethal combat dose waits for a potion c
     h.frame();h.frame();
     assert.equal(h.elements.modal.className,'pack');
     assert.ok(h.elements.modal.open);
-    assert.match(h.elements.modal.innerHTML,/Drink potion/);
+    assert.match(h.elements.modal.innerHTML,/Poison can be fatal.*2 HP left · 2 HP at risk[\s\S]*Drink potion/);
     assert.ok(h.game.s.combat);
     assert.equal(h.game.timers.poison,.001);
     assert.equal(h.game.s.party[0].hp,2);
