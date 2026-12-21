@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Recovery facing · RecoveryFacing on codex/recovery-facing checks an orc 0.02 radians from attack alignment at 30, 60 and 144 Hz. Verify a sidestep during the last moment of stagger at a pillar.
+
 - Entrance controls · KinConfirm on codex/confirm-kin-touch checks two-finger releases across a change of brother before and after a HUD refresh. Check on a physical phone that lifting the Use finger after turning from Pordum to Orbo leaves both fallen until a fresh press.
 
 - Poison targeting · PoisonAim on codex/poison-reticle checks the warning and reticle together during swipes at 1.8 and 2.5 m. Verify during the last dose with a shield active. ChordExit deployed via Pages 50897450791.
