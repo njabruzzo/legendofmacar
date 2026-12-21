@@ -106,3 +106,23 @@ test('A combat sheet can cast only its displayed companion power',async()=>{
   click('power','3');
   assert(g.timers.shield>0);
 });
+
+for(const fromPicker of [false,true])test('Rune strike ignores a delayed '+(fromPicker?'Spells':'toolbar')+' click across a panel change',async()=>{
+  const {game:g,listeners,elements}=await boot({coarse:true});
+  g.spawn(0,['orc'],false);
+  g.alert(0);
+  const foe=g.mobs.find(m=>m.key==='orc');
+  Object.assign(g.p,{x:foe.x,y:foe.y+3,yaw:0});
+  assert.equal(g.aim(g.runeReach),foe);
+  const click=button=>listeners.click({target:{closest:()=>button},detail:1});
+  const picker={dataset:{cmd:'power',arg:'0'}},toolbar={dataset:{cmd:'power',arg:'0'}};
+  elements.modal.contains=b=>b===picker;
+  const focus=g.s.focus;
+  click({dataset:{cmd:'powers'}});
+  if(fromPicker)click({dataset:{cmd:'close'}});
+  click(fromPicker?picker:toolbar);
+  assert.equal(g.s.focus,focus);
+  assert.equal(elements.modal.open,!fromPicker);
+  click(fromPicker?toolbar:picker);
+  assert.equal(g.s.focus,focus-1);
+});

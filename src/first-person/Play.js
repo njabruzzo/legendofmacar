@@ -2092,6 +2092,9 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // Rune strike shares its command and index between the HUD and Spells.
+    // Closing a dialog leaves its buttons in the DOM until the next redraw.
+    if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);
   }
