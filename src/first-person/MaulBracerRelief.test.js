@@ -25,7 +25,7 @@ for(const quiet of [false,true])for(const rite of [false,true])for(let i=0;i<=60
         for(const [x,y] of points){
           assert(Number.isFinite(x)&&Number.isFinite(y));
           assert(x*sign>=23&&x*sign<=41&&y>48&&y<end-9);
-          const plateWidth=35+21*(y-32)/(end-32);
+          const plateWidth=(side?29:35)+21*(y-32)/(end-32);
           assert(Math.abs(x)<plateWidth-2,'Wear must stay within plate');
         }
       }
@@ -34,7 +34,7 @@ for(const quiet of [false,true])for(const rite of [false,true])for(let i=0;i<=60
         for(const [x,y] of points){
           assert(Number.isFinite(x)&&Number.isFinite(y));
           assert(y>=48&&y<=end-12);
-          assert(Math.abs(x)<=35+21*(y-32)/(end-32)-.99,'Bevel must remain inside its metal plate');
+          assert(Math.abs(x)<=(side?29:35)+21*(y-32)/(end-32)-.99,'Bevel must remain inside its metal plate');
         }
       }
     }

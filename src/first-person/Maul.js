@@ -456,17 +456,23 @@
   // The rear plate can pass in front of the lower shaft during a guard
   // lift. Preserve the rigid weapon and both grips; only mask the part
   // of the terminal shaft covered by the projected plate silhouette.
-  function bracerPlate(length){
+  // Taper the rear shell to its glove, keeping the bevel, brass and depth
+  // silhouette on the same contour as the visible iron.
+  const rearInset=6;
+  function bracerPlate(length,inset){
     const end=length*.64;
-    return [[-35,32],[35,32],[56,end],[0,end+17],[-56,end]];
+    const cuff=35-inset,flare=56-inset;
+    return [[-cuff,32],[cuff,32],[flare,end],[0,end+17],[-flare,end]];
   }
   function pommelOcclusion(rig,arm){
     const hand=rig.grips[1],c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const a=arm.angle-rig.angle,ca=Math.cos(a),sa=Math.sin(a);
     const dx=hand.x-rig.x,dy=hand.y-rig.y,x=dx*c+dy*s,y=dy*c-dx*s;
-    let points=bracerPlate(arm.length).map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]);
-    // Stay below the rear grip contact shadows (which end at -58).
-    for(const [axis,edge,sign] of [[0,-18,1],[0,18,-1],[1,-54,1],[1,12,-1]]){
+    let points=bracerPlate(arm.length,rearInset).map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]);
+    // Clip the shaft and its shadow together all the way to the visible
+    // cuff. A plate beginning at radius 32 cannot intersect the 18-unit
+    // strip before sqrt(32² - 18²) > 26 units below the rear grip.
+    for(const [axis,edge,sign] of [[0,-18,1],[0,18,-1],[1,-74,1],[1,12,-1]]){
       const clipped=[];
       for(let i=0;i<points.length;i++){
         const p=points[i],q=points[(i+1)%points.length];
@@ -495,6 +501,24 @@
     ctx.closePath();ctx.clip('evenodd');
     paintWeapon(ctx);ctx.restore();
   }
+  function trim(ctx,y,w,h,brass){
+    polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
+    polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
+    // The two separated rivets share a fill. Start each circle with
+    // its own subpath so Canvas cannot connect them with a stray edge.
+    ctx.beginPath();
+    for(const x of [-w+7,w-7]){
+      ctx.moveTo(x+2.5,y+7);ctx.arc(x,y+7,2.5,0,Math.PI*2);
+    }
+    ctx.fillStyle='#54361b';ctx.fill();
+  }
+  // The narrow rear cuff covers the shaft before the palm closes over it.
+  // Draw its full lip so the pommel clip cannot cut a notch in the brass.
+  function rearCuff(ctx,arm,rig,brass){
+    ctx.save();ctx.translate(0,-100);ctx.rotate(arm.angle-rig.angle);
+    trim(ctx,34,38-rearInset,12,brass);
+    ctx.restore();
+  }
   function arm(ctx,hand,left,{elbow,length,angle}){
     drawUpperArm(ctx,elbow,left);
     const padding=forearmMesh(hand,elbow,false,left?2:3);
@@ -508,7 +532,8 @@
     clothFolds(ctx,padding,hand,left);
     ctx.restore();
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
-    const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
+    const inset=left?0:rearInset;
+    const shade=colors=>gradient(ctx,inset-58,0,58-inset,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
     const iron=shade(['#101724','#364657','#91a2ab','#455566','#192330']);
@@ -517,14 +542,14 @@
     // wrist cuff and bracer remain attached to the rigid projected grip.
     // Continuous glove heel underneath the palm and the flared wrist band.
     polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
-    polygon(ctx,bracerPlate(length),iron,'#10131b',3);
+    polygon(ctx,bracerPlate(length,inset),iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
     // Tapered bevels follow the actual bracer plate, not the screen.
     // Use a broad shoulder highlight and recessed opposite edge so the
     // plate reads as a curved metal shell at small viewport sizes.
     const light=left?-1:1;
-    const near=35+21*16/(end-32)-1,far=56-21*12/(end-32)-1;
+    const near=35-inset+21*16/(end-32)-1,far=56-inset-21*12/(end-32)-1;
     polygon(ctx,[[light*(near-5),48],[light*near,48],[light*far,end-12],
       [light*(far-7),end-12]],'#d9e2df55',null);
     polygon(ctx,[[-light*(near-5),48],[-light*near,48],[-light*far,end-12],
@@ -540,22 +565,14 @@
       }
       ctx.stroke();
     }
-    for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
-      polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
-      polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
-      // The two separated rivets share a fill. Start each circle with
-      // its own subpath so Canvas cannot connect them with a stray edge.
-      ctx.beginPath();
-      for(const x of [-w+7,w-7]){
-        ctx.moveTo(x+2.5,y+7);ctx.arc(x,y+7,2.5,0,Math.PI*2);
-      }
-      ctx.fillStyle='#54361b';ctx.fill();
-    }
+    if(left)trim(ctx,34,38,12,brass);
+    trim(ctx,end-9,57-inset,10,brass);
     const mid=(end+44)*.5;
     polygon(ctx,[[0,52],[16,mid],[0,end-5],[-16,mid]],brass,'#422913');
     polygon(ctx,[[0,61],[9,mid],[0,end-15],[-9,mid]],'#213442','#ffd98b',1);
     polygon(ctx,[[0,mid-7],[4,mid],[0,mid+7],[-4,mid]],'#8ee4da',null);
     ctx.restore();
+    return brass;
   }
   // Finger pads stay locked around the shaft while the palm heel follows
   // its own forearm, including when the guard changes the projected angle.
@@ -632,9 +649,11 @@
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
     const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
-    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
+    arm(ctx,rig.grips[0],true,left);
+    const rightBrass=arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
     paintOccludedWeapon(ctx,rig,right);
+    rearCuff(ctx,right,rig,rightBrass);
     fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
     return !ctx.isContextLost?.();

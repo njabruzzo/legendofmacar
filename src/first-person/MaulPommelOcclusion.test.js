@@ -19,16 +19,16 @@ for(const sway of [-1,0,1])for(let i=0;i<=60;i++){
     const arm=forearm(rig.grips[1],false),mask=pommelOcclusion(rig,arm);
     const end=arm.length*.64,hand=rig.grips[1],c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const ac=Math.cos(arm.angle),as=Math.sin(arm.angle);
-    const plate=[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]];
+    const plate=[[-29,32],[29,32],[50,end],[0,end+17],[-50,end]];
     const local=([x,y])=>{
       const u=rig.x+x*c-y*s-hand.x,v=rig.y+x*s+y*c-hand.y;
       return [u*ac+v*as,v*ac-u*as];
     };
     for(const [x,y] of mask){
-      assert(x>=-18-1e-7&&x<=18+1e-7&&y>=-54-1e-7&&y<=12+1e-7);
+      assert(x>=-18-1e-7&&x<=18+1e-7&&y>=-74-1e-7&&y<=12+1e-7);
       assert(inside(local([x,y]),plate),'Mask must lie inside rear plate');
     }
-    for(const x of [-15,-8,0,8,15])for(const y of [-50,-25,-11,0,10]){
+    for(const x of [-15,-8,0,8,15])for(const y of [-74,-68,-61,-54,-50,-25,-11,0,10]){
       const hit=inside(local([x,y]),plate);
       assert.equal(mask.length>0&&inside([x,y],mask),hit,'Terminal shaft occlusion must match plate');
       if(hit)covered++;else clear++;
