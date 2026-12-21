@@ -573,7 +573,7 @@
     ['Runes full.','full'],
     ['Supplies already searched.','searched']
   ]);
-  let parryNotice=null,useNotice=null;
+  let parryNotice=null,useNotice=null,shieldNotice=false;
   function settleParryNotice(){
     $('notice').innerHTML=parryNotice.settled;
     parryNotice=null;
@@ -583,6 +583,8 @@
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
     useNotice=plain?useReasons.get(t):null;
+    // A combined notice can also report damage or a level gain.
+    shieldNotice=plain&&!!fx.magic&&t===kin[3].power+' · Enemy attacks blocked.';
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     el.className=t===opening?'arrival':'';
@@ -595,7 +597,7 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -949,6 +951,7 @@
     mouse.lookChanged=mouse.dragChanged=false;
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
+    if(shieldNotice&&!shownShield)notify('');
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     const distance=e?dist(p,e):0;
     unlockedFoe=b&&!g.locked?e:null;
