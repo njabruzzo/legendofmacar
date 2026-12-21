@@ -667,7 +667,11 @@
         }
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
-          if(m.key!=null&&typeof m.key!=='string')m.key=recoverEnemyKey(this,r,m);
+          // An explicit null is an unknown combatant, including during Bless.
+          if(m.key!==null&&typeof m.key!=='string'&&(m.key!=null||r.action!=='door')){
+            const recovered=recoverEnemyKey(this,r,m);
+            if(m.key!=null||recovered!=='foe')m.key=recovered;
+          }
           // A lost key would make the player fight the ruby encounter twice.
           // Require matching saved identity and never replace a different key.
           if(r.action==='door'&&m.key==null&&m.guard===true){

@@ -36,3 +36,23 @@ test('Room roster distinguishes elemental variants sharing a name and model',()=
     assert.deepEqual(g.mobs.map(m=>m.key),expected);
   }
 });
+
+test('Resume a legacy chase with an omitted orc key without replacing the safe slot',async()=>{
+  const boot=require('./PlayHarness');
+  const id='legendofmacar.underworld.book1.v2';
+  const {game}=await boot();
+  const safe=JSON.stringify(game.s);
+  game.spawn(0,['orc'],false);
+  const orc=game.floor.foes[0][0];
+  Object.assign(orc,{mode:'chase',x:game.p.x,y:game.p.y-1.6,hp:3});
+  delete orc.key;
+  const data=new Map([[id,JSON.stringify(game.s)],[id+'.safe',safe]]);
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const h=await boot({localStorage});
+  h.frame(16);
+  assert.equal(h.game.floor.foes[0][0].key,'orc');
+  h.listeners.pagehide({});
+  assert.equal(data.get(id+'.safe'),safe);
+  assert.equal(JSON.parse(data.get(id)).floors[1].foes[0][0].key,'orc');
+  assert.equal((await boot({localStorage})).game.floor.foes[0][0].hp,3);
+});
