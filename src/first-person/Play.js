@@ -715,7 +715,8 @@
     if(!foe)return '';
     const delta=angle(bearing(p,foe)-p.yaw);
     let turn;
-    if(Math.abs(delta)<.28){
+    // Test yaw alone so a pitch correction never asks for a redundant turn.
+    if(g.withinAim(Math.abs(delta),0,nearest,.28,false)){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
       turn=p.pitch>Math.atan2(center-g.eyeZ,nearest)?'Aim down':'Aim up';
     }else turn=Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
