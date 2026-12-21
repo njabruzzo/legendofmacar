@@ -829,6 +829,15 @@
   const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.freeLook){
+      const {foe,freeLook}=pitchCue;
+      if(g.freeLookBand(foe,dist(g.p,foe))!==freeLook)return true;
+      if(freeLook==='left'||freeLook==='right'){
+        pitchCue.pitch=g.p.pitch;
+        pitchCue.yaw=g.p.yaw;
+        return false;
+      }
+    }
     if(pitchCue.close){
       const d=dist(g.p,pitchCue.foe);
       if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
@@ -867,6 +876,7 @@
     if(!foe)return '';
     let turn=horizontalCue(p,foe,nearest);
     pitchCue={foe,turn,pitch:p.pitch,yaw:p.yaw};
+    if(reachBand(nearest)==='maul'&&g.freeLookBand)pitchCue.freeLook=g.freeLookBand(foe,nearest);
     // Test yaw alone so a pitch correction never asks for a redundant turn.
     if(!turn){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
@@ -1108,6 +1118,9 @@
       pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
       // Close acquisition extends just beyond the Rune cone.
       if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
+    }
+    if(b&&!e&&!g.locked&&reachable&&!threat&&g.freeLookBand){
+      pitchCue={foe:target,freeLook:g.freeLookBand(target,dist(p,target)),pitch:p.pitch,yaw:p.yaw};
     }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):

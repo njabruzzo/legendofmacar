@@ -1080,6 +1080,14 @@
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return Number.isFinite(this.aimOffset(m,side,d,maulArc))?'strike':'close';
     }
+    // A foe can leave the encounter panel while still inside a maul swing.
+    freeLookBand(m,d){
+      if(d>maulReach)return 'outside';
+      const delta=angle(bearing(this.p,m)-this.p.yaw),side=Math.abs(delta);
+      if(Number.isFinite(this.aimOffset(m,side,d,.36,true)))return 'center';
+      if(!Number.isFinite(this.aimOffset(m,side,d,maulArc)))return 'outside';
+      return delta<0?'left':'right';
+    }
     runeAligned(m,d){
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return Number.isFinite(this.aimOffset(m,side,d,.35));
