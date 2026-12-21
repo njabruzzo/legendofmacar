@@ -171,3 +171,47 @@ test('Encoded room flags cannot relight a spent pair or hide an unused rune',()=
     assert.notEqual(g.candleClue().ix,a.ix);
   }
 });
+
+for(const coarse of [false,true]){
+  test('Approach a workshop flame on '+(coarse?'touch':'keyboard')+' without extending Use',async()=>{
+    const {game:g,elements,frame,listeners}=await bootPlay({coarse});
+    const a=g.world.areas[6],b=flames(a)[0];
+    const hint=()=>{frame(100);frame(100);return elements.hint.innerHTML;};
+    const cue='Move closer to restore a rune';
+    g.s.focus=1;
+    face(g,a,b,4.1);
+    assert.notEqual(hint(),cue);
+    face(g,a,b,4);
+    assert.equal(hint(),cue);
+    assert.equal(g.nearby(),null);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
+    g.command('use');
+    assert.equal(g.s.focus,1);
+    g.face(Math.PI);
+    assert.notEqual(hint(),cue);
+
+    // The workshop post hides the left flame even when centred in view.
+    Object.assign(g.p,{x:43.159,y:52.99});
+    g.p.yaw=bearing(g.p,b);
+    assert.ok(g.world.free(g.p.x,g.p.y,.29));
+    assert.notEqual(hint(),cue);
+
+    face(g,a,b,3);
+    g.s.focus=3;
+    assert.notEqual(hint(),cue);
+    g.s.focus=1;
+    assert.equal(hint(),cue);
+    g.begin(['rat'],a.ix);
+    assert.notEqual(hint(),cue);
+    assert.ok(g.s.combat);
+    for(const foe of g.floor.foes[a.ix])foe.hp=0;
+    g.cleanup();
+    face(g,a,b);
+    assert.notEqual(hint(),cue);
+    assert.match(elements.prompt.innerHTML,/Draw one rune/);
+    listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:0});
+    assert.equal(g.s.focus,2);
+    face(g,a,flames(a)[1],3);
+    assert.notEqual(hint(),cue);
+  });
+}
