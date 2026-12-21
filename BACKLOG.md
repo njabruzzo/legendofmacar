@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Dragon facing · DragonBreath checks the restored breath direction at 30, 60 and 120 Hz. Verify the head stays aligned with the burning lane during a sidestep after loading.
+
 - Maul tracking · MaulReticle covers both flanks while turning at close range. Check that the wait cue clears when the reticle enters striking range and incoming threats retain their warning.
 
 - Room search · DismissedSpending covers a delayed Search after Menu closes or Pack opens. Check on a phone that cancelling leaves Search available and a deliberate search disables it for that room.

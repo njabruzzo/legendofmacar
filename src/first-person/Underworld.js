@@ -2292,8 +2292,10 @@
       }
       m.breathDay=this.s.days;m.breathsUsed=Math.max(1,m.breathsUsed);
       this.prepareBreath(m,flameCone(m,b.yaw,Math.min(b.remaining,breathDuration)));
-      // A reload drops the active dodge. Restore an escape window inside the cone.
+      // Retain the saved heading for shield validation. Normalize before
+      // steering so a large angle cannot erase the dragon's current yaw.
       this.restoreAreaDefense(b,m.breath,this.breathDanger ? .9 : 0);
+      if(Math.abs(m.breath.yaw)>tau)m.breath.yaw=angle(m.breath.yaw);
     }
     drawBreath(m){
       const cone=flameCone(m,bearing(m,this.p));

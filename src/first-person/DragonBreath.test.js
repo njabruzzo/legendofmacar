@@ -184,3 +184,19 @@ for(const hz of [30,50,60,90,120,144,240])test('Dragon checks breath on the fram
     assert.equal(g.dragon.mode,'chase');
   }
 });
+
+for(const hz of [30,60,120])test('Dragon settles on a restored breath heading at '+hz+' Hz',()=>{
+  const g=lair();
+  g.alert(3);
+  g.dragon.yaw=0;
+  g.dragonBreath.yaw=2e18;
+  const h=reload(g);
+  const heading=Math.atan2(Math.sin(h.dragonBreath.yaw),Math.cos(h.dragonBreath.yaw));
+  const danger=h.breathDanger;
+  advance(h,hz/2,hz);
+  assert.ok(Math.abs(h.dragon.yaw-heading)<1e-8);
+  advance(h,hz/2,hz);
+  assert.ok(Math.abs(h.dragon.yaw-heading)<1e-8);
+  assert.equal(h.breathDanger,danger);
+  assert.equal(h.dragon.breathsUsed,1);
+});
