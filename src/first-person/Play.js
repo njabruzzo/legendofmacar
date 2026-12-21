@@ -682,7 +682,18 @@
     }
     return directionArrows[(sector+8)%8];
   }
+  // Each cast owns a fixed cone. Only the player's pose changes the two
+  // clearance rays during its countdown.
+  const lane={};
   function breathExit(cone,sideways){
+    const {x,y,yaw}=g.p;
+    if(lane.cone!==cone||lane.x!==x||lane.y!==y||lane.yaw!==yaw){
+      lane.cone=cone;lane.x=x;lane.y=y;lane.yaw=yaw;
+      lane.exit=clearBreathExit(cone,sideways);
+    }
+    return lane.exit;
+  }
+  function clearBreathExit(cone,sideways){
     if(!cone.length)return '';
     const p=g.p,dx=p.x-cone.x,dy=p.y-cone.y;
     const sn=Math.sin(cone.yaw),cs=Math.cos(cone.yaw);

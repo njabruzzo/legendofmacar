@@ -28,3 +28,30 @@ for(const coarse of [false,true])for(const [x,side] of [[29,1],[34.5,-1]]){
     assert.equal(g.s.party[0].hp,hp);
   });
 }
+
+test('Stationary dragon warnings reuse clearance until Macar moves or turns',async()=>{
+  const {game:g,frame}=await boot();
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=3;
+  Object.assign(g.p,{x:32,y:5,yaw:0});
+  g.alert(3);
+  g.tick=()=>{};
+  let checks=0;
+  const clear=g.world.clear;
+  g.world.clear=(a,b,r)=>{
+    if(a===g.p&&r===.29)checks++;
+    return clear(a,b,r);
+  };
+  frame(90);
+  assert.ok(checks>0);
+  const initial=checks;
+  for(let i=0;i<12;i++)frame(8);
+  assert.equal(checks,initial);
+  g.p.yaw=Math.PI/2;
+  frame(8);
+  assert.ok(checks>initial);
+  const turned=checks;
+  g.p.x+=.2;
+  frame(8);
+  assert.ok(checks>turned);
+});
