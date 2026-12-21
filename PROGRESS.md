@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · The movement stick now follows changes in drag distance between frames. If a touch ends without its usual release event, a contact-free pointer exit or loss of capture stops the stick while the other thumb can still look. Check short sneak drags and interrupted sprints on a phone.
+
 21 December · If the orchestra starts only partway, the game stops the tracks it opened before switching to synthesized music. Chromium tests covered failed audio connections and cleanup. Check on a physical audio device after an interruption.
 
 21 December · When the next object is still out of reach, its approach hint now clears a previous refusal. Test by turning from a searched barrel toward Fendur at the entrance or between the fires, barrels and chest in the Floor V treasury.
