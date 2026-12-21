@@ -2,7 +2,7 @@
 
 ## Escape arrows near altars
 
-AltarEscape checks the Floor VI tooth altar on touch and keyboard. Circular attack arrows now check solid items up to the safe endpoint. Test the dragon lane beside the Holy Anvil next.
+AltarEscape checks the Floor VI tooth altar on touch and keyboard. Circular attack arrows now check solid items up to the safe endpoint. AnvilExit checks the open sidestep beside the Holy Anvil and refreshes the dragon lane after an item list change.
 
 ## Pausing during touch input
 

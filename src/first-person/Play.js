@@ -688,13 +688,13 @@
     if(g.itemBlocksEscape?.(probe))return '';
     return directionArrows[(sector+8)%8];
   }
-  // Each cast owns a fixed cone. Only the player's pose changes the two
+  // Each cast owns a fixed cone. A new item list or a pose change invalidates both
   // clearance rays during its countdown.
   const lane={};
   function breathExit(cone,sideways){
     const {x,y,yaw}=g.p;
-    if(lane.cone!==cone||lane.x!==x||lane.y!==y||lane.yaw!==yaw){
-      lane.cone=cone;lane.x=x;lane.y=y;lane.yaw=yaw;
+    if(lane.cone!==cone||lane.items!==g.items||lane.x!==x||lane.y!==y||lane.yaw!==yaw){
+      lane.cone=cone;lane.items=g.items;lane.x=x;lane.y=y;lane.yaw=yaw;
       lane.exit=clearBreathExit(cone,sideways);
     }
     return lane.exit;
@@ -713,7 +713,7 @@
       if(!(rate>0))return false;
       const step=(half-Math.sign(lateral)*offset)/rate+.05;
       const end={x:p.x+Math.sin(yaw)*step,y:p.y-Math.cos(yaw)*step};
-      return g.world.free(end.x,end.y,.29)&&g.world.clear(p,end,.29);
+      return g.world.free(end.x,end.y,.29)&&g.world.clear(p,end,.29)&&!g.itemBlocksEscape?.(end);
     };
     const yaw=p.yaw+(sideways?0:Math.PI/2);
     const positive=clear(yaw),negative=clear(yaw+Math.PI);
