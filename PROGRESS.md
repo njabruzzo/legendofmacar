@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · WarningSource checks a saved orc swing with unexpected owner data. The first HUD uses the attacker for melee and cast warnings. Only airborne bolts use a separate owner. PlayHarness verified resume and safe slot preservation.
+
 21 December · RearThreat and SpellWindow check a rear sweep and a bolt while aiming five metres ahead. A bolt interrupts ranged advice when a dodge would last through impact. The cue updates on the next frame and clears when the threat ends.
 
 21 December · FlankStrike checks both sides of the maul sweep on touch and keyboard, including low stamina, incoming attacks and recovery. Check a moving enemy crossing the reticle on a physical phone.
