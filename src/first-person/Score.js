@@ -199,7 +199,10 @@
       const speed=!active ? .2 : (next==='battle'||next==='boss') ? .25 : .78;
       // If either ramp fails, even a return to the previous scene needs a fade.
       active='';
-      parts.forEach(({gain},i)=>gain.setTargetAtTime(1.65*targets[i],now,speed));
+      // Bring in the audible arrangement before fading the other to zero.
+      // If the incoming ramp fails, keep the existing loop audible until retry.
+      const order=targets[0]===0?[1,0]:[0,1];
+      for(const i of order)parts[i].gain.setTargetAtTime(1.65*targets[i],now,speed);
       active=next;
     }
     // Leave initial orchestra errors to the staged-source cleanup below.
