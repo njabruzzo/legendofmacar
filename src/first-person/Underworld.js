@@ -1894,6 +1894,13 @@
       this.revivals=this.revivals.filter(a=>a!==ready);
       this.fx.speech=ready.speech;
     }
+    crossesPlate(plate,x,y,dodging){
+      // A dodge passes over plates. Only its landing can trigger one.
+      if(dodging)return dist(this.p,plate)<.68;
+      const dx=this.p.x-x,dy=this.p.y-y;
+      const u=clamp(((plate.x-x)*dx+(plate.y-y)*dy)/(dx*dx+dy*dy),0,1);
+      return Math.hypot(plate.x-x-u*dx,plate.y-y-u*dy)<.68;
+    }
     pressure(manual){
       const f=this.floor,s=this.s,ix=s.ix;
       if(!this.area.trap||f.traps[ix])return;
@@ -2079,7 +2086,7 @@
         const aligned=lateral<.35||(lateral<=gap-.29&&dist(p,guide.afterTurn.towards)<stride);
         if(aligned&&!itemInPath(this,guide.afterTurn.towards))this.guide=guide.afterTurn;
       }
-      if(a.trap&&!this.floor.traps[a.ix]&&dist(p,a.trap)<.68&&!t.evade)this.pressure(false);
+      if(a.trap&&!this.floor.traps[a.ix]&&!t.evade&&this.crossesPlate(a.trap,x,y,dashDt>0))this.pressure(false);
     }
 
     wound(i,amount){

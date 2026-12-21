@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pressure plate edge crossings
+
+PlateStride checks Floor II room 13 at seven rates from 30 to 240 Hz. Walking just inside the rim used to miss at 30 and 50 Hz. Check that a dodge can cross the plate and that landing on it still triggers the trap.
+
 ## Turning during a pillar search
 
 SavedPursuit checks a rear sighting while moving toward the last known position, after arrival and while blocked. The moving orc previously ran backward for about 0.2 seconds. Check the first planted turn near the entrance on both sides of the pillar.
