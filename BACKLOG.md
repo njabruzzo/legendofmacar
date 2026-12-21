@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Entrance controls · KinConfirm on codex/confirm-kin-touch checks two-finger releases across a change of brother before and after a HUD refresh. Check on a physical phone that lifting the Use finger after turning from Pordum to Orbo leaves both fallen until a fresh press.
+
 - Poison targeting · PoisonAim on codex/poison-reticle checks the warning and reticle together during swipes at 1.8 and 2.5 m. Verify during the last dose with a shield active. ChordExit deployed via Pages 50897450791.
 
 - Mouse guard · ChordExit on codex/mouse-chord-exit checks the left, right and middle button masks after capture loss and pointer exit. Try leaving the window during a right-button guard while keeping Strike pressed.

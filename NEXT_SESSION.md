@@ -1,5 +1,7 @@
 # Resume development
 
+KinDrag on codex/held-awakening-swipe checks a held swipe between Pordum and Orbo after stepping 0.8 m forward. Check two-finger confirmation on a phone. FendurTurn still requires a fresh Use for the seal.
+
 ShieldStatus on codex/last-shield-dose checks the final poison dose with a shield active on touch and desktop. PaddedDamage Block probe after reload took 3 HP for both plain and padded 2d4+1 rolls at maximum, 1 HP for the bounded fallback.
 
 PaddedDamage on codex/saved-damage-whitespace restores bounded damage rolls without changing stored strings. Check a saved melee encounter with Block held after reload. Pages 50895726155 deployed the landscape awakening and close swipe fixes.

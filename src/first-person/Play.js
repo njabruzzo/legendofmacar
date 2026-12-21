@@ -2258,6 +2258,14 @@
     if(amount>=g.guardCost('Strike'))return 2;
     return amount>=MacarWorld.strikeCost?1:0;
   }
+  function dragPromptChanged(){
+    if(approachingTarget)return true;
+    if(!visible.prompt)return false;
+    const current=g.nearby();
+    // A held swipe can cross two fallen brothers before the next HUD tick.
+    // A second finger still has to confirm the displayed target on release.
+    return !current||(lastUseTarget?.dormant&&current.dormant&&current.act!==lastUseTarget.act);
+  }
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
@@ -2342,7 +2350,7 @@
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
     else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
-    else if(dragged&&(approachingTarget||visible.prompt&&!g.nearby()))hud();
+    else if(dragged&&dragPromptChanged())hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     // The Rune countdown is absent when focus is empty or suppressed.
