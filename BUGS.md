@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Strike cue after recovery
+
+OpeningExpiry checks both input modes on the frame an orc recovers or leaves the maul arc. Verify the opening clears before the next regular HUD update. Riposte retains its separate contact timing.
+
 ## Mouse look while holding touch Block
 
 SharedGuard covers both mouse release orders. Releasing right first used to turn a left look tap into a maul strike and drop the touch guard. On a touchscreen laptop, check that Block stays up until the original finger lifts.
