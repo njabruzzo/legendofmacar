@@ -171,8 +171,13 @@ for(const coarse of [false,true])test('Dismissed menu cannot spend the room sear
   assert.ok(elements.modal.open);
   assert.ok(!g.floor.searched.includes(g.s.ix));
   click('close');
+  g.s.ix=1;
   click('menu');
   click('search',arg);
+  assert.ok(elements.modal.open);
+  assert.ok(!g.floor.searched.includes(1));
+  const current=elements.modal.innerHTML.match(/<button[^>]*data-cmd="search"[^>]*>/)[0];
+  click('search',current.match(/data-arg="([^"]*)"/)[1]);
   assert.ok(g.floor.searched.includes(g.s.ix));
   assert.ok(!elements.modal.open);
 });

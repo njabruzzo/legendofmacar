@@ -1374,6 +1374,7 @@
           label,'row',id,owned||!ok);
       }).join('')+simple('pack','View pack');
   }
+  function searchRoomId(){return 'room-'+g.s.n+'-'+g.s.ix;}
   function resetSnapshot(){
     // Read without changing the recovery locks if the player cancels.
     return [saveId,saveId+'.safe'].map(key=>{
@@ -1473,7 +1474,7 @@
         t='<p class="sub">'+saveStatus()+'</p>'+
           (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
           simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room','menu','',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room',searchRoomId(),'',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
@@ -1818,7 +1819,8 @@
     }
     // The F shortcut remains available during play. A delayed menu click
     // must never consume the only search roll after the menu closes.
-    if(cmd==='search'&&arg==='menu'&&panel!=='menu')return;
+    if(cmd==='search'&&typeof arg==='string'&&arg.startsWith('room-')&&
+      (panel!=='menu'||arg!==searchRoomId()))return;
     if(cmd==='stoneSearch'){
       // A delayed clue must never search a different room or grant a second roll.
       if(panel!=='stone'||detail?.kind!=='supplies'||detail.ix!==arg||arg!==g.s.ix||
