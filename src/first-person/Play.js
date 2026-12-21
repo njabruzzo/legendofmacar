@@ -826,8 +826,20 @@
     if(Math.abs(delta)<.35+Math.atan2(.36,d))return '';
     return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
   }
+  const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.close){
+      const d=dist(g.p,pitchCue.foe);
+      if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
+        pitchCue.yaw=g.p.yaw;
+        if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
+      }
+      if(pitchCue.pitch===g.p.pitch)return false;
+      pitchCue.pitch=g.p.pitch;
+      const offset=g.pitchOffset(pitchCue.foe,d);
+      return verticalBand(offset)!==pitchCue.band;
+    }
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
     if(pitchCue.yaw!==g.p.yaw&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
@@ -1056,7 +1068,7 @@
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     // A swipe can enter the rune cone and reverse before the next HUD tick.
     // Beyond close acquisition range the displayed unlocked foe is aligned.
-    if(b&&!g.locked&&e&&distance>=3&&distance<=g.runeReach&&g.runeAligned){
+    if(b&&!g.locked&&e&&distance>3&&distance<=g.runeReach&&g.runeAligned){
       pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
     }
     const lowGuard=p.stamina<g.guardCost('Strike');
@@ -1080,6 +1092,12 @@
     const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
+    // Close acquisition can show a hostile reticle above a short foe.
+    if(b&&e&&!g.locked&&distance<=3&&!threat&&!g.suspended(e)){
+      pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
+      // Close acquisition extends just beyond the Rune cone.
+      if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
+    }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':

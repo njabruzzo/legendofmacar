@@ -45,6 +45,12 @@ for(const coarse of [false,true])for(const side of [-1,1]){
       assert.equal(g.aim(g.runeReach),null);
       frame(90);
       assert.match(elements.hint.innerHTML,side<0?/Turn left/:/Turn right/);
+      g.p.yaw+=side*.01;
+      frame(8);
+      assert.match(elements.hint.innerHTML,coarse?/Tap Rune/:/Rune strike/);
+      g.p.yaw-=side*.01;
+      frame(8);
+      assert.match(elements.hint.innerHTML,side<0?/Turn left/:/Turn right/);
       const focus=g.s.focus;
       g.command('power',0);
       assert.equal(g.s.focus,focus);

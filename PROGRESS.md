@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · ClosePitch on codex/close-pitch-refresh checks correcting aim on a rat and reversing within 16 ms. Mouse and touch simulations both retained Aim down after entering maul reach before the fix. TrackingCast checks both sides of Rune alignment at 2.9 and 3 metres, including a reversal within 16 ms. Check the reticle on a physical phone while a second foe attacks.
+
 21 December · DiagonalAim on codex/downhill-turn-hint checks a downhill swipe reversing from Turn left to Aim down while standing or sneaking. Both failed before the change. Check the same motion on a physical phone. Two-pursuer entrance simulations found no visible stalls or excessive turns in 108 cases at 30, 60 and 144 Hz.
 
 21 December · CancelledToolbar verifies that sliding off a toolbar command with a steering thumb held discards the follow-up click. The same pointer can immediately start a fresh Dodge or panel tap.
