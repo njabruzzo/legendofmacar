@@ -19,6 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
+  const guidedLandmarks=new Set(['pixie','ore','eggs','crown','tooth']);
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -1429,8 +1430,10 @@
     }
     distantLandmark(){
       // Identify a visible reward without extending Use.
-      const act=this.room.action;
-      if((act!=='pixie'&&act!=='ore'&&act!=='eggs')||!this.active())return null;
+      // The Chapel holds a tooth after either choice about the crown.
+      if(!guidedLandmarks.has(this.room.action))return null;
+      const act=this.active();
+      if(!act)return null;
       const target=this.area.anchor,p=this.p,d=dist(p,target);
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
