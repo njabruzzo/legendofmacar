@@ -20,6 +20,7 @@ for(const coarse of [false,true]){
       assert.equal(g.allies,0);
       Object.assign(g.p,{x:body.x-2.5*Math.sin(yaw),y:body.y+2.5*Math.cos(yaw)});
       frame(80);
+      assert.match(elements.prompt.innerHTML,/class="interact awaken"/);
       assert.match(elements.prompt.innerHTML,new RegExp('Awaken '+name));
       assert.doesNotMatch(elements.hint.innerHTML,/Move closer|kin-approach/);
     }
@@ -94,6 +95,7 @@ for(const coarse of [false,true])for(const [floor,act,x,y,approach,label,subject
   }else listeners.keydown({key:'w',preventDefault(){}});
   frame(16);
   assert.equal(g.nearby()?.act,act);
+  assert.doesNotMatch(elements.prompt.innerHTML,/\bawaken\b/);
   assert.match(elements.prompt.innerHTML,label);
   assert.doesNotMatch(elements.hint.innerHTML,subject);
   face(2);
@@ -192,6 +194,7 @@ for(const coarse of [false,true])test('Chapel guidance follows the crown choice 
     assert(!g.s.found.includes(g.data.quest.id));
     face(2.69);
     assert.equal(g.nearby()?.act,act);
+    assert.doesNotMatch(elements.prompt.innerHTML,/\bawaken\b/);
     assert.match(elements.prompt.innerHTML,label);
     assert.doesNotMatch(elements.hint.innerHTML,guidance);
     g.command('use');

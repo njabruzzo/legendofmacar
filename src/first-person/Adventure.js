@@ -240,9 +240,21 @@
             if(!state.gear.includes(starter))state.gear.push(starter);
           }
         }
+        // Decode before health recovery and ritual progress read these flags.
+        if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
+        state.dead=recoverFlag(state.dead)===true;
+        state.won=recoverFlag(state.won)===true;
+        for(const key of ['set','bronze','dust','toy']){
+          if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key])===true;
+        }
         // Keep the chosen weapon. Gear alone cannot establish quest progress.
         if(Array.isArray(state.found)){
           const hammer='holy_hammer';
+          // The prepared altar after the King's defeat already holds both
+          // relics. A missing inventory record must not send the party back.
+          if(state.flags.set&&state.floors[10]?.boss){
+            for(const id of [hammer,'holy_anvil'])if(!state.found.includes(id))state.found.push(id);
+          }
           if(state.found.includes(hammer)){
             if(!state.gear.includes(hammer))state.gear.push(hammer);
           }else if(state.gear.includes(hammer)){
@@ -250,13 +262,6 @@
             const loot=state.floors[8]?.looted;
             if(Number.isInteger(ix)&&Array.isArray(loot)&&loot.includes(ix))state.found.push(hammer);
           }
-        }
-        // Decode before health recovery and ritual progress read these flags.
-        if(!validCrownChoice(state.flags.crownChoice))delete state.flags.crownChoice;
-        state.dead=recoverFlag(state.dead)===true;
-        state.won=recoverFlag(state.won)===true;
-        for(const key of ['set','bronze','dust','toy']){
-          if(Object.hasOwn(state.flags,key))state.flags[key]=recoverFlag(state.flags[key])===true;
         }
         // Selling the bronze tooth clears ownership. Restore its pickup
         // record first so a missing room marker cannot fund another sale.
