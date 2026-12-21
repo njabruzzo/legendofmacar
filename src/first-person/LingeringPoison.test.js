@@ -170,3 +170,22 @@ test('Combat resumes without opening the pack if no drink is ready or poison is 
     assert.equal(!!game.s.dead,hp===2);
   }
 });
+
+for(const coarse of [false,true])for(const hp of [1,2]){
+  test('Pack flags a low ale roll only when poison can still kill, HP='+hp+', touch='+coarse,async()=>{
+    const {game:g}=await boot();
+    const state=matronSnapshot(g);
+    state.party[0].hp=hp;
+    state.bag.ale=1;
+    const saved=JSON.stringify(state);
+    const h=await boot({coarse,localStorage:{getItem:k=>k===id?saved:null,setItem(){}}});
+    const warning=h.elements.modal.innerHTML.match(/id="pack-poison">([^<]+)/)[1];
+    assert.equal(warning.includes('Ale may heal too little.'),hp===1);
+    h.game.dice=()=>1;
+    h.listeners.click({detail:0,target:{closest:()=>({dataset:{cmd:'ale',arg:'pack'}})}});
+    h.frame();h.frame();
+    assert.equal(h.game.s.bag.ale,0);
+    assert.equal(h.game.s.bag.potion,1);
+    assert.equal(!!h.game.s.dead,hp===1);
+  });
+}
