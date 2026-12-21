@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Close combat · EnemyGlide tests oblique walks and direct stops against stationary orcs and fire giants at 30, 60 and 144 Hz. Check circling a winding-up giant beside a pillar with touch controls.
+
 - Dragon facing · DragonBreath checks the restored breath direction at 30, 60 and 120 Hz. Verify the head stays aligned with the burning lane during a sidestep after loading.
 
 - Maul tracking · MaulReticle covers both flanks while turning at close range. Check that the wait cue clears when the reticle enters striking range and incoming threats retain their warning.

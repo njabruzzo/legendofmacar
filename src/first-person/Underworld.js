@@ -49,6 +49,7 @@
   // Keep the camera clear of the Fire Giant's forward lean during a Slam.
   // Both weapons still reach and a deliberate dodge can pass through.
   const giantClearance=1.7;
+  const playerClearance=m=>m.key==='firegiant'?giantClearance:.61;
   const itemClearance=.51;
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
   // A clear corridor can still have a chest or quest item across its
@@ -1911,7 +1912,7 @@
         if(o===this.p){
           if(dodging)return true;
           for(const m of this.mobs){
-            const clearance=m.key==='firegiant'?giantClearance:.61;
+            const clearance=playerClearance(m);
             if(m.hp<=0||Math.abs(m.x-x)>=clearance)continue;
             const after=Math.hypot(m.x-x,m.y-y);
             if(after<clearance&&after<dist(m,o))return false;
@@ -1950,7 +1951,9 @@
         return true;
       };
       for(const prop of this.world.cell(o.x,o.y).props)if(prop.r&&glidePast(prop,prop.r+r))return;
-      if(o===this.p&&!dodging)for(const item of this.items){
+      if(o!==this.p||dodging)return;
+      for(const m of this.mobs)if(m.hp>0&&glidePast(m,playerClearance(m)))return;
+      for(const item of this.items){
         if(solidItem(item,this.s.ix)&&glidePast(item,itemClearance))return;
       }
     }
