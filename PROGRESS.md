@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · RearThreat and SpellWindow check a rear sweep and a bolt while aiming five metres ahead. A bolt interrupts ranged advice when a dodge would last through impact. The cue updates on the next frame and clears when the threat ends.
+
 21 December · FlankStrike checks both sides of the maul sweep on touch and keyboard, including low stamina, incoming attacks and recovery. Check a moving enemy crossing the reticle on a physical phone.
 
 21 December · DelayedDodge checks that a late click after two touch releases cannot spend a second 22 stamina when Dodge becomes ready. A fresh tap with a reused pointer ID still works.
