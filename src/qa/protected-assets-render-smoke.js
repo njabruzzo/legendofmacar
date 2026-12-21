@@ -417,6 +417,8 @@ async function checkOpeningGrip(p){
         const button=document.querySelector('#prompt [data-cmd="use"]');
         if(!button?.textContent.includes('Pordum'))throw Error('Missing first awakening control');
         const box=button.getBoundingClientRect();
+        if(box.height<44||box.left<0||box.right>innerWidth||box.top<0||box.bottom>innerHeight||button.scrollWidth>button.clientWidth+10)
+          throw Error('Clipped opening action at '+innerWidth);
         const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
         if(!button.contains(hit))throw Error('Opening Use control covered at '+innerWidth);
         const canvas=document.querySelector('#maul'),rect=canvas.getBoundingClientRect();
@@ -433,6 +435,8 @@ async function checkOpeningGrip(p){
         };
         return {width:innerWidth,height:innerHeight,ready:covered(0),contact:covered(duration-contact)};
       });
+      if(result.ready.some(Boolean)||result.contact.some(Boolean))
+        throw Error('Opening prompt covers the maul '+JSON.stringify(result));
       console.log('PASS opening Use hit target, overlap [head, upper grip, lower grip]',JSON.stringify(result));
     }
   }finally{
