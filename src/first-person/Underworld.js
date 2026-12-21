@@ -2684,6 +2684,9 @@
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
+      // Recovery and stagger overlap. A reset stride can use only the
+      // portion of the frame after both movement locks expire.
+      const resetDelay=m.resetStep>0?Math.max(m.stagger||0,m.recovery||0):0;
       m.stagger=countdown(m.stagger,dt);
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
@@ -2774,13 +2777,14 @@
           this.retreatStep(m,d,dt,giantClearance);return;
         }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
-          const step=Math.min(dt,m.resetStep),face=bearing(m,p);
+          const step=Math.min(dt-resetDelay,m.resetStep),face=bearing(m,p);
+          if(step<=0)return;
           const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
           const x=m.x,y=m.y;
           this.slide(m,(Math.cos(face)*side-Math.sin(face)*back)*step,
             (Math.sin(face)*side+Math.cos(face)*back)*step,.35);
           m.resetStep-=step;
-          const moved=locomotion(m,x,y,dt,face,7);
+          const moved=locomotion(m,x,y,step,face,7);
           // Count only resolved backwards strides. A blocked retreat or
           // sideways slide must not advance the reverse walk cycle.
           if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
