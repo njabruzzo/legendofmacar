@@ -1,5 +1,7 @@
 # Resume development
 
+PursuerHint covers Aim up and Aim down and the 14 m Rune boundary. Check the cue on slopes while crouched, then raise the reticle to recover the target.
+
 DismissedSpending checks Dodge during Pack, Menu and Spells. On touch, open Spells while steering, release Dodge and confirm stamina stays unchanged until a deliberate dodge after closing.
 
 FieldForgeUse covers overlapping recipe presses after opening the forge. On touch check that one intentional brew consumes one barley and one resin.
