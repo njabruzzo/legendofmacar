@@ -97,13 +97,23 @@
       member.max=Math.max(member.hp,earned);
     });
   }
-  function levelFromBrothers(party){
-    // Vigor changes Macar's maximum HP. Only the brothers have a fixed
-    // gain, including spirits who have not yet been raised.
-    const gain=party[1].max-roster[1].hp;
-    const level=3+gain/brotherHPGain;
-    if(!Number.isInteger(level)||level<3||level>10)return 3;
-    return roster.every((kin,i)=>i===0||party[i].max===kin.hp+gain)?level:3;
+  function levelFromBrothers(state,xp){
+    // Vigor changes Macar's maximum HP. Brothers gain a fixed amount.
+    let level=null,matches=0;
+    for(let i=1;i<state.party.length;i++){
+      const member=state.party[i];
+      if(member.max<=0||member.max<member.hp)continue;
+      const candidate=3+(member.max-roster[i].hp)/brotherHPGain;
+      if(!Number.isInteger(candidate)||candidate<3||candidate>10)return 3;
+      if(level!==null&&level!==candidate)return 3;
+      level=candidate;
+      matches++;
+    }
+    if(matches===4)return level;
+    // A damaged cap requires independent evidence from the level or XP.
+    if(matches===3&&(state.lv===String(level)||
+      Number.isSafeInteger(xp)&&xp>=Table.FIGHTER_XP['F'+level]))return level;
+    return 3;
   }
   function recoverExperience(state){
     // Preserve this expedition's roster and HP. Replaying level awards on
@@ -111,15 +121,15 @@
     // Apply the same earned minimum to numeric and legacy text counters.
     // A missing level can otherwise replay HP awards on the next XP gain.
     const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
-    const rosterLevel=levelFromBrothers(state.party);
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    const rosterLevel=levelFromBrothers(state,xp);
     const level=validLevel?state.lv:rosterLevel;
     const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
-    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
     // Legacy starting rosters can have numeric XP below the level III floor.
     const minimum=level===3&&typeof state.xp==='number'?0:threshold;
     state.xp=Number.isSafeInteger(xp)&&xp>=minimum?xp:threshold;
     state.lv=level;
-    // Only correct an intact level when XP and every brother agree.
+    // Only correct an intact level when XP and the recovered roster agree.
     const limit=validLevel?rosterLevel:10;
     while(state.lv<limit&&state.xp>=Table.FIGHTER_XP['F'+(state.lv+1)])state.lv++;
   }
