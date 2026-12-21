@@ -301,8 +301,11 @@
   function signal(ctx,bus,voice=0,x=0,volume=1,complete=false){
     if(voice){
       const answer=complete?[293.66,440,587.33,880]:[293.66,440,[0,587.33,698.46,349.23,523.25][voice]];
+      // Anchor the whole answer to one audio-clock sample, even if node
+      // creation crosses a render quantum between notes.
+      const when=ctx.currentTime;
       answer.forEach((pitch,i)=>{
-        const t=ctx.currentTime+.08*i,duration=complete&&i===3?1.55:.76;
+        const t=when+.08*i,duration=complete&&i===3?1.55:.76;
         scheduleSignal(ctx,bus,t,t+duration+.03,(o,gain)=>{
           o.frequency.setValueAtTime(pitch,t);
           gain.setValueAtTime(0,t);
