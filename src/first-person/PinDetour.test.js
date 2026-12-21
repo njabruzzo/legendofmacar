@@ -87,3 +87,28 @@ for(const n of [6,9])test('Compass clears the offset arrival lift on floor '+n,(
     }
   }
 });
+
+
+for(const n of [6,9])test('Pinned distance never increases behind the offset lift on floor '+n,()=>{
+  const g=new Expedition(book,null,()=>.5);
+  for(let floor=2;floor<=n;floor++){
+    g.floor.guard=g.floor.lever=true;
+    g.travel(floor);
+  }
+  // Start between the western pier and the lift and pin the room to the north.
+  const a=g.area;
+  Object.assign(g.p,{x:a.x-3.29,y:a.y+4.81});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  g.command('pin',a.exits[0]);
+  assert.equal(g.floor.pin,a.exits[0]);
+  const metres=()=>Math.ceil(dist(g.p,g.guide.waypoint)+g.guide.remaining);
+  for(let i=0;g.s.ix===0;i++){
+    assert(i<6*60);
+    const before=metres();
+    g.p.yaw=bearing(g.p,g.guide.towards);
+    g.walk(1/60,{forward:1});
+    if(g.s.ix===0)assert(metres()<=before,'Pin distance jumped from '+before+' to '+metres()+' m');
+  }
+  assert.equal(g.s.ix,a.exits[0]);
+  assert.equal(g.floor.pin,undefined);
+});
