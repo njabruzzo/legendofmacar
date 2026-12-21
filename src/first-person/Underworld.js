@@ -1438,7 +1438,7 @@
         const oldX=a.x,oldY=a.y;
         const moving=d>.11&&!a.wind&&!a.recovery;
         const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
-        if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29);
+        if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29,true);
         const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,dt,followerTurn):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);

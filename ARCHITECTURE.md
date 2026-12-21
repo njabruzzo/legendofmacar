@@ -1,5 +1,7 @@
 # Architecture
 
+Following spirits resolve glancing strides against round props before checking the turn angle. Only Macar uses the extra chest and enemy collision checks. FollowerGlide covers reaching the rear rank while sneaking.
+
 On expedition reload, trim saved enemy artwork keys before the campaign fallback. Keep nonempty variant keys independent of enemy stats. SavedFoeArt checks both mesh detail settings.
 
 ## Entry points and boundaries
