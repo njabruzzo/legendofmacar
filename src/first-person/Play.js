@@ -1463,7 +1463,7 @@
     const lifts=(s.n>1?line('Arrival lift','Choose any visited floor'):'')+
       line('Ruby lift',f.lever?'Ready':f.guard?'Throw the lever':'Touch the ruby and defeat its guard');
     if(s.n<10)return lifts+line('Stair',g.stair?'Open':g.stairRequirement);
-    const altar=!f.boss?'Defeat the Undying King':g.riteLift?'Relics incomplete':
+    const altar=!f.boss?'Defeat the Undying King':g.riteLift?'Relics incomplete':g.altarGuarded?'Guarded · Clear the throne room':
       s.flags.set?s.smashes+' of 7 teeth shattered':'Prepare the altar';
     return lifts+line('Grond’s altar',altar);
   }

@@ -490,6 +490,11 @@
     }
     // Once the King falls, use the arrival lift when the next relic or
     // the altar is off the normal descent route. It serves all visited floors.
+    get altarGuarded(){
+      if(this.s.n!==10||!this.floor.boss||this.s.won)return false;
+      const hall=this.rooms.find(r=>r.action==='ritual');
+      return !!this.floor.foes[hall?.ix]?.some(m=>m.hp>0);
+    }
     get riteLift(){
       const s=this.s;
       if(s.n===1||!s.floors[10]?.boss)return null;
@@ -511,6 +516,7 @@
       if(s.n===10){
         if(!this.floor.boss)return ['The last king','Defeat the Undying King'];
         if(s.won)return ['The final rite','The curse of Grond is broken'];
+        if(this.altarGuarded)return ['The final rite','Clear the throne room'];
         if(!s.flags.set)return ['The final rite','Prepare the altar with both holy relics'];
         return ['The final rite','Strike the teeth with the Holy Hammer',s.smashes+' / '+L10.RITUAL.teeth];
       }
