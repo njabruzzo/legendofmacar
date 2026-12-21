@@ -54,3 +54,68 @@ for(const seconds of [.085,2.085])test('Poison risk updates on the damage frame 
   if(seconds>2)assert.match(elements.hint.innerHTML,/2 HP at risk/);
   else assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
 });
+
+for(const coarse of [false,true])test('Macar’s poison indicator caps damage at remaining HP and clears, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  g.tick=()=>{};
+  g.timers.poison=2.2;
+  for(const [hp,width] of [[3,100],[4,100],[8,50]]){
+    g.s.party[0].hp=hp;
+    frame(80);
+    const party=elements.party.innerHTML;
+    const macar=party.match(/<button [^>]*data-cmd="hero" data-arg="0"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    assert.ok(macar);
+    assert.match(macar,/aria-label="[^"]*Poisoned · 4 HP at risk/);
+    assert.match(macar,new RegExp('class="venom-risk" style="width:'+width+'%'));
+    assert.doesNotMatch(party.replace(macar,''),/venom-risk|Poisoned/);
+  }
+  g.timers.poison=0;
+  frame(80);
+  assert.doesNotMatch(elements.party.innerHTML,/venom-risk|Poisoned/);
+});
+
+for(const coarse of [false,true])test('A lethal combat dose waits for a potion choice on load and retry, touch='+coarse,async()=>{
+  const id='legendofmacar.underworld.book1.v2';
+  const {game:g}=await boot();
+  const data=new Map([[id,JSON.stringify(g.s)]]);
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  const matron=g.mobs.find(m=>m.key==='drowMatron');
+  g.s.ix=matron.ix;
+  Object.assign(g.p,{x:g.area.x,y:g.area.y+7.8});
+  g.alert(matron.ix);
+  g.s.party[0].hp=2;
+  g.s.bag.potion=1;
+  g.timers.poison=g.s.poisonSeconds=.001;
+  // A legacy checkpoint without retry history must retry this same fight.
+  const saved=JSON.stringify(g.combatSnapshot());
+  data.set(id+'.checkpoint',saved);
+  const h=await boot({coarse,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  const click=(cmd,arg)=>h.listeners.click({detail:0,target:{closest:()=>({dataset:{cmd,arg}})}});
+  click('menu');click('load');
+  for(const cmd of ['restore','retry']){
+    click(cmd);
+    h.frame();h.frame();
+    assert.equal(h.elements.modal.className,'pack');
+    assert.ok(h.elements.modal.open);
+    assert.match(h.elements.modal.innerHTML,/Poison can be fatal.*2 HP left · 2 HP at risk[\s\S]*Drink potion/);
+    assert.ok(h.game.s.combat);
+    assert.equal(h.game.timers.poison,.001);
+    assert.equal(h.game.s.party[0].hp,2);
+    assert.equal(h.game.s.bag.potion,1);
+    if(cmd==='restore'){
+      click('close');
+      h.frame();h.frame();
+      assert.ok(h.game.s.dead);
+      assert.equal(h.game.s.bag.potion,1);
+      assert.match(h.elements.modal.innerHTML,/Retry checkpoint/);
+    }
+  }
+  click('potion','pack');
+  const healed=h.game.s.party[0].hp;
+  h.frame();h.frame();
+  assert.equal(h.game.s.bag.potion,0);
+  assert.equal(h.game.timers.poison,0);
+  assert.equal(h.game.s.party[0].hp,healed-2);
+  assert.ok(!h.game.s.dead);
+  assert.equal(data.get(id+'.checkpoint'),saved);
+});

@@ -385,7 +385,10 @@
   const badge=(art,t)=>'<div class="badge">'+pic(art)+'<span>'+t+'</span></div>';
   const runeCount=()=>g.s.focus+' of 3 runes';
   const runes=()=>'<span class="pips" aria-label="'+runeCount()+'">'+[0,1,2].map(i=>'<i class="'+(i<g.s.focus?'lit':'')+'"></i>').join('')+'</span>';
-  const hpBar=(p,cl='')=>'<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%"></i></div>';
+  function hpBar(p,cl='',loss=0){
+    const risk=loss&&p.hp>0?'<span class="venom-risk" style="width:'+Math.min(100,loss/p.hp*100)+'%" aria-hidden="true"></span>':'';
+    return '<div class="hp '+cl+'"><i style="width:'+Math.max(0,p.hp/p.max*100)+'%">'+risk+'</i></div>';
+  }
   function revivalHint(){
     if(g.s.combat)return dispersedHelp();
     const cleric=g.s.party[4];
@@ -395,7 +398,7 @@
     if(g.strikeDelay)return 'Rest or '+runeRecoveryAction()+' before Stone prayer';
     return 'Stone prayer or rest to revive';
   }
-  function updateParty(){
+  function updateParty(poisonHint){
     const members=$('party').querySelectorAll('[data-cmd="hero"]');
     const mounted=members.length===kin.length;
     const markup=kin.map((k,i)=>{
@@ -404,13 +407,15 @@
       const label=down?'Dispersed':p.hp+' / '+p.max;
       const leads=!fallen&&!down&&g.s.scout===i&&(i>0||g.allies>0);
       const role=leads?(i?' · Current guide':' · Walking alone'):'';
-      const name=title+role+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount());
+      const loss=i===0&&p.hp>0?2*shownDoses:0;
+      const warning=loss?' · '+poisonHint+(fatalPoison(g.timers.poison,p.hp)?' · Lethal':''):'';
+      const name=title+role+(fallen||down?'':' · '+p.hp+' of '+p.max+' HP')+(i?'':' · '+runeCount())+warning;
       const style='member '+(i===0?'captain ':'')+(fallen?'fallen':down?'down':leads?'route-leader':'');
-      const hint=title+role+' · View character';
+      const hint=title+role+warning+' · View character';
       const member=mounted&&members[i];
       if(member&&member.getAttribute('aria-label')===name)return '';
       const bio='<strong>'+k.name+'</strong>'+
-        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'')+'<small>'+label+'</small>')+(i?'':runes());
+        (fallen?'<small>Fallen</small>':hpBar(p,i?'spirit':'',loss)+'<small>'+label+'</small>')+(i?'':runes());
       if(member){
         member.className=style;
         member.setAttribute('aria-label',name);
@@ -716,11 +721,12 @@
     const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
       'Train Macar · '+available,'talent',0):'';
     set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+training);
-    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+
+    const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
+    const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+'.'+shownDoses+
       (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
     if(status!==partyState){
       partyState=status;
-      updateParty();
+      updateParty(poisonHint);
     }
     const energy=$('energy');
     const stamina=String(Math.floor(p.stamina));
@@ -824,7 +830,6 @@
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
-    const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     if(!b&&poisonHint){
       set('hint',poisonHint+' · '+(coarse?'Menu → Make camp':'T  Make camp'));
       return;
@@ -1128,7 +1133,10 @@
       const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
       return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
-    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+    const urgent=s.combat&&fatalPoison(g.timers.poison,s.party[0].hp);
+    const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
+    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
+      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
@@ -1141,7 +1149,7 @@
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+detail+'</span><strong>'+action+'</strong>',
           name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
       }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
-      '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
+      (urgent?'':drinks)+
       line('Rations',b.rations)+(s.combat?'':'<div class="choices">'+
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
       line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
@@ -1468,10 +1476,12 @@
       }
     }
     modal.scrollTop=0;
-    // Read the outcome or camp preview before Enter can retry or spend a ration.
-    if(!canClose||(kind==='camp'&&arg==='pack')){
+    // Focus the warning before Enter can dismiss a rescue or spend supplies.
+    const poisonWarning=kind==='pack'&&modal.querySelector('#pack-poison');
+    if(poisonWarning||!canClose||(kind==='camp'&&arg==='pack')){
       const heading=modal.querySelector('#dialog-title');
       if(heading){
+        if(poisonWarning)heading.setAttribute('aria-describedby','pack-poison');
         heading.tabIndex=-1;
         heading.focus({preventScroll:true});
         return;
@@ -1517,12 +1527,13 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
-    // costs and a cancel choice before the simulation resumes.
-    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&
-      fatalPoison(g.timers.poison,g.s.party[0].hp);
+    // A lethal dose may be less than one frame away. Give the player a
+    // chance to use available supplies before resuming a checkpoint or retry.
+    const lethal=state&&!g.s.dead&&!g.s.won&&fatalPoison(g.timers.poison,g.s.party[0].hp);
+    const canDrink=!g.timers.brew&&(g.s.bag.potion||g.s.bag.ale);
+    const rescue=lethal&&(!g.s.combat?'camp':canDrink?'pack':'');
     const resumeLook=relock;
-    if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
+    if(!rescue&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
     if(!needsRetry(g.s)){
@@ -1538,7 +1549,7 @@
     // Open an ending before drawing so a failure cannot lose its retry control.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!drawScene())return;
-    if(offerCamp){show('camp');relock=resumeLook;}
+    if(rescue){show(rescue);relock=resumeLook;}
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
