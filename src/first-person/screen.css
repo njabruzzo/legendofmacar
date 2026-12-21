@@ -559,6 +559,11 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep both grips above the portrait bar and leave room for the full swing. */
 @media (orientation:portrait){
   #world #maul.hand{inset:auto 0 0 auto;width:125%;transform:none}
+  /* Preserve the control outline and touch area while letting the weapon
+     and world show through the ordinary movement pad. Sneak retains its
+     distinct stronger fill. Desktop and landscape are unchanged. */
+  #stick:not(.sneak){background:#04080833}
+  #stick:not(.sneak) span{background:#45535966}
 }
 
 /* A landscape phone needs room for the action labels and the home indicator.
