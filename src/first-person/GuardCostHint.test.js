@@ -59,3 +59,32 @@ for(const coarse of [false,true]){
     assert.equal(elements.hint.innerHTML,'Fendur strikes');
   });
 }
+
+for(const coarse of [false,true])for(const side of [-1,1])for(const stamina of [5,80]){
+  test('Held guard outside the attack arc, touch='+coarse+', side='+side+', stamina='+stamina,async()=>{
+    const {game:g,elements,frame}=await boot({coarse});
+    g.tick=()=>{};
+    g.mobs=[];
+    g.spawn(0,['orc'],false);
+    const [foe]=g.mobs;
+    Object.assign(foe,{x:g.p.x+side*2,y:g.p.y,mode:'chase',attack:'Sweep',
+      wind:.4,duration:.58,aim:-side*Math.PI/2});
+    g.s.combat={round:1};
+    g.p.stamina=stamina;
+    g.guarding=true;
+    g.kinCue={caption:'Fendur strikes',until:g.time+1};
+    frame(90);
+    assert.equal(g.incoming().guardable,false);
+    const defense=stamina===5?'Step clear':'Dodge';
+    assert.ok(elements.focus.innerHTML.includes('Sweep · '+defense));
+    assert.equal(elements.hint.innerHTML,'Fendur strikes');
+    g.kinCue=null;
+    frame(90);
+    assert.equal(elements.hint.innerHTML,'Outside guard · '+defense);
+    g.p.yaw=side*Math.PI/2;
+    frame(90);
+    assert.equal(g.incoming().guardable,true);
+    assert.equal(elements.hint.innerHTML,stamina===5?'Need 10 stamina to block':'Guarding');
+    assert.equal(g.p.stamina,stamina);
+  });
+}

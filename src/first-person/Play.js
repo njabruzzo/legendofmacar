@@ -939,7 +939,9 @@
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
     let urgentGuard=false;
-    if(g.guarding&&threat?.guardable){
+    if(g.guarding&&threat&&!threat.guardable){
+      guardHint='Outside guard · '+defense;
+    }else if(g.guarding&&threat?.guardable){
       const cost=g.guardCost(threat.attack);
       urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
