@@ -108,3 +108,19 @@ for(const end of ['lostpointercapture','pointerout'])for(const cmd of ['guard','
     assert.ok(game.p.y<y);
   });
 }
+
+for(const pointerType of ['pen','mouse'])for(const end of ['lostpointercapture','pointerout']){
+  for(const block of [false,true])test(pointerType+' releases '+(block?'Block':'Strike')+' on '+end+' without waiting for another move',async()=>{
+    const {game:g,listeners,frame}=await boot();
+    frame();
+    const held={pointerType,pointerId:6,button:block?2:0,buttons:block?2:1,
+      target:{closest:()=>block?null:{dataset:{cmd:'attack'}}}};
+    listeners.pointerdown(held);
+    listeners[end]({...held,type:end});
+    frame();
+    assert.ok(block?g.guarding:g.pendingStrike);
+    listeners[end]({...held,type:end,buttons:0});
+    for(let i=0;i<24;i++)frame(50);
+    assert.ok(!g.guarding&&!g.pendingStrike&&!g.timers.swing);
+  });
+}
