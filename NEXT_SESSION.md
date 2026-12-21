@@ -1,6 +1,6 @@
 # Resume development
 
-Behind Macar · codex/awaken-clearance moves the lone awakening prompt above Macar on narrow portrait phones (320–359 px wide, 450–480 or 568+ px tall) and mid-aspect desktops. Next check 481–567 px heights and landscape tablets. Keep the arrival text, compass, party and reticle clear.
+Behind Macar · codex/awaken-clearance moves the lone awakening prompt above Macar on narrow portrait phones (320–359 px wide, 450–480 or 568+ px tall) and mid-aspect desktops. At 320×568 check the visible opening story at 125% text scale before recruiting. Next check 481–567 px heights and landscape tablets. Keep the arrival text, compass, party and reticle clear.
 
 Shield Wall · codex/eye-shield-aura hides the cyan glow under the Eye’s gaze while preserving the timer, spell pulses and damage flashes. Next verify a full gaze cycle during a Floor VIII fight on a phone.
 
