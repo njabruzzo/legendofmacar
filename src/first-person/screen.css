@@ -389,7 +389,8 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 /* Let a wrapped objective or talent link set the party's starting line.
    Combat has its own positioning for enemy warnings. */
-@media(max-aspect-ratio:1/1) and (max-height:860px){
+@media(max-aspect-ratio:1/1) and (max-height:860px),
+      (orientation:portrait) and (min-width:320px) and (max-width:430px) and (pointer:coarse){
   #game:not(.battle) #hud{
     --face:clamp(30px,min(10vw,5.5vh),54px);
     display:grid;
@@ -404,12 +405,16 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 /* Follow the captain's actual text height. Share the first row so stamina
    clears enlarged HP and runes without displacing the four companions. */
-@media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:450px) and (max-height:860px){
+@media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:450px){
   #game.touch:not(.battle) #party{display:grid;justify-items:start}
   .touch:not(.battle) .captain{grid-area:1/1}
   .touch:not(.battle) .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
   .touch:not(.battle) .captain .pips{gap:3px}
   .touch:not(.battle) .breath{grid-area:1/1;align-self:end;position:relative;top:3px;bottom:auto}
+}
+/* Leave room for three-digit HP as the type grows with viewport height. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:861px){
+  .touch:not(.battle) .captain .bio{width:min(90px,calc(6.5vh + 24px))}
 }
 @media(max-height:580px) and (orientation:landscape){
   :root{--tile:min(7vw,11vh);--face:8vh;--edge:2.5vw}
