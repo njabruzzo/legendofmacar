@@ -1152,7 +1152,10 @@
           // Behind the arrival lift, walk() already replans the crosswise leg.
           const behindLift=area.ix===0&&this.p.y>area.anchor.y;
           const aroundItem=this.guide.via&&aisleRoute(this,area,approach);
-          this.guide=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'))||this.guide;
+          // Barrels can block the north aisle beside an arrival pier.
+          const detour=!behindLift&&!aroundItem&&(aisleRoute(this,area,approach,'y')||
+            (area.ix===0&&!this.guide.via&&aisleRoute(this,area,approach)));
+          this.guide=aroundItem||detour||this.guide;
         }
       }else if(path.length===1&&this.p&&(goal?.act==='ritual'||goal?.act==='smash')&&!this.world.clear(this.p,towards,.29)){
         this.guide=aisleRoute(this,area,next)||aisleRoute(this,area,next,'y')||next;
