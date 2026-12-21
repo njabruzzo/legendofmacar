@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Loaded attack turns
+
+LoadedPivot on codex/restore-committed-turn checks the first return step when pursuit ends after loading a Slam with a stale planted turn. The warning retains its aim and 0.25 s remaining. Check beside the entrance doorway after loading an older checkpoint.
+
 ## Settled aim
 
 SettledAim on codex/settled-aim measured five repeated Rune alignment checks over five 8 ms frames after one camera correction. Storing the checked angles reduced this to one while retaining the next turn and pursuer movement checks. Frame time on physical hardware remains unmeasured.
