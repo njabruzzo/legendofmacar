@@ -53,3 +53,44 @@ test('A living Macar remains eligible for potions and camp after a damaged roste
     assert(g.s.party.slice(1).every(p=>!p.up));
   }
 });
+
+test('A missing health limit keeps the current expedition ahead of an older backup',async()=>{
+  const {game}=await boot();
+  const backup=JSON.stringify(game.s);
+  game.xp(18001-game.s.xp);
+  game.train('vigor');
+  game.s.bag.gp=417;
+  for(const index of [0,1,2,3,4])for(const max of [null,undefined]){
+    const state=JSON.parse(JSON.stringify(game.s));
+    Object.assign(state.party[index],{max,hp:index?0:7,up:true});
+    const data=new Map([[id,JSON.stringify(state)],[id+'.safe',backup]]);
+    const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    for(let pass=0;pass<2;pass++){
+      const h=await boot({localStorage});
+      const member=h.game.s.party[index];
+      assert.equal(h.game.s.bag.gp,417);
+      assert.equal(member.max,game.s.party[index].max);
+      assert.equal(member.hp,index?0:7);
+      h.listeners.pagehide({});
+    }
+  }
+});
+
+test('Ambiguous health damage keeps backup recovery and archives the original bytes',async()=>{
+  const {game}=await boot();
+  const backup=JSON.stringify(game.s);
+  for(const damage of ['two limits','current hp','level','object']){
+    const state=JSON.parse(backup);
+    state.bag.gp=417;
+    delete state.party[1].max;
+    if(damage==='two limits')delete state.party[2].max;
+    if(damage==='current hp')delete state.party[1].hp;
+    if(damage==='level')delete state.lv;
+    if(damage==='object')state.party[1].max={};
+    const raw=JSON.stringify(state);
+    const data=new Map([[id,raw],[id+'.safe',backup]]);
+    const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+    assert.equal(h.game.s.bag.gp,game.s.bag.gp);
+    assert.equal(data.get(id+'.recovery'),raw);
+  }
+});
