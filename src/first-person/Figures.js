@@ -37,7 +37,7 @@
   }
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
-  function sculpt(art,low){
+  function sculpt(art,low,heroWeapon){
     const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
     const scale=1/(sole-top);
@@ -51,13 +51,13 @@
     joint('shin',X-92,sole-95);joint('boot',X+92,sole-95);
     // A cross section is [row, left, right, half depth, depth origin].
     // Split the back seam so the facial painting never repeats behind a head.
-    function shape(bone,rows,n=8){
+    function shape(bone,rows,n=8,metal){
       const count=low?Math.max(3,n>>1):n,samples=sampleRing(count);
       const boneId=Object.keys(pivots).indexOf(bone);
       if(boneId<0)throw Error('Unknown joint '+bone);
       const crest=art==='elf'?5:Object.keys(catalog).indexOf(art);
-      const tile=art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
-        arm:14,off:14,braid:crest<2?12:13,left:9,right:9,shin:8,boot:8})[bone];
+      const tile=metal??(art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
+        arm:14,off:14,braid:crest<2?12:13,left:9,right:9,shin:8,boot:8})[bone]);
       const gap=rows.at(-1)[0]-rows[0][0]||1;
       const material=(s,t)=>[(tile%4+.025+.95*s)*W/4,(Math.floor(tile/4)+.025+.95*t)*H/4];
       const vertex=(x,y,d,s,t,shade)=>{
@@ -68,7 +68,7 @@
         // The rear and top caps use the shared clothing atlas.
         // The drow painting overlaps the cloak with the sword and guard.
         // Use the same cloth on both sides to avoid an extra painted weapon.
-        const painted=side===1&&!(art==='elf'&&bone==='cape');
+        const painted=metal==null&&side===1&&!(art==='elf'&&bone==='cape');
         const indices=painted?front:back;
         let last;
         for(let k=0;k<rows.length;k++){
@@ -168,16 +168,47 @@
       oval('body',171,364,27,37,90,24);
     }
     if(art==='macar'){
-      cloak(104,67,432,443);legs(191,346,348,176,362,48);body(152,377,111,404);
+      if(heroWeapon===undefined)cloak(104,67,432,443);
+      else {
+        // Keep the embroidered hem clear of the boots. Solid pieces use the
+        // steel and chased gold tiles on both faces, including their rims.
+        cloak(110,129,401,383);
+        shape('head',[[14,249,281,16],[25,221,309,46],[51,200,330,68],
+          [80,193,337,76],[103,194,336,77]],14,10);
+        shape('head',[[78,192,338,78],[84,189,341,81],[99,189,341,81],
+          [104,193,337,78]],14,11);
+        shape('head',[[7,260,270,8],[16,242,288,24],[25,237,293,31]],8,11);
+        for(const side of [-1,1]){
+          const arm=side<0?'arm':'off',x=X+side*121;
+          shape(arm,[[123,x-21,x+21,29,-8],[142,x-50,x+50,57,-8],
+            [170,x-61,x+61,72,-8],[199,x-58,x+58,70,-8]],10,10);
+          shape(arm,[[188,x-62,x+62,74,-8],[201,x-60,x+60,73,-8],
+            [207,x-55,x+55,68,-8]],10,11);
+        }
+      }
+      legs(191,346,348,176,362,48);body(152,377,111,404);
       limb('arm',167,146,113,295,43,22);fist(143,258);
       limb('off',379,137,415,286,41,21);limb('off',413,246,412,341,39,32);fist(414,339,'off',69,39);
       oval('off',370,174,61,48,23,59);
       oval('head',263,51,39,31,4,36);face(263,117);beard(270,139,355,53);
       oval('head',265,73,54,19,68,27);
       oval('body',276,287,29,29,143,16);
-      shape('tool',[[93,99,131,21,91],[187,112,147,18,92],[425,155,183,17,93]]);
-      shape('tool',[[88,95,118,23,98],[103,84,167,36,98],[126,48,174,47,98],
-        [168,50,181,47,98],[189,66,126,32,99],[197,78,108,19,99]]);
+      if(heroWeapon){
+        // The companion painting faces the viewer. Give the player's maul
+        // a solid steel head and gold collars visible from the other side.
+        shape('tool',[[109,132,158,13,91],[350,132,158,13,91]],6,8);
+        for(const y of [152,179,331])
+          shape('tool',[[y,127,163,18,91],[y+13,127,163,18,91]],6,11);
+        shape('tool',[[52,76,214,30,91],[64,65,225,44,91],
+          [134,65,225,44,91],[146,76,214,30,91]],10,10);
+        for(const x of [94,196])
+          shape('tool',[[50,x-9,x+9,30,91],[63,x-9,x+9,45,91],
+            [135,x-9,x+9,45,91],[148,x-9,x+9,30,91]],8,11);
+      }else if(heroWeapon===undefined){
+        shape('tool',[[93,99,131,21,91],[187,112,147,18,92],[425,155,183,17,93]]);
+        shape('tool',[[88,95,118,23,98],[103,84,167,36,98],[126,48,174,47,98],
+          [168,50,181,47,98],[189,66,126,32,99],[197,78,108,19,99]]);
+      }
     }
     if(art==='fendur'){
       cloak(135,61,443,424);legs(181,343,343,164,354,49);body(134,384,119,414);
@@ -310,7 +341,7 @@
   }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
-  function pose(m,time,quiet){
+  function pose(m,time,quiet,heroWeapon){
     const rising=m.risingAt!=null,dead=m.fallenAt!=null||rising,phase=(m.phase||0)+time*2.27;
     const smooth=t=>{const q=clamp(t);return q*q*(3-2*q)};
     const fall=rising?(quiet?0:1-smooth((time-m.risingAt)/(m.riseDuration||1.4))):
@@ -414,6 +445,14 @@
       joints[5][2]+=.22*w-.27*c;
       joints[6][2]-=.31*c;
     }
+    if(heroWeapon){
+      // Keep the striking head outside the right shoulder at contact.
+      // A cross-body finish would hide it behind the cape in chase view.
+      joints[5][1]-=.82*c;
+      joints[5][2]+=.24*c;
+      joints[2][2]-=.95*c+.33;
+      joints[2][0]+=.4*c;
+    }
     return config;
   }
   function matrix([a,b,c,x,y,z],[px,py,pz],parent,out,scratch){
@@ -430,12 +469,42 @@
     for(let i=0;i<12;i+=4)for(let j=0;j<4;j++)
       out[i+j]=parent[i]*r[j]+parent[i+1]*r[j+4]+parent[i+2]*r[j+8]+(j===3?parent[i+3]:0);
   }
-  function draw(m,z,time,quiet,yaw,low=false){
+  // The eye belongs to the save. Keep pose and streaming buffers separate
+  // from it and from Macar's spirit miniature.
+  const heroes=new WeakMap();
+  function hero(g,z,quiet,low=false,size=1.48){
+    const {p,timers}=g;
+    // The final altar smash begins at contact, outside combat recovery.
+    const swing=timers.swing>0?(g.swingKind==='rune'?0:timers.swing):timers.rite;
+    const armed=swing>0;
+    let rigs=heroes.get(g);
+    if(!rigs){
+      rigs={idle:{art:'macar'},strike:{art:'macar',attack:'Slam'}};
+      heroes.set(g,rigs);
+    }
+    const m=armed?rigs.strike:rigs.idle;
+    m.x=p.x;m.y=p.y;m.size=size;
+    m.walking=g.bob>0;m.moveForward=g.bob||0;
+    m.travelled=(g.pace||0)*PI/(1.33*6.2);
+    m.mode=g.running?'chase':'walk';
+    m.sneak=g.sneak;
+    m.guard=g.guardPose||0;
+    m.wind=m.recovery=0;
+    if(armed){
+      const {duration,contact}=(root.MacarMaul||require('./Maul')).timing;
+      const remaining=duration-contact;
+      m.duration=contact;
+      if(swing>remaining)m.wind=swing-remaining;
+      else m.recovery=.46*swing/remaining;
+    }
+    return draw(m,z,g.time,quiet,p.yaw,low,armed);
+  }
+  function draw(m,z,time,quiet,yaw,low=false,heroWeapon){
     const key=m.art;
     if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
-    const id=key+(low?'-low':'');
+    const id=key+(low?'-low':'')+(heroWeapon===undefined?'':heroWeapon?'-swing':'-hero');
     let model=cache.get(id);
-    if(!model){model=sculpt(key,low);cache.set(id,model)}
+    if(!model){model=sculpt(key,low,heroWeapon);cache.set(id,model)}
     const {vertices:v,indices:tri,bones,pivots}=model;
     let buf=actors.get(m);
     if(!buf||buf.model!==model){
@@ -456,7 +525,7 @@
     // Static living figures in reduced motion need no joint transforms
     // until their position, scale, direction or tint changes. Leave casts,
     // contact poses, falls and recruit awakenings on the full update path.
-    const fixed=quiet&&m.fallenAt==null&&m.risingAt==null&&!m.wind&&!m.recovery;
+    const fixed=quiet&&heroWeapon===undefined&&m.fallenAt==null&&m.risingAt==null&&!m.wind&&!m.recovery;
     const cached=buf.quietAt;
     if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
       cached.yaw===yaw&&cached.size===(m.size||m.h)&&cached.spirit===m.spirit&&
@@ -471,7 +540,25 @@
       settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
       return [batch,rear];
     const baseYaw=yaw;
-    const {joints,fall,hit,lift}=pose(m,time,quiet);
+    const {joints,fall,hit,lift}=pose(m,time,quiet,heroWeapon);
+    if(heroWeapon===false){
+      // Relax the painted grip at his hip. Both empty gauntlets rise to
+      // guard, independently of the maul's strike and follow-through.
+      joints[5][0]+=-.46+1.43*m.guard;
+      joints[5][2]+=.19-.33*m.guard;
+      joints[6][0]+=-.28+1.38*m.guard;
+      joints[6][2]+=.2*m.guard;
+    }
+    if(heroWeapon!==undefined&&m.sneak){
+      // Bend at the hips and knees, leaving the sole correction below to
+      // seat the supporting boot on the current floor.
+      joints[1][0]-=.45;
+      joints[1][5]-=.124;
+      joints[0][0]+=.33;
+      joints[4][0]+=.36;
+      for(const i of [7,8])joints[i][0]+=.86;
+      for(const i of [9,10])joints[i][0]-=1.49;
+    }
     if(fall){
       // Let the limbs settle independently as the torso rolls onto its side.
       joints[0][1]=-.43*fall;joints[5][2]=-.88*fall;joints[6][2]=.69*fall;
@@ -497,7 +584,7 @@
       points[k]=m.x+size*(cs*x+sn*d);
       points[k+1]=m.y+size*(sn*x-cs*d);
       points[k+2]=z+size*(h*cf+y*sf*(1-.31*fall));
-      floor=Math.min(floor,points[k+2]);
+      if(heroWeapon===undefined||bones[j]>=9)floor=Math.min(floor,points[k+2]);
     }
     const raise=z-floor;
     const palm=m.casting&&m.wind&&model.palm;
@@ -530,5 +617,5 @@
       spirit:m.spirit,fallenAt:m.fallenAt}:null;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,hero,contact:m=>actors.get(m)?.contact};
 })(globalThis);

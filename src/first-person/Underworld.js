@@ -1023,6 +1023,49 @@
     get area(){return this.world.areas[this.s.ix];}
     get z(){return this.world.floorAt(this.p.x,this.p.y);}
     get eyeZ(){return this.z+(this.sneak ? .93:1.46);}
+    // Move only the rendered eye. Combat, interaction and saves retain Macar's pose.
+    behindCamera(eye=this.p){
+      const dx=-Math.sin(eye.yaw),dy=Math.cos(eye.yaw),reach=2.6;
+      const camera={...eye};
+      function position(d){
+        camera.x=eye.x+dx*d;
+        camera.y=eye.y+dy*d;
+      }
+      // Limit the boom at the first solid item, even if its far end is clear.
+      let distance=reach;
+      for(const item of this.items){
+        if(!solidItem(item,this.s.ix))continue;
+        const x=item.x-eye.x,y=item.y-eye.y,along=x*dx+y*dy;
+        const chord2=itemClearance**2-(x*dy-y*dx)**2;
+        if(along>0&&chord2>0)distance=Math.min(distance,Math.max(0,along-Math.sqrt(chord2)));
+      }
+      const fits=d=>{
+        position(d);
+        return this.world.free(camera.x,camera.y,.24)&&this.world.clear(eye,camera,.24);
+      };
+      if(!fits(distance)){
+        let blocked=distance;
+        distance=0;
+        for(let i=0;i<10;i++){
+          const mid=(distance+blocked)/2;
+          if(fits(mid))distance=mid;
+          else blocked=mid;
+        }
+        position(distance);
+      }
+      // Ease back to eye level in tight corners. Keep the reticle on the
+      // original aim ray at 3.5 m, including while climbing or crouched.
+      const z=eye.z??this.eyeZ;
+      // Crouching lowers the eyes farther than the helmet. Scale the extra
+      // lift with the boom and keep it below lintels on downhill passages.
+      // At full reach both poses put the crown about .09 radians below aim.
+      const lift=(this.sneak ? 1.04:.36)*Math.min(1,distance/1.8);
+      const rise=Math.min(lift,Math.max(0,this.world.floorAt(camera.x,camera.y)+2.65-z));
+      camera.distance=distance;
+      camera.z=z+rise;
+      camera.pitch=Math.atan2(3.5*Math.tan(eye.pitch)-rise,3.5+distance);
+      return camera;
+    }
     travel(to){
       const n=this.s.n;super.travel(to);
       if(n===this.s.n)return;

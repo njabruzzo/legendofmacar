@@ -15,7 +15,7 @@ function record(api,state,width=1280){
   return calls;
 }
 let count=0;
-for(const state of [{},{remaining:.45},{remaining:.37},{remaining:.22},{blocking:1},{digging:.25},{casting:true,remaining:.3},{quiet:true}]){
+for(const state of [{remaining:.5},{remaining:.45},{remaining:.37},{remaining:.22},{remaining:.3,quiet:true}]){
   for(const width of [560,1280]){
     const a=record(api,state,width),b=record(api,state,width);
     // A fixed deterministic texture, independent of game clock or renderer.

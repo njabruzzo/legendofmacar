@@ -187,13 +187,14 @@
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
   }
-  const savedOptions=read(tools),defaults={sound:true,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const savedOptions=read(tools),defaults={sound:true,behindMacar:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const opts=record(savedOptions)?{...defaults,...savedOptions}:defaults;
-  for(const key of ['sound','quiet'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
+  for(const key of ['sound','quiet','behindMacar'])if(typeof opts[key]!=='boolean')opts[key]=defaults[key];
   // Options are persisted independently of saves; only known display values
   // may enter the menu markup or the renderer/input mode selectors.
   if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
   if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
+  const cameraLabel=()=>opts.behindMacar?'Camera · Behind Macar':'Camera · First person';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
   const levels=record(opts.levels)?opts.levels:{};
@@ -954,7 +955,7 @@
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';
@@ -1693,7 +1694,7 @@
         t='<p class="sub">'+saveStatus()+'</p>'+
           (!blocked&&detail!==null&&!readable?'<p class="warn" role="status">Saving will replace the unreadable checkpoint.</p>':'')+
           simple('close','Resume','','primary')+
-          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room',searchRoomId(),'',searched||!!s.combat)+simple('full','Fullscreen')+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
+          '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+simple('camp','Make camp','','',!!s.combat)+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+simple('search',searched?'Room searched':'Search room',searchRoomId(),'',searched||!!s.combat)+simple('full','Fullscreen')+simple('camera',cameraLabel())+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
           simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
@@ -1707,7 +1708,7 @@
           line('Move · Look','WASD · Mouse or arrow keys')+line('Sprint · Sneak · Dodge','Shift · C · Space')+
           line('Gather company','X')+line('Cycle guides · Walk alone','G')+line('Inspect a miniature','L or a party portrait')+line('Track enemy · Release','Z or tap Track')+line('Strike · Block','Left / right mouse or 1 / 2')+line('Interact · Search · Ability check','E · F · B')+
           line('Cast · Choose spell · Potion','Q · R · 4')+line('Map · Pack · Journal','M · I · J')+'<p>From the pack, press T to preview camp. Press I or P to return without resting.</p>'+
-          line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Menu · Free cursor','Esc')+
+          line('Talents · Rest · Craft · Sound','L · T · K · V')+line('Switch camera','O')+line('Menu · Free cursor','Esc')+
           '<p>Hold 1 to keep striking. Hold 2 to block.</p>'+
           '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
@@ -1875,6 +1876,7 @@
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
     g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    g.behindMacar=opts.behindMacar;
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
@@ -2089,9 +2091,13 @@
       g.command('scout',arg);close();event(true);hud();return;
     }
     if(cmd==='scout'){g.command('scout');if(panel)close();event(true);hud();return;}
-    if(cmd==='style'||cmd==='motion'||cmd==='speed'){
+    if(cmd==='style'||cmd==='motion'||cmd==='speed'||cmd==='camera'){
       let label;
-      if(cmd==='style'){
+      if(cmd==='camera'){
+        opts.behindMacar=!opts.behindMacar;
+        g.behindMacar=opts.behindMacar;
+        label=cameraLabel();
+      }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
         label='Creatures · '+opts.creatures;
       }else if(cmd==='motion'){
@@ -2479,7 +2485,7 @@
     }
     audioStart();
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
-      x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
+      o:'camera',x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
       // A held Enter can otherwise activate a newly focused confirmation
       // or repeat a purchase through the browser's default button click.
@@ -2955,6 +2961,7 @@
     loadingAssets=false;
     V.prepare();
     const recovery=resume();
+    g.behindMacar=opts.behindMacar;
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');

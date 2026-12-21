@@ -1,21 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const {pose,draw,forearm,timing}=require('./Maul');
+const {pose,draw,point,timing}=require('./Maul');
 
-// Shaft shadows and decorative washes cannot substitute for solid leather.
-// Recognize the hex, rgba and linear-gradient paints used by the maul.
-function opaque(style){
-  if(typeof style!=='string')return style.stops.length>0&&style.stops.every(opaque);
-  if(/^#[0-9a-f]{6}$/i.test(style))return true;
-  if(/^#[0-9a-f]{8}$/i.test(style))return style.slice(-2).toLowerCase()==='ff';
-  if(style.startsWith('rgba('))return Number(style.slice(style.lastIndexOf(',')+1,-1))===1;
-  throw Error('Unsupported maul paint '+style);
-}
-
-// Record filled outlines in camera coordinates, including the mirrored hand.
-// Ignore strokes so a dark outline alone cannot bridge a gap in the glove.
-function outlines(rig,includeWashes=false){
+// Capture all filled outlines, including transparent decoration.
+function outlines(rig){
   const fills=[],stack=[];
   let transform=(x,y)=>[x,y],path;
   function append(local){
@@ -51,7 +40,7 @@ function outlines(rig,includeWashes=false){
         this.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
       }
     },
-    fill(){if(includeWashes||opaque(this.fillStyle))fills.push(path);},
+    fill(){fills.push(path);},
     createLinearGradient(){return {stops:[],addColorStop(_,color){this.stops.push(color);}};},
     clearRect(){},closePath(){},stroke(){},clip(){}
   };
@@ -68,38 +57,34 @@ function inside(path,x,y){
   return hit;
 }
 
-for(const [phase,state,label=phase] of [
-  ['idle',{}],['guard',{blocking:.5},'half guard'],['guard',{blocking:1}],
-  ['contact',{remaining:timing.duration-timing.contact}],
-  ['contact',{remaining:timing.duration-timing.contact-.05},'follow-through'],
-  ['dig',{digging:timing.dig*.64}]
-])test('Both gloves cover the shaft and join the wrist during '+label,()=>{
-  const rig=pose(state),fills=outlines(rig);
-  assert.equal(rig.phase,phase);
-  // The shaft spans both grips. Exclude it from the wrist check so the
-  // wood cannot mask a missing glove heel when the forearm lines up with it.
-  const shaft=fills.findIndex(path=>rig.grips.every(h=>inside(path,h.x,h.y)));
-  assert.ok(shaft>=0,'Shaft must run through both grips');
-  const front=fills.slice(shaft+1),glove=fills.slice(0,shaft).concat(front);
-  rig.grips.forEach((hand,i)=>{
-    function check(layer,angle,across,along,part){
-      const c=Math.cos(angle),s=Math.sin(angle);
-      const x=hand.x+c*across-s*along,y=hand.y+s*across+c*along;
-      assert.ok(layer.some(path=>inside(path,x,y)),
-        (i?'Right':'Left')+' '+part+' gap at '+across+', '+along);
+for(const quiet of [false,true]){
+  test('Only a strike paints the weapon, quiet='+quiet,()=>{
+    for(const state of [{},{rite:1},{blocking:1},{blocking:.3},{digging:.25},
+      {casting:true,remaining:.3},{remaining:timing.duration},{remaining:0}]){
+      const rig=pose({...state,quiet});
+      const clears=[];
+      draw({width:640,height:480,getContext:()=>({clearRect(...args){clears.push(args);}})},rig);
+      assert.deepEqual(clears,[[0,0,640,480]],rig.phase);
     }
-    // Span both edges of the wooden handle, in front of the shaft.
-    for(const x of [-13,0,13])for(let y=-16;y<=16;y++)
-      check(front,rig.angle,x,y,'grip');
-    const {angle}=forearm(hand,i===0);
-    for(const x of [-12,0,12])for(let y=0;y<=50;y++)
-      check(glove,angle,x,y,'wrist');
   });
-});
-
-test('Sleeve folds stay continuous as the forearm turns in guard',()=>{
-  // A small change in extension used to drop an entire fold at this angle.
-  const before=outlines(pose({blocking:.46866}),true);
-  const after=outlines(pose({blocking:.46867}),true);
-  assert.equal(before.length,after.length);
-});
+  test('Exposed shaft runs from head to bottom edge throughout strike, quiet='+quiet,()=>{
+    for(let ms=5;ms<570;ms+=5){
+      const rig=pose({remaining:timing.duration-ms/1000,quiet});
+      const fills=outlines(rig);
+      const shaft=fills.find(path=>inside(path,rig.head.x,rig.head.y+rig.drop)&&
+        inside(path,rig.x,rig.y+rig.drop));
+      assert(shaft,rig.phase);
+      if(rig.head.y+rig.drop<960){
+        const bottom=point(rig,0,(960-rig.y-rig.drop)/Math.cos(rig.angle));
+        assert(inside(shaft,bottom.x,960),'Floating shaft '+ms);
+      }
+      // Allow 10px for clipped texture paths beyond the head.
+      // Below that, only the narrow haft and its bands remain.
+      const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+      for(const path of fills)for(const [x,y] of path){
+        const dx=x-rig.x,dy=y-rig.y-rig.drop;
+        if(-s*dx+c*dy>-345)assert(Math.abs(c*dx+s*dy)<=16.01,'Unexpected outline beside shaft');
+      }
+    }
+  });
+}

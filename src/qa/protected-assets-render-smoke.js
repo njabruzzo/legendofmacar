@@ -118,8 +118,8 @@ async function checkKinCall(p,vp){
     });
   }
 }
-// Replay exact simulation poses through the live renderer. A visible shaft
-// by itself must not satisfy either hand or the two ends of the steel head.
+// Replay exact simulation poses through the live renderer. Sample both sides
+// of the shaft at two heights and both ends of the steel head.
 async function checkMaul(p,vp){
   const phases=await p.evaluate(async()=>{
     const book=await(await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -130,13 +130,26 @@ async function checkMaul(p,vp){
       throw Error('Hidden maul layer');
     const {contact}=MacarMaul.timing;
     const phases=[];
-    function sample(quiet=false){
+    function sample(quiet=false,striking=false){
       MacarView.render(g,quiet);
       const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time,
         digging:g.timers.dig,interruptedDig:g.interruptedDig,casting:g.swingKind==='rune',quiet});
+      phases.push(rig.phase);
+      if(!striking){
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let count=0,peak=0;
+        for(let i=3;i<pixels.length;i+=4)if(pixels[i]){
+          count++;
+          peak=Math.max(peak,pixels[i]);
+        }
+        if(count)throw Error('Unexpected weapon during '+rig.phase+' '+JSON.stringify({
+          count,peak,phases,opacity:rig.opacity,behind:g.behindMacar,remaining:g.timers.swing
+        }));
+        return rig.head;
+      }
       function check(center,span,label){
         for(const side of [-1,1]){
-          const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
+          const x=center.x+span*side*Math.cos(rig.angle),y=center.y+rig.drop+span*side*Math.sin(rig.angle);
           const screenX=box.left+x*box.width/canvas.width,screenY=box.top+y*box.height/canvas.height;
           if(screenX<0||screenX>=innerWidth||screenY<0||screenY>=innerHeight)
             throw Error(label+' outside viewport during '+rig.phase);
@@ -146,12 +159,12 @@ async function checkMaul(p,vp){
           if(opaque<20)throw Error('Missing '+label+' during '+rig.phase);
         }
       }
-      check(rig.grips[0],20,'upper hand');
-      check(rig.grips[1],20,'lower hand');
+      check(rig.grips[0],5,'upper shaft');
+      check(rig.grips[1],5,'lower shaft');
       check(rig.head,54,'maul head');
-      phases.push(rig.phase);
       return rig.head;
     }
+    sample();
     for(let i=0;i<6;i++)g.tick(.02,{block:true});
     const start=sample();
     g.command('attack');
@@ -159,11 +172,20 @@ async function checkMaul(p,vp){
     if(Math.hypot(start.x-release.x,start.y-release.y)>.01)throw Error('Maul snapped on release');
     for(let i=1;i<=20;i++){
       g.tick(.02,{});
-      if(i===3||i===6||i===Math.round(contact/.02)||i===20)sample();
+      // Both shaft samples have entered the frame by 100 ms and remain through early recovery.
+      if(i===5||i===6||i===Math.round(contact/.02)||i===15)sample(false,true);
+      if(i===Math.round(contact/.02)){
+        sample(true,true);
+        g.behindMacar=true;
+        sample();
+        g.behindMacar=false;
+        sample(false,true);
+      }
     }
     if(!phases.includes('windup')||!phases.includes('contact')||!phases.includes('recovery'))
       throw Error('Incomplete guarded attack '+phases.join(', '));
     for(let n=0;n<30;n++)g.tick(.02,{});
+    sample(); // The retained canvas must clear after a visible strike.
     const site=g.items.find(item=>item.act==='dig'),area=g.world.areas[site.ix];
     g.s.ix=site.ix;
     Object.assign(g.p,{x:area.x,y:area.y,yaw:MacarWorld.bearing(area,site)});
@@ -205,10 +227,10 @@ async function checkMaul(p,vp){
     return phases;
   });
   console.log('PASS '+vp+' restored rune brace and dodge recovery');
-  console.log('PASS '+vp+' two-handed rune brace in both motion settings');
+  console.log('PASS '+vp+' hidden weapon during rune brace in both motion settings');
   console.log('PASS '+vp+' interrupted scoop in both motion settings');
   console.log('PASS '+vp+' continuous guard release');
-  console.log('PASS '+vp+' both hands and maul head visible through '+phases.join(', '));
+  console.log('PASS '+vp+' shaft and maul head during strike only, sampled '+phases.join(', '));
 }
 
 // Exercise a restored full party in an isolated browser context. Capture
@@ -257,17 +279,24 @@ async function checkCompany(p,vp){
       const canvas=document.querySelector('#maul'),rig=canvas.getBoundingClientRect();
       const bar=document.querySelector('#actions').getBoundingClientRect();
       if(!rig.width||!bar.height||innerWidth<=innerHeight)throw Error('Missing landscape controls');
+      const strike=document.querySelector('#actions [data-cmd="attack"]');
+      const button=strike.getBoundingClientRect();
+      if(!strike.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+        throw Error('Strike button covered');
       let gap=Infinity;
-      for(let ms=0;ms<=570;ms+=5){
-        const pose=MacarMaul.pose({remaining:ms/1000});
-        for(const hand of pose.grips){
-          const bottom=rig.top+(hand.y+51)*rig.height/canvas.height;
+      // Shaft samples enter and leave behind the controls. Check the full raised stroke
+      // and every visible frame of the reduced-motion fade.
+      for(const quiet of [false,true])for(let ms=0;ms<=570;ms+=5){
+        const pose=MacarMaul.pose({remaining:ms/1000,quiet});
+        if(!pose.opacity||pose.drop>0)continue;
+        for(const point of pose.grips){
+          const bottom=rig.top+(point.y+51)*rig.height/canvas.height;
           gap=Math.min(gap,bar.top-bottom);
         }
       }
       return gap;
     });
-    if(!(clearance>0))throw Error('Maul intersects action bar: '+clearance);
+    if(!Number.isFinite(clearance)||!(clearance>0))throw Error('Maul intersects action bar: '+clearance);
     console.log('PASS phone landscape maul clearance',clearance);
   }
   const portraits=await p.evaluate(()=>{
@@ -381,7 +410,7 @@ async function checkCompany(p,vp){
     }
   }
   // Cycle each setting back to its starting value using native keyboard input.
-  for(const [cmd,count] of [['style',3],['speed',3],['motion',2]]){
+  for(const [cmd,count] of [['style',3],['speed',3],['motion',2],['camera',2]]){
     const selector='#modal [data-cmd="'+cmd+'"]';
     await p.focus(selector);
     const initial=await p.$eval(selector,b=>b.textContent);
@@ -399,14 +428,14 @@ async function checkCompany(p,vp){
     }
     if(previous!==initial)throw Error('Setting did not cycle back for '+cmd);
   }
-  console.log('PASS '+vp+' settings focus and accessible labels through eight Enter presses');
+  console.log('PASS '+vp+' settings focus and accessible labels through ten Enter presses');
   console.log('PASS '+vp+' Sound button and V retain mixer focus and volume');
   console.log('PASS '+vp+' four companion meshes, five portraits, orchestral playback and independent mute');
 }
 
 // Use the starting camera and real interaction key. Observe the meshes
 // submitted by the game, without altering recruitment, position or time.
-async function checkOpeningGrip(p){
+async function checkOpeningMaul(p){
   const original=p.viewport();
   try{
     for(const [width,height] of [[640,320],[844,390]]){
@@ -422,7 +451,7 @@ async function checkOpeningGrip(p){
         const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
         if(!button.contains(hit))throw Error('Opening Use control covered at '+innerWidth);
         const canvas=document.querySelector('#maul'),rect=canvas.getBoundingClientRect();
-        if(!rect.width||!rect.height)throw Error('Missing opening maul');
+        if(!rect.width||!rect.height)throw Error('Missing strike canvas layout');
         const {duration,contact}=MacarMaul.timing;
         // Project pose centres into the real HUD without swinging at a fallen brother.
         const covered=remaining=>{
@@ -433,11 +462,11 @@ async function checkOpeningGrip(p){
             return x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
           });
         };
-        return {width:innerWidth,height:innerHeight,ready:covered(0),contact:covered(duration-contact)};
+        return {width:innerWidth,height:innerHeight,raised:covered(duration-.12),contact:covered(duration-contact)};
       });
-      if(result.ready.some(Boolean)||result.contact.some(Boolean))
+      if(result.raised.some(Boolean)||result.contact.some(Boolean))
         throw Error('Opening prompt covers the maul '+JSON.stringify(result));
-      console.log('PASS opening Use hit target, overlap [head, upper grip, lower grip]',JSON.stringify(result));
+      console.log('PASS opening Use hit target, overlap [head, upper shaft, lower shaft]',JSON.stringify(result));
     }
   }finally{
     await p.setViewport(original);
@@ -448,7 +477,7 @@ async function checkFirstAwakening(p,vp){
   await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
     {timeout:5000});
   console.log('PASS '+vp+' compass names Pordum');
-  if(vp==='phone')await checkOpeningGrip(p);
+  if(vp==='phone')await checkOpeningMaul(p);
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
@@ -3409,6 +3438,9 @@ async function runExpedition(base,vp,browser){
     });
     if(!state.art||state.controls<5||!state.width||!state.height)throw Error('Missing dungeon assets or controls');
     if(shotDir)await p.screenshot({path:path.join(shotDir,'expedition-'+vp+'.png')});
+    // Probe a fresh expedition before the input fixtures can leave a live
+    // attack running on this canvas. The probe checks recovery itself.
+    await checkMaul(p,vp);
     if(vp==='phone')await p.tap('#actions button[data-cmd="powers"]');
     else await p.keyboard.press('r');
     await p.waitForFunction(()=>document.querySelector('#modal')?.open&&
@@ -3463,7 +3495,6 @@ async function runExpedition(base,vp,browser){
     await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
     await checkSupplyNiche(p,vp);
-    await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);

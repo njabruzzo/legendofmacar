@@ -6,7 +6,7 @@ GuardAim on codex/guard-aim-tracking keeps pursuer aim active while a defensive 
 
 Free look · FlankSwipe on codex/flank-strike-swipe checks the gap between close target acquisition and the wider maul swing. During a swipe the HUD compares the indicated foe’s direction and aim against the existing attack rules. It refreshes the arrow when the target changes sides or leaves the swing.
 
-Maul.js ([#1188](https://github.com/njabruzzo/legendofmacar/pull/1188)) draws the first-person gauntlets in two layers. The glove heels rotate with the forearms behind the shaft. The four knuckle plates and thumb on each hand rotate with the grip in front. MaulGrip checks opaque coverage at six poses. Four sleeve folds compress continuously through guard and recovery. See the [browser comparison](docs/review/macar-gauntlets.jpg). Next verify the lower wrist during guard on a physical phone. The separate 3D preview remains held.
+[Camera comparison](docs/review/macar-camera.jpg) on codex/macar-chase-view. Maul.js draws only the weapon during strikes. View.js positions the optional rear camera with Underworld.behindCamera and draws the armored player through Figures.hero in both renderers. The camera returns to the eyes when the helmet would obstruct aim or a wall leaves too little room. Play.js keeps the choice in options. Combat and interaction distances still use Macar’s position. BehindCamera, CameraPreference, HeroFigure and MaulLayer cover these changes. Next check movement in tight passages on a physical phone.
 
 FlareExit checks that shield and dodge cues skip the escape route when it cannot appear. The visible arrow still checks terrain through the edge of the ring.
 
