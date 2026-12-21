@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const useAngle=.67;
+  const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1427,6 +1427,14 @@
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
+    distantWallAction(){
+      // Identify an intact relief from the room centre without extending Use.
+      const act=this.room.action;
+      if((act!=='pixie'&&act!=='ore')||!this.active())return null;
+      const target=this.area.anchor,p=this.p,d=dist(p,target);
+      return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
+        this.world.clear(p,target)?act:null;
+    }
     distantSupply(){
       const p=this.p,{tools,props}=this.area;
       const aimed=prop=>{
@@ -1465,7 +1473,7 @@
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        const reach=item.dormant?3.35:item.act==='panel'?2.4:2.7;
+        const reach=item.dormant?3.35:item.act==='panel'?2.4:useReach;
         if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
         if(d>reach){
@@ -1494,11 +1502,12 @@
       const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
-      if(diff<useAngle||lateral&&!questFallback&&best.act!=='panel')return best;
-      // In the Wolf Den a plate behind Macar can outrank the mound he
-      // faces, or vice versa. Never reach for guarded earth over a plate.
-      if(direct&&((best?.act==='dig'&&direct.act==='trap')||
-          (best?.act==='trap'&&direct.act==='dig'&&!this.interactionGuarded('dig')))&&
+      if(diff<useAngle)return best;
+      // In the Wolf Den, a mound beside Macar must not hide a plate he aims at.
+      // Keep a plate ahead of him selected over a dig site, even at the edge.
+      if(best?.act==='dig'&&direct?.act==='trap'&&this.world.clear(p,direct))return direct;
+      if(lateral&&!questFallback&&best.act!=='panel')return best;
+      if(best?.act==='trap'&&direct?.act==='dig'&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
@@ -1537,11 +1546,10 @@
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      // With no searchable cask, only a usable bowl can override the plate.
-      if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
-      // A rear seal can yield to a deliberately targeted clue in a cleared room.
-      const canInspect=best?best.act==='panel'&&!this.interactionGuarded('panel'):
+      // A plate behind Macar can yield to bones directly in his sights.
+      // Keep the plate available during a fight and when aiming off the pile.
+      const canInspect=best&&!rearTrap?best.act==='panel'&&!this.interactionGuarded('panel'):
         !this.s.combat&&!this.hostile(this.room);
       const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&aimed(pile)&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
@@ -1556,7 +1564,7 @@
         }
       }
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
-      if(this.s.combat||this.hostile(this.room))return best;
+      if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;

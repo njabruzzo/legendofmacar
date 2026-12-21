@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Bones beside a pressure plate
+
+In South Huge on Floor III, examining bones could roll a disarm check against a plate behind Macar. A direct look at the bones in a cleared hall now reveals the vault clue. Turning back still targets the armed plate. Remains.test.js covers both actions and hostile rooms. In the Wolf Den, aiming directly at a plate now beats a mound beside Macar even during combat. PlateAim checks both directions. Check both turns on a phone.
+
 ## Guard break guidance
 
 A broken guard during an Eye blink could suggest an unavailable attack or block. The gaze meter now carries the guard warning until recovery. While a dodge is underway the warning says Dodging, then returns to Step clear as steering resumes. EyeCue and GuardBreakHint cover both input modes.
