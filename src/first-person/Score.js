@@ -39,23 +39,36 @@
       if(after)after();
     };
   }
-  function synth(ctx,output){
-    const mix=ctx.createGain(),rhythm=ctx.createGain(),horn=ctx.createGain();
-    const body=ctx.createBiquadFilter();
-    body.type='lowpass';body.frequency.value=1850;
-    mix.connect(body).connect(output);
-    rhythm.connect(mix);horn.connect(mix);
-    // Two quiet stone reflections, with no feedback path.
-    for(const [lag,level] of [[.36,.17],[.72,.085]]){
-      const tap=ctx.createDelay(1),gain=ctx.createGain();
-      tap.delayTime.value=lag;gain.gain.value=level;
-      body.connect(tap).connect(gain).connect(output);
+  function createSynthGraph(ctx,output){
+    const nodes=[];
+    const own=node=>{nodes.push(node);return node;};
+    try{
+      const mix=own(ctx.createGain()),rhythm=own(ctx.createGain()),horn=own(ctx.createGain());
+      const body=own(ctx.createBiquadFilter());
+      body.type='lowpass';body.frequency.value=1850;
+      mix.connect(body).connect(output);
+      rhythm.connect(mix);horn.connect(mix);
+      // Two quiet stone reflections, with no feedback path.
+      for(const [lag,level] of [[.36,.17],[.72,.085]]){
+        const tap=own(ctx.createDelay(1)),gain=own(ctx.createGain());
+        tap.delayTime.value=lag;gain.gain.value=level;
+        body.connect(tap).connect(gain).connect(output);
+      }
+      rhythm.gain.value=0;horn.gain.value=0;
+      const wave=coeff=>ctx.createPeriodicWave(new Float32Array(coeff.length),Float32Array.from(coeff));
+      const bow=wave([0,1,.37,.21,.18,.07,.045,.021,.012]);
+      const harp=wave([0,1,.42,.095,.16,.038,.015]);
+      const brass=wave([0,.82,1,.58,.3,.12,.05]);
+      return {mix,rhythm,horn,bow,harp,brass};
+    }catch(error){
+      // A partly constructed fallback graph must not remain connected.
+      // The output belongs to the shared mixer, not to this score.
+      for(let i=nodes.length-1;i>=0;i--){try{nodes[i].disconnect();}catch{}}
+      throw error;
     }
-    rhythm.gain.value=0;horn.gain.value=0;
-    const wave=coeff=>ctx.createPeriodicWave(new Float32Array(coeff.length),Float32Array.from(coeff));
-    const bow=wave([0,1,.37,.21,.18,.07,.045,.021,.012]);
-    const harp=wave([0,1,.42,.095,.16,.038,.015]);
-    const brass=wave([0,.82,1,.58,.3,.12,.05]);
+  }
+  function synth(ctx,output){
+    const {mix,rhythm,horn,bow,harp,brass}=createSynthGraph(ctx,output);
     let next=ctx.currentTime+.04,cursor=0,state='';
     function note(bus,t,key,duration,attack,level,voice,detune=0){
       const o=ctx.createOscillator();
