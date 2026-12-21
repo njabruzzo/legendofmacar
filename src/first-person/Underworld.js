@@ -509,6 +509,10 @@
       // The first render can precede the next AI tick. Match the locked
       // hit direction even if a legacy save omitted the body heading.
       m.yaw=m.aim;
+      // A committed attack has already completed its approach turn.
+      // Older saves can still carry the planted pose into the return walk.
+      m.pivoting=false;
+      m.turnToChase=false;
       m.walking=false;
       m.moveForward=m.moveSide=0;
       return;
