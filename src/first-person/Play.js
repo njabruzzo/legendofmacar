@@ -2495,7 +2495,9 @@
         rememberTouch(mouse.promptTap.id);
         mouse.promptTap=null;
       }
-      if(!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
+      // A rejected second tap must not run later as a native click.
+      if(mouse.promptTap)rememberTouch(e.pointerId);
+      else mouse.promptTap={id:e.pointerId,button};
       return;
     }
     if(cmd==='lock'){

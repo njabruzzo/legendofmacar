@@ -61,3 +61,30 @@ for(const action of ['power','potion'])test('Menu interrupts pending '+action+' 
   assert.equal(g.s.focus,focus-(action==='power'?1:0));
   assert.equal(g.s.bag.potion,action==='potion'?1:2);
 });
+
+for(const panel of ['powers','menu','pack'])for(const early of [false,true]){
+  test('A pending '+panel+' tap rejects a later Dodge click, early close='+early,async()=>{
+    const {game:g,listeners:l,frame,document}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+    frame();
+    const pause={dataset:{cmd:panel}},dodge={dataset:{cmd:'dodge'}};
+    const target=x=>({closest:()=>x<350?null:x<700?pause:dodge});
+    document.elementFromPoint=target;
+    const send=(type,id,x)=>l[type]({type,pointerId:id,pointerType:'touch',isPrimary:id===1,
+      button:0,clientX:x,clientY:280,target:target(x),detail:type==='click'?1:0});
+    const close=()=>l.click({target:{closest:()=>({dataset:{cmd:'close'}})},detail:1});
+    send('pointerdown',1,120);
+    send('pointermove',1,156);
+    frame();
+    const before=g.p.stamina;
+    send('pointerdown',3,600);
+    send('pointerdown',2,730);
+    send('pointerup',3,600);
+    if(early)close();
+    send('pointerup',2,730);
+    if(!early)close();
+    send('click',2,730);
+    assert.equal(g.p.stamina,before);
+    l.click({target:target(730),detail:0,pointerId:2});
+    assert.equal(g.p.stamina,before-22);
+  });
+}
