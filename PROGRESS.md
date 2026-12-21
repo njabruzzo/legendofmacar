@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Aim at the Holy Hammer on VIII or Holy Anvil on IX from up to six metres away to see whether defenders remain or the relic is safe to approach. Check narrow phone readability in the boss halls.
+
 21 December · Aiming at a guarded altar or an unclaimed electrum tooth on I–VII gives guidance within six metres. The Chapel hint follows either Bone Crown choice. Check readability on a physical phone.
 
 21 December · Face the golden eggs in Ogre Cave from up to six metres away for a guarded or move-closer hint. Taking them still requires normal reach. Check the transition on a physical phone.
