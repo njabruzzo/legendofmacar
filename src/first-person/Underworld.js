@@ -1143,7 +1143,10 @@
           }
         }
         if(!this.world.clear(this.p,this.guide.towards,.29)){
-          this.guide=(this.guide.via&&aisleRoute(this,area,approach))||aisleRoute(this,area,approach,'y')||this.guide;
+          // Behind the arrival lift, walk() already replans the crosswise leg.
+          const behindLift=area.ix===0&&this.p.y>area.anchor.y;
+          const aroundItem=this.guide.via&&aisleRoute(this,area,approach);
+          this.guide=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'))||this.guide;
         }
       }else this.guide=next;
     }
