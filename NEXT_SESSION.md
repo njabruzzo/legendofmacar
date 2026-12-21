@@ -1,5 +1,7 @@
 # Resume development
 
+WolfDigTrapAim checks Disarm from the guarded mound on Floor IV. Verify the plate stays selectable while the wolves are alive and digging still requires clearing the room.
+
 ChaseGlide checks pursuit around the entrance prop at 30, 60 and 144 Hz. Verify a visible orc reaches attack range while the pillar still blocks a direct approach.
 
 PatrolGlide checks a returning orc beside the entrance obstacle at 30, 60 and 144 Hz. Watch a retreat around a pillar for sliding or sudden turns. Combat steering remains separate.
