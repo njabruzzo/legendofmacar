@@ -659,6 +659,7 @@
         this.timers.evade=dodge.remaining;
       }else delete p.dodgeState;
       for(const r of this.rooms){
+        let recoveredKey=false;
         // Partial groups record real kills. An empty hostile room needs
         // either its encounter or its recorded victory restored.
         if(this.hostile(r)&&!f.foes[r.ix]?.length){
@@ -670,7 +671,10 @@
           // An explicit null is an unknown combatant, including during Bless.
           if(m.key!==null&&typeof m.key!=='string'&&(m.key!=null||r.action!=='door')){
             const recovered=recoverEnemyKey(this,r,m);
-            if(m.key!=null||recovered!=='foe')m.key=recovered;
+            if(m.key!=null||recovered!=='foe'){
+              m.key=recovered;
+              recoveredKey=true;
+            }
           }
           // A lost key would make the player fight the ruby encounter twice.
           // Require matching saved identity and never replace a different key.
@@ -793,6 +797,8 @@
             m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;
           this.mobs.push(m);
         }
+        // Room history ran before missing enemy identities were available.
+        if(recoveredKey)this.restoreEscortVictory(r);
       }
       // Keep valid occupants in place regardless of save order.
       for(const {area,m} of displaced)this.separateRestoredFoe(area,m);

@@ -167,6 +167,9 @@
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
+  function onlyEscorts(hall,group,boss){
+    return group.length>0&&group.every(m=>m?.key!==boss&&hall.foes.includes(m?.key));
+  }
   function recoverRoomHistory(state,maps){
     const {floors}=state;
     // Compare room ids consistently across search, loot, map and encounter checks.
@@ -245,7 +248,7 @@
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
-        }else if(group.every(m=>hall.foes.includes(m?.key)))floor.boss=true;
+        }else if(onlyEscorts(hall,group,boss))floor.boss=true;
       }else if((group==null||Array.isArray(group))&&floor.cleared?.includes(hall.ix))floor.boss=true;
     }
   }
@@ -336,6 +339,12 @@
         state.smashes=state.won?total:Math.max(0,Math.min(total-1,strikes));
       }
       this.fx={}; this.message='';
+    }
+    restoreEscortVictory(room){
+      const boss=this.data.boss?.key;
+      if(boss&&room.foes.includes(boss)&&onlyEscorts(room,this.floor.foes[room.ix],boss)){
+        this.floor.boss=true;
+      }
     }
     get floor(){ return this.s.floors[this.s.n]; }
     get rooms(){ return this.maps[this.s.n]; }
