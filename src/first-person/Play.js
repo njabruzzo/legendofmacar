@@ -1355,7 +1355,10 @@
         t='<p>'+a.text+'</p>'+line('Best chance',a.actor)+line('Roll','1d20 '+(a.bonus>=0?'+ ':'− ')+Math.abs(a.bonus))+line('Difficulty',a.dc)+
           '<p class="sub">Success earns the encounter’s XP without a fight. A failure alerts the group.</p>'+simple('check','Roll the die',a.ix,'primary');
         if(a.bait){
-          t+='<p>Spend 1 ration to slip past without a roll. You earn the same XP but no hides.</p>'+
+          const advice=s.bag.rations?'Spend 1 ration to slip past without a roll. You earn the same XP but no hides.':
+            'No rations left. Roll the die or reconsider.';
+          const warning=s.bag.rations===1?'<p class="warn">Last ration. Without more food, a cold camp restores only 40% health.</p>':'';
+          t+='<p>'+advice+'</p>'+warning+
             simple('bait','Toss 1 ration · '+s.bag.rations+' in pack',a.ix,'',!s.bag.rations);
         }
         t+=simple('close','Reconsider');

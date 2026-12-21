@@ -72,6 +72,8 @@ test('Empty packs retain the Strength check, with no bait after combat starts',a
     g.s.bag.rations=0;
     listeners.keydown({key:'b',preventDefault(){}});
     assert.match(elements.modal.innerHTML,/data-cmd="bait"[^>]+ disabled/);
+    assert.match(elements.modal.innerHTML,/No rations left.*Roll the die or reconsider/);
+    assert.doesNotMatch(elements.modal.innerHTML,/Spend 1 ration/);
     const before=g.s.xp;
     g.command('bait',12);
     assert.equal(g.s.xp,before);
@@ -118,4 +120,30 @@ for(const cmd of ['bait','check'])test('Reconsider cancels the pending '+cmd+' a
   assert.equal(elements.modal.open,false);
   assert(g.floor.cleared.includes(12));
   assert.equal(g.s.bag.rations,JSON.parse(before).bag.rations-(cmd==='bait'?1:0));
+});
+
+for(const coarse of [false,true])test('Last ration warning predicts cold camp after a reload, touch='+coarse,async()=>{
+  const data=new Map(),localStorage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
+  const host=await boot({coarse,localStorage});
+  const g=host.game;
+  start(g);
+  approach(g,12);
+  g.s.bag.rations=1;
+  g.s.party[0].hp=1;
+  const click=(h,cmd,arg='')=>h.listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:0});
+  click(host,'approach');
+  assert.match(host.elements.modal.innerHTML,/last ration.*cold camp/i);
+  click(host,'close');
+  assert.equal(g.s.bag.rations,1);
+  click(host,'approach');
+  click(host,'bait','12');
+  const restored=await boot({coarse,localStorage});
+  const s=restored.game.s,hero=s.party[0];
+  assert.equal(s.bag.rations,0);
+  assert.ok(restored.game.floor.cleared.includes(12));
+  click(restored,'camp');
+  assert.match(restored.elements.modal.innerHTML,/Cold camp/);
+  click(restored,'rest');
+  assert.equal(hero.hp,1+Math.ceil(hero.max*.4));
+  assert.equal(s.bag.rations,0);
 });
