@@ -872,6 +872,8 @@
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownTracking=null,waitingForMaul=false;
+  let unlockedFoe,outsideReach;
+  const beyondMaul=distance=>distance>2.78;
   function hud(threat=g.incoming()){
     pitchCue=null;
     shownTracking=g.locked?g.trackingBand?.():null;
@@ -880,6 +882,9 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    const distance=e?dist(p,e):0,atRange=beyondMaul(distance);
+    unlockedFoe=b&&!g.locked?e:null;
+    outsideReach=atRange;
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
@@ -1037,7 +1042,6 @@
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
-    const distance=e?dist(p,e):0,atRange=distance>2.78;
     // A swipe can enter the rune cone and reverse before the next HUD tick.
     // Beyond close acquisition range the displayed unlocked foe is aligned.
     if(b&&!g.locked&&e&&distance>=3&&distance<=g.runeReach&&g.runeAligned){
@@ -2255,6 +2259,8 @@
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
     // Check one pursuer during a vertical correction, including overshoots.
     else if(pitchCueChanged())hud();
+    // Check the displayed foe without scanning the encounter between HUD ticks.
+    else if(unlockedFoe&&beyondMaul(dist(g.p,unlockedFoe))!==outsideReach)hud();
     // Check only the locked opponent between regular HUD refreshes.
     else if((g.locked?g.trackingBand?.():null)!==shownTracking)hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();

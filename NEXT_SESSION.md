@@ -1,5 +1,7 @@
 # Resume development
 
+MaulCrossing on codex/maul-reach-refresh checks an unlocked orc stepping into and out of reach between HUD updates. Verify the red reticle and incoming Sweep on a phone. DiagonalChase shipped in bdb65d2 through Pages 50882843811. Two pursuers showed no visible stalls in 108 simulated reversal cases.
+
 DiagonalChase on codex/diagonal-pillar checks shallow approaches at the southwest entrance post. Eight of twelve cases stalled before the change. All twelve reach melee within three seconds at 30, 60 and 144 Hz with the original encounter matrix intact. Check two pursuers when Macar reverses behind the pillar next.
 
 KeyboardPauseTouch checks an interrupted Dodge across keyboard pauses. Verify on a touchscreen laptop that switching windows while holding Dodge leaves stamina unchanged on return.
