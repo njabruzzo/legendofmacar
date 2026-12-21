@@ -38,6 +38,11 @@ for(const coarse of [false,true])for(const side of [-1,1]){
     frame(90);
     assert.equal(g.maulTarget,null);
     assert.match(elements.hint.innerHTML,/Tracking · Wait to strike/);
+    Object.assign(foe,{wind:.4,attack:'Sweep',duration:.58,aim:-side*Math.PI/2});
+    frame(90);
+    assert.match(elements.focus.innerHTML,/Sweep · Dodge/);
+    assert.equal(elements.hint.innerHTML,'Dodge');
+    foe.wind=0;
     for(let i=0;i<15;i++)g.track(.02);
     frame(90);
     assert.equal(g.maulTarget,foe);
