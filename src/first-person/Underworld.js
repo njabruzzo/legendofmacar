@@ -2678,6 +2678,7 @@
     // Keep facing Macar. When backed against a wall, try the open shoulder
     // instead of turning away or walking into the stone.
     retreatStep(m,d,dt,clearance){
+      if(dt<=0)return;
       const face=bearing(m,this.p),x=m.x,y=m.y;
       const step=Math.min(1.65*dt,clearance-d);
       if(step>0){
@@ -2794,7 +2795,7 @@
         // A dodge may end inside the giant's stance. Give ground during
         // cooldown without interrupting a crossing or delaying the next hit.
         if(m.key==='firegiant'&&sight&&m.cd&&!this.timers.evade&&d<giantClearance-1e-6){
-          this.retreatStep(m,d,dt,giantClearance);return;
+          this.retreatStep(m,d,dt-movementDelay,giantClearance);return;
         }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
           const step=Math.min(dt-movementDelay,m.resetStep),face=bearing(m,p);
@@ -2852,7 +2853,7 @@
           m.aim=bearing(m,p);m.yaw=m.aim;this.fx.wind=m;return;
         }
         if(sight&&ranged&&!m.boss&&m.cd&&d<8){
-          this.retreatStep(m,d,dt,5);return;
+          this.retreatStep(m,d,dt-movementDelay,5);return;
         }
         if(sight&&d<reach-.24){
           m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
