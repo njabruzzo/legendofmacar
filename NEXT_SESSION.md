@@ -1,5 +1,7 @@
 # Resume development
 
+PatrolGlide checks a returning orc beside the entrance obstacle at 30, 60 and 144 Hz. Watch a retreat around a pillar for sliding or sudden turns. Combat steering remains separate.
+
 MouseLookRelease checks a left drag ending with the wheel button held. On desktop in manual look, release left first and verify the camera stops at release without a maul swing. #1127 merged at 2406794 after narrow phone Chrome verified the dragon exit arrow. Pages run 50854404190 succeeded.
 
 SavedPursuit checks a missing sighting and the first rear pivot after cover. Playtest an older fight around an entrance pillar and check that the orc turns before stepping forward when Macar reappears.
