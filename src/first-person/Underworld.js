@@ -1536,8 +1536,13 @@
         a.slot=q;
         const goal=(!visible&&canReturn)||w.clear(a,q)?q:p,d=dist(a,goal),dir=bearing(a,goal);
         const oldX=a.x,oldY=a.y;
-        const moving=d>.11&&!a.wind&&!a.recovery;
-        const step=moving?Math.min(d,dt*(front?7.3:this.running?8.2:5.1)):0;
+        // In combat kinStep advances recovery after the formation moves.
+        // Split the last locked turn from the first free stride.
+        const released=s.combat&&a.recovery>0&&a.recovery<dt;
+        const strideTime=released?dt-a.recovery:dt;
+        if(released)a.yaw=turnTowards(a.yaw,a.aim??a.yaw,a.recovery,followerTurn);
+        const moving=d>.11&&!a.wind&&(!a.recovery||released);
+        const step=moving?Math.min(d,strideTime*(front?7.3:this.running?8.2:5.1)):0;
         if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29,true);
         const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,dt,followerTurn):undefined;
         if(form||s.combat)a.pivoting=false;
@@ -1547,9 +1552,9 @@
         a.returnBlocked=!!(canReturn&&pivot===undefined&&step>.0001&&!tookStep(moved,dt));
         // Follow the threat while strafing or backing into a combat slot.
         // A short rank adjustment must not turn a brother away from the fight.
-        const facing=a.wind||a.recovery?a.aim??a.yaw:
+        const facing=a.wind||a.recovery&&!released?a.aim??a.yaw:
           front?bearing(a,front):pivot!==undefined?pivot:tookStep(moved,dt)?undefined:form?bearing(a,p):undefined;
-        locomotion(a,oldX,oldY,dt,facing,followerTurn);
+        locomotion(a,oldX,oldY,strideTime,facing,followerTurn);
         members.push(a);
       }
       this.company=members;
