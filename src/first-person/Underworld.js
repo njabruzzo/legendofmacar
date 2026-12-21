@@ -2830,7 +2830,22 @@
       const strideLength=goal===m.last?Math.min(velocity*dt,dist(m,goal)):velocity*dt;
       const k=strideLength/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
-      this.slide(m,vx*k,vy*k,.35,true);
+      let stepX=vx*k,stepY=vy*k;
+      // A sight line can skim a square post while the pursuer's body cannot.
+      // Follow the near face until the shoulder clears the visible edge.
+      if(goal===p&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<.15){
+        for(const post of w.cell?.(x,y)?.posts||[]){
+          const rx=x-post.x,ry=y-post.y,h=post.r+.35;
+          if(Math.abs(rx+stepX)>=h||Math.abs(ry+stepY)>=h)continue;
+          if(Math.abs(rx)>=h&&Math.abs(ry)>post.r&&ry*(p.y-post.y)>0){
+            stepX=0;stepY=Math.sign(ry)*strideLength;
+          }else if(Math.abs(ry)>=h&&Math.abs(rx)>post.r&&rx*(p.x-post.x)>0){
+            stepY=0;stepX=Math.sign(rx)*strideLength;
+          }
+          break;
+        }
+      }
+      this.slide(m,stepX,stepY,.35,true);
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
