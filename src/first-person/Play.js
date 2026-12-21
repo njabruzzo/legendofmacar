@@ -1903,7 +1903,7 @@
     if(cmd==='ale'||cmd==='potion'){
       // A potion also has a HUD shortcut. Keep a delayed pack click
       // distinct so it cannot consume that shortcut after dismissal.
-      if(panel!=='pack'&&(panel||arg==='pack'||cmd==='ale'))return;
+      if(panel==='pack'?!canDrinkFromPack(cmd):panel||arg==='pack'||cmd==='ale')return;
     }
     if(cmd==='rest'){
       if(panel!=='camp')return;

@@ -201,5 +201,8 @@ for(const coarse of [false,true])test('Fatal poison explains disabled drinks bef
   const html=elements.modal.innerHTML;
   assert.match(html.split('Drink ale')[0],/id="pack-poison"[^<]*Resume play before drinking again/);
   assert.equal(html.split('Resume play before drinking again').length,2);
+  listeners.click({detail:0,target:{closest:()=>({dataset:{cmd:'potion',arg:'pack'}})}});
+  assert.ok(elements.modal.open,'A delayed drink request must leave the Pack paused');
+  assert.equal(g.s.bag.potion,1);
   assert.equal(g.timers.brew,.5);
 });
