@@ -67,3 +67,22 @@ for(const coarse of [false,true])for(const held of [false,true]){
     if(held)assert.match(elements.hint.innerHTML,/Guarding/);
   });
 }
+
+for(const coarse of [false,true])test('Guard break distinguishes a committed dodge from a free step, touch='+coarse,async()=>{
+  const {g,elements,frame,listeners}=await encounter(coarse,23);
+  g.timers.poison=.37;
+  frame(70);
+  assert.match(elements.hint.innerHTML,/Guard broken · Dodge · Poisoned/);
+  if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'dodge'}})},detail:1});
+  else listeners.keydown({key:' ',preventDefault(){}});
+  assert.equal(g.p.stamina,1);
+  frame(130);frame(130);
+  assert(g.timers.evade>0&&!g.canDodge);
+  assert.match(elements.hint.innerHTML,/Guard broken · Dodging · Poisoned/);
+  frame(16);
+  assert(g.timers.evade===0&&g.timers.stun>0&&!g.canDodge);
+  assert.match(elements.hint.innerHTML,/Guard broken · Step clear · Poisoned/);
+  frame(100);
+  assert.equal(g.timers.poison,0);
+  assert.equal(elements.hint.innerHTML,'Guard broken · Step clear');
+});

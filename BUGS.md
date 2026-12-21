@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Guard break guidance
+
+A broken guard during an Eye blink could suggest an unavailable attack or block. The gaze meter now carries the guard warning until recovery. While a dodge is underway the warning says Dodging, then returns to Step clear as steering resumes. EyeCue and GuardBreakHint cover both input modes.
+
 ## Supplies beside a brother or seal
 
 Aiming at the entrance barrel could wake Talpor. On Floor VI the seal beside a pick could open instead of searching. ReachSupply checks both turns. PlateRepeat checks a quick second tap over the seal after the pick disappears.
