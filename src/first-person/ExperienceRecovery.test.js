@@ -139,3 +139,34 @@ test('A stale level cannot replay an award corroborated by XP and all four broth
     assert.deepEqual(Array.from(restored.s.party,m=>m.max),limits);
   }
 });
+
+test('Text level and three matching brothers survive a broken HP cap without duplicate awards',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  const limits=Array.from(game.s.party,m=>m.max);
+  for(const slot of [saveId,checkpoint])for(const index of [1,2,3,4]){
+    const state=JSON.parse(JSON.stringify(game.s));
+    state.lv='5';
+    state.xp='18000';
+    state.party[index].max=0;
+    const restored=await resume(state,slot);
+    assert.equal(restored.s.lv,5);
+    assert.equal(restored.s.xp,18001);
+    restored.xp(1);
+    assert.deepEqual(Array.from(restored.s.party,m=>m.max),limits);
+  }
+});
+
+test('A text level cannot override conflicting or insufficient health evidence',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  for(const [lv,broken] of [['9',[1]],['5',[1,2]]]){
+    const state=JSON.parse(JSON.stringify(game.s));
+    state.lv=lv;
+    state.xp='18000';
+    for(const index of broken)state.party[index].max=0;
+    const restored=await resume(state);
+    assert.equal(restored.s.lv,4);
+    assert.equal(restored.s.xp,18000);
+  }
+});

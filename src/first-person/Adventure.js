@@ -97,6 +97,17 @@
       member.max=Math.max(member.hp,earned);
     });
   }
+  function matchesPartialRoster(party,level){
+    const gain=(level-3)*brotherHPGain;
+    let matches=0;
+    for(let i=1;i<party.length;i++){
+      const member=party[i];
+      if(member.max<=0||member.max<member.hp)continue;
+      if(member.max!==roster[i].hp+gain)return false;
+      matches++;
+    }
+    return matches===3;
+  }
   function levelFromBrothers(party){
     // Vigor changes Macar's maximum HP. Only the brothers have a fixed
     // gain, including spirits who have not yet been raised.
@@ -111,7 +122,13 @@
     // Apply the same earned minimum to numeric and legacy text counters.
     // A missing level can otherwise replay HP awards on the next XP gain.
     const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
-    const rosterLevel=levelFromBrothers(state.party);
+    let rosterLevel=levelFromBrothers(state.party);
+    // A single unreadable cap can hide an earned level in a legacy save.
+    // Require the text level and all three remaining brothers to agree.
+    if(rosterLevel===3&&typeof state.lv==='string'&&/^(?:[4-9]|10)$/.test(state.lv)){
+      const candidate=Number(state.lv);
+      if(matchesPartialRoster(state.party,candidate))rosterLevel=candidate;
+    }
     const level=validLevel?state.lv:rosterLevel;
     const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
     const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
