@@ -1958,6 +1958,19 @@ async function checkResetKeyboard(p,vp){
   await p.keyboard.press('Enter');
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' held Enter keeps reset pending and fresh Enter cancels');
+  await p.keyboard.down('Space');
+  try{
+    await p.keyboard.press('Escape');
+    await p.waitForSelector(reset,{visible:true});
+    await p.focus(reset);
+    await p.keyboard.down('Space');
+  }finally{await p.keyboard.up('Space');}
+  if(!await p.$('#modal.menu[open]'))throw Error('Held Space activated Reset after pausing');
+  await p.keyboard.press('Space');
+  await p.waitForSelector('#modal.reset[open]',{timeout:5000});
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('#modal').open);
+  console.log('PASS '+vp+' held Space ignored and fresh Space activates Reset');
 }
 // Simulate a failed first draw on a healthy canvas. Do not destroy the
 // actual GPU context or rebuild resources during this UI recovery check.
