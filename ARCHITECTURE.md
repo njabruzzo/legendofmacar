@@ -1,5 +1,7 @@
 # Architecture
 
+RetreatWindow on codex/retreat-window applies the same overlapping stagger and recovery clocks to caster and fire giant retreats as to pursuit. Cooldowns still advance for the whole frame. In the 480-encounter matrix only floor IV mixed seeds 508, 642 and 1178 changed, each taking 20 ms longer.
+
 GuardAim on codex/guard-aim-tracking keeps pursuer aim active while a defensive hint owns the text. The usual visibility test still excludes orcs behind pillars.
 
 Free look · FlankSwipe on codex/flank-strike-swipe checks the gap between close target acquisition and the wider maul swing. During a swipe the HUD compares the indicated foe’s direction and aim against the existing attack rules. It refreshes the arrow when the target changes sides or leaves the swing.
