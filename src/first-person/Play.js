@@ -1106,8 +1106,8 @@
     // Close acquisition can show a hostile reticle above a short foe.
     if(b&&e&&!g.locked&&distance<=3&&!threat&&!g.suspended(e)){
       pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
-      // Close acquisition extends just beyond the Rune cone.
-      if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
+      // A sideways swipe can also leave a melee target between HUD ticks.
+      pitchCue.turn=horizontalCue(p,e,distance);
     }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
