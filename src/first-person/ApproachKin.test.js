@@ -152,3 +152,175 @@ for(const coarse of [false,true])test('Golden eggs show guards, approach and a s
   assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
   assert.doesNotMatch(elements.prompt.innerHTML,/Gather the golden eggs/);
 });
+
+for(const coarse of [false,true])test('Chapel guidance follows the crown choice through tooth pickup, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const altar=g.items.find(o=>o.act==='crown'),ix=altar.ix;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:altar.x,y:altar.y+d,yaw:0});
+    frame(80);
+  };
+  // Keep both skeletons away from the south entrance.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:35.4-i,y:-3});
+  listeners.keydown({key:'c',preventDefault(){}});
+  face(4);
+  assert(!g.s.combat&&!g.approach());
+  assert.match(elements.hint.innerHTML,/Altar guarded · Clear the hall/);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.floor.cleared.push(ix);
+  g.floor.foes[ix]=[];
+  const guidance=/Move closer to (examine the crown|take the tooth)|Altar guarded/;
+  for(const [act,hint,label] of [
+    ['crown',/Move closer to examine the crown/,/Examine the crown/],
+    ['tooth',/Move closer to take the tooth/,/Take the tooth/]
+  ]){
+    face(6.1);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    face(6);
+    assert(g.world.clear(g.p,altar));
+    assert.match(elements.hint.innerHTML,hint);
+    g.p.yaw+=.16;
+    frame(80);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    face(2.71);
+    assert.match(elements.hint.innerHTML,hint);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    g.command('use');
+    assert.notEqual(g.fx.panel,'crown');
+    assert(!g.s.found.includes(g.data.quest.id));
+    face(2.69);
+    assert.equal(g.nearby()?.act,act);
+    assert.match(elements.prompt.innerHTML,label);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    g.command('use');
+    if(act==='crown'){
+      assert.equal(g.fx.panel,'crown');
+      g.command('crown',coarse?'wear':'break');
+    }
+  }
+  assert(g.s.found.includes(g.data.quest.id));
+  for(const d of [4,2]){
+    face(d);
+    assert.doesNotMatch(elements.hint.innerHTML,guidance);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Examine the crown|Take the tooth/);
+  }
+});
+
+for(const coarse of [false,true])for(const [floor,act,name] of [
+  [8,'hammer','Hammer'],[9,'anvil','Anvil']
+])test('Holy '+name+' shows guards and approach until claimed, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+  const relic=g.items.find(o=>o.act===act),ix=relic.ix,id=g.data.quest.id;
+  const hint=new RegExp('Move closer to claim the Holy '+name),label=new RegExp('Claim the Holy '+name);
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:relic.x,y:relic.y+d,yaw:0});
+    frame(80);
+  };
+  // Keep the living guards away from the south entrance.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:g.area.x-3.5,y:g.area.y-3.4+i});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [4,2.5]){
+    face(d);
+    assert(!g.s.combat&&!g.approach());
+    assert.match(elements.hint.innerHTML,/Guarded · Clear the hall first/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.alert(ix);
+  face(4);
+  assert(g.s.combat);
+  assert.doesNotMatch(elements.hint.innerHTML,/Guarded · Clear the hall first|Move closer to claim/);
+  for(const m of g.floor.foes[ix])m.hp=0;
+  g.cleanup();
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(6);
+  assert(g.world.clear(g.p,relic));
+  assert.match(elements.hint.innerHTML,hint);
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(2.71);
+  assert.match(elements.hint.innerHTML,hint);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  g.command('use');
+  assert(!g.s.found.includes(id));
+  face(2.69);
+  assert.match(elements.prompt.innerHTML,label);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  g.command('use');
+  assert(g.s.found.includes(id));
+  if(act==='hammer')assert(g.s.gear.includes(id));
+  for(const d of [4,2]){
+    face(d);
+    assert.doesNotMatch(elements.hint.innerHTML,/Guarded · Clear the hall first|Move closer to claim/);
+    assert.doesNotMatch(elements.prompt.innerHTML,label);
+  }
+});
+
+for(const coarse of [false,true])test('Floor X altar guides the approach without preparing or striking from afar, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=10;n++){g.floor.lever=true;g.travel(n);}
+  const altar=g.items.find(o=>o.act==='ritual'),ix=altar.ix;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:altar.x,y:altar.y+d,yaw:0});
+    frame(80);
+  };
+  // Leave the King and escort alive but out of the sightline.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:g.area.x-2.5,y:g.area.y-3+i*1.5});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [4,2.5]){
+    face(d);
+    assert.equal(elements.hint.innerHTML,'Altar guarded · Clear the hall');
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.alert(ix);
+  face(4);
+  assert(g.s.combat);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  for(const m of g.floor.foes[ix])m.hp=0;
+  g.cleanup();
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  face(6);
+  assert.equal(elements.hint.innerHTML,'Altar · Need both relics');
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  // Look directly at the altar through the north-east pillar.
+  const x=21.2,y=-4.9;
+  Object.assign(g.p,{x,y,yaw:Math.atan2(altar.x-x,y-altar.y)});
+  frame(80);
+  assert(!g.world.clear(g.p,altar));
+  assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+  g.s.found.push(coarse?'holy_hammer':'holy_anvil');
+  g.refresh();
+  face(4);
+  assert.equal(elements.hint.innerHTML,coarse?'Altar · Need Holy Anvil':'Altar · Need Holy Hammer');
+  g.s.found.push(coarse?'holy_anvil':'holy_hammer');
+  g.refresh();
+  for(const [hint,label] of [
+    ['Move closer to prepare the altar',/Prepare the altar/],
+    ['Move closer to the prepared altar',/Strike with the Holy Hammer/]
+  ]){
+    face(2.71);
+    assert.equal(elements.hint.innerHTML,hint);
+    assert.equal(g.nearby(),null);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    const prepared=g.s.flags.set;
+    g.command('use');
+    assert.equal(g.s.flags.set,prepared);
+    assert.equal(g.s.smashes,0);
+    face(2.69);
+    assert.match(elements.prompt.innerHTML,label);
+    assert.doesNotMatch(elements.hint.innerHTML,/altar/i);
+    g.command('use');
+  }
+  assert.equal(g.s.smashes,1);
+});

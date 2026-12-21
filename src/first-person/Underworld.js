@@ -19,6 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
+  const guidedLandmarks=new Set(['pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -52,8 +53,8 @@
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
   // A clear corridor can still have a chest or quest item across its
   // approach. Check the same footprints as slide before signalling a turn.
-  function itemInPath(g,towards){
-    const p=g.p,dx=towards.x-p.x,dy=towards.y-p.y;
+  function itemInPath(g,towards,p=g.p){
+    const dx=towards.x-p.x,dy=towards.y-p.y;
     const length2=dx*dx+dy*dy;
     if(!length2)return false;
     // slide resolves X before Y. The intermediate step can stray from
@@ -67,6 +68,33 @@
       if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return item;
     }
     return false;
+  }
+  function clearAisle(g,a,b){
+    return g.world.clear(a,b,.29)&&!itemInPath(g,b,a);
+  }
+  // The side of a quest item may be clear while a pier blocks the
+  // approach. Follow the outside aisle to a clear line back to centre.
+  function aisleRoute(g,area,approach,axis='x'){
+    const cross=axis==='x'?'y':'x';
+    // Leave the inner route alone when the player can sidestep towards the centre.
+    if(clearAisle(g,g.p,{[axis]:area[axis],[cross]:g.p[cross]}))return;
+    for(const post of area.posts){
+      const side=Math.sign(post[axis]-area[axis]),radius=post.r+.29;
+      const pierOffset=side*(g.p[axis]-post[axis]);
+      // On the fallback route the player may have rounded the centre of
+      // the pier already, but still be behind its inner edge.
+      const outside=Math.sign(post[cross]-area[cross])*(g.p[cross]-post[cross]);
+      if(pierOffset < -radius||outside < (axis==='x'?0:-radius))continue;
+      // Leave enough space to round the corner on a sprint step.
+      const edge=post[axis]+side*Math.max(pierOffset,radius+.4);
+      const turn={[axis]:edge,[cross]:g.p[cross]},end={[axis]:edge,[cross]:area[cross]};
+      if(!g.world.free(turn.x,turn.y)||!g.world.free(end.x,end.y)||
+        !clearAisle(g,g.p,turn)||!clearAisle(g,turn,end)||!clearAisle(g,end,area))continue;
+      const leg=(point,next)=>({...approach,towards:point,waypoint:point,
+        remaining:dist(point,next.waypoint)+next.remaining,aisle:next,cross});
+      const aisle=leg(end,approach);
+      return pierOffset>=radius+.15?aisle:leg(turn,aisle);
+    }
   }
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
@@ -315,8 +343,8 @@
       }
       return false;
     }
-    function clear(a,b){
-      const dx=b.x-a.x,dy=b.y-a.y,steps=Math.ceil(dist(a,b)*4),r=.025;
+    function clear(a,b,r=.025){
+      const dx=b.x-a.x,dy=b.y-a.y,steps=Math.ceil(dist(a,b)*4);
       if(steps===1){
         const room=cell(a.x,a.y);
         return !room||!hitsObstacle(room,a,b,dx,dy,r);
@@ -996,12 +1024,12 @@
       }
       return best;
     }
-    altarPrompt(){
+    altarPrompt(ready=actions.ritual[1]){
       const hammer=this.s.found.includes('holy_hammer'),anvil=this.s.found.includes('holy_anvil');
       if(!hammer&&!anvil)return 'Altar · Need both relics';
       if(!hammer)return 'Altar · Need Holy Hammer';
       if(!anvil)return 'Altar · Need Holy Anvil';
-      return actions.ritual[1];
+      return ready;
     }
     landmarks(){
       const f=this.floor,out=[];
@@ -1113,6 +1141,12 @@
           if(this.world.free(via.x,via.y)&&!itemInPath(this,via)){
             this.guide={...approach,towards:via,waypoint:via,remaining:dist(via,area)+approach.remaining,via:approach};
           }
+        }
+        if(!this.world.clear(this.p,this.guide.towards,.29)){
+          // Behind the arrival lift, walk() already replans the crosswise leg.
+          const behindLift=area.ix===0&&this.p.y>area.anchor.y;
+          const aroundItem=this.guide.via&&aisleRoute(this,area,approach);
+          this.guide=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'))||this.guide;
         }
       }else this.guide=next;
     }
@@ -1428,9 +1462,11 @@
       return this.clearPropRim(prop,d);
     }
     distantLandmark(){
-      // Identify a visible reward without extending Use.
-      const act=this.room.action;
-      if((act!=='pixie'&&act!=='ore'&&act!=='eggs')||!this.active())return null;
+      // Identify a visible landmark without extending Use.
+      // The Chapel holds a tooth after either choice about the crown.
+      if(!guidedLandmarks.has(this.room.action))return null;
+      const act=this.active();
+      if(!act)return null;
       const target=this.area.anchor,p=this.p,d=dist(p,target);
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
@@ -1946,7 +1982,13 @@
         this.guidance();
       }
       const guide=this.guide;
-      if(guide?.via){
+      if(guide?.aisle){
+        // Keep a steering margin at the first turn. Someone already
+        // walking down the aisle can skip a missed corner.
+        const turn=guide.towards,next=guide.aisle;
+        const passed=!next.aisle||Math.abs(p[guide.cross]-a[guide.cross])<Math.abs(turn[guide.cross]-a[guide.cross])-.25;
+        if(dist(p,turn)<.25||(passed&&clearAisle(this,p,next.towards)))this.guide=next;
+      }else if(guide?.via){
         if(!itemInPath(this,a))this.guide=guide.via;
       }else if(guide?.afterTurn){
         // Allow an early turn into the clear lane without sending the
