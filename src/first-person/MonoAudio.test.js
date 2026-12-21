@@ -41,9 +41,44 @@ function listen(stereo){
   if(stereo)assert.equal(out.pan.value,-.7);
   hit.onended();
   assert.ok(!hit.to&&!filter.to&&!gain.to&&(!stereo||!out.to));
+  if(stereo)for(const failure of ['create','pan','connect']){
+    const broken=node();
+    sound.createStereoPanner=()=>{
+      if(failure==='create')throw Error(failure);
+      if(failure==='pan')Object.defineProperty(broken.pan,'value',{set(){throw Error(failure);}});
+      if(failure==='connect')broken.connect=function(bus){this.to=bus;throw Error(failure);};
+      return broken;
+    };
+    ctx.noise(.23,1380,.095);
+    const cue=sources.at(-1),lowpass=cue.to;
+    assert.ok(cue.started,failure);
+    const envelope=lowpass.to;
+    assert.equal(envelope.to,buses.effects);
+    assert.ok(!broken.to);
+    cue.onended();
+    assert.ok(!cue.to&&!lowpass.to&&!envelope.to);
+  }
+  const create=sound.createBufferSource;
+  sound.createStereoPanner=node;
+  sound.createBufferSource=()=>{
+    const cue=create();
+    cue.stop=function(time){
+      if(time!==undefined){
+        this.chain=[this.to,this.to.to,this.to.to.to];
+        throw Error('schedule');
+      }
+      this.stopped=true;
+    };
+    return cue;
+  };
+  ctx.noise(.16,710,.84);
+  const failed=sources.at(-1);
+  assert.ok(failed.started&&failed.stopped&&!failed.onended&&!failed.to);
+  assert.ok(failed.chain.every(part=>!part.to));
+  const count=sources.length;
   opts.sound=false;g.time=20;
   ctx.noise(.18,2400,.48);ctx.soundscape();
-  assert.equal(sources.length,2);assert.equal(voices.length,9);
+  assert.equal(sources.length,count);assert.equal(voices.length,9);
 }
 listen(true);listen(false);
 console.log('Mono and stereo combat effects, ambience and brother signals follow the mixer and mute.');
