@@ -903,12 +903,13 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
-  let shownTracking=null,waitingForMaul=false;
+  let shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
   function hud(threat=g.incoming()){
     pitchCue=null;
+    shownSight=g.sightRevision;
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=mouse.dragChanged=false;
@@ -2298,6 +2299,7 @@
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
     // Check one pursuer during a vertical correction, including overshoots.
+    else if(g.s.combat&&shownSight!==g.sightRevision)hud();
     else if(pitchCueChanged())hud();
     // Check the displayed foe without scanning the encounter between HUD ticks.
     else if(unlockedFoe&&reachBand(dist(g.p,unlockedFoe))!==shownReach)hud();
