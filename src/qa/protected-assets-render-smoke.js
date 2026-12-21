@@ -3239,8 +3239,18 @@ async function runExpedition(base,vp,browser){
       rune.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
       if(!document.querySelector('#modal[open] [data-cmd="power"][data-arg="0"]'))
         throw Error('Late Rune shortcut dismissed the spell picker');
+      const dodge=document.querySelector('#actions [data-cmd="dodge"]');
+      dodge.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+      if(!document.querySelector('#modal[open] [data-cmd="power"][data-arg="0"]'))
+        throw Error('Late Dodge dismissed the spell picker');
+      for(const cmd of ['attack','guard']){
+        document.querySelector('#actions [data-cmd="'+cmd+'"]').click();
+        if(!document.querySelector('#modal[open] [data-cmd="power"][data-arg="0"]'))
+          throw Error('Late '+cmd+' dismissed the spell picker');
+      }
     });
     console.log('PASS '+vp+' late Rune shortcut leaves Spells open');
+    console.log('PASS '+vp+' late Dodge preserves Spells');
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     if(vp==='phone'){

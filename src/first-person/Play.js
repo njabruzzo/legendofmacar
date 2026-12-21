@@ -1757,6 +1757,8 @@
       return;
     }
     if(!g||sceneLost)return;
+    // Late HUD activations must leave the current decision paused.
+    if(panel&&(cmd==='attack'||cmd==='guard'||cmd==='lock'||cmd==='dodge'||cmd==='use'))return;
     if(cmd==='forge'&&arg==='shop'&&panel!=='shop')return;
     if(cmd==='camp'&&arg==='pack'&&panel!=='pack')return;
     if(cmd==='pack'&&arg==='camp'&&(panel!=='camp'||detail!=='pack'))return;
@@ -1913,7 +1915,7 @@
     // A zero-detail native click can come from a keyboard or assistive
     // technology. Pointer presses already have their own guard owner.
     if(cmd==='guard'){
-      if(!panel&&!g.s.dead&&!g.s.won)pendingGuard.add('assistive');
+      pendingGuard.add('assistive');
       return;
     }
     // Strike commits its target immediately, before the next movement tick.
