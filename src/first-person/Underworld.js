@@ -2886,6 +2886,7 @@
         const seconds=boltContact(b,p,b);
         if(beforeExpiry(seconds,b.life))consider(b,seconds,2.8,b,seconds);
       }
+      if(best?.spell)best.withinDodge=beforeExpiry(best.seconds,dodgeDuration);
       return best;
     }
     canLaunchBolt(m){

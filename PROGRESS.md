@@ -1,6 +1,6 @@
 # Current development state
 
-21 December · RearThreat checks a rear sweep while aiming at a target five metres ahead. Touch and keyboard hints switch from Dodge to Step clear as stamina falls and restore rune advice when the swing ends.
+21 December · RearThreat and SpellWindow check a rear sweep and a bolt while aiming five metres ahead. A bolt interrupts ranged advice when a dodge would last through impact. The cue updates on the next frame and clears when the threat ends.
 
 21 December · FlankStrike checks both sides of the maul sweep on touch and keyboard, including low stamina, incoming attacks and recovery. Check a moving enemy crossing the reticle on a physical phone.
 

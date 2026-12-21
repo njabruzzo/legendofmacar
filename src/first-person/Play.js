@@ -1053,7 +1053,7 @@
       b&&!e&&reachable&&!threat&&!g.heldStrikeDelay?
         (angle(bearing(p,target)-p.yaw)<0?'↖':'↗')+(coarse?' Tap Strike':' 1  Strike'):
       offTarget?offTarget:
-      defense&&(!atRange||!threat.spell)?defense:
+      defense&&(!atRange||!threat.spell||threat.withinDodge)?defense:
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
       atRange&&castingWait?'Rune recovery · '+(castingWait/10).toFixed(1)+' s':
@@ -2241,6 +2241,7 @@
       const next=g.incoming();
       // Two attackers can share every label while their warning bars differ.
       if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
+        next?.withinDodge!==shownThreat?.withinDodge||
         next?.guardable!==shownThreat?.guardable||next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
     }
     drawScene();
