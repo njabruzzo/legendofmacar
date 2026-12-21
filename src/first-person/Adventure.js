@@ -167,6 +167,13 @@
       found:[],altar:[],flags:{},floors:{1:blankFloor()},combat:null,dead:false,won:false,smashes:0,
       log:[opening]};
   }
+  // The prepared altar after the King's defeat already holds both relics.
+  // The last escort's identity can establish victory after inventory recovery.
+  function restoreAltarRelics(state){
+    if(!state.flags.set||!state.floors[10]?.boss||!Array.isArray(state.found))return;
+    for(const id of ['holy_hammer','holy_anvil'])if(!state.found.includes(id))state.found.push(id);
+    if(!state.gear.includes('holy_hammer'))state.gear.push('holy_hammer');
+  }
   function onlyEscorts(hall,group,boss){
     return group.length>0&&group.every(m=>m?.key!==boss&&hall.foes.includes(m?.key));
   }
@@ -283,11 +290,7 @@
         // Keep the chosen weapon. Gear alone cannot establish quest progress.
         if(Array.isArray(state.found)){
           const hammer='holy_hammer';
-          // The prepared altar after the King's defeat already holds both
-          // relics. A missing inventory record must not send the party back.
-          if(state.flags.set&&state.floors[10]?.boss){
-            for(const id of [hammer,'holy_anvil'])if(!state.found.includes(id))state.found.push(id);
-          }
+          restoreAltarRelics(state);
           if(state.found.includes(hammer)){
             if(!state.gear.includes(hammer))state.gear.push(hammer);
           }else if(state.gear.includes(hammer)){
@@ -346,6 +349,7 @@
       const boss=this.data.boss?.key;
       if(boss&&room.foes.includes(boss)&&onlyEscorts(room,this.floor.foes[room.ix],boss)){
         this.floor.boss=true;
+        if(this.s.n===10)restoreAltarRelics(this.s);
       }
     }
     get floor(){ return this.s.floors[this.s.n]; }
