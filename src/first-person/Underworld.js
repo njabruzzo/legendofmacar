@@ -2779,6 +2779,9 @@
         }
         // Recovery is committed even if another effect shortens the cooldown.
         if(m.recovery||m.stagger)return;
+        // An aligned attacker can commit at release. Turning toward Macar
+        // uses only the time remaining after both locks expire.
+        const turnTime=Math.max(0,dt-movementDelay);
         // Hold the central eye still. A close fighter can still be bitten.
         // Leave time for a complete eye-ray windup before reopening.
         if(m===this.tyrant&&m.gaze){
@@ -2826,7 +2829,7 @@
           // Finish turning before committing a telegraph. An actor coming out
           // of a flank must not snap instantly to face a new target bearing.
           const targetYaw=bearing(m,p);
-          m.yaw=turnTowards(m.yaw,targetYaw,dt,7);
+          m.yaw=turnTowards(m.yaw,targetYaw,turnTime,7);
           if(Math.abs(angle(targetYaw-m.yaw))>1e-7)return;
           const cast=ranged&&d>reach;
           // Punish a raised guard with a slower, costlier blow. A timed
@@ -2849,7 +2852,7 @@
           this.retreatStep(m,d,dt,5);return;
         }
         if(sight&&d<reach-.24){
-          m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
+          m.yaw=turnTowards(m.yaw,bearing(m,p),turnTime,7);return;
         }
         if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         // Older saves can lack a sighting. Keep the search clock running
