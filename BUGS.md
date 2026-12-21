@@ -708,3 +708,7 @@ The Pack put its cooldown below equipment while urgent drinks appeared above it.
 ## Held Dodge during pause
 
 ConfirmKeys checks that repeated Space cannot arm a newly focused dialog button. Fresh Space still activates the button. Verify with keyboard focus on Reset and cancel the confirmation.
+
+## Missing party health limit
+
+HealthLimitRecovery checks two loads after one missing or null HP limit with a numeric level. Preserve current health and inventory. Multiple missing limits, missing current health, a missing level or an object limit still use backup recovery and retain the rejected bytes.

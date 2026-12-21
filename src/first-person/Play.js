@@ -92,13 +92,16 @@
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
       !Array.isArray(s.party)||s.party.length!==kin.length||
-      !s.party.every(p=>record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.max)&&
+      !s.party.every(p=>record(p)&&Number.isFinite(p.hp)&&(p.max==null||Number.isFinite(p.max))&&
         Array.isArray(p.stats)&&p.stats.length===6&&p.stats.every(Number.isFinite))||
       (s.combat&&!record(s.combat))||
       !record(s.floors)||!record(s.bag)||!record(s.flags)||
       !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
       !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||
       !equipped(s.weapon,'hammer')||!equipped(s.armor,'shield'))return false;
+    // Only reconstruct a single absent cap from an intact numeric level.
+    if(s.party.some(p=>p.max==null)&&(!Number.isInteger(s.lv)||s.lv<3||s.lv>10||
+      s.party.filter(p=>p.max==null).length!==1))return false;
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
       // Legacy slots can omit these maps. Primitives throw on the first room update.
@@ -111,7 +114,14 @@
     const copy={...state};delete copy._retry;return copy;
   }
   function loadState(state){
-    try{return valid(state)?new Expedition(book,cleanState(state)):null;}catch(e){return null;}
+    try{
+      if(!valid(state))return null;
+      const saved=cleanState(state);
+      // Use the existing zero-limit repair without altering the source slot.
+      if(saved.party.some(p=>p.max==null))
+        saved.party=saved.party.map(p=>p.max==null?{...p,max:0}:p);
+      return new Expedition(book,saved);
+    }catch(e){return null;}
   }
   function rememberSafe(state,kind='beforeFight'){
     lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
