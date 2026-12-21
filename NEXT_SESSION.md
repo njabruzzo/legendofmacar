@@ -1,5 +1,7 @@
 # Resume development
 
+KeyboardPauseTouch checks an interrupted Dodge across keyboard pauses. Verify on a touchscreen laptop that switching windows while holding Dodge leaves stamina unchanged on return.
+
 FallenBolt checks that a fallen shaman with spaces around its saved model key keeps one airborne bolt across reload. Verify a second save during flight and confirm the release record clears on impact.
 
 FlankRecovery checks the first usable maul frame with no runes. Verify the same turn under Eye Tyrant suppression and confirm defense warnings take priority.
