@@ -494,11 +494,39 @@ async function checkOpeningMaul(p){
   }
 }
 
+async function checkBehindAwakening(p,vp){
+  const original=p.viewport();
+  const sizes=vp==='phone'?[[320,480],[320,568]]:[[1024,768],[1280,900]];
+  await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
+  await p.keyboard.press('o');
+  try{
+    for(const [width,height] of sizes){
+      await p.setViewport({...original,width,height});
+      await p.evaluate(()=>{
+        const use=document.querySelector('#game.behind #prompt > .awaken:only-child');
+        if(!use)throw Error('Missing Behind Macar awakening prompt');
+        const rect=use.getBoundingClientRect();
+        const reticle=document.querySelector('#reticle').getBoundingClientRect();
+        const compass=document.querySelector('#compass').getBoundingClientRect();
+        const story=document.querySelector('.touch #notice.arrival')?.getBoundingClientRect();
+        if(rect.bottom>=reticle.top||rect.top<=compass.bottom||story?.bottom>=rect.top||
+           !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+          throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
+      });
+    }
+  }finally{
+    await p.setViewport(original);
+    await p.keyboard.press('o');
+  }
+  console.log('PASS '+vp+' Behind Macar awakening clears reticle and compass');
+}
+
 async function checkFirstAwakening(p,vp){
   await p.waitForFunction(()=>document.querySelector('#compass[role="img"]')?.ariaLabel?.includes('Pordum,'),
     {timeout:5000});
   console.log('PASS '+vp+' compass names Pordum');
   if(vp==='phone')await checkOpeningMaul(p);
+  await checkBehindAwakening(p,vp);
   await p.evaluate(()=>{
     if(document.querySelectorAll('#party .member.fallen').length!==4)throw Error('Expected four fallen brothers');
     const draw=MacarFigures.draw;
