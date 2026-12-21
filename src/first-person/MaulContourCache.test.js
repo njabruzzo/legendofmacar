@@ -144,3 +144,29 @@ for(let i=0;i<160;i++){
 }
 assert.equal(planarChecks,3200);
 console.log(planarChecks+' wide-aim planar facing comparisons passed');
+
+// Projected ring centers are consumed by the animated cloth folds.
+ // Check their precise camera transform and independence from later meshes.
+{
+  const unproject=(p,z)=>[(p.x-640)*z/900,(p.y-480)*z/900,z];
+  const expected=(start,end,t)=>{
+    const [x,y,z]=start.map((v,i)=>v+t*(end[i]-v));
+    return [640+900*x/z,480+900*y/z];
+  };
+  for(let i=0;i<=40;i++){
+    const t=i/40,rig=pose({remaining:timing.duration*t,blocking:1-t,time:t});
+    aimPose(rig,70*Math.sin(i),-40*Math.cos(i),.25*Math.cos(i),.8);
+    for(let j=0;j<2;j++){
+      const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+      const e=unproject(elbow,elbow.z??1.35),h=unproject(hand,1.3);
+      const shoulder=unproject({x:left?450:1240,y:1080},1);
+      const upper=upperArmMesh(elbow,left,false,j),lower=forearmMesh(hand,elbow,false,j+2);
+      assert.deepEqual(upper.centers,[-.13,0,.22,.56,1].map(t=>expected(e,shoulder,t)));
+      assert.deepEqual(lower.centers,[.53,.72,.94,1.08].map(t=>expected(h,e,t)));
+      const snapshot=JSON.stringify(upper.centers);
+      upperArmMesh({x:640,y:480,z:1.7},!left,false,j);
+      assert.equal(JSON.stringify(upper.centers),snapshot);
+    }
+  }
+  console.log('164 exact projected center paths; 82 retained center checks');
+}

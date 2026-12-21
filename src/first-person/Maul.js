@@ -273,18 +273,21 @@
       directions[j+1]=c*u[1]+s*v[1];
       directions[j+2]=c*u[2]+s*v[2];
     }
-    const centers=[],rings=[],faces=[];
-    for(const [t,width] of profile){
-      const center=[start[0]+t*delta[0],start[1]+t*delta[1],start[2]+t*delta[2]];
+    // Fixed-size rings and directly projected centers avoid transient
+    // arrays and a second center pass. Keep every mesh independently owned.
+    const centers=new Array(profile.length),rings=new Array(profile.length),faces=[];
+    for(let k=0;k<profile.length;k++){
+      const [t,width]=profile[k];
+      const x=start[0]+t*delta[0],y=start[1]+t*delta[1],z=start[2]+t*delta[2];
       // Author the sleeve at a fixed reference depth. Its physical girth
       // must not grow as the elbow moves farther from the camera.
       const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
-      centers.push(center);
-      const ring=[];
-      for(let j=0;j<directions.length;j+=3){
-        ring.push([center[0]+radius*directions[j],center[1]+radius*directions[j+1],center[2]+radius*directions[j+2]]);
+      centers[k]=[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
+      const ring=new Array(armSides);
+      for(let i=0,j=0;i<armSides;i++,j+=3){
+        ring[i]=[x+radius*directions[j],y+radius*directions[j+1],z+radius*directions[j+2]];
       }
-      rings.push(ring);
+      rings[k]=ring;
     }
     // Project each shared ring vertex once, rather than once per visible face.
     const contourPaint=!includeNormals&&Number.isInteger(outlineSlot)&&outlineSlot>=0&&outlineSlot<limbContours.length;
@@ -343,9 +346,9 @@
     if(contourPaint){
       const outline=contourIndices(outlineSlot,rings.length,mask).map(loop=>loop.map(index=>
         projectArm(rings[Math.floor(index/armSides)][index%armSides])));
-      return {centers:centers.map(projectArm),rings,outline};
+      return {centers,rings,outline};
     }
-    return {centers:centers.map(projectArm),rings,faces};
+    return {centers,rings,faces};
   }
   function drawUpperArm(ctx,elbow,left){
     // The visible faces form a consistently wound silhouette. Fill them
