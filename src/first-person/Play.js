@@ -2304,8 +2304,10 @@
         const sneak=!!tap&&e.timeStamp>=tap.at&&e.timeStamp-tap.at<=300&&Math.hypot(x-tap.x,y-tap.y)<=36;
         mouse.stride=null;
         thumb={id:e.pointerId,x,y,at:e.timeStamp,sneak,canTap:!sneak};
-        stick.className=sneak?'sneak':'';
-        stick.style.left=x+'px';stick.style.top=y+'px';
+        stick.className=sneak?'sneak':'active';
+        // Clamp the display only. Gesture distances still use the contact point.
+        stick.style.left='max(var(--stick-min-x, 0px), '+x+'px)';
+        stick.style.top=y+'px';
       }
       return;
     }

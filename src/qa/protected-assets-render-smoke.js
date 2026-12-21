@@ -1443,9 +1443,31 @@ async function checkPartyStick(p,vp){
       try{
         await touch.move(x,y-42);
         await p.waitForFunction(()=>document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+        if(width===320)await p.evaluate(()=>{
+          const ring=document.querySelector('#stick'),knob=ring.querySelector('span');
+          for(const el of [ring,knob]){
+            const style=getComputedStyle(el);
+            if(style.backgroundColor!=='rgba(0, 0, 0, 0)'||style.pointerEvents!=='none')
+              throw Error('Held stick covers the weapon or intercepts touch');
+          }
+        });
         if(width===1024)await checkMovingDodge(p);
         if(width===800)await checkThumbRelease(p,touch,x,y);
       }finally{if(width!==800)await touch.end();}
+      if(width===320){
+        const edge=await p.touchscreen.touchStart(16,y);
+        try{
+          await edge.move(16,y-42);
+          await p.waitForFunction(()=>document.querySelector('#stick span').style.transform!=='',{timeout:5000});
+          await p.evaluate(()=>{
+            const ring=document.querySelector('#stick'),knob=ring.querySelector('span');
+            if(ring.getBoundingClientRect().left<0||knob.getBoundingClientRect().left<0)
+              throw Error('Left edge clips the held stick');
+          });
+        }finally{await edge.end();}
+        await p.waitForFunction(()=>!document.querySelector('#stick').className&&
+          getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});
+      }
     }
     console.log('PASS narrow phone joystick clears five portraits and accepts touch');
     console.log('PASS tablet joystick clears full party and accepts a native touch drag');
