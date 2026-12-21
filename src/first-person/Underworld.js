@@ -2840,6 +2840,8 @@
           if(!cast&&overlapsMelee(m,duration,this.mobs,defense))return;
           // A close ambush can reach windup without a pursuit step.
           m.turnToChase=false;
+          // Committing the attack completes the turn, even if pursuit ends mid-swing.
+          m.pivoting=false;
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
