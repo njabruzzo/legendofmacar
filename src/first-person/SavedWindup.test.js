@@ -127,3 +127,26 @@ test('A pending defeat leaves the first forward step clear',()=>{
     assert.equal(g.p.y,hp?y:y-.05);
   }
 });
+
+for(const [aim,facesPlayer] of [[13e18,false],[2e18,true]]){
+  test('Restored slam follows its visible heading at '+aim+' radians',()=>{
+    const g=resume({aim}),[m]=g.mobs;
+    const hp=g.s.party[0].hp;
+    assert.equal(!!g.incoming(),facesPlayer);
+    assert.equal(m.yaw,Math.atan2(Math.sin(aim),Math.cos(aim)));
+    assert.equal(m.aim,m.yaw);
+    g.roll=()=>20;
+    g.enemyStep(m,.25);
+    assert.equal(m.hits,1);
+    assert.equal(g.s.party[0].hp<hp,facesPlayer);
+  });
+}
+
+test('A restored enemy can turn on the first step after an oversized saved heading',()=>{
+  const yaw=13e18;
+  const g=resume({yaw,wind:0,aim:null}),[m]=g.mobs;
+  const start=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+  g.enemyStep(m,.02);
+  assert.ok(Math.abs(Math.abs(m.yaw-start)-.14)<1e-8);
+  assert.equal(m.wind,0);
+});

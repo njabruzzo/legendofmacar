@@ -475,6 +475,9 @@
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
   function restoreWindup(m){
     if(!Number.isFinite(m.aim))delete m.aim;
+    // A very large saved angle can swallow the entire player bearing
+    // during subtraction. Reduce it before restoring the pose and hit arc.
+    else if(Math.abs(m.aim)>tau)m.aim=angle(m.aim);
     if(m.hp<=0){m.wind=0;m.casting=false;return;}
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
@@ -754,6 +757,7 @@
             if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
+          else if(Math.abs(m.yaw)>tau)m.yaw=angle(m.yaw);
           if(m.travelled!=null&&(!hasStridePrecision(m.travelled)||m.travelled<0))m.travelled=0;
           if(m.backstepDistance!=null&&(!Number.isFinite(m.backstepDistance)||
             m.backstepDistance<0||m.backstepDistance>(m.travelled||0)))delete m.backstepDistance;

@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · SavedWindup checks extreme saved enemy headings. A restored slam now tests the same direction the model faces. Check the first turn and warning after reloading a fight.
+
 21 December · GuardCostHint checks both flanks while blocking at 5 and 80 stamina. Verify the warning changes from Step clear or Dodge to the block cost when turning to face a sweep on touch.
 
 21 December · GuideMenu checks delayed guide and rally presses after Menu closes. On device, cancel with a second finger and verify that the guide diamond and marching order stay unchanged.
