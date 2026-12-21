@@ -1127,7 +1127,8 @@
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
-    const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
+    // Defensive hints take priority below, but aim still tracks a pursuer.
+    const offTarget=b&&!e&&!target&&!threat?pursuerHint():'';
     if(!pitchCue&&unlockedFoe&&shownReach==='far'&&g.aimOffset){
       pitchCue={foe:unlockedFoe,distant:distantAim(unlockedFoe),pitch:p.pitch,yaw:p.yaw};
     }
