@@ -139,3 +139,21 @@ for(const key of ['w','ArrowUp'])test('Holding '+key+' keeps a diagonal Dodge in
   assert.equal(actual.x,expected.x);
   assert.equal(actual.y,expected.y);
 });
+
+test('A secondary Spells release cannot also cast through the new dialog',async()=>{
+  const {g,button,touch,listeners,document}=await heldStick();
+  g.s.party[3].up=true;
+  const focus=g.s.focus;
+  button.dataset={cmd:'powers'};
+  touch('pointerdown',2,730,300);
+  touch('pointerup',2,730,300);
+  const modal=document.getElementById('modal');
+  const shield={dataset:{cmd:'power',arg:'3'}};
+  const click=detail=>listeners.click({pointerId:2,pointerType:'touch',detail,target:{closest:()=>shield}});
+  click(1);
+  assert.equal(g.s.focus,focus);
+  assert.ok(modal.open);
+  click(0);
+  assert.equal(g.s.focus,focus-1);
+  assert.ok(g.timers.shield>0);
+});

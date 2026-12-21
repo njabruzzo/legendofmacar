@@ -1,5 +1,7 @@
 # Resume development
 
+TouchToolbar checks that a secondary touch opening Spells cannot spend focus with a redirected click from the same pointer. On device, steer while opening Spells and verify the first deliberate cast still works.
+
 DismissedSpending covers delayed Rune strike from the toolbar and Spells. Verify on touch that switching panels preserves focus until the current Rune button is tapped.
 
 GalleryCue checks the last safe dodge window on floor V at 21 and 22 stamina. Verify the brief Dodge now prompt on a phone against lightning, flare and dragon breath. AreaShield compares damage with and without a dodge inside each danger area.

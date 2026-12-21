@@ -1010,9 +1010,19 @@ async function checkMovingDodge(p){
       const r=button.getBoundingClientRect();
       return {x:r.left+r.width/2,y:r.top+r.height/2};
     });
+    await p.evaluate(()=>document.addEventListener('pointerdown',e=>{
+      window.menuTouchId=e.pointerId;
+    },{once:true,capture:true}));
     const tap=await p.touchscreen.touchStart(menu.x,menu.y);
     await tap.end();
     await p.waitForSelector('#modal.menu[open]',{timeout:5000});
+    await p.evaluate(()=>{
+      const close=document.querySelector('#modal.menu [data-cmd="close"]');
+      close.dispatchEvent(new PointerEvent('click',{bubbles:true,detail:1,pointerType:'touch',pointerId:window.menuTouchId}));
+      if(!document.querySelector('#modal.menu[open]'))throw Error('Secondary menu tap also resumed play');
+      delete window.menuTouchId;
+    });
+    console.log('PASS secondary menu contact cannot also resume play');
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open&&
       !document.querySelector('#stick span').style.transform,{timeout:5000});

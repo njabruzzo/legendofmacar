@@ -2103,16 +2103,17 @@
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);
   }
-  // A swipe can suppress the next native click. Touch Use commits on
+  // A swipe can suppress the next native click. Touch Use and secondary taps commit on
   // pointerup, so ignore the compatibility click for that same contact.
   // Opening a dialog on release can redirect that click to a recipe or
   // the backdrop. A fresh press or keyboard activation remains independent.
-  function followsTouchUse(e){
+  function followsCommittedTouch(e){
+    if(e.detail&&e.pointerId!=null&&e.pointerId===mouse.secondaryTap)return true;
     return e.detail&&mouse.usedTouch!=null&&
       (e.pointerId==null||e.pointerId===mouse.usedTouch);
   }
   document.addEventListener('click',e=>{
-    if(followsTouchUse(e))return;
+    if(followsCommittedTouch(e))return;
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
@@ -2130,7 +2131,7 @@
     if(panel&&!modal.open)modal.showModal();
   });
   modal.addEventListener('click',e=>{
-    if(e.target!==modal||followsTouchUse(e))return;
+    if(e.target!==modal||followsCommittedTouch(e))return;
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
@@ -2242,7 +2243,7 @@
   document.addEventListener('pointerdown',e=>{
     const dismissed=mouse.restTap,prior=mouse.rearTap;
     mouse.restTap=null;mouse.rearTap=null;
-    mouse.usedTouch=null;
+    mouse.usedTouch=null;mouse.secondaryTap=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
     // Discard a missed release only for the reused ID, without firing a tap.
@@ -2448,6 +2449,7 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
+        if(cmd!=='use')mouse.secondaryTap=tap.id;
         if(cmd==='use'){
           mouse.usedTouch=tap.id;
           const {n,ix}=g.s;
