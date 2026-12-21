@@ -1771,6 +1771,8 @@ async function checkRecovery(p,vp){
     ['{bad json','true'],
     [JSON.stringify(damagedIdentity),'{}'],
     [damagedInventory,JSON.stringify({creatures:'<b>bad</b>',speed:'constructor'})]]){
+    const source=structuredClone(fixture.save);
+    if(damage==='both')delete source.party[1].max;
     // Seed after the outgoing page's pagehide autosave, before the new game boots.
     const seed=await p.evaluateOnNewDocument(({save,rejected,options,damage})=>{
       const id='legendofmacar.underworld.book1.v2';
@@ -1786,7 +1788,7 @@ async function checkRecovery(p,vp){
         localStorage.setItem(id+'.safe',JSON.stringify(save));
       }
       localStorage.setItem(id+'.options',options);
-    },{save:fixture.save,rejected,options,damage});
+    },{save:source,rejected,options,damage});
     await p.reload({waitUntil:'load',timeout:60000});
     await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden&&
@@ -1815,11 +1817,15 @@ async function checkRecovery(p,vp){
         const intact=localStorage.getItem(key)===JSON.stringify(save);
         localStorage.removeItem(key);
         return intact;
-      },fixture.save);
+      },source);
       if(!unchanged)throw Error('Recovery changed the manual checkpoint');
       if(damage==='both'){
         const archived=await p.evaluate(()=>localStorage.getItem('legendofmacar.underworld.book1.v2.safe.recovery'));
         if(archived!=='{"steps":42')throw Error('Missing damaged secondary autosave');
+        const member=await p.evaluate(()=>JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2')).party[1]);
+        if(member.max!==fixture.save.party[1].max||member.hp!==fixture.save.party[1].hp)
+          throw Error('Checkpoint recovery changed health or failed to rebuild its limit');
+        console.log('PASS '+vp+' repaired missing checkpoint health limit');
         console.log('PASS '+vp+' retained both damaged autosaves');
       }else console.log('PASS '+vp+' retained truncated safe slot and manual checkpoint');
     }
