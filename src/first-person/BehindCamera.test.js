@@ -120,3 +120,32 @@ for(const sneak of [false,true]){
   near(c.z,sneak ? floor+2.65:slope.eyeZ+.36);
   near(c.z+(c.distance+3.5)*Math.tan(c.pitch),slope.eyeZ+3.5*Math.tan(slope.p.pitch));
 }
+
+// Hold aim just above the downward camera cutoff. Eye bob alone used to
+// alternate the active view on every step despite an unobstructed boom.
+for(const sneak of [false,true])for(const hz of [30,60,144]){
+  const game=fresh();
+  game.sneak=sneak;
+  game.p.pitch=sneak?-.09:-.045;
+  for(let i=0;i<hz*4/3;i++){
+    game.tick(1/hz,{forward:1,sneak});
+    const walk=Math.cos(game.pace*Math.PI*2/1.33)*game.bob;
+    const eye={...game.p,z:game.eyeZ+.04*walk};
+    const camera=rearView(game,eye);
+    assert.ok(camera,'Lost the rear view mid-stride at '+hz+' Hz, sneak='+sneak);
+    near(camera.distance,2.6);
+    assert.equal(rearView(game,{...eye,pitch:-.2}),null);
+  }
+}
+
+// Sample the helmet through the final visible downward pitch at a wall.
+for(const sneak of [false,true]){
+  pose.sneak=sneak;
+  pose.bob=1;
+  Object.assign(pose.p,{...west,x:pose.area.x-pose.area.size+.24+1.26});
+  for(let i=0;i<16;i++){
+    pose.pace=i*2.66/16;
+    pose.time=pose.pace/1.68;
+    checkAim(pose);
+  }
+}
