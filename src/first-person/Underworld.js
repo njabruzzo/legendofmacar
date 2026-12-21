@@ -2926,7 +2926,7 @@
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
       // Hits count lifetime attacks, including fights before returning home.
-      const opening=m.turnToChase===true&&!m.flee;
+      const opening=m.turnToChase===true&&!(m===this.goblinKing&&m.flee);
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);
