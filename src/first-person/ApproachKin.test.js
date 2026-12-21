@@ -107,3 +107,48 @@ for(const coarse of [false,true])for(const [floor,act,x,y,approach,label,subject
   assert.doesNotMatch(elements.hint.innerHTML,subject);
   assert.doesNotMatch(elements.prompt.innerHTML,label);
 });
+
+for(const coarse of [false,true])test('Golden eggs show guards, approach and a single reward, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+  const nest=g.items.find(o=>o.act==='eggs'),ix=nest.ix;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:nest.x,y:nest.y-d,yaw:Math.PI});
+    frame(80);
+  };
+  // Keep the living patrol off the sightline and outside detection range.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:-3.6,y:31+i});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [3.5,2]){
+    face(d);
+    assert(!g.s.combat&&!g.approach());
+    assert.match(elements.hint.innerHTML,/Nest guarded · Clear the hall/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.floor.cleared.push(ix);
+  g.floor.foes[ix]=[];
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
+  face(6);
+  assert(g.world.clear(g.p,nest));
+  assert.match(elements.hint.innerHTML,/Move closer to take the eggs/);
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
+  face(2.71);
+  assert.match(elements.hint.innerHTML,/Move closer to take the eggs/);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  const gold=g.s.bag.gp;
+  g.command('use');
+  assert.equal(g.s.bag.gp,gold);
+  face(2.69);
+  assert.match(elements.prompt.innerHTML,/Gather the golden eggs/);
+  assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
+  g.command('use');
+  assert.equal(g.s.bag.gp,gold+90);
+  face(4);
+  assert.doesNotMatch(elements.hint.innerHTML,/eggs|nest/i);
+  assert.doesNotMatch(elements.prompt.innerHTML,/Gather the golden eggs/);
+});
