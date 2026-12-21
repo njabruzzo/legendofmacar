@@ -1537,11 +1537,10 @@
       const {focus,ix}=this.s;
       const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      // With no searchable cask, only a usable bowl can override the plate.
-      if(rearTrap&&!fire)return best;
       if(fire&&this.approach())return rearTrap?best:null;
-      // A rear seal can yield to a deliberately targeted clue in a cleared room.
-      const canInspect=best?best.act==='panel'&&!this.interactionGuarded('panel'):
+      // A plate behind Macar can yield to bones directly in his sights.
+      // Keep the plate available during a fight and when aiming off the pile.
+      const canInspect=best&&!rearTrap?best.act==='panel'&&!this.interactionGuarded('panel'):
         !this.s.combat&&!this.hostile(this.room);
       const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
       if(pile&&aimed(pile)&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
@@ -1556,7 +1555,7 @@
         }
       }
       if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
-      if(this.s.combat||this.hostile(this.room))return best;
+      if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;
