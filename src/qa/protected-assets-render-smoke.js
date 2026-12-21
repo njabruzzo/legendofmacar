@@ -412,6 +412,19 @@ async function checkFirstAwakening(p,vp){
   });
   try{
     await p.waitForFunction(()=>window.firstRise.body,{timeout:15000});
+    if(vp==='laptop'){
+      const original=p.viewport();
+      try{
+        await p.setViewport({...original,width:1024,height:576});
+        await p.evaluate(()=>{
+          const use=document.querySelector('#prompt > [data-cmd="use"]');
+          const r=use.getBoundingClientRect(),compass=document.querySelector('#compass').getBoundingClientRect();
+          if(r.top<=compass.bottom||r.bottom>=innerHeight/2||
+             !use.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Awakening prompt obstructed or in the swing path at 1024×576');
+        });
+      }finally{await p.setViewport(original);}
+    }
     await p.keyboard.press('e');
     await p.waitForSelector('#modal.speech[open]',{timeout:20000});
     const result=await p.evaluate(()=>{
@@ -1280,6 +1293,12 @@ async function checkGuardCaption(p,vp){
           }
         },insets);
       }
+      // Four allies can intercept the stick outside boss combat too.
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
+      for(const [width,height] of [[320,450],[480,480]]){
+        await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+        await checkCombatSteering(p,'orc','Orc');
+      }
       // Short boss layouts must keep every party control off the movement stick.
       const cutout={left:44,right:44,bottom:34};
       for(const [width,height,fire,insets={}] of [
@@ -1293,7 +1312,7 @@ async function checkGuardCaption(p,vp){
         await p.evaluate(checkStickLayout,{fixture:true,fire,insets});
         if(!fire&&insets.right&&width>height)
           await p.evaluate(checkStickLayout,{fixture:true,ward:true,insets});
-        if(height<280&&insets.right)await checkBossSteering(p,fire);
+        if(height<280&&insets.right)await checkCombatSteering(p,fire?'firegiant':'king',fire?'Fire giant':'Undying King');
       }
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
@@ -1416,37 +1435,38 @@ function checkStickLayout({fixture=false,fire=false,ward=false,insets={}}={}){
 
 // Keep the encounter stable while a native touch travels from the resting
 // stick to the simulation input boundary. Do not advance enemies or spend stamina.
-async function checkBossSteering(p,fire){
-  await p.evaluate(fire=>{
+async function checkCombatSteering(p,key,name){
+  await p.evaluate((key,name)=>{
     const proto=MacarWorld.Expedition.prototype,tick=proto.tick;
-    const probe=window.bossStick={restore(){proto.tick=tick;}};
+    const probe=window.combatStick={restore(){proto.tick=tick;}};
     proto.tick=function(dt,input){
       if(!probe.game){
         const combat=this.s.combat;
         probe.game=this;
         this.s.combat={round:1};
-        this.encounterTarget=()=>({key:fire?'firegiant':'king',name:fire?'Fire giant':'Undying King',
+        this.encounterTarget=()=>({key,name,
           x:this.p.x,y:this.p.y-1.7,hp:53,max:53,ac:17});
         probe.restore=()=>{proto.tick=tick;this.s.combat=combat;delete this.encounterTarget;};
       }
       if(input?.forward>.9)probe.forward=true;
     };
-  },fire);
+  },key,name);
   try{
-    await p.waitForFunction(name=>window.bossStick.game&&
-      document.querySelector('#game.giant.battle.touch #focus h2')?.textContent===name,
-      {timeout:5000},fire?'Fire giant':'Undying King');
+    await p.waitForFunction((key,name)=>window.combatStick.game&&
+      document.querySelector('#game.battle.touch #focus h2')?.textContent===name&&
+      document.querySelector('#game').classList.contains('giant')===(key!=='orc'),
+      {timeout:5000},key,name);
     const {x,y}=await p.evaluate(checkStickLayout);
     const touch=await p.touchscreen.touchStart(x,y);
     try{
       await touch.move(x,y-42);
-      await p.waitForFunction(()=>window.bossStick.forward&&
+      await p.waitForFunction(()=>window.combatStick.forward&&
         document.querySelector('#stick span').style.transform!=='',{timeout:5000});
     }finally{await touch.end();}
   }finally{
-    await p.evaluate(()=>{window.bossStick.restore();delete window.bossStick;});
+    await p.evaluate(()=>{window.combatStick.restore();delete window.combatStick;});
   }
-  console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
+  console.log('PASS native steering against '+name+' at '+p.viewport().width+'x'+p.viewport().height);
 }
 
 function checkLargeActionLabels(){

@@ -538,6 +538,7 @@
     useNotice=plain?useReasons.get(t):null;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
+    el.className=t===opening?'arrival':'';
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
@@ -835,6 +836,7 @@
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
+      usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue(target);
