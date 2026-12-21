@@ -432,4 +432,92 @@ for(const coarse of [false,true])test('Guarded chest advice supersedes a missed 
   assert.equal(elements.notice.hidden,false);
   assert.match(elements.notice.innerHTML,/guarded.*Clear the hall first/);
   assert(!g.floor.looted.includes(chest.ix));
+  frame(80);
+  assert.equal(elements.notice.hidden,false);
+  const fire=g.area.props.find(p=>p.brazier&&p.x>chest.x);
+  const fireYaw=Math.atan2(fire.x-g.p.x,g.p.y-fire.y);
+  g.p.yaw=fireYaw;
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Runes full/);
+  assert.equal(elements.notice.hidden,true);
+  use();
+  frame(80);
+  assert.match(elements.notice.innerHTML,/Runes full/);
+  assert.equal(elements.notice.hidden,false);
+  g.p.yaw=0;
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Guarded · Clear the hall first/);
+  assert.equal(elements.notice.hidden,true);
+  assert.equal(g.s.focus,3);
+  // The same patrol guards the chest but cannot stop a rune draw.
+  use();
+  assert.equal(elements.notice.hidden,false);
+  g.s.focus=2;
+  g.p.yaw=fireYaw;
+  frame(80);
+  assert.match(elements.prompt.innerHTML,/Draw one rune/);
+  assert.equal(elements.notice.hidden,true);
+  assert.equal(g.s.focus,2);
+  assert(g.interactionGuarded('chest'));
 });
+
+for(const coarse of [false,true])test('Turning from searched supplies to Talpor clears the refusal, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  g.floor.searched.push(g.s.ix);
+  Object.assign(g.p,{x:33,y:59.25});
+  const face=o=>{
+    g.p.yaw=Math.atan2(o.x-g.p.x,g.p.y-o.y);
+    frame(80);
+  };
+  face(g.area.props.find(p=>p.name==='Barrel'));
+  listeners.keydown({key:'e',preventDefault(){}});
+  listeners.keyup({key:'e',preventDefault(){}});
+  assert.equal(elements.notice.hidden,false);
+  assert.match(elements.notice.innerHTML,/Supplies already searched/);
+  face(g.items.find(o=>o.act==='talpor'));
+  assert.match(elements.prompt.innerHTML,/Awaken Talpor/);
+  assert.equal(elements.notice.hidden,true);
+  assert.equal(g.allies,0);
+});
+
+for(const stale of [false,true])for(const coarse of [false,true]){
+  test('Fendur clears the chest refusal on his last hit, old clear='+stale+', coarse='+coarse,async()=>{
+    const {game:seed}=await boot();
+    const chest=seed.items.find(o=>o.act==='chest'&&seed.floor.foes[o.ix]?.length),ix=chest.ix;
+    seed.s.ix=ix;
+    Object.assign(seed.p,{x:chest.x,y:chest.y+2.65,yaw:0,pitch:-.14});
+    seed.s.party[2].up=true;
+    seed.s.scout=2;
+    if(stale)seed.floor.cleared.push(ix);
+    const raw=JSON.stringify(seed.s);
+    const {game:g,frame,elements,listeners}=await boot({coarse,localStorage:{
+      getItem:key=>key==='legendofmacar.underworld.book1.v2'?raw:null,setItem(){}
+    }});
+    g.rng=()=>.99;
+    const tap=key=>{
+      listeners.keydown({key,preventDefault(){}});
+      listeners.keyup({key,preventDefault(){}});
+    };
+    assert.equal(g.floor.foes[ix].length,2);
+    tap('1'); // Macar kills the chief while Fendur lines up Deadeye.
+    for(let i=0;i<100&&!g.fx.hurt;i++)frame(1000/60);
+    assert.equal(g.floor.foes[ix].length,1);
+    tap('e');
+    assert(!elements.notice.hidden);
+    assert.match(elements.notice.innerHTML,/guarded/);
+    assert(!g.floor.looted.includes(ix));
+    for(let i=0;i<10&&g.s.combat;i++)frame(1000/60);
+    frame(80);
+    assert(!g.s.combat);
+    assert.match(g.kinCue.caption,/Fendur · Deadeye/);
+    assert.match(elements.prompt.innerHTML,/Open chest/);
+    if(stale)assert(elements.notice.hidden,'the guarded refusal should retire');
+    else {
+      assert(!elements.notice.hidden);
+      assert.match(elements.notice.innerHTML,/Sealed Treasury cleared/);
+    }
+    const previous=g.s.bag.potion;
+    tap('e');tap('e');
+    assert.equal(g.s.bag.potion,previous+1);
+  });
+}
