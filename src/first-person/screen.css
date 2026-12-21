@@ -583,6 +583,8 @@ dialog.speech{width:min(570px,94vw)}
     width:auto;transform:none
   }
   .touch:not(.battle) .interact{padding:.25em .4em;font-size:14px;min-height:36px;letter-spacing:0}
+  /* Keep the decorative diamonds clear of the first and last letters. */
+  .touch:not(.battle) .interact:before,.touch:not(.battle) .interact:after{transform:rotate(45deg) scale(.5)}
 }
 
 /* Keep all four companions above the stick on short portrait boss screens.
