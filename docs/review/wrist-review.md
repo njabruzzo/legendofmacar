@@ -4,7 +4,7 @@
 
 [Play the matched guard and swing clip](wrist-motion.mp4) · [Open the full comparison](wrist-guard.jpg)
 
-![Matched idle, guard, impact and recovery at the entrance](wrist-guard.jpg)
+![Matched idle, guard, swing contact pose and recovery at the entrance](wrist-guard.jpg)
 
 ## What changed
 
@@ -14,7 +14,7 @@ Two reviewers saw randomized labels before the key was disclosed. Both preferred
 
 ## How to reproduce
 
-1. Run `node tools/build-first-person.js /tmp/Macar.html` in each checkout. Load each standalone at the entrance in Chromium. Keep the same seed, motion settings, notification and camera.
+1. Run `node tools/build-first-person.js /tmp/Macar.html` in each checkout. Load each standalone at the entrance in Chromium. Use random seed 218 and the opening camera. The capture harness extended the opening notification timeout from 6,300 to 120,000 ms to keep the text identical. The JPG uses separate phase samples. No enemy is present.
 2. At 390 × 844 use Canvas and a controlled 30 Hz animation clock. In a 42-frame sequence hold 2 from frame 6, release on 15 and press 1 on 22. Frame numbers start at zero. Compare both fists and the shaft at lift, full guard and recovery. The clip shows one cycle. It uses keyboard input with a phone layout and a resting stick.
 3. Repeat at 320 × 568 and 1024 × 576. Test actual drag, sneak and a second contact for Strike separately. Check the knob, both grips, the interaction prompt and the action bar. Verify mining on a portrait screen with mixed cached scripts.
 
