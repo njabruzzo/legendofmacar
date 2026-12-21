@@ -74,3 +74,23 @@ for(const side of [-1,1])for(const coarse of [false,true]){
     assert(elements.hint.innerHTML.includes((side===1?'↖':'↗')+' Cut him off'));
   });
 }
+
+for(const coarse of [false,true])test('Cutoff arrow holds across small aim corrections, touch='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  g.floor.lever=true;
+  g.command('travel',2);
+  const king=g.goblinKing;
+  g.s.ix=king.ix;
+  Object.assign(g.p,{x:g.area.x,y:g.area.y+3,yaw:0});
+  g.alert(king.ix);
+  king.hp=1;
+  g.rng=()=>.8;
+  g.checkKingMorale(king);
+  frame(70);
+  for(const degrees of [21,24,22,25,31,19,14]){
+    g.p.yaw=degrees*Math.PI/180;
+    frame(8);
+    const left=degrees===31||degrees===19;
+    assert(elements.hint.innerHTML.includes((left?'↖':'↑')+' Cut him off'));
+  }
+});

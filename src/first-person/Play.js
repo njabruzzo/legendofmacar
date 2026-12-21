@@ -722,6 +722,16 @@
     if(arrow)cue.label+=' '+arrow;
     return cue;
   }
+  let cutoffGoal,cutoffSector;
+  function cutoffArrow(goal){
+    const offset=angle(bearing(g.p,goal)-g.p.yaw);
+    // Keep the current arrow across small reversals at a sector boundary.
+    if(goal!==cutoffGoal||Math.abs(angle(offset-cutoffSector*Math.PI/4))>Math.PI/6){
+      cutoffGoal=goal;
+      cutoffSector=Math.round(offset*4/Math.PI);
+    }
+    return directionArrows[(cutoffSector+8)%8];
+  }
   function fieldCue(maulTarget){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
@@ -731,9 +741,8 @@
       // Stay in the aisle past the west-side obstacle before turning north.
       const sideLane=Math.abs(g.p.y-hall.y)<1.5&&Math.abs(g.p.x-hall.x)>3.8;
       const viaHall=g.area===hall&&sideLane&&g.world.clear(g.p,hall,.29);
-      const sector=Math.round(angle(bearing(g.p,viaHall?hall:exit)-g.p.yaw)*4/Math.PI);
       const action=dist(g.p,exit)<1?'Hold the north passage':
-        directionArrows[(sector+8)%8]+' Cut him off at the north passage';
+        cutoffArrow(viaHall?hall:exit)+' Cut him off at the north passage';
       return {label:action,style:'opening'};
     }
     const rally=g.chiefRally;
