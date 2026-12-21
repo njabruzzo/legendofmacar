@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Poison targeting · PoisonAim on codex/poison-reticle checks the warning and reticle together during swipes at 1.8 and 2.5 m. Verify during the last dose with a shield active. ChordExit deployed via Pages 50897450791.
+
 - Mouse guard · ChordExit on codex/mouse-chord-exit checks the left, right and middle button masks after capture loss and pointer exit. Try leaving the window during a right-button guard while keeping Strike pressed.
 
 - Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. BlankBoss on codex/blank-hall-identity (#1175) checks empty keys and malformed keys during pending deaths, with one XP payout through reload on II–X. ReturnHall on codex/return-hall-travel checks repeat travel after winning stairs or bypassing via lever on II–IX, with no extra XP, kills or supplies. Check the final ritual separately on X.
