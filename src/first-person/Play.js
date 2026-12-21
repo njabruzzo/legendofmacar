@@ -2506,7 +2506,7 @@
   }
   // With another button held, the final drag sample arrives as pointermove.
   function finishChordLook(e){
-    if(e.button!==0||!(e.buttons&2)||document.pointerLockElement===game)return;
+    if(e.button!==0||!e.buttons||document.pointerLockElement===game)return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
     if(dragDistance(e)<6)return;
     if(dx||dy)look(dx,dy,false);
@@ -2528,7 +2528,7 @@
     if(e.pointerType==='mouse'){
       // A release outside the document can omit pointerup during drag-look.
       if(e.pointerId===turn?.id&&!(e.buttons&1)){
-        if(turn.guarded)finishChordLook(e);
+        finishChordLook(e);
         turn=null;
       }
       if(e.pointerId===attackPointer&&!(e.buttons&1)){mouse.attack=false;attackPointer=null;}
