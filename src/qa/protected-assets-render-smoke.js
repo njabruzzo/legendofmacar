@@ -512,6 +512,26 @@ async function checkBehindAwakening(p,vp){
         if(rect.bottom>=reticle.top||rect.top<=compass.bottom||story?.bottom>=rect.top||
            !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
           throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
+        if(innerWidth===320&&innerHeight===568){
+          // The opening may already have faded. Probe its layout without resetting the timer.
+          const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
+          const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+          arrival.className='arrival';arrival.hidden=false;
+          arrival.appendChild(document.createElement('span')).textContent=MacarFirst.opening;
+          live.replaceWith(arrival);
+          try{
+            style.webkitTextSizeAdjust='125%';
+            const caption=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+            if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
+               parseFloat(getComputedStyle(use).fontSize)<20)
+              throw Error('Expected visible opening story and Awaken at 125% text size');
+            if(caption.bottom>=button.top)
+              throw Error('Enlarged arrival story at 320×568 ends at '+caption.bottom+', Awaken starts at '+button.top);
+          }finally{
+            style.webkitTextSizeAdjust=adjust;
+            arrival.replaceWith(live);
+          }
+        }
       });
     }
   }finally{
