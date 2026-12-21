@@ -256,6 +256,18 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .hot{font-size:clamp(12px,1.04vw,18px);gap:4px}
 #hint{bottom:calc(var(--tile) + 4.9vh + 17px);left:50%;transform:translateX(-50%);white-space:pre;text-align:center;color:#f1dec5}
 #prompt{top:59%;bottom:auto}
+/* Keep a lone awakening prompt above the maul’s swing on wide desktops.
+   Combat, enemy tracking, paired actions and touch retain their placement. */
+@supports selector(:has(*)){
+  @media (min-width:1024px) and (min-height:560px) and (min-aspect-ratio:8/5){
+    #game:not(.battle,.touch) #focus:empty + #prompt:has(> .awaken:only-child){
+      top:auto;bottom:72%;max-width:33vw
+    }
+    #game:not(.battle,.touch) #focus:empty + #prompt > .awaken:only-child{
+      padding:.3em .65em;letter-spacing:.02em;min-height:42px
+    }
+  }
+}
 #focus{top:12%;max-width:42vw}
 .enemy{min-width:clamp(221px,24vw,470px);padding:4px 28px}
 .enemy h2{font-size:clamp(19px,1.72vw,29px)}
@@ -564,6 +576,38 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
+/* On short portrait screens a tap on the resting stick can snap to Strike
+   or Use. Reserve a thumb-sized space between companions and the prompt. */
+@media (orientation:portrait) and (max-height:480px){
+  .touch:not(.battle){
+    --thumb-x:max(16vw,var(--edge) + 58px);
+    --prompt-start:calc(var(--thumb-x) + 36px)
+  }
+  .touch:not(.battle) .member:before{pointer-events:none}
+  .touch:not(.battle) #stick:not(.active,.sneak){
+    width:48px;height:48px;left:var(--thumb-x);
+    /* Rest needs 28px above the actions instead of the held knob's 53px. */
+    top:min(72%,var(--bar-limit,100%) + 25px,100% - max(2.35vh,env(safe-area-inset-bottom)) - var(--tile) - 44px)
+  }
+  .touch:not(.battle) #stick:not(.active,.sneak) span{width:26px;height:26px}
+  .touch:not(.battle) #prompt{
+    left:var(--prompt-start);right:max(var(--edge),env(safe-area-inset-right));
+    width:auto;transform:none
+  }
+  .touch:not(.battle) .interact{padding:.25em .4em;font-size:14px;min-height:36px;letter-spacing:0}
+  /* Keep the decorative diamonds clear of the first and last letters. */
+  .touch:not(.battle) .interact:before,.touch:not(.battle) .interact:after{transform:rotate(45deg) scale(.5)}
+  /* On entry the 6.3 second story shares the objective row. The normal
+     objective returns as soon as the notice is hidden or replaced. */
+  @supports selector(:has(*)){
+    #game.touch:not(.battle) #notice.arrival{
+      grid-area:2/1/3/-1;max-width:93vw;justify-self:center;
+      line-height:1.06;padding:2px 5px;margin:0;background:#080f12;z-index:1
+    }
+    #game.touch:not(.battle) #hud:has(#notice.arrival:not([hidden])) #quest{visibility:hidden}
+  }
+}
+
 /* Keep all four companions above the stick on short portrait boss screens.
    Allow for the left cutout beside the second row and the rune prompt. */
 @media (orientation:portrait) and (max-height:700px){
@@ -579,6 +623,34 @@ dialog.speech{width:min(570px,94vw)}
     top:min(72%,100% - var(--tile) - max(2.35vh,env(safe-area-inset-bottom)) - 58px)
   }
   .battle.giant.touch #stick span{width:64px;height:64px;scale:.4}
+}
+
+/* On compact portrait screens the fourth companion can intercept movement.
+   Leave room for both rows and use the clearance above the action bar for the stick. */
+@media (orientation:portrait) and (min-width:320px) and (min-height:450px) and (max-height:700px){
+  .battle.touch:not(.giant) #party{
+    --face:clamp(32px,10vw,40px);
+    display:grid;grid-template-columns:repeat(2,calc(var(--face) * .77 + 3px))
+  }
+  .battle.touch:not(.giant) .captain{grid-column:1/-1;grid-row:1;width:max-content;line-height:1.2}
+  .battle.touch:not(.giant) .breath{grid-row:1;align-self:end;margin-top:0}
+  .battle.touch:not(.giant) .member:before{pointer-events:none}
+  .battle.touch:not(.giant) #stick:not(.active,.sneak){
+    --clearance:calc(28vh - var(--tile) - max(2.35vh,env(safe-area-inset-bottom)) - 31px);
+    width:clamp(48px,2 * var(--clearance),92px);height:auto;aspect-ratio:1;
+    top:min(72%,100% - var(--tile) - max(2.35vh,env(safe-area-inset-bottom)) - 55px)
+  }
+}
+@media (orientation:portrait) and (min-width:320px) and (min-height:450px) and (max-height:520px){
+  /* Allow 295px for the party plus 48px for movement and 31px for captions.
+     Keep icons at least 40px tall and preserve the original button widths. */
+  .battle.touch:not(.giant){
+    --tile:clamp(40px,100vh - max(2.35vh,env(safe-area-inset-bottom)) - 374px,min(12.6vw,65px))
+  }
+  .battle.touch:not(.giant) .hot{min-width:min(12.6vw,65px)}
+  .battle.touch:not(.giant) #party{--face:30px;row-gap:2px}
+  .battle.touch:not(.giant) #stick:not(.active,.sneak){width:48px}
+  .battle.touch:not(.giant) #stick:not(.active,.sneak) span{width:28px;height:28px}
 }
 
 /* Reserve the resting stick and an 8px gap beside the first power lesson. */

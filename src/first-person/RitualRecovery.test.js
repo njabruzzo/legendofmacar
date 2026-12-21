@@ -102,3 +102,44 @@ test('A stale loot marker cannot hide the unprepared altar on primary or checkpo
     assert.equal(result.xp,state.xp+10000);
   }
 });
+
+test('A prepared altar keeps its relics and compass target after a partial save',async()=>{
+  const state=await preparedRite();
+  const relics=['holy_hammer','holy_anvil'];
+  for(const slot of [saveId,saveId+'.checkpoint']){
+    const bytes=JSON.stringify({...state,smashes:4,weapon:'iron',
+      gear:state.gear.filter(id=>id!=='holy_hammer'),
+      found:state.found.filter(id=>!relics.includes(id))});
+    const data=new Map([[slot,bytes]]);
+    const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    const {game:g,listeners}=await bootPlay({localStorage});
+    assert.equal(g.guide.goal.act,'smash');
+    assert.equal(g.objective()[2],'4 / 7');
+    assert.equal(g.s.weapon,'iron');
+    assert.equal(g.s.xp,state.xp);
+    for(const id of relics)assert.ok(g.s.found.includes(id));
+    listeners.pagehide({});
+    const {game:resumed}=await bootPlay({localStorage});
+    for(const id of relics)assert.equal(resumed.s.found.filter(v=>v===id).length,1);
+    assert.equal(resumed.s.gear.filter(v=>v==='holy_hammer').length,1);
+    for(let i=4;i<7;i++)resumed.command('use');
+    assert.equal(resumed.s.won,true);
+    assert.equal(resumed.s.xp,state.xp+10000);
+  }
+});
+
+test('An unprepared altar cannot replace missing relics after the King falls',async()=>{
+  const state=await preparedRite();
+  state.flags.set='false';
+  state.found=[];
+  state.weapon='iron';
+  state.gear=state.gear.filter(id=>id!=='holy_hammer');
+  const bytes=JSON.stringify(state);
+  const {game:g}=await bootPlay({localStorage:{getItem:k=>k===saveId?bytes:null,setItem(){}}});
+  assert.equal(g.guide.goal.act,'return');
+  assert.equal(g.nearby().act,'ritual');
+  g.command('use');
+  assert.equal(g.s.flags.set,false);
+  assert.equal(g.s.found.length,0);
+  assert.ok(!g.s.gear.includes('holy_hammer'));
+});

@@ -1,5 +1,11 @@
 # Current development state
 
+21 December · During the opening on short touch screens the story takes the objective row until it fades. Ordinary portrait combat keeps the party clear of the stick on 320×450 and 480×480. Wide desktops move a single awakening prompt above the maul. Check the contact pose, then large fonts on a phone. Boss captions still need a separate pass.
+
+21 December · On short portrait screens, the exploration stick now leaves room for Use and the six action buttons. Check the resting centre on a physical phone with a bottom inset. Very large fonts and combat warnings still need work.
+
+21 December · A prepared final altar can recover missing relic records without losing strikes. RitualRecovery checks primary and checkpoint saves. Verify the final three blows on a phone.
+
 21 December · Portrait touch combat puts the three focus diamonds below Macar’s portrait and stamina below his health. Check three-digit health with larger text and a full party on a phone. Long attack warnings can still cover the party at large font sizes.
 
 21 December · Portrait action labels now account for browser minimum fonts. At 280–320 px, browsers with CSS typed division can condense enlarged words. CSS anchor positioning keeps the held knob above the taller row. Check enlarged text and sneak on a physical phone.
