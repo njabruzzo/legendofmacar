@@ -679,7 +679,7 @@
           }
           // A lost key would make the player fight the ruby encounter twice.
           // Require matching saved identity and never replace a different key.
-          if(r.action==='door'&&m.key==null&&m.guard===true){
+          if(r.action==='door'&&m.guard===true&&(m.key==null||typeof m.key==='string'&&!m.key.trim())){
             const guardian=this.monster(this.data.rubyGuardian.key);
             if(m.name===guardian.name&&m.art===guardian.art)m.key=guardian.key;
           }
