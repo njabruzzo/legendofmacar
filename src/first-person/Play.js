@@ -833,6 +833,8 @@
       const d=dist(g.p,pitchCue.foe);
       if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
         pitchCue.yaw=g.p.yaw;
+        // The encounter panel stays visible just beyond Rune alignment.
+        if(Math.abs(angle(bearing(g.p,pitchCue.foe)-g.p.yaw))>=.36+Math.atan2(.36,d))return true;
         if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
       }
       if(pitchCue.pitch===g.p.pitch)return false;
