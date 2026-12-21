@@ -2684,9 +2684,9 @@
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
-      // Recovery and stagger overlap. A reset stride can use only the
+      // Recovery and stagger overlap. Pursuit can use only the
       // portion of the frame after both movement locks expire.
-      const resetDelay=m.resetStep>0?Math.max(m.stagger||0,m.recovery||0):0;
+      const movementDelay=Math.max(m.stagger||0,m.recovery||0);
       m.stagger=countdown(m.stagger,dt);
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
@@ -2777,7 +2777,7 @@
           this.retreatStep(m,d,dt,giantClearance);return;
         }
         if(m.resetStep>0&&sight&&m.cd&&d<reach+.26){
-          const step=Math.min(dt-resetDelay,m.resetStep),face=bearing(m,p);
+          const step=Math.min(dt-movementDelay,m.resetStep),face=bearing(m,p);
           if(step<=0)return;
           const side=(m.hits%2?1:-1)*1.14,back=d<reach-.23?.7:.06;
           const x=m.x,y=m.y;
@@ -2826,6 +2826,8 @@
         if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
         // Older saves can lack a sighting. Keep the search clock running
         // without following the player's unseen position through cover.
+        dt-=movementDelay;
+        if(dt<=0)return;
         goal=sight?p:m.last;
         if(!goal)return;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
