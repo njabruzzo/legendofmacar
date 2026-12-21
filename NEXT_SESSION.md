@@ -1,5 +1,7 @@
 # Resume development
 
+SavedPursuit checks a missing sighting and the first rear pivot after cover. Playtest an older fight around an entrance pillar and check that the orc turns before stepping forward when Macar reappears.
+
 TrackingPicker checks offensive spell availability while turning and beyond 14 m. On touch, open Spells immediately after tracking, confirm Shield wall still works, then reopen once the target is centered.
 
 PursuerHint checks pitch recovery on the entrance slope standing and sneaking with both input modes. On a phone, check that an off-center orc 5 m uphill gives Aim up and reacquires with a vertical drag alone. Keep the horizontal angle within 0.34 radians.

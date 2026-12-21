@@ -2623,7 +2623,7 @@
       }else if(m.mode==='chase'){
         // A search can stop at the sighting or against cover. Use the same
         // planted turn as a patrol alert. Keep moving chases uninterrupted.
-        if(sight&&m.lost>0&&m.last&&(!wasWalking||dist(m,m.last)<stepThreshold)&&
+        if(sight&&m.lost>0&&(!m.last||!wasWalking||dist(m,m.last)<stepThreshold)&&
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
@@ -2728,7 +2728,10 @@
           m.yaw=turnTowards(m.yaw,bearing(m,p),dt,7);return;
         }
         if(sight&&beast&&d>reach+.35&&d<7)flankAngle=this.packAngle(m);
-        goal=sight?p:m.last||p;
+        // Older saves can lack a sighting. Keep the search clock running
+        // without following the player's unseen position through cover.
+        goal=sight?p:m.last;
+        if(!goal)return;
         velocity=m===this.chief?3.12:m.boss?1.76:/wolf|rat|hound|warg/i.test(m.key)?2.65:1.88;
         if(heavy&&!ranged&&sight&&m.cd&&m.outcome==='hit')velocity=2.54;
         if(this.goblinKing?.flee&&m.ix===this.goblinKing.ix&&m.key==='goblinBoss'){
