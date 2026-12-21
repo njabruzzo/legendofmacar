@@ -61,3 +61,54 @@ for(const type of ['ale','potion'])for(const destination of ['play','menu']){
     assert(g.s.party[0].hp>1);
   });
 }
+
+for(const shifted of [false,true])test('Drink from the paused pack with '+(shifted?'Shift+4':'4')+' exactly once',async()=>{
+  const {game:g,listeners,elements,frame}=await boot();
+  const press=(key,extra={})=>listeners.keydown({key,preventDefault(){},...extra});
+  const drink=(extra={})=>press(shifted?'$':'4',{code:'Digit4',shiftKey:shifted,...extra});
+  const hero=g.s.party[0],bag=g.s.bag;
+  hero.hp=2;
+  bag.potion=2;
+  const ale=bag.ale;
+  g.s.combat={round:1};
+  g.timers.poison=.001;
+  press('i');
+  assert.match(elements.modal.innerHTML,/Poison can be fatal/);
+  assert.ok(elements.modal.innerHTML.includes('Drink potion [4]'));
+  drink({repeat:true});
+  drink({ctrlKey:true});
+  drink({isComposing:true});
+  frame();
+  assert.ok(elements.modal.open);
+  assert.equal(hero.hp,2);
+  assert.equal(bag.potion,2);
+  assert.equal(g.timers.poison,.001);
+  drink();
+  assert.equal(elements.modal.open,false);
+  assert.ok(hero.hp>2);
+  assert.equal(bag.potion,1);
+  assert.equal(bag.ale,ale);
+  assert.ok(g.timers.brew>0);
+});
+
+for(const reason of ['empty','full','recovering'])test('4 keeps the pack paused when the potion is disabled · '+reason,async()=>{
+  const {game:g,listeners,elements,frame}=await boot();
+  const press=key=>listeners.keydown({key,preventDefault(){}});
+  const hero=g.s.party[0],bag=g.s.bag;
+  const hp=hero.hp=reason==='full'?hero.max:2;
+  const potions=bag.potion=reason==='empty'?0:1;
+  bag.ale=1;
+  const delay=g.timers.brew=reason==='recovering'?.5:0;
+  press('p');
+  assert.match(elements.modal.innerHTML,/data-cmd="potion"[^>]*disabled/);
+  const time=g.time;
+  press('4');
+  frame();
+  assert.ok(elements.modal.open);
+  assert.equal(elements.modal.className,'pack');
+  assert.equal(g.time,time);
+  assert.equal(hero.hp,hp);
+  assert.equal(bag.potion,potions);
+  assert.equal(bag.ale,1);
+  assert.equal(g.timers.brew,delay);
+});

@@ -1,5 +1,7 @@
 # Current development state
 
+20 December · Press 4 in the pack to drink a ready potion before poison resumes. DrinkRecovery covers Shift+4 while sprinting and keeps the pack paused at full health, during recovery or with only ale left. Check a physical keyboard after restoring a Matron fight.
+
 20 December · Macar’s health bar marks HP at risk from poison even during a guard break or field warning. A lethal combat checkpoint or retry opens the pack if a drink is ready. LingeringPoison checks declining a drink and surviving on retry. Check the hatch during the Matron fight on a phone.
 
 20 December · NozForge checks a direct route from Noz to Field crafting with K or a tap. The ore offer checks missing materials and warns of a weaker hammer. Check the balance and Close button while scrolling on phones.
