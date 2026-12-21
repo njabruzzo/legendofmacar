@@ -6,9 +6,40 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
+  // Keep the wall-directed stroke rigid and within the articulated arm reach.
+  // Most aims need no correction; shorten only an unreachable adjustment.
+  function aimPose(rig,dx,dy,turn,weight){
+    const reachable=amount=>{
+      const c=Math.cos(turn*amount),s=Math.sin(turn*amount);
+      return rig.grips.every((hand,i)=>{
+        const u=hand.x-rig.x,v=hand.y-rig.y;
+        const x=rig.x+dx*amount+c*u-s*v,y=rig.y+dy*amount+s*u+c*v;
+        const reach=Math.hypot(((x-armCenterX)*1.3-((i===0?450:1240)-armCenterX))/armLens,
+          ((y-armCenterY)*1.3-(1080-armCenterY))/armLens,.3);
+        return reach<1.199;
+      });
+    };
+    if(!reachable(weight)){
+      // The unadjusted authored pose is reachable. Keep a feasible lower
+      // bound while finding a nearby reachable point along the aim path.
+      let low=0,high=weight;
+      for(let i=0;i<12;i++){
+        const mid=(low+high)/2;
+        if(reachable(mid))low=mid;else high=mid;
+      }
+      weight=low;
+    }
+    const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
+    for(const part of [rig.pommel,rig.head,...rig.grips]){
+      const x=part.x-rig.x,y=part.y-rig.y;
+      part.x=rig.x+dx*weight+cs*x-sn*y;
+      part.y=rig.y+dy*weight+sn*x+cs*y;
+    }
+    rig.x+=dx*weight;rig.y+=dy*weight;rig.angle+=angle;
+  }
   function scoop(idle,digging,quiet){
     const t=1-(digging%timing.dig)/timing.dig;
     const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
@@ -49,6 +80,8 @@
     }
     const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     rig.grips=[point(rig,0,-215),point(rig,0,-100)];
+    // Tuck the rear elbow as guard rises so the pommel clears the bracer.
+    if(blocking)rig.grips[1].guard=smooth(Number(blocking));
     rig.head=point(rig,0,-390);rig.pommel=point(rig,0,0);
     return rig;
   }
@@ -56,46 +89,324 @@
     ctx.beginPath();vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
   }
+  // Round the skin outline without changing the rigid grip anchors. Each
+  // corner stays inside its original edge pair, including the fingertips.
+  function roundedSkin(ctx,vertices,fill,stroke='#422820',width=1.3,t=.22){
+    const n=vertices.length;
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const [x,y]=vertices[i],prev=vertices[(i+n-1)%n],next=vertices[(i+1)%n];
+      const ax=x+(prev[0]-x)*t,ay=y+(prev[1]-y)*t;
+      const bx=x+(next[0]-x)*t,by=y+(next[1]-y)*t;
+      if(i===0)ctx.moveTo(ax,ay);else ctx.lineTo(ax,ay);
+      ctx.quadraticCurveTo(x,y,bx,by);
+    }
+    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+  }
   // The elbows trail their respective grips toward opposite sides of the
   // camera. Reach changes the apparent length of the bracer as the arms turn.
-  function forearm(hand,left){
-    const side=left?-1:1;
-    const dx=side*150+((left?270:1120)-hand.x)*.24;
-    const dy=172+(610-hand.y)*.32;
+  function shoulderAnchor(left){
+    return {x:left?450:1240,y:1080};
+  }
+  function projectedForearm(hand,left){
+    const side=left?-1:1,shoulder=shoulderAnchor(left);
+    const sx=shoulder.x-hand.x,sy=shoulder.y-hand.y;
+    // Resolve a two-segment projected limb against the fixed shoulder.
+    // Preserve the original outward bend as a preference, not a free
+    // translating elbow. Bound it so the sleeve cannot stretch sideways.
+    const preferredX=side*150+((left?270:1120)-hand.x)*.24;
+    const preferredY=172+(610-hand.y)*.32;
+    const reachSquared=sx*sx+sy*sy;
+    const bend=reachSquared>0?
+      side*Math.max(.07,Math.min(.24,side*(preferredX*sy-preferredY*sx)/reachSquared)):0;
+    const dx=.47*sx+bend*sy,dy=.47*sy-bend*sx;
     const elbow={x:hand.x+dx,y:hand.y+dy};
     return {elbow,length:Math.hypot(dx,dy),angle:Math.atan2(-dx,dy)};
+  }
+  // Fixed camera-space bone lengths with an outward elbow pole. Keep
+  // shoulder and maul grip targets fixed; outside the authored reach
+  // envelope preserve grip contact using the legacy projected fallback.
+  function forearm(hand,left){
+    const shoulderX=((left?450:1240)-armCenterX)/armLens;
+    const shoulderY=(1080-armCenterY)/armLens;
+    const wristX=(hand.x-armCenterX)*1.3/armLens;
+    const wristY=(hand.y-armCenterY)*1.3/armLens;
+    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=1.3-1;
+    const reach=Math.hypot(dx,dy,dz),upper=.62,lower=.58;
+    if(reach<=Math.abs(upper-lower)+1e-6||reach>=upper+lower-1e-6)
+      return projectedForearm(hand,left);
+    const ax=dx/reach,ay=dy/reach,az=dz/reach;
+    const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+    const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+    // More depth/downward bias reduces portrait elbow flare while retaining
+    // outward bends. Scalar math avoids temporary vectors in each grip solve.
+    // Bias the pole into camera depth near the lateral crop. Preserve
+    // fixed bone lengths and the established rear-elbow tuck at full guard.
+    const guard=hand.guard||0;
+    const edge=left?smooth((650-hand.x)/250):smooth((hand.x-970)/200)*(1-guard);
+    // Keep the rear elbow visibly bent when the hand crosses the body.
+    // Ease the pole upward without moving the wrist or shoulder anchors.
+    const across=left?0:smooth((900-hand.x)/370);
+    const px=left?-1:1-.5*guard,py=.65-.45*across,pz=.6+.65*edge;
+    const alignment=px*ax+py*ay+pz*az;
+    const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
+    const normalLength=Math.hypot(nx,ny,nz);
+    if(normalLength<1e-6)return projectedForearm(hand,left);
+    const scale=bend/normalLength;
+    const jointX=shoulderX+ax*along+nx*scale;
+    const jointY=shoulderY+ay*along+ny*scale;
+    const z=1+az*along+nz*scale;
+    const x=armCenterX+armLens*jointX/z,y=armCenterY+armLens*jointY/z;
+    const ex=x-hand.x,ey=y-hand.y;
+    return {elbow:{x,y,z},length:Math.hypot(ex,ey),angle:Math.atan2(-ex,ey)};
   }
   function gradient(ctx,x0,y0,x1,y1,colors){
     const g=ctx.createLinearGradient(x0,y0,x1,y1);
     colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
     return g;
   }
-  function arm(ctx,hand,left){
-    const {elbow,length,angle}=forearm(hand,left);
-    // Keep the upper sleeve pointed down toward the shoulder as the
-    // forearm turns. A rounded elbow covers the joint from either side.
-    const shoulder=elbow.x+(left?-92:92);
-    const sleeve=gradient(ctx,elbow.x-62,0,elbow.x+62,0,['#251719','#75402d','#351f1b']);
-    polygon(ctx,[[elbow.x-59,elbow.y],[elbow.x+59,elbow.y],[shoulder+85,1080],[shoulder-85,1080]],sleeve);
-    ctx.beginPath();ctx.arc(elbow.x,elbow.y,60,0,Math.PI*2);ctx.fillStyle=sleeve;ctx.fill();
+  // The upper arms originate at fixed camera-relative shoulders. Moving
+  // the grip must not drag the torso sideways with it during a strike.
+  // Cross-sections remain perpendicular to each projected upper arm.
+  function sleeveGeometry(elbow,left){
+    const shoulder=shoulderAnchor(left);
+    const dx=shoulder.x-elbow.x,dy=shoulder.y-elbow.y;
+    const length=Math.hypot(dx,dy),nx=dy/length,ny=-dx/length;
+    return {near:[elbow.x-nx*60,elbow.y-ny*60],
+      far:[elbow.x+nx*60,elbow.y+ny*60],
+      shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
+      shoulderFar:[shoulder.x+nx*85,shoulder.y+ny*85]};
+  }
+  // Experimental camera-space volumetric upper sleeve. Project a small
+  // closed mesh with actual depth and normals onto the existing hand canvas.
+  // Keep the established screen-space shoulder/elbow anchors and maul timing.
+  const armLens=900,armCenterX=640,armCenterY=480;
+  const armRingProfile=Object.freeze([[-.13,36],[0,60],[.22,69],[.56,88],[1,85]]);
+  const armSides=12;
+  const armRingSamples=Array.from({length:armSides},(_,i)=>{
+    const theta=i*2*Math.PI/armSides;
+    // All sleeve sections share the same elliptical profile.
+    return [Math.cos(theta),.72*Math.sin(theta)];
+  });
+  const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const unit3=([x,y,z])=>{
+    const length=Math.hypot(x,y,z);
+    return [x/length,y/length,z/length];
+  };
+  const unprojectArm=({x,y},z)=>[(x-armCenterX)*z/armLens,(y-armCenterY)*z/armLens,z];
+  const projectArm=([x,y,z])=>[armCenterX+armLens*x/z,armCenterY+armLens*y/z];
+  function upperArmMesh(elbow,left,includeNormals=true){
+    const shoulder=shoulderAnchor(left);
+    const start=unprojectArm(elbow,elbow.z??1.35),end=unprojectArm(shoulder,1.0);
+    return limbMesh(start,end,armRingProfile,1.3,1,includeNormals);
+  }
+  // The padded forearm spans the wrist and elbow in the same camera space
+  // as the skeletal upper arm. The final ring overlaps the elbow cap.
+  const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
+  function forearmMesh(hand,elbow,includeNormals=true){
+    return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
+      forearmProfile,1.3,1.3,includeNormals);
+  }
+  function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals){
+    const delta=sub3(end,start),axis=unit3(delta);
+    const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
+    // Every cross section shares the same orientation; only its radius
+    // and center change. Compute the elliptical directions once per limb.
+    const directions=armRingSamples.map(([c,s])=>[
+      c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2]]);
+    const centers=[],rings=[],faces=[];
+    for(const [t,width] of profile){
+      const center=[start[0]+t*delta[0],start[1]+t*delta[1],start[2]+t*delta[2]];
+      // Author the sleeve at a fixed reference depth. Its physical girth
+      // must not grow as the elbow moves farther from the camera.
+      const radius=width*(nearDepth+(farDepth-nearDepth)*t)/armLens;
+      centers.push(center);
+      const ring=[];
+      for(const [x,y,z] of directions){
+        ring.push([center[0]+radius*x,center[1]+radius*y,center[2]+radius*z]);
+      }
+      rings.push(ring);
+    }
+    // Project each shared ring vertex once, rather than once per visible face.
+    const projections=new Map();
+    function projected(vertex){
+      let point=projections.get(vertex);
+      if(!point){point=projectArm(vertex);projections.set(vertex,point);}
+      return point;
+    }
+    function face(vertices){
+      // Face orientation does not depend on normal length. Cull before
+      // normalizing; only visible faces need a unit normal.
+      const normal=cross3(sub3(vertices[1],vertices[0]),sub3(vertices[2],vertices[0]));
+      let cx=0,cy=0,cz=0;
+      for(const vertex of vertices){
+        cx+=vertex[0]/vertices.length;
+        cy+=vertex[1]/vertices.length;
+        cz+=vertex[2]/vertices.length;
+      }
+      if(normal[0]*cx+normal[1]*cy+normal[2]*cz>=0)return; // back face
+      // The compound silhouette renderer uses points only. Preserve normalized
+      // normals for geometry inspection, without computing them in paint.
+      faces.push(includeNormals?{normal:unit3(normal),points:vertices.map(projected)}:
+        {points:vertices.map(projected)});
+    }
+    for(let k=0;k<rings.length-1;k++)for(let j=0;j<armSides;j++){
+      const n=(j+1)%armSides;
+      face([rings[k][j],rings[k][n],rings[k+1][n],rings[k+1][j]]);
+    }
+    face(rings[0].slice().reverse());
+    face(rings.at(-1));
+    return {centers:centers.map(projectArm),rings,faces};
+  }
+  function drawUpperArm(ctx,elbow,left){
+    // The visible faces form a consistently wound silhouette. Fill them
+    // as one compound path to avoid internal facet seams and per-face draws.
+    // A transverse cloth gradient restores curved lighting across the sleeve.
+    const {near,far}=sleeveGeometry(elbow,left);
+    const sleeve=gradient(ctx,...near,...far,['#251719','#502d25','#87513a','#512e25','#351f1b']);
+    fillLimb(ctx,upperArmMesh(elbow,left,false),sleeve);
+  }
+  function fillLimb(ctx,mesh,shade){
+    ctx.beginPath();
+    for(const {points} of mesh.faces){
+      for(let i=0;i<points.length;i++){
+        const [x,y]=points[i];
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+    }
+    ctx.fillStyle=shade;
+    ctx.fill();
+  }
+  // Short creases gather on alternating sides of the padding. Measure along
+  // the two projected cloth rings so the folds compress with the forearm.
+  // Each row gives the start, control point, tip and crease depth.
+  const folds=[
+    [ .90,-.04, .66,.16,-.14,.35,.16],
+    [-.92, .02,-.51,.56, .42,.49,.25],
+    [ .96, .42, .38,.88,-.38,.79,.24],
+    [ .86, .51, .61,.84, .10,.96,.13],
+    [-.89, .54,-.70,.89,-.06,1.08,.16]
+  ];
+  function clothFolds(ctx,mesh,hand,left){
+    const [,a,b]=mesh.centers;
+    const start=Math.hypot(a[0]-hand.x,a[1]-hand.y);
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const edgePoint=projectArm(mesh.rings[1][0]);
+    const width=Math.hypot(edgePoint[0]-a[0],edgePoint[1]-a[1])*(left?1:-1);
+    // At full extension the sleeve is under tension. Use camera-space reach
+    // so turning toward the viewer alone cannot deepen the creases.
+    const reach=Math.hypot(...sub3(unprojectArm(hand,1.3),unprojectArm(shoulderAnchor(left),1)));
+    const relief=span*(1-.56*smooth((reach-.76)/.44));
+    for(const light of [false,true]){
+      ctx.beginPath();
+      for(const [x,y,cx,cy,u,v,depth] of folds){
+        const x0=x*width,y0=start+y*span,x1=u*width,y1=start+v*span;
+        const ax=(x0+2*cx*width)/3,bx=(x1+2*cx*width)/3;
+        const ay=(y0+2*(start+cy*span))/3,by=(y1+2*(start+cy*span))/3;
+        const offset=depth*relief*(light?-.4:2/3);
+        ctx.moveTo(x0,y0);
+        ctx.bezierCurveTo(ax,ay,bx,by,x1,y1);
+        ctx.bezierCurveTo(bx,by+offset,ax,ay+offset,x0,y0);
+        ctx.closePath();
+      }
+      ctx.fillStyle=light?'#ec995a23':'#1c101645';
+      ctx.fill();
+    }
+  }
+  // The rear plate can pass in front of the lower shaft during a guard
+  // lift. Preserve the rigid weapon and both grips; only mask the part
+  // of the terminal shaft covered by the projected plate silhouette.
+  function bracerPlate(length){
+    const end=length*.64;
+    return [[-35,32],[35,32],[56,end],[0,end+17],[-56,end]];
+  }
+  function pommelOcclusion(rig,arm){
+    const hand=rig.grips[1],c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+    const a=arm.angle-rig.angle,ca=Math.cos(a),sa=Math.sin(a);
+    const dx=hand.x-rig.x,dy=hand.y-rig.y,x=dx*c+dy*s,y=dy*c-dx*s;
+    let points=bracerPlate(arm.length).map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]);
+    // Stay below the rear grip contact shadows (which end at -58).
+    for(const [axis,edge,sign] of [[0,-18,1],[0,18,-1],[1,-54,1],[1,12,-1]]){
+      const clipped=[];
+      for(let i=0;i<points.length;i++){
+        const p=points[i],q=points[(i+1)%points.length];
+        const dp=(p[axis]-edge)*sign,dq=(q[axis]-edge)*sign;
+        if(dp>=0)clipped.push(p);
+        if((dp>=0)!==(dq>=0)){
+          const t=dp/(dp-dq);
+          clipped.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+        }
+      }
+      points=clipped;
+      if(points.length<3)return [];
+    }
+    return points;
+  }
+  function paintOccludedWeapon(ctx,rig,arm){
+    const mask=pommelOcclusion(rig,arm);
+    if(!mask.length)return paintWeapon(ctx);
+    ctx.save();ctx.beginPath();
+    ctx.moveTo(-144,-480);ctx.lineTo(144,-480);
+    ctx.lineTo(144,32);ctx.lineTo(-144,32);ctx.closePath();
+    for(let i=0;i<mask.length;i++){
+      const [x,y]=mask[i];
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.clip('evenodd');
+    paintWeapon(ctx);ctx.restore();
+  }
+  function arm(ctx,hand,left,{elbow,length,angle}){
+    drawUpperArm(ctx,elbow,left);
+    const dx=elbow.x-hand.x,dy=elbow.y-hand.y;
+    const nx=dy/length,ny=-dx/length;
+    const cloth=gradient(ctx,elbow.x-nx*60,elbow.y-ny*60,
+      elbow.x+nx*60,elbow.y+ny*60,
+      left?['#21151a','#603022','#ae5b36','#6c3325','#311b18']:
+        ['#311b18','#6c3325','#ae5b36','#603022','#21151a']);
+    const padding=forearmMesh(hand,elbow,false);
+    fillLimb(ctx,padding,cloth);
+    // Reuse the projected padding path as a clip before changing coordinates.
+    // A crease must never extend into the exposed wrist or beyond the sleeve.
+    ctx.save();ctx.clip();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    clothFolds(ctx,padding,hand,left);
+    ctx.restore();
     ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
-    const shade=colors=>gradient(ctx,-48,0,48,0,left?colors:colors.slice().reverse());
+    const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
     const iron=shade(['#101724','#364657','#91a2ab','#455566','#192330']);
-    const end=length*.68;
-    // The padded sleeve continues below the camera even on tall phones.
-    polygon(ctx,[[-42,end-14],[42,end-14],[60,length],[44,length+30],[0,length+47],[-44,length+30],[-60,length]],hide);
-    for(let y=end+8;y<length-14;y+=26){
-      const w=48+(y-end)*.15;
-      polygon(ctx,[[-w,y],[1,y+12],[w,y],[w,y+17],[1,y+31],[-w,y+17]],hide,'#321c19');
-    }
+    const end=length*.64;
+    // Padded cloth is projected in camera space above. The original
+    // wrist cuff and bracer remain attached to the rigid projected grip.
     // Continuous glove heel underneath the palm and the flared wrist band.
-    polygon(ctx,[[-18,-9],[18,-9],[30,37],[33,66],[-33,66],[-30,37]],hide);
-    polygon(ctx,[[-31,32],[31,32],[49,end],[0,end+17],[-49,end]],iron,'#10131b',3);
+    polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
+    polygon(ctx,bracerPlate(length),iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
-    for(const [y,w,h] of [[34,35,12],[end-9,50,10]]){
+    // Tapered bevels follow the actual bracer plate, not the screen.
+    // Use a broad shoulder highlight and recessed opposite edge so the
+    // plate reads as a curved metal shell at small viewport sizes.
+    const light=left?-1:1;
+    const near=35+21*16/(end-32)-1,far=56-21*12/(end-32)-1;
+    polygon(ctx,[[light*(near-5),48],[light*near,48],[light*far,end-12],
+      [light*(far-7),end-12]],'#d9e2df55',null);
+    polygon(ctx,[[-light*(near-5),48],[-light*near,48],[-light*far,end-12],
+      [-light*(far-7),end-12]],'#10151d88',null);
+    // A single batched path of shallow wear marks per tone: fixed in
+    // bracer space, clear of the wrist band, rune and flared edge.
+    for(const [color,offset] of [['#10192355',0],['#d4ded933',1]]){
+      ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();
+      for(let i=0;i<4;i++){
+        const t=(i+1)/5,y=54+(end-72)*t+offset;
+        const x=light*(23+12*t);
+        ctx.moveTo(x,y);ctx.lineTo(x+light*(5+i%2),y-2);
+      }
+      ctx.stroke();
+    }
+    for(const [y,w,h] of [[34,38,12],[end-9,57,10]]){
       polygon(ctx,[[-w,y],[0,y+7],[w,y],[w+1,y+h],[0,y+h+8],[-w-1,y+h]],brass);
       polygon(ctx,[[-w+1,y+1],[0,y+8],[w-1,y+1],[0,y+11]],'#f3cf89',null);
       for(const x of [-w+7,w-7]){
@@ -108,36 +419,121 @@
     polygon(ctx,[[0,mid-7],[4,mid],[0,mid+7],[-4,mid]],'#8ee4da',null);
     ctx.restore();
   }
-  function fist(ctx,y,left){
+  // Finger pads stay locked around the shaft while the palm heel follows
+  // its own forearm, including when the guard changes the projected angle.
+  // The four pads have fixed shaft-local dimensions, independent of wrist angle.
+  const fingers=[21,26,24,18].map((tip,i)=>{
+    const h=-29+i*15,root=-24+i*1.5;
+    return Object.freeze([[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
+      [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]].map(Object.freeze));
+  });
+  Object.freeze(fingers);
+  function gripAnatomy(rig,index,projection){
+    const hand=rig.grips[index],left=index===0;
+    const {elbow,length}=projection||forearm(hand,left);
+    const ux=(elbow.x-hand.x)/length,uy=(elbow.y-hand.y)/length;
+    const c=Math.cos(rig.angle),s=Math.sin(rig.angle),mirror=left?1:-1;
+    const x=(ux*c+uy*s)*mirror,y=-ux*s+uy*c;
+    const wrist=[x*36,y*36],nx=-y,ny=x;
+    const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
+      [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
+    return {wrist,heel,fingers};
+  }
+  function fist(ctx,rig,index,projection){
+    const left=index===0,y=left?-215:-100;
+    const {heel,fingers}=gripAnatomy(rig,index,projection);
     ctx.save();ctx.translate(0,y);ctx.scale(left?1:-1,1);
-    const palm=gradient(ctx,-32,-23,24,25,['#d59658','#894931','#3b211d']);
-    polygon(ctx,[[-34,-12],[-26,-26],[4,-29],[24,-19],[27,14],[16,27],[-16,29],[-33,16]],palm);
-    // Stagger the knuckles and curl the fingertips around the far edge.
-    for(let i=0;i<4;i++){
-      const h=-26+i*13,x=[24,30,28,21][i];
-      const leather=gradient(ctx,0,h,0,h+14,['#f1bc7c','#ad6741','#733c27','#3d231e']);
-      polygon(ctx,[[-22,h+3],[-9,h],[x-7,h+1],[x,h+5],[x-1,h+11],[x-8,h+14],[-19,h+13]],leather,'#331d1a',1.6);
-      polygon(ctx,[[x-9,h+2],[x,h+5],[x-1,h+10],[x-10,h+12],[x-6,h+7]],'#41211c66',null);
-      polygon(ctx,[[-8,h+1],[8,h+2],[2,h+4],[-10,h+3]],'#f0be83',null);
-    }
-    const thumb=gradient(ctx,-24,-26,-11,14,['#f6c586','#ae6944','#623224']);
-    polygon(ctx,[[-32,15],[-36,-6],[-29,-22],[-15,-31],[-4,-28],[0,-20],[-4,-13],[-15,-7],[-18,6]],thumb,'#331b14');
-    polygon(ctx,[[-28,-20],[-15,-28],[-6,-26],[-17,-24]],'#ffdc9f',null);
-    polygon(ctx,[[-32,-4],[-21,-12],[-15,-9],[-23,-8]],'#603422',null);
+    const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
+    // Preserve the wrist axis and soften only the projecting heel corners.
+    // A smaller radius than the fingers keeps the palm-to-cuff overlap.
+    roundedSkin(ctx,heel,palm,'#422820',1.5,.12);
+    paintPads(ctx,fingers);
     ctx.restore();
+  }
+  const paintPads=retainedLayer(44,40,80,80,drawPads);
+  function drawPads(ctx,fingers){
+    const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
+    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[22,-23],[25,13],
+      [17,28],[-15,32],[-34,19],[-38,2]],palm);
+    // Four tapered finger pads curl over the shaft; the middle finger
+    // reaches furthest, the little finger shortest.
+    fingers.forEach((vertices,i)=>{
+      const h=-29+i*15,tip=vertices[4][0];
+      const skin=gradient(ctx,0,h,0,h+14,['#efb378','#b9754c','#84442f','#45271e']);
+      roundedSkin(ctx,vertices,skin,'#331d1a',1.65);
+      polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
+        [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
+      polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
+      polygon(ctx,[[3,h+9],[7,h+9],[10,h+11],[5,h+11]],'#633b2c99',null);
+    });
+    const thumb=gradient(ctx,-30,-28,-6,18,['#e5b17a','#b87950','#6b3b29']);
+    roundedSkin(ctx,[[-34,17],[-40,-3],[-34,-21],[-23,-33],[-12,-32],
+      [-3,-25],[3,-19],[0,-13],[-9,-10],[-17,-12],[-22,1],
+      [-23,11]],thumb,'#422820',1.5);
+    polygon(ctx,[[-23,-29],[-13,-30],[-5,-24],[-12,-25]],'#f1ca9a',null);
+    polygon(ctx,[[-32,-4],[-24,-13],[-19,-11],[-25,-6]],'#70442f',null);
+  }
+  // Contact occlusion follows the tapered shaft, behind each fist. The
+  // exposed edges fall away from the hand instead of floating above it.
+  function gripContactShadows(ctx){
+    const halfWidth=y=>12-2*(10-y)/409;
+    for(const grip of [-215,-100])for(const side of [-1,1]){
+      const inner=grip+side*24,outer=grip+side*42;
+      const shadow=ctx.createLinearGradient(0,inner,0,outer);
+      shadow.addColorStop(0,'#17100cb0');shadow.addColorStop(1,'#17100c00');
+      polygon(ctx,[[-halfWidth(inner),inner],[halfWidth(inner),inner],
+        [halfWidth(outer),outer],[-halfWidth(outer),outer]],shadow,null);
+    }
   }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
-    arm(ctx,rig.grips[0],true);arm(ctx,rig.grips[1],false);
+    const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
+    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
+    paintOccludedWeapon(ctx,rig,right);
+    fist(ctx,rig,0,left);fist(ctx,rig,1,right);
+    ctx.restore();ctx.restore();
+  }
+  // Cache the detailed head tightly. A full weapon bitmap would resample
+  // large transparent regions on either side of the narrow shaft.
+  const paintHead=retainedLayer(128,464,264,120,drawHead);
+  // Only shaft-local artwork is invariant. Rebuild the heel and arm every pose.
+  // Use three samples per two units to smooth rotation without a full 2x layer.
+  function retainedLayer(x,y,width,height,paint){
+    let layer;
+    return (ctx,data)=>{
+      const doc=ctx.canvas?.ownerDocument;
+      if(!doc?.createElement||!ctx.drawImage)return paint(ctx,data);
+      if(!layer){
+        const surface=doc.createElement('canvas');
+        surface.width=1.5*width;surface.height=1.5*height;
+        const ink=surface.getContext('2d');
+        if(!ink||ink.isContextLost?.())return paint(ctx,data);
+        ink.scale(1.5,1.5);ink.translate(x,y);ink.lineJoin='round';
+        paint(ink,data);
+        surface.addEventListener('contextlost',()=>{layer=null;},{once:true});
+        layer=surface;
+      }
+      ctx.drawImage(layer,-x,-y,width,height);
+    };
+  }
+  const paintShaft=retainedLayer(24,408,48,424,drawShaft);
+  function paintWeapon(ctx){
+    paintShaft(ctx);
+    paintHead(ctx);
+  }
+  function drawShaft(ctx){
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
     polygon(ctx,[[-12,10],[12,10],[10,-399],[-10,-399]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
     for(let i=0;i<20;i++){ctx.beginPath();ctx.moveTo(-11,-22-i*14);ctx.lineTo(11,-30-i*14);ctx.stroke();}
+    gripContactShadows(ctx);
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
+  }
+  function drawHead(ctx){
     const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
     polygon(ctx,[[-101,-437],[89,-437],[107,-418],[107,-356],[-101,-356],[-113,-374],[-113,-420]],steel,'#10191f',3);
     polygon(ctx,[[-101,-437],[-81,-455],[109,-455],[89,-437]],'#aeb9b9');
@@ -170,9 +566,8 @@
     ctx.strokeStyle='#c1af79';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-40,-417);ctx.lineTo(4,-417);ctx.lineTo(-18,-398);ctx.lineTo(5,-377);ctx.moveTo(-18,-425);ctx.lineTo(-18,-370);ctx.stroke();
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
-    fist(ctx,-215,true);fist(ctx,-100,false);
-    ctx.restore();ctx.restore();
   }
-  const api={timing,pose,point,forearm,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,pommelOcclusion,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
+

@@ -28,12 +28,12 @@
   let lastMaulPaint=null;
   function paintMaul(canvas,rig,aim){
     if(aim)aimMiningStroke(rig,aim);
-    const previous=lastMaulPaint;
+    // The rear elbow can tuck independently of the shaft transform.
+    const previous=lastMaulPaint,guard=rig.grips?.[1]?.guard??0;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
-      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
+      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle&&previous.guard===guard)return;
     root.MacarMaul.draw(canvas,rig);
-    // Both grip positions are derived from the rigid shaft's transform.
-    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle,guard};
   }
   // The portrait hand canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
@@ -55,13 +55,7 @@
     const u=contact.x-stroke.x,v=contact.y-stroke.y;
     const dx=across+Math.cos(turn)*u-Math.sin(turn)*v-u;
     const dy=clamp(targetY-stroke.y,-345,80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
-    const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
-    for(const part of [rig.pommel,rig.head,...rig.grips]){
-      const x=part.x-rig.x,y=part.y-rig.y;
-      part.x=rig.x+dx*weight+cs*x-sn*y;
-      part.y=rig.y+dy*weight+sn*x+cs*y;
-    }
-    rig.x+=dx*weight;rig.y+=dy*weight;rig.angle+=angle;
+    maul.aimPose(rig,dx,dy,turn,weight);
   }
   function prepareDragon(){
     // The sheet retains pale backing between the wing tips, spines and tail.
