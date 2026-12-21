@@ -81,3 +81,27 @@ for(const searchFirst of [true,false])test('Refresh stale '+(searchFirst?'supply
   assert.equal(g.floor.searched.includes(1),!searchFirst);
   assert.equal(g.s.found.includes('grond_tooth_electrum_4'),searchFirst);
 });
+
+for(const coarse of [false,true])test('Release the chief to interrupt Bless with Rune strike, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=g.chief.ix;
+  Object.assign(g.p,{x:32,y:37.4});
+  g.alert(g.chief.ix);
+  g.tick=()=>{};
+  g.p.yaw=bearing(g.p,g.chief);
+  g.toggleLock();
+  frame(90);
+  assert.equal(g.locked,g.chief);
+  assert.match(elements.hint.innerHTML,coarse?/Tap Release/:/Z · Release/);
+  assert.match(elements.hint.innerHTML,/shaman/);
+  if(coarse)listeners.pointerdown({pointerType:'touch',pointerId:8,isPrimary:true,
+    target:{closest:()=>({dataset:{cmd:'lock'}})}});
+  else listeners.keydown({key:'z',preventDefault(){}});
+  assert.equal(g.locked,null);
+  g.p.yaw=bearing(g.p,g.shaman);
+  frame(90);
+  assert.match(elements.hint.innerHTML,/↑ Target the shaman to stop Bless/);
+  g.command('power',0);
+  assert.ok(!g.chiefRally);
+});

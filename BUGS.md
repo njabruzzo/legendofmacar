@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Tracking the chief during Bless
+
+HallOfNames checks the control for releasing a different target before aiming Rune strike at the shaman. On a phone verify the arrow and Release label fit together during the roar.
+
 ## Crossing enemies during Rune tracking
 
 A goblin crossing the reticle could take a spell intended for a tracked orc. RuneAim checks all three offensive powers before and after alignment. Verify the wait cue during a moving group fight on touch.
