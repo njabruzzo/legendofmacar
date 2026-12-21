@@ -274,6 +274,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
     /* Full deflection (31px) plus the knob radius (19px) and outline. */
     z-index:-1; /* Below action labels, inside the isolated HUD. */
     --stick-min-x:calc(env(safe-area-inset-left,0px) + 51px);
+    /* Reserve 51px for full travel and the rim, plus 24px for the action label and gap. */
+    --stick-max-y:calc(100% - max(2.35vh,env(safe-area-inset-bottom,0px)) - var(--tile) - 75px);
     background:transparent;border:1px solid #ecdba8bb;box-shadow:0 0 0 1px #040808ba
   }
   .touch:not(.giant) #stick:is(.active,.sneak) span{

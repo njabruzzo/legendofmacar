@@ -2307,7 +2307,7 @@
         stick.className=sneak?'sneak':'active';
         // Clamp the display only. Gesture distances still use the contact point.
         stick.style.left='max(var(--stick-min-x, 0px), '+x+'px)';
-        stick.style.top=y+'px';
+        stick.style.top='min(var(--stick-max-y, '+y+'px), '+y+'px)';
       }
       return;
     }
