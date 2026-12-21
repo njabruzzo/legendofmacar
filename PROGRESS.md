@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Aiming at a guarded altar or an unclaimed electrum tooth on I–VII gives guidance within six metres. The Chapel hint follows either Bone Crown choice. Check readability on a physical phone.
+
 21 December · Face the golden eggs in Ogre Cave from up to six metres away for a guarded or move-closer hint. Taking them still requires normal reach. Check the transition on a physical phone.
 
 20 December · Reopening a combat save with lethal poison and a ready drink now pauses in Pack before the first dose. Press 4 or choose a drink. Closing spends nothing. Automatic loads outside combat still resume normally. Check heading focus after graphics recovery on a phone.
