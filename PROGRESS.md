@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Starting a portrait drag near the bottom keeps the held movement ring and knob above the action buttons. Movement still uses the original touch point. Check downward drags and sneak beside Strike on a phone.
+
 21 December · If a note of a brother’s knock or answering harp fails during setup, that note is stopped and disconnected. Earlier notes keep their shared stereo position until they finish. Check the next call after an audio interruption on a phone.
 
 21 December · If a synthesized note fails to start or stop on schedule, the game attempts to stop and disconnect that note while preserving the shared mix. Check recovery after an audio interruption on a phone.
