@@ -59,3 +59,29 @@ for(const fault of ['oscillator','envelope','panner']){
   if(fault!=='panner')assert.equal(pan.disconnected,1,'All voices retire the shared panner');
   assert.equal(f.output.disconnected,0);
 }
+
+// An interrupted fallback voice must not leave a connected oscillator or
+// envelope behind, even if allocation, connection or scheduling fails.
+for(const fault of ['gain','connect','start','stop']){
+  const f=fixture(true);
+  const music=synth(f.ctx,f.output);
+  const createOscillator=f.ctx.createOscillator,createGain=f.ctx.createGain;
+  let env,stopAttempts=0;
+  f.ctx.createGain=()=>{
+    if(fault==='gain')throw Error('gain unavailable');
+    env=createGain();return env;
+  };
+  f.ctx.createOscillator=()=>{
+    const o=createOscillator();
+    if(fault==='connect')o.connect=()=>{throw Error('connect unavailable');};
+    if(fault==='start')o.start=()=>{throw Error('start unavailable');};
+    if(fault==='stop')o.stop=()=>{if(++stopAttempts===1)throw Error('stop unavailable');};
+    return o;
+  };
+  assert.throws(()=>music.update('battle'),/unavailable/);
+  assert.equal(f.voices.length,1);
+  assert.equal(f.voices[0].disconnected,1,fault);
+  if(env)assert.equal(env.disconnected,1,fault);
+  if(fault==='stop')assert.equal(stopAttempts,2,'Retry stopping a partially scheduled voice');
+  assert.equal(f.output.disconnected,0);
+}
