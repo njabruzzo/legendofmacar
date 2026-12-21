@@ -653,6 +653,12 @@
         }
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          // A lost key would make the player fight the ruby encounter twice.
+          // Require matching saved identity and never replace a different key.
+          if(r.action==='door'&&m.key==null&&m.guard===true){
+            const guardian=this.monster(this.data.rubyGuardian.key);
+            if(m.name===guardian.name&&m.art===guardian.art)m.key=guardian.key;
+          }
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
           if(typeof m.name!=='string'||!m.name.trim()){
