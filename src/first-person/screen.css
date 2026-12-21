@@ -259,6 +259,9 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 /* Keep a lone awakening prompt above the maul’s swing on wide desktops.
    Combat, enemy tracking, paired actions and touch retain their placement. */
 @supports selector(:has(*)){
+  @media (min-width:1024px) and (min-aspect-ratio:4/3) and (max-aspect-ratio:8/5){
+    #game.behind:not(.battle,.touch) #focus:empty + #prompt:has(> .awaken:only-child){top:auto;bottom:72%}
+  }
   @media (min-width:1024px) and (min-height:560px) and (min-aspect-ratio:8/5){
     #game:not(.battle,.touch) #focus:empty + #prompt:has(> .awaken:only-child){
       top:auto;bottom:72%;max-width:33vw
@@ -695,6 +698,26 @@ dialog.speech{width:min(570px,94vw)}
   /* On small phones use the gap between the reticle and the resting stick. */
   @media (min-height:481px) and (min-width:320px){
     #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:calc(50% + 16px)}
+  }
+  /* Leave room for four lines of enlarged arrival text without shrinking
+     the type or moving the objective, party or awakening button. */
+  @media (min-width:320px) and (max-width:359px) and (min-height:568px) and (max-height:639px),
+         (min-width:360px) and (max-width:374px) and (min-height:640px) and (max-height:719px){
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child) + #notice.arrival{
+      margin-top:2px;padding:1px 5px;line-height:1.06
+    }
+  }
+  @media (min-width:320px) and (max-width:359px){
+    @media (min-height:640px){
+      #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child) + #notice.arrival{
+        line-height:1.15;padding-block:4px
+      }
+    }
+    @media (min-height:450px) and (max-height:480px), (min-height:568px){
+      #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child):has(+ #notice:is([hidden],.arrival)){
+        top:min(50% - 50px,46% - 31px)
+      }
+    }
   }
   /* Taller screens have space above Macar, below the arrival story. */
   @media (min-height:640px) and (min-width:360px){
