@@ -511,7 +511,15 @@
       hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
       hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
   }
-  let parryNotice=null,approachNotice=false;
+  // Match only standalone Use feedback, never rewards or combat messages.
+  const useReasons=new Map([
+    ['Move closer and face the object.','reach'],
+    ['The approach is guarded. Clear the hall first.','guarded'],
+    ['Rune already drawn.','spent'],
+    ['Runes full.','full'],
+    ['Supplies already searched.','searched']
+  ]);
+  let parryNotice=null,useNotice=null;
   function settleParryNotice(){
     $('notice').innerHTML=parryNotice.settled;
     parryNotice=null;
@@ -519,7 +527,8 @@
   function notify(t,fx={}){
     parryNotice=null;
     showingSettingsWarning=!!fx.settings;
-    approachNotice=t==='Move closer and face the object.'&&!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
+    const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
+    useNotice=plain?useReasons.get(t):null;
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
     if(!t)return;
@@ -531,7 +540,7 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;approachNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -813,8 +822,8 @@
     // Keep the full accessible names on the compact pair of buttons.
     const compact=interact?.act==='trap'?'Disarm':interact?.act==='stair'?'Stair':
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
-    // Retire only obsolete movement advice once the actual use button is available.
-    if(approachNotice&&usable&&(!check||compact))notify('');
+    // Keep a refusal while still blocked or when Approach takes the only button.
+    if(useNotice&&usable&&(!check||compact))notify('');
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
@@ -853,8 +862,12 @@
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
-    // Moving closer cannot bypass guards, replenish supplies or hold another rune.
-    if(approachNotice&&!b&&!distantKin&&(blocked||fullRunes||usedProp||(searched&&supply)))notify('');
+    // Turning to another blocked object can change the reason Use is unavailable.
+    if(useNotice&&!b&&!distantKin){
+      const reason=fullRunes?'full':blocked?'guarded':usedProp?.brazier?'spent':
+        usedProp||searched&&supply?'searched':null;
+      if(reason&&reason!==useNotice)notify('');
+    }
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;

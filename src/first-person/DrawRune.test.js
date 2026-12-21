@@ -129,3 +129,36 @@ test('Floor IX Use explains full and spent braziers only within reach',async()=>
   assert.match(elements.notice.innerHTML,/Move closer/);
   assert.equal(g.s.focus,2);
 });
+
+for(const coarse of [false,true])for(const spent of [false,true]){
+  test('Turning to Froren’s toy clears a '+(spent?'spent':'full')+' rune notice, coarse='+coarse,async()=>{
+    const {game:g,elements,frame,listeners}=await boot({coarse});
+    g.s.ix=6;
+    const fire=g.area.props.find(p=>p.brazier),toy=g.items.find(o=>o.act==='toy');
+    // Both targets are in reach from the midpoint. Only the facing changes.
+    const x=(fire.x+toy.x)/2,y=(fire.y+toy.y)/2;
+    Object.assign(g.p,{x,y,yaw:Math.atan2(fire.x-x,y-fire.y)});
+    assert(g.world.free(x,y,.29));
+    const use=()=>{
+      listeners.keydown({key:'e',preventDefault(){}});
+      listeners.keyup({key:'e',preventDefault(){}});
+    };
+    if(spent){
+      g.s.focus=1;
+      frame(80);
+      use();
+      assert.equal(g.floor.spentBraziers[6],true);
+    }
+    frame(80);
+    use();
+    frame(80);
+    assert.equal(elements.notice.hidden,false);
+    assert.match(elements.notice.innerHTML,spent?/Rune already drawn/:/Runes full/);
+    g.p.yaw+=Math.PI;
+    frame(80);
+    assert.match(elements.prompt.innerHTML,/Wind Froren’s toy/);
+    assert.equal(elements.notice.hidden,true);
+    assert.equal(g.s.focus,spent?2:3);
+    assert(!g.s.flags.toy);
+  });
+}
