@@ -325,7 +325,7 @@
       try{pan?.disconnect();}catch{}
       pan=null;
     }
-    let pending=0;
+    let pending=0,failure;
     function releasePan(){
       if(pan&&pending===0){try{pan.disconnect();}catch{}}
     }
@@ -336,20 +336,26 @@
         const decay=i===2?.68:.26;
         const pitch=147,t=when+offset;
         for(const [ratio,level,length] of [[1,.46,1],[2.73,.19,.32],[5.08,.105,.15]]){
-          scheduleSignal(ctx,pan||bus,t,t+length*decay+.014,(o,gain)=>{
-            o.frequency.setValueAtTime(pitch*ratio*1.23,t);
-            o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.024);
-            gain.setValueAtTime(0,t);
-            gain.linearRampToValueAtTime(level*volume,t+.004);
-            gain.exponentialRampToValueAtTime(.0001,t+length*decay);
-          },pan?ended:null);
-          // Only fully scheduled voices can deliver an ended event.
-          if(pan)pending++;
+          try{
+            scheduleSignal(ctx,pan||bus,t,t+length*decay+.014,(o,gain)=>{
+              o.frequency.setValueAtTime(pitch*ratio*1.23,t);
+              o.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.024);
+              gain.setValueAtTime(0,t);
+              gain.linearRampToValueAtTime(level*volume,t+.004);
+              gain.exponentialRampToValueAtTime(.0001,t+length*decay);
+            },pan?ended:null);
+            // Only fully scheduled voices can deliver an ended event.
+            if(pan)pending++;
+          }catch(error){
+            // A lost harmonic must not silence the later navigation taps.
+            failure??=error;
+          }
         }
       }
     }finally{
       releasePan();
     }
+    if(failure)throw failure;
   }
   const api={create,theme,synth,signal};
   if(typeof module==='object')module.exports=api;else root.MacarScore=api;
