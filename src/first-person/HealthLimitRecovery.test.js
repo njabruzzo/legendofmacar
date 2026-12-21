@@ -60,8 +60,10 @@ test('A missing health limit keeps the current expedition ahead of an older back
   game.xp(18001-game.s.xp);
   game.train('vigor');
   game.s.bag.gp=417;
-  for(const index of [0,1,2,3,4])for(const max of [null,undefined]){
+  for(const lv of [5,'5'])for(const index of [0,1,2,3,4])for(const max of [null,undefined]){
+    assert.equal(game.s.lv,5);
     const state=JSON.parse(JSON.stringify(game.s));
+    state.lv=lv;
     Object.assign(state.party[index],{max,hp:index?0:7,up:true});
     const data=new Map([[id,JSON.stringify(state)],[id+'.safe',backup]]);
     const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
@@ -79,13 +81,14 @@ test('A missing health limit keeps the current expedition ahead of an older back
 test('Ambiguous health damage keeps backup recovery and archives the original bytes',async()=>{
   const {game}=await boot();
   const backup=JSON.stringify(game.s);
-  for(const damage of ['two limits','current hp','level','object']){
+  for(const damage of ['two limits','current hp','level','conflicting text','object']){
     const state=JSON.parse(backup);
     state.bag.gp=417;
     delete state.party[1].max;
     if(damage==='two limits')delete state.party[2].max;
     if(damage==='current hp')delete state.party[1].hp;
     if(damage==='level')delete state.lv;
+    if(damage==='conflicting text')state.lv='5';
     if(damage==='object')state.party[1].max={};
     const raw=JSON.stringify(state);
     const data=new Map([[id,raw],[id+'.safe',backup]]);
@@ -93,4 +96,22 @@ test('Ambiguous health damage keeps backup recovery and archives the original by
     assert.equal(h.game.s.bag.gp,game.s.bag.gp);
     assert.equal(data.get(id+'.recovery'),raw);
   }
+});
+
+test('Restore a legacy checkpoint with one absent cap without rewriting its bytes',async()=>{
+  const {game}=await boot();
+  const primary=JSON.stringify(game.s);
+  game.xp(18001-game.s.xp);
+  const state=JSON.parse(JSON.stringify(game.s));
+  state.lv='5';
+  state.bag.gp=417;
+  delete state.party[2].max;
+  const checkpoint=id+'.checkpoint',raw=JSON.stringify(state);
+  const data=new Map([[id,primary],[checkpoint,raw]]);
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  for(const cmd of ['menu','load','restore'])
+    h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+  assert.equal(h.game.s.bag.gp,417);
+  assert.equal(h.game.s.party[2].max,game.s.party[2].max);
+  assert.equal(data.get(checkpoint),raw);
 });

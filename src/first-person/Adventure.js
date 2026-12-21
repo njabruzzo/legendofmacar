@@ -97,6 +97,14 @@
       member.max=Math.max(member.hp,earned);
     });
   }
+  // A legacy text level can support one missing cap only if every
+  // remaining brother independently agrees. Macar may have trained Vigor.
+  function confirmTextLevel(state){
+    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv))return false;
+    const gain=(Number(state.lv)-3)*brotherHPGain;
+    return state.party.every((member,i)=>!i||member.max==null||
+      (member.max===roster[i].hp+gain&&member.hp<=member.max));
+  }
   function levelFromBrothers(state,xp){
     // Vigor changes Macar's maximum HP. Brothers gain a fixed amount.
     let level=null,matches=0;
@@ -903,6 +911,6 @@
       }
     }
   }
-  const api={Game,gear,actions,tradeGoods,recipeIds,opening,ring};
+  const api={Game,confirmTextLevel,gear,actions,tradeGoods,recipeIds,opening,ring};
   if(typeof module==='object')module.exports=api;else root.MacarFirst=api;
 })(globalThis);

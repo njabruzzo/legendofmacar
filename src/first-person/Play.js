@@ -99,9 +99,11 @@
       !['log','found','altar','gear'].every(k=>Array.isArray(s[k]))||
       !s.gear.every(id=>typeof id==='string'&&Object.hasOwn(gear,id))||
       !equipped(s.weapon,'hammer')||!equipped(s.armor,'shield'))return false;
-    // Only reconstruct a single absent cap from an intact numeric level.
-    if(s.party.some(p=>p.max==null)&&(!Number.isInteger(s.lv)||s.lv<3||s.lv>10||
-      s.party.filter(p=>p.max==null).length!==1))return false;
+    if(s.party.some(p=>p.max==null)){
+      if(s.party.filter(p=>p.max==null).length!==1)return false;
+      const numeric=Number.isInteger(s.lv)&&s.lv>=3&&s.lv<=10;
+      if(!numeric&&!MacarFirst.confirmTextLevel?.(s))return false;
+    }
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
       // Legacy slots can omit these maps. Primitives throw on the first room update.
