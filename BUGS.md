@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Escape arrows near altars
+
+AltarEscape checks the Floor VI tooth altar on touch and keyboard. Circular attack arrows now check solid items up to the safe endpoint. Test the dragon lane beside the Holy Anvil next.
+
 ## Pausing during touch input
 
 PauseDodge checks three contacts with the movement stick held. Opening a panel cancels pending Dodge, Rune and potion taps. Late clicks after closing preserve stamina, focus and potions. Check on a physical phone with the steering thumb held.

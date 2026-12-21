@@ -685,6 +685,7 @@
       probe.y+=dy;
       if(!g.world.free(probe.x,probe.y,.29))return '';
     }
+    if(g.itemBlocksEscape?.(probe))return '';
     return directionArrows[(sector+8)%8];
   }
   // Each cast owns a fixed cone. Only the player's pose changes the two
