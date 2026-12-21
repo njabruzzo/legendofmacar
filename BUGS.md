@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Settled aim
+
+SettledAim on codex/settled-aim measured five repeated Rune alignment checks over five 8 ms frames after one camera correction. Storing the checked angles reduced this to one while retaining the next turn and pursuer movement checks. Frame time on physical hardware remains unmeasured.
+
 ## Sidestepping across the reticle
 
 LateralAim on codex/sidestep-reticle checks an orc leaving and returning to clear sight at 2.5 and 5 m between HUD updates. Repeat with two pursuers overlapping behind the entrance pillar. Pages 50896654946 deployed FlankSwipe and PaddedEncounter together.
