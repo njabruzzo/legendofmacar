@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-- Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. BlankBoss on codex/blank-hall-identity verifies blank keys, defeat, exit access and one XP payout through reload on II–X. Check pending deaths before cleanup next.
+- Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. BlankBoss on codex/blank-hall-identity (#1175) checks empty keys and malformed keys during pending deaths, with one XP payout through reload on II–X. Verify established travel remains available with damaged keys next.
 
 - Slope aim · SlopeDrag checks first-frame reticle acquisition and overshoot standing and sneaking uphill. Check the downhill swipe and a diagonal turn on a physical phone.
 
