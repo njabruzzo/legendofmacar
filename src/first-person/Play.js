@@ -821,8 +821,15 @@
     if(Math.abs(delta)<.35+Math.atan2(.36,d))return '';
     return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
   }
+  const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.close){
+      if(pitchCue.pitch===g.p.pitch)return false;
+      pitchCue.pitch=g.p.pitch;
+      const offset=g.pitchOffset(pitchCue.foe,dist(g.p,pitchCue.foe));
+      return verticalBand(offset)!==pitchCue.band;
+    }
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
     if(pitchCue.yaw!==g.p.yaw&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
@@ -1071,6 +1078,10 @@
     const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
+    // Close acquisition can show a hostile reticle above a short foe.
+    if(b&&e&&!g.locked&&distance<3&&!threat&&!g.suspended(e)){
+      pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
+    }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
