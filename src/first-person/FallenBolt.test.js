@@ -126,3 +126,27 @@ test('A pending defeat cannot transfer a spell to unrelated remains',()=>{
   g.shaman.art='rat';
   assert.equal(load(copy(g)).shots.length,0);
 });
+
+for(const hz of [30,60,144])test('A padded model key keeps the fallen caster’s flight at '+hz+' Hz',async()=>{
+  const g=flight(hz,1);
+  const saved=copy(g),body=saved.floors[4].remains.at(-1);
+  const art=body.art;
+  body.art=' '+art+' ';
+  const raw=JSON.stringify(saved);
+  const {game:r}=await require('./PlayHarness')({localStorage:{
+    getItem:k=>k.endsWith('book1.v2')?raw:null,setItem(){}
+  }});
+  assert.equal(r.corpses.at(-1).art,art);
+  assert.equal(r.floor.remains.at(-1).art,body.art);
+  assert.equal(r.shots.length,1);
+  assert.equal(r.incoming().seconds,g.incoming().seconds);
+  let hits=0;
+  r.receive=owner=>{if(owner.key==='orcShaman')hits++;};
+  for(let i=0;i<hz;i++)r.tick(1/hz,{});
+  assert.equal(hits,1);
+  assert.equal(load(copy(r)).shots.length,0);
+  for(const bad of ['goblin','  ',{toString:null}]){
+    body.art=bad;
+    assert.equal(load(structuredClone(saved)).shots.length,0);
+  }
+});

@@ -1,5 +1,7 @@
 # Resume development
 
+FallenBolt checks that a fallen shaman with spaces around its saved model key keeps one airborne bolt across reload. Verify a second save during flight and confirm the release record clears on impact.
+
 FlankRecovery checks the first usable maul frame with no runes. Verify the same turn under Eye Tyrant suppression and confirm defense warnings take priority.
 
 LastBlock checks a sweep across both flanks at 10 and 21 stamina. Check the Block cue on a phone as the attacker passes behind Macar and the advice switches to Step clear.

@@ -2970,7 +2970,8 @@
         // Derive damage and boss status from the campaign. This owner never
         // joins the living encounter, grants XP or acts again.
         const m=this.monster(key);
-        if(m.art!==body.art||key==='orcChief')return;
+        // Compare the same model key as the settled pose without rewriting the save.
+        if(typeof body.art!=='string'||m.art!==body.art.trim()||key==='orcChief')return;
         const blessed=this.s.n===4&&key.startsWith('orc')&&Number.isFinite(stamp.blessed)?
           clamp(stamp.blessed,0,root.L4.SHAMAN.bless.rounds):0;
         owners.set(fallen,{...m,hp:0,ix,sx,sy,hits:stamp.hits,blessed});
