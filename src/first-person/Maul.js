@@ -579,12 +579,14 @@
   // Finger pads stay locked around the shaft while the palm heel follows
   // its own forearm, including when the guard changes the projected angle.
   // The four pads have fixed shaft-local dimensions, independent of wrist angle.
-  const fingers=[21,26,24,18].map((tip,i)=>{
-    const h=-29+i*15,root=-24+i*1.5;
-    return Object.freeze([[root,h+4],[root+7,h+1],[tip-10,h],[tip-3,h+2],
-      [tip,h+6],[tip-2,h+11],[tip-9,h+14],[root+5,h+13]].map(Object.freeze));
-  });
-  Object.freeze(fingers);
+  // Fan the knuckles around the grip. The little finger tucks inward
+  // while the index climbs the shaft under the opposing thumb.
+  const fingers=Object.freeze([
+    [[-24,-22],[-16,-29],[6,-33],[19,-31],[24,-25],[22,-18],[11,-15],[-17,-11]],
+    [[-25,-10],[-15,-15],[10,-18],[24,-15],[28,-8],[25,-2],[12,0],[-18,3]],
+    [[-23,4],[-13,0],[11,-2],[23,1],[25,8],[20,14],[8,15],[-16,16]],
+    [[-18,17],[-9,13],[7,13],[17,16],[18,21],[14,27],[3,30],[-13,28]]
+  ].map(pad=>Object.freeze(pad.map(Object.freeze))));
   function gripAnatomy(rig,index,projection){
     const hand=rig.grips[index],left=index===0;
     const {elbow,length}=projection||forearm(hand,left);
@@ -614,23 +616,27 @@
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
     roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[22,-23],[25,13],
       [17,28],[-15,32],[-34,19],[-38,2]],palm);
-    // Four tapered finger pads curl over the shaft; the middle finger
-    // reaches furthest, the little finger shortest.
-    fingers.forEach((vertices,i)=>{
-      const h=-29+i*15,tip=vertices[4][0];
-      const skin=gradient(ctx,0,h,0,h+14,['#efb378','#b9754c','#84442f','#45271e']);
-      roundedSkin(ctx,vertices,skin,'#331d1a',1.65);
-      polygon(ctx,[[tip-11,h+2],[tip-3,h+3],[tip-2,h+10],
-        [tip-10,h+12],[tip-7,h+7]],'#44251e66',null);
-      polygon(ctx,[[-13,h+2],[8,h+1],[12,h+4],[-12,h+5]],'#f0bc843b',null);
-      polygon(ctx,[[3,h+9],[7,h+9],[10,h+11],[5,h+11]],'#633b2c99',null);
+    fingers.forEach((pad)=>{
+      const [x,y]=pad[2],bend=pad[4][0]-x;
+      const skin=gradient(ctx,x,y,x-2,pad[6][1]+2,['#e3a66d','#b46a46','#793927','#422319']);
+      roundedSkin(ctx,pad,skin,'#39201b',1.35,.30);
+      // Broad light on the middle phalanx, turning into shadow at the curl.
+      polygon(ctx,[pad[1],[x,y+1],[x+3,y+4],[x-4,y+6],[-14,pad[1][1]+5]],'#ffcf8c63',null);
+      polygon(ctx,[[x,y+2],[x+bend-2,pad[4][1]],pad[5],pad[6],
+        [x-1,y+10],[x+2,y+6]],'#4b1c1b66',null);
+      polygon(ctx,[[x-3,y+5],[x,y+8],[x-2,y+12]],'#5d302591',null);
     });
-    const thumb=gradient(ctx,-30,-28,-6,18,['#e5b17a','#b87950','#6b3b29']);
-    roundedSkin(ctx,[[-34,17],[-40,-3],[-34,-21],[-23,-33],[-12,-32],
-      [-3,-25],[3,-19],[0,-13],[-9,-10],[-17,-12],[-22,1],
-      [-23,11]],thumb,'#422820',1.5);
-    polygon(ctx,[[-23,-29],[-13,-30],[-5,-24],[-12,-25]],'#f1ca9a',null);
-    polygon(ctx,[[-32,-4],[-24,-13],[-19,-11],[-25,-6]],'#70442f',null);
+    // The thumb crosses the index and seats against the middle finger.
+    polygon(ctx,[[-29,-16],[-13,-23],[15,-12],[13,-1],[3,4],
+      [-15,-3],[-23,16]],'#32161582',null);
+    const thumb=gradient(ctx,-12,-28,-21,13,['#f1bd81','#c68154','#9f5834','#80432e']);
+    roundedSkin(ctx,[[-33,16],[-40,3],[-37,-15],[-26,-29],[-10,-28],
+      [2,-20],[14,-12],[12,-4],[4,0],[-7,-5],[-17,-10],
+      [-21,10]],thumb,'#48221a',1.6,.27);
+    polygon(ctx,[[-34,-13],[-25,-25],[-13,-26],[-6,-21],[-20,-20]],'#ffd79c73',null);
+    polygon(ctx,[[-10,-19],[-8,-12],[-13,-9],[-11,-14]],'#643322b0',null);
+    polygon(ctx,[[2,-16],[11,-11],[10,-6],[5,-4],[-2,-9],[-2,-13]],'#d59c76','#784032',.9);
+    polygon(ctx,[[3,-15],[10,-11],[10,-9],[5,-11]],'#ffe6bc99',null);
   }
   // Contact occlusion follows the tapered shaft, behind each fist. The
   // exposed edges fall away from the hand instead of floating above it.
