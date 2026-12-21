@@ -1,5 +1,7 @@
 # Resume development
 
+MouseLookRelease checks a left drag ending with the wheel button held. On desktop in manual look, release left first and verify the camera stops at release without a maul swing. #1127 merged at 2406794 after narrow phone Chrome verified the dragon exit arrow. Pages run 50854404190 succeeded.
+
 SavedPursuit checks a missing sighting and the first rear pivot after cover. Playtest an older fight around an entrance pillar and check that the orc turns before stepping forward when Macar reappears.
 
 TrackingPicker checks offensive spell availability while turning and beyond 14 m. On touch, open Spells immediately after tracking, confirm Shield wall still works, then reopen once the target is centered.
