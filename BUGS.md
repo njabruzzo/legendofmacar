@@ -2,7 +2,7 @@
 
 ## Bones beside a pressure plate
 
-In South Huge on Floor III, examining bones could roll a disarm check against a plate behind Macar. A direct look at the bones in a cleared hall now reveals the vault clue. Turning back still targets the armed plate. Remains.test.js covers both actions and hostile rooms. Check the turn on a phone.
+In South Huge on Floor III, examining bones could roll a disarm check against a plate behind Macar. A direct look at the bones in a cleared hall now reveals the vault clue. Turning back still targets the armed plate. Remains.test.js covers both actions and hostile rooms. In the Wolf Den, aiming directly at a plate now beats a mound beside Macar even during combat. PlateAim checks both directions. Check both turns on a phone.
 
 ## Guard break guidance
 

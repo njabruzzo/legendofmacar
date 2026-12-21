@@ -1494,11 +1494,12 @@
       const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
-      if(diff<useAngle||lateral&&!questFallback&&best.act!=='panel')return best;
-      // In the Wolf Den a plate behind Macar can outrank the mound he
-      // faces, or vice versa. Never reach for guarded earth over a plate.
-      if(direct&&((best?.act==='dig'&&direct.act==='trap')||
-          (best?.act==='trap'&&direct.act==='dig'&&!this.interactionGuarded('dig')))&&
+      if(diff<useAngle)return best;
+      // In the Wolf Den, a mound beside Macar must not hide a plate he aims at.
+      // Keep a plate ahead of him selected over a dig site, even at the edge.
+      if(best?.act==='dig'&&direct?.act==='trap'&&this.world.clear(p,direct))return direct;
+      if(lateral&&!questFallback&&best.act!=='panel')return best;
+      if(best?.act==='trap'&&direct?.act==='dig'&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
       const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
