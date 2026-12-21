@@ -243,11 +243,20 @@
     const data=grain.getChannelData(0);
     for(let i=0;i<n;i++)data[i]=Math.random()*2-1;
     const noise=sound.createBufferSource(),filter=sound.createBiquadFilter();
-    air=sound.createGain();pan=sound.createStereoPanner?.();
+    air=sound.createGain();
     noise.buffer=grain;noise.loop=true;
     filter.type='lowpass';filter.frequency.value=390;air.gain.value=.07;
-    pan?.connect(buses.ambience);
-    noise.connect(filter).connect(air).connect(pan||buses.ambience);noise.start();
+    noise.connect(filter).connect(air);
+    try{
+      pan=sound.createStereoPanner?.();
+      pan?.connect(buses.ambience);
+      if(pan)air.connect(pan);
+    }catch{
+      releaseCue(air,pan);
+      pan=null;
+    }
+    if(!pan)air.connect(buses.ambience);
+    noise.start();
   }
   // A device can stop accepting voices after the audio graph starts.
   // Drop the failed cue and let the next one try again.
@@ -283,7 +292,13 @@
       const distance=secret?dist(g.p,secret):10;
       const side=secret?Math.sin(bearing(g.p,secret)-g.p.yaw):0;
       air.gain.setTargetAtTime(.05+.39/(1+.3*distance*distance),sound.currentTime,.21);
-      pan?.pan.setTargetAtTime(side,sound.currentTime,.12);
+      try{pan?.pan.setTargetAtTime(side,sound.currentTime,.12);}
+      catch{
+        // Retire failed wind panning once, without losing the next brother call.
+        releaseCue(air,pan);
+        pan=null;
+        try{air.connect(buses.ambience);}catch(error){droppedCue(error);}
+      }
       if(g.s.n===1&&!g.s.combat&&g.time>=nextCall){
         // Four fallen brothers share the entrance room. Follow the exact
         // compass goal, not the first spirit in that room.
