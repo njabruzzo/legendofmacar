@@ -671,6 +671,8 @@
         }
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          // Identity recovery and rendering must compare the same artwork key.
+          if(typeof m.art==='string')m.art=m.art.trim();
           // An explicit null is an unknown combatant, including during Bless.
           if(m.key!==null&&typeof m.key!=='string'&&(m.key!=null||r.action!=='door')){
             const recovered=recoverEnemyKey(this,r,m);
@@ -731,7 +733,6 @@
             if(Object.hasOwn(m,key)&&!validFoeTimer(m[key]))m[key]=0;
           }
           // Rebuild missing render and collision data without rerolling combat.
-          if(typeof m.art==='string')m.art=m.art.trim();
           if(typeof m.art!=='string'||!m.art){
             const art=root.Chambers.art;
             m.art=typeof m.key==='string'&&Object.hasOwn(art,m.key)?art[m.key]:'goblin';

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Saved enemy identity
+
+SavedArtIdentity checks floors I–X when a missing enemy key coincides with spaces around the saved artwork identifier. Trim the identifier before comparing the guardian and boss records. Verify a mid-fight restore and lever use on a phone.
+
 ## Delayed toolbar clicks after a lost release
 
 CancelledToolbar simulates a held movement stick and a second contact leaving the document or losing capture with no buttons down. A later click could spend Dodge stamina or open a panel. All 16 added cases failed before the fix. Verify missed releases on a physical touchscreen.
