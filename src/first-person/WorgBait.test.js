@@ -72,6 +72,8 @@ test('Empty packs retain the Strength check, with no bait after combat starts',a
     g.s.bag.rations=0;
     listeners.keydown({key:'b',preventDefault(){}});
     assert.match(elements.modal.innerHTML,/data-cmd="bait"[^>]+ disabled/);
+    assert.match(elements.modal.innerHTML,/No rations left.*Roll the die or reconsider/);
+    assert.doesNotMatch(elements.modal.innerHTML,/Spend 1 ration/);
     const before=g.s.xp;
     g.command('bait',12);
     assert.equal(g.s.xp,before);

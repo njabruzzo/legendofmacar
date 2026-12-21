@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Worg pens · WorgBait checks empty and stocked packs. Check the Floor IV approach on a narrow phone after spending the last ration and confirm Roll the die and Reconsider remain accessible.
+
 - Guard break · GuardBreakHint checks the poison label through the final dose with and without dodge stamina. Check the combined prompt on a narrow phone.
 
 - Touch sneak · TouchSneak checks a 30 ms drag between frames. On a phone, tap the stick then make a short drag near a patrol. Verify a quiet step and no sprint on release.
