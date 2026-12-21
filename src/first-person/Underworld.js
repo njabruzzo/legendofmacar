@@ -27,6 +27,20 @@
   function savedHealth(value){
     return typeof value==='string'&&/^-?\d+$/.test(value)?Number(value):value;
   }
+  function recoverEnemyKey(game,room,m){
+    // Only damaged records need a catalogue scan. Coercing a saved object
+    // to text can throw before the first attack or during loot resolution.
+    const art=root.Chambers.art;
+    const matches=Object.keys(art).filter(key=>{
+      if(art[key]!==m.art)return false;
+      if(key===game.data.rubyGuardian.key&&(room.action!=='door'||m.guard!==true))return false;
+      if(key===game.data.boss?.key&&!room.foes.includes(key))return false;
+      return game.monster(key).name===m.name;
+    });
+    if(matches.length===1)return matches[0];
+    const residents=matches.filter(key=>room.foes.includes(key));
+    return residents.length===1?residents[0]:'foe';
+  }
   function restoreFoeHealth(game,m){
     const hp=savedHealth(m.hp),max=savedHealth(m.max);
     // Missing health is not a kill. Keep legitimate wounds, variant caps
@@ -653,6 +667,7 @@
         }
         else for(const m of f.foes[r.ix]||[]){
           const area=this.world.areas[r.ix];
+          if(m.key!=null&&typeof m.key!=='string')m.key=recoverEnemyKey(this,r,m);
           // A lost key would make the player fight the ruby encounter twice.
           // Require matching saved identity and never replace a different key.
           if(r.action==='door'&&m.key==null&&m.guard===true){

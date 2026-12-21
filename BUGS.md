@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Enemy identity on load
+
+SavedEnemyKey covers a first-tick crash in canLaunchBolt when a malformed saved key cannot convert to text. Check a damaged mid-fight save through the browser Continue button. Room rosters distinguish elemental variants sharing artwork and name.
+
 ## Ruby guardian identity
 
 RubyIdentity reproduces a second required fight after a guardian loses its saved key on floors I–X. Restore the key only when the ruby room, guardian flag, name and artwork agree. SavedGuardianRole verifies that unrelated enemies cannot unlock the lever. Check a partially defeated group across two saves.
