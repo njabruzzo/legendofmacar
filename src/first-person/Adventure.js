@@ -414,7 +414,7 @@
       // Saved attacks can supply damage. Keep invalid expressions out of the
       // roll loop and avoid consuming the random stream on recovery.
       if(typeof d!=='string'&&typeof d!=='number')return 1;
-      const match=String(d).match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+      const match=String(d).trim().match(/^(\d+)d(\d+)([+-]\d+)?$/i);
       if(!match)return Number.isSafeInteger(+d)&&+d>0?+d:1;
       const count=Number(match[1]),sides=Number(match[2]);
       let sum=Number(match[3]||0);
