@@ -2727,7 +2727,8 @@
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
         if(e.pointerId===turn?.id)finishChordLook(e);
-        if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
+        // Hover can cancel a lost release, but a completed tap is already queued.
+        if(e.pointerId===blockPointer&&(e.buttons===0||e.button!==(ownerButton===2?2:0)))pendingGuard.delete(e.pointerId);
         up(e);
         return;
       }
