@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Face the golden eggs in Ogre Cave from up to six metres away for a guarded or move-closer hint. Taking them still requires normal reach. Check the transition on a physical phone.
+
 20 December · Reopening a combat save with lethal poison and a ready drink now pauses in Pack before the first dose. Press 4 or choose a drink. Closing spends nothing. Automatic loads outside combat still resume normally. Check heading focus after graphics recovery on a phone.
 
 20 December · From the centre of North Web or Vein Cut, aim at the captive pixie or ore seam to see how to interact. Walk into reach to cut or mine. The hint leaves combat and encounter choices visible and disappears after use. Check both wall details on a phone.
