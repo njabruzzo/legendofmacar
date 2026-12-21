@@ -182,14 +182,12 @@
       }
       if(n===5&&typeof floor.gallerySpent==='string')floor.gallerySpent=recoverFlag(floor.gallerySpent);
       // Textual false values must not unlock stairs, vaults or the final ritual.
-      let unreadableGuard=floor.guard==null;
       for(const key of ['guard','lever','boss']){
         const value=floor[key];
         // Missing boss markers need the same encounter evidence as corrupt ones.
         if(value==null&&(key!=='boss'||n===1))continue;
         if(value===0||value===1||typeof value==='boolean')continue;
         const flag=recoverFlag(value);
-        if(key==='guard')unreadableGuard=typeof flag!=='boolean';
         floor[key]=flag===true;
       }
       if(floor.guard||floor.lever){
@@ -201,7 +199,11 @@
           if(group.length){
             floor.guard=false;
             floor.lever=false;
-          }else if(unreadableGuard&&floor.lever)floor.guard=true;
+          }else if(floor.lever){
+            // An untouched door has no encounter record. A cleared group
+            // and a pulled lever together outweigh a stale false marker.
+            floor.guard=true;
+          }
         }
       }
       for(const key of ['open','vaults','traps','awake','spentBraziers']){

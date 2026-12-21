@@ -62,10 +62,11 @@ for(const marker of [...lostMarkers,0,false,'0','false']){
   win(g.s.ix);
   assert.equal(g.guide.goal.act,'lever');
   use('lever');
-  // Only reintroduce damage in the missing-marker recovery cases.
-  if(lostMarkers.includes(marker))g.floor.guard=marker;
+  // The cleared group and pulled lever survive even a stale false marker.
+  g.floor.guard=marker;
   reload();
   assert.equal(g.guide.goal.act,'lift');
+  assert.equal(g.nearby()?.act,'lift');
   assert.equal(g.objective()[0],'A way down');
   use('lift');
   assert.equal(g.fx.travel,2);
