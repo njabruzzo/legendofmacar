@@ -47,3 +47,28 @@ for(const coarse of [false,true])test('A distant levitating Matron cannot be hit
   else listeners.keydown({key:'1',preventDefault(){}});
   assert.match(elements.notice.innerHTML,/Wait for the Matron to land/);
 });
+
+for(const coarse of [true,false])for(const far of [false,true]){
+  test('Maul miss respects the tracked Rune target, touch='+coarse+', far='+far,async()=>{
+    const {game:g,listeners,elements}=await boot({coarse});
+    g.mobs=[];
+    g.spawn(0,['orc','goblin'],false);
+    const [orc,goblin]=g.mobs;
+    const {x,y}=g.p;
+    Object.assign(orc,{x,y:y-5});
+    Object.assign(goblin,{x:x+2,y:y-4});
+    g.toggleLock();
+    assert.equal(g.locked,orc);
+    orc.x+=far?15:2.5;
+    goblin.x=x;
+    assert.equal(g.runeTarget(),null);
+    const focus=g.s.focus;
+    if(coarse)listeners.pointerdown({pointerId:1,pointerType:'touch',button:0,
+      target:{closest:()=>({dataset:{cmd:'attack'}})}});
+    else listeners.keydown({key:'1',preventDefault(){}});
+    assert.equal(g.pendingStrike.target,null);
+    assert.equal(g.s.focus,focus);
+    assert.match(elements.notice.innerHTML,far?/Move closer/:/Wait to cast/);
+    assert.doesNotMatch(elements.notice.innerHTML,/cast a rune/);
+  });
+}
