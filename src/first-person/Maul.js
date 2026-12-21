@@ -541,7 +541,9 @@
     // Padded cloth is projected in camera space above. The original
     // wrist cuff and bracer remain attached to the rigid projected grip.
     // Continuous glove heel underneath the palm and the flared wrist band.
-    polygon(ctx,[[-19,5],[19,5],[29,33],[36,66],[-36,66],[-29,33]],hide);
+    // The rear leather follows the narrower cuff behind the heel.
+    const liner=left?29:23,hem=left?36:30;
+    polygon(ctx,[[-19,5],[19,5],[liner,33],[hem,66],[-hem,66],[-liner,33]],hide);
     polygon(ctx,bracerPlate(length,inset),iron,'#10131b',3);
     polygon(ctx,[[-25,42],[-7,45],[-14,end+2],[-40,end-5]],'#111a2c88',null);
     polygon(ctx,[[25,42],[9,45],[15,end+3],[39,end-6]],'#0a10195c',null);
@@ -590,8 +592,9 @@
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle),mirror=left?1:-1;
     const x=(ux*c+uy*s)*mirror,y=-ux*s+uy*c;
     const wrist=[x*36,y*36],nx=-y,ny=x;
-    const heel=[[nx*19,ny*19],[wrist[0]+nx*18,wrist[1]+ny*18],
-      [wrist[0]-nx*18,wrist[1]-ny*18],[-nx*19,-ny*19]];
+    const half=left?18:22;
+    const heel=[[nx*19,ny*19],[wrist[0]+nx*half,wrist[1]+ny*half],
+      [wrist[0]-nx*half,wrist[1]-ny*half],[-nx*19,-ny*19]];
     return {wrist,heel,fingers};
   }
   function fist(ctx,rig,index,projection){
@@ -601,9 +604,8 @@
     // Light the moving heel across its wrist edge, not along the rigid shaft.
     // The pads retain their shaft-local shading and cached contact geometry.
     const palm=gradient(ctx,...heel[1],...heel[2],['#cc915d','#935636','#4b2a22']);
-    // Preserve the wrist axis and soften only the projecting heel corners.
-    // A smaller radius than the fingers keeps the palm-to-cuff overlap.
-    roundedSkin(ctx,heel,palm,'#422820',1.5,.12);
+    // Round the exposed rear heel into the cuff without turning the pads.
+    roundedSkin(ctx,heel,palm,'#422820',1.5,left ? .12 : .38);
     paintPads(ctx,fingers);
     ctx.restore();
   }
