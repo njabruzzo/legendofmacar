@@ -1,5 +1,7 @@
 # Resume development
 
+Behind Macar · codex/steady-camera-input holds the view steady at the helmet cutoff and rejects delayed menu setting changes. Verify walking near a pillar while looking slightly down on a phone.
+
 Camera preview · codex/strike-diagnostics redraws paused strikes on camera changes and rejects clicks from dismissed menus. Verify a mid-strike toggle on a phone. If idle weapon pixels recur, retain the actual pose and last paint from the Chrome smoke failure.
 
 HomeLock on codex/withdrawal-recovery checks a goblin leaving pursuit during stagger or recovery. Check the return stride through a doorway after a parry. Pages 50903002492 deployed KinDrag with KinConfirm coverage.

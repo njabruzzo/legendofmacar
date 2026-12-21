@@ -2410,13 +2410,13 @@
       return false;
     }
   }
+  const menuButtons=new Set(['scout','rally','camera','style','sound','speed','motion']);
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
+    if(menuButtons.has(cmd)&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     // Rune strike shares its command and index between the HUD and Spells.
-    // Closing a dialog leaves its buttons in the DOM until the next redraw.
-    // G, X and O dispatch directly. Button activations belong to the current menu.
-    if((cmd==='scout'||cmd==='rally'||cmd==='camera')&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);

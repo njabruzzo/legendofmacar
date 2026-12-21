@@ -577,7 +577,9 @@
     scene.width=Math.max(1,Math.round(w*scale));scene.height=Math.max(1,Math.round(h*scale));
   }
   function rearView(g,eye){
-    const chase=g.behindCamera(eye);
+    // Anchor the boom to stance height. First-person eye bob can cross
+    // the helmet cutoff twice per step even when aim stays fixed.
+    const chase=g.behindCamera({...eye,z:g.eyeZ});
     // Keep the aim point clear when a wall closes in or Macar looks
     // down at a nearby object. Resume the saved view once clear.
     if(chase.distance<=1.25||
@@ -976,7 +978,7 @@
     // Only projection moves. Attacks, interaction range and spell origins
     // remain anchored to the player, including when a wall shortens the boom.
     const Z=g.eyeZ+.04*walk;
-    const chase=g.behindMacar?rearView(g,{...p,z:Z}):null;
+    const chase=g.behindMacar?rearView(g,p):null;
     const camera=chase||p;
     const pitch=camera.pitch+walk*.004+(quiet?0:tm.hurt*.062);
     const sh=Math.sin(pitch),ch=Math.cos(pitch);
