@@ -2258,7 +2258,9 @@
   document.addEventListener('pointerdown',e=>{
     const dismissed=mouse.restTap,prior=mouse.rearTap;
     mouse.restTap=null;mouse.rearTap=null;
-    mouse.usedTouch=null;mouse.secondaryTap=null;
+    mouse.usedTouch=null;
+    // A different finger can press before the previous contact's click arrives.
+    if(e.pointerId===mouse.secondaryTap)mouse.secondaryTap=null;
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
     // Discard a missed release only for the reused ID, without firing a tap.

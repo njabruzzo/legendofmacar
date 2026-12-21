@@ -1018,6 +1018,8 @@ async function checkMovingDodge(p){
     await p.waitForSelector('#modal.menu[open]',{timeout:5000});
     await p.evaluate(()=>{
       const close=document.querySelector('#modal.menu [data-cmd="close"]');
+      // Another contact arrives before the first finger's compatibility click.
+      close.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',pointerId:window.menuTouchId+1}));
       close.dispatchEvent(new PointerEvent('click',{bubbles:true,detail:1,pointerType:'touch',pointerId:window.menuTouchId}));
       if(!document.querySelector('#modal.menu[open]'))throw Error('Secondary menu tap also resumed play');
       delete window.menuTouchId;
