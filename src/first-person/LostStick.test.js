@@ -39,3 +39,49 @@ test('A lost look release cannot block the next primary drag',async()=>{
   send('pointermove',3,760,true);
   assert.notEqual(game.p.yaw,yaw);
 });
+
+for(const end of ['lostpointercapture','pointerout']){
+  test('A released movement thumb stops on '+end+' without a pointerup',async()=>{
+    const {listeners,game,frame}=await boot({coarse:true,audio:{innerWidth:390,innerHeight:844}});
+    frame(50);
+    const touch=(type,id,x,y,at,buttons=1)=>listeners[type]?.({
+      type,pointerType:'touch',pointerId:id,isPrimary:id===2,buttons,button:0,
+      clientX:x,clientY:y,timeStamp:at,target:{closest:()=>null}
+    });
+    touch('pointerdown',2,80,620,151);
+    touch('pointermove',2,80,575,160);
+    touch('pointerdown',3,315,510,165);
+    frame(50);
+    assert(game.running);
+    // A capture handoff with contact, or the end of another touch, cannot stop us.
+    touch(end,2,80,575,201);
+    touch(end,4,140,520,205,0);
+    frame(50);
+    assert(game.running);
+    // No pointerup reached the document. Only the movement thumb has lifted.
+    touch(end,2,80,575,251,0);
+    const {x,y,yaw}=game.p;
+    touch('pointermove',3,340,510,255);
+    frame(50);
+    assert.notEqual(game.p.yaw,yaw);
+    assert(!game.running);
+    assert.equal(game.p.x,x);
+    assert.equal(game.p.y,y);
+  });
+
+  test('Keyboard movement survives a missing thumb release detected by '+end,async()=>{
+    const {listeners,game,frame}=await boot({coarse:true,audio:{innerWidth:390,innerHeight:844}});
+    frame(50);
+    listeners.keydown({key:'d',preventDefault(){}});
+    const touch={pointerType:'touch',pointerId:2,isPrimary:true,buttons:1,button:0,
+      clientX:80,clientY:620,target:{closest:()=>null}};
+    listeners.pointerdown({...touch,type:'pointerdown',timeStamp:151});
+    listeners.pointermove({...touch,type:'pointermove',clientY:575,timeStamp:160});
+    frame(50);
+    const {x,y}=game.p;
+    listeners[end]?.({...touch,type:end,buttons:0,clientY:575,timeStamp:201});
+    frame(50);
+    assert(game.p.x>x);
+    assert.equal(game.p.y,y);
+  });
+}

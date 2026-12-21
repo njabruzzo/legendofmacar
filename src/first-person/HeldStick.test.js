@@ -83,3 +83,30 @@ for(const sampled of [false,true])for(const sprintFirst of [false,true])test('Tw
   assert(Math.abs(y-g.p.y-6.55*sprint-1.81*(.1-sprint))<1e-8);
   assert.equal(g.running,sprintFirst);
 });
+
+for(const released of [false,true])for(const sneak of [false,true])
+test('A short analog drag keeps both walking speeds, released='+released+', sneak='+sneak,async()=>{
+  const {game:g,listeners,frame}=await boot({coarse:true,audio:{innerWidth:390,innerHeight:844}});
+  const touch=(type,dy,timeStamp,id=2)=>listeners[type]({
+    type,pointerType:'touch',pointerId:id,isPrimary:true,button:0,
+    clientX:80,clientY:620-dy,timeStamp,target:{closest:()=>null}
+  });
+  frame(100);
+  if(sneak){
+    touch('pointerdown',0,150,1);
+    touch('pointerup',0,180,1);
+  }
+  const {y,stamina}=g.p;
+  touch('pointerdown',0,200);
+  touch('pointermove',15,210);
+  touch('pointermove',30,250);
+  if(released)touch('pointerup',30,280);
+  frame(100);
+  const speed=sneak?1.68:3.62;
+  const expected=speed*(15*.04+30*(released?.03:.05))/38;
+  assert(Math.abs(y-g.p.y-expected)<1e-8,'Distance: '+(y-g.p.y));
+  assert.equal(g.p.stamina,stamina);
+  if(!released)touch('pointerup',30,300);
+  frame(50);
+  assert(Math.abs(y-g.p.y-expected)<1e-8);
+});

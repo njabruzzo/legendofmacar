@@ -1987,7 +1987,7 @@
     if(remaining&&elapsed-remaining<1e-9)remaining=elapsed;
     let index=0;
     while(elapsed>0&&!panel){
-      // Each crossing ends the preceding pace. Split ticks at that instant,
+      // Each sample ends the preceding pace. Split ticks at that instant,
       // leaving events newer than the animation timestamp for the next frame.
       while(!remaining&&changes&&index<changes.length){
         const previous=changes[index++];
@@ -2324,8 +2324,8 @@
         // A complete stride between frames may outlive either sneak input.
         thumb.strideSneak=sneakHeld();
         thumb.sampled=false;
-      }else if(stickSprints(pad.forward)!==stickSprints(v/k)){
-        // Preserve the sampled pace until the stick crosses the sprint threshold.
+      }else if(pad.side!==u/k||pad.forward!==v/k){
+        // Keep the old vector until this sample, even when both speeds are walking.
         (thumb.paceChanges??=[]).push({at:e.timeStamp,side:pad.side,forward:pad.forward});
       }
       pad.side=u/k;pad.forward=v/k;
@@ -2491,6 +2491,13 @@
   }
   document.addEventListener('pointerup',up);
   document.addEventListener('pointercancel',up);
+  // A missed release can leave the other thumb looking while Macar runs on.
+  // Losing capture alone does not mean the finger has lifted.
+  function releaseLostStick(e){
+    if(thumb&&e.pointerType==='touch'&&e.pointerId===thumb.id&&e.buttons===0)
+      up({type:'pointercancel',pointerId:e.pointerId});
+  }
+  document.addEventListener('lostpointercapture',releaseLostStick);
   let hoveredHint=null;
   function showHint(b){
     const tip=$('tip');
@@ -2506,7 +2513,7 @@
     hoveredHint=e.target.closest('[data-hint]');
     showHint(hoveredHint);
   });
-  document.addEventListener('pointerout',()=>{hoveredHint=null;$('tip').hidden=true;});
+  document.addEventListener('pointerout',e=>{releaseLostStick(e);hoveredHint=null;$('tip').hidden=true;});
   function saveOnLeave(){
     const confirming=panel==='reset'&&detail[0]===expectedSave;
     if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
