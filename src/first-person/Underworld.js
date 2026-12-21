@@ -3214,6 +3214,14 @@
       // a lethal hit and a bash can open a riposte before the maul lands.
       // Enemies still win ties. A discarded attack must not advance other foes.
       if(this.s.combat)for(const a of this.company){
+        // Talpor chooses between healing and attacking when he is ready.
+        // Sampling at frame end can miss a lifesaving prayer or let a
+        // prayer cooldown that expires later change the selected action.
+        if(a.ally===4&&!a.wind){
+          const ready=Math.max(this.s.combat.kin?.[4]??kinDelays[4],a.recovery||0);
+          if(ready>0&&beforeExpiry(ready,dt))(contacts??=[]).push(ready);
+          continue;
+        }
         if(!a.ally||!(a.wind>0)||!beforeExpiry(a.wind,dt))continue;
         const m=a.enemy;
         // Talpor heals the party even if the selected enemy has fallen.

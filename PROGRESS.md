@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Talpor now chooses a prayer when his recovery and combat delay both expire. KinReadiness checks poison immediately before, on and after prayer contact. A prepared final altar can recover missing relic records without losing strikes. RitualRecovery checks primary and checkpoint saves. Verify the final three blows on a phone.
+
 21 December · Portrait touch combat puts the three focus diamonds below Macar’s portrait and stamina below his health. Check three-digit health with larger text and a full party on a phone. Long attack warnings can still cover the party at large font sizes.
 
 21 December · Portrait action labels now account for browser minimum fonts. At 280–320 px, browsers with CSS typed division can condense enlarged words. CSS anchor positioning keeps the held knob above the taller row. Check enlarged text and sneak on a physical phone.
