@@ -4,7 +4,7 @@
 
 - Slope aim · SlopeDrag checks first-frame reticle acquisition and overshoot standing and sneaking uphill. Check the downhill swipe and a diagonal turn on a physical phone.
 
-- Restored pursuit · SavedPivot checks a missing chase transition during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.
+- Restored pursuit · SavedPivot on codex/recover-planted-turn checks missing and malformed chase transitions during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.
 
 - Pillar pursuit · PostChase covers clear edges of the southwest entrance pillar. PostLamp checks the outside route around the northwest pillar and candelabrum at 30, 60 and 144 Hz. Watch a second pursuer approaching while Macar changes sides.
 

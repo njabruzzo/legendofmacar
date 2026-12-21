@@ -788,7 +788,7 @@
           }
           // A save can retain the planted pose but lose the chase transition.
           // Resume only an existing pivot, never a combat sidestep.
-          if(m.turnToChase==null&&m.mode==='chase'&&m.pivoting&&!m.walking)m.turnToChase=true;
+          if(typeof m.turnToChase!=='boolean'&&m.mode==='chase'&&m.pivoting&&!m.walking)m.turnToChase=true;
           delete m.fallenAt;
           delete m.risingAt;
           // Allow roundoff from normalizing a stride and projecting it onto the facing axes.
@@ -2934,7 +2934,7 @@
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
       // Hits count lifetime attacks, including fights before returning home.
-      const opening=m.turnToChase===true&&!m.flee;
+      const opening=m.turnToChase===true&&!(m===this.goblinKing&&m.flee);
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
       locomotion(m,x,y,dt,pivot,rate);
