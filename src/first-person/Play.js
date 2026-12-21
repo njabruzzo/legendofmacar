@@ -510,6 +510,9 @@
   }
   function clearInput(){
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
+    // Keyboard pauses and focus loss can interrupt a secondary touch
+    // before pointerup. Its native click may arrive after play resumes.
+    if(mouse.promptTap)rememberTouch(mouse.promptTap.id);
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
     mouse.track=null;mouse.restTap=null;mouse.rearTap=null;
     mouse.cancelPortraitDrag?.();
