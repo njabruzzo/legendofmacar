@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Portrait touch combat puts the three focus diamonds below Macar’s portrait and stamina below his health. Check three-digit health with larger text and a full party on a phone. Long attack warnings can still cover the party at large font sizes.
+
 21 December · Portrait action labels now account for browser minimum fonts. At 280–320 px, browsers with CSS typed division can condense enlarged words. CSS anchor positioning keeps the held knob above the taller row. Check enlarged text and sneak on a physical phone.
 
 21 December · A failed synthesized note no longer pulls the next beat forward. Verify rhythm after interruptions on a phone.

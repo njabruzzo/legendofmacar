@@ -540,6 +540,19 @@ dialog.speech{width:min(570px,94vw)}
   .numbers .ward{order:1;flex-basis:100%;margin:2px 0 0}
 }
 @media (orientation:portrait){
+  /* Keep focus under the portrait so even three-digit health has its own line. */
+  .battle.touch .captain{order:-1}
+  .battle.touch .captain .bio{position:static}
+  .battle.touch .captain .bio small{letter-spacing:0;word-spacing:-.32ch;white-space:nowrap}
+  .battle.touch .captain .pips{
+    left:calc(var(--face)/2);right:auto;bottom:-8px;transform:translateX(-50%);
+    background:#0c0b0c;border-radius:5px;padding:2px
+  }
+  /* Use the captain's existing bottom margin for stamina. Follow the actual
+     height of the health text without pushing companions toward the stick. */
+  .battle.touch .breath{
+    position:static;order:-1;grid-column:1/-1;margin:-8px 0 0 calc(var(--face) + 7px)
+  }
   /* Keep health and range with their units when the attack cue disappears. */
   .battle .enemy{min-width:clamp(59vw,230px,84vw)}
   /* Keep the damage roll away from the target and the guard cue. */
@@ -556,7 +569,8 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:portrait) and (max-height:700px){
   .battle.giant.touch #notice{right:max(3vw,env(safe-area-inset-right));max-width:calc(84vw - 54px - max(3vw,env(safe-area-inset-right)))}
   .battle.giant.touch #party{display:grid;grid-template-columns:repeat(2,28px);--face:32px}
-  .battle.giant.touch .captain{grid-column:1/-1;width:max-content;line-height:1.2}
+  .battle.giant.touch .captain{grid-column:1/-1;grid-row:1;width:max-content;line-height:1.2}
+  .battle.giant.touch .breath{grid-row:1;align-self:end;margin-top:0}
   .battle.giant.touch .member:before{pointer-events:none}
   .battle.giant.touch #prompt{left:calc(50% + env(safe-area-inset-left)/2)}
   .battle.giant.touch #stick{
