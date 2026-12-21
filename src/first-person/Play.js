@@ -1147,9 +1147,17 @@
     const target=g.galleryStrike&&g.aim(g.runeReach,.35);
     return target&&g.suspended(target);
   }
+  function trackingRestriction(){
+    const foe=g.locked;
+    if(!foe||foe.hp<=0)return '';
+    const distance=dist(g.p,foe);
+    if(distance>g.runeReach)return 'Move within '+g.runeReach+' m of the tracked enemy to cast an offensive rune.';
+    if(g.runeAligned?.(foe,distance)===false)return 'Resume play to finish tracking before casting an offensive rune.';
+    return '';
+  }
   function runeAvailable(i){
     const p=g.s.party[i];
-    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay&&!(i<3&&airborneRuneTarget());
+    return p?.up&&p.hp>0&&g.s.focus>0&&!g.suppressed&&!g.strikeDelay&&!(i<3&&(trackingRestriction()||airborneRuneTarget()));
   }
   function gazeNote(){
     return g.suppressed?'<p class="sub">The Eye blocks runes and magic gear bonuses. Resume play, then leave its gaze or wait for a blink.</p>':'';
@@ -1165,6 +1173,8 @@
     return recharge+runeRestriction();
   }
   function runeRestriction(){
+    const tracking=!g.strikeDelay&&!g.suppressed&&trackingRestriction();
+    if(tracking)return '<p class="sub">'+tracking+'</p>';
     if(!g.strikeDelay&&airborneRuneTarget())
       return '<p class="sub">Wait for the Matron to land or aim at another foe before casting an offensive rune.</p>';
     if(!g.strikeDelay)return gazeNote();
