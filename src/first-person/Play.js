@@ -699,13 +699,16 @@
     for(const m of g.mobs){
       if(m.mode!=='chase'||m.hp<=0||g.suspended(m))continue;
       const d=dist(p,m);
-      if(d>=nearest||!g.world.clear(p,m))continue;
+      if(d>nearest||(foe&&d===nearest)||!g.world.clear(p,m))continue;
       nearest=d;foe=m;
     }
     if(!foe)return '';
     const delta=angle(bearing(p,foe)-p.yaw);
-    const turn=Math.abs(delta)>7*Math.PI/8?'Turn around':
-      Math.abs(delta)<.28?'Adjust your aim':delta<0?'Turn left':'Turn right';
+    let turn;
+    if(Math.abs(delta)<.28){
+      const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
+      turn=p.pitch>Math.atan2(center-g.eyeZ,nearest)?'Aim down':'Aim up';
+    }else turn=Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
     return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
   }
   let menuWarning='';
