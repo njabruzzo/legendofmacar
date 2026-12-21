@@ -60,30 +60,59 @@ for(const fault of ['oscillator','envelope','panner']){
   assert.equal(f.output.disconnected,0);
 }
 
-// An interrupted fallback voice must not leave a connected oscillator or
-// envelope behind, even if allocation, connection or scheduling fails.
-for(const fault of ['gain','connect','start','stop']){
-  const f=fixture(true);
-  const music=synth(f.ctx,f.output);
-  const createOscillator=f.ctx.createOscillator,createGain=f.ctx.createGain;
-  let env,stopAttempts=0;
-  f.ctx.createGain=()=>{
-    if(fault==='gain')throw Error('gain unavailable');
-    env=createGain();return env;
+// A failed fallback voice must be cleaned up without silencing the other
+// scheduled voices. Exercise every downbeat voice and failure stage.
+for(const mode of ['halls','battle']){
+  const reference=fixture(false),expected=[];
+  const createReference=reference.ctx.createOscillator;
+  reference.ctx.createOscillator=()=>{
+    const o=createReference();o.start=time=>expected.push(time);return o;
   };
-  f.ctx.createOscillator=()=>{
-    const o=createOscillator();
-    if(fault==='connect')o.connect=()=>{throw Error('connect unavailable');};
-    if(fault==='start')o.start=()=>{throw Error('start unavailable');};
-    if(fault==='stop')o.stop=()=>{if(++stopAttempts===1)throw Error('stop unavailable');};
-    return o;
-  };
-  assert.throws(()=>music.update('battle'),/unavailable/);
-  assert.equal(f.voices.length,1);
-  assert.equal(f.voices[0].disconnected,1,fault);
-  if(env)assert.equal(env.disconnected,1,fault);
-  if(fault==='stop')assert.equal(stopAttempts,2,'Retry stopping a partially scheduled voice');
-  assert.equal(f.output.disconnected,0);
+  synth(reference.ctx,reference.output).update(mode,.32);
+  assert.equal(expected.length,mode==='battle'?7:6);
+  for(let failure=0;failure<expected.length;failure++){
+    for(const fault of ['allocate','gain','connect','start','stop']){
+      const f=fixture(false),music=synth(f.ctx,f.output),starts=[];
+      const {createOscillator,createGain}=f.ctx,error=Error(fault+' unavailable');
+      let attempts=0,failedVoice,failedEnvelope,stopAttempts=0;
+      f.ctx.createOscillator=()=>{
+        const isFailed=attempts++===failure;
+        if(isFailed&&fault==='allocate')throw error;
+        const o=createOscillator(),index=attempts-1;
+        if(isFailed){
+          failedVoice=o;
+          if(fault==='connect')o.connect=()=>{throw error;};
+          o.stop=()=>{if(++stopAttempts===1&&fault==='stop')throw error;};
+        }
+        o.start=time=>{
+          if(isFailed&&fault==='start')throw error;
+          starts.push([index,time]);
+        };
+        return o;
+      };
+      f.ctx.createGain=()=>{
+        const isFailed=attempts-1===failure;
+        if(isFailed&&fault==='gain')throw error;
+        const env=createGain();
+        if(isFailed)failedEnvelope=env;
+        return env;
+      };
+      assert.throws(()=>music.update(mode,.32),e=>e===error);
+      assert.equal(attempts,expected.length,'Attempt every voice');
+      assert.deepEqual(starts.filter(([i])=>i!==failure).map(([,time])=>time),
+        expected.filter((_,i)=>i!==failure),'Preserve surviving voice timing');
+      if(failedVoice){
+        assert.equal(failedVoice.disconnected,1,fault);
+        assert.equal(failedVoice.onended,null);
+      }
+      if(failedEnvelope)assert.equal(failedEnvelope.disconnected,1,fault);
+      if(fault==='stop')assert.equal(stopAttempts,2,'Retry stopping a partially scheduled voice');
+      finish(f,f.voices.filter(o=>o!==failedVoice));
+      assert.equal(f.output.disconnected,0);
+      music.update(mode,.32);
+      assert.equal(attempts,expected.length,'Do not duplicate the interrupted beat');
+    }
+  }
 }
 
 // A partial knock still needs its panner until earlier notes finish.
@@ -218,4 +247,30 @@ for(const complete of [false,true])for(const voice of [1,2,3,4]){
   assert.deepEqual(starts,complete?[.08,.16,.24]:[.08,.16]);
   finish(f,f.voices);
   assert.equal(f.output.disconnected,0);
+}
+
+// A long lookahead must not skip the later beats because a voice failed.
+for(const mode of ['halls','battle','boss']){
+  const reference=fixture(false),expected=[];
+  const createReference=reference.ctx.createOscillator;
+  reference.ctx.createOscillator=()=>{
+    const o=createReference();o.start=t=>expected.push(t);return o;
+  };
+  synth(reference.ctx,reference.output).update(mode,1.2);
+  for(const failure of [0,Math.floor(expected.length/2),expected.length-1]){
+    const f=fixture(false),music=synth(f.ctx,f.output),starts=[];
+    const create=f.ctx.createOscillator,error=Error('lookahead voice failed');
+    let attempts=0;
+    f.ctx.createOscillator=()=>{
+      const index=attempts++;
+      if(index===failure)throw error;
+      const o=create();o.start=t=>starts.push(t);return o;
+    };
+    assert.throws(()=>music.update(mode,1.2),e=>e===error);
+    assert.equal(attempts,expected.length,'Attempt all due beats');
+    assert.deepEqual(starts,expected.filter((_,i)=>i!==failure));
+    music.update(mode,1.2);
+    assert.equal(attempts,expected.length,'Never duplicate a due beat');
+    finish(f,f.voices);
+  }
 }
