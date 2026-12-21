@@ -1,5 +1,7 @@
 # Architecture
 
+PillarSight checks Rune prompts behind both edges of the entrance pillar. The simulation records changes in pursuer visibility using existing sight checks. The HUD responds to changes after the first observation. Visibility history stays outside saved enemy records. Check moving cover during touch aim on a phone.
+
 FlareExit checks that shield and dodge cues skip the escape route when it cannot appear. The visible arrow still checks terrain through the edge of the ring.
 
 Aim selection checks horizontal alignment before sampling floor heights. AimPitchCost checks that enemies behind and beside Macar require no pitch samples until he turns.

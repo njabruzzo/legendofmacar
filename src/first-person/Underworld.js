@@ -643,6 +643,8 @@
       this.pendingStrike=null;this.interruptedDig=0;this.interruptedOre=false;this.guardPose=0;
       this.gate=null;this.bolt=null;this.guarding=false;this.sneak=false;this.running=false;this.winded=false;this.refillingGuard=false;
       this.mobs=[];this.locked=null;this.scout=null;
+      this.pursuerSight=new WeakMap();
+      this.sightRevision=0;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
       f.remains??=[];
@@ -2690,6 +2692,11 @@
       if(!defense.deflected?.has(m))m.cd=countdown(m.cd,dt);
       if(this.suspended(m)||m===this.emberLord&&m.flare)return;
       const sight=d<17&&w.clear(m,p);
+      // Reuse the AI trace for cover changes without adding fields to saves.
+      if(m.mode==='chase'&&this.pursuerSight&&this.pursuerSight.get(m)!==sight){
+        if(this.pursuerSight.has(m))this.sightRevision++;
+        this.pursuerSight.set(m,sight);
+      }
       // A returning foe can see the player just beyond its patrol range.
       // Let it walk home instead of rolling initiative every frame.
       const withdrawing=m.mode==='return'&&(beyondPursuit(m,m)||beyondPursuit(m,p));

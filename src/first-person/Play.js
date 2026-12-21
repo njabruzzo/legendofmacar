@@ -895,11 +895,12 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
-  let shownTracking=null,waitingForMaul=false;
+  let shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,outsideReach;
   const beyondMaul=distance=>distance>2.78;
   function hud(threat=g.incoming()){
     pitchCue=null;
+    shownSight=g.sightRevision;
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
     mouse.lookChanged=mouse.dragChanged=false;
@@ -2288,6 +2289,7 @@
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
     // Check one pursuer during a vertical correction, including overshoots.
+    else if(g.s.combat&&shownSight!==g.sightRevision)hud();
     else if(pitchCueChanged())hud();
     // Check the displayed foe without scanning the encounter between HUD ticks.
     else if(unlockedFoe&&beyondMaul(dist(g.p,unlockedFoe))!==outsideReach)hud();
