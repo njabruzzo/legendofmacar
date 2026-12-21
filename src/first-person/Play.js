@@ -1040,13 +1040,13 @@
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       lowGuard?'Step back to recover stamina':
       offTarget?offTarget:
+      !atRange&&defense?defense:
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
       atRange&&castingWait?'Rune recovery · '+(castingWait/10).toFixed(1)+' s':
       atRange&&g.locked===e&&g.runeAligned?.(e,distance)===false?'Tracking · Wait to cast':
       atRange&&distance<=3&&e&&!g.locked&&g.runeAligned?.(e,distance)===false?
         (angle(bearing(p,e)-p.yaw)<0?'Turn left':'Turn right'):
-      !atRange&&defense?defense:
       !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';

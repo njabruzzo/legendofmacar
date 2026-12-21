@@ -40,10 +40,14 @@ for(const coarse of [false,true])test('A rear sweep never suggests holding Block
   const [orc]=g.mobs;
   Object.assign(orc,{x:g.p.x,y:g.p.y+2,mode:'chase',attack:'Sweep',wind:.4,duration:.58,aim:0});
   g.s.combat={round:1};
+  g.s.focus=0;
   g.p.stamina=22;
   frame(80);
   assert.equal(elements.hint.innerHTML,'Dodge');
   g.p.yaw=Math.PI;
   frame(80);
   assert.equal(elements.hint.innerHTML,'Block');
+  orc.wind=0;
+  frame(80);
+  assert.match(elements.hint.innerHTML,/restore a rune/);
 });
