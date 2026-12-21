@@ -1,5 +1,7 @@
 # Architecture
 
+FlareExit checks that shield and dodge cues skip the escape route when it cannot appear. The visible arrow still checks terrain through the edge of the ring.
+
 Aim selection checks horizontal alignment before sampling floor heights. AimPitchCost checks that enemies behind and beside Macar require no pitch samples until he turns.
 
 Following spirits resolve glancing strides against round props before checking the turn angle. Only Macar uses the extra chest and enemy collision checks. FollowerGlide covers reaching the rear rank while sneaking.
