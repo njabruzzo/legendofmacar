@@ -170,3 +170,21 @@ test('A text level cannot override conflicting or insufficient health evidence',
     assert.equal(restored.s.xp,18000);
   }
 });
+
+test('Earned XP and three intact brothers prevent a duplicate level award after two loads',async()=>{
+  const {game}=await bootPlay();
+  game.xp(18001-game.s.xp);
+  const limits=Array.from(game.s.party,m=>m.max);
+  for(const slot of [saveId,checkpoint])for(const index of [1,2,3,4]){
+    const state=JSON.parse(JSON.stringify(game.s));
+    state.lv=4;
+    state.party[index].max=0;
+    state.party[index].hp=1;
+    const first=await resume(state,slot);
+    const second=await resume(first.s);
+    second.xp(1);
+    assert.equal(second.s.lv,5);
+    assert.equal(second.s.party[index].hp,1);
+    assert.deepEqual(Array.from(second.s.party,m=>m.max),limits);
+  }
+});
