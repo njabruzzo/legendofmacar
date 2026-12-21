@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Rune tracking · TrackingCast tests both sides of the reticle. Check the brief wait cue while locking a moving orc before casting on a phone. GazeAim checks vertical correction and immediate Cast now recovery during an Eye blink.
+
 - Touch combat · LostStick covers mouse, pen and touch missed releases of Strike and Block. Check on a phone that lifting the combat finger outside the viewport stops repeating actions while the other thumb still steers.
 
 - Worg pens · WorgBait checks empty and stocked packs. Check the Floor IV approach on a narrow phone after spending the last ration and confirm Roll the die and Reconsider remain accessible.

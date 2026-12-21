@@ -2403,6 +2403,42 @@ async function checkSpellCue(p,vp){
   }
 }
 // Exercise real dialog dismissal without spending food or rolling for the pack.
+async function checkEyeAim(p,vp){
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book);
+    for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+    return g.s;
+  });
+  const seed=await p.evaluateOnNewDocument(state=>localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state)),save);
+  try{await p.reload({waitUntil:'load',timeout:60000});}
+  finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  // Hold the blink open while the HUD refreshes. The next test reloads the page.
+  await p.evaluate(()=>{
+    MacarWorld.Expedition.prototype.tick=function(){
+      if(window.eyeFixture)return;
+      const eye=this.tyrant;
+      this.s.ix=eye.ix;
+      this.mobs=[eye];
+      this.alert(eye.ix);
+      this.setGaze(eye,false);
+      Object.assign(this.p,{x:20.865,y:-3.829,yaw:3.84,pitch:0});
+      window.eyeFixture=this;
+    };
+  });
+  const expect=label=>p.waitForFunction(value=>document.querySelector('#hint').textContent.includes(value),{timeout:8000},label);
+  await expect('Eye shut · Find a clear shot');
+  await p.evaluate(()=>{
+    const g=window.eyeFixture;
+    Object.assign(g.p,{x:g.tyrant.x,y:g.tyrant.y+5,yaw:0,pitch:1});
+  });
+  await expect('Eye shut · Aim down');
+  await p.evaluate(()=>{window.eyeFixture.p.pitch=0;});
+  await expect('Eye shut · Cast now');
+  console.log('PASS '+vp+' Eye cover, vertical correction and cast prompt');
+}
+
 async function checkWorgDecision(p,vp){
   const id='legendofmacar.underworld.book1.v2';
   const save=await p.evaluate(async()=>{
@@ -3315,6 +3351,7 @@ async function runExpedition(base,vp,browser){
     await checkSupplyNiche(p,vp);
     await checkMaul(p,vp);
     await checkCompany(p,vp);
+    await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);
     await checkNozShop(p,vp);
     await checkCloakTap(p,vp);

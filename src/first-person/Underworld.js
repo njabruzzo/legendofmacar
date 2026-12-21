@@ -1011,6 +1011,14 @@
       const h=this.world.floorAt(m.x,m.y),eye=this.eyeZ;
       return this.p.pitch-clamp(this.p.pitch,Math.atan2(h-eye,d),Math.atan2(h+m.size-eye,d));
     }
+    withinAim(side,vertical,d,arc,acquiring){
+      const tolerance=acquiring&&d<3 ? .97:.36;
+      return side<arc+Math.atan2(.36,d)&&vertical<tolerance;
+    }
+    runeAligned(m,d){
+      const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
+      return this.withinAim(side,Math.abs(this.pitchOffset(m,d)),d,.35,false);
+    }
     aim(range,arc=.35,acquiring=false){
       const p=this.p;
       let best=null,score=Infinity;
@@ -1021,8 +1029,7 @@
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
         const vertical=Math.abs(this.pitchOffset(m,d));
         const value=d*.045+side+vertical;
-        const tolerance=acquiring&&d<3 ? .97:.36;
-        if(side<arc+Math.atan2(.36,d)&&vertical<tolerance&&this.world.clear(p,m)){
+        if(this.withinAim(side,vertical,d,arc,acquiring)&&this.world.clear(p,m)){
           if(m===this.locked)return m;
           if(value>=score)continue;
           best=m;score=value;

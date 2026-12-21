@@ -616,7 +616,14 @@
     if(g.strikeDelay)return opening+' · Recovering';
     if(g.aim(g.runeReach,.35))return opening+' · Cast now';
     const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
-    const action=dist(g.p,g.tyrant)>g.runeReach?'Move closer':'Aim at the Eye';
+    const distance=dist(g.p,g.tyrant);
+    if(sector===0&&distance<=g.runeReach){
+      if(!g.world.clear(g.p,g.tyrant))return opening+' · Find a clear shot';
+      const offset=g.pitchOffset?.(g.tyrant,distance);
+      if(Math.abs(offset)>=.36)
+        return opening+(offset>0?' · Aim down':' · Aim up');
+    }
+    const action=distance>g.runeReach?'Move closer':'Aim at the Eye';
     return opening+' · '+directionArrows[(sector+8)%8]+' '+action;
   }
   // Field effects and rituals stay visible if Macar turns away. Keep
@@ -942,6 +949,7 @@
       !s.focus?'Land a hit or block to restore a rune':
       distance>g.runeReach?'Move within '+g.runeReach+' m to cast Rune strike':
       atRange&&castingWait?'Rune recovery · '+(castingWait/10).toFixed(1)+' s':
+      atRange&&g.locked===e&&g.runeAligned?.(e,distance)===false?'Tracking · Wait to cast':
       !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
