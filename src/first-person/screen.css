@@ -692,7 +692,11 @@ dialog.speech{width:min(570px,94vw)}
 /* Leave room for the full swing above the portrait action bar. */
 @media (orientation:portrait){
   #world #maul.hand{inset:auto 0 0 auto;width:125%;transform:none}
-  /* Leave the upper half for the party and arrival story on short phones. */
+  /* On small phones use the gap between the reticle and the resting stick. */
+  @media (min-height:481px) and (min-width:320px){
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:calc(50% + 16px)}
+  }
+  /* Taller screens have space above Macar, below the arrival story. */
   @media (min-height:640px) and (min-width:360px){
     #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:40%}
     #game.behind.touch:not(.battle) #prompt > .awaken:only-child{min-height:44px}
