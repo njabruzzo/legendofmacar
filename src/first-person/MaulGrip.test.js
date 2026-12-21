@@ -15,7 +15,7 @@ function opaque(style){
 
 // Record filled outlines in camera coordinates, including the mirrored hand.
 // Ignore strokes so a dark outline alone cannot bridge a gap in the glove.
-function outlines(rig){
+function outlines(rig,includeWashes=false){
   const fills=[],stack=[];
   let transform=(x,y)=>[x,y],path;
   function append(local){
@@ -51,7 +51,7 @@ function outlines(rig){
         this.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
       }
     },
-    fill(){if(opaque(this.fillStyle))fills.push(path);},
+    fill(){if(includeWashes||opaque(this.fillStyle))fills.push(path);},
     createLinearGradient(){return {stops:[],addColorStop(_,color){this.stops.push(color);}};},
     clearRect(){},closePath(){},stroke(){},clip(){}
   };
@@ -95,4 +95,11 @@ for(const [phase,state,label=phase] of [
     for(const x of [-12,0,12])for(let y=0;y<=50;y++)
       check(glove,angle,x,y,'wrist');
   });
+});
+
+test('Sleeve folds stay continuous as the forearm turns in guard',()=>{
+  // A small change in extension used to drop an entire fold at this angle.
+  const before=outlines(pose({blocking:.46866}),true);
+  const after=outlines(pose({blocking:.46867}),true);
+  assert.equal(before.length,after.length);
 });

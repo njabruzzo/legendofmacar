@@ -100,7 +100,9 @@
     contour(ctx,shade(55,['#19151c','#543036','#70423c','#38242a','#1b141b']),
       [[-37,end-20],[37,end-20],[59,length-18],[57,length+33,0,length+49],
        [-61,length+47,-55,length-16]],'#160f14',2);
-    for(let y=end+5;y<length-12;y+=23){
+    // Keep four folds through foreshortening so none pop in mid-stroke.
+    for(let i=0;i<4;i++){
+      const y=end+5+i*(length-end-15)/4;
       const w=41+(y-end)*.12;
       contour(ctx,'#180f18aa',[[-w,y],[-8,y+22,w,y-3],[w+2,y+8],[12,y+37,-w,y+7]]);
       contour(ctx,'#c588665e',[[-w,y+8],[-28,y+16,10,y+17],[-20,y+23,-w,y+8]]);
