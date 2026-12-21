@@ -94,3 +94,27 @@ for(const coarse of [false,true])test('Cutoff arrow holds across small aim corre
     assert(elements.hint.innerHTML.includes((left?'↖':'↑')+' Cut him off'));
   }
 });
+
+for(const coarse of [false,true])test('Cutoff responds to a blocking escort, touch='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  g.floor.lever=true;
+  g.command('travel',2);
+  const king=g.goblinKing;
+  g.s.ix=king.ix;
+  Object.assign(g.p,{x:42.6,y:16,yaw:0});
+  g.alert(king.ix);
+  king.hp=1;
+  g.rng=()=>.8;
+  g.checkKingMorale(king);
+  const guard=g.floor.foes[king.ix].find(m=>m.key==='goblinBoss');
+  Object.assign(guard,{x:43.23,y:16,cd:1,recovery:.5});
+  frame(70);
+  assert.match(elements.hint.innerHTML,/→ Dodge past the guard/);
+  g.p.stamina=0;
+  frame(16);
+  assert.match(elements.hint.innerHTML,/Sidestep/);
+  g.p.stamina=50;
+  guard.x=41.97;
+  frame(16);
+  assert.match(elements.hint.innerHTML,/→ Cut him off/);
+});

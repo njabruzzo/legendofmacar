@@ -732,6 +732,16 @@
     }
     return directionArrows[(cutoffSector+8)%8];
   }
+  function escortAdvice(arrow){
+    const p=g.p,heading=p.yaw+cutoffSector*Math.PI/4;
+    const dx=Math.sin(heading),dy=-Math.cos(heading);
+    const guard=g.floor.foes[g.goblinKing.ix]?.find(m=>m.key==='goblinBoss'&&m.hp>0&&
+      dist(p,m)<.75&&(m.x-p.x)*dx+(m.y-p.y)*dy>.48);
+    if(!guard)return '';
+    const landing={x:p.x+2.7*dx,y:p.y+2.7*dy};
+    return g.canDodge&&g.world.free(landing.x,landing.y,.29)&&g.world.clear(p,landing,.29)?
+      arrow+' Dodge past the guard':'Guard in the way · Sidestep';
+  }
   function fieldCue(maulTarget){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
@@ -741,8 +751,10 @@
       // Stay in the aisle past the west-side obstacle before turning north.
       const sideLane=Math.abs(g.p.y-hall.y)<1.5&&Math.abs(g.p.x-hall.x)>3.8;
       const viaHall=g.area===hall&&sideLane&&g.world.clear(g.p,hall,.29);
+      const arrow=cutoffArrow(viaHall?hall:exit);
+      const advice=viaHall&&escortAdvice(arrow);
       const action=dist(g.p,exit)<1?'Hold the north passage':
-        cutoffArrow(viaHall?hall:exit)+' Cut him off at the north passage';
+        advice||arrow+' Cut him off at the north passage';
       return {label:action,style:'opening'};
     }
     const rally=g.chiefRally;
