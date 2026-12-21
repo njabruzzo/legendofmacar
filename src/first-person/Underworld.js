@@ -2791,7 +2791,7 @@
         // Leave time for a complete eye-ray windup before reopening.
         if(m===this.tyrant&&m.gaze){
           if(m.gaze.open&&(d>reach||!this.suppressed)){
-            m.yaw=turnTowards(m.yaw,m.gaze.yaw,dt,7);return;
+            m.yaw=turnTowards(m.yaw,m.gaze.yaw,turnTime,7);return;
           }
           if(!m.gaze.open&&d>reach&&!m.cd&&m.gaze.remaining<=castDuration+dt)return;
         }
