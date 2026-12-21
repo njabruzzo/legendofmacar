@@ -1,5 +1,7 @@
 # Architecture
 
+Maul.js ([#1188](https://github.com/njabruzzo/legendofmacar/pull/1188)) draws the first-person gauntlets in two layers. The glove heels rotate with the forearms behind the shaft. The four knuckle plates and thumb on each hand rotate with the grip in front. MaulGrip checks opaque coverage at six poses. Four sleeve folds compress continuously through guard and recovery. See the [browser comparison](docs/review/macar-gauntlets.jpg). Next verify the lower wrist during guard on a physical phone. The separate 3D preview remains held.
+
 FlareExit checks that shield and dodge cues skip the escape route when it cannot appear. The visible arrow still checks terrain through the edge of the ring.
 
 Aim selection checks horizontal alignment before sampling floor heights. AimPitchCost checks that enemies behind and beside Macar require no pitch samples until he turns.
