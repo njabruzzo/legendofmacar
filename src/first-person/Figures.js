@@ -3,7 +3,7 @@
  * Each profile closes around an elliptical section. Backs and caps share a
  * second atlas containing the eight crests and common clothing materials.
  */
-(function(root){
+(function createFigures(root,study){
   'use strict';
   const {cos,sin,PI}=Math, clamp=x=>Math.min(1,Math.max(0,x));
   const catalog={
@@ -38,7 +38,7 @@
   // Parent-before-child traversal is invariant across all model poses.
   const jointOrder=[1,0,3,4,5,6,2,7,8,9,10],jointParents=[1,-1,5,0,1,1,1,-1,-1,7,8];
   function sculpt(art,low){
-    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art];
+    const [W,H,X,top,sole,neck,waist,gripX,gripY]=catalog[art]||prototypeCatalog[art]||study?.[art];
     const vertices=[],front=[],back=[],bones=[],pivots={};
     const scale=1/(sole-top);
     function joint(name,x,y,d=0){
@@ -56,7 +56,8 @@
       const boneId=Object.keys(pivots).indexOf(bone);
       if(boneId<0)throw Error('Unknown joint '+bone);
       const crest=art==='elf'?5:Object.keys(catalog).indexOf(art);
-      const tile=art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
+      // The stone guardian uses the weathered metal tile on its back.
+      const tile=art==='guardian'?10:art==='elf'&&(bone==='head'||bone==='braid')?12:({head:[12,8,2,10,13,15,13,13][crest],body:9,tool:10,cape:crest,
         arm:14,off:14,braid:crest<2?12:13,left:9,right:9,shin:8,boot:8})[bone];
       const gap=rows.at(-1)[0]-rows[0][0]||1;
       const material=(s,t)=>[(tile%4+.025+.95*s)*W/4,(Math.floor(tile/4)+.025+.95*t)*H/4];
@@ -279,6 +280,29 @@
       shape('tool',[[205,109,137,13,97],[243,81,114,12,109],
         [298,49,78,9,130],[363,17,20,2,145]],6);
     }
+    if(study&&art==='guardian'){
+      // Carved ruby gate sentinel. Its striking fist is the weapon joint.
+      joint('arm',110,111);joint('off',329,111);joint('tool',67,239,77);
+      shape('body',[[57,123,306,46],[91,102,333,82],[148,120,322,88],[202,148,293,65],[248,128,310,61],[282,161,273,48]],10);
+      shape('body',[[205,141,292,64],[222,128,308,75],[245,129,307,84],[264,178,265,72],[274,197,242,62]],10);
+      shape('body',[[236,205,237,11,87],[249,195,252,14,92],[315,196,250,10,100],[348,221,226,2,113]],6);
+      shape('body',[[163,220,225,2,97],[187,195,250,21,98],[207,203,243,17,98],[222,221,226,2,98]],6);
+      shape('head',[[10,208,237,14,27],[29,185,258,46,30],[63,170,274,56,32],[93,176,267,55,35],[117,201,243,36,37]],8);
+      shape('head',[[78,191,253,26,74],[108,159,284,36,74],[144,159,284,30,70],[160,186,257,23,73],[176,215,229,15,75]],8);
+      for(const side of [-1,1]){
+        const left=side===-1,arm=left?'arm':'off',leg=left?'left':'right',boot=left?'shin':'boot';
+        const hip=X+side*67,knee=X+side*88;
+        joint(leg,hip,245);joint(boot,knee,316,15);
+        const strips=(bone,rows,n=6)=>shape(bone,left?rows:
+          rows.map(([y,l,r,d,o])=>[y,2*X-r,2*X-l,d,o]),n);
+        strips(leg,[[232,125,172,26,0],[255,111,188,49,0],[288,100,179,48,6],[325,100,154,37,16]]);
+        strips(boot,[[296,102,155,32,19],[318,91,170,49,18],[345,75,176,48,12],[365,89,166,40,10],[381,76,175,47,21],[399,58,174,65,48],[415,58,162,54,55]]);
+        strips('body',[[47,127,146,12,0],[73,72,161,46,0],[116,41,166,70,5],[146,46,153,61,7],[160,72,130,37,12]]);
+        strips(arm,[[128,78,122,32,9],[158,58,123,49,16],[195,40,98,35,37],[223,41,84,26,54]]);
+        strips(arm,[[169,35,59,18,33],[196,14,87,45,50],[222,14,109,58,60],[247,21,113,49,72],[265,32,99,33,74]]);
+        strips(left?'tool':'off',[[239,49,81,26,86],[258,23,109,49,98],[278,17,125,52,105],[309,18,113,49,111],[338,37,92,31,110],[350,54,74,16,110]],8);
+      }
+    }
     if(art==='duergar'){
       cloak(103,50,392,407);legs(153,312,295,125,313,54);body(120,326,105,382);
       limb('arm',118,129,86,231,46,18);limb('arm',90,212,129,288,40,54);fist(130,285,'arm',112);
@@ -299,8 +323,8 @@
     // The three common melee enemies have curved or broad striking heads.
     // Select an authored point on their painted blade's section instead
     // of interpolating toward an arbitrary vertically distant mesh vertex.
-    // The coordinates are actual section centres from the tool profiles above.
-    const strikeSection={goblin:[90,11,87],orc:[76,352,105],duergar:[94.5,357,134]}[art];
+    // The guardian uses its front knuckle vertex on both detail levels.
+    const strikeSection={guardian:[71,278,157],goblin:[90,11,87],orc:[76,352,105],duergar:[94.5,357,134]}[art];
     const contact=strikeSection?
       [(strikeSection[0]-X)*scale,strikeSection[2]*scale,(sole-strikeSection[1])*scale]:
       pivots.tool.map((coord,j)=>coord*.43+vertices[6*marker+j]*.57);
@@ -414,6 +438,14 @@
       joints[5][2]+=.22*w-.27*c;
       joints[6][2]-=.31*c;
     }
+    if(study&&m.art==='guardian'){
+      // Wind the stone fist above the shoulder and keep the wrist braced.
+      joints[2][0]=.12*w-.15*c;
+      joints[2][1]=0;joints[2][2]=.04*breath-.09*c;
+      joints[5][0]=(slam?1.89:1.05)*w+.93*c-.38*pace+.12*flinch;
+      joints[5][1]=.16*w+.95*c;
+      joints[5][2]=.05*w-.14*c;
+    }
     return config;
   }
   function matrix([a,b,c,x,y,z],[px,py,pz],parent,out,scratch){
@@ -432,7 +464,7 @@
   }
   function draw(m,z,time,quiet,yaw,low=false){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key)&&!(study&&Object.hasOwn(study,key)))return null;
     const id=key+(low?'-low':'');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low);cache.set(id,model)}
@@ -531,4 +563,13 @@
     return [batch,rear];
   }
   root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,contact:m=>actors.get(m)?.contact};
+  // Offline geometry review gets a private model cache. The game and
+  // its gallery keep their existing rosters and painted guardian.
+  if(!study&&typeof module==='object'&&module.exports){
+    module.exports.guardianStudy=()=>{
+      const sandbox={};
+      createFigures(sandbox,{guardian:[423,420,219,10,417,103,224,68,238]});
+      return sandbox.MacarFigures;
+    };
+  }
 })(globalThis);
