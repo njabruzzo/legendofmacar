@@ -1426,8 +1426,11 @@
       }
       // Cancel unfinished windups, but let the last impact fade in place.
       // Count down here only in peace. During combat kinStep owns recovery.
+      let guideDelay=0;
       if(!s.combat)for(const a of this.company){
         if(!a.ally)continue;
+        // The finishing brother can take the lead partway through this frame.
+        if(a.ally===s.scout&&a.contact&&a.recovery>0&&a.recovery<=dt)guideDelay=a.recovery;
         a.enemy=null;a.wind=0;a.flash=0;
         a.recovery=a.contact?Math.max(0,a.recovery-dt):0;
         if(!a.recovery)a.contact=null;
@@ -1442,7 +1445,7 @@
       if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
       const form=this.assembly;
       if(form)this.scout=null;
-      else this.leadStep(dt);
+      else this.leadStep(dt,guideDelay);
       const guide=this.scout;
       const rest=ids.filter(i=>!guide||i!==s.scout);
       const members=guide?[guide]:[],placed=guide?[guide.destination||guide]:[];
@@ -1513,7 +1516,7 @@
     }
     // A guide is an echo of a recruited spirit. It cannot trigger encounters,
     // spend a turn, collide with Macar, collect loot or disarm a plate.
-    leadStep(dt){
+    leadStep(dt,guideDelay=0){
       const {s,world:w,p,guide}=this,i=s.scout;
       if(!i||!s.party[i]?.up||!s.party[i].hp||s.combat||!guide||this.sneak){
         this.scout=null;return;
@@ -1530,6 +1533,10 @@
           this.scout=from;
           locomotion(from,from.x,from.y,dt,from.aim,guideTurn);
           return;
+        }
+        if(from&&guideDelay>0){
+          from.yaw=turnTowards(from.yaw,from.aim??from.yaw,guideDelay,guideTurn);
+          dt-=guideDelay;
         }
         this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
           travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,

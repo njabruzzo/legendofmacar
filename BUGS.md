@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Guide recovery
+
+GuideRecoveryStep on codex/guide-recovery-step checks Pordum at 30, 60 and 144 Hz. At 30 Hz he could take a full 0.148 m guide step with only 1 ms left after recovery. Reserve recovery time for the finishing turn before starting the guide step.
+
 ## Loaded attack turns
 
 LoadedPivot on codex/restore-committed-turn checks the first return step when pursuit ends after loading a Slam with a stale planted turn. The warning retains its aim and 0.25 s remaining. Check beside the entrance doorway after loading an older checkpoint.
