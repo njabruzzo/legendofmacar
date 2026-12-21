@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,forearm,upperArmMesh,forearmMesh}=require('./Maul');
+const {pose,forearm,upperArmMesh,forearmMesh,sleeveGeometry}=require('./Maul');
 // Culling must be identical in diagnostic and paint-only modes.
 let faces=0;
 for(const quiet of [false,true])for(const rite of [0,.5,1])
@@ -51,4 +51,16 @@ for(const sway of [-1,0,1])for(let k=0;k<=30;k++){
     for(const mesh of [upperArmMesh(elbow,left,false),forearmMesh(hand,elbow,false)])
       assert.deepEqual(mesh.faces,referenceFaces(mesh.rings));
   }
+}
+
+// A depth-aligned upper arm has a valid 3D sleeve even when its elbow
+// and shoulder coincide in screen space. Never pass NaN into Canvas.
+for(const left of [false,true]){
+  const x=left?450:1240,y=1080,elbow={x,y,z:1.35};
+  const sleeve=sleeveGeometry(elbow,left);
+  assert.deepEqual(sleeve,{near:[x-60,y],far:[x+60,y],
+    shoulderNear:[x-85,y],shoulderFar:[x+85,y]});
+  const mesh=upperArmMesh(elbow,left);
+  assert(mesh.rings.flat(2).every(Number.isFinite));
+  assert(mesh.faces.length>0);
 }

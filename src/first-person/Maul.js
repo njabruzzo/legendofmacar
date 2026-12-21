@@ -178,7 +178,11 @@
   function sleeveGeometry(elbow,left){
     const shoulder=shoulderAnchor(left);
     const dx=shoulder.x-elbow.x,dy=shoulder.y-elbow.y;
-    const length=Math.hypot(dx,dy),nx=dy/length,ny=-dx/length;
+    const length=Math.hypot(dx,dy);
+    // When the elbow projects onto the shoulder, the upper sleeve still
+    // has depth. Match the transverse basis used by limbMesh so the
+    // cloth gradient remains finite instead of producing NaN endpoints.
+    const nx=length===0?1:dy/length,ny=length===0?0:-dx/length;
     return {near:[elbow.x-nx*60,elbow.y-ny*60],
       far:[elbow.x+nx*60,elbow.y+ny*60],
       shoulderNear:[shoulder.x-nx*85,shoulder.y-ny*85],
