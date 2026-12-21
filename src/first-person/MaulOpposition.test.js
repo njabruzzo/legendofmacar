@@ -35,6 +35,16 @@ for(const state of [{},{blocking:.5},{blocking:1},{remaining:.37}]){
   assert.equal(parts.length,14);
   for(const offset of [0,7]){
     const [index,middle,ring,little,thumb]=parts.slice(offset+2,offset+7);
+    const palm=parts[offset+1];
+    assert(palm.every(([x,y])=>Math.hypot(x,y)<42),'Palm remains within the clearance radius');
+    // Keep the three long finger pads backed by one palm silhouette
+    // beyond the shaft, where a gap previously separated their distal ends.
+    for(let x=20;x<=24;x++){
+      const span=extent(palm,x);
+      for(const pad of x===24?[middle,ring]:[index,middle,ring]){
+        assert(overlap(span,extent(pad,x))>0,'Continuous backing beneath the outer pads');
+      }
+    }
     for(const pad of [index,middle,ring,little,thumb]){
       assert(pad.every(([x,y])=>Math.hypot(x,y)<42),'Hand inside the camera clearance radius');
     }
