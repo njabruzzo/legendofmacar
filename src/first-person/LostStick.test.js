@@ -85,3 +85,26 @@ for(const end of ['lostpointercapture','pointerout']){
     assert.equal(game.p.y,y);
   });
 }
+
+for(const end of ['lostpointercapture','pointerout'])for(const cmd of ['guard','attack']){
+  test('Released touch stops '+cmd+' on '+end+' while the stick stays held',async()=>{
+    const {listeners,game,frame}=await boot({coarse:true,audio:{innerWidth:844,innerHeight:390}});
+    frame(50);
+    const send=(type,id,buttons=1)=>listeners[type]({type,pointerType:'touch',pointerId:id,
+      isPrimary:id===1,button:0,buttons,clientX:id===1?120:710,clientY:type==='pointermove'?240:280,
+      target:{closest:()=>id===1?null:{dataset:{cmd}}}});
+    send('pointerdown',1);
+    send('pointerdown',2);
+    send(end,2);
+    send(end,3,0);
+    frame(50);
+    assert.ok(cmd==='guard'?game.guarding:game.pendingStrike);
+    send(end,2,0);
+    for(let i=0;i<24;i++)frame(50);
+    assert.ok(!game.guarding&&!game.pendingStrike&&!game.timers.swing);
+    const y=game.p.y;
+    send('pointermove',1);
+    frame(50);
+    assert.ok(game.p.y<y);
+  });
+}
