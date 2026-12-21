@@ -1138,7 +1138,11 @@
               via={x:obstacle.x+direction*1.5,y:this.p.y};
               // A pier beside the offset lift can cut the sidestep short.
               if(!this.world.free(via.x,via.y))via={x:obstacle.x+direction*.9,y:obstacle.y};
-            }else via={x:this.p.x-dy*scale*.75,y:this.p.y+dx*scale*.75};
+            }else{
+              // Leave room to turn back towards the centre on short steps.
+              const sidestep=obstacle.art==='lift'?.75:.85;
+              via={x:this.p.x-dy*scale*sidestep,y:this.p.y+dx*scale*sidestep};
+            }
           }
           if(this.world.free(via.x,via.y)&&!itemInPath(this,via)){
             this.guide={...approach,towards:via,waypoint:via,remaining:dist(via,area)+approach.remaining,via:approach};

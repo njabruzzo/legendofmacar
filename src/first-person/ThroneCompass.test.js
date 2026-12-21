@@ -131,3 +131,24 @@ for(const [key,offset] of [['d',Math.PI/2],['s',Math.PI]]){
     assert.equal(g.nearby()?.act,'ritual','compass stopped at '+g.p.x+', '+g.p.y);
   });
 }
+
+test('Return detour clears the altar at 120 Hz without bouncing at the turn',async()=>{
+  const {game:g,frame,listeners}=await boot();
+  for(let n=2;n<=10;n++){g.floor.lever=true;g.travel(n);}
+  for(const m of g.mobs)m.hp=0;
+  g.cleanup();
+  frame(80);
+  const altar=g.items.find(o=>o.act==='ritual');
+  const angle=305*Math.PI/180;
+  g.s.ix=altar.ix;
+  Object.assign(g.p,{x:altar.x+.58*Math.cos(angle),y:altar.y+.58*Math.sin(angle)});
+  g.refresh();
+  assert.equal(g.guide.goal.act,'return');
+  listeners.keydown({key:'w',preventDefault(){}});
+  for(let i=0;i<18*120&&g.nearby()?.act!=='return';i++){
+    const t=g.guide.towards;
+    g.p.yaw=Math.atan2(t.x-g.p.x,g.p.y-t.y);
+    frame(1000/120);
+  }
+  assert.equal(g.nearby()?.act,'return');
+});
