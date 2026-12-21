@@ -2488,7 +2488,14 @@
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
       (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){
-      if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
+      if(button.disabled)return;
+      // A steering thumb and held Dodge can occupy the first two contacts.
+      // Let a pause button cancel that pending spend, including its late click.
+      if(mouse.promptTap?.button.dataset.cmd==='dodge'&&['powers','pack','menu'].includes(cmd)){
+        rememberTouch(mouse.promptTap.id);
+        mouse.promptTap=null;
+      }
+      if(!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
       return;
     }
     if(cmd==='lock'){

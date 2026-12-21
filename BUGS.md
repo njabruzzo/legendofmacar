@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pause during a touch dodge
+
+PauseDodge checks three contacts with the movement stick held. Opening Spells, Pack or Menu cancels a pending Dodge and consumes no stamina even if its click arrives after closing. Check on a physical phone with the steering thumb held.
+
 ## Eye Tyrant bite
 
 EyeDefense checks that an incoming bite replaces attack advice during suppression and blinks. Guard breaks keep their own recovery cue. Verify a turn out of the gaze during a bite on a physical phone.
