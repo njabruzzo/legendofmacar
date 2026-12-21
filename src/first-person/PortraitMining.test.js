@@ -21,7 +21,7 @@ function mine(elapsed){
 }
 
 // Capture the camera and retained hand layer without rasterizing the dungeon.
-function viewport(width,height){
+function viewport(width,height,weapon=maul){
   let camera,rig;
   const ctx={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},
     putImageData(){},drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
@@ -30,7 +30,7 @@ function viewport(width,height){
   const elements={};
   const env={
     document:{getElementById:id=>elements[id]??=canvas(),createElement:canvas},
-    MacarWorld:world,MacarMaul:{...maul,draw(_,pose){rig=pose;}},
+    MacarWorld:world,MacarMaul:{...weapon,draw(_,pose){rig=pose;}},
     MacarSoftware:()=>({soft:true,reset(){},draw(cam){camera=cam;}})
   };
   const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
@@ -138,4 +138,12 @@ test('Portrait mining keeps both wrists within reach throughout the stroke',()=>
       g.tick(.005);
     }
   }
+});
+
+test('A cached weapon without aimPose still renders the ordinary mining stroke',()=>{
+  const {g}=mine(maul.timing.dig*.36);
+  const render=viewport(320,568,{...maul,aimPose:undefined});
+  const {rig}=render(g);
+  assert(Number.isFinite(rig.head.x)&&Number.isFinite(rig.head.y));
+  assert.equal(rig.grips.length,2);
 });

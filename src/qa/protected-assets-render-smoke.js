@@ -1433,12 +1433,51 @@ async function checkBossSteering(p,fire){
   console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
 }
 
+// At 320 × 568 the resting knob crosses the forward fingers 280 ms into a
+// swing. Probe the live stacking order without replacing the game's canvas.
+async function checkPortraitStickLayers(p){
+  await p.evaluate(()=>{
+    const stick=document.querySelector('#stick'),knob=stick.querySelector('span');
+    const maul=document.querySelector('#maul'),scene=document.querySelector('#scene');
+    const pad=knob.getBoundingClientRect(),box=maul.getBoundingClientRect();
+    const rig=MacarMaul.pose({remaining:MacarMaul.timing.duration-.28});
+    const x=pad.left+pad.width/2,y=pad.top+pad.height/2;
+    const dx=box.left+rig.grips[0].x*box.width/maul.width-x;
+    const dy=box.top+rig.grips[0].y*box.height/maul.height-y;
+    const border=parseFloat(getComputedStyle(knob).borderTopWidth);
+    const radius=(pad.width-border)/2;
+    const distance=Math.hypot(dx,dy);
+    if(!(border>0&&Math.abs(distance-radius)<4))
+      throw Error('Missing portrait knob and finger crossing');
+    // Sample just inside the rim to avoid rounding off the circular hit area.
+    const t=(radius-1)/distance;
+    // These three painted layers normally pass pointer events through.
+    const layers=[maul,knob,scene],saved=layers.map(el=>el.style.pointerEvents);
+    const original=stick.className;
+    try{
+      for(const el of layers)el.style.pointerEvents='auto';
+      for(const mode of ['','active','sneak']){
+        stick.className=mode;
+        const hits=document.elementsFromPoint(x+dx*t,y+dy*t).filter(el=>layers.includes(el));
+        const expected=mode?[knob,maul,scene]:[maul,knob,scene];
+        if(expected.some((el,i)=>el!==hits[i]))
+          throw Error('Unexpected '+(mode||'resting')+' joystick order '+hits.map(el=>el.id||el.tagName));
+      }
+    }finally{
+      stick.className=original;
+      layers.forEach((el,i)=>{el.style.pointerEvents=saved[i];});
+    }
+  });
+  console.log('PASS portrait maul clears the resting knob and preserves active and sneak feedback');
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
     for(const [width,height] of [[320,568],[800,600],[1024,768]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
       const {x,y}=await p.evaluate(checkStickLayout);
+      if(width===320)await checkPortraitStickLayers(p);
       const touch=await p.touchscreen.touchStart(x,y);
       try{
         await touch.move(x,y-42);
