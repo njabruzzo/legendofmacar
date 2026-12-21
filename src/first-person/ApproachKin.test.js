@@ -375,3 +375,33 @@ for(const coarse of [false,true])test('Sealed Treasury guides a guarded chest th
   g.command('use');
   assert.equal(g.s.bag.potion,potions+1);
 });
+
+for(const coarse of [false,true])test('Obsolete reach notice clears when use becomes available, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const body=g.items.find(o=>o.act==='fendur');
+  const yaw=Math.atan2(body.x-g.p.x,g.p.y-body.y);
+  const face=d=>{
+    Object.assign(g.p,{yaw,x:body.x-d*Math.sin(yaw),y:body.y+d*Math.cos(yaw)});
+    frame(80);
+  };
+  const use=()=>{
+    listeners.keydown({key:'e',preventDefault(){}});
+    listeners.keyup({key:'e',preventDefault(){}});
+  };
+  const generic=/Move closer and face the object/;
+  const opening=elements.notice.innerHTML;
+  face(2.5);
+  assert.match(elements.prompt.innerHTML,/Awaken Fendur/);
+  assert.equal(elements.notice.hidden,false);
+  assert.equal(elements.notice.innerHTML,opening);
+  face(4);
+  use();
+  assert.equal(elements.notice.hidden,false);
+  assert.match(elements.notice.innerHTML,generic);
+  frame(80);
+  assert.equal(elements.notice.hidden,false);
+  face(2.5);
+  assert.match(elements.prompt.innerHTML,/Awaken Fendur/);
+  assert.equal(elements.notice.hidden,true);
+  assert.equal(g.allies,0);
+});
