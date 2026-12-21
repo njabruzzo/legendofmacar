@@ -850,9 +850,17 @@
   function pursuerHint(){
     const p=g.p;
     let nearest=g.runeReach,foe;
+    // Reuse this scan to notice an approaching pursuer between HUD ticks.
+    // Range changes request a fresh visibility check, never reveal a hidden foe.
+    let approachDistance=Infinity;
     for(const m of g.mobs){
       if(m.mode!=='chase'||m.hp<=0||g.suspended(m))continue;
       const d=dist(p,m);
+      if(d>g.runeReach&&d<approachDistance){
+        approachDistance=d;
+        unlockedFoe=m;
+        shownReach=reachBand(d);
+      }
       if(d>nearest||(foe&&d===nearest)||!g.world.clear(p,m))continue;
       nearest=d;foe=m;
     }

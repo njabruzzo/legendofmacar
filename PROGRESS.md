@@ -1,6 +1,6 @@
 # Current development state
 
-21 December · RetreatRange on codex/retreat-rune-range checks a retreating orc crossing 14 m twice, then giving way to a goblin beyond 16 m. Both free aim modes previously offered an unavailable Rune. Check the Track button during retreat on a phone. ClosePitch and TrackingCast deployed in 90ee5b3 through Pages 50885367881.
+21 December · RetreatRange on codex/retreat-rune-range checks a retreating orc crossing 14 m twice, then giving way to a goblin beyond 16 m. Both free aim modes previously offered an unavailable Rune. Approaching pursuers now trigger a fresh visibility check at 16 and 14 metres. Verify the Track button during retreat on a phone. ClosePitch and TrackingCast deployed in 90ee5b3 through Pages 50885367881.
 
 21 December · ClosePitch on codex/close-pitch-refresh checks correcting aim on a rat and reversing within 16 ms. Mouse and touch simulations both retained Aim down after entering maul reach before the fix. TrackingCast checks both sides of Rune alignment at 2.9 and 3 metres, including a reversal within 16 ms. Check the reticle on a physical phone while a second foe attacks.
 

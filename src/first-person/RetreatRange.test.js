@@ -29,3 +29,24 @@ for(const coarse of [true,false])for(const locked of [true,false]){
     }
   });
 }
+
+for(const coarse of [true,false])test('A pursuer enters sight before entering Rune range, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  g.tick=()=>{};
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  const [orc]=g.mobs;
+  g.s.combat={round:1};
+  Object.assign(g.p,{x:32,y:65,yaw:0});
+  Object.assign(orc,{x:32,y:48.99,mode:'chase'});
+  frame(90);
+  assert.equal(elements.reticle.className,'');
+  orc.y=49.01;
+  frame(8);
+  assert.equal(elements.reticle.className,'hostile');
+  assert.match(elements.hint.innerHTML,/Move within 14 m/);
+  orc.y=51.01;
+  frame(8);
+  assert.equal(g.runeTarget(),orc);
+  assert.match(elements.hint.innerHTML,coarse?/Tap Rune/:/Rune strike/);
+});
