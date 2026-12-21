@@ -853,7 +853,7 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
-  let shownTracking=null;
+  let shownTracking=null,waitingForMaul=false;
   function hud(threat=g.incoming()){
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
@@ -919,6 +919,7 @@
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
     const target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
+    waitingForMaul=!!(b&&!e&&reachable&&g.heldStrikeDelay);
     riposteTarget=openingTarget=null;
     const defense=threat&&g.defenseHint(threat);
     shownThreat=threat;shownDefense=defense;
@@ -2224,6 +2225,8 @@
     else if(dragged&&(approachingTarget||visible.prompt&&!g.nearby()))hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
+    // The Rune countdown is absent when focus is empty or suppressed.
+    else if(waitingForMaul&&!g.heldStrikeDelay)hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
     // Check only the locked opponent between regular HUD refreshes.

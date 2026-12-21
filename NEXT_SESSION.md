@@ -1,5 +1,7 @@
 # Resume development
 
+FlankRecovery checks the first usable maul frame with no runes. Verify the same turn under Eye Tyrant suppression and confirm defense warnings take priority.
+
 LastBlock checks a sweep across both flanks at 10 and 21 stamina. Check the Block cue on a phone as the attacker passes behind Macar and the advice switches to Step clear.
 
 WolfDigTrapAim checks Disarm from the guarded mound on Floor IV. Verify the plate stays selectable while the wolves are alive and digging still requires clearing the room.
