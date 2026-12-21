@@ -816,10 +816,17 @@
     return '<div class="warn '+style+'">'+label+meter+'</div>';
   }
   let pitchCue;
+  function horizontalCue(p,foe,d){
+    const delta=angle(bearing(p,foe)-p.yaw);
+    if(Math.abs(delta)<.35+Math.atan2(.36,d))return '';
+    return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
+  }
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
-    const {foe,down}=pitchCue;
+    const {foe,down,turn}=pitchCue;
+    if(pitchCue.yaw!==g.p.yaw&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
+    if(turn)return false;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
   }
@@ -833,15 +840,15 @@
       nearest=d;foe=m;
     }
     if(!foe)return '';
-    const delta=angle(bearing(p,foe)-p.yaw);
-    let turn;
+    let turn=horizontalCue(p,foe,nearest);
+    pitchCue={foe,turn,pitch:p.pitch,yaw:p.yaw};
     // Test yaw alone so a pitch correction never asks for a redundant turn.
-    if(Math.abs(delta)<.35+Math.atan2(.36,nearest)){
+    if(!turn){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
       const down=p.pitch>Math.atan2(center-g.eyeZ,nearest);
-      pitchCue={foe,down,pitch:p.pitch,yaw:p.yaw};
+      pitchCue.down=down;
       turn=down?'Aim down':'Aim up';
-    }else turn=Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
+    }
     return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
   }
   let menuWarning='';

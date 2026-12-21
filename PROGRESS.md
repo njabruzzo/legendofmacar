@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · DiagonalAim on codex/downhill-turn-hint checks a downhill swipe reversing from Turn left to Aim down while standing or sneaking. Both failed before the change. Check the same motion on a physical phone. Two-pursuer entrance simulations found no visible stalls or excessive turns in 108 cases at 30, 60 and 144 Hz.
+
 21 December · CancelledToolbar verifies that sliding off a toolbar command with a steering thumb held discards the follow-up click. The same pointer can immediately start a fresh Dodge or panel tap.
 
 21 December · WarningSource checks a saved orc swing with unexpected owner data. The first HUD uses the attacker for melee and cast warnings. Only airborne bolts use a separate owner. PlayHarness verified resume and safe slot preservation.
