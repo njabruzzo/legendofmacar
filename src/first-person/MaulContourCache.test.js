@@ -103,3 +103,21 @@ for(const rig of revisited){
   }
 }
 console.log('96 projected contours remain isolated from reused topology');
+
+// A forearm viewed directly down its camera-space axis still needs a
+// finite cross-section in both depth directions and in the paint path.
+for(const z of [1.05,1.7]){
+  const hand={x:640,y:480},elbow={x:640,y:480,z};
+  const diagnostic=forearmMesh(hand,elbow,true);
+  assert.ok(diagnostic.rings.flat(2).every(Number.isFinite));
+  assert.ok(diagnostic.centers.flat().every(Number.isFinite));
+  assert.ok(diagnostic.faces.length>0);
+  for(const face of diagnostic.faces){
+    assert.ok(face.points.flat().every(Number.isFinite));
+    assert.ok(face.normal.every(Number.isFinite));
+  }
+  const paint=forearmMesh(hand,elbow,false,2);
+  assert.deepEqual(paint.outline,limbOutline(diagnostic.faces));
+  assert.ok(paint.outline.flat(2).every(Number.isFinite));
+}
+console.log('camera-axis forearms retain finite projected geometry');

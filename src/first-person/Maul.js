@@ -254,7 +254,10 @@
   }
   function limbMesh(start,end,profile,nearDepth,farDepth,includeNormals,outlineSlot){
     const delta=sub3(end,start),axis=unit3(delta);
-    const u=unit3([-axis[1],axis[0],0]),v=cross3(axis,u);
+    // A limb aimed straight along the camera axis has no XY perpendicular.
+    // Choose a stable transverse basis rather than normalizing a zero vector.
+    const u=axis[0]===0&&axis[1]===0?[1,0,0]:unit3([-axis[1],axis[0],0]);
+    const v=cross3(axis,u);
     // Every cross section shares the same orientation; only its radius
     // and center change. Compute the elliptical directions once per limb.
     // A packed per-limb buffer avoids allocating a separate array for
