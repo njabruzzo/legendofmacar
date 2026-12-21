@@ -53,7 +53,8 @@ for(const hz of [30,60,144,240])test('Pursuer plants at the last sighting until 
   assert.equal(m.lost,0);
 });
 
-for(const blocked of [false,true])for(const hz of [30,60,144])test('Rear sighting after a pillar search at '+hz+' Hz, blocked='+blocked,()=>{
+for(const search of ['blocked','arrived','moving'])for(const hz of [30,60,144])test('Rear sighting during a pillar search at '+hz+' Hz, '+search,()=>{
+  const blocked=search==='blocked';
   const g=fresh();
   g.spawn(0,['orc'],false);
   const m=g.floor.foes[0][0],post=g.area.posts[1];
@@ -62,9 +63,12 @@ for(const blocked of [false,true])for(const hz of [30,60,144])test('Rear sightin
   Object.assign(m,{x:post.x+3,y:post.y,mode:'chase',last,travelled:0,yaw:-Math.PI/2,cd:5,lost:0});
   Object.assign(g.p,{x:post.x-1.1,y:post.y});
   assert(g.world.free(g.p.x,g.p.y,.29)&&!g.world.clear(m,g.p));
-  for(let i=0;i<hz*2;i++)g.enemyStep(m,1/hz);
-  assert(!m.walking);
-  if(blocked)assert(m.x>post.x&&!g.world.clear(m,last));
+  const moving=search==='moving';
+  for(let i=0;i<hz*(moving?.3:2);i++)g.enemyStep(m,1/hz);
+  assert(m.lost>0);
+  assert.equal(m.walking,moving);
+  if(moving)assert(m.x>last.x);
+  else if(blocked)assert(m.x>post.x&&!g.world.clear(m,last));
   else assert(Math.abs(m.x-last.x)<1e-8);
   const stopped=m.x;
   g.p.x=m.x+4;

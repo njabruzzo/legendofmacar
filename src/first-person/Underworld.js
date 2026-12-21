@@ -2613,7 +2613,6 @@
       // A restored defeat awaits cleanup, but cannot alert or attack.
       if(m.hp<=0)return;
       const p=this.p,t=this.time,d=dist(m,p),w=this.world;
-      const wasWalking=m.walking;
       m.walking=false;m.moveForward=0;m.moveSide=0;m.strafe=0;
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       m.stagger=countdown(m.stagger,dt);
@@ -2645,9 +2644,9 @@
         if(!flight)return;
         goal=flight.goal;velocity=flight.speed;
       }else if(m.mode==='chase'){
-        // A search can stop at the sighting or against cover. Use the same
-        // planted turn as a patrol alert. Keep moving chases uninterrupted.
-        if(sight&&m.lost>0&&(!m.last||!wasWalking||dist(m,m.last)<stepThreshold)&&
+        // Reacquiring Macar behind a searcher requires a turn even if
+        // the patrol is still walking toward its last sighting.
+        if(sight&&m.lost>0&&
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){

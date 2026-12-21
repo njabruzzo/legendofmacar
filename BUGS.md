@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Turning during a pillar search
+
+SavedPursuit checks a rear sighting while moving toward the last known position, after arrival and while blocked. The moving orc previously ran backward for about 0.2 seconds. Check the first planted turn near the entrance on both sides of the pillar.
+
 ## Strike cue after recovery
 
 OpeningExpiry checks both input modes on the frame an orc recovers or leaves the maul arc. Verify the opening clears before the next regular HUD update. Riposte retains its separate contact timing.
