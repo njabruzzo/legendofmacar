@@ -41,3 +41,23 @@ for(const coarse of [false,true])test('Shield wall clears on the expiry frame, t
   assert.equal(g.timers.shield,0);
   assert.doesNotMatch(elements.hint.innerHTML,/Shield wall/);
 });
+
+for(const coarse of [false,true])test('Last poison dose clears while Shield wall remains active, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-2,mode:'chase',cd:8});
+  g.s.combat={round:1};
+  const hp=g.s.party[0].hp;
+  g.timers.shield=1;
+  g.timers.poison=.09;
+  frame(0);
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Shield wall .*Poisoned/);
+  assert.equal(g.s.party[0].hp,hp);
+  frame(11);
+  assert.equal(g.s.party[0].hp,hp-2);
+  assert.match(elements.hint.innerHTML,/Shield wall/);
+  assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
+  assert.equal(g.s.poisonSeconds,undefined);
+});
