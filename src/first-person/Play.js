@@ -726,7 +726,12 @@
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
     const exit=g.goblinKing?.hp>0&&g.goblinKing.flee;
     if(exit){
-      const sector=Math.round(angle(bearing(g.p,exit)-g.p.yaw)*4/Math.PI);
+      // A diagonal from either side corridor points into the jamb.
+      const hall=g.world.areas[g.goblinKing.ix];
+      // Stay in the aisle past the west-side obstacle before turning north.
+      const sideLane=Math.abs(g.p.y-hall.y)<1.5&&Math.abs(g.p.x-hall.x)>3.8;
+      const viaHall=g.area===hall&&sideLane&&g.world.clear(g.p,hall,.29);
+      const sector=Math.round(angle(bearing(g.p,viaHall?hall:exit)-g.p.yaw)*4/Math.PI);
       const action=dist(g.p,exit)<1?'Hold the north passage':
         directionArrows[(sector+8)%8]+' Cut him off at the north passage';
       return {label:action,style:'opening'};

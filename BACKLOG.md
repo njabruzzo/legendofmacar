@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Goblin King · KingExitCue checks both side approaches with touch and keyboard. Test a sprint toward the north passage while the surviving escort attacks. The isolated walk checks navigation only.
+
 - Scout movement · ScoutGlide checks the entrance at 30, 60 and 144 Hz. Follow the spirit past the round prop and check for smooth cornering before and after combat.
 
 - Ruby lift recovery · QuestCompass covers stale false guardian markers after pulling the lever. Check a restored Floor I lift with no recruited kin, then repeat with a living guardian to verify the door stays sealed.

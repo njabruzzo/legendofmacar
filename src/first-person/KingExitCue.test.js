@@ -51,3 +51,26 @@ test('Hourglass jambs frame the actual escape lane and leave it passable',()=>{
     assert(g.world.free(exit.x,mark.y,.35));
   }
 });
+
+for(const side of [-1,1])for(const coarse of [false,true]){
+  test('Cutoff clears the side passage before turning north, side='+side+', touch='+coarse,async()=>{
+    const {game:g,elements,frame}=await boot({coarse});
+    g.floor.lever=true;
+    g.command('travel',2);
+    const king=g.goblinKing;
+    g.s.ix=king.ix;
+    const hall=g.area;
+    Object.assign(g.p,{x:hall.x+side*7.3,y:hall.y,yaw:0});
+    g.alert(king.ix);
+    king.hp=1;
+    g.rng=()=>.8;
+    g.checkKingMorale(king);
+    assert(!g.world.clear(g.p,king.flee,.29)&&g.world.clear(g.p,hall,.29));
+    frame(70);
+    assert(elements.hint.innerHTML.includes((side===1?'←':'→')+' Cut him off'));
+    g.p.x=hall.x+side*3.5;
+    assert(g.world.clear(g.p,king.flee,.29));
+    frame(16);
+    assert(elements.hint.innerHTML.includes((side===1?'↖':'↗')+' Cut him off'));
+  });
+}
