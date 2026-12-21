@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Restored pursuit · SavedPivot checks a missing chase transition during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.
+
 - Pillar pursuit · PostChase covers clear edges of the southwest entrance pillar. PostLamp checks the outside route around the northwest pillar and candelabrum at 30, 60 and 144 Hz. Watch a second pursuer approaching while Macar changes sides.
 
 - Rune alignment · RuneEdgeAim checks an orc 5 m away at 0.4 radians on both sides. Check vertical aim recovery and the hostile reticle on touch. TrackingChoice keeps the central enemy selected in crowds.
