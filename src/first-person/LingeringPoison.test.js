@@ -54,3 +54,22 @@ for(const seconds of [.085,2.085])test('Poison risk updates on the damage frame 
   if(seconds>2)assert.match(elements.hint.innerHTML,/2 HP at risk/);
   else assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
 });
+
+for(const coarse of [false,true])test('Macar’s poison indicator caps damage at remaining HP and clears, touch='+coarse,async()=>{
+  const {game:g,frame,elements}=await boot({coarse});
+  g.tick=()=>{};
+  g.timers.poison=2.2;
+  for(const [hp,width] of [[3,100],[4,100],[8,50]]){
+    g.s.party[0].hp=hp;
+    frame(80);
+    const party=elements.party.innerHTML;
+    const macar=party.match(/<button [^>]*data-cmd="hero" data-arg="0"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    assert.ok(macar);
+    assert.match(macar,/aria-label="[^"]*Poisoned · 4 HP at risk/);
+    assert.match(macar,new RegExp('class="venom-risk" style="width:'+width+'%'));
+    assert.doesNotMatch(party.replace(macar,''),/venom-risk|Poisoned/);
+  }
+  g.timers.poison=0;
+  frame(80);
+  assert.doesNotMatch(elements.party.innerHTML,/venom-risk|Poisoned/);
+});
