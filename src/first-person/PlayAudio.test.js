@@ -5,7 +5,7 @@ const vm=require('node:vm');
 
 // Exercise the actual browser audio helpers without booting the DOM.
 const source=fs.readFileSync(require.resolve('./Play.js'),'utf8');
-const helpers=['noise','play'].map(name=>{
+const helpers=['releaseCue','noise','play'].map(name=>{
   const start=source.indexOf('  function '+name+'(');
   assert(start>=0);
   const end=source.indexOf('\n  function ',start+1);
@@ -66,3 +66,22 @@ assert.equal(signals,0,'No hidden brother call');
 document.hidden=false;world.chime({speech:{brother:1}});
 assert.equal(signals,1,'Visible brother call preserved');
 console.log('Hidden tab cues suppressed without changing the visible mix.');
+
+// A device interruption may invalidate one node before the rest of its cue ends.
+for(const [cue,kinds] of [
+  [()=>context.noise(.2,800,.4),['source','gain','filter','pan']],
+  [()=>context.play([100]),['osc','gain']]
+]){
+  for(const fault of kinds){
+    const start=nodes.length;
+    cue();
+    const group=nodes.slice(start);
+    assert.deepEqual(group.map(n=>n.kind),kinds);
+    const broken=group.find(n=>n.kind===fault);
+    broken.disconnect=()=>{broken.disconnects++;throw Error('already disconnected');};
+    const voice=voices.at(-1);
+    assert(voice.started&&voice.stopped);
+    assert.doesNotThrow(()=>voice.onended(),fault);
+    assert(group.every(n=>n.disconnects===1),'Attempt every disconnect after '+fault+' failure');
+  }
+}
