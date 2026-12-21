@@ -8,6 +8,10 @@ EyeDefense checks that an incoming bite replaces attack advice during suppressio
 
 RubyIdentity reproduces a second required fight after a guardian loses its saved key on floors I–X. Restore the key only when the ruby room, guardian flag, name and artwork agree. SavedGuardianRole verifies that unrelated enemies cannot unlock the lever. Check a partially defeated group across two saves.
 
+## Enemy identity on load
+
+SavedEnemyKey covers a legacy pursuit with an omitted key through PlayHarness, page hide and reload. Name and artwork identify the orc without replacing the safe slot. Explicit null remains unknown for Bless. Browser validation still rejects object keys and protects the rejected save. Direct Expedition construction separately handles malformed keys before the first tick.
+
 ## Pressure plate edge crossings
 
 PlateStride checks Floor II room 13 at seven rates from 30 to 240 Hz. Walking just inside the rim used to miss at 30 and 50 Hz. Check that a dodge can cross the plate and that landing on it still triggers the trap.
