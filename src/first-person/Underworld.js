@@ -2845,28 +2845,35 @@
       const protectedUntil=Math.max(this.timers?.evade||0,
         gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
-      const consider=(from,spell,seconds,span,attacker=from,source=attacker)=>{
+      const consider=(from,seconds,span,velocity,flight)=>{
+        const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
         if(beforeExpiry(seconds,protectedUntil))return;
         if(best){
           const delta=seconds-best.seconds;
           if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
         }
+        const source=from.owner||from;
+        // Only trace cover when this impact could replace the warning.
+        if(spell){
+          if(!clearBoltPath(this.world,from,boltEndpoint(from,velocity,flight)))return;
+          from=boltSource(p,velocity);
+        }else if(!this.world.clear(from,p))return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={source,seconds,spell,sector,venom:venomous(attacker),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        best={source,seconds,spell,sector,venom:venomous(source),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
-          if(beforeExpiry(flight,boltLife)&&clearBoltPath(this.world,m,boltEndpoint(m,velocity,flight)))consider(boltSource(p,velocity),true,m.wind+flight,2.8,m);
-        }else if(inSwing(m,p,dist(m,p))&&this.world.clear(m,p))consider(m,false,m.wind,m.duration||.58);
+          if(beforeExpiry(flight,boltLife))consider(m,m.wind+flight,2.8,velocity,flight);
+        }else if(inSwing(m,p,dist(m,p)))consider(m,m.wind,m.duration||.58);
       }
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(beforeExpiry(seconds,b.life)&&clearBoltPath(this.world,b,boltEndpoint(b,b,seconds)))consider(boltSource(p,b),true,seconds,2.8,b.owner,b.owner||b);
+        if(beforeExpiry(seconds,b.life))consider(b,seconds,2.8,b,seconds);
       }
       return best;
     }
