@@ -116,14 +116,15 @@ test('Restore a legacy checkpoint with one absent cap without rewriting its byte
   assert.equal(data.get(checkpoint),raw);
 });
 
-test('A pending award applies to the entire party once after legacy cap repair',async()=>{
+for(const cap of ['intact','zero','absent'])test('Apply a pending party award once with a legacy level and '+cap+' cap',async()=>{
   const {game}=await boot();
   game.xp(18001-game.s.xp);
   const expected=JSON.parse(JSON.stringify(game.s));
   game.xp(35001-game.s.xp);
   expected.xp=35001;
   expected.lv='5';
-  delete expected.party[1].max;
+  if(cap==='absent')delete expected.party[1].max;
+  if(cap==='zero')expected.party[1].max=0;
   const data=new Map([[id,JSON.stringify(expected)]]);
   const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
   for(const level of [5,6]){
