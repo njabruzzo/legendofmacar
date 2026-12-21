@@ -122,7 +122,8 @@
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
     if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
       (kind==='checkpoint'||!needsRetry(target.s))){
-      rememberSafe(target.s,kind);return;
+      // Loading consumes saved windups while rebuilding the live formation.
+      rememberSafe(target.s.combat?target.combatSnapshot():target.s,kind);return;
     }
     const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
     if(legacyPrimary&&unread.has(saveId+'.safe')){
@@ -135,7 +136,7 @@
     if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
     // A living fight or lingering poison can be retried from this exact
     // save, including its remaining danger, without inventing a safe past.
-    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){

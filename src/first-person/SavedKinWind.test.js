@@ -120,3 +120,22 @@ test('The prayer aura stays on Talpor without an enemy reference',()=>{
   soul(actor,0,(...args)=>draws.push(args));
   assert(draws.some(([art,at,,width])=>art==='aura'&&at.x===4&&at.y===6&&width===.68));
 });
+
+for(const embedded of [false,true])test('Combat retry keeps pending companion actions, embedded='+embedded,async()=>{
+  const {localStorage,data}=await prepare(false,true);
+  const id='legendofmacar.underworld.book1.v2';
+  const state=JSON.parse(data.get(id));
+  delete state._retry;
+  const pending=state.combat.kinWind;
+  if(embedded){
+    state._retry={kind:'checkpoint',state:JSON.parse(JSON.stringify(state))};
+    delete state.combat.kinWind;
+  }
+  data.set(id,JSON.stringify(state));
+  const h=await boot({localStorage});
+  h.listeners.pagehide({});
+  const retry=JSON.parse(data.get(id))._retry;
+  assert.equal(retry.kind,'checkpoint');
+  assert.deepEqual(retry.state.combat.kinWind,pending);
+  assert(!retry.state._retry);
+});

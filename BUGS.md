@@ -696,3 +696,7 @@ BetweenFrames checks a 60 ms stick drag split between walking and sprinting befo
 ## Companion retry timing
 
 SavedKinRecovery compares uninterrupted combat with reloading after a lost target or redundant prayer. The saved clock retains the full remaining recovery while the live retry timer stays at 350 ms.
+
+## Combat checkpoint retries
+
+SavedKinWind checks that pagehide retains pending attacks in both embedded and fallback combat retries. Rebuild the snapshot from the restored formation before remembering the retry state.
