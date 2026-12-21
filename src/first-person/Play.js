@@ -2545,9 +2545,10 @@
         return;
       }
       const dragging=turn?.id===e.pointerId;
-      if((dragging||attackPointer===e.pointerId||document.pointerLockElement===game)&&e.button===2&&(e.buttons&2)&&blockPointer==null){
-        // Right-click during a look drag consumes the left tap, even if guard ends first.
-        if(dragging)turn.guarded=true;
+      const pressedGuard=e.button===2&&(e.buttons&2);
+      // A guard chord consumes the look tap even when another contact owns Block.
+      if(dragging&&pressedGuard)turn.guarded=true;
+      if(pressedGuard&&blockPointer==null&&(dragging||attackPointer===e.pointerId||document.pointerLockElement===game)){
         mouse.touchGuard=false;
         pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
       }

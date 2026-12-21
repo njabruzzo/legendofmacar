@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Mouse look while holding touch Block
+
+SharedGuard covers both mouse release orders. Releasing right first used to turn a left look tap into a maul strike and drop the touch guard. On a touchscreen laptop, check that Block stays up until the original finger lifts.
+
 ## Dragon breath after turning sideways
 
 BreathHint checks turning across a committed lane on keyboard and touch. The warning switches from sidestepping to forward or backward movement. Check the transition while circling the dragon near a wall.
