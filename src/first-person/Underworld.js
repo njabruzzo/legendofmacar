@@ -3225,10 +3225,14 @@
         else{
           const distant=this.aim(this.runeReach);
           if(!distant)return;
-          this.message=this.suspended(distant)?'Wait for the Matron to land.':
+          // A crossing foe can enter free aim while Rune still requires the lock.
+          const tracking=this.locked?.hp>0&&this.locked!==distant;
+          this.message=tracking&&dist(this.p,this.locked)>this.runeReach?
+            'Move closer to the tracked foe.':
+            this.suspended(tracking?this.locked:distant)?'Wait for the Matron to land.':
             !s.focus?'Move closer · Hit or block to restore a rune.':
             this.suppressed?'Move closer or wait for the Eye to blink.':
-            'Move closer or cast a rune.';
+            tracking?'Tracking · Wait to cast':'Move closer or cast a rune.';
         }
         return;
       }
