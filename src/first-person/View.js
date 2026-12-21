@@ -30,12 +30,14 @@
     if(aim)aimMiningStroke(rig,aim);
     const previous=lastMaulPaint;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
-      previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle)return;
+      previous.opacity===rig.opacity&&(
+        (rig.opacity===0&&!aim&&!previous.aimed)||
+        (previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle&&previous.drop===rig.drop)))return;
     root.MacarMaul.draw(canvas,rig);
-    // Both grip positions are derived from the rigid shaft's transform.
-    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle};
+    lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle,
+      drop:rig.drop,opacity:rig.opacity,aimed:!!aim};
   }
-  // The portrait hand canvas is 125% of the viewport width and sits
+  // The portrait weapon canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
   // and both grips together so the sleeves can follow the wrists.
   function aimMiningStroke(rig,{x,y,base}){
@@ -574,10 +576,18 @@
     const scale=renderer.soft?Math.min(1,560/w,430/h):resolution*Math.min(devicePixelRatio||1,1.65,1940/w,1260/h);
     scene.width=Math.max(1,Math.round(w*scale));scene.height=Math.max(1,Math.round(h*scale));
   }
+  function rearView(g,eye){
+    const chase=g.behindCamera(eye);
+    // Keep the aim point clear when a wall closes in or Macar looks
+    // down at a nearby object. Resume the saved view once clear.
+    if(chase.distance<=1.25||
+      chase.pitch-Math.atan2(g.z+(g.sneak?1.20:1.48)-chase.z,chase.distance+(g.sneak ? .25:0))<.045)return null;
+    return chase;
+  }
   // Trace an angular fan through the actual portals. Expand the apertures
   // slightly to retain the jambs and the last metre either side of a doorway.
-  function sight(g,aspect,fx){
-    const p=g.p,seen=new Set([g.area.ix]);
+  function sight(g,aspect,fx,p=g.p){
+    const seen=new Set([g.area.ix]);
     const spread=Math.min(Math.PI,Math.atan(1/fx)+.28+Math.abs(p.pitch)*.95);
     for(let i=-44;i<=44;i++){
       const yaw=p.yaw+spread*i/44,sn=Math.sin(yaw),cs=Math.cos(yaw);
@@ -961,20 +971,25 @@
     const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
     const phase=g.pace*Math.PI/1.33;
     const walk=quiet?0:Math.cos(phase*2)*g.bob,sway=quiet?0:Math.sin(phase)*g.bob;
-    const pitch=p.pitch+walk*.004+(quiet?0:tm.hurt*.062);
-    const sh=Math.sin(pitch),ch=Math.cos(pitch),Z=g.eyeZ+.04*walk;
-    const aspect=w/h,fy=Math.min(1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
-    const eye=[p.x,p.y,Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
-    const seen=sight(g,aspect,fx);
+    // Only projection moves. Attacks, interaction range and spell origins
+    // remain anchored to the player, including when a wall shortens the boom.
+    const Z=g.eyeZ+.04*walk;
+    const chase=g.behindMacar?rearView(g,{...p,z:Z}):null;
+    const camera=chase||p;
+    const pitch=camera.pitch+walk*.004+(quiet?0:tm.hurt*.062);
+    const sh=Math.sin(pitch),ch=Math.cos(pitch);
+    const aspect=w/h,fy=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
+    const eye=[camera.x,camera.y,chase?chase.z:Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
+    const seen=sight(g,aspect,fx,camera);
     const geo=mesh.batches.filter(b=>(seen.has(b.ix)||seen.has(b.other))&&
       (!b.seal||!g.floor.searched.includes(b.ix)));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
     const {quad,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
-    const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2&&seen.has(source.cell(a.x,a.y)?.ix);
+    const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2-(chase?.distance||0)&&seen.has(source.cell(a.x,a.y)?.ix);
     const lights=mesh.lights.filter(a=>dist(p,a)<31);
     const luminance=lights.map(l=>({l,d:dist(l,p)-clamp(ahead(l)*.47,-1,6)})).sort((a,b)=>a.d-b.d);
-    function light(i,o,z,amount){lamps.set([o.x-p.x,o.y-p.y,z-Z,amount],4*i);}
+    function light(i,o,z,amount){lamps.set([o.x-eye[0],o.y-eye[1],z-eye[2],amount],4*i);}
     for(let i=0;i<Math.min(8,luminance.length);i++){
       const a=luminance[i].l;light(i,a,a.z,a.h*(a.ice?-1:1)*(.94+Math.sin(12*t+a.x*6)*.07));
     }
@@ -1016,9 +1031,9 @@
     // virtual source below it. Keep each streak wholly within the room.
     const room=g.area;
     for(const a of lights)if(visible(a,12)&&a.h>.46){
-      const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy),z=room.z+.021;
-      if(d<1.6||a.z<=z||Z<=z)continue;
-      const u=(Z-z)/(Z+a.z-2*z),x=p.x+dx*u,y=p.y+dy*u;
+      const dx=a.x-eye[0],dy=a.y-eye[1],d=Math.hypot(dx,dy),z=room.z+.021;
+      if(d<1.6||a.z<=z||eye[2]<=z)continue;
+      const u=(eye[2]-z)/(eye[2]+a.z-2*z),x=eye[0]+dx*u,y=eye[1]+dy*u;
       const length=Math.min(1.66,d*.29,room.size-Math.max(Math.abs(x-room.x),Math.abs(y-room.y))-.15);
       if(length<.38)continue;
       const at=(s,t)=>[x+(dx*t-dy*s)/d,y+(dy*t+dx*s)/d,z];
@@ -1123,6 +1138,12 @@
       }
     }
     const figures=[];
+    // Avoid looking through the helmet when backing up against a wall.
+    const showHero=!!chase;
+    if(showHero){
+      figures.push(...root.MacarFigures.hero(g,g.z,quiet,renderer.soft));
+      shadow(p,g.z+.022,.50,.39);
+    }
     function miniature(m,z,yaw,opacity=1){
       if(style==='Painted'&&!m.spirit)return false;
       const figures3D=root.MacarFigures;
@@ -2293,7 +2314,9 @@
       if(depth>.1)aim={base:root.MacarMaul.pose({...motion,digging:0,interruptedDig:0}),
         x:w*.5*(1+fx*dot(right)/depth),y:h*.5*(1-fy*dot(up)/depth)};
     }
-    paintMaul($('maul'),root.MacarMaul.pose(motion),aim);
+    const rig=root.MacarMaul.pose(motion);
+    if(showHero)rig.opacity=0;
+    paintMaul($('maul'),rig,aim);
     $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }

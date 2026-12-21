@@ -686,17 +686,21 @@ dialog.speech{width:min(570px,94vw)}
   .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
 }
 
-/* A single camera-space rig keeps both hands registered at every aspect ratio. */
+/* The first-person maul uses a fixed 4:3 canvas. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 
-/* Keep both grips above the portrait bar and leave room for the full swing. */
+/* Leave room for the full swing above the portrait action bar. */
 @media (orientation:portrait){
   #world #maul.hand{inset:auto 0 0 auto;width:125%;transform:none}
+  /* Leave the upper half for the party and arrival story on short phones. */
+  @media (min-height:640px) and (min-width:360px){
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:40%}
+    #game.behind.touch:not(.battle) #prompt > .awaken:only-child{min-height:44px}
+  }
 }
 
 /* A landscape phone needs room for the action labels and the home indicator.
-   Both fists fit in the top 72% of the rig. Put the remaining 28% behind
-   the controls, keeping the sleeve ends at or below the viewport edge. */
+   Allow the lower 28% of the canvas to extend behind the controls. */
 @media (orientation:landscape) and (max-height:580px){
   :root{--action-bottom:max(2.3vh,env(safe-area-inset-bottom,0px))}
   #actions{bottom:var(--action-bottom)}
@@ -707,8 +711,7 @@ dialog.speech{width:min(570px,94vw)}
   .hot{line-height:12px}
   #hint,.battle:not(.touch) #hint{bottom:calc(var(--action-bottom) + var(--tile) + 21px)}
   #world #maul.hand{
-    /* The lowest fist leaves 21% of the rig width below it. When the bar
-       needs more space, scale the rig and crop only the empty left margin. */
+    /* Scale the maul with the bar and crop only the empty left margin. */
     --bar-height:calc(var(--action-bottom) + var(--tile) + 16px);
     width:clamp(min(100vw,132vh),calc(5 * var(--bar-height)),min(120vw,156vh));
     transform:translate(min(-50%,calc(50vw - 100%)),max(0px,calc(28% - var(--action-bottom) - var(--tile) - 38px)))
