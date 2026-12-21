@@ -720,9 +720,13 @@
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
-    if(g.dragonBreath)
-      return fireCue(g.dragonBreath,'Dragon fire',g.breathDanger,
-        g.canDodge?'Sidestep or dodge':'Sidestep',a=>g.inBreath(a,g.dragonBreath));
+    if(g.dragonBreath){
+      const cone=g.dragonBreath;
+      // Use the movement axis that crosses the most of the committed lane.
+      const sideways=Math.abs(Math.sin(g.p.yaw-cone.yaw))>Math.SQRT1_2;
+      const escape=sideways?'Move forward or back':g.canDodge?'Sidestep or dodge':'Sidestep';
+      return fireCue(cone,'Dragon fire',g.breathDanger,escape,a=>g.inBreath(a,cone));
+    }
     if(g.galleryStrike)return lightningCue();
     return null;
   }
