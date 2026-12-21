@@ -125,3 +125,75 @@ for(const coarse of [false,true])test('Drag across a spent barrel updates the to
   assert.equal(elements.prompt.innerHTML,'');
   assert.match(elements.hint.innerHTML,/Supplies already searched/i);
 });
+
+for(const [level,ix,act] of [[2,23,'tooth'],[8,3,'hammer']]){
+  test('Aiming at a barrel leaves the '+act+' beside Macar until he turns',async()=>{
+    const {game:g,frame,elements}=await boot();
+    for(let i=2;i<=level;i++){g.floor.lever=true;g.travel(i);}
+    g.s.ix=ix;
+    g.alert(ix);
+    for(const m of g.floor.foes[ix])m.hp=0;
+    g.cleanup();
+    const barrel=g.area.props.find(o=>o.name==='Barrel'&&o.h<=1);
+    const yaw=5*Math.PI/24,x=barrel.x-2.35*Math.sin(yaw),y=barrel.y+2.35*Math.cos(yaw);
+    Object.assign(g.p,{x,y,yaw:yaw+.2,pitch:-.35});
+    assert(g.world.free(x,y,.29));
+    const quest=g.nearby();
+    assert.equal(quest?.act,act);
+    const turn=Math.atan2(quest.x-x,y-quest.y);
+    assert(Math.abs(turn-yaw)>.67&&Math.abs(turn-yaw)<Math.PI/2);
+    g.p.yaw=yaw;
+    frame(100);
+    assert.equal(g.nearby()?.act,'barrel');
+    assert.match(elements.prompt.innerHTML,/Search supplies/);
+    g.command('use');
+    assert(g.floor.searched.includes(ix));
+    const gold=g.s.bag.gp;
+    g.command('use');
+    frame(100);
+    assert.equal(g.s.bag.gp,gold);
+    assert(!g.s.found.includes(g.data.quest.id));
+    assert.match(elements.hint.innerHTML,/Supplies already searched/);
+    g.p.yaw=turn;
+    assert.equal(g.nearby()?.act,act);
+    g.command('use');
+    assert(g.s.found.includes(g.data.quest.id));
+    if(level===2)assert.equal(g.s.bag.gp,gold-1);
+  });
+}
+
+for(const [level,ix,x,y,act,supply] of [
+  [1,0,34.97,62.35,'talpor','barrel'],
+  [6,9,52.45,16.02,'panel','tools']
+]){
+  test('Direct aim at '+supply+' keeps '+act+' to the side until Macar turns',async()=>{
+    const {game:g,frame,elements}=await boot();
+    for(let i=2;i<=level;i++){g.floor.lever=true;g.travel(i);}
+    g.s.ix=ix;
+    if(level===6){
+      g.alert(ix);
+      for(const m of g.floor.foes[ix])m.hp=0;
+      g.cleanup();
+    }
+    Object.assign(g.p,{x,y,yaw:0,pitch:-.35});
+    assert(g.world.free(x,y,.29));
+    const side=g.items.find(o=>o.ix===ix&&o.act===act);
+    const turn=Math.atan2(side.x-x,y-side.y);
+    assert(Math.abs(turn)>.67&&Math.abs(turn)<Math.PI/2);
+    frame(100);
+    assert.equal(g.nearby()?.act,supply);
+    g.command('use');
+    assert(g.floor.searched.includes(ix));
+    if(supply==='barrel'){
+      g.command('use');
+      frame(100);
+      assert.equal(g.allies,0);
+      assert.match(elements.hint.innerHTML,/Supplies already searched/);
+    }else assert(!g.floor.open[ix]);
+    g.p.yaw=turn;
+    assert.equal(g.nearby()?.act,act);
+    g.command('use');
+    if(act==='talpor')assert.equal(g.allies,1);
+    else assert(g.floor.open[ix]);
+  });
+}
