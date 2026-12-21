@@ -1506,7 +1506,7 @@
       if(d>.22){
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
-        this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28);
+        this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28,true);
         const moved=Math.hypot(x-a.x,y-a.y);
         pivot=plantForTurn(a,x,y,dt,guideTurn);
         a.walking=tookStep(moved,dt)&&pivot===undefined;
