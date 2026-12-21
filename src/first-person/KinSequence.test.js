@@ -84,3 +84,30 @@ for(const hz of [50,60,90,120,144,240])for(const maul of [false,true]){
     assert.equal(g.s.party[0].hp,maul?hp:hp-6);
   });
 }
+
+for(const forward of [0,1,-1])test('A shaman bolt wins a tie with Fendur across frame splits, forward='+forward,()=>{
+  for(const dt of [.02,.01,.005,.002,.001])for(const offset of [-1e-6,0,1e-6]){
+    const g=new Expedition(book,null,()=>.95);
+    g.mobs=[];g.spawn(0,['goblinShaman','goblin'],false);
+    g.s.scout=2;g.s.party[2].up=true;
+    const [caster,side]=g.mobs,{x,y}=g.p;
+    Object.assign(caster,{x,y:y-4,aim:Math.PI});
+    Object.assign(side,{x:x+1.7,y:y-1.8,hp:100,max:100});
+    g.alert(0);caster.cd=side.cd=5;
+    g.s.combat.kin=[0,0,0,0,0];g.locked=side;
+    g.tick(.005);g.locked=null;g.p.yaw=0;
+    const a=g.company[0];
+    assert.equal(a.enemy,side);
+    a.wind=.01;
+    g.launch(caster);
+    Object.assign(g.shots[0],{x,y:y-.52-(5.5+3.62*forward)*(.01+offset),vx:0,vy:5.5});
+    // The first roll misses. The enemy hits only when the bolt arrives later.
+    let rolls=0;
+    g.rng=()=>++rolls===1?0:.95;
+    const hp=g.s.party[0].hp;
+    for(let n=0;n<Math.round(.02/dt);n++)g.tick(dt,{forward});
+    assert.equal(g.shots.length,0);
+    assert.equal(side.hp,offset>0?100:87);
+    assert.equal(g.s.party[0].hp,hp-(offset>0?7:0));
+  }
+});

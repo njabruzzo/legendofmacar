@@ -114,10 +114,12 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // Round projection error at a step boundary without advancing past it.
+  const boltWindow=(contact,limit)=>beforeExpiry(limit,contact)?Infinity:Math.min(contact,limit);
   // Solve contact in the player's moving frame. Cover still uses the
   // world-space bolt segment, including a release partway through a step.
   function strideContact(b,p,dt,flight,path){
-    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    if(path?.x==null||!dt||!flight)return boltWindow(boltContact(b,p,b),flight);
     const release=dt-flight;
     function segment(start,end,from,to){
       if(release>=to)return Infinity;
@@ -127,7 +129,7 @@
       const origin=flightStart?boltEndpoint(b,b,flightStart):b;
       const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
       const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
-      return t+flightStart<=to-release?t+flightStart:Infinity;
+      return boltWindow(t+flightStart,to-release);
     }
     if(!path.corner)return segment(path,p,0,dt);
     const first=segment(path,path.corner,0,path.split);
