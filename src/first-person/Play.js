@@ -789,7 +789,7 @@
     if(g.emberFlare){
       const mark=g.emberFlare;
       const inside=g.flareDanger;
-      const arrow=inside&&escapeArrow(mark);
+      const arrow=inside&&!g.areaProtection?.(mark)&&!g.canDodgeThrough?.(mark)&&escapeArrow(mark);
       const escape=arrow==='↓'?'Back away or reach water':(arrow?arrow+' ':'')+'Leave ring or reach water';
       return fireCue(mark,'Flare',inside,escape,a=>g.flareContains(a,mark));
     }
