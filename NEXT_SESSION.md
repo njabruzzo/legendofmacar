@@ -1,5 +1,7 @@
 # Resume development
 
+Shield Wall · codex/eye-shield-aura hides the cyan glow under the Eye’s gaze while preserving the timer, spell pulses and damage flashes. Next verify a full gaze cycle during a Floor VIII fight on a phone.
+
 Behind Macar · codex/steady-camera-input holds the view steady at the helmet cutoff and rejects delayed menu setting changes. Verify walking near a pillar while looking slightly down on a phone.
 
 Camera preview · codex/strike-diagnostics redraws paused strikes on camera changes and rejects clicks from dismissed menus. Verify a mid-strike toggle on a phone. If idle weapon pixels recur, retain the actual pose and last paint from the Chrome smoke failure.

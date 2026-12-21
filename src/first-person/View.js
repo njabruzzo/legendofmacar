@@ -2321,7 +2321,7 @@
     const rig=root.MacarMaul.pose(motion);
     if(showHero)rig.opacity=0;
     paintMaul($('maul'),rig,aim);
-    $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield ? .33:0));
+    $('flash').style.opacity=Math.min(1,tm.hurt*2.8+tm.spell*.98+(tm.shield>0&&!g.suppressed ? .33:0));
     $('flash').className=tm.hurt?'hurt':'magic';
   }
   // Copy the model view before repainting the paused world, using the

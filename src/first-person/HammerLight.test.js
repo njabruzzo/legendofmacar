@@ -68,3 +68,29 @@ test('The Holy Hammer brightens only when the Beholder Lair is clear and combat 
   const empty=sample();
   assert.ok(!empty.hammer&&!empty.glare,'Pickup removes the hammer and glint');
 });
+
+test('The Eye suppresses Shield Wall light without hiding spell or damage flashes',()=>{
+  const g=fresh();
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  const m=g.tyrant;
+  g.s.ix=m.ix;
+  Object.assign(g.p,{x:m.x,y:m.y+5,yaw:0});
+  g.alert(m.ix);
+  g.timers.shield=2;
+  const view=Object.assign(Object.create(g),{items:[],mobs:[],corpses:[],shots:[],company:[]});
+  function flash(open,spell=0,hurt=0){
+    g.eyeGaze.open=open;
+    assert.equal(g.suppressed,open);
+    Object.assign(g.timers,{spell,hurt});
+    env.MacarView.render(view,true);
+    assert.equal(el.className,hurt?'hurt':'magic');
+    return el.style.opacity;
+  }
+  const glow=flash(false);
+  assert(glow>0);
+  assert.equal(flash(true),0);
+  assert(flash(true,.3)>0);
+  assert(flash(true,0,.1)>0);
+  assert.equal(flash(false),glow);
+  assert.equal(g.timers.shield,2);
+});
