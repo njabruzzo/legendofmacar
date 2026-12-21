@@ -10,8 +10,11 @@ function boot(primary,backup,checkpoint=false,existingRecovery){
   const raw=JSON.stringify(primary),data=new Map([['save',raw]]);
   if(backup)data.set(checkpoint?'checkpoint':'save.safe',JSON.stringify(backup));
   if(existingRecovery)data.set('save.recovery',existingRecovery);
-  const modal={open:false,innerHTML:'',showModal(){this.open=true;},querySelector:()=>({focus(){}})};
-  const ctx={book,gear,Expedition,Chambers,kin:Chambers.kin,saveId:'save',checkpoint:'checkpoint',
+  const modal={open:false,innerHTML:'',showModal(){this.open=true;},querySelector(selector){
+    if(selector.startsWith('#')&&!this.innerHTML.includes('id="'+selector.slice(1)+'"'))return null;
+    return {focus(){},setAttribute(){}};
+  }};
+  const ctx={coarse:false,book,gear,Expedition,Chambers,kin:Chambers.kin,saveId:'save',checkpoint:'checkpoint',
     localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},
     document:{pointerLockElement:null},game:{},modal,$:()=>({}),release(){},
     button:(cmd,body)=>'<button>'+body+'</button>',badge:()=>'',pic:()=>'',line:()=>'',simple:()=>'',svg:()=>''};
