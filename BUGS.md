@@ -1,8 +1,8 @@
 # Defects and investigations
 
-## Pause during a touch dodge
+## Pausing during touch input
 
-PauseDodge checks three contacts with the movement stick held. Opening Spells, Pack or Menu cancels a pending Dodge and consumes no stamina even if its click arrives after closing. Check on a physical phone with the steering thumb held.
+PauseDodge checks three contacts with the movement stick held. Opening a panel cancels pending Dodge, Rune and potion taps. Late clicks after closing preserve stamina, focus and potions. Check on a physical phone with the steering thumb held.
 
 ## Eye Tyrant bite
 
