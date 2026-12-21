@@ -1433,6 +1433,35 @@ async function checkBossSteering(p,fire){
   console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
 }
 
+function checkLargeActionLabels(){
+  const stick=document.querySelector('#stick');
+  const actions=document.querySelector('#actions'),buttons=[...actions.querySelectorAll('.hot')];
+  const sizes=buttons.map(button=>parseFloat(getComputedStyle(button).fontSize));
+  const original=buttons.map(button=>button.style.fontSize);
+  const knob=stick.querySelector('span'),direction=getComputedStyle(knob).transform;
+  const bottom=knob.getBoundingClientRect().bottom;
+  try{
+    stick.style.setProperty('--bar-limit','initial');
+    if(knob.getBoundingClientRect().bottom!==bottom)throw Error('Default stick differs without anchor support');
+  }finally{stick.style.removeProperty('--bar-limit');}
+  try{
+    buttons.forEach((button,i)=>{button.style.fontSize=2*sizes[i]+'px';});
+    const labels=buttons.map(button=>button.lastElementChild.getBoundingClientRect());
+    if(labels[0].left<0||labels.at(-1).right>innerWidth||labels.some((r,i)=>i&&r.left<=labels[i-1].right))
+      throw Error('Double-size action labels clip or overlap');
+    for(const button of buttons){
+      const r=button.getBoundingClientRect();
+      if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+        throw Error('Unreachable action '+button.dataset.cmd);
+    }
+    if(CSS.supports('top:anchor(--actions top)')&&knob.getBoundingClientRect().bottom+1>actions.getBoundingClientRect().top)
+      throw Error('Low stick covers the enlarged action bar');
+    if(getComputedStyle(knob).transform!==direction)throw Error('Larger labels changed steering');
+  }finally{
+    buttons.forEach((button,i)=>{button.style.fontSize=original[i];});
+  }
+}
+
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
@@ -1482,6 +1511,7 @@ async function checkPartyStick(p,vp){
               }
             }finally{stick.className='active';}
           });
+          await p.evaluate(checkLargeActionLabels);
         }finally{await low.end();}
         await p.waitForFunction(()=>!document.querySelector('#stick').className&&
           getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});

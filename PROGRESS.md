@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Enlarged action labels fit narrow portrait screens. In browsers with CSS anchor positioning, the movement knob also stays above the taller row during low drags. Test enlarged text and sneak on a physical phone.
+
 21 December · Companion attacks resolve in order before later poison, maul strikes and enemy swings, even when fighters target different foes at low frame rates. Bolts arriving exactly with a companion attack keep enemy priority across frame boundaries. Froren’s toy no longer repeats its warning on a restored save missing the room marker. If both soundtrack paths fail to start, synthesized music retries on the audio clock with delays from one to thirty seconds. Verify phone audio recovery after an interruption.
 
 21 December · If fallback music fails during setup, the game disconnects the unfinished audio nodes while keeping the shared mixer available for another attempt. Check recovery after a phone audio interruption.
