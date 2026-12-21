@@ -2914,7 +2914,7 @@
       const protectedUntil=Math.max(this.timers?.evade||0,
         gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
       let best=null;
-      const consider=(from,seconds,span,velocity,flight)=>{
+      const consider=(from,seconds,span,velocity,flight,source=from)=>{
         const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
         if(beforeExpiry(seconds,protectedUntil))return;
@@ -2922,7 +2922,6 @@
           const delta=seconds-best.seconds;
           if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
         }
-        const source=from.owner||from;
         // Only trace cover when this impact could replace the warning.
         if(spell){
           if(!clearBoltPath(this.world,from,boltEndpoint(from,velocity,flight)))return;
@@ -2942,7 +2941,7 @@
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
-        if(beforeExpiry(seconds,b.life))consider(b,seconds,2.8,b,seconds);
+        if(beforeExpiry(seconds,b.life))consider(b,seconds,2.8,b,seconds,b.owner||b);
       }
       if(best?.spell)best.withinDodge=beforeExpiry(best.seconds,dodgeDuration);
       return best;
