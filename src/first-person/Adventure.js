@@ -240,11 +240,13 @@
       if(!hall)continue;
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
+        // Whitespace carries no identity. Keep explicit null for unknown foes.
+        for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
         // Resolve omitted identities before trusting a stale victory marker.
         // Only the campaign boss in its own hall can contradict that marker.
         const bossName=boss==='beholder'?'The Eye Tyrant':name;
         if(group.some(m=>m?.key===boss||
-          m&&m.key===undefined&&m.art===C.art[boss]&&m.name===bossName)){
+          m&&m.key!==null&&typeof m.key!=='string'&&m.art===C.art[boss]&&m.name===bossName)){
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
