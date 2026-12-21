@@ -1,5 +1,7 @@
 # Architecture
 
+On expedition reload, trim saved enemy artwork keys before the campaign fallback. Keep nonempty variant keys independent of enemy stats. SavedFoeArt checks both mesh detail settings.
+
 ## Entry points and boundaries
 
 | Area | Responsibility |

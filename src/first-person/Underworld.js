@@ -699,6 +699,7 @@
             if(Object.hasOwn(m,key)&&!validFoeTimer(m[key]))m[key]=0;
           }
           // Rebuild missing render and collision data without rerolling combat.
+          if(typeof m.art==='string')m.art=m.art.trim();
           if(typeof m.art!=='string'||!m.art){
             const art=root.Chambers.art;
             m.art=typeof m.key==='string'&&Object.hasOwn(art,m.key)?art[m.key]:'goblin';
