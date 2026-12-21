@@ -84,7 +84,8 @@
       // On the fallback route the player may have rounded the centre of
       // the pier already, but still be behind its inner edge.
       const outside=Math.sign(post[cross]-area[cross])*(g.p[cross]-post[cross]);
-      if(pierOffset < -radius||outside < (axis==='x'?0:-radius))continue;
+      const insideLimit=axis==='x'?radius:radius+.4;
+      if(pierOffset < -insideLimit||outside < (axis==='x'?0:-insideLimit))continue;
       // Leave enough space to round the corner on a sprint step.
       const edge=post[axis]+side*Math.max(pierOffset,radius+.4);
       const turn={[axis]:edge,[cross]:g.p[cross]},end={[axis]:edge,[cross]:area[cross]};
@@ -1077,6 +1078,7 @@
       this.items=this.landmarks();this.guidance();
     }
     guidance(){
+      this.routeBlocked=false;
       const f=this.floor,n=this.s.n;
       // Arriving by lift or loading a restored room can also reach a pin.
       if(f.pin!==undefined){
@@ -1127,10 +1129,10 @@
           const dx=area.x-this.p.x,dy=area.y-this.p.y;
           const side=dx*(obstacle.y-this.p.y)-dy*(obstacle.x-this.p.x)>0?-1:1;
           const scale=side/dist(area,this.p);
-          // Close behind a lift, the diagonal to its side still crosses it.
+          // Close behind the altar or a lift, the diagonal to its side still crosses it.
           // Try stepping sideways first, then rejoin the same route.
           let via={x:obstacle.x-dy*scale,y:obstacle.y+dx*scale};
-          if(obstacle.art==='lift'&&itemInPath(this,via)){
+          if((obstacle.art==='lift'||obstacle.act==='ritual'||obstacle.act==='smash')&&itemInPath(this,via)){
             if(area.ix===0&&area.x!==obstacle.x){
               const direction=Math.sign(this.p.x-obstacle.x)||1;
               via={x:obstacle.x+direction*1.5,y:this.p.y};
@@ -1147,6 +1149,13 @@
           const behindLift=area.ix===0&&this.p.y>area.anchor.y;
           const aroundItem=this.guide.via&&aisleRoute(this,area,approach);
           this.guide=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'))||this.guide;
+        }
+      }else if(path.length===1&&this.p&&(goal?.act==='ritual'||goal?.act==='smash')&&!this.world.clear(this.p,towards,.29)){
+        this.guide=aisleRoute(this,area,next)||aisleRoute(this,area,next,'y')||next;
+        if(this.guide===next){
+          const step={x:this.p.x,y:area.y};
+          if(this.world.free(step.x,step.y)&&clearAisle(this,this.p,step)&&clearAisle(this,step,goal))
+            this.guide={...next,towards:step,waypoint:step,remaining:dist(step,goal),aisle:next,cross:'y'};
         }
       }else this.guide=next;
     }
@@ -1968,6 +1977,16 @@
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;
+      // Circling a throne pier can invalidate a route without changing rooms.
+      // A glancing collision may slide very slowly along a broken column.
+      if(s.n===10&&this.guide&&this.room.action==='ritual'){
+        const blocked=moved<dt*.25*Math.min(1,Math.abs(dx)+Math.abs(dy));
+        if(moved&&!blocked)this.routeBlocked=false;
+        else if(blocked&&freeDt>0&&!dashDt&&!s.combat&&!this.routeBlocked){
+          if(!clearAisle(this,p,this.guide.towards))this.guidance();
+          this.routeBlocked=true;
+        }
+      }
       if(!moved)return;
       const step=Math.floor(this.pace/1.33);
       this.pace+=moved;

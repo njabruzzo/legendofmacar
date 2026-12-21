@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · If you circle a pillar in the Floor X throne room, the compass can recover a blocked path to the altar or the return lift without reopening the map. Try backing up or strafing along the east pier and clearing a pin near the broken column to the west. The distance estimate may rise when a longer route becomes necessary.
+
 21 December · The compass now guides you around the northern throne room pillars when the route to the lift is blocked. Check the return to the lift from the northeast corner of the throne room after defeating the King without both holy relics.
 
 21 December · Face the altar on Floor X from up to six metres away to see whether the hall is guarded, which relics are missing or when to move closer. Preparation and strikes still require normal reach.
