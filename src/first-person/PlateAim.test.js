@@ -63,3 +63,35 @@ for(const [index,x,y] of [[0,.60,28.31],[1,.75,28.11]]){
     assert(restored.floor.traps[4]);
   });
 }
+
+for(const mode of ['hostile','combat','cleared']){
+  test('Wolf Den plate and mound beside Macar · '+mode,()=>{
+    const g=new Expedition(book,null,()=>.5);
+    for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+    const ix=g.s.ix=11;
+    const plate=g.area.trap,mound=g.items.find(o=>o.ix===ix&&o.act==='dig');
+    if(mode==='combat')g.alert(ix);
+    if(mode==='cleared')g.passUnseen(ix);
+    assert.equal(!!g.s.combat,mode==='combat');
+    assert.equal(g.hostile(g.room),mode!=='cleared');
+    const aim=(x,y,near,far)=>{
+      Object.assign(g.p,{x,y,yaw:bearing({x,y},far)});
+      assert(g.world.free(x,y,.29)&&g.world.clear(g.p,far)&&g.world.clear(g.p,near));
+      assert(dist(g.p,near)>.68&&dist(g.p,near)<.96&&dist(g.p,far)<2.7);
+      const side=Math.acos(Math.cos(g.p.yaw-bearing(g.p,near)));
+      assert(side>.67&&side<Math.PI/2);
+    };
+    // Keep the nearer plate when both are ahead and the mound is targeted.
+    aim(.7,20.07,plate,mound);
+    assert.equal(g.nearby()?.act,'trap');
+    g.p.yaw=bearing(g.p,plate);
+    assert.equal(g.nearby()?.act,'trap');
+    // Direct plate aim works even while the nearer mound is guarded.
+    aim(.65,17.25,mound,plate);
+    assert.equal(g.nearby()?.act,'trap');
+    assert(!g.floor.traps[ix]);
+    g.command('use');
+    assert(g.floor.traps[ix]);
+    assert(!g.floor.dig);
+  });
+}
