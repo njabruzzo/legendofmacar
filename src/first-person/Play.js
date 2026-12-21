@@ -2545,11 +2545,11 @@
   document.addEventListener('pointercancel',up);
   // Cancel only the lifted contact, leaving other held controls active.
   // Losing capture alone does not mean the finger has lifted.
-  function releaseLostTouch(e){
-    if(e.pointerType==='touch'&&e.pointerId!=null&&e.buttons===0)
+  function releaseLostPointer(e){
+    if(e.pointerId!=null&&e.buttons===0)
       up({type:'pointercancel',pointerId:e.pointerId});
   }
-  document.addEventListener('lostpointercapture',releaseLostTouch);
+  document.addEventListener('lostpointercapture',releaseLostPointer);
   let hoveredHint=null;
   function showHint(b){
     const tip=$('tip');
@@ -2565,7 +2565,7 @@
     hoveredHint=e.target.closest('[data-hint]');
     showHint(hoveredHint);
   });
-  document.addEventListener('pointerout',e=>{releaseLostTouch(e);hoveredHint=null;$('tip').hidden=true;});
+  document.addEventListener('pointerout',e=>{releaseLostPointer(e);hoveredHint=null;$('tip').hidden=true;});
   function saveOnLeave(){
     const confirming=panel==='reset'&&detail[0]===expectedSave;
     if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;

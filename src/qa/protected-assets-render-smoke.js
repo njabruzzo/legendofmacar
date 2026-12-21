@@ -2202,6 +2202,16 @@ async function checkDragRelease(p,vp){
     await p.waitForFunction(()=>!window.dragProbe.guarding&&!window.dragProbe.blocking,{timeout:5000});
     if(await p.evaluate(()=>window.dragProbe.attacks!==1))throw Error('Strike chord repeated attack input');
     console.log('PASS '+vp+' right click guards through Strike release');
+    await p.evaluate(()=>{
+      const control=document.querySelector('#actions [data-cmd="guard"]');
+      control.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'pen',pointerId:81,button:0,buttons:1,bubbles:true}));
+    });
+    await p.waitForFunction(()=>window.dragProbe.blocking,{timeout:5000});
+    await p.evaluate(()=>document.dispatchEvent(new PointerEvent('lostpointercapture',{
+      pointerType:'pen',pointerId:81,buttons:0,bubbles:true
+    })));
+    await p.waitForFunction(()=>!window.dragProbe.blocking&&!window.dragProbe.guarding,{timeout:5000});
+    console.log('PASS '+vp+' lost pen capture releases Block');
     console.log('PASS '+vp+' release displacement turns without a move event');
     console.log('PASS '+vp+' synthetic pen hover stops drag');
     console.log('PASS '+vp+' manual drag stops after synthetic release loss and rearms on a fresh native press');
