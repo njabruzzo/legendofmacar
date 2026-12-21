@@ -833,6 +833,8 @@
       const d=dist(g.p,pitchCue.foe);
       if(pitchCue.turn!==undefined&&pitchCue.yaw!==g.p.yaw){
         pitchCue.yaw=g.p.yaw;
+        // The encounter panel stays visible just beyond Rune alignment.
+        if(Math.abs(angle(bearing(g.p,pitchCue.foe)-g.p.yaw))>=.36+Math.atan2(.36,d))return true;
         if(horizontalCue(g.p,pitchCue.foe,d)!==pitchCue.turn)return true;
       }
       if(pitchCue.pitch===g.p.pitch)return false;
@@ -1106,8 +1108,8 @@
     // Close acquisition can show a hostile reticle above a short foe.
     if(b&&e&&!g.locked&&distance<=3&&!threat&&!g.suspended(e)){
       pitchCue={foe:e,close:true,band:verticalBand(offset),pitch:p.pitch,yaw:p.yaw};
-      // Close acquisition extends just beyond the Rune cone.
-      if(atRange)pitchCue.turn=horizontalCue(p,e,distance);
+      // A sideways swipe can also leave a melee target between HUD ticks.
+      pitchCue.turn=horizontalCue(p,e,distance);
     }
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):

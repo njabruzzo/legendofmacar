@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · CloseSwipe on codex/close-swipe-reticle clears and reacquires the melee indicator during a single touch drag at 1.8 and 2.5 m. Four mirrored tests failed before the fix and passed afterwards. Check a fast reversal on a physical phone. SwingHint deployed via Pages 50892942914.
+
 21 December · RecoveryStride on codex/after-stagger-step checks orc sidesteps at 30, 60 and 144 Hz after reload. Movement now uses the time left after both recovery and stagger expire. This also covers switching from a sidestep to pursuit. Two matrix runs matched and all 480 encounters cleared. Versus the sidestep-only fix, floor VI mixed seed 441 lost 33 HP instead of 31, and two King clears took 0.02 s longer. PillarParry checks both sides of a post at three rates. When a post blocks the lateral step, try the opposite shoulder and retain the resolved direction. This change preserved the preceding matrix. Verify on a phone.
 
 21 December · RetreatRange on codex/retreat-rune-range checks a retreating orc crossing 14 m twice, then giving way to a goblin beyond 16 m. Both free aim modes previously offered an unavailable Rune. Approaching pursuers now trigger a fresh visibility check at 16 and 14 metres. Verify the Track button during retreat on a phone. ClosePitch and TrackingCast deployed in 90ee5b3 through Pages 50885367881.
