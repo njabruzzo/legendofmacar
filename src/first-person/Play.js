@@ -848,7 +848,7 @@
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     const landmark=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
-    const guardedAltar=blocked==='crown'||blocked==='tooth';
+    const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedRelic=blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||guardedRelic||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
@@ -893,6 +893,8 @@
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
+      landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
+      landmark==='smash'?'Move closer to the prepared altar':
       landmark==='hammer'?'Move closer to claim the Holy Hammer':
       landmark==='anvil'?'Move closer to claim the Holy Anvil':
       landmark==='crown'?'Move closer to examine the crown':
