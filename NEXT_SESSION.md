@@ -1,5 +1,7 @@
 # Resume development
 
+FlightTurn on codex/king-flight-turn checks both sides of the throne hall at 30, 60 and 144 Hz. The King now turns toward the exit during the pause and toward the route around the post only while running. Check CI and Pages before reporting release.
+
 HomeLock on codex/withdrawal-recovery checks a goblin leaving pursuit during stagger or recovery. Check the return stride through a doorway after a parry. Pages 50903002492 deployed KinDrag with KinConfirm coverage.
 
 KinDrag on codex/held-awakening-swipe checks a held swipe between Pordum and Orbo after stepping 0.8 m forward. Check two-finger confirmation on a phone. FendurTurn still requires a fresh Use for the seal.

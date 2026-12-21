@@ -2548,7 +2548,8 @@
       const f=m.flee;
       const pause=Math.min(dt,f.delay);
       f.delay-=pause;
-      if(dt<=pause){m.yaw=turnTowards(m.yaw,bearing(m,f),dt,7);return null;}
+      if(pause>0)m.yaw=turnTowards(m.yaw,bearing(m,f),pause,7);
+      if(dt<=pause)return null;
       f.remaining-=dt-pause;
       const goal=this.flightWaypoint(m);
       const blocking=dist(m,this.p)<1.2&&this.world.clear(m,this.p)&&Math.cos(bearing(m,this.p)-bearing(m,goal))>0;
@@ -2556,7 +2557,7 @@
         delete m.flee;m.cornered=true;m.cd=Math.max(.4,m.cd);
         this.fx.cornered=true;return null;
       }
-      return {goal,speed:3.25*(dt-pause)/dt};
+      return {goal,travelTime:dt-pause};
     }
     recoil(m,source,amount){
       if(m===this.emberLord)this.kindle(m);
@@ -2735,7 +2736,7 @@
       if(m===this.goblinKing&&m.flee){
         const flight=this.flightGoal(m,dt);
         if(!flight)return;
-        goal=flight.goal;velocity=flight.speed;
+        goal=flight.goal;velocity=3.25;dt=flight.travelTime;
       }else if(m.mode==='chase'){
         // Reacquiring Macar behind a searcher requires a turn even if
         // the patrol is still walking toward its last sighting.
