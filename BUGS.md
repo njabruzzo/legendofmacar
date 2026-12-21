@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Ruby guardian identity
+
+RubyIdentity reproduces a second required fight after a guardian loses its saved key on floors I–X. Restore the key only when the ruby room, guardian flag, name and artwork agree. SavedGuardianRole verifies that unrelated enemies cannot unlock the lever. Check a partially defeated group across two saves.
+
 ## Pressure plate edge crossings
 
 PlateStride checks Floor II room 13 at seven rates from 30 to 240 Hz. Walking just inside the rim used to miss at 30 and 50 Hz. Check that a dodge can cross the plate and that landing on it still triggers the trap.
