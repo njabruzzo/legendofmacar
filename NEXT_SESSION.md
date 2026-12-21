@@ -1,6 +1,8 @@
 # Resume development
 
-Portrait exploration · codex/readable-party-vitals places stamina below enlarged health and rune indicators. Check 125% text with the full party, including three-digit health and a return from battle. On the narrowest phones the floor title still crowds the compass.
+Portrait titles · codex/portrait-room-labels keeps the floor number and long room names clear of tools and compass on 320–399 px touch screens at least 568 px tall. Next check shorter phones and insets on physical hardware.
+
+Portrait exploration · codex/readable-party-vitals places stamina below enlarged health and rune indicators. Check 125% text with the full party, including three-digit health and a return from battle. Check the health row separately on screens taller than 860 px.
 
 Shield notice · codex/late-shield-notice retires a standalone block confirmation when protection expires or the Eye reopens. Verify a cast in the final 180 ms of a blink, then take damage and check that the new notice remains visible.
 

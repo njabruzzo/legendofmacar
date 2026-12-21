@@ -528,9 +528,26 @@ async function checkBehindAwakening(p,vp){
               throw Error('Expected visible opening story and Awaken at 125% text size');
             if(caption.bottom>=button.top)
               throw Error('Enlarged arrival story at 320×568 ends at '+caption.bottom+', Awaken starts at '+button.top);
-            // The HP label fills the flex row. Measure just its printed numbers.
+            // Measure individual lines of text so empty space in the header or HP row is ignored.
             const range=document.createRange();
             const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+            const tools=[...document.querySelectorAll('#tools button')];
+            const marks=[...document.querySelectorAll('#compass .scale span,#compass i')];
+            if(tools.length!==4||marks.length<2)throw Error('Missing opening tools or compass marks');
+            const obstacles=[...tools,...marks].map(el=>el.getBoundingClientRect());
+            for(const tool of tools){
+              const r=tool.getBoundingClientRect();
+              if(!tool.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                throw Error('Obstructed '+tool.dataset.cmd+' at 125% text size');
+            }
+            for(const selector of ['#place small','#place h1']){
+              const label=document.querySelector(selector);
+              range.selectNodeContents(label);
+              const lines=[...range.getClientRects()];
+              if(!lines.length||label.scrollWidth>label.clientWidth+1||
+                 lines.some(line=>!line.width||obstacles.some(r=>overlaps(line,r))))
+                throw Error('Crowded opening header at 125% text size for '+label.textContent);
+            }
             for(const value of [startingHP,'108 / 108','116 / 116']){
               hp.textContent=value;
               range.selectNodeContents(hp);
