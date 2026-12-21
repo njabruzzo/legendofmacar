@@ -992,7 +992,9 @@
     // Match the encounter panel before widening acquisition for a key press.
     encounterTarget(){
       if(this.locked?.hp>0)return this.locked;
-      return this.aim(16,.28)||this.aim(3,.36,true);
+      // Preserve the named target in a crowd. Show a wider rune target
+      // only when neither the central cone nor close aim found a foe.
+      return this.aim(16,.28)||this.aim(3,.36,true)||(this.s.combat?this.runeTarget():null);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
