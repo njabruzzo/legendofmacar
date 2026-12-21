@@ -19,7 +19,8 @@ function harness(data=new Map()){
   vm.runInContext('let g,lastSafe,parryNotice=null,riposteTarget=null,storageOK=true,panel="",relock=false,detail,tickAt=0,autosave=0,lastHUD=0,nextCall=0,drip=0,lastStep=0,guideUntil=0;'+
     source.match(/^  const (?:line|roman|attr)=.*$/gm).join('\n')+
     part('  let preserveSave=','  const savedOptions=')+
-    part('  function replace(state','  function event(')+
+    part('  function canDrinkFromPack(','  function keepsake(')+
+    part('  function poisonRescue(','  function event(')+
     part('  function event(immediate=false){','    if(fx.foot')+'}'+
     part('  function dispatch(cmd,arg){','  function frame(now){')+
     part('  function frame(now){',"  document.addEventListener('click'")+

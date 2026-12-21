@@ -74,10 +74,8 @@ for(const coarse of [false,true])test('Macar’s poison indicator caps damage at
   assert.doesNotMatch(elements.party.innerHTML,/venom-risk|Poisoned/);
 });
 
-for(const coarse of [false,true])test('A lethal combat dose waits for a potion choice on load and retry, touch='+coarse,async()=>{
-  const id='legendofmacar.underworld.book1.v2';
-  const {game:g}=await boot();
-  const data=new Map([[id,JSON.stringify(g.s)]]);
+const id='legendofmacar.underworld.book1.v2';
+function matronSnapshot(g){
   for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
   const matron=g.mobs.find(m=>m.key==='drowMatron');
   g.s.ix=matron.ix;
@@ -86,8 +84,15 @@ for(const coarse of [false,true])test('A lethal combat dose waits for a potion c
   g.s.party[0].hp=2;
   g.s.bag.potion=1;
   g.timers.poison=g.s.poisonSeconds=.001;
+  g.s.bag.ale=0;
+  return g.combatSnapshot();
+}
+
+for(const coarse of [false,true])test('A lethal combat dose waits for a potion choice on load and retry, touch='+coarse,async()=>{
+  const {game:g}=await boot();
+  const data=new Map([[id,JSON.stringify(g.s)]]);
   // A legacy checkpoint without retry history must retry this same fight.
-  const saved=JSON.stringify(g.combatSnapshot());
+  const saved=JSON.stringify(matronSnapshot(g));
   data.set(id+'.checkpoint',saved);
   const h=await boot({coarse,localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
   const click=(cmd,arg)=>h.listeners.click({detail:0,target:{closest:()=>({dataset:{cmd,arg}})}});
@@ -118,4 +123,50 @@ for(const coarse of [false,true])test('A lethal combat dose waits for a potion c
   assert.equal(h.game.s.party[0].hp,healed-2);
   assert.ok(!h.game.s.dead);
   assert.equal(data.get(id+'.checkpoint'),saved);
+});
+
+for(const slot of ['primary','safe','checkpoint'])test('Automatic '+slot+' combat resume pauses before fatal poison',async()=>{
+  const {game:g}=await boot();
+  const saved=JSON.stringify(matronSnapshot(g));
+  for(const drink of [true,false]){
+    const data=new Map([[slot==='primary'?id:id+'.'+slot,saved]]);
+    const {game,frame,elements,listeners}=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+    assert.equal(elements.modal.className,'pack');
+    assert.ok(elements.modal.open);
+    assert.match(elements.modal.innerHTML,/Poison can be fatal.*2 HP left · 2 HP at risk[\s\S]*Drink potion/);
+    frame();frame();
+    assert.ok(game.s.combat);
+    assert.equal(game.timers.poison,.001);
+    assert.equal(game.s.party[0].hp,2);
+    assert.equal(game.s.bag.potion,1);
+    if(drink)listeners.keydown({key:'4',code:'Digit4',preventDefault(){}});
+    else listeners.click({detail:0,target:{closest:()=>({dataset:{cmd:'close'}})}});
+    const hp=game.s.party[0].hp;
+    assert.ok(!elements.modal.open);
+    frame();frame();
+    assert.equal(game.timers.poison,0);
+    assert.equal(game.s.party[0].hp,hp-2);
+    assert.equal(game.s.bag.potion,drink?0:1);
+    assert.equal(!!game.s.dead,!drink);
+    if(slot==='checkpoint')assert.equal(data.get(id+'.checkpoint'),saved);
+  }
+});
+
+test('Combat resumes without opening the pack if no drink is ready or poison is survivable',async()=>{
+  const {game:g}=await boot();
+  const state=matronSnapshot(g);
+  for(const [hp,potion,brewSeconds] of [[2,0,0],[2,1,1],[3,1,0]]){
+    state.party[0].hp=hp;
+    state.bag.potion=potion;
+    state.brewSeconds=brewSeconds;
+    const saved=JSON.stringify(state);
+    const {game,elements,frame}=await boot({localStorage:{getItem:k=>k===id?saved:null,setItem(){}}});
+    assert.ok(game.s.combat);
+    assert.ok(!elements.modal.open);
+    assert.equal(game.timers.brew,brewSeconds);
+    frame();frame();
+    assert.equal(game.s.party[0].hp,hp-2);
+    assert.equal(game.s.bag.potion,potion);
+    assert.equal(!!game.s.dead,hp===2);
+  }
 });
