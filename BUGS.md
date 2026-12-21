@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pausing during touch input
+
+PauseDodge checks three contacts with the movement stick held. Opening a panel cancels pending Dodge, Rune and potion taps. Late clicks after closing preserve stamina, focus and potions. Check on a physical phone with the steering thumb held.
+
 ## Eye Tyrant bite
 
 EyeDefense checks that an incoming bite replaces attack advice during suppression and blinks. Guard breaks keep their own recovery cue. Verify a turn out of the gaze during a bite on a physical phone.

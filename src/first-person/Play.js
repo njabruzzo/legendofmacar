@@ -2506,7 +2506,16 @@
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
       (cmd==='approach'||cmd==='dismissGuide'||persistentTouchAction(cmd)))){
-      if(!button.disabled&&!mouse.promptTap)mouse.promptTap={id:e.pointerId,button};
+      if(button.disabled)return;
+      // A pause control takes priority over a pending spend. Ignore the
+      // cancelled contact's compatibility click even after the panel closes.
+      if(mouse.promptTap&&spendsOnRelease(mouse.promptTap.button.dataset.cmd)&&touchPanel(cmd)){
+        rememberTouch(mouse.promptTap.id);
+        mouse.promptTap=null;
+      }
+      // A rejected second tap must not run later as a native click.
+      if(mouse.promptTap)rememberTouch(e.pointerId);
+      else mouse.promptTap={id:e.pointerId,button};
       return;
     }
     if(cmd==='lock'){
@@ -2653,8 +2662,14 @@
       if(x||y)mouse.dragChanged=true;
     }
   });
+  function spendsOnRelease(cmd){
+    return cmd==='dodge'||cmd==='power'||cmd==='potion';
+  }
+  function touchPanel(cmd){
+    return ['powers','menu','map','pack','journal','hero'].includes(cmd);
+  }
   function persistentTouchAction(cmd){
-    return ['dodge','power','powers','potion','menu','map','pack','journal','hero'].includes(cmd);
+    return spendsOnRelease(cmd)||touchPanel(cmd);
   }
   function up(e){
     const tap=mouse.promptTap;
