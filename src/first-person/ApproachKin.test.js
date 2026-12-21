@@ -207,3 +207,57 @@ for(const coarse of [false,true])test('Chapel guidance follows the crown choice 
     assert.doesNotMatch(elements.prompt.innerHTML,/Examine the crown|Take the tooth/);
   }
 });
+
+for(const coarse of [false,true])for(const [floor,act,name] of [
+  [8,'hammer','Hammer'],[9,'anvil','Anvil']
+])test('Holy '+name+' shows guards and approach until claimed, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+  const relic=g.items.find(o=>o.act===act),ix=relic.ix,id=g.data.quest.id;
+  const hint=new RegExp('Move closer to claim the Holy '+name),label=new RegExp('Claim the Holy '+name);
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:relic.x,y:relic.y+d,yaw:0});
+    frame(80);
+  };
+  // Keep the living guards away from the south entrance.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:g.area.x-3.5,y:g.area.y-3.4+i});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [4,2.5]){
+    face(d);
+    assert(!g.s.combat&&!g.approach());
+    assert.match(elements.hint.innerHTML,/Guarded · Clear the hall first/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.alert(ix);
+  face(4);
+  assert(g.s.combat);
+  assert.doesNotMatch(elements.hint.innerHTML,/Guarded · Clear the hall first|Move closer to claim/);
+  for(const m of g.floor.foes[ix])m.hp=0;
+  g.cleanup();
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(6);
+  assert(g.world.clear(g.p,relic));
+  assert.match(elements.hint.innerHTML,hint);
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(2.71);
+  assert.match(elements.hint.innerHTML,hint);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  g.command('use');
+  assert(!g.s.found.includes(id));
+  face(2.69);
+  assert.match(elements.prompt.innerHTML,label);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  g.command('use');
+  assert(g.s.found.includes(id));
+  if(act==='hammer')assert(g.s.gear.includes(id));
+  for(const d of [4,2]){
+    face(d);
+    assert.doesNotMatch(elements.hint.innerHTML,/Guarded · Clear the hall first|Move closer to claim/);
+    assert.doesNotMatch(elements.prompt.innerHTML,label);
+  }
+});
