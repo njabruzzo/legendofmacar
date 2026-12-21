@@ -827,6 +827,11 @@
     return Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
   }
   const verticalBand=offset=>Math.abs(offset)<.36?0:Math.sign(offset);
+  // Beyond Rune range only the narrower encounter cone can show a foe.
+  function distantAim(foe){
+    const side=Math.abs(angle(bearing(g.p,foe)-g.p.yaw));
+    return Number.isFinite(g.aimOffset(foe,side,dist(g.p,foe),.28));
+  }
   function pitchCueChanged(){
     if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
     if(pitchCue.freeLook){
@@ -850,6 +855,11 @@
       pitchCue.pitch=g.p.pitch;
       const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
+    }
+    if(pitchCue.distant!==undefined){
+      pitchCue.pitch=g.p.pitch;
+      pitchCue.yaw=g.p.yaw;
+      return distantAim(pitchCue.foe)!==pitchCue.distant;
     }
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
@@ -1113,6 +1123,9 @@
       return;
     }
     const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
+    if(!pitchCue&&unlockedFoe&&shownReach==='far'&&g.aimOffset){
+      pitchCue={foe:unlockedFoe,distant:distantAim(unlockedFoe),pitch:p.pitch,yaw:p.yaw};
+    }
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
     // Close acquisition can show a hostile reticle above a short foe.
