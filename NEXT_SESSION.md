@@ -1,5 +1,7 @@
 # Resume development
 
+ThroneEscort on codex/throne-escort restores the last wight after the King falls. Check the journal before the last kill and altar preparation afterwards on a phone. MaulReachHint deployed through Pages 50887194505.
+
 MaulReachHint on codex/crossing-maul-notice checks a goblin crossing a tracked orc after a missed swing. Test the tracking notice and an out-of-range lock on a phone. MaulCrossing deployed through Pages 50884925876.
 
 MaulCrossing on codex/maul-reach-refresh checks an unlocked orc stepping into and out of reach between HUD updates. Verify the red reticle and incoming Sweep on a phone. DiagonalChase shipped in bdb65d2 through Pages 50882843811. Two pursuers showed no visible stalls in 108 simulated reversal cases.
