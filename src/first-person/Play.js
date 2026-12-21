@@ -2258,8 +2258,16 @@
   // pointerup, so ignore the compatibility click for that same contact.
   // Opening a dialog on release can redirect that click to a recipe or
   // the backdrop. A fresh press or keyboard activation remains independent.
+  // A later tap can commit before the previous native click arrives.
+  // Bound history for browsers that omit clicks and allocate fresh IDs.
+  function rememberTouch(id){
+    if(id==null)return;
+    const ids=mouse.committedTouches??=new Set();
+    ids.add(id);
+    if(ids.size>16)ids.delete(ids.values().next().value);
+  }
   function followsCommittedTouch(e){
-    if(e.detail&&e.pointerId!=null&&e.pointerId===mouse.secondaryTap)return true;
+    if(e.detail&&mouse.committedTouches?.has(e.pointerId))return true;
     return e.detail&&mouse.usedTouch!=null&&
       (e.pointerId==null?mouse.anonymousUseClick:e.pointerId===mouse.usedTouch);
   }
@@ -2398,7 +2406,7 @@
     mouse.anonymousUseClick=false;
     if(e.pointerId===mouse.usedTouch)mouse.usedTouch=null;
     // A different finger can press before the previous contact's click arrives.
-    if(e.pointerId===mouse.secondaryTap)mouse.secondaryTap=null;
+    mouse.committedTouches?.delete(e.pointerId);
     if(panel||!g)return;
     // A new down starts a new contact. Chorded mouse buttons arrive as moves.
     // Discard a missed release only for the reused ID, without firing a tap.
@@ -2434,6 +2442,7 @@
         const item=g.nearby();
         const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
         if(item?.act===prior.act&&(diff>Math.PI/2||prior.act==='panel'&&diff>=MacarWorld.useAngle)){
+          rememberTouch(e.pointerId);
           mouse.usedTouch=e.pointerId;
           mouse.anonymousUseClick=true;
           return;
@@ -2608,7 +2617,7 @@
       // Context prompts still require the original target.
       if(hit===tap.button||(persistentTouchAction(cmd)&&
          hit?.dataset.cmd===cmd&&hit.dataset.arg===arg)){
-        if(cmd!=='use')mouse.secondaryTap=tap.id;
+        rememberTouch(tap.id);
         if(cmd==='use'){
           mouse.usedTouch=tap.id;
           mouse.anonymousUseClick=true;
