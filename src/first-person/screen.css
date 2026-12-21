@@ -946,3 +946,15 @@ dialog.speech{width:min(570px,94vw)}
   width:16px;height:16px;border-radius:50%;background:#851d13;color:#fff4d6;
   box-shadow:0 0 0 1px #ffce7a;font:bold 14px/16px sans-serif;text-align:center;
 }
+
+/* Leave the centre of the maul clear while approaching a fallen dwarf.
+   Paired actions and active encounters still use the full prompt row. */
+@media (orientation:landscape) and (min-width:640px) and (min-aspect-ratio:9/5) and (min-height:300px) and (max-height:580px){
+  #game.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){
+    left:auto;right:max(16px,env(safe-area-inset-right));transform:none;max-width:22vw
+  }
+  #game.touch:not(.battle) #prompt > .awaken:only-child{
+    min-height:44px;max-width:100%;white-space:normal;text-wrap:balance;
+    line-height:1.16;font-size:15px;padding:.3em .55em
+  }
+}

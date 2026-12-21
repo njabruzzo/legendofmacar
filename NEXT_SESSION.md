@@ -1,5 +1,7 @@
 # Resume development
 
+Landscape awakening on codex/landscape-awakening addresses lower grip overlap recorded by #1194 at 640×320 and 844×390. Check the opening Pordum button and longer brother names on a physical phone with a notch.
+
 SwingHint on codex/landscape-contact checks that passive exploration controls give way during a short landscape maul swing. The Use prompt stays active. Verify Pordum’s prompt position at contact on a phone. PillarSight deployed through Pages 50890727368.
 
 ThroneEscort on codex/throne-escort restores the last wight after the King falls. Check the journal before the last kill and altar preparation afterwards on a phone. MaulReachHint deployed through Pages 50887194505.
