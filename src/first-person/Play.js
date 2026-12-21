@@ -1133,7 +1133,10 @@
       const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
       return simple(type,label,'pack','',waiting||!missing||!b[type]);
     };
-    return '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+    const urgent=s.combat&&fatalPoison(g.timers.poison,s.party[0].hp);
+    const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
+    return (urgent?'<p class="warn">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
+      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
@@ -1146,7 +1149,7 @@
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+detail+'</span><strong>'+action+'</strong>',
           name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
       }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
-      '<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>'+
+      (urgent?'':drinks)+
       line('Rations',b.rations)+(s.combat?'':'<div class="choices">'+
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
       line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
@@ -1522,12 +1525,13 @@
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // A poisoned checkpoint or retry can have less than one frame left. Offer normal camp
-    // costs and a cancel choice before the simulation resumes.
-    const offerCamp=state&&!g.s.dead&&!g.s.won&&!g.s.combat&&
-      fatalPoison(g.timers.poison,g.s.party[0].hp);
+    // A lethal dose may be less than one frame away. Give the player a
+    // chance to use available supplies before resuming a checkpoint or retry.
+    const lethal=state&&!g.s.dead&&!g.s.won&&fatalPoison(g.timers.poison,g.s.party[0].hp);
+    const canDrink=!g.timers.brew&&(g.s.bag.potion||g.s.bag.ale);
+    const rescue=lethal&&(!g.s.combat?'camp':canDrink?'pack':'');
     const resumeLook=relock;
-    if(!offerCamp&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
+    if(!rescue&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
     if(!needsRetry(g.s)){
@@ -1543,7 +1547,7 @@
     // Open an ending before drawing so a failure cannot lose its retry control.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     if(!drawScene())return;
-    if(offerCamp){show('camp');relock=resumeLook;}
+    if(rescue){show(rescue);relock=resumeLook;}
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.

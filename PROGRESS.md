@@ -1,6 +1,6 @@
 # Current development state
 
-20 December · Macar’s health bar marks HP at risk from poison even during a guard break or field warning. LingeringPoison checks lethal and partial damage. Check the hatch during the Matron fight on a phone.
+20 December · Macar’s health bar marks HP at risk from poison even during a guard break or field warning. A lethal combat checkpoint or retry opens the pack if a drink is ready. LingeringPoison checks declining a drink and surviving on retry. Check the hatch during the Matron fight on a phone.
 
 20 December · NozForge checks a direct route from Noz to Field crafting with K or a tap. The ore offer checks missing materials and warns of a weaker hammer. Check the balance and Close button while scrolling on phones.
 
