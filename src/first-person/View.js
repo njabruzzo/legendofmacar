@@ -32,7 +32,7 @@
     const previous=lastMaulPaint,guard=rig.grips?.[1]?.guard??0;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
       previous.x===rig.x&&previous.y===rig.y&&previous.angle===rig.angle&&previous.guard===guard)return;
-    root.MacarMaul.draw(canvas,rig);
+    if(root.MacarMaul.draw(canvas,rig)===false){lastMaulPaint=null;return;}
     lastMaulPaint={canvas,width:canvas.width,height:canvas.height,x:rig.x,y:rig.y,angle:rig.angle,guard};
   }
   // The portrait hand canvas is 125% of the viewport width and sits
@@ -103,7 +103,7 @@
     atlas.set('mantles',[fabric,0,0,fabric.naturalWidth||fabric.width,fabric.naturalHeight||fabric.height]);
     faces.forEach(([x,y,d],i)=>atlas.set('face'+i,[$('sheet-kin'),x,y,d,d]));
     const maul=$('maul');maul.width=1280;maul.height=960;lastMaulPaint=null;
-    maul.oncontextrestored=()=>{lastMaulPaint=null;};
+    maul.oncontextlost=maul.oncontextrestored=()=>{lastMaulPaint=null;};
     // The neighbouring capes share a narrow diagonal gutter in this sheet.
     const champions=$('sheet-champions');
     const bounds={warlord:[0,0,436,392],guard:[436,0,418,387],sergeant:[856,0,398,392],

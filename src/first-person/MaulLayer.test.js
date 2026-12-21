@@ -7,9 +7,9 @@ const section=source.slice(source.indexOf('  let lastMaulPaint=null;'),source.in
 assert(section.includes('function paintMaul('),'Retained layer missing');
 assert(source.includes('paintMaul($(\'maul\'),root.MacarMaul.pose('));
 assert(source.includes('maul.height=960;lastMaulPaint=null;'));
-assert(source.includes('maul.oncontextrestored=()=>{lastMaulPaint=null;};'));
-let calls=0,last;
-const root={MacarMaul:{draw(canvas,rig){calls++;last={canvas,rig};}}};
+assert(source.includes('maul.oncontextlost=maul.oncontextrestored=()=>{lastMaulPaint=null;};'));
+let calls=0,last,failed=false;
+const root={MacarMaul:{draw(canvas,rig){calls++;last={canvas,rig};return !failed;}}};
 const paint=new Function('root',section+'return {paintMaul,invalidate(){lastMaulPaint=null;}};')(root);
 const canvas={width:1280,height:960};
 for(let i=0;i<120;i++)paint.paintMaul(canvas,Maul.pose({quiet:true,time:i/60}));
@@ -42,3 +42,12 @@ assert.equal(calls,12,'An unchanged elbow must reuse the layer');
 paint.paintMaul(other,rig);
 assert.equal(calls,13,'Releasing the guard must restore the arm');
 console.log('Maul retained-layer idle, transitions, resize and reset passed');
+
+// If painting fails before the browser delivers a context event, the
+// next identical pose must retry rather than preserve a blank layer.
+failed=true;
+const next=Maul.pose({blocking:1});
+paint.paintMaul(other,next);assert.equal(calls,14);
+failed=false;
+paint.paintMaul(other,next);assert.equal(calls,15);
+paint.paintMaul(other,next);assert.equal(calls,15);

@@ -605,6 +605,7 @@
   }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
+    if(!ctx||ctx.isContextLost?.())return false;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
@@ -614,6 +615,7 @@
     paintOccludedWeapon(ctx,rig,right);
     fist(ctx,rig,0,left);fist(ctx,rig,1,right);
     ctx.restore();ctx.restore();
+    return !ctx.isContextLost?.();
   }
   // Cache the detailed head tightly. A full weapon bitmap would resample
   // large transparent regions on either side of the narrow shaft.

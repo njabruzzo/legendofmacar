@@ -68,3 +68,17 @@ draw(third);
 assert.equal(c.surfaces.length,4,'Only failed layer is recreated');
 assert(third.ink.draws.includes(c.surfaces[3]));
 assert(!third.ink.draws.includes(c.surfaces[0]));
+
+// A failed target paint must be reported, not mistaken for cached artwork.
+const d=document(),fourth=target(d);
+fourth.ink.lost=true;
+assert.equal(Maul.draw(fourth.canvas,Maul.pose()),false);
+assert.equal(d.surfaces.length,0,'No backing artwork for a lost target');
+fourth.ink.lost=false;
+assert.equal(Maul.draw(fourth.canvas,Maul.pose()),true);
+const savedFill=fourth.ink.fill;
+fourth.ink.fill=function(){this.lost=true;};
+assert.equal(Maul.draw(fourth.canvas,Maul.pose()),false,'Loss during painting is reported');
+fourth.ink.fill=savedFill;fourth.ink.lost=false;
+assert.equal(Maul.draw(fourth.canvas,Maul.pose()),true);
+assert.equal(Maul.draw({getContext:()=>null},Maul.pose()),false);
