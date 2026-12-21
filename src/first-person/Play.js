@@ -701,7 +701,10 @@
     const rally=g.chiefRally;
     if(rally){
       const sector=Math.round(angle(bearing(g.p,g.shaman)-g.p.yaw)*4/Math.PI);
-      return bar(rally,directionArrows[(sector+8)%8]+' Target the shaman to stop Bless');
+      const arrow=directionArrows[(sector+8)%8];
+      if(g.locked?.hp>0&&g.locked!==g.shaman)
+        return bar(rally,(coarse?'Tap Release':'Z · Release')+' · '+arrow+' Stop shaman’s Bless');
+      return bar(rally,arrow+' Target the shaman to stop Bless');
     }
     const gaze=g.eyeGaze;
     if(gaze){
