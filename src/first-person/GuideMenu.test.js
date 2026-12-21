@@ -29,3 +29,27 @@ for(const coarse of [false,true]){
     assert.match(menu(),/disabled/);
   });
 }
+
+for(const cmd of ['scout','rally'])test('A cancelled menu cannot change the company via '+cmd,async()=>{
+  const {game:g,elements,listeners}=await boot({coarse:true});
+  g.s.party[1].up=g.s.party[2].up=true;
+  g.chooseScout(1);
+  const button={dataset:{cmd}};
+  const click=b=>listeners.click({target:{closest:()=>b},detail:1});
+  const open=()=>click({dataset:{cmd:'menu'}});
+  open();
+  elements.modal.contains=b=>b===button;
+  click({dataset:{cmd:'close'}});
+  click(button);
+  assert.equal(g.s.scout,1);
+  assert.ok(!g.assembly);
+  open();
+  const fresh={dataset:{cmd}};
+  elements.modal.contains=b=>b===fresh;
+  click(button);
+  assert.ok(elements.modal.open);
+  click(fresh);
+  assert.ok(!elements.modal.open);
+  if(cmd==='scout')assert.equal(g.s.scout,2);
+  else assert.ok(g.assembly);
+});

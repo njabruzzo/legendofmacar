@@ -2162,6 +2162,8 @@
     let {cmd,arg}=button.dataset;
     // Rune strike shares its command and index between the HUD and Spells.
     // Closing a dialog leaves its buttons in the DOM until the next redraw.
+    // G and X dispatch directly. Button activations belong to the current menu.
+    if((cmd==='scout'||cmd==='rally')&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);

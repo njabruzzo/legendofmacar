@@ -337,6 +337,26 @@ async function checkCompany(p,vp){
   await p.waitForFunction(()=>!document.querySelector('#modal').open);
   console.log('PASS '+vp+' deferred ring choice and camp memory '+who);
   await p.keyboard.press('Escape');
+  await p.waitForSelector('#modal[open] [data-cmd="scout"]',{visible:true});
+  await p.evaluate(()=>{
+    const modal=document.querySelector('#modal');
+    const controls=['scout','rally'].map(cmd=>modal.querySelector('[data-cmd="'+cmd+'"]'));
+    if(controls.some(b=>!b||b.disabled))throw Error('Missing company action');
+    const proto=MacarWorld.Expedition.prototype,command=proto.command;
+    const actions=[];
+    try{
+      proto.command=function(cmd,...args){
+        if(cmd==='scout'||cmd==='rally')actions.push(cmd);
+        return command.call(this,cmd,...args);
+      };
+      modal.dispatchEvent(new Event('cancel',{cancelable:true}));
+      if(modal.open)throw Error('Company menu did not dismiss');
+      for(const button of controls)button.click();
+      if(actions.length)throw Error('Dismissed company commands '+actions.join(','));
+    }finally{proto.command=command;}
+  });
+  console.log('PASS '+vp+' cancelled menu preserves guide and formation');
+  await p.keyboard.press('Escape');
   await p.waitForSelector('input[data-level="music"]',{visible:true});
   const levels=await p.evaluate(()=>{
     const slider=document.querySelector('input[data-level="music"]');
