@@ -515,7 +515,7 @@
       hot('guard','shield','Block','2',coarse?'Hold Block. Time it for a parry.':'Hold right click to block. Time the block for a parry.')+
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
-      hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
+      hot('potion','potion','Drink','4','Drink a healing potion','hud',!g.s.bag.potion,g.s.bag.potion)+
       hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
   }
   // Match only standalone Use feedback, never rewards or combat messages.
@@ -1903,7 +1903,9 @@
     if(cmd==='ale'||cmd==='potion'){
       // A potion also has a HUD shortcut. Keep a delayed pack click
       // distinct so it cannot consume that shortcut after dismissal.
-      if(panel==='pack'?!canDrinkFromPack(cmd):panel||arg==='pack'||cmd==='ale')return;
+      if(panel==='pack'){
+        if(arg==='hud'||!canDrinkFromPack(cmd))return;
+      }else if(panel||arg==='pack'||cmd==='ale')return;
     }
     if(cmd==='rest'){
       if(panel!=='camp')return;
