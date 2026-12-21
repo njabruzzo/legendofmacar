@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Aim at an unspent brazier within four metres while missing a rune for a move-closer hint. Draw still requires normal reach and both fires share one charge. Check the handoff on a phone.
+
 21 December · A pinned route can turn along the open aisle when a candelabrum blocks the diagonal from a starting room corner. Check the northwest turn on III at walking speed on a phone.
 
 21 December · From behind the northeast barrels on II, a pinned route can use the outside aisle if the pier blocks the way back to the lift room centre. Check the turn on a phone while sprinting.

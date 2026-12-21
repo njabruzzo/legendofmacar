@@ -847,10 +847,12 @@
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     const landmark=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
+    const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
+      Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedRelic=blocked==='hammer'||blocked==='anvil';
-    if(supply||usedProp||landmark||guardedRelic||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
+    if(supply||usedProp||landmark||distantFire||guardedRelic||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -907,6 +909,7 @@
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply:
+      distantFire?'Move closer to restore a rune':
       g.sneak?'Moving quietly':s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';

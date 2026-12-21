@@ -1500,15 +1500,18 @@
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
     }
+    aimedDistantProp(prop){
+      const p=this.p,d=dist(p,prop);
+      return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
+    }
     distantSupply(){
-      const p=this.p,{tools,props}=this.area;
-      const aimed=prop=>{
-        const d=dist(p,prop);
-        return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
-      };
+      const {tools,props}=this.area;
       // The pick disappears after searching, but the barrels remain.
-      if(tools&&!this.floor.searched.includes(this.s.ix)&&aimed(tools))return 'tools';
-      return props.some(b=>b.name==='Barrel'&&aimed(b))?'supplies':null;
+      if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
+      return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
+    }
+    distantBrazier(){
+      return this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b));
     }
     clearPropRim(prop,d){
       const p=this.p;
