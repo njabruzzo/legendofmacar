@@ -3438,6 +3438,9 @@ async function runExpedition(base,vp,browser){
     });
     if(!state.art||state.controls<5||!state.width||!state.height)throw Error('Missing dungeon assets or controls');
     if(shotDir)await p.screenshot({path:path.join(shotDir,'expedition-'+vp+'.png')});
+    // Probe a fresh expedition before the input fixtures can leave a live
+    // attack running on this canvas. The probe checks recovery itself.
+    await checkMaul(p,vp);
     if(vp==='phone')await p.tap('#actions button[data-cmd="powers"]');
     else await p.keyboard.press('r');
     await p.waitForFunction(()=>document.querySelector('#modal')?.open&&
@@ -3492,7 +3495,6 @@ async function runExpedition(base,vp,browser){
     await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
     await checkSupplyNiche(p,vp);
-    await checkMaul(p,vp);
     await checkCompany(p,vp);
     await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);
