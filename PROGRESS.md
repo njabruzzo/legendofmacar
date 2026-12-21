@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · If fallback music fails during setup, the game disconnects the unfinished audio nodes while keeping the shared mixer available for another attempt. Check recovery after a phone audio interruption.
+
 21 December · Starting a portrait drag near the bottom keeps the held movement ring and knob above the action buttons. Movement still uses the original touch point. Check downward drags and sneak beside Strike on a phone.
 
 21 December · If a note of a brother’s knock or answering harp fails during setup, that note is stopped and disconnected. Earlier notes keep their shared stereo position until they finish. Check the next call after an audio interruption on a phone.

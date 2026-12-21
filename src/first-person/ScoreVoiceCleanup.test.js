@@ -117,3 +117,34 @@ for(const voice of [0,1])for(const index of [0,1])for(const fault of ['gain','co
   if(!voice)assert.equal(f.panners[0].disconnected,1);
   assert.equal(f.output.disconnected,0);
 }
+
+// All partially allocated fallback graph nodes are released on setup failure.
+// Exercise every allocation (including waves) and every graph connection.
+for(const kind of ['allocate','connect'])for(let fail=1;fail<=(kind==='allocate'?11:10);fail++){
+  const f=fixture(false),nodes=[],error=Error('graph setup interrupted');
+  let allocations=0,connections=0;
+  for(const key of ['createGain','createBiquadFilter','createDelay','createPeriodicWave']){
+    const original=f.ctx[key];
+    f.ctx[key]=(...args)=>{
+      if(++allocations===fail&&kind==='allocate')throw error;
+      const node=original(...args);
+      if(key!=='createPeriodicWave'){
+        nodes.push(node);
+        const connect=node.connect;
+        node.connect=function(dest){
+          if(++connections===fail&&kind==='connect')throw error;
+          return connect.call(this,dest);
+        };
+      }
+      return node;
+    };
+  }
+  assert.throws(()=>synth(f.ctx,f.output),e=>e===error);
+  for(const node of nodes)assert.equal(node.disconnected,1,kind+' '+fail);
+  assert.equal(f.output.disconnected,0);
+  // A fresh attempt can still schedule music on the same shared output.
+  const retry=synth(f.ctx,f.output);
+  retry.update('halls');
+  assert(f.voices.length>0);
+  assert.equal(f.output.disconnected,0);
+}
