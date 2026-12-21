@@ -622,6 +622,9 @@
     return 'Guard broken · '+action+(g.timers.poison>0?' · Poisoned':'');
   }
   function gazeHint(gaze,suppressed,maulTarget){
+    const state=suppressed?'Magic blocked':gaze.open?'Gaze clear':'Eye shut';
+    if(g.timers.stun>0)return state+' · '+guardBreakHint();
+    if(shownThreat&&!shownThreat.spell)return state+' · '+shownDefense;
     if(suppressed){
       // A null target is a completed scan. Only between HUD updates do we need a fresh one.
       const target=maulTarget===undefined?g.maulTarget:maulTarget;
@@ -629,7 +632,6 @@
       return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
     }
     const opening=gaze.open?'Outside the gaze':'Eye shut';
-    if(g.timers.stun>0)return (gaze.open?'Gaze clear':opening)+' · '+guardBreakHint();
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     if(g.strikeDelay)return opening+' · Recovering';
     if(aimedRune())return opening+' · Cast now';

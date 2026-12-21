@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Eye Tyrant bite
+
+EyeDefense checks that an incoming bite replaces attack advice during suppression and blinks. Guard breaks keep their own recovery cue. Verify a turn out of the gaze during a bite on a physical phone.
+
 ## Ruby guardian identity
 
 RubyIdentity reproduces a second required fight after a guardian loses its saved key on floors I–X. Restore the key only when the ruby room, guardian flag, name and artwork agree. SavedGuardianRole verifies that unrelated enemies cannot unlock the lever. Check a partially defeated group across two saves.
