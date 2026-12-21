@@ -614,7 +614,9 @@
   const paintPads=retainedLayer(44,40,80,80,drawPads);
   function drawPads(ctx,fingers){
     const palm=gradient(ctx,-36,-30,28,32,['#cc915d','#935636','#4b2a22']);
-    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[22,-23],[25,13],
+    // Carry the continuous palm under the outer pad junctions, not just
+    // the shaft. Keep the articulated fingertips and grip anchors unchanged.
+    roundedSkin(ctx,[[-34,-14],[-26,-29],[2,-32],[25,-23],[26,13],
       [17,28],[-15,32],[-34,19],[-38,2]],palm);
     fingers.forEach((pad)=>{
       const [x,y]=pad[2],bend=pad[4][0]-x;
