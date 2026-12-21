@@ -551,6 +551,10 @@
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
+  function guardBreakHint(){
+    const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
+    return 'Guard broken · '+action+(g.timers.poison>0?' · Poisoned':'');
+  }
   function gazeHint(gaze,suppressed,maulTarget){
     if(suppressed){
       // A null target is a completed scan. Only between HUD updates do we need a fresh one.
@@ -558,6 +562,7 @@
       if(target&&g.canCounter(target,true))return 'Magic blocked · Strike or flank';
       return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
     }
+    if(g.timers.stun>0)return guardBreakHint();
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     const opening=gaze.open?'Outside the gaze':'Eye shut';
     if(g.strikeDelay)return opening+' · Recovering';
@@ -815,8 +820,7 @@
       return;
     }
     if(b&&t.stun>0){
-      const action=g.canDodge?'Dodge':'Step clear';
-      set('hint','Guard broken · '+action+(shownDoses?' · Poisoned':''));
+      set('hint',guardBreakHint());
       return;
     }
     // Poison keeps ticking after pursuit ends, even without a visible enemy.
@@ -1890,7 +1894,7 @@
     tickAt=now;
     // Ignore zero-time frames and other input reads, such as dodge direction.
     const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
-    const dodgeReady=g.canDodge;
+    const dodgeReady=g.canDodge,dodging=g.timers.evade>0;
     const input=inputs(elapsed>0);
     // A held stick may first move late in this frame. Ignore timestamps
     // outside the performance clock, but keep events newer than the RAF
@@ -1971,6 +1975,7 @@
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
+    else if(stunned&&dodging!==(g.timers.evade>0))hud();
     else if(shownDoses!==Math.ceil(g.timers.poison/2)||
       shownShield!==(g.timers.shield>0&&!g.suppressed))hud();
     // Crossing a hazard boundary changes the safe action immediately.
