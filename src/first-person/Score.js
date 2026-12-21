@@ -304,15 +304,22 @@
       // Anchor the whole answer to one audio-clock sample, even if node
       // creation crosses a render quantum between notes.
       const when=ctx.currentTime;
+      let failure;
       answer.forEach((pitch,i)=>{
         const t=when+.08*i,duration=complete&&i===3?1.55:.76;
-        scheduleSignal(ctx,bus,t,t+duration+.03,(o,gain)=>{
-          o.frequency.setValueAtTime(pitch,t);
-          gain.setValueAtTime(0,t);
-          gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
-          gain.exponentialRampToValueAtTime(.0001,t+duration);
-        });
+        try{
+          scheduleSignal(ctx,bus,t,t+duration+.03,(o,gain)=>{
+            o.frequency.setValueAtTime(pitch,t);
+            gain.setValueAtTime(0,t);
+            gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
+            gain.exponentialRampToValueAtTime(.0001,t+duration);
+          });
+        }catch(error){
+          // Preserve the remaining melody and report the first scheduling error.
+          failure??=error;
+        }
       });
+      if(failure)throw failure;
       return;
     }
     // Stereo is optional: keep the miner's audible navigation cue when
