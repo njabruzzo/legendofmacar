@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Boss exit recovery · BossIdentity checks omitted boss keys with stale victory markers across floors II–X. Verify restored boss defeat still opens the exit and awards experience once.
+
 - Slope aim · SlopeDrag checks first-frame reticle acquisition and overshoot standing and sneaking uphill. Check the downhill swipe and a diagonal turn on a physical phone.
 
 - Restored pursuit · SavedPivot checks a missing chase transition during a planted rear turn at 30, 60 and 144 Hz. Check a second turn after Macar ducks back behind a pillar.

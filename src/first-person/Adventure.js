@@ -232,12 +232,16 @@
       if(n===1)continue;
       // The saved roster still includes pending deaths until cleanup awards
       // the kill. Identify bosses and escorts by campaign key, never HP.
-      const boss=Table.level(n).boss.key;
+      const {key:boss,name}=Table.level(n).boss;
       const hall=maps[n].find(r=>r.foes.includes(boss));
       if(!hall)continue;
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
-        if(group.some(m=>m?.key===boss)){
+        // Resolve omitted identities before trusting a stale victory marker.
+        // Only the campaign boss in its own hall can contradict that marker.
+        const bossName=boss==='beholder'?'The Eye Tyrant':name;
+        if(group.some(m=>m?.key===boss||
+          m&&m.key===undefined&&m.art===C.art[boss]&&m.name===bossName)){
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
