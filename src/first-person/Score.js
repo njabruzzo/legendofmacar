@@ -51,19 +51,31 @@
     const brass=wave([0,.82,1,.58,.3,.12,.05]);
     let next=ctx.currentTime+.04,cursor=0,state='';
     function note(bus,t,key,duration,attack,level,voice,detune=0){
-      const o=ctx.createOscillator(),env=ctx.createGain();
-      const f=440*2**((key-69)/12);
-      if(voice)o.setPeriodicWave(voice);
-      else o.frequency.setValueAtTime(f*2.8,t);
-      if(voice)o.frequency.value=f;
-      else o.frequency.exponentialRampToValueAtTime(f,t+.09);
-      o.detune.value=detune;
-      const gain=env.gain;
-      gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(level,t+attack);
-      if(attack>.09)gain.linearRampToValueAtTime(.7*level,t+duration*.64);
-      gain.exponentialRampToValueAtTime(.0001,t+duration);
-      retireVoice(o,env);
-      o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
+      const o=ctx.createOscillator();
+      let env;
+      try{
+        env=ctx.createGain();
+        const f=440*2**((key-69)/12);
+        if(voice)o.setPeriodicWave(voice);
+        else o.frequency.setValueAtTime(f*2.8,t);
+        if(voice)o.frequency.value=f;
+        else o.frequency.exponentialRampToValueAtTime(f,t+.09);
+        o.detune.value=detune;
+        const gain=env.gain;
+        gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(level,t+attack);
+        if(attack>.09)gain.linearRampToValueAtTime(.7*level,t+duration*.64);
+        gain.exponentialRampToValueAtTime(.0001,t+duration);
+        retireVoice(o,env);
+        o.connect(env).connect(bus);o.start(t);o.stop(t+duration+.01);
+      }catch(error){
+        // A device failure can interrupt allocation or scheduling before
+        // onended is guaranteed to fire. Retire only this incomplete voice.
+        o.onended=null;
+        try{o.stop();}catch{}
+        try{o.disconnect();}catch{}
+        try{env?.disconnect();}catch{}
+        throw error;
+      }
     }
     function beat(index,t){
       const i=index%6,bar=Math.floor(index/6)%bars.length;
