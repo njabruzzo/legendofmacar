@@ -724,3 +724,7 @@ HealthLimitRecovery checks two loads after one missing or null HP limit with a n
 ## Lost footsteps and impacts on partial stereo support
 
 A browser exposing a failing stereo panner dropped the whole noise cue. Play now routes directly to the intended mixer bus if placement fails and releases partial nodes on playback failure. MonoAudio exercises the graph and mute behavior. Check spatial balance with headphones on a physical phone.
+
+## Tracking feedback between HUD updates
+
+TrackingFrame advances the controller in 8 ms steps and checks the first frame inside and outside the attack arc. Reticle and casting cues previously waited for the next timed refresh. Check the transition during live pursuit on a high refresh display.
