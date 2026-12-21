@@ -267,6 +267,22 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .battle.touch #hint{z-index:1}
 #stick.sneak{border-color:#8ce8d9;box-shadow:inset 0 0 12px #47c9c06b,0 1px 4px #000a}
 #stick.sneak span{border-color:#c8fff3;background:#286b68df}
+/* Show the grip through the held stick. Keep the filled knob on the
+   compressed boss and landscape controls. */
+@media (orientation:portrait){
+  .touch:not(.giant) #stick:is(.active,.sneak){
+    /* Full deflection (31px) plus the knob radius (19px) and outline. */
+    z-index:-1; /* Below action labels, inside the isolated HUD. */
+    --stick-min-x:calc(env(safe-area-inset-left,0px) + 51px);
+    background:transparent;border:1px solid #ecdba8bb;box-shadow:0 0 0 1px #040808ba
+  }
+  .touch:not(.giant) #stick:is(.active,.sneak) span{
+    background:transparent;border-color:#ffe8b2;
+    box-shadow:0 0 0 1px #040808,inset 0 0 0 1px #ffe8b2
+  }
+  .touch:not(.giant) #stick.sneak{border-color:#61e9d3;box-shadow:0 0 0 1px #032722,inset 0 0 6px #47c9c066}
+  .touch:not(.giant) #stick.sneak span{border-color:#adfff0;box-shadow:0 0 0 1px #032722,inset 0 0 0 1px #47e0c2}
+}
 .touch kbd{display:none}
 dialog{touch-action:pan-y;cursor:auto}
 .atlas{position:relative;margin:28px auto;min-width:205px}

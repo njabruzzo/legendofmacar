@@ -106,3 +106,20 @@ for(const keyFirst of [true,false]){
     assert.equal(g.p.y,stopped);
   });
 }
+
+for(const end of ['pointerup','pointercancel','lostpointercapture','pointerout']){
+  test('Edge drag keeps its original direction and clears the held ring on '+end,async()=>{
+    const {g,l,frame,touch,elements}=await controls();
+    const x=g.p.x;
+    touch('pointerdown',1,100,16,280);
+    touch('pointermove',1,110,16,230);
+    frame(50);
+    assert.equal(elements.stick.className,'active');
+    assert.equal(g.p.x,x);
+    assert(g.running);
+    l[end]({type:end,pointerType:'touch',pointerId:1,buttons:0,clientX:16,clientY:230,timeStamp:150});
+    frame(50);
+    assert.equal(elements.stick.className,'');
+    assert(!g.running);
+  });
+}
