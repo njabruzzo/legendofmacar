@@ -846,7 +846,9 @@
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    if(supply||usedProp)approachingTarget=true;
+    const wall=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantWallAction?.();
+    const blockedWall=wall?g.interactionGuarded(wall):guarded&&!check&&interact.act==='pixie';
+    if(supply||usedProp||wall||blockedWall)approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -884,6 +886,8 @@
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
+      blockedWall?(wall==='ore'?'Seam guarded · Clear the hall':'Pixie trapped · Clear the hall'):
+      wall?(wall==='pixie'?'Move closer to free the pixie':'Move closer to mine the seam'):
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':

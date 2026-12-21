@@ -76,6 +76,8 @@ for(let n=1;n<=10;n++){
       const dir=i*Math.PI/12;
       g.p.x=pile.x+1.5*Math.cos(dir);g.p.y=pile.y+1.5*Math.sin(dir);
       g.p.yaw=bearing(g.p,pile);
+      // Test the clue in isolation here. The live-plate approach is covered below.
+      if(a.trap&&Math.hypot(g.p.x-a.trap.x,g.p.y-a.trap.y)<.96)continue;
       if(g.world.free(g.p.x,g.p.y)&&g.nearby()?.act==='remains')break;
     }
     assert.equal(g.nearby()?.act,'remains',n+' · '+g.room.name);
@@ -98,4 +100,36 @@ for(let n=1;n<=10;n++){
   }
   g.floor.lever=true;
   if(n<10)g.command('travel',n+1);
+}
+
+// South Huge has a live plate just behind the approach to the bones.
+{
+  const g=fresh();
+  for(let n=2;n<=3;n++){g.floor.lever=true;g.travel(n);}
+  const ix=g.s.ix=g.rooms.findIndex(r=>r.id==='south-huge');
+  const plate=g.area.trap,pile=bones(g.area);
+  Object.assign(g.p,{x:plate.x-.84,y:plate.y});
+  const aim=bearing(g.p,pile);
+  g.p.yaw=aim;
+  assert.ok(g.world.free(g.p.x,g.p.y,.29)&&g.canReachProp(pile));
+  assert.ok(Math.cos(aim-bearing(g.p,plate))<0);
+  assert.ok(g.hostile(g.room));
+  assert.equal(g.nearby()?.act,'trap');
+  g.alert(ix);
+  assert.equal(g.nearby()?.act,'trap');
+  for(const m of g.floor.foes[ix])m.hp=0;
+  g.cleanup();
+  g.p.yaw=aim+.2;
+  assert.equal(g.nearby()?.act,'trap');
+  g.p.yaw=aim;
+  assert.equal(g.nearby()?.act,'remains');
+  const before=JSON.stringify(g.s);
+  g.command('use');
+  assert.ok(g.fx.remains);
+  assert.equal(JSON.stringify(g.s),before);
+  assert.ok(!g.floor.traps[ix]);
+  g.p.yaw=bearing(g.p,plate);
+  assert.equal(g.nearby()?.act,'trap');
+  g.command('use');
+  assert.equal(g.floor.traps[ix],true);
 }

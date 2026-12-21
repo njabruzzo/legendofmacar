@@ -48,3 +48,62 @@ for(const coarse of [false,true])test('Crossing into awakening range refreshes t
   assert.doesNotMatch(elements.hint.innerHTML,/Move closer/);
   assert.equal(g.allies,0);
 });
+
+for(const coarse of [false,true])for(const [floor,act,x,y,approach,label,subject] of [
+  [3,'pixie',11.9,27,/Move closer to free the pixie/,/Cut the web/,/pixie/i],
+  [7,'ore',16,21.4,/Move closer to mine the seam/,/Mine the seam/,/seam/i]
+])test('Aiming at '+act+' shows guards, approach and first stride into reach, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse,audio:{innerWidth:844,innerHeight:390}});
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+  const item=g.items.find(o=>o.act===act),ix=item.ix,yaw=item.d*Math.PI/2;
+  g.s.ix=ix;
+  const face=distance=>{
+    Object.assign(g.p,{yaw,x:item.x-distance*Math.sin(yaw),y:item.y+distance*Math.cos(yaw)});
+    frame(80);
+  };
+  if(act==='pixie'){
+    face(4);
+    assert.match(elements.hint.innerHTML,/Pixie trapped · Clear the hall/);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    g.floor.cleared.push(ix);
+    g.floor.foes[ix]=[];
+  }
+  face(4);
+  assert.equal(g.nearby(),null);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  assert.match(elements.hint.innerHTML,approach);
+  g.p.yaw+=Math.PI;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,subject);
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,subject);
+  face(6);
+  assert.match(elements.hint.innerHTML,approach);
+  Object.assign(g.p,{x,y,yaw:Math.atan2(item.x-x,y-item.y)});
+  frame(80);
+  assert(!g.world.clear(g.p,item));
+  assert.doesNotMatch(elements.hint.innerHTML,subject);
+  assert.doesNotMatch(elements.prompt.innerHTML,label);
+  face(2.71);
+  assert.match(elements.hint.innerHTML,approach);
+  if(coarse){
+    for(const [type,clientY] of [['pointerdown',280],['pointermove',230]]){
+      listeners[type]({type,pointerId:1,pointerType:'touch',isPrimary:true,button:0,
+        clientX:120,clientY,target:{closest:()=>null}});
+    }
+  }else listeners.keydown({key:'w',preventDefault(){}});
+  frame(16);
+  assert.equal(g.nearby()?.act,act);
+  assert.match(elements.prompt.innerHTML,label);
+  assert.doesNotMatch(elements.hint.innerHTML,subject);
+  face(2);
+  assert.match(elements.prompt.innerHTML,label);
+  const iron=g.s.bag.ironstone;
+  g.command('use');
+  assert(g.floor.looted.includes(ix));
+  if(act==='pixie')assert.equal(g.s.flags.dust,true);
+  else assert.equal(g.s.bag.ironstone,iron+3);
+  face(4);
+  assert.doesNotMatch(elements.hint.innerHTML,subject);
+  assert.doesNotMatch(elements.prompt.innerHTML,label);
+});
