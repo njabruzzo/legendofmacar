@@ -2608,8 +2608,10 @@
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
     if(distance>stickDeadZone){
       thumb.canTap=false;
-      // A reversal starts a new stride. Never replay the previous hold backwards.
-      if(u*pad.side+v*pad.forward<=0){
+      // Keep both legs of a turn before the first frame. A direction
+      // reported only at release must never replay a hold backwards.
+      const continuing=e.type==='pointermove'&&!thumb.sampled&&thumb.deflectedAt!=null;
+      if(!continuing&&u*pad.side+v*pad.forward<=0){
         thumb.paceChanges=null;
         thumb.deflectedAt=e.timeStamp;
         // A complete stride between frames may outlive either sneak input.
