@@ -851,8 +851,8 @@
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
-    const guardedRelic=blocked==='hammer'||blocked==='anvil';
-    if(supply||usedProp||landmark||distantFire||guardedRelic||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
+    const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
+    if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -890,7 +890,7 @@
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
-      guardedRelic?'Guarded · Clear the hall first':
+      guardedLoot?'Guarded · Clear the hall first':
       guardedAltar?'Altar guarded · Clear the hall':
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
@@ -901,6 +901,7 @@
       landmark==='anvil'?'Move closer to claim the Holy Anvil':
       landmark==='crown'?'Move closer to examine the crown':
       landmark==='tooth'?'Move closer to take the tooth':
+      landmark==='chest'?'Move closer to open the chest':
       landmark==='eggs'?'Move closer to take the eggs':
       landmark==='pixie'?'Move closer to free the pixie':
       landmark==='ore'?'Move closer to mine the seam':

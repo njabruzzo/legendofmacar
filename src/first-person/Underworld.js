@@ -19,7 +19,7 @@
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
-  const guidedLandmarks=new Set(['pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
+  const guidedLandmarks=new Set(['chest','pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
