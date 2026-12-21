@@ -2416,7 +2416,9 @@ async function checkEyeAim(p,vp){
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
   // Hold the blink open while the HUD refreshes. The next test reloads the page.
   await p.evaluate(()=>{
-    MacarWorld.Expedition.prototype.tick=function(){
+    const tick=MacarWorld.Expedition.prototype.tick;
+    MacarWorld.Expedition.prototype.tick=function(...args){
+      if(window.eyeFixture && this!==window.eyeFixture)return tick.apply(this,args);
       if(window.eyeFixture)return;
       const eye=this.tyrant;
       this.s.ix=eye.ix;
