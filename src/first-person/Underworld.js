@@ -1050,9 +1050,10 @@
         const side=Math.abs(angle(bearing(p,m)-p.yaw));
         const vertical=Math.abs(this.pitchOffset(m,d));
         const value=d*.045+side+vertical;
+        // Only a tracked foe can displace a better visible candidate.
+        if(m!==this.locked&&value>=score)continue;
         if(this.withinAim(side,vertical,d,arc,acquiring)&&this.world.clear(p,m)){
           if(m===this.locked)return m;
-          if(value>=score)continue;
           best=m;score=value;
         }
       }
