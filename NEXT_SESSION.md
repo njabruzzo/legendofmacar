@@ -1,5 +1,7 @@
 # Resume development
 
+HomeLock on codex/withdrawal-recovery checks a goblin leaving pursuit during stagger or recovery. Check the return stride through a doorway after a parry. Pages 50903002492 deployed KinDrag with KinConfirm coverage.
+
 KinDrag on codex/held-awakening-swipe checks a held swipe between Pordum and Orbo after stepping 0.8 m forward. Check two-finger confirmation on a phone. FendurTurn still requires a fresh Use for the seal.
 
 ShieldStatus on codex/last-shield-dose checks the final poison dose with a shield active on touch and desktop. PaddedDamage Block probe after reload took 3 HP for both plain and padded 2d4+1 rolls at maximum, 1 HP for the bounded fallback.
