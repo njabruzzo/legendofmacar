@@ -632,7 +632,7 @@
     if(g.timers.stun>0)return (gaze.open?'Gaze clear':opening)+' · '+guardBreakHint();
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     if(g.strikeDelay)return opening+' · Recovering';
-    if(g.aim(g.runeReach,.35))return opening+' · Cast now';
+    if(aimedRune())return opening+' · Cast now';
     const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
     const distance=dist(g.p,g.tyrant);
     if(sector===0&&distance<=g.runeReach){
@@ -1143,8 +1143,11 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  function aimedRune(){
+    return g.runeTarget?g.runeTarget():g.aim(g.runeReach,.35);
+  }
   function airborneRuneTarget(){
-    const target=g.galleryStrike&&g.aim(g.runeReach,.35);
+    const target=g.galleryStrike&&aimedRune();
     return target&&g.suspended(target);
   }
   function runeAvailable(i){
