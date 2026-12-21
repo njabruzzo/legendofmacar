@@ -2125,7 +2125,7 @@
   function followsCommittedTouch(e){
     if(e.detail&&e.pointerId!=null&&e.pointerId===mouse.secondaryTap)return true;
     return e.detail&&mouse.usedTouch!=null&&
-      (e.pointerId==null||e.pointerId===mouse.usedTouch);
+      (e.pointerId==null?mouse.anonymousUseClick:e.pointerId===mouse.usedTouch);
   }
   document.addEventListener('click',e=>{
     if(followsCommittedTouch(e))return;
@@ -2258,7 +2258,8 @@
   document.addEventListener('pointerdown',e=>{
     const dismissed=mouse.restTap,prior=mouse.rearTap;
     mouse.restTap=null;mouse.rearTap=null;
-    mouse.usedTouch=null;
+    mouse.anonymousUseClick=false;
+    if(e.pointerId===mouse.usedTouch)mouse.usedTouch=null;
     // A different finger can press before the previous contact's click arrives.
     if(e.pointerId===mouse.secondaryTap)mouse.secondaryTap=null;
     if(panel||!g)return;
@@ -2297,6 +2298,7 @@
         const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
         if(item?.act===prior.act&&(diff>Math.PI/2||prior.act==='panel'&&diff>=MacarWorld.useAngle)){
           mouse.usedTouch=e.pointerId;
+          mouse.anonymousUseClick=true;
           return;
         }
       }
@@ -2469,6 +2471,7 @@
         if(cmd!=='use')mouse.secondaryTap=tap.id;
         if(cmd==='use'){
           mouse.usedTouch=tap.id;
+          mouse.anonymousUseClick=true;
           const {n,ix}=g.s;
           const act=lastUseTarget?.act;
           const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);

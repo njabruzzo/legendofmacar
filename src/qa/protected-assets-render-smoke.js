@@ -2442,8 +2442,20 @@ async function checkNozShop(p,vp){
     try{await p.reload({waitUntil:'load',timeout:60000});}
     finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
     await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.evaluate(()=>document.addEventListener('pointerdown',e=>{
+      window.shopUseId=e.pointerId;
+    },{once:true,capture:true}));
     await p.tap('#prompt [data-cmd="use"]');
+    await p.$eval(shop+' [data-arg="starmetal"]',item=>{
+      const id=window.shopUseId;
+      if(!Number.isInteger(id))throw Error('No opening touch recorded');
+      // Replay a late Use click after another finger reaches the stock.
+      item.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',pointerId:id+1}));
+      item.dispatchEvent(new PointerEvent('click',{bubbles:true,detail:1,pointerType:'touch',pointerId:id}));
+      delete window.shopUseId;
+    });
     await check(100);
+    console.log('PASS overlapping shop touches preserve gold');
     await p.tap(shop+' [data-arg="starmetal"]');
     await check(75);
     await p.tap(shop+' [data-arg="bronze"]');

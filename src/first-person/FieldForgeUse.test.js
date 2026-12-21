@@ -34,7 +34,7 @@ for(const coarse of [false,true])for(const search of [false,true]){
   });
 }
 
-test('Opening the Field Forge cannot brew a potion on the same touch',async()=>{
+for(const overlap of [false,true])test('Opening the Field Forge cannot brew a potion, overlapping press='+overlap,async()=>{
   const {game:g,frame,elements,document,listeners}=await boot({coarse:true});
   for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=7;
@@ -56,9 +56,10 @@ test('Opening the Field Forge cannot brew a potion on the same touch',async()=>{
   assert.match(elements.modal.innerHTML,/data-arg="healing_potion"/);
   // The dialog can put a recipe under the finger before the native click arrives.
   document.elementFromPoint=()=>recipe;
+  if(overlap)send('pointerdown',recipe,10);
   send('click',recipe,9);
   assert.deepEqual([bag.barley,bag.resin,bag.potion],[2,2,count]);
-  send('pointerdown',recipe,10);
+  if(!overlap)send('pointerdown',recipe,10);
   send('pointerup',recipe,10);
   send('click',recipe,10);
   assert.deepEqual([bag.barley,bag.resin,bag.potion],[1,1,count+1]);
