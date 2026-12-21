@@ -863,9 +863,10 @@
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
     // Turning to another blocked object can change the reason Use is unavailable.
-    if(useNotice&&!b&&!distantKin){
-      const reason=fullRunes?'full':blocked?'guarded':usedProp?.brazier?'spent':
-        usedProp||searched&&supply?'searched':null;
+    if(useNotice&&!b){
+      const reason=distantKin?'reach':fullRunes?'full':blocked?'guarded':usedProp?.brazier?'spent':
+        usedProp||searched&&supply?'searched':
+        supply||landmark||distantFire?'reach':null;
       if(reason&&reason!==useNotice)notify('');
     }
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
