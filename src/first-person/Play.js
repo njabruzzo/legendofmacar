@@ -515,7 +515,7 @@
       hot('guard','shield','Block','2',coarse?'Hold Block. Time it for a parry.':'Hold right click to block. Time the block for a parry.')+
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
-      hot('potion','potion','Drink','4','Drink a healing potion','',!g.s.bag.potion,g.s.bag.potion)+
+      hot('potion','potion','Drink','4','Drink a healing potion','hud',!g.s.bag.potion,g.s.bag.potion)+
       hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
   }
   // Match only standalone Use feedback, never rewards or combat messages.
@@ -1188,8 +1188,9 @@
       const {count,bonus}=g.drinkFormula('ale');
       if(fatalPoison(g.timers.poison,s.party[0].hp+Math.min(missing,count+bonus)))aleWarning='. Ale may heal too little.';
     }
+    const cooldown=waiting?'Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.':'';
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
-    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+'</p>'+drinks:'')+
+    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+(waiting?'. '+cooldown:'')+'</p>'+drinks:'')+
       '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
@@ -1202,7 +1203,7 @@
         }
         return button('equip',pic(art)+'<span><b>'+name+'</b>'+detail+'</span><strong>'+action+'</strong>',
           name+' · '+detail+' · '+action,'row',id,wear||!!s.combat);
-      }).join('')+(waiting?'<p class="sub">Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.</p>':'')+
+      }).join('')+(waiting&&!urgent?'<p class="sub">'+cooldown+'</p>':'')+
       (urgent?'':drinks)+
       line('Rations',b.rations)+(s.combat?'':'<div class="choices">'+
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
@@ -1902,7 +1903,9 @@
     if(cmd==='ale'||cmd==='potion'){
       // A potion also has a HUD shortcut. Keep a delayed pack click
       // distinct so it cannot consume that shortcut after dismissal.
-      if(panel!=='pack'&&(panel||arg==='pack'||cmd==='ale'))return;
+      if(panel==='pack'){
+        if(arg==='hud'||!canDrinkFromPack(cmd))return;
+      }else if(panel||arg==='pack'||cmd==='ale')return;
     }
     if(cmd==='rest'){
       if(panel!=='camp')return;
@@ -2092,6 +2095,9 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // Rune strike shares its command and index between the HUD and Spells.
+    // Closing a dialog leaves its buttons in the DOM until the next redraw.
+    if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
     dispatch(cmd,arg);
   }

@@ -2502,6 +2502,10 @@ async function checkPoisonPack(p,vp){
       if(heading.id!=='dialog-title'||heading.getAttribute('aria-describedby')!=='pack-poison'||
          !document.querySelector('#pack-poison').textContent.includes('Ale may heal too little.'))
         throw Error('Poison warning missing from focused Pack heading');
+      const toolbarDrink=document.querySelector('#actions [data-cmd="potion"]');
+      toolbarDrink.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+      if(!document.querySelector('#modal.pack[open] #pack-poison'))
+        throw Error('Delayed toolbar potion dismissed the emergency Pack');
     });
     for(const cmd of ['ale','potion']){
       const selector='#modal.pack [data-cmd="'+cmd+'"]';
@@ -3072,6 +3076,13 @@ async function runExpedition(base,vp,browser){
     else await p.keyboard.press('r');
     await p.waitForFunction(()=>document.querySelector('#modal')?.open&&
       document.querySelector('#dialog-title')?.textContent==='Rune abilities',{timeout:20000});
+    await p.evaluate(()=>{
+      const rune=document.querySelector('#actions [data-cmd="power"]');
+      rune.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+      if(!document.querySelector('#modal[open] [data-cmd="power"][data-arg="0"]'))
+        throw Error('Late Rune shortcut dismissed the spell picker');
+    });
+    console.log('PASS '+vp+' late Rune shortcut leaves Spells open');
     await p.click('#modal button[data-cmd="close"]');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     if(vp==='phone')await checkPortraitGuide(p);

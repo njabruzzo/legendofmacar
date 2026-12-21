@@ -700,3 +700,7 @@ SavedKinRecovery compares uninterrupted combat with reloading after a lost targe
 ## Combat checkpoint retries
 
 SavedKinWind checks pagehide for embedded and fallback retries and manual loads from the menu and death screen. Validation consumes the saved companion actions when rebuilding the formation. Keep that expedition for play and capture its active attacks when remembering the retry state.
+
+## Disabled drinks during lethal poison
+
+The Pack put its cooldown below equipment while urgent drinks appeared above it. LingeringPoison checks that the warning explains recovery once before the buttons on both input layouts. Verify a manual Pack opening during drink recovery on a small phone.

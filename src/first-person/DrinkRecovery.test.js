@@ -112,3 +112,19 @@ for(const reason of ['empty','full','recovering'])test('4 keeps the pack paused 
   assert.equal(bag.ale,1);
   assert.equal(g.timers.brew,delay);
 });
+
+test('A delayed toolbar potion cannot spend a Pack drink or resume combat',async()=>{
+  const {game:g,listeners,elements,frame}=await boot({coarse:true});
+  g.s.party[0].hp=1;
+  frame();
+  const arg=elements.actions.innerHTML.match(/data-cmd="potion" data-arg="([^"]*)"/)[1];
+  const click=(cmd,arg)=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  const before=g.s.bag.potion;
+  click('pack');
+  click('potion',arg);
+  assert.equal(g.s.bag.potion,before);
+  assert.ok(elements.modal.open);
+  click('potion','pack');
+  assert.equal(g.s.bag.potion,before-1);
+  assert.ok(!elements.modal.open);
+});
