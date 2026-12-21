@@ -324,3 +324,54 @@ for(const coarse of [false,true])test('Floor X altar guides the approach without
   }
   assert.equal(g.s.smashes,1);
 });
+
+for(const coarse of [false,true])test('Sealed Treasury guides a guarded chest through a single opening, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const chest=g.items.find(o=>o.act==='chest'&&g.floor.foes[o.ix]?.length),ix=chest.ix;
+  const guarded=/Guarded · Clear the hall first/,hint=/Move closer to open the chest/;
+  g.s.ix=ix;
+  const face=d=>{
+    Object.assign(g.p,{x:chest.x,y:chest.y+d,yaw:0});
+    frame(80);
+  };
+  // Keep the patrol alive and away from the south entrance.
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:g.area.x-3,y:g.area.y-3+i});
+  listeners.keydown({key:'c',preventDefault(){}});
+  for(const d of [4,2.5]){
+    face(d);
+    assert(!g.s.combat);
+    assert.match(elements.hint.innerHTML,guarded);
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  }
+  listeners.keyup({key:'c',preventDefault(){}});
+  g.floor.cleared.push(ix);
+  g.floor.foes[ix]=[];
+  face(6.1);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(6);
+  assert(g.world.clear(g.p,chest));
+  assert.match(elements.hint.innerHTML,hint);
+  g.p.yaw+=.16;
+  frame(80);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  face(2.71);
+  assert.match(elements.hint.innerHTML,hint);
+  assert.equal(g.nearby(),null);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  const potions=g.s.bag.potion;
+  g.command('use');
+  assert.equal(g.s.bag.potion,potions);
+  assert(!g.floor.looted.includes(ix));
+  face(2.69);
+  assert.match(elements.prompt.innerHTML,/Open chest/);
+  assert.doesNotMatch(elements.hint.innerHTML,hint);
+  g.command('use');
+  assert(g.floor.looted.includes(ix));
+  for(const d of [4,2]){
+    face(d);
+    assert.doesNotMatch(elements.hint.innerHTML,hint);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Open chest/);
+  }
+  g.command('use');
+  assert.equal(g.s.bag.potion,potions+1);
+});

@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · Aim at an unopened treasure chest from up to six metres away to see whether to move closer or clear the hall. Secret vaults and buried caches keep their own clues. Check the approach on a phone.
+
 21 December · Aim at an unspent brazier within four metres while missing a rune for a move-closer hint. Draw still requires normal reach and both fires share one charge. Check the handoff on a phone.
 
 21 December · A pinned route can turn along the open aisle when a candelabrum blocks the diagonal from a starting room corner. Check the northwest turn on III at walking speed on a phone.
