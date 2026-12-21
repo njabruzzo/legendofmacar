@@ -114,10 +114,12 @@
     if(t<0||miss2>=boltRadius**2)return Infinity;
     return Math.max(0,t-Math.sqrt((boltRadius**2-miss2)/sq));
   }
+  // Round projection error at a step boundary without advancing past it.
+  const boltWindow=(contact,limit)=>beforeExpiry(limit,contact)?Infinity:Math.min(contact,limit);
   // Solve contact in the player's moving frame. Cover still uses the
   // world-space bolt segment, including a release partway through a step.
   function strideContact(b,p,dt,flight,path){
-    if(path?.x==null||!dt||!flight)return boltContact(b,p,b);
+    if(path?.x==null||!dt||!flight)return boltWindow(boltContact(b,p,b),flight);
     const release=dt-flight;
     function segment(start,end,from,to){
       if(release>=to)return Infinity;
@@ -127,7 +129,7 @@
       const origin=flightStart?boltEndpoint(b,b,flightStart):b;
       const player=elapsed?{x:start.x+vx*elapsed,y:start.y+vy*elapsed}:start;
       const t=boltContact(origin,player,{vx:b.vx-vx,vy:b.vy-vy});
-      return t+flightStart<=to-release?t+flightStart:Infinity;
+      return boltWindow(t+flightStart,to-release);
     }
     if(!path.corner)return segment(path,p,0,dt);
     const first=segment(path,path.corner,0,path.split);
@@ -3216,16 +3218,9 @@
         const m=a.enemy;
         // Talpor heals the party even if the selected enemy has fallen.
         if(!a.restore&&(!(m?.hp>0)||m.mode!=='chase'||!this.mobs.includes(m)||this.suspended(m)))continue;
-        const later=wind=>windDue(wind,dt)&&beforeExpiry(a.wind,wind);
-        // Even a swing due next frame can be interrupted now. Start the
-        // stagger and both cooldowns at bash contact, including before a save.
-        const bash=a.ally===3&&!m?.boss&&beforeExpiry(a.wind,m?.wind);
-        // Companions share the same rolls even against different foes.
-        // Resolve earlier hits first and preserve formation order on ties.
-        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining)||
-          this.company.some(b=>b.ally&&!b.restore&&later(b.wind)&&b.enemy?.hp>0&&
-            b.enemy.mode==='chase'&&this.mobs.includes(b.enemy)&&!this.suspended(b.enemy)))
-          (contacts??=[]).push(a.wind);
+        // All participants draw from the same dice, even on different
+        // targets. Preserve chronological rolls before later hits or poison.
+        (contacts??=[]).push(a.wind);
       }
       // Split at the first visible stamina point so Block stops regeneration
       // at the same instant across frame rates.
