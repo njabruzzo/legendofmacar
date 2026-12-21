@@ -148,3 +148,27 @@ for(const hz of [30,60,120])for(const run of [false,true]){
     assert.equal(g.floor.pin,undefined);
   });
 }
+
+for(const hz of [30,60,120])for(const run of [false,true]){
+  test('Floor III pin clears the northwest candelabrum at '+hz+' Hz, run='+run,()=>{
+    const g=new Expedition(book,null,()=>.5);
+    for(let n=2;n<=3;n++){
+      g.floor.guard=g.floor.lever=true;
+      g.travel(n);
+    }
+    Object.assign(g.p,{x:10.5,y:42.5});
+    assert(g.world.free(g.p.x,g.p.y,.29));
+    assert.equal(g.world.cell(g.p.x,g.p.y).ix,0);
+    g.command('pin',2);
+    assert.equal(g.floor.pin,2);
+    const metres=()=>Math.ceil(dist(g.p,g.guide.waypoint)+g.guide.remaining);
+    for(let i=0;i<10*hz&&g.s.ix===0;i++){
+      const before=metres();
+      g.p.yaw=bearing(g.p,g.guide.towards);
+      g.walk(1/hz,{forward:1,run});
+      if(g.s.ix===0)assert(metres()<=before,'Pin distance jumped from '+before+' to '+metres()+' m');
+    }
+    assert.equal(g.s.ix,2,'Compass stopped at '+g.p.x+', '+g.p.y);
+    assert.equal(g.floor.pin,undefined);
+  });
+}

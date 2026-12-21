@@ -1153,9 +1153,22 @@
           const behindLift=area.ix===0&&this.p.y>area.anchor.y;
           const aroundItem=this.guide.via&&aisleRoute(this,area,approach);
           // Barrels can block the north aisle beside an arrival pier.
-          const detour=!behindLift&&!aroundItem&&(aisleRoute(this,area,approach,'y')||
-            (area.ix===0&&!this.guide.via&&aisleRoute(this,area,approach)));
-          this.guide=aroundItem||detour||this.guide;
+          const detour=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'));
+          if(detour)this.guide=detour;
+          else if(area.ix===0&&!behindLift&&!this.guide.via){
+            const outside=aisleRoute(this,area,approach);
+            if(outside)this.guide=outside;
+            else{
+              // Both aisles may be open while a candelabrum blocks the diagonal.
+              const turn={x:area.x,y:this.p.y};
+              if(this.world.free(turn.x,turn.y)&&clearAisle(this,this.p,turn)&&clearAisle(this,turn,area)){
+                // Head straight down an open passage instead of turning back to the centre.
+                const leg=towards.x===area.x&&clearAisle(this,turn,towards)?next:approach;
+                this.guide={...leg,towards:turn,waypoint:turn,remaining:dist(turn,leg.waypoint)+leg.remaining,
+                  aisle:leg,cross:'x'};
+              }
+            }
+          }
         }
       }else if(path.length===1&&this.p&&(goal?.act==='ritual'||goal?.act==='smash')&&!this.world.clear(this.p,towards,.29)){
         this.guide=aisleRoute(this,area,next)||aisleRoute(this,area,next,'y')||next;
