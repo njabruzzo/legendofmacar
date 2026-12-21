@@ -26,3 +26,16 @@ for(const field of ['hitSide','moveForward','moveSide','fallenAt','risingAt','fl
     assert.deepEqual(g.floor.remains.at(-1)[field],bad);
   });
 }
+
+test('Settled remains use a trimmed model key without changing saved records',()=>{
+  const game=new Expedition(book,null,()=>.5);
+  const pose={key:'orc',x:game.p.x,y:game.p.y,size:1.7};
+  game.floor.remains=[{...pose,art:' orc '},{...pose,art:'   '}];
+  const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+  assert.deepEqual(g.floor.remains,game.floor.remains);
+  assert.equal(g.corpses.length,1);
+  const [body]=g.corpses;
+  assert.equal(body.art,'orc');
+  const [mesh]=globalThis.MacarFigures.draw(body,0,g.time,false,0);
+  assert(mesh.settled&&mesh.data.every(Number.isFinite));
+});

@@ -632,11 +632,11 @@
       const displaced=[];
       // Retain unknown records in the save, but never send a missing texture
       // key or malformed pose to the renderer on the first frame after load.
-      this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.length>0&&
+      this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.trim().length>0&&
         Number.isFinite(m.x)&&Number.isFinite(m.y)&&validFoeSize(m.size)&&
         (m.yaw==null||Number.isFinite(m.yaw))&&(m.fallDir==null||Number.isFinite(m.fallDir)))
         // Only settled pose data belongs on a body. Leave the saved record intact.
-        .map(({key,art,x,y,size,yaw,fallDir})=>({key,art,x,y,size,yaw,fallDir,flash:0,fallenAt:this.time-2}));
+        .map(({key,art,x,y,size,yaw,fallDir})=>({key,art:art.trim(),x,y,size,yaw,fallDir,flash:0,fallenAt:this.time-2}));
       this.shots=[];this.effects=[];this.dash={x:0,y:0};
       const dodge=p.dodgeState;
       if(Number.isFinite(dodge?.remaining)&&dodge.remaining>0&&dodge.remaining<=dodgeDuration&&
