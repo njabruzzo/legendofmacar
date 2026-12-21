@@ -5,7 +5,7 @@ const {fresh}=require('./Underworld.test');
 const {Expedition,angle}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-for(const hz of [30,60,144])test('A saved rear pivot without its chase flag finishes before forward motion at '+hz+' Hz',()=>{
+for(const flag of [undefined,"true",1,{}])for(const hz of [30,60,144])test('A saved rear pivot without its chase flag finishes before forward motion at '+hz+' Hz, flag='+JSON.stringify(flag),()=>{
   const game=fresh();
   game.spawn(0,['orc'],false);
   const orc=game.floor.foes[0][0];
@@ -15,7 +15,7 @@ for(const hz of [30,60,144])test('A saved rear pivot without its chase flag fini
   Object.assign(game.p,{x:orc.x+4,y});
   game.enemyStep(orc,1/hz);
   assert.equal(orc.pivoting,true);
-  delete orc.turnToChase;
+  orc.turnToChase=flag;
   const g=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
   const m=g.floor.foes[0][0];
   for(let i=0;i<hz;i++){
