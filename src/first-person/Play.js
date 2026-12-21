@@ -2774,8 +2774,10 @@
   // Cancel only the lifted contact, leaving other held controls active.
   // Losing capture alone does not mean the finger has lifted.
   function releaseLostPointer(e){
-    if(e.pointerId!=null&&e.buttons===0)
-      up({type:'pointercancel',pointerId:e.pointerId});
+    if(e.pointerId==null||e.buttons!==0)return;
+    // A delayed click can still arrive after the document missed pointerup.
+    if(mouse.promptTap?.id===e.pointerId)rememberTouch(e.pointerId);
+    up({type:'pointercancel',pointerId:e.pointerId});
   }
   document.addEventListener('lostpointercapture',releaseLostPointer);
   let hoveredHint=null;
