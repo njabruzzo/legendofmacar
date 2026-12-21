@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Maul tracking · MaulReticle covers both flanks while turning at close range. Check that the wait cue clears when the reticle enters striking range and incoming threats retain their warning.
+
 - Room search · DismissedSpending covers a delayed Search after Menu closes or Pack opens. Check on a phone that cancelling leaves Search available and a deliberate search disables it for that room.
 
 - Rune tracking · TrackingCast tests both sides of the reticle. Check the brief wait cue while locking a moving orc before casting on a phone. GazeAim checks vertical correction and immediate Cast now recovery during an Eye blink.
