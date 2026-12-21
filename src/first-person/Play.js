@@ -120,8 +120,12 @@
       if(!valid(state))return null;
       const saved=cleanState(state);
       // Use the existing zero-limit repair without altering the source slot.
-      if(saved.party.some(p=>p.max==null))
+      if(saved.party.some(p=>p.max==null)){
+        // Validation confirmed this level against the remaining brothers.
+        // Leave any pending XP award for the whole party after repair.
+        saved.lv=Number(saved.lv);
         saved.party=saved.party.map(p=>p.max==null?{...p,max:0}:p);
+      }
       return new Expedition(book,saved);
     }catch(e){return null;}
   }
