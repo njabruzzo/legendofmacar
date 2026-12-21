@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Prepared altar on first load
+
+EscortRelics on codex/altar-escort-recovery reproduces a missing hammer and anvil after restoring a blank escort key and missing King victory marker. The first load now applies the prepared altar inventory rule after escort recovery. Verify a mid-rite checkpoint on a phone with a different weapon equipped.
+
 ## Saved enemy identity
 
 SavedArtIdentity checks floors I–X when a missing enemy key coincides with spaces around the saved artwork identifier. Trim the identifier before comparing the guardian and boss records. Verify a mid-fight restore and lever use on a phone.
