@@ -200,8 +200,9 @@
         const staged=[];
         try{
           parts=buffers.map(buffer=>{
-            const source=ctx.createBufferSource(),node=ctx.createGain();
-            staged.push({source,node});
+            const source=ctx.createBufferSource(),entry={source,node:null};
+            staged.push(entry);
+            const node=entry.node=ctx.createGain();
             node.gain.value=0;
             source.buffer=buffer;source.loop=true;
             source.loopEnd=loopEnd;
@@ -216,7 +217,8 @@
           // looping underneath the synthesized fallback.
           for(const {source,node} of staged){
             try{source.stop();}catch{} // A source may not have started.
-            source.disconnect();node.disconnect();
+            try{source.disconnect();}catch{}
+            try{node?.disconnect();}catch{}
           }
           parts=null;
           throw err;
