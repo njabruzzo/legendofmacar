@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · ScoreVoiceCleanup checks that later harp notes keep their timing if the first awakening note fails. Verify the three-note answer and four-note reunion on device.
+
 21 December · ExperienceRecovery checks legacy text levels with one damaged companion health limit. Three intact brothers must agree before recovery raises stale XP to the earned threshold. Primary saves and checkpoints cover all four positions.
 
 21 December · In the entrance, aim directly at the tall candle to read the flames with Fendur beside you. Turn toward him to awaken him. CandleAim covers both positions and the combat restrictions.

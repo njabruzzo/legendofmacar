@@ -120,7 +120,10 @@ for(const voice of [0,1])for(const index of [0,1])for(const fault of ['gain','co
     assert.equal(f.panners[0].disconnected,0);
     finish(f,surviving.slice(-1));
     assert.equal(f.panners[0].disconnected,1);
-  }else if(index)finish(f,[f.voices[0]]);
+  }else{
+    assert.equal(f.voices.length,3,'Attempt later reunion notes after one failure');
+    finish(f,f.voices.filter(o=>o!==failed));
+  }
   assert.equal(f.output.disconnected,0);
 }
 
@@ -199,4 +202,20 @@ for(const failure of [0,1,3,6,8]){
   assert.equal(f.panners[0].disconnected,0);
   finish(f,f.voices);
   assert.equal(f.panners[0].disconnected,1);
+}
+
+for(const complete of [false,true])for(const voice of [1,2,3,4]){
+  const f=fixture(true),create=f.ctx.createOscillator,starts=[];
+  const error=Error('first harp note unavailable');
+  let attempts=0;
+  f.ctx.createOscillator=()=>{
+    if(!attempts++)throw error;
+    const o=create();
+    o.start=t=>starts.push(t);
+    return o;
+  };
+  assert.throws(()=>signal(f.ctx,f.output,voice,0,1,complete),e=>e===error);
+  assert.deepEqual(starts,complete?[.08,.16,.24]:[.08,.16]);
+  finish(f,f.voices);
+  assert.equal(f.output.disconnected,0);
 }
