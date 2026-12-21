@@ -2817,7 +2817,7 @@
       const strideLength=goal===m.last?Math.min(velocity*dt,dist(m,goal)):velocity*dt;
       const k=strideLength/Math.max(1,Math.hypot(vx,vy));
       const x=m.x,y=m.y;
-      this.slide(m,vx*k,vy*k,.35,m.mode==='return'||m.mode==='idle');
+      this.slide(m,vx*k,vy*k,.35,true);
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
