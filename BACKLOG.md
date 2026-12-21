@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Ruby lift recovery · QuestCompass covers stale false guardian markers after pulling the lever. Check a restored Floor I lift with no recruited kin, then repeat with a living guardian to verify the door stays sealed.
+
 - Close combat · EnemyGlide tests oblique walks and direct stops against stationary orcs and fire giants at 30, 60 and 144 Hz. Check circling a winding-up giant beside a pillar with touch controls.
 
 - Dragon facing · DragonBreath checks the restored breath direction at 30, 60 and 120 Hz. Verify the head stays aligned with the burning lane during a sidestep after loading.
