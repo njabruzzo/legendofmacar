@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · StanceAim on codex/stance-maul-aim checks rats at 1.4 and 2 m on keyboard and touch. Crouch and stand now refresh the reticle on the first frame. Verify a tap-and-hold beside a rat on a phone.
+
 21 December · FarSwipe on codex/distant-swipe checks first-frame reticle loss and recovery at 14.2, 15 and 16 m. Verify with a physical phone while closing to Rune range. Pages 50895726155 deployed CloseSwipe and the landscape Pordum prompt together.
 
 21 December · CloseSwipe on codex/close-swipe-reticle clears and reacquires the melee indicator during a single touch drag at 1.8 and 2.5 m. Four mirrored tests failed before the fix and passed afterwards. Check a fast reversal on a physical phone. SwingHint deployed via Pages 50892942914.

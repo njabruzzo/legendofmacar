@@ -867,14 +867,14 @@
       const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
     }
-    if(pitchCue.distant!==undefined){
-      pitchCue.pitch=g.p.pitch;
-      pitchCue.yaw=g.p.yaw;
-      return distantAim(pitchCue.foe)!==pitchCue.distant;
-    }
+    // Remember the checked angles so a settled swipe does no extra aim work.
+    const turned=pitchCue.yaw!==g.p.yaw;
+    pitchCue.pitch=g.p.pitch;
+    pitchCue.yaw=g.p.yaw;
+    if(pitchCue.distant!==undefined)return distantAim(pitchCue.foe)!==pitchCue.distant;
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
-    if((moved||pitchCue.yaw!==g.p.yaw)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
+    if((moved||turned)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
     if(turn)return false;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
@@ -936,12 +936,13 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
-  let shownSight,shownTracking=null,waitingForMaul=false;
+  let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
   function hud(threat=g.incoming()){
     pitchCue=null;
+    shownSneak=g.sneak;
     shownSight=g.sightRevision;
     shownTracking=g.locked?g.trackingBand?.():null;
     const {s,p}=g,b=s.combat,t=g.timers;
@@ -1128,7 +1129,8 @@
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
-    const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
+    // Defensive hints take priority below, but aim still tracks a pursuer.
+    const offTarget=b&&!e&&!target&&!threat?pursuerHint():'';
     if(!pitchCue&&unlockedFoe&&shownReach==='far'&&g.aimOffset){
       pitchCue={foe:unlockedFoe,distant:distantAim(unlockedFoe),pitch:p.pitch,yaw:p.yaw};
     }
@@ -2347,6 +2349,8 @@
     else if(waitingForMaul&&!g.heldStrikeDelay)hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
     else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
+    // Crouching changes eye height even when the stick and camera stay still.
+    else if(shownSneak!==g.sneak)hud();
     // Check one pursuer during a vertical correction, including overshoots.
     else if(g.s.combat&&shownSight!==g.sightRevision)hud();
     else if(pitchCueChanged())hud();

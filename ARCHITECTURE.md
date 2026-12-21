@@ -1,5 +1,7 @@
 # Architecture
 
+GuardAim on codex/guard-aim-tracking keeps pursuer aim active while a defensive hint owns the text. The usual visibility test still excludes orcs behind pillars.
+
 Free look · FlankSwipe on codex/flank-strike-swipe checks the gap between close target acquisition and the wider maul swing. During a swipe the HUD compares the indicated foe’s direction and aim against the existing attack rules. It refreshes the arrow when the target changes sides or leaves the swing.
 
 Maul.js draws only the weapon during strikes. View.js positions the optional rear camera with Underworld.behindCamera and draws the armored player through Figures.hero in both renderers. The camera returns to the eyes when the helmet would obstruct aim or a wall leaves too little room. Play.js keeps the choice in options. Combat and interaction distances still use Macar’s position. BehindCamera, CameraPreference, HeroFigure and MaulLayer cover these changes. Next check movement in tight passages on a physical phone.

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-20T17:25:20+00:00",
+  "checked_at": "2026-12-21T21:10:34+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-20T17:25:20+00:00",
-      "last_success_at": "2026-12-20T17:25:20+00:00",
+      "checked_at": "2026-12-21T21:10:34+00:00",
+      "last_success_at": "2026-12-21T21:10:34+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-20T17:25:20+00:00",
-      "last_success_at": "2026-12-20T17:25:20+00:00",
+      "checked_at": "2026-12-21T21:10:34+00:00",
+      "last_success_at": "2026-12-21T21:10:34+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -274,13 +274,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 8,
+      "returned_this_check": 3,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-20T17:25:20+00:00",
-      "last_success_at": "2026-12-20T17:25:20+00:00",
+      "checked_at": "2026-12-21T21:10:34+00:00",
+      "last_success_at": "2026-12-21T21:10:34+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -781,7 +781,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 11,
+      "returned_this_check": 10,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
