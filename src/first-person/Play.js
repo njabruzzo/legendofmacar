@@ -853,6 +853,8 @@
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
+    // Moving closer cannot bypass guards, replenish supplies or hold another rune.
+    if(approachNotice&&!b&&!distantKin&&(blocked||fullRunes||usedProp||(searched&&supply)))notify('');
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;

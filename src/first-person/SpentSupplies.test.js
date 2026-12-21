@@ -105,3 +105,34 @@ test('An approach prompt takes priority over searched tools on Use',async()=>{
   g.command('use');
   assert.doesNotMatch(g.message,/already searched/i);
 });
+
+for(const coarse of [false,true])for(const state of ['Runes full','Supplies already searched']){
+  test('Turning toward '+state+' retires stale reach advice, touch='+coarse,async()=>{
+    const {game:g,elements,frame,listeners}=await boot({coarse});
+    const fire=state==='Runes full';
+    if(fire){
+      g.s.ix=g.rooms.findIndex(room=>room.id==='toy');
+      g.s.focus=3;
+    }else g.floor.searched.push(g.s.ix);
+    const prop=g.area.props.find(p=>fire?p.brazier:p.name==='Barrel');
+    const yaw=fire?0:.6;
+    Object.assign(g.p,{x:prop.x-1.5*Math.sin(yaw),y:prop.y+1.5*Math.cos(yaw),yaw:yaw+Math.PI});
+    assert(g.world.free(g.p.x,g.p.y,.29));
+    frame(80);
+    const use=()=>{
+      listeners.keydown({key:'e',preventDefault(){}});
+      listeners.keyup({key:'e',preventDefault(){}});
+    };
+    use();
+    assert.equal(elements.notice.hidden,false);
+    assert.match(elements.notice.innerHTML,/Move closer and face the object/);
+    g.p.yaw=yaw;
+    frame(80);
+    assert(elements.hint.innerHTML.includes(state));
+    assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+    assert.equal(elements.notice.hidden,true);
+    use();
+    assert.equal(elements.notice.hidden,false);
+    assert(elements.notice.innerHTML.includes(state));
+  });
+}

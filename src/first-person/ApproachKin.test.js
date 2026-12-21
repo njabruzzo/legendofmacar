@@ -405,3 +405,31 @@ for(const coarse of [false,true])test('Obsolete reach notice clears when use bec
   assert.equal(elements.notice.hidden,true);
   assert.equal(g.allies,0);
 });
+
+for(const coarse of [false,true])test('Guarded chest advice supersedes a missed use, touch='+coarse,async()=>{
+  const {game:g,elements,frame,listeners}=await boot({coarse});
+  const chest=g.items.find(o=>o.act==='chest'&&g.floor.foes[o.ix]?.length);
+  g.s.ix=chest.ix;
+  for(const [i,m] of g.floor.foes[chest.ix].entries())Object.assign(m,{x:g.area.x-3,y:g.area.y-3+i});
+  listeners.keydown({key:'c',preventDefault(){}});
+  const use=()=>{
+    listeners.keydown({key:'e',preventDefault(){}});
+    listeners.keyup({key:'e',preventDefault(){}});
+  };
+  Object.assign(g.p,{x:chest.x,y:chest.y+4,yaw:0});
+  frame(80);
+  assert.match(elements.hint.innerHTML,/Guarded · Clear the hall first/);
+  use();
+  frame(80);
+  assert.equal(elements.notice.hidden,true);
+  g.p.y=chest.y+2.5;
+  frame(80);
+  assert(!g.s.combat);
+  assert.match(elements.hint.innerHTML,/Guarded · Clear the hall first/);
+  assert.doesNotMatch(elements.prompt.innerHTML,/data-cmd="use"/);
+  assert.equal(elements.notice.hidden,true);
+  use();
+  assert.equal(elements.notice.hidden,false);
+  assert.match(elements.notice.innerHTML,/guarded.*Clear the hall first/);
+  assert(!g.floor.looted.includes(chest.ix));
+});

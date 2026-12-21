@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · First-person movement advice clears when Use appears or a guard, searched supply or rune limit explains why Use is unavailable. Desktop and phone simulation covered the chest approach. Check on a physical phone next.
+
 21 December · Aim at an unopened treasure chest from up to six metres away to see whether to move closer or clear the hall. Secret vaults and buried caches keep their own clues. Check the approach on a phone.
 
 21 December · Aim at an unspent brazier within four metres while missing a rune for a move-closer hint. Draw still requires normal reach and both fires share one charge. Check the handoff on a phone.
