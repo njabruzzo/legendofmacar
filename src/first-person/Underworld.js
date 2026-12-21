@@ -3222,7 +3222,8 @@
         const bash=a.ally===3&&!m?.boss&&beforeExpiry(a.wind,m?.wind);
         // Companions share the same rolls even against different foes.
         // Resolve earlier hits first and preserve formation order on ties.
-        if(a.restore||bash||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining)||
+        // Poison wins a tie, but a lethal dose cannot erase an earlier hit.
+        if(a.restore||bash||later(dose)||later(m.wind)||this.pendingStrike?.target===m&&later(this.pendingStrike.remaining)||
           this.company.some(b=>b.ally&&!b.restore&&later(b.wind)&&b.enemy?.hp>0&&
             b.enemy.mode==='chase'&&this.mobs.includes(b.enemy)&&!this.suspended(b.enemy)))
           (contacts??=[]).push(a.wind);

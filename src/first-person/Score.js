@@ -158,8 +158,21 @@
   }
   function create(ctx,output){
     let mode='halls',active='',parts=null,backup=null;
+    // The audio clock pauses with the device. Avoid rebuilding at every music tick.
+    let retryAt=null,retryDelay=1;
+    function startBackup(){
+      try{
+        backup=synth(ctx,output);
+        retryAt=null;
+      }catch(error){
+        if(retryAt===null)console.warn('Synthesized music unavailable',error);
+        retryAt=ctx.currentTime+retryDelay;
+        retryDelay=Math.min(30,retryDelay*2);
+      }
+    }
     function update(next){
       mode=next;
+      if(retryAt!==null&&ctx.currentTime>=retryAt)startBackup();
       if(backup){backup.update(next);return;}
       if(!parts||active===next)return;
       const now=ctx.currentTime,targets=levels[next]||levels.halls;
@@ -255,11 +268,7 @@
         }
       }).catch(err=>{
         console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
-        try{backup=synth(ctx,output);}
-        catch(error){
-          console.warn('Synthesized music unavailable',error);
-          return false;
-        }
+        startBackup();
         refresh(mode);
         return false;
       });

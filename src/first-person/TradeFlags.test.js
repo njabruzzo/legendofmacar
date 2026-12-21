@@ -46,3 +46,27 @@ for(const marker of [true,'1',false,'false']){
   assert.equal(restored.active(bronze),owned?null:'bronze');
   assert.equal(restored.floor.looted.filter(ix=>ix===bronze.ix).length,owned?1:0);
 }
+
+// Froren’s warning and its journal entry are one-time events. A missing
+// room marker must not replay them when the saved story flag survived.
+{
+  const start=new Expedition(book,null,()=>.5);
+  const toy=start.items.find(o=>o.act==='toy');
+  start.s.ix=toy.ix;
+  Object.assign(start.p,{x:toy.x,y:toy.y+1.2,yaw:0});
+  const before=copy(start.s);
+  start.command('use');
+  assert.equal(start.fx.speech.art,'toy');
+  for(const marker of [true,'1',false,'false']){
+    const heard=marker===true||marker==='1';
+    const saved=copy(heard?start.s:before);
+    saved.flags.toy=marker;
+    saved.floors[1].looted=[];
+    const restored=new Expedition(book,saved,()=>.5);
+    assert.equal(restored.active(),heard?null:'toy');
+    assert.equal(restored.items.some(o=>o.act==='toy'),!heard);
+    restored.command('use');
+    assert.equal(!!restored.fx.speech,!heard);
+    assert.deepEqual(restored.s.log,start.s.log);
+  }
+}

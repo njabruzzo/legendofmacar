@@ -415,6 +415,7 @@
       if(brother>0)return s.party[brother].up?null:c.action;
       // The blessing is permanent even after its current combat reroll is spent.
       if(c.action==='pixie')return s.flags.dust?null:c.action;
+      if(c.action==='toy'&&s.flags.toy)return null;
       if(f.looted.includes(c.ix))return null;
       return c.action;
     }
