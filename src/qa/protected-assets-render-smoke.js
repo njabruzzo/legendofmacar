@@ -516,6 +516,7 @@ async function checkBehindAwakening(p,vp){
           // The opening may already have faded. Probe its layout without resetting the timer.
           const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
           const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+          const hp=document.querySelector('.captain .bio small'),startingHP=hp.textContent;
           arrival.className='arrival';arrival.hidden=false;
           arrival.appendChild(document.createElement('span')).textContent=MacarFirst.opening;
           live.replaceWith(arrival);
@@ -527,7 +528,21 @@ async function checkBehindAwakening(p,vp){
               throw Error('Expected visible opening story and Awaken at 125% text size');
             if(caption.bottom>=button.top)
               throw Error('Enlarged arrival story at 320×568 ends at '+caption.bottom+', Awaken starts at '+button.top);
+            // The HP label fills the flex row. Measure just its printed numbers.
+            const range=document.createRange();
+            const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+            for(const value of [startingHP,'108 / 108','116 / 116']){
+              hp.textContent=value;
+              range.selectNodeContents(hp);
+              const text=range.getBoundingClientRect();
+              const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+              const pips=[...document.querySelectorAll('.captain .pips i')].map(el=>el.getBoundingClientRect());
+              if(!text.width||range.getClientRects().length!==1||!stamina.width||!stamina.height||text.bottom>=stamina.top||
+                 pips.length!==3||pips.some(r=>!r.width||!r.height||overlaps(r,text)||overlaps(r,stamina)))
+                throw Error('Crowded exploration resources at 125% text size for '+value+' HP');
+            }
           }finally{
+            hp.textContent=startingHP;
             style.webkitTextSizeAdjust=adjust;
             arrival.replaceWith(live);
           }
