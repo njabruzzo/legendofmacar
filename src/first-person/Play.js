@@ -739,8 +739,19 @@
       dist(p,m)<.75&&(m.x-p.x)*dx+(m.y-p.y)*dy>.48);
     if(!guard)return '';
     const landing={x:p.x+2.7*dx,y:p.y+2.7*dy};
-    return g.canDodge&&g.world.free(landing.x,landing.y,.29)&&g.world.clear(p,landing,.29)?
-      arrow+' Dodge past the guard':'Guard in the way · Sidestep';
+    if(g.canDodge&&g.world.free(landing.x,landing.y,.29)&&g.world.clear(p,landing,.29)){
+      return arrow+' Dodge past the guard';
+    }
+    // Keep advancing around an off-centre escort without stepping into him.
+    const cross=dx*(guard.y-p.y)-dy*(guard.x-p.x);
+    const sector=cutoffSector-Math.sign(cross);
+    const turn=p.yaw+sector*Math.PI/4;
+    const step={x:p.x+.6*Math.sin(turn),y:p.y-.6*Math.cos(turn)};
+    if(Math.abs(Math.cos(turn)*(guard.x-p.x)+Math.sin(turn)*(guard.y-p.y))>=.61&&
+       g.world.free(step.x,step.y,.29)&&g.world.clear(p,step,.29)){
+      return directionArrows[(sector+8)%8]+' Sidestep the guard';
+    }
+    return 'Guard in the way · Sidestep';
   }
   function fieldCue(maulTarget){
     const bar=(effect,label,danger=true)=>({effect,label,style:danger?'':'arcane'});
