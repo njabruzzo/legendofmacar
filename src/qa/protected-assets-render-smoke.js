@@ -1848,6 +1848,32 @@ async function checkRecovery(p,vp){
   console.log('PASS '+vp+' corrupt JSON/inventory recovery, usable pack, exact backup preservation, malformed options, partial talents and legacy room');
 }
 
+// Forced colors remove the HUD gradient. Keep the menu lines on an
+// opaque system surface rather than directly over the dungeon.
+async function checkForcedMenu(p,vp){
+  const session=await p.createCDPSession();
+  const menu='#tools [data-cmd="menu"]';
+  try{
+    await session.send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'}]});
+    await p.$eval(menu,button=>{
+      const background=getComputedStyle(button).backgroundColor;
+      const stroke=getComputedStyle(button.querySelector('svg')).stroke;
+      if(!matchMedia('(forced-colors:active)').matches||!background.startsWith('rgb(')||stroke===background)
+        throw Error('Forced menu foreground '+stroke+' on '+background);
+    });
+    if(vp==='phone')await p.tap(menu);
+    else {await p.focus(menu);await p.keyboard.press('Enter');}
+    await p.waitForSelector('#modal.menu[open]',{visible:true,timeout:5000});
+    if(vp==='phone')await p.tap('#modal [data-cmd="close"]');
+    else await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open,{timeout:5000});
+  }finally{
+    await session.send('Emulation.setEmulatedMedia',{features:[]});
+    await session.detach();
+  }
+  console.log('PASS '+vp+' forced-color menu surface and activation');
+}
+
 // Exercise the default entry point separately from the preserved classic game.
 // Tab opens the pack during play, but must never dismiss a paused dialog.
 async function checkModalKeyboard(p,vp){
@@ -3170,6 +3196,7 @@ async function runExpedition(base,vp,browser){
     await checkPartyStick(p,vp);
     await checkRecovery(p,vp);
     await checkModalKeyboard(p,vp);
+    await checkForcedMenu(p,vp);
     await checkResetKeyboard(p,vp);
     await checkGraphicsRetry(p,vp);
     await checkGraphicsRetry(p,vp,true);
