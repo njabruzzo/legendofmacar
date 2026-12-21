@@ -811,7 +811,8 @@
   }
   let pitchCue;
   function pitchCueChanged(){
-    if(!pitchCue||pitchCue.pitch===g.p.pitch)return false;
+    if(!pitchCue||pitchCue.pitch===g.p.pitch&&pitchCue.yaw===g.p.yaw)return false;
+    if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down}=pitchCue;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
@@ -832,7 +833,7 @@
     if(Math.abs(delta)<.35+Math.atan2(.36,nearest)){
       const center=g.world.floorAt(foe.x,foe.y)+foe.size/2;
       const down=p.pitch>Math.atan2(center-g.eyeZ,nearest);
-      pitchCue={foe,down,pitch:p.pitch};
+      pitchCue={foe,down,pitch:p.pitch,yaw:p.yaw};
       turn=down?'Aim down':'Aim up';
     }else turn=Math.abs(delta)>7*Math.PI/8?'Turn around':delta<0?'Turn left':'Turn right';
     return turn+' · '+attr(foe.name)+' · '+nearest.toFixed(1)+' m';
@@ -1031,6 +1032,11 @@
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
     if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
+    // A swipe can enter the rune cone and reverse before the next HUD tick.
+    // Beyond close acquisition range the displayed unlocked foe is aligned.
+    if(b&&!g.locked&&e&&distance>=3&&distance<=g.runeReach&&g.runeAligned){
+      pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
+    }
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
     let urgentGuard=false;

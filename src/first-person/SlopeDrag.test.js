@@ -26,6 +26,11 @@ for(const sneak of [true,false])for(const overshoot of [true,false]){
       assert.equal(g.runeTarget(),g.mobs[0]);
       assert.equal(elements.reticle.className,'hostile');
       assert.match(elements.hint.innerHTML,/Tap Rune/);
+      send('pointermove',350);
+      frame(8);
+      assert.equal(g.runeTarget(),null);
+      assert.equal(elements.reticle.className,'');
+      assert.match(elements.hint.innerHTML,/Aim up/);
     }
   });
 }
