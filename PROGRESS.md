@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · The compass now guides you around the northern throne room pillars when the route to the lift is blocked. Check the return to the lift from the northeast corner of the throne room after defeating the King without both holy relics.
+
 21 December · Face the altar on Floor X from up to six metres away to see whether the hall is guarded, which relics are missing or when to move closer. Preparation and strikes still require normal reach.
 
 21 December · Aim at the Holy Hammer on VIII or Holy Anvil on IX from up to six metres away to see whether defenders remain or the relic is safe to approach. Check narrow phone readability in the boss halls.
