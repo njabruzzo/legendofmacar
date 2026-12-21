@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Escape arrows through enemies
+
+OccupiedExit reproduces a hell hound blocking the only sidestep beside the Holy Anvil. Recheck living bodies even while Macar stands still. In the simulator all four cardinal views previously pointed into the hound at 30, 60 and 144 Hz. Check movement and enemy defeat during dragon fire on a phone. BossIdentity covers lost boss keys in old saves on floors II–X (#1170, Pages 50878949395).
+
 ## Escape arrows near altars
 
 AltarEscape checks the Floor VI tooth altar on touch and keyboard. Circular attack arrows now check solid items up to the safe endpoint. AnvilExit checks the open sidestep beside the Holy Anvil and refreshes the dragon lane after an item list change.

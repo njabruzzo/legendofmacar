@@ -685,7 +685,7 @@
       probe.y+=dy;
       if(!g.world.free(probe.x,probe.y,.29))return '';
     }
-    if(g.itemBlocksEscape?.(probe))return '';
+    if(g.itemBlocksEscape?.(probe)||g.mobBlocksEscape?.(probe))return '';
     return directionArrows[(sector+8)%8];
   }
   // Each cast owns a fixed cone. A new item list or a pose change invalidates both
@@ -697,10 +697,15 @@
       lane.cone=cone;lane.items=g.items;lane.x=x;lane.y=y;lane.yaw=yaw;
       lane.exit=clearBreathExit(cone,sideways);
     }
-    return lane.exit;
+    // Terrain stays fixed between frames, enemies can enter either route.
+    const positive=lane.exit.right&&!g.mobBlocksEscape?.(lane.exit.right);
+    const negative=lane.exit.left&&!g.mobBlocksEscape?.(lane.exit.left);
+    if(positive===negative)return '';
+    if(sideways)return positive?'Move forward ↑':'Move back ↓';
+    return positive?'Sidestep →':'Sidestep ←';
   }
   function clearBreathExit(cone,sideways){
-    if(!cone.length)return '';
+    if(!cone.length)return {};
     const p=g.p,dx=p.x-cone.x,dy=p.y-cone.y;
     const sn=Math.sin(cone.yaw),cs=Math.cos(cone.yaw);
     const slope=(cone.width-cone.mouth)/(2*cone.length);
@@ -713,13 +718,10 @@
       if(!(rate>0))return false;
       const step=(half-Math.sign(lateral)*offset)/rate+.05;
       const end={x:p.x+Math.sin(yaw)*step,y:p.y-Math.cos(yaw)*step};
-      return g.world.free(end.x,end.y,.29)&&g.world.clear(p,end,.29)&&!g.itemBlocksEscape?.(end);
+      return g.world.free(end.x,end.y,.29)&&g.world.clear(p,end,.29)&&!g.itemBlocksEscape?.(end)&&end;
     };
     const yaw=p.yaw+(sideways?0:Math.PI/2);
-    const positive=clear(yaw),negative=clear(yaw+Math.PI);
-    if(positive===negative)return '';
-    if(sideways)return positive?'Move forward ↑':'Move back ↓';
-    return positive?'Sidestep →':'Sidestep ←';
+    return {right:clear(yaw)||false,left:clear(yaw+Math.PI)||false};
   }
   function lightningCue(){
     const mark=g.galleryStrike;

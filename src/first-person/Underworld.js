@@ -1553,6 +1553,20 @@
       // A catch-up teleport is not a stride and must not advance the gait.
       locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
     }
+    mobBlocksEscape(end){
+      const dx=end.x-this.p.x,dy=end.y-this.p.y,length2=dx*dx+dy*dy;
+      if(!length2)return false;
+      const margin=(6.55/30)*Math.abs(dx*dy)/length2;
+      for(const m of this.mobs){
+        if(m.hp<=0)continue;
+        const x=m.x-this.p.x,y=m.y-this.p.y;
+        const t=Math.min(1,(x*dx+y*dy)/length2);
+        if(t<=0)continue;
+        const r=playerClearance(m)+margin;
+        if((x-t*dx)**2+(y-t*dy)**2<r*r)return true;
+      }
+      return false;
+    }
     itemBlocksEscape(end){
       // An escape must clear the hazard before reaching a solid item.
       return !!itemInPath(this,end,this.p,true);
