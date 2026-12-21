@@ -45,3 +45,14 @@ for(const [cmd,confirm] of [['reset','fresh'],['load','restore']]){
     assert.equal(modal.open,false);
   });
 }
+
+test('Holding Dodge into a dialog cannot arm its focused button',async()=>{
+  const {listeners}=await bootPlay();
+  listeners.keydown({key:'Escape',preventDefault(){}});
+  for(const [button,repeat] of [[true,true],[true,false],[false,true]]){
+    let prevented=false;
+    const target={matches:selector=>button&&selector==='button[data-cmd]'};
+    listeners.keydown({key:' ',code:'Space',repeat,target,preventDefault(){prevented=true;}});
+    assert.equal(prevented,button&&repeat);
+  }
+});

@@ -2183,7 +2183,8 @@
     if(panel){
       // A held Enter can otherwise activate a newly focused confirmation
       // or repeat a purchase through the browser's default button click.
-      if(e.repeat&&k==='enter')e.preventDefault();
+      // Space held for Dodge must not arm a newly focused button on repeat.
+      if(e.repeat&&(k==='enter'||k===' '&&e.target?.matches?.('button[data-cmd]')))e.preventDefault();
       // Tab belongs to native dialog focus navigation, including Shift+Tab.
       if(e.repeat||k==='tab')return;
       if(ringChoiceOpen()&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');

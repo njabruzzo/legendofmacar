@@ -704,3 +704,7 @@ SavedKinWind checks pagehide for embedded and fallback retries and manual loads 
 ## Disabled drinks during lethal poison
 
 The Pack put its cooldown below equipment while urgent drinks appeared above it. LingeringPoison checks that the warning explains recovery once before the buttons on both input layouts. Verify a manual Pack opening during drink recovery on a small phone.
+
+## Held Dodge during pause
+
+ConfirmKeys checks that repeated Space cannot arm a newly focused dialog button. Fresh Space still activates the button. Verify with keyboard focus on Reset and cancel the confirmation.
