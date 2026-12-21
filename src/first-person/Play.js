@@ -1107,11 +1107,6 @@
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
-    if(b&&poisonHint){
-      guideUntil=0;
-      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
-      return;
-    }
     const offTarget=b&&!e&&!target&&!threat&&!g.guarding&&!shieldHint&&!lowGuard?pursuerHint():'';
     // Close tracking accepts a wider vertical angle than either attack.
     const offset=b&&e&&!target&&!threat&&distance<3&&!g.suspended(e)?g.pitchOffset?.(e,distance):0;
@@ -1148,6 +1143,12 @@
       !atRange&&!g.canDodge?'Step clear':
       coarse?(atRange?'Tap Rune to strike at range':'Hold Block · Move and tap Dodge'):
       atRange?'Q  Rune strike   ·   Shift  Sprint':'1  Strike   ·   2  Block   ·   Space  Dodge';
+    // Poison owns the text, but the reticle still needs the aim cues above.
+    if(b&&poisonHint){
+      guideUntil=0;
+      set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
+      return;
+    }
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
