@@ -85,3 +85,35 @@ for(const fault of ['gain','connect','start','stop']){
   if(fault==='stop')assert.equal(stopAttempts,2,'Retry stopping a partially scheduled voice');
   assert.equal(f.output.disconnected,0);
 }
+
+// A partial knock still needs its panner until earlier notes finish.
+for(const voice of [0,1])for(const index of [0,1])for(const fault of ['gain','connect','start','stop']){
+  const f=fixture(true),{createOscillator,createGain}=f.ctx;
+  const error=Error(fault);
+  let gain,stops=0;
+  f.ctx.createOscillator=()=>{
+    const o=createOscillator();
+    if(f.voices[index]===o){
+      if(fault==='start')o.start=()=>{throw error;};
+      o.stop=()=>{if(++stops===1&&fault==='stop')throw error;};
+    }
+    return o;
+  };
+  f.ctx.createGain=()=>{
+    if(f.voices.length!==index+1)return createGain();
+    if(fault==='gain')throw error;
+    gain=createGain();
+    if(fault==='connect')gain.connect=()=>{throw error;};
+    return gain;
+  };
+  assert.throws(()=>signal(f.ctx,f.output,voice),e=>e===error);
+  const failed=f.voices[index];
+  assert.equal(failed.disconnected,1);
+  assert.equal(failed.onended,null);
+  if(gain)assert.equal(gain.disconnected,1);
+  if(fault==='stop')assert.equal(stops,2);
+  if(!voice)assert.equal(f.panners[0].disconnected,index?0:1);
+  if(index)finish(f,[f.voices[0]]);
+  if(!voice)assert.equal(f.panners[0].disconnected,1);
+  assert.equal(f.output.disconnected,0);
+}
