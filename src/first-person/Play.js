@@ -602,7 +602,7 @@
     control.setAttribute('aria-label',wait?label+' in '+seconds+' seconds':label);
     return wait;
   }
-  let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null;
+  let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   function guidePrompt(distantKin,nearKin){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
@@ -882,7 +882,7 @@
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
     const target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
-    riposteTarget=null;
+    riposteTarget=openingTarget=null;
     const defense=threat&&g.defenseHint(threat);
     shownThreat=threat;shownDefense=defense;
     let danger='',nearbyOpening=false;
@@ -899,6 +899,7 @@
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
       if(riposteTarget||(target.recovery>0&&g.canCounter(target,true))){
+        if(!riposteTarget)openingTarget=target;
         nearbyOpening=!inAim;
         const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
         const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
@@ -2184,6 +2185,7 @@
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     else if(riposteTarget&&!g.canRiposte(riposteTarget))hud();
+    else if(openingTarget&&(!openingTarget.recovery||!g.canCounter(openingTarget)))hud();
     // Check only the locked opponent between regular HUD refreshes.
     else if((g.locked?g.trackingBand?.():null)!==shownTracking)hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
