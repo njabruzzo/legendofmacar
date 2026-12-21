@@ -1465,6 +1465,24 @@ async function checkPartyStick(p,vp){
               throw Error('Left edge clips the held stick');
           });
         }finally{await edge.end();}
+        const lowY=await p.evaluate(()=>document.querySelector('#actions').getBoundingClientRect().top-24);
+        const low=await p.touchscreen.touchStart(x,lowY);
+        try{
+          await low.move(x,lowY+42);
+          await p.waitForFunction(()=>document.querySelector('#stick.active span')?.style.transform,{timeout:5000});
+          await p.evaluate(()=>{
+            const stick=document.querySelector('#stick'),actions=document.querySelector('#actions').getBoundingClientRect();
+            // Check both styles at the same native deflection without timing a double tap.
+            try{
+              for(const mode of ['active','sneak']){
+                stick.className=mode;
+                const ring=stick.getBoundingClientRect(),knob=stick.querySelector('span').getBoundingClientRect();
+                if(!ring.width||!knob.width||knob.bottom<=ring.bottom||Math.max(ring.bottom,knob.bottom)>actions.top)
+                  throw Error('Low '+mode+' stick lacks clear downward travel '+JSON.stringify({ring,knob,actions}));
+              }
+            }finally{stick.className='active';}
+          });
+        }finally{await low.end();}
         await p.waitForFunction(()=>!document.querySelector('#stick').className&&
           getComputedStyle(document.querySelector('#stick')).backgroundColor!=='rgba(0, 0, 0, 0)',{timeout:5000});
       }
