@@ -866,14 +866,14 @@
       const offset=g.pitchOffset(pitchCue.foe,d);
       return verticalBand(offset)!==pitchCue.band;
     }
-    if(pitchCue.distant!==undefined){
-      pitchCue.pitch=g.p.pitch;
-      pitchCue.yaw=g.p.yaw;
-      return distantAim(pitchCue.foe)!==pitchCue.distant;
-    }
+    // Remember the checked angles so a settled swipe does no extra aim work.
+    const turned=pitchCue.yaw!==g.p.yaw;
+    pitchCue.pitch=g.p.pitch;
+    pitchCue.yaw=g.p.yaw;
+    if(pitchCue.distant!==undefined)return distantAim(pitchCue.foe)!==pitchCue.distant;
     if(pitchCue.aligned)return !g.runeAligned(pitchCue.foe,dist(g.p,pitchCue.foe));
     const {foe,down,turn}=pitchCue;
-    if((moved||pitchCue.yaw!==g.p.yaw)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
+    if((moved||turned)&&horizontalCue(g.p,foe,dist(g.p,foe))!==turn)return true;
     if(turn)return false;
     const offset=g.pitchOffset(foe,dist(g.p,foe));
     return Math.abs(offset)<.36||(offset>0)!==down;
