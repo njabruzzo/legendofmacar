@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · In the entrance, aim directly at the tall candle to read the flames with Fendur beside you. Turn toward him to awaken him. CandleAim covers both positions and the combat restrictions.
+
 21 December · Floor I guide knocks now fall back to mono when stereo fails during wind startup, wind movement or the call itself. WindFallback and MinerSignalFallback cover the mixer and three-tap cadence. Check physical playback with a sleeping brother nearby.
 
 21 December · During the opening on short touch screens the story takes the objective row until it fades. Ordinary portrait combat keeps the party clear of the stick on 320×450 and 480×480. Wide desktops move a single awakening prompt above the maul. Check the contact pose, then large fonts on a phone. Boss captions still need a separate pass.
