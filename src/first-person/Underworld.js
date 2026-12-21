@@ -68,7 +68,7 @@
   const solidItem=(item,ix)=>item.ix===ix&&item.art&&!item.spirit;
   // A clear corridor can still have a chest or quest item across its
   // approach. Check the same footprints as slide before signalling a turn.
-  function itemInPath(g,towards,p=g.p){
+  function itemInPath(g,towards,p=g.p,includeEnd=false){
     const dx=towards.x-p.x,dy=towards.y-p.y;
     const length2=dx*dx+dy*dy;
     if(!length2)return false;
@@ -80,6 +80,7 @@
       if(!solidItem(item,g.s.ix))continue;
       const x=item.x-p.x,y=item.y-p.y;
       const t=(x*dx+y*dy)/length2;
+      if(includeEnd&&t>=1&&Math.hypot(x-dx,y-dy)<itemClearance)return item;
       if(t>0&&t<1&&Math.hypot(x-t*dx,y-t*dy)<clearance)return item;
     }
     return false;
@@ -1557,6 +1558,10 @@
       const facing=pivot!==undefined?pivot:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
       // A catch-up teleport is not a stride and must not advance the gait.
       locomotion(a,a.walking?oldX:a.x,a.walking?oldY:a.y,dt,facing,guideTurn);
+    }
+    itemBlocksEscape(end){
+      // An escape must clear the hazard before reaching a solid item.
+      return !!itemInPath(this,end,this.p,true);
     }
     canReachProp(prop){
       const p=this.p,d=dist(p,prop);
