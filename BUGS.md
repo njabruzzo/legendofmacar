@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Eastern pursuit of the Goblin King
+
+EastCutoff on codex/east-cutoff follows the keyboard guidance with five stamina and a live escort. The east post and barrels trapped Macar until the King reached the exit. An intermediate heading between the posts lets Macar intercept him at 30, 60 and 144 Hz. Check the route with a touch stick next.
+
 ## Escape arrows through enemies
 
 OccupiedExit reproduces a hell hound blocking the only sidestep beside the Holy Anvil. Recheck living bodies even while Macar stands still. In the simulator all four cardinal views previously pointed into the hound at 30, 60 and 144 Hz. Check movement and enemy defeat during dragon fire on a phone. BossIdentity covers lost boss keys in old saves on floors II–X (#1170, Pages 50878949395).

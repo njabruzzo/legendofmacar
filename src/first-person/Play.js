@@ -731,6 +731,7 @@
     return cue;
   }
   let cutoffGoal,cutoffSector;
+  const aisle={};
   function cutoffArrow(goal){
     const offset=angle(bearing(g.p,goal)-g.p.yaw);
     // Keep the current arrow across small reversals at a sector boundary.
@@ -770,7 +771,11 @@
       // Stay in the aisle past the west-side obstacle before turning north.
       const sideLane=Math.abs(g.p.y-hall.y)<1.5&&Math.abs(g.p.x-hall.x)>3.8;
       const viaHall=g.area===hall&&sideLane&&g.world.clear(g.p,hall,.29);
-      const arrow=cutoffArrow(viaHall?hall:exit);
+      // Aim between the posts before the passage so a rounded heading
+      // cannot send Macar straight into the barrels beside the east post.
+      aisle.x=hall.x;aisle.y=hall.y-4;
+      const approach=g.area===hall&&g.p.y>aisle.y+1&&g.p.x-hall.x>2;
+      const arrow=cutoffArrow(viaHall?hall:approach?aisle:exit);
       const advice=viaHall&&escortAdvice(arrow);
       const action=dist(g.p,exit)<1?'Hold the north passage':
         advice||arrow+' Cut him off at the north passage';
