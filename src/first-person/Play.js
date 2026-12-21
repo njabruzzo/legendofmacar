@@ -850,9 +850,17 @@
   function pursuerHint(){
     const p=g.p;
     let nearest=g.runeReach,foe;
+    // Reuse this scan to notice an approaching pursuer between HUD ticks.
+    // Range changes request a fresh visibility check, never reveal a hidden foe.
+    let approachDistance=Infinity;
     for(const m of g.mobs){
       if(m.mode!=='chase'||m.hp<=0||g.suspended(m))continue;
       const d=dist(p,m);
+      if(d>g.runeReach&&d<approachDistance){
+        approachDistance=d;
+        unlockedFoe=m;
+        shownReach=reachBand(d);
+      }
       if(d>nearest||(foe&&d===nearest)||!g.world.clear(p,m))continue;
       nearest=d;foe=m;
     }
@@ -896,8 +904,9 @@
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownSight,shownTracking=null,waitingForMaul=false;
-  let unlockedFoe,outsideReach;
-  const beyondMaul=distance=>distance>2.78;
+  let unlockedFoe,shownReach;
+  // Match encounterTarget's sight limit and both attack ranges.
+  const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
   function hud(threat=g.incoming()){
     pitchCue=null;
     shownSight=g.sightRevision;
@@ -907,9 +916,10 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
-    const distance=e?dist(p,e):0,atRange=beyondMaul(distance);
+    const distance=e?dist(p,e):0;
     unlockedFoe=b&&!g.locked?e:null;
-    outsideReach=atRange;
+    shownReach=reachBand(distance);
+    const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
@@ -997,8 +1007,8 @@
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
       ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
-    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+dist(e,p).toFixed(1)+' m</span></div>'+
-      (dist(e,p)<=14||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
+    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+distance.toFixed(1)+' m</span></div>'+
+      (distance<=g.runeReach||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
     // Older cached world scripts know only the combat restriction.
@@ -2292,7 +2302,7 @@
     else if(g.s.combat&&shownSight!==g.sightRevision)hud();
     else if(pitchCueChanged())hud();
     // Check the displayed foe without scanning the encounter between HUD ticks.
-    else if(unlockedFoe&&beyondMaul(dist(g.p,unlockedFoe))!==outsideReach)hud();
+    else if(unlockedFoe&&reachBand(dist(g.p,unlockedFoe))!==shownReach)hud();
     // Check only the locked opponent between regular HUD refreshes.
     else if((g.locked?g.trackingBand?.():null)!==shownTracking)hud();
     else if(guarding!==g.guarding||stunned!==(g.timers.stun>0)||tier!==staminaTier()||dodgeReady!==g.canDodge)hud();
@@ -2610,8 +2620,10 @@
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
     if(distance>stickDeadZone){
       thumb.canTap=false;
-      // A reversal starts a new stride. Never replay the previous hold backwards.
-      if(u*pad.side+v*pad.forward<=0){
+      // Keep both legs of a turn before the first frame. A direction
+      // reported only at release must never replay a hold backwards.
+      const continuing=e.type==='pointermove'&&!thumb.sampled&&thumb.deflectedAt!=null;
+      if(!continuing&&u*pad.side+v*pad.forward<=0){
         thumb.paceChanges=null;
         thumb.deflectedAt=e.timeStamp;
         // A complete stride between frames may outlive either sneak input.
