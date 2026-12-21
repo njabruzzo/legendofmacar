@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- Rune alignment · RuneEdgeAim checks an orc 5 m away at 0.4 radians on both sides. Check vertical aim recovery and the hostile reticle on touch. TrackingChoice keeps the central enemy selected in crowds.
+
 - Goblin King · KingExitCue checks both side approaches with touch and keyboard. Test a sprint toward the north passage while the surviving escort attacks. Simulated keyboard sprints with the escort active cornered the King on both sides at 30, 60 and 144 Hz. Check arrow stability and Dodge past the guard on a physical phone. Try the west entrance with the camera turned slightly left and with low stamina.
 
 - Scout movement · ScoutGlide checks the entrance at 30, 60 and 144 Hz. Follow the spirit past the round prop and check for smooth cornering before and after combat.
