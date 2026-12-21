@@ -934,6 +934,11 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Give the menu glyph a solid system surface when gradients are disabled. */
+@media (forced-colors:active){
+  .tool[data-cmd="menu"]{background:ButtonFace;color:ButtonText}
+}
+
 /* Combat can hide the location header. Keep the menu hit area unchanged. */
 .tool[data-save-warning]{position:relative}
 .tool[data-save-warning]::after{
