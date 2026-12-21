@@ -148,3 +148,27 @@ for(const kind of ['allocate','connect'])for(let fail=1;fail<=(kind==='allocate'
   assert(f.voices.length>0);
   assert.equal(f.output.disconnected,0);
 }
+
+// A partially scheduled beat must not shift the next beat onto its time.
+for(const failure of [1,2,5,7]){
+  const f=fixture(false),music=synth(f.ctx,f.output),starts=[];
+  const create=f.ctx.createOscillator;
+  f.ctx.createOscillator=()=>{
+    const o=create();
+    const index=f.voices.length;
+    o.start=time=>{
+      if(index===failure)throw Error('beat interrupted');
+      starts.push(time);
+    };
+    return o;
+  };
+  assert.throws(()=>music.update('battle',.32),/beat interrupted/);
+  const count=f.voices.length;
+  music.update('battle',.32);
+  assert.equal(f.voices.length,count,'Do not start the next beat early');
+  const before=starts.length;
+  music.update('battle',.5);
+  assert(starts.length>before,'Next beat is scheduled');
+  for(const time of starts.slice(before))assert(Math.abs(time-.4)<1e-9,'Keep the original pulse');
+  assert.equal(f.output.disconnected,0);
+}

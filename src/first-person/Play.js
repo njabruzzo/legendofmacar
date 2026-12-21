@@ -122,7 +122,8 @@
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
     if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
       (kind==='checkpoint'||!needsRetry(target.s))){
-      rememberSafe(target.s,kind);return;
+      // Loading consumes saved windups while rebuilding the live formation.
+      rememberSafe(target.s.combat?target.combatSnapshot():target.s,kind);return;
     }
     const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
     if(legacyPrimary&&unread.has(saveId+'.safe')){
@@ -135,7 +136,7 @@
     if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
     // A living fight or lingering poison can be retried from this exact
     // save, including its remaining danger, without inventing a safe past.
-    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s,'checkpoint');
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
   function resume(){
@@ -1182,8 +1183,13 @@
       return simple(type,label,'pack','',!canDrinkFromPack(type));
     };
     const urgent=s.combat&&fatalPoison(g.timers.poison,s.party[0].hp);
+    let aleWarning='';
+    if(urgent&&canDrinkFromPack('ale')){
+      const {count,bonus}=g.drinkFormula('ale');
+      if(fatalPoison(g.timers.poison,s.party[0].hp+Math.min(missing,count+bonus)))aleWarning='. Ale may heal too little.';
+    }
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
-    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
+    return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+'</p>'+drinks:'')+
       '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
@@ -1582,10 +1588,10 @@
     if(!g.s.combat)return allowCamp?'camp':'';
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
-  function replace(state,fromCheckpoint=false){
+  function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
-    g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    if(fromCheckpoint)selectRetry(state,true);
+    g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
     if(!rescue&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
@@ -1599,7 +1605,7 @@
     if(saveConflict)notice=conflictWarning;
     else if(pausedRead)notice=readWarning;
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
-    else if(fromCheckpoint)notice=ringReminder();
+    else if(checkpointGame)notice=ringReminder();
     notify(notice,{story:true});hud();
     // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
@@ -1870,8 +1876,10 @@
       if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
       if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
       const c=decode(raw);
-      if(!loadState(c))return show('checkpointChanged','This checkpoint cannot be read.');
-      replace(c,true);
+      // Validation rebuilds pending actions. Keep that expedition for play.
+      const restored=loadState(c);
+      if(!restored)return show('checkpointChanged','This checkpoint cannot be read.');
+      replace(c,restored);
       return;
     }
     if(cmd==='leader'){show('hero',0);return;}

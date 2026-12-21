@@ -2470,6 +2470,52 @@ async function checkNarrowTooth(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+async function checkPoisonPack(p,vp){
+  if(vp!=='phone')return;
+  const id='legendofmacar.underworld.book1.v2';
+  const state=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book);
+    g.spawn(0,['orc'],false);
+    g.alert(0);
+    g.floor.foes[0][0].cd=30;
+    g.s.party[0].hp=1;
+    g.s.poisonSeconds=.001;
+    g.s.bag.ale=g.s.bag.potion=1;
+    return JSON.stringify(g.s);
+  });
+  const seed=await p.evaluateOnNewDocument((key,value)=>localStorage.setItem(key,value),id,state);
+  try{
+    await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.waitForSelector('#modal.pack #pack-poison',{visible:true,timeout:10000});
+    await p.evaluate(()=>{
+      const heading=document.activeElement;
+      if(heading.id!=='dialog-title'||heading.getAttribute('aria-describedby')!=='pack-poison'||
+         !document.querySelector('#pack-poison').textContent.includes('Ale may heal too little.'))
+        throw Error('Poison warning missing from focused Pack heading');
+    });
+    for(const cmd of ['ale','potion']){
+      const selector='#modal.pack [data-cmd="'+cmd+'"]';
+      await p.$eval(selector,b=>{
+        b.scrollIntoView({block:'center'});
+        const r=b.getBoundingClientRect();
+        if(b.disabled||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Unreachable emergency drink '+b.dataset.cmd);
+      });
+    }
+    await p.tap('#modal.pack [data-cmd="potion"]');
+    await p.waitForFunction(key=>{
+      const s=JSON.parse(localStorage.getItem(key));
+      return s.bag.potion===0&&s.bag.ale===1&&s.party[0].hp>0&&!s.poisonSeconds;
+    },{timeout:10000},id);
+    console.log('PASS landscape poison warning, heading focus and potion rescue');
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
+    await p.setViewport(VP.phone);
+  }
+}
+
 // Seed only this reload so the outgoing expedition cannot replace our fixture.
 async function checkPursuitAutosave(p,vp){
   const id='legendofmacar.underworld.book1.v2';
@@ -3053,6 +3099,7 @@ async function runExpedition(base,vp,browser){
     await checkNozShop(p,vp);
     await checkCloakTap(p,vp);
     await checkNarrowTooth(p,vp);
+    await checkPoisonPack(p,vp);
     await checkPursuitAutosave(p,vp);
     await checkPoisonRetreat(p,vp);
     await checkVictoryCheckpoint(p,vp);
