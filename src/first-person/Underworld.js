@@ -1602,9 +1602,9 @@
       }
       if(lateral&&best.act==='panel')return best;
       if(questFallback){
-        // Looking straight at a candle should not wake the brother behind us.
+        // A direct look at a candle beats a brother selected only by proximity.
         if(!this.s.combat){
-          const candle=!lateral&&best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
+          const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&

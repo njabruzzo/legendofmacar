@@ -5,30 +5,35 @@ require('./Adventure.test');
 const {Expedition,bearing}=require('./Underworld');
 const book=require('../campaign/maps/campaign-levels.json');
 
-function atStand(){
+function atStand(pose={x:29.22,y:61.38,yaw:0}){
   const g=new Expedition(book,null,()=>.5);
-  Object.assign(g.p,{x:29.22,y:61.38,yaw:0});
+  Object.assign(g.p,pose);
   assert(g.world.free(g.p.x,g.p.y,.29));
   const stand=g.area.props.find(p=>p.name==='Candelabrum_tall');
   assert(g.canReachProp(stand));
-  assert.equal(bearing(g.p,stand),0);
+  assert.ok(Math.abs(bearing(g.p,stand)-g.p.yaw)<1e-12);
   return g;
 }
 
-test('Aimed entrance candle leaves Fendur asleep until Macar turns to him',()=>{
-  const g=atStand(),body=g.items.find(o=>o.act==='fendur');
-  assert.equal(g.nearby()?.label,'Read the flames');
-  g.command('use');
-  assert.deepEqual(g.fx.candle,{ix:6});
-  assert.equal(g.allies,0);
-  assert(!g.s.party[2].up);
-  assert(body.dormant);
-  g.face(bearing(g.p,body)-g.p.yaw);
-  assert.equal(g.nearby(),body);
-  g.command('use');
-  assert(g.s.party[2].up);
-  assert.equal(g.revivals[0].art,'fendur');
-});
+for(const [position,pose] of [
+  ['behind', {x:29.22,y:61.38,yaw:0}],
+  ['beside', {x:30.3,y:61.9,yaw:-0.47116626431311115}]
+]){
+  test('Aimed entrance candle leaves Fendur asleep '+position+' Macar until he turns',()=>{
+    const g=atStand(pose),body=g.items.find(o=>o.act==='fendur');
+    assert.equal(g.nearby()?.label,'Read the flames');
+    g.command('use');
+    assert.deepEqual(g.fx.candle,{ix:6});
+    assert.equal(g.allies,0);
+    assert(!g.s.party[2].up);
+    assert(body.dormant);
+    g.face(bearing(g.p,body)-g.p.yaw);
+    assert.equal(g.nearby(),body);
+    g.command('use');
+    assert(g.s.party[2].up);
+    assert.equal(g.revivals[0].art,'fendur');
+  });
+}
 
 test('Off-axis candle keeps the close brother available',()=>{
   const g=atStand();

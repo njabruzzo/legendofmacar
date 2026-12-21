@@ -315,14 +315,22 @@
       });
       return;
     }
-    const pan=ctx.createStereoPanner?.();
+    // Stereo is optional: keep the miner's audible navigation cue when
+    // a device cannot allocate or connect its panner.
+    let pan;
+    try{
+      pan=ctx.createStereoPanner?.();
+      if(pan){pan.pan.value=x;pan.connect(bus);}
+    }catch{
+      try{pan?.disconnect();}catch{}
+      pan=null;
+    }
     let pending=0;
     function releasePan(){
       if(pan&&pending===0){try{pan.disconnect();}catch{}}
     }
     function ended(){pending--;releasePan();}
     try{
-      if(pan){pan.pan.value=x;pan.connect(bus);}
       const when=ctx.currentTime+.015;
       for(const [i,offset] of [0,.165,.61].entries()){
         const decay=i===2?.68:.26;
