@@ -177,6 +177,14 @@
   function onlyEscorts(hall,group,boss){
     return group.length>0&&group.every(m=>m?.key!==boss&&hall.foes.includes(m?.key));
   }
+  // Match only the campaign role assigned to this room. Preserve unknown
+  // keys and let missing identities follow the existing evidence checks.
+  function normalizeRoleKey(group,key){
+    if(!Array.isArray(group))return;
+    for(const foe of group){
+      if(typeof foe?.key==='string'&&foe.key.trim()===key)foe.key=key;
+    }
+  }
   function recoverRoomHistory(state,maps){
     const {floors}=state;
     // Compare room ids consistently across search, loot, map and encounter checks.
@@ -200,9 +208,11 @@
         const flag=recoverFlag(value);
         floor[key]=flag===true;
       }
+      const door=maps[n].find(r=>r.action==='door');
+      const guardians=door&&floor.foes?.[door.ix];
+      if(guardians)normalizeRoleKey(guardians,Table.level(n).rubyGuardian.key);
       if(floor.guard||floor.lever){
-        const door=maps[n].find(r=>r.action==='door');
-        const group=door&&floor.foes?.[door.ix];
+        const group=guardians;
         // Ruby rooms have no regular spawns. An occupied room contradicts
         // both progress flags, even if a saved foe lost its guardian key.
         if(Array.isArray(group)){
@@ -247,6 +257,7 @@
       if(!hall)continue;
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
+        normalizeRoleKey(group,boss);
         // Whitespace carries no identity. Keep explicit null for unknown foes.
         for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
         // Resolve omitted identities before trusting a stale victory marker.
