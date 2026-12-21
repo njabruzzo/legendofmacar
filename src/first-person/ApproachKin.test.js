@@ -118,9 +118,9 @@ for(const coarse of [false,true])test('Golden eggs show guards, approach and a s
     frame(80);
   };
   // Keep the living patrol off the sightline and outside detection range.
-  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:-3+i,y:35});
+  for(const [i,m] of g.floor.foes[ix].entries())Object.assign(m,{x:-3.6,y:31+i});
   listeners.keydown({key:'c',preventDefault(){}});
-  for(const d of [4,2]){
+  for(const d of [3.5,2]){
     face(d);
     assert(!g.s.combat&&!g.approach());
     assert.match(elements.hint.innerHTML,/Nest guarded · Clear the hall/);
