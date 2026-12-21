@@ -97,6 +97,15 @@
       member.max=Math.max(member.hp,earned);
     });
   }
+  // A legacy text level can support one missing cap only if every
+  // remaining brother independently agrees. Macar may have trained Vigor.
+  function confirmTextLevel(state){
+    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv))return false;
+    const gain=(Number(state.lv)-3)*brotherHPGain;
+    if(state.party.filter(member=>member.max==null||member.max===0).length>1)return false;
+    return state.party.every((member,i)=>!i||member.max==null||member.max===0||
+      (member.max===roster[i].hp+gain&&member.hp<=member.max));
+  }
   function levelFromBrothers(state,xp){
     // Vigor changes Macar's maximum HP. Brothers gain a fixed amount.
     let level=null,matches=0;
@@ -120,6 +129,9 @@
     // load would heal the party and grant the same hit points twice.
     // Apply the same earned minimum to numeric and legacy text counters.
     // A missing level can otherwise replay HP awards on the next XP gain.
+    // Treat a corroborated text level like its numeric equivalent. Higher
+    // XP can include a pending award that still needs to raise everyone's HP.
+    if(confirmTextLevel(state))state.lv=Number(state.lv);
     const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
     const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
     const rosterLevel=levelFromBrothers(state,xp);
@@ -903,6 +915,6 @@
       }
     }
   }
-  const api={Game,gear,actions,tradeGoods,recipeIds,opening,ring};
+  const api={Game,confirmTextLevel,gear,actions,tradeGoods,recipeIds,opening,ring};
   if(typeof module==='object')module.exports=api;else root.MacarFirst=api;
 })(globalThis);

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Older backup replacing recoverable progress
+
+A single missing health limit and a legacy text level could select an older expedition. HealthLimitRecovery covers two reloads and explicit checkpoint restoration. Remaining brothers must agree with the text level. Conflicting evidence still takes the recovery path.
+
 ## Bones beside a pressure plate
 
 In South Huge on Floor III, examining bones could roll a disarm check against a plate behind Macar. A direct look at the bones in a cleared hall now reveals the vault clue. Turning back still targets the armed plate. Remains.test.js covers both actions and hostile rooms. In the Wolf Den, aiming directly at a plate now beats a mound beside Macar even during combat. PlateAim checks both directions. Check both turns on a phone.
