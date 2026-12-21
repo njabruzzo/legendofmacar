@@ -1938,16 +1938,20 @@
       if(!glide||o.x!==startX||o.y!==startY)return;
       // Both axes can point into a round obstacle on a glancing approach.
       // Keep only the stride along its tangent and recheck all collisions.
-      for(const prop of this.world.cell(o.x,o.y).props){
-        if(!prop.r||Math.hypot(o.x+x-prop.x,o.y+y-prop.y)>=prop.r+r)continue;
+      const glidePast=(prop,clearance)=>{
+        if(Math.hypot(o.x+x-prop.x,o.y+y-prop.y)>=clearance)return false;
         const nx=o.x-prop.x,ny=o.y-prop.y;
         const length=Math.hypot(nx,ny);
-        if(!length)return;
+        if(!length)return true;
         const along=(y*nx-x*ny)/length;
-        if(Math.abs(along)<.1*Math.hypot(x,y))return;
+        if(Math.abs(along)<.1*Math.hypot(x,y))return true;
         const tx=o.x-ny*along/length,ty=o.y+nx*along/length;
         if(free(tx,ty)){o.x=tx;o.y=ty;}
-        return;
+        return true;
+      };
+      for(const prop of this.world.cell(o.x,o.y).props)if(prop.r&&glidePast(prop,prop.r+r))return;
+      if(o===this.p&&!dodging)for(const item of this.items){
+        if(solidItem(item,this.s.ix)&&glidePast(item,itemClearance))return;
       }
     }
     spend(n,elapsedSinceCost=0){
