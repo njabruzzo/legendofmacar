@@ -846,9 +846,9 @@
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    const wall=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantWallAction?.();
-    const blockedWall=wall?g.interactionGuarded(wall):guarded&&!check&&interact.act==='pixie';
-    if(supply||usedProp||wall||blockedWall)approachingTarget=true;
+    const landmark=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
+    const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
+    if(supply||usedProp||landmark||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     const distance=e?dist(p,e):0,atRange=distance>2.78;
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
@@ -886,8 +886,12 @@
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
-      blockedWall?(wall==='ore'?'Seam guarded · Clear the hall':'Pixie trapped · Clear the hall'):
-      wall?(wall==='pixie'?'Move closer to free the pixie':'Move closer to mine the seam'):
+      blocked==='eggs'?'Nest guarded · Clear the hall':
+      blocked==='pixie'?'Pixie trapped · Clear the hall':
+      blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
+      landmark==='eggs'?'Move closer to take the eggs':
+      landmark==='pixie'?'Move closer to free the pixie':
+      landmark==='ore'?'Move closer to mine the seam':
       guarded&&!check?'Guarded · Clear the hall first':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
@@ -1532,15 +1536,18 @@
     }
     if(relock){relock=false;capture();}
   }
+  // Poison can land before the first input. Combat permits a ready drink,
+  // while only an explicit load or retry offers camp outside combat.
+  function poisonRescue(allowCamp){
+    if(g.s.dead||g.s.won||!fatalPoison(g.timers.poison,g.s.party[0].hp))return '';
+    if(!g.s.combat)return allowCamp?'camp':'';
+    return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
+  }
   function replace(state,fromCheckpoint=false){
     panel='';modal.close();clearInput();
     g=new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     if(fromCheckpoint)selectRetry(state,true);
-    // A lethal dose may be less than one frame away. Give the player a
-    // chance to use available supplies before resuming a checkpoint or retry.
-    const lethal=state&&!g.s.dead&&!g.s.won&&fatalPoison(g.timers.poison,g.s.party[0].hp);
-    const canDrink=!g.timers.brew&&(g.s.bag.potion||g.s.bag.ale);
-    const rescue=lethal&&(!g.s.combat?'camp':canDrink?'pack':'');
+    const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
     if(!rescue&&relock&&!g.s.dead&&!g.s.won){relock=false;capture();}
     // Advance the fallback only after the primary write succeeds.
@@ -1555,10 +1562,10 @@
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(fromCheckpoint)notice=ringReminder();
     notify(notice,{story:true});hud();
-    // Open an ending before drawing so a failure cannot lose its retry control.
+    // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
-    if(!drawScene())return;
-    if(rescue){show(rescue);relock=resumeLook;}
+    else if(rescue){show(rescue);relock=resumeLook;}
+    drawScene();
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
@@ -2506,7 +2513,10 @@
       return;
     }
     sceneLost=false;
-    if(graphicsRetry)modal.querySelector('[data-cmd="close"]')?.focus({preventScroll:true});
+    if(graphicsRetry){
+      const warning=panel==='pack'&&modal.querySelector('#pack-poison');
+      modal.querySelector(warning?'#dialog-title':'[data-cmd="close"]')?.focus({preventScroll:true});
+    }
     graphicsRetry=false;
   }
   $('scene').addEventListener('webglcontextrestored',restoreScene);
@@ -2519,6 +2529,7 @@
     const recovery=resume();
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
+    else if(poisonRescue(false))show('pack');
     if(recovery)notify(recovery);
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});

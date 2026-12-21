@@ -1427,10 +1427,10 @@
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
-    distantWallAction(){
-      // Identify an intact relief from the room centre without extending Use.
+    distantLandmark(){
+      // Identify a visible reward without extending Use.
       const act=this.room.action;
-      if((act!=='pixie'&&act!=='ore')||!this.active())return null;
+      if((act!=='pixie'&&act!=='ore'&&act!=='eggs')||!this.active())return null;
       const target=this.area.anchor,p=this.p,d=dist(p,target);
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
