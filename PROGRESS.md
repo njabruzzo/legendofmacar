@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · TrackingCast covers left and right corrections at 2.9 and 3 m with both control layouts. On a phone, drag across the edge and check that the turn hint changes to Tap Rune before casting.
+
 21 December · ScoreVoiceCleanup checks that later harp notes keep their timing if the first awakening note fails. Verify the three-note answer and four-note reunion on device.
 
 21 December · ExperienceRecovery checks legacy text levels with one damaged companion health limit. Three intact brothers must agree before recovery raises stale XP to the earned threshold. Primary saves and checkpoints cover all four positions.
