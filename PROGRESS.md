@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · GuideMenu checks delayed guide and rally presses after Menu closes. On device, cancel with a second finger and verify that the guide diamond and marching order stay unchanged.
+
 21 December · TrackingCast covers left and right corrections at 2.9 and 3 m with both control layouts. On a phone, drag across the edge and check that the turn hint changes to Tap Rune before casting.
 
 21 December · ScoreVoiceCleanup checks that later harp notes keep their timing if the first awakening note fails. Verify the three-note answer and four-note reunion on device.
