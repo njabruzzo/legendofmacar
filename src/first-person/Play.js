@@ -562,9 +562,9 @@
       if(target&&g.canCounter(target,true))return 'Magic blocked · Strike or flank';
       return g.s.focus?'Magic blocked · Flank or wait for a blink':'Magic blocked · Flank the Eye';
     }
-    if(g.timers.stun>0)return guardBreakHint();
-    if(!g.s.focus)return 'Land a hit or block to restore a rune';
     const opening=gaze.open?'Outside the gaze':'Eye shut';
+    if(g.timers.stun>0)return opening+' · '+guardBreakHint();
+    if(!g.s.focus)return 'Land a hit or block to restore a rune';
     if(g.strikeDelay)return opening+' · Recovering';
     if(g.aim(g.runeReach,.35))return opening+' · Cast now';
     const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);

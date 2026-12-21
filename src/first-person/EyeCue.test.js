@@ -44,7 +44,7 @@ for(const coarse of [false,true])test('A bite during a blink breaks guard before
   g.receive(eye);
   frame(16);
   assert(g.timers.stun>0&&!g.canDodge&&!g.suppressed);
-  assert.match(elements.hint.innerHTML,/Guard broken · Step clear/);
+  assert.match(elements.hint.innerHTML,/Eye shut · Guard broken · Step clear/);
   assert.doesNotMatch(elements.hint.innerHTML,/hit or block/i);
   for(let i=0;i<34;i++)frame(16);
   assert.equal(g.timers.stun,0);
