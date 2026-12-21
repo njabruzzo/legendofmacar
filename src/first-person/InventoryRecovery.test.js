@@ -14,7 +14,7 @@ function boot(primary,backup,checkpoint=false,existingRecovery){
     if(selector.startsWith('#')&&!this.innerHTML.includes('id="'+selector.slice(1)+'"'))return null;
     return {focus(){},setAttribute(){}};
   }};
-  const ctx={book,gear,Expedition,Chambers,kin:Chambers.kin,saveId:'save',checkpoint:'checkpoint',
+  const ctx={coarse:false,book,gear,Expedition,Chambers,kin:Chambers.kin,saveId:'save',checkpoint:'checkpoint',
     localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},
     document:{pointerLockElement:null},game:{},modal,$:()=>({}),release(){},
     button:(cmd,body)=>'<button>'+body+'</button>',badge:()=>'',pic:()=>'',line:()=>'',simple:()=>'',svg:()=>''};

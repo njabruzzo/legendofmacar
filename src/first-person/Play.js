@@ -1130,13 +1130,14 @@
       const {count,sides,bonus}=g.drinkFormula(type);
       const low=Math.min(missing,count+bonus),high=Math.min(missing,count*sides+bonus);
       const amount=low===high?low:low+'–'+high;
-      const label='Drink '+type+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
-      return simple(type,label,'pack','',waiting||!missing||!b[type]);
+      const shortcut=type==='potion'&&!coarse?' [4]':'';
+      const label='Drink '+type+shortcut+(missing&&b[type]?' · +'+amount+' HP':'')+' · '+b[type]+' in pack';
+      return simple(type,label,'pack','',!canDrinkFromPack(type));
     };
     const urgent=s.combat&&fatalPoison(g.timers.poison,s.party[0].hp);
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
     return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk</p>'+drinks:'')+
-      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+' potions')+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
@@ -1158,6 +1159,10 @@
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
+  }
+  function canDrinkFromPack(type){
+    const hero=g.s.party[0];
+    return g.timers.brew<=0&&hero.hp<hero.max&&g.s.bag[type]>0;
   }
   function keepsake(){
     if(g.ring)return line('Mam’s ring',(g.s.flags.ring==='kin'?'Pordum':'Macar')+' wears it · '+g.ring.effect+(g.eyeGaze?.open?' · Inactive inside the gaze':''));
@@ -2070,7 +2075,8 @@
     if(!g||e.altKey||e.ctrlKey||e.metaKey||e.target?.type==='range'&&/^(Arrow|Home|End|Page)/.test(e.key))return;
     // Shift changes the printed digits during a sprint. Keep the number
     // row active for combat and the rune picker, never for story choices.
-    const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):!panel&&/^Digit[1-4]$/.test(e.code);
+    const digit=panel==='powers'?/^Digit[1-5]$/.test(e.code):
+      panel==='pack'?e.code==='Digit4':!panel&&/^Digit[1-4]$/.test(e.code);
     const k=digit?e.code.slice(-1):e.key.toLowerCase();
     // Shift+Tab enters HUD navigation. Keep plain Tab as the pack shortcut
     // until focus reaches a control, then allow movement in both directions.
@@ -2101,6 +2107,7 @@
         if(runeAvailable(+k-1))dispatch('power',+k-1);
       }else if(panel===keys[k]&&k!=='escape')close();
       else if(panel==='shop'&&keys[k]==='forge')dispatch('forge','shop');
+      else if(panel==='pack'&&k==='4'&&canDrinkFromPack('potion'))dispatch('potion','pack');
       else if(panel==='pack'&&keys[k]==='camp')dispatch('camp','pack');
       else if(panel==='camp'&&detail==='pack'&&keys[k]==='pack')dispatch('pack','camp');
       else if((panel==='pack'&&keys[k]==='forge')||(panel==='forge'&&keys[k]==='pack'))dispatch(keys[k]);
