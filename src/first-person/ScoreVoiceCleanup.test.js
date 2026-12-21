@@ -42,3 +42,20 @@ for(const stereo of [false,true]){
   finish(f,group.slice(8));
   if(stereo)assert.equal(f.panners[0].disconnected,1);
 }
+
+// One failed disconnect must not strand the envelope or the shared panner.
+for(const fault of ['oscillator','envelope','panner']){
+  const f=fixture(true);
+  signal(f.ctx,f.output,0,.4);
+  const voice=f.voices[0],env=voice.connections[0],pan=f.panners[0];
+  if(fault==='oscillator')voice.disconnect=()=>{throw Error('oscillator already disconnected');};
+  if(fault==='envelope')env.disconnect=()=>{throw Error('envelope already disconnected');};
+  if(fault==='panner')pan.disconnect=()=>{throw Error('panner already disconnected');};
+  assert.doesNotThrow(()=>voice.onended(),fault);
+  if(fault!=='envelope')assert.equal(env.disconnected,1);
+  if(fault!=='oscillator')assert.equal(voice.disconnected,1);
+  assert.equal(pan.disconnected,0);
+  for(const v of f.voices.slice(1))assert.doesNotThrow(()=>v.onended());
+  if(fault!=='panner')assert.equal(pan.disconnected,1,'All voices retire the shared panner');
+  assert.equal(f.output.disconnected,0);
+}
