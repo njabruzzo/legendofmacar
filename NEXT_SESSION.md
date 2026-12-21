@@ -1,6 +1,6 @@
 # Resume development
 
-TouchToolbar checks that a secondary touch opening Spells cannot spend focus with a redirected click from the same pointer. On device, steer while opening Spells and verify the first deliberate cast still works.
+TouchToolbar checks that a secondary touch opening Spells cannot spend focus with a redirected click from the same pointer. The regression also covers an intervening finger and reuse of the original pointer. On device, steer while opening Spells and verify the first deliberate cast still works.
 
 DismissedSpending covers delayed Rune strike from the toolbar and Spells. Verify on touch that switching panels preserves focus until the current Rune button is tapped.
 
