@@ -2737,6 +2737,7 @@ async function checkNarrowTooth(p,vp){
         this.p.yaw=MacarWorld.bearing(this.p,this.chief);
         this.toggleLock();
         if(this.locked!==this.chief)throw Error('Chief not tracked');
+        window.narrowParty=this;
       };
     });
     const lock='#focus [data-cmd="lock"]';
@@ -2752,6 +2753,26 @@ async function checkNarrowTooth(p,vp){
     await p.tap(lock);
     await p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Target the shaman'),{timeout:8000});
     console.log('PASS narrow phone releases chief during Bless',width);
+    await p.evaluate(()=>{
+      const g=window.narrowParty;
+      for(let n=5;n<=9;n++){g.floor.lever=true;g.travel(n);}
+      g.s.ix=3;
+      Object.assign(g.p,{x:29,y:4,pitch:0});
+      g.p.yaw=MacarWorld.bearing(g.p,g.dragon);
+      g.alert(3);
+    });
+    for(const cue of ['Sidestep →','Move forward ↑']){
+      await p.waitForFunction(text=>document.querySelector('#hint').textContent.includes(text),{timeout:8000},cue);
+      await p.evaluate(()=>{
+        const warning=document.querySelector('#hint .warn'),r=warning.getBoundingClientRect();
+        const bar=document.querySelector('#actions').getBoundingClientRect();
+        if(!r.width||r.left<0||r.right>innerWidth||r.bottom>bar.top||warning.scrollWidth>warning.clientWidth+1)
+          throw Error('Clipped dragon exit '+JSON.stringify({r,bar}));
+        window.narrowParty.p.yaw+=Math.PI/2;
+      });
+    }
+    await p.evaluate(()=>{delete window.narrowParty;});
+    console.log('PASS narrow phone dragon exit turns away from the pillar');
   }finally{await p.setViewport(VP.phone);}
 }
 

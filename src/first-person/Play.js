@@ -682,6 +682,39 @@
     }
     return directionArrows[(sector+8)%8];
   }
+  // Each cast owns a fixed cone. Only the player's pose changes the two
+  // clearance rays during its countdown.
+  const lane={};
+  function breathExit(cone,sideways){
+    const {x,y,yaw}=g.p;
+    if(lane.cone!==cone||lane.x!==x||lane.y!==y||lane.yaw!==yaw){
+      lane.cone=cone;lane.x=x;lane.y=y;lane.yaw=yaw;
+      lane.exit=clearBreathExit(cone,sideways);
+    }
+    return lane.exit;
+  }
+  function clearBreathExit(cone,sideways){
+    if(!cone.length)return '';
+    const p=g.p,dx=p.x-cone.x,dy=p.y-cone.y;
+    const sn=Math.sin(cone.yaw),cs=Math.cos(cone.yaw);
+    const slope=(cone.width-cone.mouth)/(2*cone.length);
+    const half=cone.mouth/2+slope*(dx*sn-dy*cs),offset=dx*cs+dy*sn;
+    // Intersect each movement ray with the widening lane. Test the
+    // entire segment at Macar's collision radius, including pillar corners.
+    const clear=yaw=>{
+      const lateral=Math.sin(yaw-cone.yaw);
+      const rate=Math.abs(lateral)-slope*Math.cos(yaw-cone.yaw);
+      if(!(rate>0))return false;
+      const step=(half-Math.sign(lateral)*offset)/rate+.05;
+      const end={x:p.x+Math.sin(yaw)*step,y:p.y-Math.cos(yaw)*step};
+      return g.world.free(end.x,end.y,.29)&&g.world.clear(p,end,.29);
+    };
+    const yaw=p.yaw+(sideways?0:Math.PI/2);
+    const positive=clear(yaw),negative=clear(yaw+Math.PI);
+    if(positive===negative)return '';
+    if(sideways)return positive?'Move forward ↑':'Move back ↓';
+    return positive?'Sidestep →':'Sidestep ←';
+  }
   function lightningCue(){
     const mark=g.galleryStrike;
     const cue=areaCue(mark,'Lightning',g.galleryDanger,'Step out of the circle');
@@ -720,9 +753,15 @@
     }
     if(g.quenched&&g.emberLord?.hp>0)
       return {label:'Water blocks the Ember Lord',style:'arcane'};
-    if(g.dragonBreath)
-      return fireCue(g.dragonBreath,'Dragon fire',g.breathDanger,
-        g.canDodge?'Sidestep or dodge':'Sidestep',a=>g.inBreath(a,g.dragonBreath));
+    if(g.dragonBreath){
+      const cone=g.dragonBreath;
+      // Use the movement axis that crosses the most of the committed lane.
+      const sideways=Math.abs(Math.sin(g.p.yaw-cone.yaw))>Math.SQRT1_2;
+      const inside=g.breathDanger;
+      const exit=inside&&!g.areaProtection?.(cone)&&!g.canDodgeThrough?.(cone)&&breathExit(cone,sideways);
+      const escape=exit||(sideways?'Move forward or back':g.canDodge?'Sidestep or dodge':'Sidestep');
+      return fireCue(cone,'Dragon fire',inside,escape,a=>g.inBreath(a,cone));
+    }
     if(g.galleryStrike)return lightningCue();
     return null;
   }

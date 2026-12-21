@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Dragon breath after turning sideways
+
+BreathHint checks turning across a committed lane on keyboard and touch. The warning switches from sidestepping to forward or backward movement. Check the transition while circling the dragon near a wall.
+
 ## Tracking the chief during Bless
 
 HallOfNames checks the control for releasing a different target before aiming Rune strike at the shaman. On a phone verify the arrow and Release label fit together during the roar.
