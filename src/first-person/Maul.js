@@ -303,6 +303,17 @@
       const ax=a[0]-origin[0],ay=a[1]-origin[1],az=a[2]-origin[2];
       const bx=b[0]-origin[0],by=b[1]-origin[1],bz=b[2]-origin[2];
       const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+      // The authored elliptical rings are parallel; each side quad is
+      // planar. A point on the face gives the same facing as its centroid.
+      // Retain the original centroid test for grazing angles, where roundoff
+      // in the generated vertices could otherwise flip a visible edge.
+      if(contourPaint&&d){
+        const facing=nx*origin[0]+ny*origin[1]+nz*origin[2];
+        if(Math.abs(facing)>1e-12){
+          if(facing<0)mask+=bit;
+          return;
+        }
+      }
       let cx=0,cy=0,cz=0;
       if(d){
         // Side faces are quads. Keep the same summation order and scale

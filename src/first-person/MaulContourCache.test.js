@@ -121,3 +121,26 @@ for(const z of [1.05,1.7]){
   assert.ok(paint.outline.flat(2).every(Number.isFinite));
 }
 console.log('camera-axis forearms retain finite projected geometry');
+
+// Compare fast planar-facing paint to the original centroid diagnostic
+// through wide aims, both motion modes and mixed guard/swing states.
+let planarChecks=0;
+for(let i=0;i<160;i++){
+  const t=i/160;
+  for(const state of [{remaining:timing.duration*t},{blocking:t},
+    {casting:true,remaining:timing.cast*t},{digging:timing.dig*t},
+    {remaining:timing.duration*t,blocking:.7}]){
+    const rig=pose({...state,quiet:i%3===0,rite:i%2,time:i/15,walk:.8,sway:-.7});
+    aimPose(rig,160*Math.sin(i),-80,.35*Math.cos(i),.8);
+    for(let j=0;j<2;j++){
+      const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+      assert.deepEqual(upperArmMesh(elbow,left,false,j).outline,
+        limbOutline(upperArmMesh(elbow,left,true).faces));
+      assert.deepEqual(forearmMesh(hand,elbow,false,j+2).outline,
+        limbOutline(forearmMesh(hand,elbow,true).faces));
+      planarChecks+=2;
+    }
+  }
+}
+assert.equal(planarChecks,3200);
+console.log(planarChecks+' wide-aim planar facing comparisons passed');
