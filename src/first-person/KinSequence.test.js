@@ -49,3 +49,38 @@ for(const hz of [50,60,90,120,144,240])for(const [tie,pair] of [[false,false],[t
     assert.equal(loaded.s.party[0].hp,expected);
   });
 }
+
+for(const hz of [50,60,90,120,144,240])for(const maul of [false,true]){
+  test('Spirit fire shares rolls with a different '+(maul?'maul target':'attacker')+' at '+hz+' Hz',()=>{
+    const g=new Expedition(book,null,()=>.95);
+    g.mobs=[];g.spawn(0,['goblin','goblin'],false);
+    g.s.scout=4;g.s.party[4].up=true;
+    const [front,side]=g.mobs;
+    for(const [i,foe] of g.mobs.entries()){
+      const x=g.p.x+i*1.7,y=g.p.y-1.8;
+      Object.assign(foe,{x,y,sx:x,sy:y,hp:100,max:100,yaw:Math.PI});
+    }
+    g.alert(0);
+    front.cd=maul?5:.185;side.cd=5;
+    g.s.combat.kin=[0,10,10,10,.035];g.locked=side;
+    for(let i=0;i<113;i++)g.tick(.005);
+    g.locked=null;g.p.yaw=0;
+    if(maul){
+      g.strike();
+      assert.equal(g.pendingStrike.target,front);
+    }
+    for(let i=0;i<37;i++)g.tick(.005);
+    const a=g.company[0];
+    assert.equal(a.enemy,side);
+    assert(Math.abs(a.wind-.005)<1e-9);
+    assert(Math.abs((maul?g.pendingStrike.remaining:front.wind)-.015)<1e-9);
+    // Spirit fire misses at 5 ms. The sweep or maul hits at 15 ms.
+    let rolls=0;
+    g.rng=()=>++rolls===1?0:.95;
+    const hp=g.s.party[0].hp;
+    for(let t=0;t<.1-1e-9;t+=1/hz)g.tick(Math.min(1/hz,.1-t));
+    assert.equal(side.hp,100);
+    assert.equal(front.hp,maul?80:100);
+    assert.equal(g.s.party[0].hp,maul?hp:hp-6);
+  });
+}
