@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · When the next object is still out of reach, its approach hint now clears a previous refusal. Test by turning from a searched barrel toward Fendur at the entrance or between the fires, barrels and chest in the Floor V treasury.
+
 21 December · A warning about a guard, searched supplies or a spent or full rune fire clears when you turn to a usable object or face a different restriction. Tested with Fendur landing the last hit after a restored room clear, including a single chest reward. Physical touch verification remains open.
 
 21 December · First-person movement advice clears when Use appears or a guard, searched supply or rune limit explains why Use is unavailable. Desktop and phone simulation covered the chest approach. Check on a physical phone next.
