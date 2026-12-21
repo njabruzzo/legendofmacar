@@ -25,7 +25,10 @@
   // Retire one-shot voices without disconnecting the shared mix buses.
   function retireVoice(oscillator,envelope,after){
     oscillator.onended=()=>{
-      oscillator.disconnect();envelope.disconnect();
+      // An interrupted audio graph can reject one disconnect. Still retire
+      // the envelope and complete the shared panner's voice accounting.
+      try{oscillator.disconnect();}catch{}
+      try{envelope.disconnect();}catch{}
       if(after)after();
     };
   }
@@ -268,7 +271,7 @@
         env.gain.linearRampToValueAtTime(level*volume,t+.004);
         env.gain.exponentialRampToValueAtTime(.0001,t+length*decay);
         if(pan)pending++;
-        retireVoice(o,env,pan?()=>{if(--pending===0)pan.disconnect();}:null);
+        retireVoice(o,env,pan?()=>{if(--pending===0){try{pan.disconnect();}catch{}}}:null);
         o.connect(env).connect(pan||bus);o.start(t);o.stop(t+length*decay+.014);
       }
     }
