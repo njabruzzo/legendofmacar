@@ -1,5 +1,7 @@
 # Current development state
 
+21 December · If a synthesized note fails to start or stop on schedule, the game attempts to stop and disconnect that note while preserving the shared mix. Check recovery after an audio interruption on a phone.
+
 21 December · On portrait touchscreens the held movement stick now shows the maul through two rings. The display stays clear of the left edge without changing drag distance. Boss and landscape controls keep their filled centers. Check backpedaling and sneaking with a physical thumb.
 
 21 December · Interrupted audio cleanup now continues for the brothers’ signals, footsteps, combat effects and chimes when an individual disconnect fails. Check repeated strikes and the answering harp after switching audio devices on a phone.
