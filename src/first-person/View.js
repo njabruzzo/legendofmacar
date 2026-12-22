@@ -793,7 +793,7 @@
         at(u+glint,z+glint,d),at(u-glint,z+glint,d),[1.16,1.63,2.17]);
     }
   }
-  function oreChips(quad,at,remaining){
+  function oreChips(quad,at,remaining,impact){
     const age=.55-remaining;
     // Split both minerals from their sockets. Chips vanish before reaching
     // the floor so there is no suggestion of a second pickup.
@@ -811,11 +811,11 @@
       quad('iron',a,c,tip,tip,blue?[1.8,2.6,3.4]:[2.5,1.8,.95]);
     }
     if(age<.16){
-      const r=.25+age;
-      quad('aura',at(-r,.92-r,.46),at(r,.92-r,.46),at(r,.92+r,.46),at(-r,.92+r,.46),2*(1-age/.16));
+      const r=.25+age,[x,z]=impact;
+      quad('aura',at(x-r,z-r,.46),at(x+r,z-r,.46),at(x+r,z+r,.46),at(x-r,z+r,.46),2*(1-age/.16));
     }
   }
-  function oreSeam(a,quad,at,t,remaining){
+  function oreSeam(a,quad,at,t,remaining,impact){
     // Jagged fracture climbing the rock. Leave the dark pockets behind
     // after mining, with a broken lip around the former mineral deposits.
     for(const [x,z,w,h,lean] of [[-.45,.48,.42,.46,-.13],[.03,.88,.56,.56,.13],[.41,1.44,.44,.57,.12],[-.16,1.28,.31,.37,-.09]]){
@@ -833,7 +833,7 @@
       }
     }
     if(a.spent&&!(remaining>.55)){
-      if(remaining>0)oreChips(quad,at,remaining);
+      if(remaining>0)oreChips(quad,at,remaining,impact);
       return;
     }
     for(const [x,z,r,blue] of [[-.55,.44,.18,0],[-.31,.55,.16,1],[-.14,.82,.24,0],[.15,.92,.23,1],
@@ -1230,10 +1230,12 @@
         const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
         if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t,quiet?0:tm.pixie);
         else{
-          oreSeam(a,quad,at,t,quiet?0:tm.ore);
+          // Hit the upper blue deposit above the landscape action bar.
+          const impact=aspect>1&&!showHero?[-.18,1.36]:[0,.92];
+          oreSeam(a,quad,at,t,quiet?0:tm.ore,impact);
           // Older cached simulations cannot carry the correction into a windup.
           if(a.spent&&!showHero&&!quiet&&typeof g.interruptedOre==='boolean'&&
-              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(0,.92,.46);
+              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(...impact,.46);
         }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);

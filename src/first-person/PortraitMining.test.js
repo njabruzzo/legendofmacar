@@ -48,6 +48,7 @@ function viewport(width,height,layer){
 }
 
 for(const [w,h,yaw,layer] of [[390,844,0],[320,568,0],[390,844,-.1],
+    [1024,768,0,{left:0,top:192,width:1024,height:768}],
     [1280,720,0,{left:0,top:0,width:1280,height:960}],
     [844,390,0,{left:164.602,top:22.142,width:514.797,height:386.094}]]){
   test('Mining contact at '+w+'×'+h+" yaw "+yaw,()=>{
@@ -55,8 +56,8 @@ for(const [w,h,yaw,layer] of [[390,844,0],[320,568,0],[390,844,-.1],
     g.p.yaw+=yaw;
     const render=viewport(w,h,layer);
     const {camera,rig}=render(g);
-    const target=world.offset(ore,ore.d,0,-.46);
-    const delta=[target.x-camera.eye[0],target.y-camera.eye[1],ore.z+.92-camera.eye[2]];
+    const target=world.offset(ore,ore.d,layer?-.18:0,-.46);
+    const delta=[target.x-camera.eye[0],target.y-camera.eye[1],ore.z+(layer?1.36:.92)-camera.eye[2]];
     const dot=axis=>axis.reduce((sum,v,i)=>sum+v*delta[i],0);
     const depth=dot(camera.forward);
     assert(depth>0);
