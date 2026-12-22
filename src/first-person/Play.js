@@ -1275,8 +1275,9 @@
     const count=path.length-1;
     return count+(count===1?' passage':' passages')+' away · Take the '+direction+' exit';
   }
-  function trailClue({ix,wall,open,reader,kind},candle=false){
+  function trailClue({ix,wall,open,reader,kind,pillar},candle=false){
     const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(ix===null&&pillar)return '<p>Only the echo returns. You’ve searched every supply cache on this floor.</p>'+leave;
     if(ix===null&&kind)return '<p>The last note fades. No ore, buried caches or unsearched supplies remain on this floor.</p>'+leave;
     if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
     if(ix===null)return '<p>Dust falls through your fingers. You’ve emptied every vault on this floor.</p>'+leave;
@@ -1300,7 +1301,8 @@
       here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
     const directions=routeHint(ix);
     const route=directions?'<p class="sub">'+directions+'</p>':'';
-    const clue=kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
+    const clue=pillar?'You tap the broken pillar. A faint rattle answers through the stone.':
+      kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
       kind==='dig'?'The stone answers with a hollow knock from beneath the floor.':
       kind==='supplies'?'Something rattles in answer. A store of supplies, perhaps.':
       candle?(here?'The wicks bend toward the braziers in this hall.':'The flames lean as one. A rune still burns nearby.'):traces[g.s.n];
@@ -1716,7 +1718,7 @@
           simple('rest','Rest until dawn · '+meal,'','primary')+
           (arg==='pack'?simple('pack','Back to pack','camp'):'');break;
       }
-      case 'stone':title='The answering stone';eyebrow='Crystal trail · Floor '+roman(s.n);t=trailClue(arg);break;
+      case 'stone':title='The answering stone';eyebrow=(arg.pillar?'Broken pillar':'Crystal trail')+' · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
       case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':
@@ -1789,7 +1791,7 @@
           '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
-          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound the glowing crystals to trace ore, buried caches or supplies. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'resetChanged':
         title='Expedition unchanged';
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
@@ -2089,7 +2091,8 @@
     // Only compare prompts inside the same room. Both flames share one rune.
     if(!previous||promptFloor!==g.s.n||promptRoom!==g.s.ix)return false;
     const current=g.nearby();
-    return current&&current.act!==previous.act;
+    return current&&(current.act!==previous.act||
+      current.act==='stone'&&current.name!==previous.name);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){
@@ -2800,11 +2803,25 @@
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
     if(e.pointerType==='pen'&&e.buttons!=null){
-      // A barrel press during a look drag must never become a tip tap.
-      if(e.pointerId===turn?.id&&e.button===2&&(e.buttons&2))turn.guarded=true;
+      // The tip owns look and the barrel owns Block. Either can lift first.
+      if(e.pointerId===turn?.id){
+        if(e.button===2&&(e.buttons&3)===3){
+          turn.guarded=true;
+          if(blockPointer==null){
+            mouse.touchGuard=false;
+            pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
+          }
+        }
+        if(!(e.buttons&1)){
+          finishChordLook(e);
+          turn=null;
+        }
+        if(e.pointerId===blockPointer&&!(e.buttons&2)){
+          finishGuard(e.pointerId,!e.buttons||e.button!==2);
+        }
+      }
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
-        if(e.pointerId===turn?.id)finishChordLook(e);
         if(e.pointerId===blockPointer)finishGuard(e.pointerId,e.buttons===0||e.button!==(ownerButton===2?2:0));
         up(e);
         return;
@@ -2953,9 +2970,9 @@
   // Losing capture alone does not mean the finger has lifted.
   function releaseLostPointer(e){
     if(e.pointerId==null)return;
-    // A missed chord release can leave the other mouse button held.
+    // A missed chord release can leave the other mouse or pen button held.
     // Cancel only the missing button, without turning a lost drag into a tap.
-    if(e.pointerType==='mouse'&&e.buttons>0){
+    if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.buttons>0){
       if(!(e.buttons&1)){
         if(attackPointer===e.pointerId){mouse.attack=false;attackPointer=null;}
         if(turn?.id===e.pointerId)turn=null;

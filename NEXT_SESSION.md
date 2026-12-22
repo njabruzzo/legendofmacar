@@ -1,5 +1,11 @@
 # Resume development
 
+Pen controls · codex/pen-drag-block lets a stylus barrel button block during tip look. Check both release orders, hover, cancellation and concurrent touch guard on physical pen hardware.
+
+Sounding forks · codex/pillar-inlay adds a bronze fork to each broken pillar. Aim at the fork or the stone. In West Cut check both clues beside the crystal, including rapid turns with touch Use. Recheck close framing behind Macar and mobile frame times on physical hardware.
+
+Supply trail · Check broken pillars in the Supply Niche and on later floors. A direct tap locates the nearest unsearched supplies. Verify the local search and compass on physical touch devices. In the Deep Seam, facing the west crystal with Fendur behind you should sound the crystal.
+
 Save recovery · #1253 checks intact autosaves and checkpoints before salvaging an expedition with a damaged remains list. Verify Sealed Treasury loot and a second reload on physical devices. Keep original bytes archived and check the paused warning when storage is full.
 
 Map opening · codex/survey-focus keeps the current room and arrow together on short screens and leaves Close reachable. Near passage midpoints both columns leave room for the arrow. Wrapped labels that cover it move together. Recheck Far East Den and North East Goblins at 320×480 with enlarged text, pin removal and mid-swing resume on physical hardware.

@@ -2,7 +2,7 @@
  * tapestries and reliefs have their own fitted UVs. Heights follow the plan. */
 (function(root){
   'use strict';
-  const {axes,stride,gap,offset,dist}=root.MacarWorld;
+  const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
   function batches(masonry=false){
     const groups=new Map();
     function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
@@ -69,6 +69,33 @@
     return {quad,shadedQuad,finish,model};
   }
   const point=(p,z)=>[p.x,p.y,z];
+  // A bronze sounding fork is wedged in the high end of the broken shaft.
+  // It stays in place when local supplies run out, unlike the cask seals.
+  function soundingFork(quad,item,z){
+    const cs=Math.cos(item.angle),sn=Math.sin(item.angle);
+    const anchor=forkAnchor(item);
+    const point=(u,v,h)=>[anchor.x+item.h*(v*cs-u*sn),
+      anchor.y+item.h*(v*sn+u*cs),z+item.h*h];
+    const bronze=1.07,edge=1.42,patina=.58,enamel=[.64,1.54,1.72];
+    function bar(u,h,r,x,y,w,metal=bronze){
+      const end=(a,b,c)=>[[a-c,-c,b],[a+c,-c,b],[a+c,c,b],[a-c,c,b]].map(p=>point(...p));
+      const low=end(u,h,r),high=end(x,y,w);
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        quad('gold',low[i],low[j],high[j],high[i],i%2?metal:patina,.32,Math.min(1,(y-h)*4),.34,.1);
+      }
+      quad('gold',...high,edge);
+    }
+    bar(0,.86,.084,0,1.03,.061);
+    bar(0,1.03,.088,0,1.07,.088,edge);
+    for(const side of [-1,1]){
+      const x=.125*side;
+      bar(0,1.06,.04,x,1.17,.038);
+      bar(x,1.17,.038,x,1.37,.028);
+      bar(x,1.37,.04,x,1.42,.04,enamel);
+      bar(x,1.42,.04,x,1.48,.005);
+    }
+  }
   // Each searchable cask shares the same removable seal batch. Match
   // the eight tapered staves so the inlay stays flush from every approach.
   function supplySeal(quad,item,z){
@@ -373,6 +400,7 @@
       }
       for(const item of a.props){
         if(item.name)model(item.name,item,z,item.h,item.angle);
+        if(item.name==='Column_Broken')soundingFork(quad,item,z);
         shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
         if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
       }
