@@ -88,6 +88,7 @@
     return record(m)&&(m.key==null||typeof m.key==='string')&&
       (m.name==null||typeof m.name==='string');
   }
+  const roomMaps=['open','vaults','traps','awake'];
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
@@ -107,7 +108,7 @@
     return Object.values(s.floors).every(f=>record(f)&&
       ['visited','searched','cleared','looted'].every(k=>Array.isArray(f[k]))&&
       // Legacy slots can omit these maps. Primitives throw on the first room update.
-      ['open','vaults','traps','awake'].every(k=>f[k]==null||typeof f[k]==='object')&&
+      roomMaps.every(k=>f[k]==null||typeof f[k]==='object')&&
       (f.remains==null||Array.isArray(f.remains))&&
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(validFoe)))&&
       record(s.floors[s.n]);
@@ -153,12 +154,19 @@
   }
   // Only try this after every intact save has failed. Decode a fresh copy
   // so recovery can archive the original and preserve embedded retry history.
-  function repairRemains(raw){
+  function repairFloorData(raw){
     const state=decode(raw);
     if(!record(state?.floors))return null;
     let repaired=false;
     for(const floor of Object.values(state.floors)){
-      if(record(floor)&&floor.remains!=null&&!Array.isArray(floor.remains)){
+      if(!record(floor))continue;
+      for(const key of roomMaps){
+        if(floor[key]!=null&&typeof floor[key]!=='object'){
+          floor[key]={};
+          repaired=true;
+        }
+      }
+      if(floor.remains!=null&&!Array.isArray(floor.remains)){
         floor.remains=[];
         repaired=true;
       }
@@ -185,7 +193,7 @@
       let repaired=false;
       if(!restored){
         for(const source of [raw,safeRaw]){
-          const candidate=repairRemains(source);
+          const candidate=repairFloorData(source);
           if(!candidate)continue;
           restored=loadState(candidate);
           if(restored){
@@ -209,7 +217,7 @@
             localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
-        if(repaired)message='Recovered your expedition without damaged remains. '+(preserveSave?
+        if(repaired)message='Recovered your expedition. Damaged room records were reset. '+(preserveSave?
           'Autosave is paused to protect the original. Save a checkpoint.':'The original save was retained.');
         else if(preserveSave)message=restored?
           'Recovered a backup. Autosave is paused to protect the original. Save a checkpoint.':
