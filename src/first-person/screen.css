@@ -648,6 +648,42 @@ dialog.speech{width:min(570px,94vw)}
   .battle.giant #party{top:max(25vh,calc(9.5vh + 136px))}
 }
 
+/* Keep a named foe below the tools. On a short screen let a wrapped
+   warning or rune ward move the party and damage notice down together. */
+@media (orientation:portrait){
+  .battle.touch:not(.giant) #hud:has(#focus > .enemy){
+    display:grid;grid-template-rows:minmax(max(25vh,9.5vh + 128px),max-content) 1fr
+  }
+  .battle.touch:not(.giant) #focus:has(> .enemy){
+    --tools-end:calc(max(2.3vh,env(safe-area-inset-top)) + var(--tool-size));
+    position:static;transform:none;grid-area:1/1;place-self:start center;
+    margin-block:max(9.5vh,var(--tools-end) + 4px) 4px
+  }
+  .battle.touch:not(.giant) #hud:has(#focus > .enemy) :is(#party,#notice){grid-row:2;top:0}
+  @media (max-height:960px){
+    .battle.touch:not(.giant) #focus:has(> .enemy){width:min(94vw,420px);max-width:none}
+    .battle.touch:not(.giant) #focus .enemy{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+      column-gap:4px;padding:1px 5px;background:#090c10cf
+    }
+    .battle.touch:not(.giant) #focus :is(h2,.hp,.numbers){grid-column:1;margin:0}
+    .battle.touch:not(.giant) #focus h2{font-size:15px;line-height:1.05;letter-spacing:0}
+    .battle.touch:not(.giant) #focus .numbers{font-size:11px;line-height:1.1;padding:1px 0;letter-spacing:-.25px}
+    .battle.touch:not(.giant) #focus button{
+      grid-area:1/2/4;min-height:44px;max-width:5em;padding:0;font-size:12px
+    }
+    .battle.touch:not(.giant) #focus .enemy + .warn{max-width:100%;padding:0 3px 3px;line-height:1.05}
+    .battle.touch:not(.giant) #focus .enemy + .warn span{font-size:1em}
+  }
+  @media (max-height:567px){
+    /* One row of companions leaves room for the stick below enlarged text. */
+    .battle.touch:not(.giant) #hud:has(#focus > .enemy) #party{
+      grid-template-columns:repeat(4,calc(var(--face) * .77 + 3px));column-gap:2px
+    }
+    .battle.touch:not(.giant) #hud:has(#focus > .enemy) .captain strong{display:none}
+  }
+}
+
 /* On short portrait screens a tap on the resting stick can snap to Strike
    or Use. Reserve a thumb-sized space between companions and the prompt. */
 @media (orientation:portrait) and (max-height:480px),
