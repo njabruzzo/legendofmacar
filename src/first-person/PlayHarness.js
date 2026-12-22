@@ -41,5 +41,7 @@ module.exports=async function bootPlay({coarse=false,audio={},firstDrawError,loc
     return {startupFailure,document,elements,listeners};
   }
   assert.ok(elements.loading.hidden&&game&&step,'game booted');
-  return {view:ctx.MacarView,get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms)};
+  return {view:ctx.MacarView,get game(){return game;},document,elements,listeners,frame:(ms=50)=>step(now+=ms),
+    // Supply an absolute RAF timestamp without changing the performance clock.
+    frameAt:timestamp=>step(timestamp)};
 };
