@@ -1842,9 +1842,9 @@
       }
       if(lateral&&best.act==='panel')return best;
       if(questFallback){
-        // A direct look at a candle beats a brother selected only by proximity.
+        // Directly aimed kin already won above. An assisted target can yield to a candle.
         if(!this.s.combat){
-          const candle=best.dormant&&diff>=useAngle&&!this.hostile(this.room)&&this.candleInReach(aimed);
+          const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);

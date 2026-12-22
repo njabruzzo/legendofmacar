@@ -15,7 +15,9 @@ function atStand(pose={x:29.22,y:61.38,yaw:0}){
   return g;
 }
 
+const northOfStand={x:30,y:59,yaw:-3*Math.PI/4};
 for(const [position,pose] of [
+  ['in front of',northOfStand],
   ['behind', {x:29.22,y:61.38,yaw:0}],
   ['beside', {x:30.3,y:61.9,yaw:-0.47116626431311115}]
 ]){
@@ -34,6 +36,14 @@ for(const [position,pose] of [
     assert.equal(g.revivals[0].art,'fendur');
   });
 }
+
+test('Turning from the stand toward Fendur restores assisted awakening outside direct aim',()=>{
+  const g=atStand(northOfStand),body=g.items.find(o=>o.act==='fendur');
+  g.face(-.149);
+  assert.equal(g.nearby()?.act,'candle');
+  g.face(-.002);
+  assert.equal(g.nearby(),body);
+});
 
 test('Off-axis candle keeps the close brother available',()=>{
   const g=atStand();
