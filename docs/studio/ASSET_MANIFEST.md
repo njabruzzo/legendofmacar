@@ -5,8 +5,8 @@ Reserve IDs below. Append a version per candidate with source, creator, tool/mod
 |ID|Candidate|Owner|State|
 |---|---|---|---|
 |ENT-01 A/B/C|Entrance lighting|Gemini|Requested in brief|
-|KIN-01|Fallen and awakened lineup|Gemini|Requested in brief|
-|MAUL-01|Two-hand grip study|Gemini|Requested in brief|
+|KIN-01|Existing fallen and awakened captures|QA|Requested in brief|
+|MAUL-01|Existing maul lighting comparison|QA|Requested in brief|
 |ORC-01|Melee motion comparison|Cursor|Requested in brief|
 |OST-01|Alternate synchronized pair|Codex|Design only|
 
