@@ -1278,6 +1278,7 @@
   }
   function trailClue({ix,wall,open,reader,kind,pillar},candle=false){
     const leave=simple('close',coarse?'Leave':'Leave · E');
+    if(kind==='traded')return '<p>The sand lies still. Noz has the bronze tooth. The stone jaws in the Hourglass Vault are empty.</p>'+leave;
     if(ix===null&&pillar)return '<p>Only the echo returns. You’ve searched every supply cache on this floor.</p>'+leave;
     if(ix===null&&kind)return '<p>The last note fades. No ore, buried caches or unsearched supplies remain on this floor.</p>'+leave;
     if(ix===null&&candle)return '<p>The flames burn steady. Every brazier on this floor has given up its rune.</p>'+leave;
@@ -1289,7 +1290,9 @@
     const guarded=known&&act&&g.interactionGuarded?.(act,ix);
     const warning=here?'Clear the hall first.':'When you arrive, clear the hall first.';
     const name=attr(mapName(ix));
-    const hint=kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
+    const hint=kind==='bronze'?'Pry the bronze tooth from the stone jaws. Noz pays 50 gold for it.':
+      kind==='noz'?'Find Noz at camp and sell him the bronze tooth for 50 gold.':
+      kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
       kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
       candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
@@ -1302,7 +1305,9 @@
       here||pinned?'':simple('pin',g.floor.pin!=null?'Replace compass marker':'Mark on compass',ix,'primary');
     const directions=routeHint(ix);
     const route=directions?'<p class="sub">'+directions+'</p>':'';
-    const clue=pillar?'You tap the broken pillar. A faint rattle answers through the stone.':
+    const clue=kind==='bronze'?'A line etched in the glass reads, “North through the arch, a tooth no curse can claim.”':
+      kind==='noz'?'Beneath the outline of a tooth, a merchant has scratched his name and price.':
+      pillar?'You tap the broken pillar. A faint rattle answers through the stone.':
       kind==='ore'?'A high, clear note rings back from a vein of starmetal.':
       kind==='dig'?'The stone answers with a hollow knock from beneath the floor.':
       kind==='supplies'?'Something rattles in answer. A store of supplies, perhaps.':
@@ -1719,7 +1724,13 @@
           simple('rest','Rest until dawn · '+meal,'','primary')+
           (arg==='pack'?simple('pack','Back to pack','camp'):'');break;
       }
-      case 'stone':title='The answering stone';eyebrow=(arg.pillar?'Broken pillar':'Crystal trail')+' · Floor '+roman(s.n);t=trailClue(arg);break;
+      case 'stone':
+        if(['bronze','noz','traded'].includes(arg.kind)){
+          title='The King’s hourglass';eyebrow='King Hall · Floor '+roman(s.n);
+        }else{
+          title='The answering stone';eyebrow=(arg.pillar?'Broken pillar':'Crystal trail')+' · Floor '+roman(s.n);
+        }
+        t=trailClue(arg);break;
       case 'candle':title='Candlelight';eyebrow='Rune trail · Floor '+roman(s.n);t=trailClue(arg,true);break;
       case 'remains':title='Among the bones';eyebrow='Vault trail · Floor '+roman(s.n);t=trailClue(arg);break;
       case 'speech':

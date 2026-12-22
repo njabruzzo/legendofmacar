@@ -1009,9 +1009,14 @@
       const x=o.x,y=o.y;
       quad('shade',[x-r,y+s,z],[x+r,y+s,z],[x+r,y-s,z],[x-r,y-s,z]);
     }
-    // Keep the exit readable even when the fleeing King is out of frame.
-    if(g.goblinKing?.flee)for(const mark of mesh.hourglasses||[]){
-      if(visible(mark,16))card('glare',mark,mark.z-.61,1.22,.88,1.36);
+    // Light the rims against the torches without bleaching the sand between them.
+    const fleeing=g.goblinKing?.flee;
+    if(fleeing||(g.area?.hourglasses&&g.interactionGuarded?.('hourglass')===false)){
+      for(const mark of mesh.hourglasses||[]){
+        if(!visible(mark,16))continue;
+        card('aura',mark,mark.z+.18,.34,.77,fleeing?1.38:.42);
+        if(fleeing)card('aura',mark,mark.z-.52,.34,.77,1.38);
+      }
     }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
     for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){

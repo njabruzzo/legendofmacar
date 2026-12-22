@@ -22,7 +22,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
-  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash']);
+  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash','hourglass']);
   const guidedLandmarks=new Set(['chest','pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
@@ -251,6 +251,13 @@
         for(const x of [-k,k])for(const y of [-k,k])a.posts.push({x:a.x+x,y:a.y+y,r:hall ? .54:.4});
       }
       a.props=[];
+      // The King’s escape arch faces north. Keep the read targets on the
+      // inlaid glass, inset from the wall, outside the walking lane.
+      if(n===2&&r.id==='king-hall'&&g.rooms[exits[0]]?.id==='hourglass-vault'){
+        a.hourglasses=[-1,1].map(side=>({
+          ...offset(a,0,side*(gap+.24),size-.46),z:a.z+1.92,r:0
+        }));
+      }
       if(['forge','throne','vault'].includes(scene)){
         // Leave each boss and escort a clear approach past the bone pile.
         const spread=boss?3.2:2.16;
@@ -1835,6 +1842,11 @@
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed);
       if(best)return crystal||best;
+      if(this.area.hourglasses&&!this.interactionGuarded('hourglass')){
+        const glass=this.area.hourglasses.find(o=>p.y>o.y&&
+          Math.abs(angle(bearing(p,o)-p.yaw))<.15&&this.canReachProp(o));
+        if(glass&&!this.approach())return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
+      }
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
@@ -2001,6 +2013,13 @@
         this.s.focus++;
         this.fx.magic=this.fx.brazier=true;
         this.say('The marks fade from both flames. One rune restored.');
+        return;
+      }
+      if(item.act==='hourglass'){
+        const vault=this.rooms[this.area.exits[0]];
+        const buyer=this.s.flags.bronze&&this.rooms.find(r=>r.action==='noz');
+        this.fx.stone=buyer?{kind:'noz',ix:buyer.ix}:
+          this.active(vault)==='bronze'?{kind:'bronze',ix:vault.ix}:{kind:'traded',ix:null};
         return;
       }
       if(item.act==='stone'){
