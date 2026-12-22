@@ -154,9 +154,12 @@
   }
   // Only try this after every intact save has failed. Decode a fresh copy
   // so recovery can archive the original and preserve embedded retry history.
-  function repairFloorData(raw){
+  function repairAutosave(raw){
     const state=decode(raw);
     if(!record(state?.floors))return null;
+    // The chronicle is display history. Objectives and inventory live elsewhere.
+    const lostHistory=!Array.isArray(state.log);
+    if(lostHistory)state.log=[];
     let repaired=false;
     for(const floor of Object.values(state.floors)){
       if(!record(floor))continue;
@@ -171,7 +174,9 @@
         repaired=true;
       }
     }
-    return repaired?state:null;
+    if(!repaired&&!lostHistory)return null;
+    const reset=lostHistory?(repaired?'Chronicle and room records':'Chronicle'):'Room records';
+    return {state,reset};
   }
   function startExpedition(){
     const game=new Expedition(book);
@@ -190,14 +195,14 @@
       const bothRejected=!restored&&raw!==null&&safeRaw!==null;
       const rejected=raw??(restored?null:safeRaw);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
-      let repaired=false;
+      let reset='';
       if(!restored){
         for(const source of [raw,safeRaw]){
-          const candidate=repairFloorData(source);
+          const candidate=repairAutosave(source);
           if(!candidate)continue;
-          restored=loadState(candidate);
+          restored=loadState(candidate.state);
           if(restored){
-            selected=candidate;fromCheckpoint=false;repaired=true;
+            selected=candidate.state;fromCheckpoint=false;reset=candidate.reset;
             break;
           }
         }
@@ -217,7 +222,7 @@
             localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
-        if(repaired)message='Recovered your expedition. Damaged room records were reset. '+(preserveSave?
+        if(reset)message='Recovered your expedition. '+reset+' reset. '+(preserveSave?
           'Autosave is paused to protect the original. Save a checkpoint.':'The original save was retained.');
         else if(preserveSave)message=restored?
           'Recovered a backup. Autosave is paused to protect the original. Save a checkpoint.':
