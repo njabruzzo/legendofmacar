@@ -1209,13 +1209,14 @@
         shadow(a,a.z+.023,.98,.74);
         model(a.act==='vault'?'Chest_gold':'Chest',a,a.z,1,1.48);
         card('glare',a,a.z+.24,1.33,1.49,.51,-.06);
-      }else if(a.act==='crown'||a.act==='tooth'||a.act==='bronze'){
+      }else if(a.act==='crown'||a.act==='tooth'||a.act==='bronze'||a.act==='emptyAltar'){
         // Keep the jaws in place when the crown gives way to the tooth.
         const crowned=a.act==='crown',bronze=a.act==='bronze';
-        const height=bronze?k:1.28,scale=height/1.28;
+        const height=crowned?1.28:k,scale=height/1.28;
         const size=(crowned?.83:.31)*scale,base=a.z+(crowned?.87:.26)*scale;
         shadow(a,a.z+.025,.95*scale,.41*scale);
-        card('altar',a,a.z-.044,height,height,1.04);
+        card('altar',a,a.z-.044,height,height,a.spent?[.66,.68,.72]:1.04);
+        if(a.spent)continue;
         // The trade tooth catches copper light without the cursed relic's pulse.
         const glow=bronze?.32:quiet?.65:.65+.13*Math.sin(t*3);
         card('glare',a,base-size*.25,size*1.5,size*1.5,glow,.012);

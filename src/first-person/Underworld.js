@@ -1193,6 +1193,10 @@
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='ritual'?this.altarPrompt():
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(r.action==='crown'||r.action==='tooth'||r.action==='bronze'){
+          // active() already accounts for carried, traded and returned teeth.
+          // Leave only scenery, with no target or new collision footprint.
+          out.push({...a.anchor,ix:a.ix,z:a.z,h:r.action==='bronze'?1.4:1.28,act:'emptyAltar',spent:true});
         }else if(r.action==='eggs'&&f.looted.includes(a.ix)){
           out.push({...a.anchor,ix:a.ix,z:a.z,h:.25,act:'emptyNest',spent:true});
         }else if(a.anchor.d!=null&&(r.action==='pixie'?this.s.flags.dust:f.looted.includes(a.ix))){
@@ -1759,7 +1763,9 @@
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
-      if(diff<useAngle)return best;
+      // Keep a directly aimed brother. Wider assistance must not wake him
+      // when the player is looking straight at supplies in the same room.
+      if(diff<useAngle&&(!best.dormant||diff<.15))return best;
       if(lateral&&!questFallback&&best.act!=='panel')return best;
       if(best?.act==='trap'&&direct&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
@@ -1788,7 +1794,7 @@
       if(questFallback){
         // A direct look at a candle beats a brother selected only by proximity.
         if(!this.s.combat){
-          const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
+          const candle=best.dormant&&diff>=useAngle&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
