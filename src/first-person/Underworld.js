@@ -1084,8 +1084,9 @@
       delete this.s.eye;this.s.combat=null;this.reload();
     }
     face(dx,dy=0){
-      this.p.yaw=angle(this.p.yaw+dx);
-      this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
+      // Ignore a damaged pointer axis without discarding the other axis.
+      if(Number.isFinite(dx))this.p.yaw=angle(this.p.yaw+dx);
+      if(Number.isFinite(dy))this.p.pitch=clamp(this.p.pitch+dy,-1.08,1.05);
       this.s.dir=cardinalIndex(this.p.yaw);
     }
     // Match the encounter panel before widening acquisition for a key press.
@@ -3484,6 +3485,14 @@
     }
     tick(dt,input={}){
       if(this.s.dead||this.s.won){this.pendingStrike=null;return;}
+      // Controller faults must not poison movement or turn integration.
+      // Preserve the caller's input and avoid a copy on ordinary frames.
+      if(!Number.isFinite(input.side??0)||!Number.isFinite(input.forward??0)||
+        !Number.isFinite(input.turn??0)||!Number.isFinite(input.tilt??0)){
+        input={...input,side:Number.isFinite(input.side)?input.side:0,
+          forward:Number.isFinite(input.forward)?input.forward:0,
+          turn:Number.isFinite(input.turn)?input.turn:0,tilt:Number.isFinite(input.tilt)?input.tilt:0};
+      }
       this.fx={};this.message='';
       // Resolve movement and earlier contacts up to the next field transition.
       // Share feedback across both intervals and sample attack only once.

@@ -2609,6 +2609,10 @@
   });
   game.addEventListener('contextmenu',e=>e.preventDefault());
   function look(dx,dy,touch=false){
+    // Reject faulty deltas before they can release a tracked foe.
+    if(!Number.isFinite(dx))dx=0;
+    if(!Number.isFinite(dy))dy=0;
+    if(!dx&&!dy)return;
     const scale=(touch ? .0058:.00235)*({Slow:.63,Fast:1.53}[opts.speed]||1);
     if(g.locked){
       // Use net motion within this drag or pointer-lock sweep. A mouse

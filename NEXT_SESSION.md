@@ -1,5 +1,7 @@
 # Resume development
 
+Input recovery · #1261 on codex/finite-movement-look-input ignores damaged movement and camera axes independently. Check pointer tracking through a bad sample, then turn, strike and search the barrel beside Talpor. Physical controllers remain unverified.
+
 Visible props · codex/prop-feedback keeps the stone altar after tooth pickup. Check the Chapel of Teeth, bronze trade and a returned tooth after reload. In the Deep Seam face the short barrel beside Talpor, search once and turn to awaken him. Verify both actions on a physical touchscreen.
 
 Journey’s end · codex/compact-journeys-end keeps both victory actions visible at 320×568. Chromium touch emulation verified seven strikes, reload and checkpoint cancellation without scrolling. Recheck enlarged text and safe-area scrolling on physical phones.

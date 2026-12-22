@@ -89,3 +89,20 @@ for(const pointerType of ['touch','mouse']){
     assert.ok(Math.abs(g.p.yaw-trackedYaw-2*step*(pointerType==='touch'?.0058:.00235))<1e-9);
   });
 }
+
+test('A damaged pointer axis cannot break tracking or swallow the good axis',async()=>{
+  const {game:g,document,elements,listeners:l,orc}=await tracked();
+  document.pointerLockElement=elements.game;
+  l.mousemove({movementX:NaN,movementY:8});
+  l.mousemove({movementX:'50',movementY:Infinity});
+  assert.equal(g.locked,orc);
+  assert.equal(g.p.yaw,0);
+  assert.equal(g.p.pitch,0);
+  l.mousemove({movementX:0,movementY:18});
+  assert.equal(g.locked,null);
+  assert.equal(g.p.yaw,0);
+  assert.ok(Math.abs(g.p.pitch+26*.00235)<1e-9);
+  l.mousemove({movementX:30,movementY:-Infinity});
+  assert.ok(Math.abs(g.p.yaw-30*.00235)<1e-9);
+  assert.ok(Math.abs(g.p.pitch+26*.00235)<1e-9);
+});
