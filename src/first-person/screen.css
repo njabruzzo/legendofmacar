@@ -496,7 +496,8 @@ dialog{touch-action:pan-y;cursor:auto}
   .touch{
     --landscape-inset:env(safe-area-inset-left,0px);
     --stick-x:max(16vw,var(--landscape-inset) + 36px);
-    --hud-left:max(var(--edge),var(--landscape-inset))
+    --hud-left:max(var(--edge),var(--landscape-inset));
+    --hud-right:max(var(--edge),env(safe-area-inset-right))
   }
   .touch #stick{left:var(--stick-x)}
   /* Keep Strike 16px beyond the 36px stick radius and Dodge clear of
@@ -528,11 +529,13 @@ dialog{touch-action:pan-y;cursor:auto}
   .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
   /* Keep enlarged arrival and recovery text above the lone Awaken button. */
   .touch:not(.battle) #prompt:has(> .awaken:only-child) + #notice.arrival{
-    right:max(var(--edge),env(safe-area-inset-right));padding:1px 4px;line-height:1
+    right:var(--hud-right);padding:1px 4px;line-height:1
   }
-  /* Allow for the notice's 28vw width and the same right inset. */
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) .bearing{
-    margin-right:max(0px,50% - 22vw + max(var(--edge),env(safe-area-inset-right)) + 4px)
+  /* Up to 840px the dial offsets below also account for the notice. */
+  @media (width > 840px){
+    .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) .bearing{
+      margin-right:max(0px,50% - 22vw + var(--hud-right) + 4px)
+    }
   }
   .touch:not(.battle) #quest{font-size:11px;line-height:1.05;max-width:max(30vw,162px);letter-spacing:0}
   .touch:not(.battle) #party{margin-top:2px;gap:4px}
@@ -755,34 +758,48 @@ dialog.speech{width:min(570px,94vw)}
   .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
 }
 
-/* Keep the two-line title and the moving compass diamond clear of each other and the four tools. */
-@media (orientation:landscape) and (min-width:480px) and (width < 640px) and (min-height:280px) and (max-height:580px){
-  /* Leave 119px for text, adding the 27px crest and 7px gap from 540px up. */
-  .touch:not(.battle) #hud{--place-width:153px}
+/* Keep the title and the moving compass diamond clear of each other and the four tools. */
+@media (orientation:landscape) and (min-width:480px) and (max-width:840px) and (min-height:280px) and (max-height:580px){
+  /* At 640px the crest and a single enlarged room name fit side by side.
+     Centre the usual dial where possible, moving it only to clear the title. */
+  .touch:not(.battle) #hud{--place-width:224px;--dial-width:max(200px,28vw)}
+  .touch:not(.battle) #compass i{top:-3px}
+  @media (width < 640px){
+    /* A two-line name needs 119px, plus the 27px crest and 7px gap. */
+    .touch:not(.battle) #hud{--place-width:153px;--dial-width:100vw}
+    .touch:not(.battle) #place h1{font-size:14px}
+    .touch:not(.battle) #compass .wind{font-size:14px}
+    .touch:not(.battle) #compass i{top:-2px}
+    @media (height < 350px){
+      .touch:not(.battle) #place h1{font-size:13px}
+    }
+  }
   @media (width < 540px){
     .touch:not(.battle) #hud{--place-width:119px}
     .touch:not(.battle) #place .crest{display:none}
   }
   .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top));max-width:var(--place-width)}
   .touch:not(.battle) #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
-  .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;line-height:1;margin-top:2px}
-  @media (height < 350px){
-    .touch:not(.battle) #place h1{font-size:13px;margin-top:1px}
+  .touch:not(.battle) #place h1{letter-spacing:0;line-height:1}
+  @media (min-height:350px){
+    .touch:not(.battle) #place h1{margin-top:2px}
   }
   /* Allow 9px beyond the title and 146px tools for the rotated diamond. */
   .touch:not(.battle) #compass{
-    --dial-left:calc(var(--hud-left) + var(--place-width) + 9px);
-    --dial-right:calc(max(var(--edge),env(safe-area-inset-right)) + 155px);
+    --dial-left:max(var(--hud-left) + var(--place-width) + 9px,50vw - var(--dial-width) / 2);
+    --dial-right:max(var(--hud-right) + 155px,100vw - var(--dial-left) - var(--dial-width));
     left:var(--dial-left);right:var(--dial-right);width:auto;transform:none
   }
   .touch:not(.battle) #compass .tick{display:none}
-  .touch:not(.battle) #compass i{top:-2px}
-  .touch:not(.battle) #compass .wind{font-size:14px}
   .touch:not(.battle) #compass .bearing{
     margin-left:calc(var(--hud-left) + max(30vw,162px) + 4px - var(--dial-left));
     margin-right:calc(30.5vw + 4px - var(--dial-right))
   }
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) #compass .bearing{margin-right:calc(28vw - 151px)}
+  /* Turning away hides Awaken before the arrival message disappears. */
+  .touch:not(.battle) #notice.arrival{right:var(--hud-right)}
+  .touch:not(.battle) #hud:has(#notice.arrival:not([hidden])) #compass .bearing{
+    margin-right:calc(28vw + var(--hud-right) + 4px - var(--dial-right))
+  }
 }
 
 /* The first-person maul uses a fixed 4:3 canvas. */
@@ -864,16 +881,16 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Keep Awaken inside the original swing clearance and 16px beyond the
    stick. Leave the movement hint its own line above the action bar. */
-@media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:350px){
+@media (orientation:landscape) and (min-width:480px) and (width < 640px) and (min-height:350px) and (max-height:580px){
   .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint:not(:has(*)){
     left:calc(50% + env(safe-area-inset-left) / 2);
     line-height:1.1;
     /* When the home indicator takes the last line, move the hint into
-       the gap between the reticle and the 34px button. */
+       the gap between the reticle and the button. */
     --hint-bottom:calc(var(--action-bottom) + var(--tile) + 21px);
     --lift:calc(41vh + 4px - var(--hint-bottom));
     @supports (bottom:round(up,1px,2px)){
-      bottom:calc(var(--hint-bottom) + round(up,max(0px,54px - var(--lift)),var(--lift)))
+      bottom:calc(var(--hint-bottom) + round(up,max(0px,var(--hint-clearance,54px) - var(--lift)),var(--lift)))
     }
   }
   .touch:not(.battle) #prompt:has(> .awaken:only-child){
@@ -882,6 +899,12 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #prompt > .awaken:only-child{
     min-height:clamp(34px,41vh - var(--action-bottom) - var(--tile) - 45px,41px);
     font-size:15px;padding:.15em .55em;letter-spacing:0;line-height:1.1
+  }
+  @media (min-width:540px){
+    /* Reserve 44px for Awaken and 20px for the movement line. */
+    .touch:not(.battle) #hud{--hint-clearance:64px}
+    .touch:not(.battle) #prompt > .awaken:only-child{min-height:44px;font-size:16px}
+    .touch:not(.battle) #prompt:has(> .awaken:only-child) + #notice.arrival{padding:1px 4px;line-height:1}
   }
   .touch:not(.battle) #prompt > .awaken:only-child:before,
   .touch:not(.battle) #prompt > .awaken:only-child:after{transform:rotate(45deg) scale(.5)}

@@ -630,6 +630,7 @@ async function checkPausedAwakening(base,browser){
   try{
     const p=await ctx.newPage(),id='legendofmacar.underworld.book1.v2';
     const sizes=[[480,280,{right:44,bottom:34}],[480,320],[640,320],
+      [640,349,{right:59,bottom:34}],[640,350,{right:59,bottom:34}],
       [320,450,{top:44,bottom:34}],[320,480],[320,480,{top:44}]];
     const viewport=(width,height)=>({...VP.phone,width,height,deviceScaleFactor:1});
     await p.setViewport(viewport(...sizes[0]));
@@ -676,9 +677,12 @@ async function checkPausedAwakening(base,browser){
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3);
     if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
       throw Error('Awakening overwrote a protected save');
-    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 320×450 and 320×480 with 125% text');
+    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 640×349, 640×350, 320×450 and 320×480 with 125% text');
     await checkLandscapeStick(p,session);
-    const headers=[[480,280],[480,350],[540,280],[540,350],[639,280],[639,350],[540,280,{right:59}]];
+    const headers=[
+      [480,280],[480,350],[540,280],[540,350],[639,280],[639,350],[540,280,{right:59}],
+      [640,280],[640,350,{right:59}],[740,350],[840,350]
+    ];
     for(const [width,height,cutout={left:59}] of headers){
       await p.setViewport(viewport(width,height));
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{...cutout,bottom:34}});
@@ -694,7 +698,9 @@ async function checkPausedAwakening(base,browser){
           room.textContent='The Broken Watch';
           const quest=document.querySelector('#quest').getBoundingClientRect();
           const marks=[...document.querySelectorAll('#compass .scale span,#compass i')].map(el=>el.getBoundingClientRect());
-          if(!quest.height||marks.length<2||parseFloat(getComputedStyle(room).fontSize)<(innerHeight<350?16:17))
+          // Wider phones retain the larger 14px / 17px room type before enlargement.
+          const minTitle=innerWidth>=640?(innerHeight<350?17:21):(innerHeight<350?16:17);
+          if(!quest.height||marks.length<2||parseFloat(getComputedStyle(room).fontSize)<minTitle)
             throw Error('Expected visible objective, compass and enlarged landscape title at '+size);
           // The guide diamond clamps to either end as Macar turns.
           for(const left of ['1.5%','98.5%']){
@@ -721,47 +727,63 @@ async function checkPausedAwakening(base,browser){
         }
       },cutout);
     }
-    console.log('PASS landscape room and compass at 480, 540 and 639px wide with 125% text and 59px cutouts on either side');
+    console.log('PASS landscape room and compass from 480 to 840px wide with 125% text and 59px cutouts on either side');
   }finally{await ctx.close();}
 }
 
 // Start fresh in the disposable recovery tab so steering and Strike cannot
 // affect the recruitment test or the campaign playthrough.
 async function checkLandscapeStick(p,session){
-  async function openEntrance(height){
-    await p.setViewport({...VP.phone,width:480,height,deviceScaleFactor:1});
-    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:44,bottom:34}});
+  async function openEntrance(width,height){
+    await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:width===480?44:0,bottom:34}});
     await p.reload({waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForSelector('#game.touch #prompt .awaken',{visible:true,timeout:60000});
     await p.$eval('#prompt > .awaken:only-child',button=>{
       // At normal text size, raising the button above its original line
       // hides the descending maul earlier on taller landscape phones.
       if(innerHeight>=350&&button.getBoundingClientRect().top<innerHeight*.59-1)
-        throw Error('Awaken enters the maul path at 480×'+innerHeight);
+        throw Error('Awaken enters the maul path at '+innerWidth+'×'+innerHeight);
       document.documentElement.style.webkitTextSizeAdjust='125%';
     });
   }
   // A drag starting inside the upper right of the stick used to wake Pordum on release.
   const allFallen=()=>document.querySelectorAll('#party .member.fallen').length===4&&
     !document.querySelector('#modal[open]');
-  for(const [height,y] of [[350,244],[375,262]]){
-    await openEntrance(height);
+  const drags=[[480,350,100,244,100,212],[480,375,100,262,100,230],[540,350,115,242,139,222]];
+  for(const [width,height,x,y,endX,endY] of drags){
+    const size=width+'×'+height;
+    await openEntrance(width,height);
     if(!await p.evaluate(allFallen)||!await p.$eval('#prompt .awaken',el=>el.innerText.includes('Pordum')))
       throw Error('Missing Pordum prompt before steering');
-    const thumb=await p.touchscreen.touchStart(100,y);
+    const inside=await p.$eval('#stick',(stick,x,y)=>{
+      const r=stick.getBoundingClientRect();
+      return Math.hypot(x-r.x-r.width/2,y-r.y-r.height/2)<r.width/2;
+    },x,y);
+    if(!inside)throw Error('Steering contact outside the stick at '+size);
+    const thumb=await p.touchscreen.touchStart(x,y);
+    let active;
     try{
-      await thumb.move(100,y-32);
-      if(!await p.$('#stick.active'))throw Error('Awaken intercepted steering at 480×'+height);
+      await thumb.move(endX,endY);
+      active=!!await p.$('#stick.active');
+      if(active)await p.waitForFunction(diagonal=>{
+        const dot=document.querySelector('#stick.active span');
+        if(!dot)return false;
+        const move=new DOMMatrix(getComputedStyle(dot).transform);
+        return move.f<0&&(!diagonal||move.e>0);
+      },{timeout:3000},endX>x);
     }finally{await thumb.end();}
-    if(!await p.evaluate(allFallen))throw Error('Steering triggered Awaken at 480×'+height);
+    if(!await p.evaluate(allFallen))throw Error('Steering triggered Awaken at '+size);
+    if(!active)throw Error('Awaken intercepted steering at '+size);
     // A slow browser can keep steering past Pordum while reporting the
     // stick state. Start the deliberate tap at the same entrance every time.
-    await openEntrance(height);
+    await openEntrance(width,height);
     await p.tap('#prompt > .awaken');
-    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3,{timeout:5000});
+    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3&&
+      document.querySelector('#party .member:not(.fallen)[aria-label^="Pordum"]'),{timeout:5000});
   }
-  console.log('PASS native stick drag leaves Pordum fallen until a deliberate tap at 480×350 and 480×375');
-  await openEntrance(280);
+  console.log('PASS native stick drag leaves Pordum fallen until a deliberate tap at 480×350, 480×375 and 540×350');
+  await openEntrance(480,280);
   await p.evaluate(()=>{
     const r=document.querySelector('#stick').getBoundingClientRect();
     if(Math.hypot(108-r.x-r.width/2,196-r.y-r.height/2)>=r.width/2)
