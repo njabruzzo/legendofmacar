@@ -7,6 +7,8 @@
   const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  // Allow rounding error when a timed stick sample is combined with keys.
+  const validControlAxis=value=>Number.isFinite(value)&&Math.abs(value)<=2+1e-9;
   function combatCounter(value,limit=Number.MAX_SAFE_INTEGER){
     const count=typeof value==='string'&&/^[0-9]+$/.test(value)?Number(value):value;
     return Number.isSafeInteger(count)&&count>=0&&count<=limit?count:0;
@@ -3525,13 +3527,14 @@
       if(!Number.isFinite(dt)||dt<0)return;
       // Treat a missing input sample as neutral controls.
       if(input==null)input={};
-      // Controller faults must not poison movement or turn integration.
-      // Preserve the caller's input and avoid a copy on ordinary frames.
-      if(!Number.isFinite(input.side??0)||!Number.isFinite(input.forward??0)||
-        !Number.isFinite(input.turn??0)||!Number.isFinite(input.tilt??0)){
-        input={...input,side:Number.isFinite(input.side)?input.side:0,
-          forward:Number.isFinite(input.forward)?input.forward:0,
-          turn:Number.isFinite(input.turn)?input.turn:0,tilt:Number.isFinite(input.tilt)?input.tilt:0};
+      // Combined keyboard and movement-stick samples can reach ±2.
+      // Reject larger finite values too; they can overflow movement or
+      // turn Macar abruptly. Keep valid axes and buttons unchanged.
+      if(!validControlAxis(input.side??0)||!validControlAxis(input.forward??0)||
+        !validControlAxis(input.turn??0)||!validControlAxis(input.tilt??0)){
+        input={...input,side:validControlAxis(input.side)?input.side:0,
+          forward:validControlAxis(input.forward)?input.forward:0,
+          turn:validControlAxis(input.turn)?input.turn:0,tilt:validControlAxis(input.tilt)?input.tilt:0};
       }
       this.fx={};this.message='';
       // Resolve movement and earlier contacts up to the next field transition.
