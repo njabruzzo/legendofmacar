@@ -1,5 +1,7 @@
 # Resume development
 
+Attack directions · codex/threat-bearing draws all eight incoming directions without relying on font coverage. Check diagonal Slam and Spell warnings in both views on a phone with enlarged text.
+
 Restored attacks · codex/restored-slam-window holds play for up to 450 ms on page load when an incoming melee hit has under 200 ms left. In Floor VIII reload a 40 ms Slam and try Block at 300 ms, then let it land without input. Check real phone timing in both cameras.
 
 Behind Macar · codex/pillar-camera-clearance eases the rear view past broken pillars. In cleared Hulk Burrow stand at (−2.08, 14.30) and pan slowly through yaw 1.636 to 1.641 radians in both directions. Check the reticle and both clues on a physical phone.
