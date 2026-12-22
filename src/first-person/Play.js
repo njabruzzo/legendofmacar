@@ -537,6 +537,7 @@
   const pendingGuard=new Set();
   const game=$('game'),stick=$('stick'),coarse=matchMedia('(pointer:coarse)').matches;
   const visible={};
+  let resumeHold=0;
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
   let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
   function set(id,value){
@@ -1975,6 +1976,7 @@
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
   function replace(state,checkpointGame=null){
+    resumeHold=0;
     panel='';modal.close();clearInput();
     g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     g.behindMacar=opts.behindMacar;
@@ -2324,6 +2326,7 @@
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
+    resumeHold=0;
     g.command(cmd==='forgeSearch'?'search':cmd,arg);
     if(saleStart!=null&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-saleStart};
     // The HUD notice sits behind the dialog. Keep the search clue above
@@ -2383,6 +2386,15 @@
     const tier=staminaTier(),guarding=g.guarding,stunned=g.timers.stun>0;
     const dodgeReady=g.canDodge,dodging=g.timers.evade>0;
     const input=inputs(elapsed>0);
+    if(resumeHold>0){
+      if(g.s.dead||g.s.won||input.block||input.attack||input.forward||input.side||input.turn||input.tilt||mouse.stride){
+        resumeHold=0;
+      }else{
+        const heldTime=Math.min(resumeHold,elapsed);
+        resumeHold-=heldTime;
+        elapsed-=heldTime;
+      }
+    }
     // A held stick may first move late in this frame. Ignore timestamps
     // outside the performance clock, but keep events newer than the RAF
     // timestamp pending until their first positive interval.
@@ -3095,8 +3107,12 @@
     loadingAssets=false;
     V.prepare();
     const recovery=resume();
+    // Let the player read an imminent melee warning on first paint.
+    // Pause the whole simulation once, without extending the saved attack.
+    const threat=g.incoming();
+    if(threat&&!threat.spell&&threat.seconds<.2)resumeHold=.45;
     g.behindMacar=opts.behindMacar;
-    hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
+    hud(threat);V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
     // Legacy saves can have zero recorded steps even during a fight.
