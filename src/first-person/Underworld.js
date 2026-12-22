@@ -902,8 +902,10 @@
       // Derive remains on reload so old saves gain them without replaying a revival.
       this.kinRemains=this.rooms.filter(r=>kin.some((k,i)=>i&&k.key===r.action)).map(r=>{
         const entry=this.world.areas[0];
-        const [x,y]={pordoom:[-.85,-.65],fendur:[-2.48,-1.72],orbo:[.95,-.95],talpor:[2.56,-1.97]}[r.action];
-        return {x:entry.x+x,y:entry.y+y,ix:0,origin:r.ix,art:r.action,size:1.54,h:1.54,z:entry.z,
+        // Ground pose shared by the fallen figure, the rockfall and the rising spirit.
+        const [x,y,burialYaw]={pordoom:[-.85,-.65,1.95],fendur:[-2.48,-1.72,-2.93],
+          orbo:[.95,-.95,-2.20],talpor:[2.56,-1.97,2.51]}[r.action];
+        return {x:entry.x+x,y:entry.y+y,ix:0,origin:r.ix,art:r.action,burialYaw,size:1.54,h:1.54,z:entry.z,
           yaw:(r.ix%2?1:-1)*.65,fallDir:(r.ix%2?1:-1)*.65,fallenAt:this.time-2};
       });
       this.revivals=[];
