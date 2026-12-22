@@ -234,8 +234,9 @@ function defeat({seed,floor=1,hz=60,seconds=120}={}){
  * Play the whole book with ordinary controls. Deaths retry from the last safe
  * save as the game does, and are reported rather than treated as failures.
  * Throws only for a broken rule, a stall or an unreachable objective.
+ * pace adds seconds of hesitation before each attack. runes=false never casts.
  */
-function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',onFloor}={}){
+function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace=0,runes=true,onFloor}={}){
   let g=fresh(seed),safe=saved(g),audit=new Auditor(g),frames=0,seconds=0;
   const ms=1000/hz,floors=[],check=g=>audit.step(g);
   class Death extends Error{}
@@ -252,13 +253,15 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',onFl
     audit.step(g);
   }
   function fight(){
+    let ready=pace;
     for(let t=0;g.s.combat;t++){
       assert(t*ms<90000,'Encounter stalled for 90 s · '+where(g));
       const m=g.mobs.filter(m=>m.mode==='chase'&&m.hp>0).sort((a,b)=>dist(g.p,a)-dist(g.p,b))[0];
       if(m){
         g.face(bearing(g.p,m)-g.p.yaw);
-        if(!g.timers.swing){
-          if(g.s.focus)g.command('power',0);
+        if(g.timers.swing)ready=pace;
+        else if((ready-=ms/1000)<=1e-9){
+          if(runes&&g.s.focus)g.command('power',0);
           else if(dist(g.p,m)<2.7)g.command('attack');
         }
         const hero=g.s.party[0];
@@ -270,11 +273,19 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',onFl
     }
   }
   function walk(to,near=.2){
+    let side=0,mark;
     for(let t=0;dist(g.p,to)>near;t++){
       assert(t*ms<25000,'Could not reach ('+to.x.toFixed(2)+', '+to.y.toFixed(2)+') · '+where(g));
       g.face(bearing(g.p,to)-g.p.yaw);
-      play({forward:1});
-      if(g.s.combat){fight();t=0;}
+      // Step around an altar or post after a second without progress. Try the
+      // other side next, so a corner cannot hold the bot either.
+      if(t%hz===0){
+        const moved=!t||dist(g.p,mark)>.2;
+        mark={x:g.p.x,y:g.p.y};
+        side=moved?0:side>0?-1:1;
+      }
+      play(side?{side}:{forward:1});
+      if(g.s.combat){fight();t=-1;}
     }
   }
   function go(ix){

@@ -2,12 +2,13 @@
 'use strict';
 /**
  * Long-running version of src/qa/PlayInvariants.test.js.
- *   node tools/play-sweep.js [--fuzz 300] [--campaigns 60] [--seconds 40] [--seed 1] [--json out.json]
+ *   node tools/play-sweep.js [--fuzz 300] [--campaigns 60] [--seconds 40] [--seed 1] [--pace 0] [--runes 1] [--kin mixed|yes|no] [--json out.json]
  * Prints every broken rule with the options that reproduce it, then the
  * campaign's difficulty by floor. Exits 1 if a rule broke.
  *
- * The campaign bot aims perfectly and never hesitates. Use its damage and
- * fight lengths to compare floors or builds, not as human difficulty.
+ * The campaign bot aims perfectly and never blocks or dodges. --pace adds
+ * seconds of hesitation before each attack and --runes 0 removes spells. Use
+ * the results to compare floors or builds, not as human difficulty.
  */
 const fs=require('node:fs');
 const {campaign,fuzz}=require('../src/qa/PlaySim');
@@ -17,8 +18,8 @@ const args=process.argv.slice(2),option=(name,fallback)=>{
   if(args[i+1]===undefined)throw Error('--'+name+' needs a value');
   return typeof fallback==='number'?Number(args[i+1]):args[i+1];
 };
-const fuzzRuns=option('fuzz',300),campaigns=option('campaigns',60),seconds=option('seconds',40),first=option('seed',1),out=option('json','');
-for(const [name,n] of Object.entries({fuzzRuns,campaigns,seconds,first}))if(!Number.isFinite(n)||n<0)throw Error('Invalid '+name);
+const fuzzRuns=option('fuzz',300),campaigns=option('campaigns',60),seconds=option('seconds',40),first=option('seed',1),pace=option('pace',0),runes=option('runes',1),party=option('kin','mixed'),out=option('json','');
+for(const [name,n] of Object.entries({fuzzRuns,campaigns,seconds,first,pace,runes}))if(!Number.isFinite(n)||n<0)throw Error('Invalid '+name);
 
 const rates=[30,60,144],failures=[],started=Date.now();
 const totals={ticks:0,saves:0,reloads:0,fights:0,deaths:0,kills:0};
@@ -35,7 +36,7 @@ for(let i=0;i<fuzzRuns;i++){
 }
 const floors=[],results=[];
 for(let i=0;i<campaigns;i++){
-  const r=attempt('campaign',{seed:first+i*7919,hz:rates[i%3],exit:['mixed','lift','stair'][Math.floor(i/3)%3],kin:i%4!==3},campaign);
+  const r=attempt('campaign',{seed:first+i*7919,hz:rates[i%3],exit:['mixed','lift','stair'][Math.floor(i/3)%3],kin:party==='mixed'?i%4!==3:party==='yes',pace,runes:!!runes},campaign);
   if(!r)continue;
   results.push(r);
   for(const f of r.floors)(floors[f.floor-1]??=[]).push(f);
@@ -48,5 +49,5 @@ const table=floors.map((rows,i)=>({floor:i+1,deaths:rows.reduce((n,r)=>n+r.death
 console.log('Fuzz · '+fuzzRuns+' runs',totals);
 if(table.length){console.log('Campaigns · '+results.length+'/'+campaigns+' finished');console.table(table);}
 console.log(failures.length+' failures in '+((Date.now()-started)/1000).toFixed(1)+' s');
-if(out)fs.writeFileSync(out,JSON.stringify({node:process.version,fuzzRuns,campaigns,seconds,first,totals,table,failures},null,1)+'\n');
+if(out)fs.writeFileSync(out,JSON.stringify({node:process.version,fuzzRuns,campaigns,seconds,first,pace,runes:!!runes,party,totals,table,failures},null,1)+'\n');
 if(failures.length)process.exitCode=1;
