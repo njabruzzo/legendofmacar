@@ -756,24 +756,32 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Keep the two-line title and the moving compass diamond clear of each other and the four tools. */
-@media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:280px){
-  .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top));max-width:119px}
-  .touch:not(.battle) #place .crest{display:none}
+@media (orientation:landscape) and (min-width:480px) and (width < 640px) and (min-height:280px) and (max-height:580px){
+  /* Leave 119px for text, adding the 27px crest and 7px gap from 540px up. */
+  .touch:not(.battle) #hud{--place-width:153px}
+  @media (width < 540px){
+    .touch:not(.battle) #hud{--place-width:119px}
+    .touch:not(.battle) #place .crest{display:none}
+  }
+  .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top));max-width:var(--place-width)}
   .touch:not(.battle) #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
-  .touch:not(.battle) #place h1{line-height:1;margin-top:2px}
+  .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;line-height:1;margin-top:2px}
   @media (height < 350px){
     .touch:not(.battle) #place h1{font-size:13px;margin-top:1px}
   }
-  /* Allow 9px beyond the 119px title and 146px tools for the rotated diamond. */
+  /* Allow 9px beyond the title and 146px tools for the rotated diamond. */
   .touch:not(.battle) #compass{
-    --dial-left:calc(var(--hud-left) + 128px);
+    --dial-left:calc(var(--hud-left) + var(--place-width) + 9px);
     --dial-right:calc(max(var(--edge),env(safe-area-inset-right)) + 155px);
     left:var(--dial-left);right:var(--dial-right);width:auto;transform:none
   }
   .touch:not(.battle) #compass .tick{display:none}
   .touch:not(.battle) #compass i{top:-2px}
   .touch:not(.battle) #compass .wind{font-size:14px}
-  .touch:not(.battle) #compass .bearing{margin-left:38px;margin-right:calc(30.5vw + 4px - var(--dial-right))}
+  .touch:not(.battle) #compass .bearing{
+    margin-left:calc(var(--hud-left) + max(30vw,162px) + 4px - var(--dial-left));
+    margin-right:calc(30.5vw + 4px - var(--dial-right))
+  }
   .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) #compass .bearing{margin-right:calc(28vw - 151px)}
 }
 
