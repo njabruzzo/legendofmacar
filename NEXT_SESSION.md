@@ -1,5 +1,6 @@
 # Resume development
 
+Chronicle recovery · codex/journal-salvage on 289c30f2. If both autosaves and the checkpoint fail, allow a fresh chronicle for otherwise recoverable saves. The original bytes remain protected. Confirm a new entry survives reload and an intact backup still wins. See #1294 and #1289.
 Room save recovery · codex/salvage-room-saves. Only salvage malformed open, vaults, traps and awake maps after intact autosaves and checkpoints fail. Preserve original bytes. Lost room flags cannot be inferred. Test a damaged primary with and without a healthy backup, then reload after claiming a vault. See #1292 for engine checks.
 South entrance · codex/southern-collapse on 42708f82. Macar alone survives the cave-in. New games frame four partly buried dwarves before the view levels over three metres. Turn south to inspect the sealed gate. Check the Awaken prompt in both cameras and verify that every spirit rises from its own body. Existing saves keep their aim and party.
 
