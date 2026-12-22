@@ -832,14 +832,25 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-/* On taller narrow phones, reserve the same 16px beyond the stick as Strike. */
+/* Keep Awaken inside the original swing clearance and 16px beyond the
+   stick. Leave the movement hint its own line above the action bar. */
 @media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:350px){
+  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint:not(:has(*)){
+    line-height:1.1;
+    /* When the home indicator takes the last line, move the hint into
+       the gap between the reticle and the 34px button. */
+    --hint-bottom:calc(var(--action-bottom) + var(--tile) + 21px);
+    --lift:calc(41vh + 4px - var(--hint-bottom));
+    @supports (bottom:round(up,1px,2px)){
+      bottom:calc(var(--hint-bottom) + round(up,max(0px,54px - var(--lift)),var(--lift)))
+    }
+  }
   .touch:not(.battle) #prompt:has(> .awaken:only-child){
-    left:calc(var(--stick-x) + 52px);transform:none;
-    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 45px)
+    top:59vh;bottom:auto;transform:translateX(max(-50%,var(--stick-x) + 52px - 50vw))
   }
   .touch:not(.battle) #prompt > .awaken:only-child{
-    font-size:15px;min-height:44px;padding:.15em .25em;letter-spacing:0;line-height:1.1
+    min-height:clamp(34px,41vh - var(--action-bottom) - var(--tile) - 45px,41px);
+    font-size:15px;padding:.15em .55em;letter-spacing:0;line-height:1.1
   }
   .touch:not(.battle) #prompt > .awaken:only-child:before,
   .touch:not(.battle) #prompt > .awaken:only-child:after{transform:rotate(45deg) scale(.5)}

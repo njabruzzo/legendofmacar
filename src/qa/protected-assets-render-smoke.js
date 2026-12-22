@@ -689,7 +689,13 @@ async function checkLandscapeStick(p,session){
     await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:44,bottom:34}});
     await p.reload({waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForSelector('#game.touch #prompt .awaken',{visible:true,timeout:60000});
-    await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='125%';});
+    await p.$eval('#prompt > .awaken:only-child',button=>{
+      // At normal text size, raising the button above its original line
+      // hides the descending maul earlier on taller landscape phones.
+      if(innerHeight>=350&&button.getBoundingClientRect().top<innerHeight*.59-1)
+        throw Error('Awaken enters the maul path at 480×'+innerHeight);
+      document.documentElement.style.webkitTextSizeAdjust='125%';
+    });
   }
   // A drag starting inside the upper right of the stick used to wake Pordum on release.
   const allFallen=()=>document.querySelectorAll('#party .member.fallen').length===4&&
@@ -704,8 +710,10 @@ async function checkLandscapeStick(p,session){
       if(!await p.$('#stick.active'))throw Error('Awaken intercepted steering at 480×'+height);
     }finally{await thumb.end();}
     if(!await p.evaluate(allFallen))throw Error('Steering triggered Awaken at 480×'+height);
+    await p.tap('#prompt > .awaken');
+    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3,{timeout:5000});
   }
-  console.log('PASS native stick drag leaves Pordum fallen at 480×350 and 480×375');
+  console.log('PASS native stick drag leaves Pordum fallen until a deliberate tap at 480×350 and 480×375');
   await openEntrance(280);
   await p.evaluate(()=>{
     const r=document.querySelector('#stick').getBoundingClientRect();
