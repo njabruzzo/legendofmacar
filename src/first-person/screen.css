@@ -380,12 +380,25 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 /* Leave the tools their own column and centre the floor and room above
    the compass, including a two-line room name at enlarged text sizes. */
-@media (orientation:portrait) and (min-width:320px) and (max-width:399px) and (min-height:568px){
+@media (orientation:portrait) and (min-width:320px) and (max-width:399px) and (min-height:450px){
   .touch:not(.battle) #place{
     top:env(safe-area-inset-top);height:min(64px,10% - env(safe-area-inset-top));min-height:min-content;max-width:46vw
   }
   .touch:not(.battle) #place small{display:block;letter-spacing:0;word-spacing:-.16em;line-height:1.1}
   .touch:not(.battle) #place h1{margin-top:0;letter-spacing:0;line-height:1}
+}
+/* Reserve space below the top inset for two enlarged title lines and the dial. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:399px) and (min-height:450px) and (height < 568px){
+  #game.touch:not(.battle) #hud{
+    --dial-top:max(10%,54px + env(safe-area-inset-top));
+    grid-template-rows:max(10% + 63px,var(--dial-top) + 53px) auto 1fr
+  }
+  .touch:not(.battle) #compass{top:var(--dial-top)}
+  .touch:not(.battle) #compass .wind{font-size:14px}
+  .touch:not(.battle) .bearing{line-height:1;width:90vw;margin-left:-17.5vw}
+  @media (max-height:480px){
+    #game.touch:not(.battle) #hud #notice.arrival{padding-block:0;line-height:1;letter-spacing:-.15px}
+  }
 }
 /* Let a wrapped objective or talent link set the party's starting line.
    Combat has its own positioning for enemy warnings. */

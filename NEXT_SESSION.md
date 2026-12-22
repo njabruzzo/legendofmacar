@@ -1,6 +1,6 @@
 # Resume development
 
-Portrait titles · codex/portrait-room-labels keeps the floor number and long room names clear of tools and compass on 320–399 px touch screens at least 568 px tall. Next check shorter phones and insets on physical hardware.
+Portrait titles · codex/short-room-clearance extends codex/portrait-room-labels down to 450 px tall at widths 320–399. Chromium reproduced the 125% floor label overlap at 320×480. Recheck the opening, long room names, save warnings and compass on a physical phone with a display cutout. Next investigate the reported full-party Talpor tap crossing the stick at 375×520.
 
 Portrait exploration · codex/readable-party-vitals places stamina below enlarged health and rune indicators. Check 125% text with the full party, including three-digit health and a return from battle. On codex/tall-party-clearance, tall touch phones 320–430 px wide now use the same exploration grid. At 125% text, Chromium showed at least 3 px between three-digit HP and stamina across 11 simulated layouts. Next verify on hardware with a display cutout and check a return from combat with training available.
 

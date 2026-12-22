@@ -523,14 +523,6 @@ async function checkBehindAwakening(p,vp){
           live.replaceWith(arrival);
           try{
             style.webkitTextSizeAdjust='125%';
-            const caption=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
-            if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
-               parseFloat(getComputedStyle(use).fontSize)<20)
-              throw Error('Expected visible opening story and Awaken at 125% text size');
-            if(caption.bottom>=button.top)
-              throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
-            if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
-              throw Error('Obstructed Awaken at 125% text size on '+size);
             // Measure individual lines of text so empty space in the header or HP row is ignored.
             const range=document.createRange();
             const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -543,14 +535,44 @@ async function checkBehindAwakening(p,vp){
               if(!tool.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
                 throw Error('Obstructed '+tool.dataset.cmd+' at 125% text size');
             }
-            for(const selector of ['#place small','#place h1']){
-              const label=document.querySelector(selector);
-              range.selectNodeContents(label);
-              const lines=[...range.getClientRects()];
-              if(!lines.length||label.scrollWidth>label.clientWidth+1||
-                 lines.some(line=>!line.width||obstacles.some(r=>overlaps(line,r))))
-                throw Error('Crowded opening header at 125% text size for '+label.textContent);
+            const floor=document.querySelector('#place small'),room=document.querySelector('#place h1');
+            const checkHeader=()=>{
+              for(const label of [floor,room]){
+                range.selectNodeContents(label);
+                const lines=[...range.getClientRects()];
+                if(!lines.length||label.scrollWidth>label.clientWidth+1||
+                   lines.some(line=>!line.width||!line.height||line.left<0||line.right>innerWidth||line.top<0||
+                     obstacles.some(r=>overlaps(line,r))))
+                  throw Error('Crowded header at 125% text size for '+label.textContent+' on '+size);
+              }
+            };
+            checkHeader();
+            if(innerHeight<568){
+              const bearing=document.querySelector('#compass .bearing').getBoundingClientRect();
+              const storyBox=arrival.getBoundingClientRect();
+              if(parseFloat(getComputedStyle(room).fontSize)<20||!bearing.height||!storyBox.height||
+                 bearing.bottom>=storyBox.top)
+                throw Error('Expected enlarged room and clear compass above opening story on '+size);
+              // Check the compact header with a save warning and a long room name.
+              const originalFloor=floor.textContent,originalRoom=room.textContent;
+              try{
+                floor.textContent='Autosave paused \u00a0 · \u00a0 II';
+                room.textContent='North East Goblins';
+                checkHeader();
+              }finally{
+                floor.textContent=originalFloor;
+                room.textContent=originalRoom;
+              }
+              return;
             }
+            const caption=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+            if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
+               parseFloat(getComputedStyle(use).fontSize)<20)
+              throw Error('Expected visible opening story and Awaken at 125% text size');
+            if(caption.bottom>=button.top)
+              throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
+            if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+              throw Error('Obstructed Awaken at 125% text size on '+size);
             for(const value of [startingHP,'108 / 108','116 / 116']){
               hp.textContent=value;
               range.selectNodeContents(hp);
@@ -567,7 +589,7 @@ async function checkBehindAwakening(p,vp){
             arrival.replaceWith(live);
           }
         }
-      },vp==='phone'&&height>=568);
+      },vp==='phone');
     }
   }finally{
     await p.setViewport(original);
