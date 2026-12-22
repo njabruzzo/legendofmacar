@@ -1,5 +1,7 @@
 # Resume development
 
+Ember Hall · codex/ember-pool-light raises two blue wisps during a flare. Reload from the south at (17.65, 1.1) facing north. Check both views on a physical phone as you reach the water. At point-blank range the Ember Lord can still hide the pool. Leaving the ring also works.
+
 Touch steering · #1268 keeps the last reliable direction through malformed stick samples. Untimed directions work without replay. Check held movement with second-finger look, Dodge and release on a physical phone.
 
 Behind Macar · codex/matron-crystal-sight stops the camera before glowing crystals. In Floor V Matron Hall, stand near the east wall at (52.5, 2) and face the Matron. Check that the lightning mark stays visible and the rear view returns as you move clear. Test the transition on a physical phone.
