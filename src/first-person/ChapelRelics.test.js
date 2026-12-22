@@ -26,12 +26,39 @@ function approach(g,site){
   for(const m of g.mobs)m.hp=0;
   g.cleanup();
   Object.assign(g.p,{x:site.x,y:site.y+2,yaw:0,pitch:-.3});
-  return function sample(){
-    const items=g.items.filter(a=>a.ix===site.ix);
+  return function sample(onlyAltar=false){
+    const items=g.items.filter(a=>a.ix===site.ix&&(!onlyAltar||a.act==='emptyAltar'));
     env.MacarView.render({s:g.s,p:g.p,world:g.world,area:g.area,room:g.room,eyeZ:g.eyeZ,
       time:1,bob:0,pace:0,timers:g.timers,company:[],items,mobs:[],shots:[]},true);
     return batches;
   };
+}
+
+function checkSpent(g,site,sample,before){
+  const rewards=()=>({xp:g.s.xp,bag:g.s.bag,found:g.s.found,altar:g.s.altar,
+    bronze:g.s.flags.bronze,looted:g.floor.looted});
+  const taken=structuredClone(rewards());
+  for(const reload of [false,true]){
+    if(reload){
+      g.s=JSON.parse(JSON.stringify(g.s));
+      g.reload();
+    }
+    const spent=g.items.filter(o=>o.ix===site.ix&&o.act==='emptyAltar');
+    assert.equal(spent.length,1);
+    assert(spent[0].spent&&!spent[0].art);
+    assert(!g.items.some(o=>o.ix===site.ix&&['crown','tooth','bronze'].includes(o.act)));
+    assert.notEqual(g.nearby()?.act,'emptyAltar');
+    // Isolate the altar so unrelated room glints cannot mask a relic pulse.
+    const empty=sample(true);
+    assert(empty.altar&&!empty.glare&&!empty.crown&&!empty.tooth);
+    assert.equal(empty.altar.length,before.altar.length);
+    for(let i=0;i<empty.altar.length;i+=8){
+      assert.deepEqual(empty.altar.slice(i,i+5),before.altar.slice(i,i+5),'Retain position and UVs');
+      for(let j=i+5;j<i+8;j++)assert(empty.altar[j]>0&&empty.altar[j]<before.altar[j],'Dim every colour channel');
+    }
+    g.command('use');
+    assert.deepEqual(rewards(),taken,'Use cannot repeat the reward or charge another coin');
+  }
 }
 
 for(const choice of ['wear','break']){
@@ -54,10 +81,11 @@ for(const choice of ['wear','break']){
     assert.ok(g.s.found.includes(g.data.quest.id));
     assert.equal(g.s.bag.gp,0);
     assert.equal(g.s.xp,xp+500);
-    const message=g.s.log.find(line=>line.includes('stone jaw snaps'));
+    const message=g.s.log.find(line=>line.includes('stone jaw snaps, then hangs open'));
     assert(message&&g.message.includes(message));
     if(gold)assert.match(message,/coin in your purse turns to dust/);
     else assert.match(message,/purse is empty/);
+    checkSpent(g,site,sample,open);
     const empty=sample();
     assert.ok(!empty.tooth&&!empty.crown,'No relic remains after pickup');
   });
@@ -82,6 +110,25 @@ test('The bronze tooth on floor II is a trade good and gives no ritual credit',(
   assert.equal(g.altarTeeth,altar);
   assert.ok(g.unclaimedTooth,'The real tooth remains unclaimed');
   assert.ok(!g.items.some(a=>a.act==='bronze'));
+  checkSpent(g,site,sample,before);
   const empty=sample();
   assert.ok(!empty.tooth&&!empty.crown,'No relic remains after pickup');
+});
+
+test('The ordinary electrum tooth leaves a spent altar after reload',()=>{
+  const g=fresh();
+  g.floor.lever=true;
+  g.command('travel',2);
+  const site=g.items.find(a=>a.act==='tooth');
+  const sample=approach(g,site);
+  const before=sample();
+  assert(before.altar&&before.tooth&&before.glare);
+  assert.equal(g.nearby()?.act,'tooth');
+  g.s.bag.gp=3;
+  const xp=g.s.xp;
+  g.command('use');
+  assert(g.s.found.includes(g.data.quest.id));
+  assert.equal(g.s.bag.gp,2);
+  assert.equal(g.s.xp,xp+500);
+  checkSpent(g,site,sample,before);
 });
