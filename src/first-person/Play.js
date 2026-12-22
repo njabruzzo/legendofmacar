@@ -1213,6 +1213,10 @@
       coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
+    // Expiring directions can move Awaken out from under a held finger.
+    // Keep an existing guide until release, without reviving a dismissed one.
+    if(guideUntil && guideUntil<=g.time && usable && interact.dormant &&
+       mouse.promptTap?.button.dataset.cmd==='use' && $('hint').querySelector('.directions'))return;
     set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[

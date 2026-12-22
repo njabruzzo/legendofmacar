@@ -815,13 +815,23 @@ async function checkLandscapeStick(p,session){
       await p.tap('#modal.speech button.primary[data-cmd="close"]');
       await p.waitForFunction(()=>document.querySelector('#hint .directions')?.innerText.includes('Split stone')&&
         document.querySelector('#prompt .awaken')?.innerText.includes('Fendur'),{timeout:5000});
-      await p.evaluate(()=>{
-        for(const selector of ['#hint .directions','#prompt .awaken']){
-          const button=document.querySelector(selector),r=button.getBoundingClientRect();
-          if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-            throw Error('Unreachable '+selector+' with Split stone and Awaken Fendur at 540×350');
-        }
-      });
+      // Return to 350px for the original first-tap recruitment check.
+      for(const h of [280,350]){
+        await p.setViewport({...VP.phone,width,height:h,deviceScaleFactor:1});
+        await p.evaluate(()=>{
+          const guide=document.querySelector('#hint .directions').getBoundingClientRect();
+          for(const selector of ['#prompt .awaken','#party']){
+            const box=document.querySelector(selector).getBoundingClientRect();
+            if(guide.left<box.right&&guide.right>box.left&&guide.top<box.bottom&&guide.bottom>box.top)
+              throw Error('Split stone guide overlaps '+selector+' at 540×'+innerHeight);
+          }
+          for(const selector of ['#hint .directions','#prompt .awaken']){
+            const button=document.querySelector(selector),r=button.getBoundingClientRect();
+            if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Unreachable '+selector+' with Split stone and Awaken Fendur at 540×'+innerHeight);
+          }
+        });
+      }
       await p.tap('#prompt .awaken');
       await p.waitForFunction(()=>document.querySelector('#party .member:not(.fallen)[aria-label^="Fendur"]'),{timeout:5000});
       console.log('PASS Split stone directions leave Awaken Fendur reachable at 540×350');
