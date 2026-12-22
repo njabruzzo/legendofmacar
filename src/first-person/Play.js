@@ -2762,6 +2762,12 @@
     if(dx||dy)look(dx,dy,false);
     hud();
   }
+  function finishGuard(id,cancelled){
+    // A completed tap belongs to the next frame, even if the browser
+    // reuses its pointer ID for a new contact that gets cancelled.
+    if(pendingGuard.delete(id)&&!cancelled)pendingGuard.add('released');
+    mouse.block=false;blockPointer=null;
+  }
   document.addEventListener('pointermove',e=>{
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
@@ -2771,7 +2777,7 @@
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
         if(e.pointerId===turn?.id)finishChordLook(e);
-        if(e.buttons===0||e.button!==(ownerButton===2?2:0))pendingGuard.delete(e.pointerId);
+        if(e.pointerId===blockPointer)finishGuard(e.pointerId,e.buttons===0||e.button!==(ownerButton===2?2:0));
         up(e);
         return;
       }
@@ -2787,8 +2793,7 @@
       if(e.pointerId===blockPointer&&!(e.buttons&blockButton)){
         // An explicit chord release completes a tap. A missing release seen
         // on a later movement should only clear the stale button state.
-        if(e.button!==(blockButton===2?2:0))pendingGuard.delete(e.pointerId);
-        mouse.block=false;blockPointer=null;
+        finishGuard(e.pointerId,e.button!==(blockButton===2?2:0));
       }
       // When Block is already held, the left press arrives as a move.
       if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
@@ -2895,10 +2900,7 @@
       stick.style.removeProperty('left');stick.style.removeProperty('top');
     }
     if(e.pointerId===attackPointer){mouse.attack=false;attackPointer=null;}
-    if(e.pointerId===blockPointer){
-      if(e.type==='pointercancel')pendingGuard.delete(e.pointerId);
-      mouse.block=false;blockPointer=null;
-    }
+    if(e.pointerId===blockPointer)finishGuard(e.pointerId,e.type==='pointercancel');
     if(e.pointerId===turn?.id){
       let refreshAim=turn.touch&&turn.amount>=6;
       if(e.type==='pointerup'&&!panel&&(manualLook||e.pointerType==='touch'||e.pointerType==='pen')){
@@ -2931,8 +2933,7 @@
         if(turn?.id===e.pointerId)turn=null;
       }
       if(blockPointer===e.pointerId&&!(e.buttons&blockButton)){
-        pendingGuard.delete(e.pointerId);
-        mouse.block=false;blockPointer=null;
+        finishGuard(e.pointerId,true);
       }
     }
     if(e.buttons!==0)return;
