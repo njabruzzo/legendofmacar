@@ -53,3 +53,24 @@ test('Current room label stays on the opposite side from the player',async()=>{
     press('m');
   }
 });
+
+test('Both columns clear the arrow between North East Goblins and the Strongroom',async()=>{
+  const {game:g,listeners,elements}=await boot({coarse:true});
+  g.floor.lever=true;
+  g.travel(2);
+  g.floor.visited=g.rooms.map(r=>r.ix);
+  const west=g.world.areas[17],east=g.world.areas[west.exits[1]];
+  for(const side of [-1,1]){
+    g.s.ix=side<0?west.ix:east.ix;
+    Object.assign(g.p,{x:(west.x+east.x)/2+side*.12,y:west.y,yaw:-side*Math.PI/2});
+    assert.equal(g.world.cell(g.p.x,g.p.y).ix,g.s.ix);
+    const toggle=()=>{listeners.keydown({key:'m',preventDefault(){}});listeners.keyup({key:'m'});};
+    toggle();
+    const offsets=new Map();
+    for(const [,offset,id] of elements.modal.innerHTML.matchAll(/<button style="[^"]*margin-top:([^"]+)"[^>]+data-cmd="pin" data-arg="(\d+)"/g))
+      offsets.set(Number(id),offset);
+    assert.ok(offsets.has(west.ix));
+    assert.equal(offsets.get(east.ix),offsets.get(west.ix));
+    toggle();
+  }
+});
