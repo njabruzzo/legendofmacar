@@ -1052,12 +1052,18 @@
       }
       // Limit the boom at the first solid item, even if its far end is clear.
       let distance=reach;
-      for(const item of this.items){
-        if(!solidItem(item,this.s.ix))continue;
+      function limitBoom(item,radius){
         const x=item.x-eye.x,y=item.y-eye.y,along=x*dx+y*dy;
-        const chord2=itemClearance**2-(x*dy-y*dx)**2;
+        const chord2=radius**2-(x*dy-y*dx)**2;
         if(along>0&&chord2>0)distance=Math.min(distance,Math.max(0,along-Math.sqrt(chord2)));
       }
+      for(const item of this.items){
+        if(solidItem(item,this.s.ix))limitBoom(item,itemClearance);
+      }
+      // Stonework spreads seven leaning shards across each cluster.
+      // Keep the lens in front of them without blocking Macar's path.
+      const crystals=this.area.crystals;
+      if(crystals)for(const crystal of crystals)limitBoom(crystal,.65);
       const fits=d=>{
         position(d);
         return this.world.free(camera.x,camera.y,.24)&&this.world.clear(eye,camera,.24);
