@@ -1802,6 +1802,12 @@
       // A seal or vault selected by proximity alone must not steal a look at distant kin.
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
           (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
+        // A reachable stand can line up with a brother across the room.
+        // Keep the approach hint when aim favors him or the angles tie.
+        if(!this.s.combat&&!this.hostile(this.room)){
+          const candle=this.candleInReach(o=>Math.abs(angle(bearing(p,o)-p.yaw))+1e-9<beyondAngle);
+          if(candle)return candle;
+        }
         onDistantKin?.(distant);
         return null;
       }
