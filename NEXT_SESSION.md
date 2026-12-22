@@ -1,6 +1,8 @@
 # Resume development
 
-Landscape compass · codex/medium-room-compass extends #1240 through 639px on touch screens 280–580px tall. The crest stays visible from 540px. The regression checks the paused autosave label, a two-line title and both waypoint extremes at 480, 540 and 639px wide by 280 and 350px high with 125% text and a 59px left cutout. A 540×280 right cutout checks Map clearance. On ab682669 all four added cases failed. Check 640px and wider separately, simultaneous top cutouts and physical phones. Classic, saves and combat are unchanged.
+Landscape compass · codex/wider-room-compass follows #1242 through 840px on touch screens 280–580px tall. The larger room type stays intact. The opening message and paused autosave instructions now clear right cutouts even after turning away. Eleven header fixtures exercise both waypoint extremes at 125% text. Four new header cases failed on fef093da. Confirm on physical phones.
+
+Landscape steering · At 540×350 a drag from (115,242) to (139,222) inside the stick could wake Pordum in either camera. The new 540–639px layout keeps Awaken at least 44px high and separates the hint from the button from 350 through 580px high. The touch regression checks stick direction, four fallen on release and Pordum after a deliberate tap. Check 581px and taller separately, plus ordinary notices at right cutouts. Verify on physical phones. Rapid swipes can suppress Map clicks in emulated Chromium even on a script-free page.
 
 Landscape steering · #1237 separates Strike from the thumbstick. #1238 keeps Awaken centered at 59% height on 480–539 px landscape phones at least 350 px tall and shifts it right only for stick clearance. Compare 480×350 and 480×375 with 100% and 125% text. Check a drag followed by an intentional tap on a physical phone with a cutout. Existing partial maul overlap remains during the swing.
 
