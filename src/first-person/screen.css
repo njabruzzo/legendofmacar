@@ -915,6 +915,15 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* In the short rear view keep Awaken above Macar and the cave-in.
+   Leave room for the story on smaller screens and tall cutouts. */
+@media (orientation:portrait) and (min-width:360px) and (min-height:520px) and (max-height:567px),
+       (orientation:landscape) and (min-width:768px) and (max-width:1023px) and (min-height:500px){
+  #game.behind:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child):has(+ #notice.arrival){
+    top:auto;bottom:calc(50% + 16px)
+  }
+}
+
 /* A landscape phone needs room for the action labels and the home indicator.
    Allow the lower 28% of the canvas to extend behind the controls. */
 @media (orientation:landscape) and (max-height:580px){
