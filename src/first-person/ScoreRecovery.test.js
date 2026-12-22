@@ -89,3 +89,29 @@ for(const [from,to] of [['halls','battle'],['battle','halls']]){
     });
   }
 }
+
+test('Closing during decode prevents late orchestral and fallback starts',async t=>{
+  const previous=globalThis.MACAR_TRACKS;
+  globalThis.MACAR_TRACKS={'deep-oath':'AA==','iron-host':'AA=='};
+  t.after(()=>{
+    if(previous===undefined)delete globalThis.MACAR_TRACKS;
+    else globalThis.MACAR_TRACKS=previous;
+  });
+  for(const fail of [false,true]){
+    const {ctx,gains,starts}=fixture(),decode=ctx.decodeAudioData;
+    ctx.state='running';
+    const pending=t.mock.method(ctx,'decodeAudioData',async()=>{
+      await new Promise(resolve=>setImmediate(resolve));
+      if(fail)throw Error('Device closed');
+      return decode();
+    });
+    const score=create(ctx,{});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(pending.mock.callCount(),2);
+    ctx.state='closed';
+    assert.equal(await score.ready,false);
+    score.update('battle');
+    assert.equal(starts.length,0);
+    assert.equal(gains.length,0);
+  }
+});

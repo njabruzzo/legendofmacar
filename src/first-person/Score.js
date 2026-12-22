@@ -209,14 +209,22 @@
     // Later device errors must not escape the music timer or mute button.
     let warned=false;
     function refresh(next){
+      if(ctx.state==='closed')return;
       try{update(next);}
       catch(error){
         if(!warned)console.warn('Music update unavailable',error);
         warned=true;
       }
     }
-    const ready=Promise.all(names.map(async name=>ctx.decodeAudioData(await readTrack(name))))
+    // A device can close this context while a replacement score starts.
+    // Retire the old work at each asynchronous boundary.
+    const ready=Promise.all(names.map(async name=>{
+      const track=await readTrack(name);
+      if(ctx.state==='closed')return;
+      return ctx.decodeAudioData(track);
+    }))
       .then(async buffers=>{
+        if(ctx.state==='closed')return false;
         // Remove codec edge discontinuities over four milliseconds. Keep
         // the exact bar length and align both sides to the same sample.
         // Decoders can trim unequal amounts of MP3 padding. Use one loop
@@ -249,6 +257,7 @@
               if(performance.now()>=deadline){
                 if(root.scheduler?.yield)await root.scheduler.yield();
                 else await new Promise(resolve=>setTimeout(resolve,0));
+                if(ctx.state==='closed')return false;
                 deadline=performance.now()+4;
               }
               audible=scanSamples(data,i,Math.min(i+block,n),audible);
@@ -290,6 +299,7 @@
           throw err;
         }
       }).catch(err=>{
+        if(ctx.state==='closed')return false;
         console.warn('Orchestral tracks unavailable. Using the synthesized score.',err);
         startBackup();
         refresh(mode);

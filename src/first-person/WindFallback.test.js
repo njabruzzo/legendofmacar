@@ -39,7 +39,7 @@ for(const fault of ['allocation','input','connection','automation']){
       MacarScore:{signal,create:()=>({})},channels:levels,buses,opts:{sound:true,levels},mix(){},music(){},
       g:{area:{},s:{n:1},time:1,p:{yaw:0},guide:{goal:{dormant:true}}},
       dist:()=>3,bearing:()=>Math.PI/2,console:{warn(){}}};
-    vm.runInNewContext('let sound,master,air,pan,grain,score,nextCall=0,drip=100;'+source.slice(start,end),ctx);
+    vm.runInNewContext('let sound,master,air,pan,grain,score,musicScheduled=false,nextCall=0,drip=100;'+source.slice(start,end),ctx);
     ctx.audioStart();
     assert.equal(closed,0);
     assert.equal(intervals,1);

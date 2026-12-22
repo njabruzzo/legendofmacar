@@ -7,7 +7,7 @@ const source=fs.readFileSync(path.join(__dirname,'Play.js'),'utf8');
 const start=source.slice(source.indexOf('  function audioStart(){'),source.indexOf('  function play('));
 assert(start.includes('function audioStart()'));
 const result=vm.runInNewContext(`
-  let sound,master,air,pan,grain,score;
+  let sound,master,air,pan,grain,score,musicScheduled=false;
   const buses={},channels={music:1,ambience:1,effects:1};
   const opts={sound:true,levels:{music:72,ambience:65,effects:85}};
   const document={hidden:false};
