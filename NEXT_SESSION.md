@@ -1,5 +1,7 @@
 # Resume development
 
+King Hall · codex/king-hourglass lights both rims during the Goblin King’s flight. After the fight, read either glass on the north arch to find the bronze tooth or its buyer. Check the optional compass marker and post-sale inscription on a physical phone.
+
 Input recovery · #1261 on codex/finite-movement-look-input ignores damaged movement and camera axes independently. Check pointer tracking through a bad sample, then turn, strike and search the barrel beside Talpor. Physical controllers remain unverified.
 
 Visible props · codex/prop-feedback keeps the stone altar after tooth pickup. Check the Chapel of Teeth, bronze trade and a returned tooth after reload. In the Deep Seam face the short barrel beside Talpor, search once and turn to awaken him. Verify both actions on a physical touchscreen.
