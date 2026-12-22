@@ -36,12 +36,12 @@ test('Static masonry subdivision retains exact positions, UVs, color and order',
               const add=(p,x,y)=>expected.push(...p,x,y,...tone);
               add(pa,left,base+v);add(pb,left+u,base+v);add(pc,left+u,base);
               add(pa,left,base+v);add(pc,left+u,base);add(pd,left,base);
-          }
-          const batches=mesh.finish();
-          assert.equal(batches.length,1);
-          assert.equal(batches[0].key,'ashlar');
-          assert.deepEqual(Array.from(batches[0].data),Array.from(new Float32Array(expected)));
-          count++;
+            }
+            const batches=mesh.finish();
+            assert.equal(batches.length,1);
+            assert.equal(batches[0].key,'ashlar');
+            assert.deepEqual(Array.from(batches[0].data),Array.from(new Float32Array(expected)));
+            count++;
           }
         }
       }
