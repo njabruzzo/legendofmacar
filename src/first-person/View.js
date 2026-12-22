@@ -576,7 +576,11 @@
     // until the next resize restores the actual dimensions.
     w=Math.max(1,$('game').clientWidth);h=Math.max(1,$('game').clientHeight);
     const scale=renderer.soft?Math.min(1,560/w,430/h):resolution*Math.min(devicePixelRatio||1,1.65,1940/w,1260/h);
-    scene.width=Math.max(1,Math.round(w*scale));scene.height=Math.max(1,Math.round(h*scale));
+    const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+    // Setting either canvas dimension resets its backing buffer, even when
+    // unchanged. Layout-only resizes still update w/h for projection.
+    if(scene.width!==width)scene.width=width;
+    if(scene.height!==height)scene.height=height;
   }
   function rearView(g,eye){
     // Anchor the boom to stance height. First-person eye bob can cross
