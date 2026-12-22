@@ -213,11 +213,14 @@ async function checkMaul(p,vp){
     g.command('use');
     for(let n=0;n<15;n++)g.tick(.01,{});
     if(!g.timers.dig)throw Error('Dig failed to start');
-    const before=[sample(),sample(true)];
+    const before=[sample(false,true),sample(true,true)];
+    g.behindMacar=true;
+    sample();
+    g.behindMacar=false;
     g.command('attack');
     if(g.timers.dig||!g.timers.swing)throw Error('Attack failed to interrupt dig');
     for(const quiet of [false,true]){
-      const a=before[Number(quiet)],b=sample(quiet);
+      const a=before[Number(quiet)],b=sample(quiet,true);
       if(Math.hypot(a.x-b.x,a.y-b.y)>.01)throw Error('Maul snapped out of dig');
     }
     for(let i=0;i<30;i++)g.tick(.02,{});
