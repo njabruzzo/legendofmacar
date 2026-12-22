@@ -5,77 +5,107 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 require('./Figures');
-require('./OrcMeleePose');
 const baseline=globalThis.MacarFigures;
-const overlay=globalThis.OrcMeleePose;
 
-function loadIntegrated(){
-  const figures=fs.readFileSync(path.join(__dirname,'Figures.js'),'utf8')
-    .replace('    return config;\n  }\n  function matrix(','    if(root.OrcMeleePose)root.OrcMeleePose.apply(config,m,time,quiet);\n    return config;\n  }\n  function matrix(');
-  const context={globalThis:{},console,require,module:{exports:{}},__dirname};
+function loadFigures(hook){
+  let figures=fs.readFileSync(path.join(__dirname,'Figures.js'),'utf8');
+  if(hook){
+    figures=figures.replace(
+      '    return config;\n  }\n  function matrix(',
+      '    if(root.OrcMeleePose)root.OrcMeleePose.apply(config,m,time,quiet);\n    return config;\n  }\n  function matrix('
+    );
+  }
+  const context={console,require,module:{exports:{}},__dirname};
   context.globalThis=context;
   vm.createContext(context);
   vm.runInContext(figures,context);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'OrcMeleePose.js'),'utf8'),context);
-  return context.MacarFigures;
+  return context;
 }
 
-const integrated=loadIntegrated();
+const unhooked=loadFigures(false);
+const integrated=loadFigures(true);
 
 function actor(extra={}){
-  return {art:'orc',x:0,y:0,size:1.95,attack:'Slam',duration:.91,phase:0,...extra};
+  return {key:'orc',art:'orc',x:0,y:0,size:1.95,attack:'Slam',duration:.91,phase:0,...extra};
 }
 
-// Shared figures stay on the production pose. Only the ordinary orc slam moves.
-for(const art of ['goblin','duergar','macar','orc']){
-  const idle=actor({art,attack:undefined,wind:0,recovery:0});
-  assert.deepEqual(overlay.pose(idle,0,false).joints,baseline.pose(idle,0,false).joints,art+' idle');
-  const walk=actor({art,attack:undefined,walking:true,travelled:.31,mode:'chase'});
-  assert.deepEqual(overlay.pose(walk,.4,false).joints,baseline.pose(walk,.4,false).joints,art+' walk');
+function armLift(figures,overlayPose,state){
+  const before=baseline.pose(actor(state),0,false).joints[5][0];
+  const after=(overlayPose||figures.pose)(actor(state),0,false).joints[5][0];
+  return after-before;
 }
-const goblinSlam=actor({art:'goblin',duration:.58,wind:.24});
-assert.deepEqual(overlay.pose(goblinSlam,0,false).joints,baseline.pose(goblinSlam,0,false).joints,'goblin slam');
+function exact(actual,expected,label){
+  assert(Math.abs(actual-expected)<1e-12,label+': '+actual+' != '+expected);
+}
+function samePose(actual,expected,label){
+  assert.equal(JSON.stringify(actual),JSON.stringify(expected),label);
+}
+
+// Unhooked baseline versus one integrated call. The wrapper must not apply twice.
+const hold={wind:.37,recovery:0};
+exact(armLift(unhooked.MacarFigures,unhooked.OrcMeleePose.pose,hold),0.22,'unhooked wrapper lift');
+exact(integrated.MacarFigures.pose(actor(hold),0,false).joints[5][0]-baseline.pose(actor(hold),0,false).joints[5][0],0.22,'integrated lift');
+exact(armLift(integrated.MacarFigures,integrated.OrcMeleePose.pose,hold),0.22,'hooked wrapper lift');
+assert.equal(integrated.OrcMeleePose.apply(integrated.MacarFigures.pose(actor(hold),0,false),actor(hold),0,false).joints[5][0],
+  integrated.MacarFigures.pose(actor(hold),0,false).joints[5][0]);
+
+for(const art of ['goblin','duergar','macar']){
+  const idle=actor({key:art,art,attack:undefined,wind:0,recovery:0});
+  samePose(unhooked.OrcMeleePose.pose(idle,0,false).joints,unhooked.MacarFigures.pose(idle,0,false).joints,art+' idle');
+}
+const goblinSlam=actor({key:'goblin',art:'goblin',duration:.58,wind:.24});
+samePose(unhooked.OrcMeleePose.pose(goblinSlam,0,false).joints,unhooked.MacarFigures.pose(goblinSlam,0,false).joints,'goblin slam');
 const quiet=actor({wind:.24,recovery:0});
-assert.deepEqual(overlay.pose(quiet,0,true).joints,baseline.pose(quiet,0,true).joints,'reduced motion');
+samePose(unhooked.OrcMeleePose.pose(quiet,0,true).joints,unhooked.MacarFigures.pose(quiet,0,true).joints,'reduced motion');
 
-const hold=actor({wind:.37,recovery:0});
-const beforeHold=baseline.pose(hold,0,false);
-const afterHold=overlay.pose(hold,0,false);
-assert(afterHold.joints[5][0]>beforeHold.joints[5][0]+.15,'Wind-up raises the cleaver arm');
-assert(afterHold.joints[1][0]>beforeHold.joints[1][0]+.04,'Wind-up coils the chest back');
-assert(afterHold.joints[2][0]>beforeHold.joints[2][0]+.1,'Wind-up cocks the wrist');
+// Leaders and guards share nearby art or rooms. They keep the production pose.
+for(const other of [
+  {key:'orcLeader',art:'orc'},
+  {key:'orcGuard',art:'guard'},
+  {key:'orcChief',art:'warlord'}
+]){
+  const foe=actor({...other,wind:.37,recovery:0});
+  assert.equal(unhooked.OrcMeleePose.ordinarySlam(foe),false,other.key+' is not an ordinary orc');
+  samePose(unhooked.OrcMeleePose.pose(foe,0,false).joints,unhooked.MacarFigures.pose(foe,0,false).joints,other.key+' slam');
+  samePose(integrated.MacarFigures.pose(foe,0,false).joints,unhooked.MacarFigures.pose(foe,0,false).joints,other.key+' integrated');
+}
+
+const beforeHold=baseline.pose(actor(hold),0,false);
+const afterHold=integrated.MacarFigures.pose(actor(hold),0,false);
+exact(afterHold.joints[5][0],beforeHold.joints[5][0]+.22,'hold arm');
+exact(afterHold.joints[1][0],beforeHold.joints[1][0]+.07,'hold chest');
+exact(afterHold.joints[2][0],beforeHold.joints[2][0]+.16,'hold wrist');
 
 const contactPose=actor({wind:0,recovery:.46});
 const beforeContact=baseline.pose(contactPose,0,false);
-const afterContact=overlay.pose(contactPose,0,false);
+const afterContact=integrated.MacarFigures.pose(contactPose,0,false);
 assert(afterContact.joints[5][0]>beforeContact.joints[5][0],'Contact keeps a committed chop');
 assert(afterContact.joints[1][0]<beforeContact.joints[1][0],'Contact leans through the blow');
 
 const late=actor({wind:0,recovery:.10});
-const beforeLate=baseline.pose(late,0,false);
-const afterLate=overlay.pose(late,0,false);
-assert(afterLate.joints[5][0]>beforeLate.joints[5][0]+.06,'Recovery holds the arm up longer');
+assert(integrated.MacarFigures.pose(late,0,false).joints[5][0]>baseline.pose(late,0,false).joints[5][0]+.06,
+  'Recovery holds the arm up longer');
 
-assert.deepEqual(
-  overlay.pose(actor({wind:0,recovery:0}),0,false).joints,
-  baseline.pose(actor({wind:0,recovery:0}),0,false).joints,
+samePose(
+  integrated.MacarFigures.pose(actor({wind:0,recovery:0}),0,false).joints,
+  unhooked.MacarFigures.pose(actor({wind:0,recovery:0}),0,false).joints,
   'Finished recovery returns to the rest pose'
 );
 
-// The overlay reads clocks. It must not write simulation fields.
 for(const hz of [30,60,144]){
   const m=actor({wind:.91,recovery:0});
   const duration=m.duration,attack=m.attack;
   for(let i=0;i<=Math.round(.91*hz);i++){
     m.wind=Math.max(0,.91-i/hz);
-    overlay.pose(m,i/hz,false);
+    integrated.MacarFigures.pose(m,i/hz,false);
     assert.equal(m.duration,duration);
     assert.equal(m.attack,attack);
   }
   m.wind=0;m.recovery=.46;
   for(let i=0;i<=Math.round(.46*hz);i++){
     m.recovery=Math.max(0,.46-i/hz);
-    overlay.pose(m,.91+i/hz,false);
+    integrated.MacarFigures.pose(m,.91+i/hz,false);
     assert.equal(m.recovery,Math.max(0,.46-i/hz));
   }
 }
@@ -127,21 +157,86 @@ function plantAndContact(figures,label){
   }
 }
 
-plantAndContact(integrated,'integrated');
+plantAndContact(integrated.MacarFigures,'integrated');
 
-// Contact stays on the existing recovery start, independent of frame rate.
+function project(contact,size,yaw=0){
+  const pitch=.062,depth=size-contact.x*Math.sin(yaw)+contact.y*Math.cos(yaw),height=contact.z-1.46;
+  const up=height*Math.cos(pitch)-depth*Math.sin(pitch);
+  const forward=depth*Math.cos(pitch)+height*Math.sin(pitch);
+  return {forward,ndc:up/forward,inView:forward>.5&&Math.abs(up/forward)*.93*16/9<.88};
+}
+
+function bladeVisible(figures,actorState,size){
+  const {sculpt,draw}=figures;
+  const {indices,bones}=sculpt('orc',false);
+  const [front,rear]=draw(actorState,0,.91,false,0,false);
+  let visible=0,total=0;
+  indices.forEach((j,i)=>{
+    if(bones[j]!==2)return;
+    total++;
+    const data=i*8<front.data.length?front.data:rear.data;
+    const k=i*8<front.data.length?i*8:i*8-front.data.length;
+    const x=data[k],y=data[k+1],z=data[k+2];
+    const view=project({x,y,z},size);
+    if(view.forward>.2&&Math.abs(view.ndc)*0.93*16/9<1.05)visible++;
+  });
+  return {visible,total};
+}
+
+// Step the damage contact through recovery instead of redrawing .46 at every rate.
 for(const hz of [30,60,144]){
-  const before=actor({wind:0,recovery:.46});
-  const after=actor({wind:0,recovery:.46});
-  baseline.draw(before,0,.91,false,0,false);
-  integrated.draw(after,0,.91,false,0,false);
-  const a=baseline.contact(before),b=integrated.contact(after);
-  assert(a&&b,hz+' Hz contact exists at recovery start');
-  assert(Math.abs(a.z-b.z)<.08,hz+' Hz contact height stays near the damage event');
+  for(const outcome of [undefined,'hit','block','parry','ward']){
+    const before=actor({wind:.91,recovery:0,outcome});
+    const after=actor({wind:.91,recovery:0,outcome});
+    let hitAt=null;
+    for(let i=0;i<=Math.round(.91*hz);i++){
+      before.wind=after.wind=Math.max(0,.91-i/hz);
+      baseline.pose(before,i/hz,false);
+      integrated.MacarFigures.pose(after,i/hz,false);
+      assert.equal(after.wind,before.wind);
+    }
+    before.wind=after.wind=0;
+    for(let i=0;i<=Math.round(.46*hz);i++){
+      before.recovery=after.recovery=Math.max(0,.46-i/hz);
+      baseline.draw(before,0,.91+i/hz,false,0,false);
+      integrated.MacarFigures.draw(after,0,.91+i/hz,false,0,false);
+      const a=baseline.contact(before),b=integrated.MacarFigures.contact(after);
+      if(after.recovery>0){
+        assert(a&&b,hz+' Hz '+outcome+' contact remains while recovery lasts');
+        if(hitAt==null){
+          hitAt=after.recovery;
+          assert.equal(hitAt,.46);
+          assert(project(b,1.95).inView,hz+' Hz 1.95 m contact stays in view');
+          assert(Math.abs(a.z-b.z)<.08,hz+' Hz contact height stays near the damage event');
+        }
+      }else{
+        assert.equal(b,undefined,hz+' Hz contact clears when recovery ends');
+      }
+    }
+  }
+}
+
+// Close 1.64 m view: the contact centre can leave the lower edge, the blade stays visible.
+for(const hz of [60,144]){
+  const m=actor({size:1.64,wind:0,recovery:.46});
+  let leftEdge=false,bladeFrames=0,frames=0;
+  for(let i=0;i<=Math.round(.46*hz);i++){
+    m.recovery=Math.max(0,.46-i/hz);
+    integrated.MacarFigures.draw(m,0,.91+i/hz,false,0,false);
+    const hit=integrated.MacarFigures.contact(m);
+    if(!hit)continue;
+    frames++;
+    if(!project(hit,1.64).inView)leftEdge=true;
+    const blade=bladeVisible(integrated.MacarFigures,m,1.64);
+    if(blade.visible>0)bladeFrames++;
+  }
+  assert(frames>0,hz+' Hz close view still has contact frames');
+  assert(leftEdge,hz+' Hz close contact centre can drop below the lower edge');
+  assert.equal(bladeFrames,frames,hz+' Hz close blade stays visible');
 }
 
 const blocked=actor({outcome:'block'});
-const {sculpt,draw}=integrated;
+const {sculpt,draw}=integrated.MacarFigures;
 const {indices,bones}=sculpt('orc',false);
 const blade=[];
 indices.forEach((j,i)=>{if(bones[j]===2)blade.push(i*8+1);});
@@ -152,4 +247,4 @@ for(let frame=0;frame<46;frame++){
   assert(reach<1.45,'Guarded chop stays clear of the camera');
 }
 
-console.log('Ordinary orc slam overlay keeps clocks, plant and contact at 30/60/144 Hz');
+console.log('Ordinary orc slam overlay keeps one lift, leader poses, clocks, plant and close-view contact');

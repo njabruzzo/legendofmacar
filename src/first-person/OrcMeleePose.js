@@ -19,10 +19,11 @@
     return {still,wind,recovery,spent,w,c,plant,stopped};
   }
   function ordinarySlam(m){
-    return m&&m.art==='orc'&&m.attack==='Slam'&&m.fallenAt==null&&m.risingAt==null;
+    // Leaders reuse the orc sculpt. Only the ordinary orc key takes this study.
+    return m&&m.key==='orc'&&m.art==='orc'&&m.attack==='Slam'&&m.fallenAt==null&&m.risingAt==null;
   }
   function apply(config,m,time,quiet){
-    if(!config||!ordinarySlam(m)||quiet)return config;
+    if(!config||config.orcMelee||!ordinarySlam(m)||quiet)return config;
     const {w,c,plant,recovery,spent,stopped}=weights(m,quiet);
     if(!(w||c||plant))return config;
     const joints=config.joints;
@@ -44,6 +45,7 @@
     joints[5][0]+=.16*recoverHold;
     joints[2][0]+=.08*recoverHold;
     joints[6][0]+=.06*recoverHold;
+    config.orcMelee=true;
     return config;
   }
   function pose(m,time,quiet,heroWeapon){
