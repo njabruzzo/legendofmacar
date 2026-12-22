@@ -1263,3 +1263,43 @@ dialog.speech{width:min(570px,94vw)}
   #game:not(.battle) #focus .numbers{padding:0}
   #game:not(.battle) #focus button{padding-block:3px}
 }
+
+/* Compare the die roll with the cost of bait before committing a ration. */
+.approach:has([data-cmd="bait"]) .warn{width:auto;max-width:100%;overflow-wrap:anywhere}
+@media (max-height:900px),(max-width:600px){
+  .approach:has([data-cmd="bait"]){
+    max-height:94dvh;
+    & .inner{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;padding:14px;overflow-wrap:anywhere}
+    & .inner>:where(:not(.line)){grid-column:1/-1}
+    & small{margin-inline:30px;letter-spacing:.09em}
+    & h1{font-size:24px;padding-inline:28px}
+    & .dismiss{right:4px;top:4px}
+    & .ornament{display:none}
+    & .line{display:grid;align-content:start;gap:2px;text-align:center;padding:4px 0;border-top:1px solid #d8b6772e;font-size:13px}
+    & .line strong{text-align:center;color:var(--gold);font-weight:bold}
+    & .inner p{margin:0;font-size:15px;line-height:1.25}
+    & .inner :is(.sub,.warn){font-size:14px}
+    & .warn{padding:4px}
+    & .choice{margin:0;padding:6px}
+    @media (max-height:600px){
+      & .inner{gap:4px;padding:8px}
+      & h1{font-size:21px}
+      & .inner p{font-size:13px;line-height:1.2}
+      & .line{font-size:12px;padding:2px 0}
+    }
+  }
+}
+@media (min-width:480px) and (max-height:520px){
+  .approach:has([data-cmd="bait"]){
+    width:min(700px,94vw);
+    & .inner{grid-template-columns:1.25fr 1fr 1fr minmax(145px,32%);column-gap:8px;align-items:center}
+    & .inner p{grid-column:1/4}
+    & .choice{grid-column:4;align-self:stretch}
+    & [data-cmd="check"]{grid-row:3/5}
+    & [data-cmd="bait"]{grid-row:5/7}
+    & .inner [data-cmd="close"]{grid-row:7}
+    @media (max-height:300px){
+      & .inner{row-gap:2px;padding-block:5px}
+    }
+  }
+}

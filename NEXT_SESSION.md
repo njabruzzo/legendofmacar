@@ -1,5 +1,7 @@
 # Resume development
 
+Worg Pens · codex/worg-choices fits Roll, bait and Reconsider alongside the last-ration warning. Check Floor IV from the stairs facing east. Spend the last ration, reload, then confirm the next pen disables bait and cold camp restores 40% health. Physical phone validation remains open.
+
 The Webbed Deep · codex/webbed-deep-sightlines gives distant Large spiders a cool edge. Face north at the entrance and track one in North Web. In portrait, look away after releasing Track to restore the objective and talent link. Check on a physical phone.
 
 Simulation timing · #1263 skips malformed simulation steps and backward or invalid browser timestamps before they can disrupt combat, HUD refresh or periodic saves. A zero step still processes input. Check strike recovery and Behind Macar on a physical phone after resuming play.
