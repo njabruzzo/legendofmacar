@@ -8,23 +8,33 @@ function verify(assert,source){
   assert(start>=0&&end>start);
   const startup=source.slice(start,end);
   const state=source.match(/  let air,pan,grain,drip=4,score,nextCall=0[^;]*;/)[0];
+  const cues=source.slice(source.indexOf('  function noise('),source.indexOf('  async function setAudioActive('))+
+    source.slice(end,source.indexOf('  function chime('));
   let checks=0;
   const check=(ok,message)=>{checks++;assert(ok,message);};
   function scenario(){
     const contexts=[],scores=[],timers=[],warnings=[];
     const document={hidden:false},opts={sound:true,levels:{music:72,ambience:65,effects:85}};
     let fail=false,resumes=0;
+    const voices=[];
     function AudioContext(){
       this.state='running';this.destination={};contexts.push(this);
-      this.createGain=()=>({gain:{},connect(){}});
+      this.currentTime=0;
+      const node=()=>({connect(to){return to;},start(){},stop(){}});
+      this.createGain=()=>({...node(),gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}});
+      this.createBiquadFilter=()=>({...node(),frequency:{}});
+      this.createBufferSource=()=>{voices.push('noise');return node();};
+      this.createOscillator=()=>{voices.push('tone');return {...node(),frequency:{}};};
       this.close=()=>{this.state='closed';return Promise.resolve();};
     }
     const window={AudioContext,setInterval(fn,ms){timers.push({fn,ms});return timers.length;}};
     const MacarScore={create(ctx){if(fail)throw Error('device');const result={ctx,updates:0};scores.push(result);return result;}};
     const make=new Function('window','document','opts','AudioContext','MacarScore','resumeAudio','mix','ambience','console',
       'let sound,master;const buses={},channels={music:1,ambience:1,effects:1};'+state+
-      '\nfunction music(){if(score)score.updates++;}\n'+startup+
-      '\nreturn {audioStart,get sound(){return sound;},get score(){return score;},get buses(){return buses;}};');
+      '\nfunction music(){if(score)score.updates++;}\n'+startup+cues+
+      'const g={area:{},s:{n:2},time:5};function releaseCue(){}function droppedCue(error){throw error;}'+
+      'function idle(){grain={};air={gain:{setTargetAtTime(){}}};soundscape();noise(.1,500,.2);play([210]);}'+
+      '\nreturn {audioStart,idle,get sound(){return sound;},get score(){return score;},get buses(){return buses;}};');
     const api=make(window,document,opts,AudioContext,MacarScore,()=>resumes++,()=>{},()=>{}, {warn(...args){warnings.push(args);}});
     api.audioStart();
     check(contexts.length===1&&scores.length===1,'initial context');
@@ -34,6 +44,8 @@ function verify(assert,source){
     api.sound.state='suspended';api.audioStart();
     check(contexts.length===1&&resumes===3,'suspended context resumed');
     api.sound.state='closed';
+    api.idle();
+    assert.deepEqual(voices,[],'A due drip, noise and a tone must not allocate on a closed device');
     document.hidden=true;api.audioStart();
     check(contexts.length===1,'hidden context is not rebuilt');
     document.hidden=false;opts.sound=false;api.audioStart();
@@ -41,6 +53,8 @@ function verify(assert,source){
     opts.sound=true;api.audioStart();
     check(contexts.length===2&&api.sound===contexts[1],'closed context replaced');
     check(api.score.ctx===contexts[1],'score bound to replacement');
+    api.idle();
+    assert.deepEqual(voices,['noise','noise','tone'],'The pending drip and both effects use the replacement');
     check(timers.length===1,'no duplicate music timer');
     timers[0].fn();
     check(scores[0].updates===1&&scores[1].updates===2,'timer updates only replacement score');

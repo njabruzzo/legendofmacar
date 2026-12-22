@@ -1,5 +1,7 @@
 # Resume development
 
+Audio recovery · #1278 on codex/audio-context-recovery-20261222. Chromium recovered after repeated audio closures. On physical Safari switch audio routes while playing, wait through two drips and strike. Listen for one score and check mute and volume after recovery.
+
 Portrait warnings · codex/notched-attack-clearance keeps a lone warning below the tool row. Rotate into portrait on a notched phone during an off-axis Slam. Check Map and Pack with the Safari toolbar expanded and collapsed.
 
 Attack directions · codex/threat-bearing draws all eight incoming directions without relying on font coverage. Check diagonal Slam and Spell warnings in both views on a phone with enlarged text.

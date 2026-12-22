@@ -232,7 +232,7 @@
   for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.max(0,Math.min(100,levels[key]));
   let air,pan,grain,drip=4,score,nextCall=0,musicScheduled=false;
   function mix(){
-    if(!master)return;
+    if(!master||sound?.state==='closed')return;
     function applyGain(param,value,delay){
       try{param.setTargetAtTime(value,sound.currentTime,delay);}
       catch(error){
@@ -250,7 +250,7 @@
     }
   }
   function music(){
-    if(!score||!opts.sound||document.hidden||!g)return;
+    if(!score||!opts.sound||document.hidden||!g||sound?.state==='closed')return;
     score.update(MacarScore.theme(g));
   }
   let settingsWarning='',showingSettingsWarning=false;
@@ -315,7 +315,7 @@
     }
   }
   function noise(duration,hz,volume,x=0,bus=buses.effects){
-    if(document.hidden||!grain||!opts.sound||!sound)return;
+    if(document.hidden||!grain||!opts.sound||!sound||sound.state==='closed')return;
     let src,gain,eq,place;
     try{
       src=sound.createBufferSource();
@@ -345,7 +345,7 @@
     }
   }
   function soundscape(){
-    if(document.hidden||!air||!g||!opts.sound)return;
+    if(document.hidden||!air||!g||!opts.sound||sound?.state==='closed')return;
     try{
       const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
       const distance=secret?dist(g.p,secret):10;
@@ -375,6 +375,7 @@
     }catch(error){droppedCue(error);}
   }
   async function setAudioActive(active){
+    if(sound?.state==='closed')return;
     try{
       if(active)await sound.resume();
       else await sound.suspend();
@@ -418,7 +419,7 @@
     }
   }
   function play(notes,duration=.18,wave='sine'){
-    if(document.hidden||!opts.sound||!sound||!master)return;
+    if(document.hidden||!opts.sound||!sound||!master||sound.state==='closed')return;
     try{
       if(sound.state!=='running')resumeAudio();
       for(const [i,f] of notes.entries()){
@@ -448,7 +449,7 @@
     if(fx.brazier)play([220,440,659.25],.58);
     else if(fx.awaken)play([146.83,220,293.66,440],1.1);
     else if(fx.speech?.brother){
-      if(sound&&opts.sound){
+      if(sound&&sound.state!=='closed'&&opts.sound){
         try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
         catch(error){droppedCue(error);}
       }
