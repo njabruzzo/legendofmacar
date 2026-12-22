@@ -59,7 +59,7 @@ function inside(path,x,y){
 
 for(const quiet of [false,true]){
   test('Only a strike paints the weapon, quiet='+quiet,()=>{
-    for(const state of [{},{rite:1},{blocking:1},{blocking:.3},{digging:.25},
+    for(const state of [{},{rite:1},{blocking:1},{blocking:.3},{digging:timing.dig},
       {casting:true,remaining:.3},{remaining:timing.duration},{remaining:0}]){
       const rig=pose({...state,quiet});
       const clears=[];
@@ -67,9 +67,11 @@ for(const quiet of [false,true]){
       assert.deepEqual(clears,[[0,0,640,480]],rig.phase);
     }
   });
-  test('Exposed shaft runs from head to bottom edge throughout strike, quiet='+quiet,()=>{
-    for(let ms=5;ms<570;ms+=5){
-      const rig=pose({remaining:timing.duration-ms/1000,quiet});
+  for(const mining of [false,true])test('Exposed shaft reaches bottom during '+(mining?'mining':'combat')+', quiet='+quiet,()=>{
+    const duration=mining?timing.dig:timing.duration;
+    for(let ms=5;ms<duration*1000;ms+=5){
+      const remaining=duration-ms/1000;
+      const rig=pose(mining?{digging:remaining,quiet}:{remaining,quiet});
       const fills=outlines(rig);
       const shaft=fills.find(path=>inside(path,rig.head.x,rig.head.y+rig.drop)&&
         inside(path,rig.x,rig.y+rig.drop));

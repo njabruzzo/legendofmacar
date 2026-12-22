@@ -9,8 +9,13 @@
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
+  const digProgress=digging=>1-(digging%timing.dig)/timing.dig;
+  const digLift=digging=>{
+    const t=digProgress(digging);
+    return smooth(Math.min(t/.2,(1-t)/.2));
+  };
   function scoop(idle,digging,quiet){
-    const t=1-(digging%timing.dig)/timing.dig;
+    const t=digProgress(digging);
     const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
     return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
   }
@@ -38,12 +43,18 @@
       // A short downward scoop is separate from a combat swing.
       // Each accepted dig adds one stroke without restarting the current one.
       p=scoop(idle,digging,quiet);
+      lift=digLift(digging);
       phase='dig';
     }
     if(interruptedDig>0&&remaining>0){
       // Meet the regular windup before release without delaying contact.
       const elapsed=(casting?timing.cast:timing.duration)-remaining;
-      if(elapsed<.12)p=mix(scoop(idle,interruptedDig,quiet),p,elapsed/.12);
+      if(elapsed<.12){
+        const blend=smooth(elapsed/.12);
+        p=mix(scoop(idle,interruptedDig,quiet),p,elapsed/.12);
+        const startLift=digLift(interruptedDig);
+        lift=startLift+(lift-startLift)*blend;
+      }
     }
     // Blend from the current stroke throughout the 120 ms guard transition.
     if(blocking){
@@ -70,11 +81,13 @@
     ctx.lineJoin='round';
     ctx.translate(rig.x,rig.y+rig.drop);ctx.rotate(rig.angle);
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
-    // Extend the haft below the portrait canvas even at full extension.
-    polygon(ctx,[[-14,430],[14,430],[10,-399],[-10,-399]],wood);
+    // A high ore seam can lift the lower end of the haft into view.
+    // Continue straight past the taper until both corners clear the canvas.
+    const end=Math.max(430,(976-rig.y-rig.drop)/Math.max(.5,Math.cos(rig.angle)));
+    polygon(ctx,[[-14,end],[14,end],[14,430],[10,-399],[-10,-399],[-14,430]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
-    for(let y=-288;y<430;y+=14){
-      const w=10+(y+399)*4/829;
+    for(let y=-288;y<end;y+=14){
+      const w=Math.min(14,10+(y+399)*4/829);
       ctx.beginPath();ctx.moveTo(-w,y);ctx.lineTo(w,y-8);ctx.stroke();
     }
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');

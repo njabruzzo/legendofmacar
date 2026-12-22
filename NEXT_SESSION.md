@@ -1,5 +1,7 @@
 # Resume development
 
+Mining · #1285. Use a cache or a Floor VII seam. Check the strike reaches the blue mineral flash in first person and clears on recovery. Test a mid-scoop attack, reduced motion and Behind Macar. Keep the weapon hidden at rest and never draw first-person arms.
+
 Entrance candles · codex/floor-one-props. Stand at (30, 59) and face southwest. Read the flames should reveal a brazier route and leave Fendur asleep. Turn to him to awaken him. Verify touch and keyboard after reload.
 
 Corridor grades · #1282 on e91b27d3 matched the rendered floor in all 177 passages. Check both views at the east stair exits on II–VI.

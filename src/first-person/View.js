@@ -27,7 +27,7 @@
   // hundreds of paths, especially during reduced-motion exploration.
   let lastMaulPaint=null;
   function paintMaul(canvas,rig,aim){
-    if(aim)aimMiningStroke(rig,aim);
+    if(aim)aimMiningStroke(canvas,rig,aim);
     const previous=lastMaulPaint;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
       previous.opacity===rig.opacity&&(
@@ -40,14 +40,21 @@
   // The portrait weapon canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
   // and its anchor points together.
-  function aimMiningStroke(rig,{x,y,base}){
+  function aimMiningStroke(canvas,rig,{x,y,base}){
     // Subtract the same pose without a scoop. This follows the rig's
     // guard and interruption blends without a separate animation clock.
     const maul=root.MacarMaul;
     const contact=maul.pose({digging:maul.timing.dig*.64});
     const weight=clamp((rig.angle-base.angle)/(contact.angle-maul.pose({}).angle),0,1);
     const stroke=contact.head;
-    const targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    let targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    if(w>h){
+      // Landscape phones move the canvas with the action bar and safe area.
+      const layer=canvas.getBoundingClientRect?.(),game=$('game').getBoundingClientRect?.();
+      if(!layer?.width||!layer.height||!game)return;
+      targetX=(game.left+x-layer.left)*1280/layer.width;
+      targetY=(game.top+y-layer.top)*960/layer.height;
+    }
     // As the head moves across the wall, pivot the handle down toward
     // the shoulder line instead of pulling the far wrist past its reach.
     const across=clamp(targetX-stroke.x,-90,360);
@@ -56,7 +63,7 @@
     // a moving head would pull the grips out of reach during windup.
     const u=contact.x-stroke.x,v=contact.y-stroke.y;
     const dx=across+Math.cos(turn)*u-Math.sin(turn)*v-u;
-    const dy=clamp(targetY-stroke.y,-345,80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
+    const dy=clamp(targetY-stroke.y,-345,w>h?400:80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
     const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
     for(const part of [rig.pommel,rig.head,...rig.grips]){
       const x=part.x-rig.x,y=part.y-rig.y;
@@ -786,7 +793,7 @@
         at(u+glint,z+glint,d),at(u-glint,z+glint,d),[1.16,1.63,2.17]);
     }
   }
-  function oreChips(quad,at,remaining){
+  function oreChips(quad,at,remaining,impact){
     const age=.55-remaining;
     // Split both minerals from their sockets. Chips vanish before reaching
     // the floor so there is no suggestion of a second pickup.
@@ -804,11 +811,11 @@
       quad('iron',a,c,tip,tip,blue?[1.8,2.6,3.4]:[2.5,1.8,.95]);
     }
     if(age<.16){
-      const r=.25+age;
-      quad('aura',at(-r,.92-r,.46),at(r,.92-r,.46),at(r,.92+r,.46),at(-r,.92+r,.46),2*(1-age/.16));
+      const r=.25+age,[x,z]=impact;
+      quad('aura',at(x-r,z-r,.46),at(x+r,z-r,.46),at(x+r,z+r,.46),at(x-r,z+r,.46),2*(1-age/.16));
     }
   }
-  function oreSeam(a,quad,at,t,remaining){
+  function oreSeam(a,quad,at,t,remaining,impact){
     // Jagged fracture climbing the rock. Leave the dark pockets behind
     // after mining, with a broken lip around the former mineral deposits.
     for(const [x,z,w,h,lean] of [[-.45,.48,.42,.46,-.13],[.03,.88,.56,.56,.13],[.41,1.44,.44,.57,.12],[-.16,1.28,.31,.37,-.09]]){
@@ -826,7 +833,7 @@
       }
     }
     if(a.spent&&!(remaining>.55)){
-      if(remaining>0)oreChips(quad,at,remaining);
+      if(remaining>0)oreChips(quad,at,remaining,impact);
       return;
     }
     for(const [x,z,r,blue] of [[-.55,.44,.18,0],[-.31,.55,.16,1],[-.14,.82,.24,0],[.15,.92,.23,1],
@@ -1223,10 +1230,12 @@
         const at=(u,z,depth)=>point(offset(a,a.d,u,-depth),a.z+z);
         if(a.act==='pixie'||a.act==='cutWeb')webSite(a,quad,at,t,quiet?0:tm.pixie);
         else{
-          oreSeam(a,quad,at,t,quiet?0:tm.ore);
+          // Hit the upper blue deposit above the landscape action bar.
+          const impact=aspect>1&&!showHero?[-.18,1.36]:[0,.92];
+          oreSeam(a,quad,at,t,quiet?0:tm.ore,impact);
           // Older cached simulations cannot carry the correction into a windup.
-          if(a.spent&&aspect<=1&&!quiet&&typeof g.interruptedOre==='boolean'&&
-              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(0,.92,.46);
+          if(a.spent&&!showHero&&!quiet&&typeof g.interruptedOre==='boolean'&&
+              (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(...impact,.46);
         }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);

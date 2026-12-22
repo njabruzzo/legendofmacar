@@ -12,7 +12,7 @@ let calls=0,last;
 const root={MacarMaul:{draw(canvas,rig){calls++;last={canvas,rig};}}};
 const paint=new Function('root',section+'return {paintMaul,invalidate(){lastMaulPaint=null;}};')(root);
 const canvas={width:1280,height:960};
-for(const opts of [{},{time:1},{blocking:true},{digging:.25},{casting:true,remaining:.3}]){
+for(const opts of [{},{time:1},{blocking:true},{digging:Maul.timing.dig},{casting:true,remaining:.3}]){
   paint.paintMaul(canvas,Maul.pose(opts));
 }
 assert.equal(calls,1,'Repeated hidden poses must not repaint');
@@ -33,4 +33,12 @@ paint.paintMaul(canvas,rig);assert.equal(calls,7);
 const other={...canvas};
 paint.paintMaul(other,rig);assert.equal(calls,8);assert.equal(last.canvas,other);
 paint.invalidate();paint.paintMaul(other,rig);assert.equal(calls,9,'Context reset must repaint');
+const mining=Maul.pose({digging:.25});
+paint.paintMaul(other,mining);
+assert.equal(calls,10,'A mining strike repaints the hidden layer');
+assert.equal(last.rig,mining);
+paint.paintMaul(other,{...mining});
+assert.equal(calls,10,'An unchanged mining pose is retained');
+paint.paintMaul(other,rig);
+assert.equal(calls,11,'The end of a mining strike clears the layer');
 console.log('Maul retained-layer idle, transitions, resize and reset passed');
