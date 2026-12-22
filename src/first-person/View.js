@@ -582,6 +582,14 @@
     if(scene.width!==width)scene.width=width;
     if(scene.height!==height)scene.height=height;
   }
+  // Shrink a wall flame as the rear lens passes its bracket. Keep the
+  // actual light on the stone and the characters at full strength.
+  function torchScale(depth){
+    if(depth<=.18)return 0;
+    if(depth>=.85)return 1;
+    const u=(depth-.18)/.67;
+    return u*u*(3-2*u);
+  }
   function rearView(g,eye){
     // Anchor the boom to stance height. First-person eye bob can cross
     // the helmet cutoff twice per step even when aim stays fixed.
@@ -1048,10 +1056,13 @@
         card('flame',{x,y},a.z+dz-.045,h,h*.7,[1.3,1.19,.9]);
       }
     }
+    const flameScale=a=>chase&&a.wallTorch?torchScale(ahead(a)+chase.distance):1;
     for(const a of lights)if(visible(a)){
-      const size=a.h*(1.04+Math.sin(t*13+a.x)*.058);
+      const scale=flameScale(a);
+      if(!scale)continue;
+      const size=scale*a.h*(1.04+Math.sin(t*13+a.x)*.058);
       card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
-      card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17);
+      card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17*scale);
       // The pair share one charge. Spending it leaves the fire and its light intact.
       if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
         card('focusRune',a,a.z-.42,.42,.33,[.65,.93,1.35],.053);
@@ -2303,10 +2314,12 @@
     }
     if(!quiet){
       for(const a of lights)if(visible(a,12)){
+        const scale=flameScale(a);
+        if(!scale)continue;
         for(let i=0;i<6;i++){
           const u=(t*(.44+i*.047)+a.x*1.33+i*.193)%1;
           const pt={x:a.x+Math.sin(4*u+2*i)*u*.29,y:a.y+Math.cos(8*u+i)*u*.23};
-          const size=.038*(1-u*.72);
+          const size=scale*.038*(1-u*.72);
           card(a.ice?'aura':'glare',pt,a.z+.14+u*.98,size,size,2.7);
         }
       }

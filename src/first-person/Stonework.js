@@ -516,7 +516,7 @@
             const at=s*(w?w+.75:1.6);
             box('iron',at,k-.073,.19,.083,1.17,.55,1,true);
             box('gold',at,k-.089,.22,.089,1.65,.14,1.16,true);
-            fire(t(at,k-.19),z+2.17,hidden||scene==='crystal'||scene==='palace'||scene==='web',.96);
+            fire({...t(at,k-.19),wallTorch:true},z+2.17,hidden||scene==='crystal'||scene==='palace'||scene==='web',.96);
           }
           if(b&&a.hall){
             const spanW=Math.min(.79,(hi-lo)*.32);
