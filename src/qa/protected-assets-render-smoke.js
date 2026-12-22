@@ -496,13 +496,13 @@ async function checkOpeningMaul(p){
 
 async function checkBehindAwakening(p,vp){
   const original=p.viewport();
-  const sizes=vp==='phone'?[[320,480],[320,568]]:[[1024,768],[1280,900]];
+  const sizes=vp==='phone'?[[320,480],[320,568],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
   await p.keyboard.press('o');
   try{
     for(const [width,height] of sizes){
       await p.setViewport({...original,width,height});
-      await p.evaluate(()=>{
+      await p.evaluate(checkLargeText=>{
         const use=document.querySelector('#game.behind #prompt > .awaken:only-child');
         if(!use)throw Error('Missing Behind Macar awakening prompt');
         const rect=use.getBoundingClientRect();
@@ -512,7 +512,8 @@ async function checkBehindAwakening(p,vp){
         if(rect.bottom>=reticle.top||rect.top<=compass.bottom||story?.bottom>=rect.top||
            !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
           throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
-        if(innerWidth===320&&innerHeight===568){
+        if(checkLargeText){
+          const size=innerWidth+'×'+innerHeight;
           // The opening may already have faded. Probe its layout without resetting the timer.
           const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
           const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
@@ -527,7 +528,9 @@ async function checkBehindAwakening(p,vp){
                parseFloat(getComputedStyle(use).fontSize)<20)
               throw Error('Expected visible opening story and Awaken at 125% text size');
             if(caption.bottom>=button.top)
-              throw Error('Enlarged arrival story at 320×568 ends at '+caption.bottom+', Awaken starts at '+button.top);
+              throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
+            if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+              throw Error('Obstructed Awaken at 125% text size on '+size);
             // Measure individual lines of text so empty space in the header or HP row is ignored.
             const range=document.createRange();
             const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -556,7 +559,7 @@ async function checkBehindAwakening(p,vp){
               const pips=[...document.querySelectorAll('.captain .pips i')].map(el=>el.getBoundingClientRect());
               if(!text.width||range.getClientRects().length!==1||!stamina.width||!stamina.height||text.bottom>=stamina.top||
                  pips.length!==3||pips.some(r=>!r.width||!r.height||overlaps(r,text)||overlaps(r,stamina)))
-                throw Error('Crowded exploration resources at 125% text size for '+value+' HP');
+                throw Error('Crowded exploration resources at 125% text size for '+value+' HP on '+size);
             }
           }finally{
             hp.textContent=startingHP;
@@ -564,7 +567,7 @@ async function checkBehindAwakening(p,vp){
             arrival.replaceWith(live);
           }
         }
-      });
+      },vp==='phone'&&height>=568);
     }
   }finally{
     await p.setViewport(original);
