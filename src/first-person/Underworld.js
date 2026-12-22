@@ -2150,6 +2150,8 @@
       return this.canDodge&&beforeExpiry(mark.remaining,dodgeDuration);
     }
     dodge(dx=0,dy=0){
+      // Ignore invalid controller axes before spending stamina or changing position.
+      if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
       if(!this.canDodge){
         if(!this.timers.evade)this.message='Dodge requires '+dodgeCost+' stamina.';
         return;
@@ -3720,7 +3722,7 @@
         case 'use':this.interact();break;
         case 'attack':this.strike();break;
         case 'power':this.strike(+arg);break;
-        case 'dodge':this.dodge(arg.side,arg.forward);break;
+        case 'dodge':this.dodge(arg?.side,arg?.forward);break;
         case 'check':this.tryApproach();break;
         case 'bait':this.baitPack(arg);break;
         case 'pin': {
