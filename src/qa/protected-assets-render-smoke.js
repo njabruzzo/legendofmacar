@@ -2201,6 +2201,13 @@ async function checkWarrensMap(p,roomCount){
     await p.evaluate(count=>{
       const labels=[...document.querySelectorAll('#modal .maplabel')];
       if(labels.length!==count)throw Error('Missing surveyed rooms in the Goblin Warrens');
+      const modal=document.querySelector('#modal'),bounds=modal.getBoundingClientRect();
+      for(const selector of ['.maplabel.current','.atlas .player','.dismiss','#dialog-title']){
+        const el=modal.querySelector(selector),r=el?.getBoundingClientRect();
+        if(!r||r.top<bounds.top||r.bottom>bounds.bottom||
+           !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Not visible on opening the Warrens map: '+selector);
+      }
       const boxes=labels.map(el=>el.getBoundingClientRect());
       for(const [i,label] of labels.entries()){
         const a=boxes[i];

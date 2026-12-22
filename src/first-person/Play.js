@@ -1348,7 +1348,7 @@
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const directions=routeHint(floor.pin);
-    const player='<path transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
+    const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
@@ -1357,6 +1357,37 @@
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
       (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
+  }
+
+  function locatePlayer(opening){
+    const room=modal.querySelector('.maplabel.current');
+    if(!room)return;
+    const player=modal.querySelector('.atlas .player');
+    // A wrapped label can reach back into this room. Move the entire run
+    // beyond the arrow together so the next two labels cannot collide.
+    const south=g.p.y>g.area.y,marker=player.getBoundingClientRect();
+    const beyond=Array.from(modal.querySelectorAll('.maplabel')).filter(button=>{
+      const area=g.world.areas[button.dataset.arg];
+      return area.x===g.area.x&&(south?area.y>g.area.y:area.y<g.area.y);
+    });
+    if(beyond.some(button=>{
+      const box=button.getBoundingClientRect();
+      return box.top<marker.bottom&&box.bottom>marker.top;
+    }))for(const button of beyond){
+      button.style.marginTop='0';
+      button.style.transform='translate(-50%,'+(south?'0':'-100%')+')';
+    }
+    // Preserve the reader's scroll position when rotating a phone or resizing.
+    if(!opening)return;
+    // Keep the full survey heading when the player and the room name already fit.
+    const top=modal.getBoundingClientRect().top+modal.clientTop,bottom=top+modal.clientHeight;
+    if(room.getBoundingClientRect().bottom<=bottom&&marker.bottom<=bottom)return;
+    modal.classList.add('locate');
+    // Near an exit the arrow can be almost a cell away from its label.
+    // Centre both below the sticky heading, leaving keyboard focus on Close.
+    const label=room.getBoundingClientRect(),arrow=player.getBoundingClientRect();
+    const middle=(Math.min(label.top,arrow.top)+Math.max(label.bottom,arrow.bottom))/2;
+    modal.scrollTop=middle-(top+bottom+modal.querySelector('h1').offsetHeight)/2;
   }
 
   function aimedRune(){
@@ -1830,6 +1861,7 @@
       }
     }
     modal.scrollTop=0;
+    if(kind==='map')locatePlayer(true);
     // Focus the warning before Enter can dismiss a rescue or spend supplies.
     const poisonWarning=kind==='pack'&&modal.querySelector('#pack-poison');
     if(poisonWarning||!canClose||(kind==='camp'&&arg==='pack')){
@@ -2941,7 +2973,10 @@
     if(!sound)return;
     if(document.hidden)setAudioActive(false);else if(opts.sound)setAudioActive(true);
   });
-  window.addEventListener('resize',()=>{if(g&&!sceneLost)drawScene(true);});
+  window.addEventListener('resize',()=>{
+    if(g&&!sceneLost)drawScene(true);
+    if(panel==='map')locatePlayer(false);
+  });
   $('scene').addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     sceneLost=true;graphicsRetry=false;
