@@ -1,5 +1,7 @@
 # Resume development
 
+Entrance candles · codex/floor-one-props. Stand at (30, 59) and face southwest. Read the flames should reveal a brazier route and leave Fendur asleep. Turn to him to awaken him. Verify touch and keyboard after reload.
+
 Corridor grades · #1282 on e91b27d3 matched the rendered floor in all 177 passages. Check both views at the east stair exits on II–VI.
 
 Portrait damage · codex/portrait-damage-clearance. Check Talpor at 360×540 and the King’s rune prompt and hint at 320×569, 320×701 and 540×751 with enlarged text and the home indicator.

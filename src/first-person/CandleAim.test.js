@@ -15,7 +15,9 @@ function atStand(pose={x:29.22,y:61.38,yaw:0}){
   return g;
 }
 
+const northOfStand={x:30,y:59,yaw:-3*Math.PI/4};
 for(const [position,pose] of [
+  ['in front of',northOfStand],
   ['behind', {x:29.22,y:61.38,yaw:0}],
   ['beside', {x:30.3,y:61.9,yaw:-0.47116626431311115}]
 ]){
@@ -34,6 +36,37 @@ for(const [position,pose] of [
     assert.equal(g.revivals[0].art,'fendur');
   });
 }
+
+test('Turning from the stand toward Fendur restores assisted awakening outside direct aim',()=>{
+  const g=atStand(northOfStand),body=g.items.find(o=>o.act==='fendur');
+  g.face(-.149);
+  assert.equal(g.nearby()?.act,'candle');
+  g.face(-.002);
+  assert.equal(g.nearby(),body);
+});
+
+test('A nearby candle and distant Talpor share the aim cone but respect the closer aim',()=>{
+  const g=atStand({x:27.3,y:58.5,yaw:Math.atan2(1.92,-1.28)});
+  const talpor=g.items.find(o=>o.act==='talpor');
+  let distant;
+  const target=()=>g.nearby(body=>{distant=body;});
+  assert.equal(target()?.label,'Read the flames');
+  assert.equal(distant,undefined);
+  g.command('use');
+  assert.deepEqual(g.fx.candle,{ix:6});
+  // At the midpoint preserve the approach hint, then aim directly at Talpor.
+  g.face((bearing(g.p,talpor)-g.p.yaw)/2);
+  assert.equal(target(),null);
+  assert.equal(distant,talpor);
+  distant=undefined;
+  g.face(bearing(g.p,talpor)-g.p.yaw);
+  assert(g.canReachProp(g.area.props.find(o=>o.name==='Candelabrum_tall')));
+  assert.equal(target(),null);
+  assert.equal(distant,talpor);
+  g.command('use');
+  assert.equal(g.fx.candle,undefined);
+  assert.equal(g.allies,0);
+});
 
 test('Off-axis candle keeps the close brother available',()=>{
   const g=atStand();
