@@ -21,15 +21,6 @@
  * lower its own resolution and look faster.
  */
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-const args=process.argv.slice(2),option=(name,fallback)=>{
-  const i=args.indexOf('--'+name);
-  if(i<0)return fallback;
-  if(args[i+1]===undefined)throw Error('--'+name+' needs a value');
-  return typeof fallback==='number'?Number(args[i+1]):args[i+1];
-};
-const frames=option('frames',240),repeat=option('repeat',3),only=option('scene',''),onlyDevice=option('device',''),out=option('json','');
-if(!(frames>=20)||!(repeat>=1))throw Error('--frames must be at least 20 and --repeat at least 1');
-const root=path.resolve(option('root',path.join(__dirname,'..')));
 const devices={
   desktop:{width:1920,height:1080,deviceScaleFactor:1},
   phone:{width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true}
@@ -37,13 +28,33 @@ const devices={
 // Rooms are chosen by content, so the scenes survive map edits.
 const scenes={
   entrance:{floor:1,room:'start'},
+  // The sealed gate and fallen dwarves behind Macar's starting position.
+  collapse:{floor:1,room:'start',yaw:Math.PI},
   company:{floor:1,room:'start',kin:true,behind:true},
   fight:{floor:4,room:'crowd',kin:true,fight:true},
   boss:{floor:9,room:'boss',kin:true,fight:true},
   walk:{floor:6,room:'start',kin:true,walk:true}
 };
-if(only&&!scenes[only])throw Error('Unknown scene '+only+'. Choose '+Object.keys(scenes).join(', '));
-if(onlyDevice&&!devices[onlyDevice])throw Error('Unknown device '+onlyDevice);
+/** Validate everything before Chrome starts. A bad value must not run forever. */
+function parse(args){
+  const options={frames:240,repeat:3,scene:'',device:'',root:path.join(__dirname,'..'),json:''};
+  for(let i=0;i<args.length;i+=2){
+    const name=args[i].slice(2),value=args[i+1];
+    if(!args[i].startsWith('--')||!Object.hasOwn(options,name))throw Error('Unknown option '+args[i]);
+    if(value===undefined||value===''||value.startsWith('--'))throw Error('--'+name+' needs a value');
+    options[name]=value;
+  }
+  for(const [name,least,most] of [['frames',20,100000],['repeat',1,100]]){
+    const n=Number(options[name]);
+    if(!Number.isSafeInteger(n)||n<least||n>most)throw Error('--'+name+' must be a whole number from '+least+' to '+most);
+    options[name]=n;
+  }
+  for(const [name,known] of [['scene',scenes],['device',devices]])
+    if(options[name]&&!Object.hasOwn(known,options[name]))throw Error('Unknown '+name+' '+options[name]+'. Choose '+Object.keys(known).join(', '));
+  options.root=path.resolve(options.root);
+  return options;
+}
+let frames,repeat,only,onlyDevice,root,out;
 
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
 const serve=()=>new Promise(resolve=>{
@@ -91,7 +102,7 @@ function prepareSave(scene){
   const pick=scene.room==='boss'?groups.find(([,list])=>list.some(m=>m.key===boss)):
     scene.room==='crowd'?groups.filter(([,list])=>!list.some(m=>m.key===boss)).sort((a,b)=>b[1].length-a[1].length)[0]:null;
   const area=g.world.areas[pick?+pick[0]:0];
-  g.s.eye={x:area.x,y:area.y+2.45,yaw:0,pitch:0,stamina:100};
+  g.s.eye={x:area.x,y:area.y+(scene.yaw?0:2.45),yaw:scene.yaw||0,pitch:0,stamina:100};
   if(!g.world.free(g.s.eye.x,g.s.eye.y,.3))g.s.eye.y=area.y;
   g.s.ix=area.ix;
   localStorage.clear();
@@ -170,7 +181,8 @@ function summarize(runs){
     draws:over(2,.5),vertices:over(3,.5),uploadKB:over(4,.5),heapMB:median(runs.map(run=>run.heap))};
 }
 
-(async()=>{
+async function main(){
+  ({frames,repeat,scene:only,device:onlyDevice,root,json:out}=parse(process.argv.slice(2)));
   const puppeteer=require(process.env.PUPPETEER_CORE||'puppeteer-core');
   const server=await serve(),base='http://127.0.0.1:'+server.address().port;
   const book=fs.readFileSync(path.join(root,'src/campaign/maps/campaign-levels.json'),'utf8');
@@ -197,4 +209,6 @@ function summarize(runs){
       'total p95':r.raster?+r.totalP95.toFixed(1):'n/a',draws:r.draws,vertices:r.vertices,uploadKB:+r.uploadKB.toFixed(0),heapMB:+r.heapMB.toFixed(0)})));
     if(out)fs.writeFileSync(out,JSON.stringify(report,null,1)+'\n');
   }finally{await browser?.close();server.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+}
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={parse};
