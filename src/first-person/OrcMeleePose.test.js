@@ -159,14 +159,14 @@ function plantAndContact(figures,label){
 
 plantAndContact(integrated.MacarFigures,'integrated');
 
-function project(contact,size,yaw=0){
-  const pitch=.062,depth=size-contact.x*Math.sin(yaw)+contact.y*Math.cos(yaw),height=contact.z-1.46;
+function project(contact,distance,yaw=0){
+  const pitch=.062,depth=distance-contact.x*Math.sin(yaw)+contact.y*Math.cos(yaw),height=contact.z-1.46;
   const up=height*Math.cos(pitch)-depth*Math.sin(pitch);
   const forward=depth*Math.cos(pitch)+height*Math.sin(pitch);
   return {forward,ndc:up/forward,inView:forward>.5&&Math.abs(up/forward)*.93*16/9<.88};
 }
 
-function bladeVisible(figures,actorState,size){
+function bladeVisible(figures,actorState,distance){
   const {sculpt,draw}=figures;
   const {indices,bones}=sculpt('orc',false);
   const [front,rear]=draw(actorState,0,.91,false,0,false);
@@ -177,62 +177,74 @@ function bladeVisible(figures,actorState,size){
     const data=i*8<front.data.length?front.data:rear.data;
     const k=i*8<front.data.length?i*8:i*8-front.data.length;
     const x=data[k],y=data[k+1],z=data[k+2];
-    const view=project({x,y,z},size);
+    const view=project({x,y,z},distance);
     if(view.forward>.2&&Math.abs(view.ndc)*0.93*16/9<1.05)visible++;
   });
   return {visible,total};
 }
 
-// Step the damage contact through recovery instead of redrawing .46 at every rate.
+function stepAttack(m,dt){
+  if(m.wind>0){
+    if(m.wind>dt)m.wind-=dt;
+    else{
+      const tail=dt-m.wind;
+      m.wind=0;
+      m.recovery=Math.max(0,.46-tail);
+    }
+  }else if(m.recovery>0)m.recovery=Math.max(0,m.recovery-dt);
+}
+
+// Carry the first recovery residual after the wind-up frame that crosses impact.
 for(const hz of [30,60,144]){
   for(const outcome of [undefined,'hit','block','parry','ward']){
     const before=actor({wind:.91,recovery:0,outcome});
     const after=actor({wind:.91,recovery:0,outcome});
-    let hitAt=null;
-    for(let i=0;i<=Math.round(.91*hz);i++){
-      before.wind=after.wind=Math.max(0,.91-i/hz);
-      baseline.pose(before,i/hz,false);
-      integrated.MacarFigures.pose(after,i/hz,false);
+    const dt=1/hz;
+    let firstRecovery=null;
+    for(let i=0;i<Math.round((.91+.46)*hz)+2;i++){
+      stepAttack(before,dt);
+      stepAttack(after,dt);
       assert.equal(after.wind,before.wind);
-    }
-    before.wind=after.wind=0;
-    for(let i=0;i<=Math.round(.46*hz);i++){
-      before.recovery=after.recovery=Math.max(0,.46-i/hz);
-      baseline.draw(before,0,.91+i/hz,false,0,false);
-      integrated.MacarFigures.draw(after,0,.91+i/hz,false,0,false);
+      assert.equal(after.recovery,before.recovery);
+      baseline.draw(before,0,i*dt,false,0,false);
+      integrated.MacarFigures.draw(after,0,i*dt,false,0,false);
       const a=baseline.contact(before),b=integrated.MacarFigures.contact(after);
       if(after.recovery>0){
         assert(a&&b,hz+' Hz '+outcome+' contact remains while recovery lasts');
-        if(hitAt==null){
-          hitAt=after.recovery;
-          assert.equal(hitAt,.46);
+        if(firstRecovery==null){
+          firstRecovery=after.recovery;
+          assert(firstRecovery<=.46&&firstRecovery>.46-dt-1e-12,hz+' Hz first recovery keeps the leftover frame');
           assert(project(b,1.95).inView,hz+' Hz 1.95 m contact stays in view');
           assert(Math.abs(a.z-b.z)<.08,hz+' Hz contact height stays near the damage event');
         }
-      }else{
+      }else if(firstRecovery!=null){
         assert.equal(b,undefined,hz+' Hz contact clears when recovery ends');
       }
     }
+    assert(firstRecovery!=null,hz+' Hz '+outcome+' reached recovery');
   }
 }
 
-// Close 1.64 m view: the contact centre can leave the lower edge, the blade stays visible.
+// Close 1.64 m camera, ordinary orc still size 1.95. Contact centre can clip; the blade stays visible.
 for(const hz of [60,144]){
-  const m=actor({size:1.64,wind:0,recovery:.46});
-  let leftEdge=false,bladeFrames=0,frames=0;
-  for(let i=0;i<=Math.round(.46*hz);i++){
-    m.recovery=Math.max(0,.46-i/hz);
-    integrated.MacarFigures.draw(m,0,.91+i/hz,false,0,false);
-    const hit=integrated.MacarFigures.contact(m);
-    if(!hit)continue;
-    frames++;
-    if(!project(hit,1.64).inView)leftEdge=true;
-    const blade=bladeVisible(integrated.MacarFigures,m,1.64);
-    if(blade.visible>0)bladeFrames++;
+  for(const outcome of [undefined,'block']){
+    const m=actor({size:1.95,wind:.91,recovery:0,outcome});
+    const dt=1/hz;
+    let clipped=false,bladeFrames=0,frames=0;
+    for(let i=0;i<Math.round((.91+.46)*hz)+2;i++){
+      stepAttack(m,dt);
+      integrated.MacarFigures.draw(m,0,i*dt,false,0,false);
+      const hit=integrated.MacarFigures.contact(m);
+      if(!hit)continue;
+      frames++;
+      if(!project(hit,1.64).inView)clipped=true;
+      if(bladeVisible(integrated.MacarFigures,m,1.64).visible>0)bladeFrames++;
+    }
+    assert.equal(m.size,1.95);
+    assert(frames>0,hz+' Hz '+outcome+' close view still has contact frames');
+    assert(clipped,hz+' Hz '+outcome+' close contact centre can leave the view');
+    assert.equal(bladeFrames,frames,hz+' Hz '+outcome+' close blade stays visible');
   }
-  assert(frames>0,hz+' Hz close view still has contact frames');
-  assert(leftEdge,hz+' Hz close contact centre can drop below the lower edge');
-  assert.equal(bladeFrames,frames,hz+' Hz close blade stays visible');
 }
 
 const blocked=actor({outcome:'block'});
@@ -245,6 +257,52 @@ for(let frame=0;frame<46;frame++){
   const [front,rear]=draw(blocked,0,.91+frame*.01,false,0,false);
   const reach=Math.max(...blade.map(i=>-(i<front.data.length?front.data[i]:rear.data[i-front.data.length])));
   assert(reach<1.45,'Guarded chop stays clear of the camera');
+}
+
+function liftFrom(figuresSrc,poseSrc){
+  const context={console,require,module:{exports:{}},__dirname};
+  context.globalThis=context;
+  vm.createContext(context);
+  vm.runInContext(figuresSrc,context);
+  if(poseSrc)vm.runInContext(poseSrc,context);
+  const hold=actor({wind:.37,recovery:0});
+  return context.MacarFigures.pose(hold,0,false).joints[5][0]-baseline.pose(hold,0,false).joints[5][0];
+}
+
+const root=path.join(__dirname,'../..');
+const figuresSrc=fs.readFileSync(path.join(__dirname,'Figures.js'),'utf8');
+const poseSrc=fs.readFileSync(path.join(__dirname,'OrcMeleePose.js'),'utf8');
+const hookedFigures=figuresSrc.replace(
+  '    return config;\n  }\n  function matrix(',
+  '    if(root.OrcMeleePose)root.OrcMeleePose.apply(config,m,time,quiet);\n    return config;\n  }\n  function matrix('
+);
+const patch=fs.readFileSync(path.join(__dirname,'orc-melee-01.integration.patch'),'utf8');
+assert(patch.includes('OrcMeleePose.js'),'integration patch loads the pose script');
+assert(patch.includes('root.OrcMeleePose.apply'),'integration patch hooks Figures.pose');
+exact(liftFrom(hookedFigures,poseSrc),0.22,'both integration hunks lift once');
+exact(liftFrom(hookedFigures,null),0,'Figures hook without the pose script yields no lift');
+exact(liftFrom(figuresSrc,poseSrc),0,'pose script without the Figures hook yields no lift');
+
+const html=fs.readFileSync(path.join(root,'first-person.html'),'utf8');
+const webHooked=figuresSrc.includes('root.OrcMeleePose');
+const webScript=html.includes('src/first-person/OrcMeleePose.js');
+if(webHooked||webScript){
+  assert(webHooked&&webScript,'web integration needs both patch hunks');
+  exact(liftFrom(figuresSrc,poseSrc),0.22,'web entry lifts once');
+}else{
+  exact(liftFrom(figuresSrc,poseSrc),0,'isolated web entry keeps the production pose');
+}
+
+const standalone=path.join(require('node:os').tmpdir(),'orc-melee-standalone.html');
+require('node:child_process').execFileSync(process.execPath,['tools/build-first-person.js',standalone],{cwd:root});
+const built=fs.readFileSync(standalone,'utf8');
+fs.unlinkSync(standalone);
+const builtHook=built.includes('root.OrcMeleePose.apply');
+const builtPose=built.includes('root.OrcMeleePose={apply,pose,weights,ordinarySlam}');
+if(webHooked||webScript){
+  assert(builtHook&&builtPose,'standalone integration needs both patch hunks');
+}else{
+  assert(!builtHook&&!builtPose,'isolated standalone keeps the production pose');
 }
 
 console.log('Ordinary orc slam overlay keeps one lift, leader poses, clocks, plant and close-view contact');
