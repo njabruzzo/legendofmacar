@@ -1,5 +1,7 @@
 # Resume development
 
+Score loop · #1288 refreshed on 42708f82. The 4 ms edge blend stays within each input pair. Compare the 64-second join on both arrangements through headphones and speakers before merging. Listen for a dip or narrower stereo image on Iron Host. The actual recordings did not clip in either build.
+
 Strike art · codex/struck-steel-20261222 on 1fc957d2. Steel bevels, bronze studs, leather and the inlaid rune appear only during strikes. 97 targeted tests passed. Chromium software matched idle, contact and recovery coverage on all ten staged floor entries. Next compare visibility in multi-enemy combat on physical phones and desktop WebGL.
 
 Mining · #1285. Use a cache or a Floor VII seam. Check the strike reaches the blue mineral flash in first person and clears on recovery. Test a mid-scoop attack, reduced motion and Behind Macar. Keep the weapon hidden at rest and never draw first-person arms.
