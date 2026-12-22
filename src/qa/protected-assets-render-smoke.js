@@ -1544,6 +1544,14 @@ async function checkSupplyNiche(p,vp){
     const room=g.rooms.find(r=>r.name==='Supply Niche');
     const tools=g.world.areas[room.ix].tools;
     g.s.ix=room.ix;
+    const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+    Object.assign(g.p,{x:pillar.x+1.6,y:pillar.y,yaw:-Math.PI/2,pitch:-.43});
+    MacarView.render(g,true,'Hybrid');
+    if(g.nearby()?.label!=='Sound the pillar')throw Error('Missing pillar prompt');
+    const prior=JSON.stringify([g.s.bag,g.floor.searched]);
+    g.command('use');
+    if(!g.fx.stone?.pillar||g.fx.stone.ix!==room.ix||g.floor.pin!==3||
+       JSON.stringify([g.s.bag,g.floor.searched])!==prior)throw Error('Unexpected pillar reward or marker');
     Object.assign(g.p,{x:tools.x-1.5,y:tools.y,yaw:Math.PI/2,pitch:-.4});
     if(g.nearby()?.act!=='tools')throw Error('Supply Niche prompt missing');
     const canvas=document.querySelector('#scene'),gl=canvas.getContext('webgl');
