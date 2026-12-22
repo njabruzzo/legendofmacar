@@ -234,9 +234,10 @@ function defeat({seed,floor=1,hz=60,seconds=120}={}){
  * Play the whole book with ordinary controls. Deaths retry from the last safe
  * save as the game does, and are reported rather than treated as failures.
  * Throws only for a broken rule, a stall or an unreachable objective.
+ * explore visits every room and uses everything in it before each descent.
  * pace adds seconds of hesitation before each attack. runes=false never casts.
  */
-function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace=0,runes=true,onFloor}={}){
+function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace=0,runes=true,explore=false,onFloor}={}){
   let g=fresh(seed),safe=saved(g),audit=new Auditor(g),frames=0,seconds=0;
   const ms=1000/hz,floors=[],check=g=>audit.step(g);
   class Death extends Error{}
@@ -309,6 +310,40 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
     assert.equal(g.nearby()?.act,item.act,'Prompt mismatch · '+where(g));
     g.command('use');audit.step(g);
   }
+  // Story choices and exits belong to objectives().
+  const story=new Set(['return','door','stair','crown','tooth','hammer','anvil','ritual']);
+  function exploreFloor(){
+    // Finish each room before the next. Opening one thing can reveal another.
+    const used={};
+    for(const {ix} of g.rooms){
+      go(ix);
+      for(let n=0;n<24;n++){
+        const item=g.items.find(o=>o.ix===ix&&!o.spent&&o.act!=='dug'&&!story.has(o.act)&&(used[ix+o.act]||0)<3);
+        if(!item)break;
+        used[ix+item.act]=(used[ix+item.act]||0)+1;
+        if(dist(g.p,item)>1.7)walk(item,1.6);
+        // Close in until the prompt appears. A seal also needs time to open.
+        for(let t=0;t<4*hz;t++){
+          g.face(bearing(g.p,item)-g.p.yaw);
+          if(g.nearby()?.act===item.act)break;
+          play({forward:dist(g.p,item)>.9?1:0});
+          if(g.s.combat)fight();
+        }
+        assert.equal(g.nearby()?.act,item.act,'No prompt for '+item.act+' at ('+item.x.toFixed(2)+', '+item.y.toFixed(2)+') · '+where(g));
+        g.command('use');audit.step(g);
+        if(g.s.combat)fight();
+        rest();
+      }
+      // Leave a vault through its door before planning the next route.
+      if(dist(g.p,g.world.areas[ix])>.3)go(ix);
+    }
+    const visited=new Set(g.floor.visited).size;
+    assert.equal(visited,g.rooms.length,'Visited '+visited+' of '+g.rooms.length+' rooms · '+where(g));
+    const shut=g.world.areas.filter(a=>a.secret&&!g.floor.vaults[a.ix]).map(a=>a.ix);
+    assert.deepEqual(shut,[],'Secret vaults never looted · '+where(g));
+    assert.deepEqual(g.items.filter(o=>o.act==='chest'||o.act==='vault').map(o=>o.ix),[],'Treasure left unreachable · '+where(g));
+    row.rooms=visited;row.vaults=g.world.areas.filter(a=>a.secret).length;
+  }
   const room=action=>g.rooms.find(r=>r.action===action)?.ix;
   function objectives(){
     const n=g.s.n;
@@ -322,7 +357,9 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
         if(n===1&&g.fx.panel==='crown'){g.command('crown','wear');audit.step(g);}
       }
     }
+    if(explore)exploreFloor();
     if(n===10){
+      if(g.s.ix!==main.ix)go(main.ix);
       for(let i=0;i<8&&!g.s.won;i++)use();
       assert(g.s.won,'The rite did not finish · '+where(g));
       return true;
@@ -372,4 +409,4 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
   return {seed,hz,won:!!g.s.won,floors,deaths:floors.reduce((a,f)=>a+f.deaths,0),ticks:audit.ticks,seconds,kills:g.s.kills,level:g.s.lv};
 }
 
-module.exports={Auditor,book,campaign,defeat,frame,fresh,fuzz,random,restore,saved,where};
+module.exports={Auditor,badNumber,book,campaign,defeat,frame,fresh,fuzz,random,restore,saved,where};

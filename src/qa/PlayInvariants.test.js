@@ -50,4 +50,11 @@ for(const options of [{seed:2026,hz:30,exit:'stair'},{seed:2027,hz:60,exit:'lift
   const r=run('campaign('+JSON.stringify(options)+')',()=>campaign(options));
   assert(r.won);assert.equal(r.floors.length,10);
 }
-console.log('Play invariants · '+total.ticks+' random steps, '+total.saves+' save round trips, '+total.reloads+' reloads, 10 defeats, 3 campaigns');
+// Every room, secret vault and chest must be reachable in ordinary play.
+{
+  const options={seed:2029,hz:60,explore:true};
+  const r=run('campaign('+JSON.stringify(options)+')',()=>campaign(options));
+  assert(r.won);
+  assert(r.floors.reduce((n,f)=>n+f.rooms,0)>=100);
+}
+console.log('Play invariants · '+total.ticks+' random steps, '+total.saves+' save round trips, '+total.reloads+' reloads, 10 defeats, 3 campaigns, 1 full exploration');
