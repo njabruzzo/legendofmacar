@@ -3678,10 +3678,14 @@
         case 'dodge':this.dodge(arg.side,arg.forward);break;
         case 'check':this.tryApproach();break;
         case 'bait':this.baitPack(arg);break;
-        case 'pin':
-          if(arg===s.ix||this.floor.pin===arg)delete this.floor.pin;
-          else this.floor.pin=arg;
+        case 'pin': {
+          // Use the same numeric room identity as guidance and restored pins.
+          const ix=typeof arg==='string'&&/^\d+$/.test(arg)?Number(arg):arg;
+          if(!Number.isInteger(ix)||!this.world.areas[ix])break;
+          if(ix===s.ix||this.floor.pin===ix)delete this.floor.pin;
+          else this.floor.pin=ix;
           this.guidance();break;
+        }
         case 'potion':case 'ale':
           if(this.timers.brew)this.message='Wait '+(Math.ceil(this.timers.brew*10)/10).toFixed(1)+' s before drinking again.';
           else if(this.drink(cmd))this.timers.brew=s.brewSeconds=drinkDelay;
