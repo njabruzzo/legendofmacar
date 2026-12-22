@@ -2361,6 +2361,8 @@
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
+    // A bad frame timestamp must never become the HUD or autosave baseline.
+    if(!Number.isFinite(now)||now<tickAt)return;
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
     try{V.adapt(elapsed*1000);}catch(error){graphicsFailure(error);return;}
     tickAt=now;

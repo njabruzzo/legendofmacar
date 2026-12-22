@@ -1,6 +1,6 @@
 # Resume development
 
-Simulation timing · #1263 skips negative and invalid elapsed time. A zero step still processes input. Check strike recovery and Behind Macar on a physical phone after resuming play.
+Simulation timing · #1263 skips malformed simulation steps and backward or invalid browser timestamps before they can disrupt combat, HUD refresh or periodic saves. A zero step still processes input. Check strike recovery and Behind Macar on a physical phone after resuming play.
 
 King Hall · codex/king-hourglass lights both rims during the Goblin King’s flight. After the fight, read either glass on the north arch to find the bronze tooth or its buyer. Check the optional compass marker and post-sale inscription on a physical phone.
 
