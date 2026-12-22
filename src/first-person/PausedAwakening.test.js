@@ -13,6 +13,7 @@ test('A checkpoint retains Pordum after pagehide interrupts awakening with autos
   const click=(h,cmd)=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
   const h=await boot({coarse:true,localStorage});
   assert.equal(h.game.s.days,42);
+  assert.match(h.elements.notice.className,/\barrival\b/);
   assert.match(h.elements.notice.innerHTML,/Autosave is paused/);
   click(h,'use');
   assert.equal(h.game.revivals.length,1);
@@ -34,4 +35,20 @@ test('A checkpoint retains Pordum after pagehide interrupts awakening with autos
   assert.equal(resumed.game.revivals.length,0);
   resumed.listeners.pagehide({});
   assert.deepEqual(data,new Map([...original,[checkpoint,saved]]));
+});
+
+test('A legacy combat checkpoint without steps shows the recovery warning outside the arrival layout',async()=>{
+  const id='legendofmacar.underworld.book1.v2';
+  const {game}=await boot();
+  game.spawn(0,['orc'],false);
+  game.alert(0);
+  const state=game.combatSnapshot();
+  delete state.steps;
+  const data=new Map([[id,'broken'],[id+'.recovery','older'],[id+'.checkpoint',JSON.stringify(state)]]);
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const {elements}=await boot({coarse:true,localStorage});
+  assert.match(elements.game.className,/\bbattle\b/);
+  assert.equal(elements.notice.hidden,false);
+  assert.match(elements.notice.innerHTML,/Autosave is paused/);
+  assert.doesNotMatch(elements.notice.className,/\barrival\b/);
 });
