@@ -1351,6 +1351,8 @@ dialog.speech{width:min(570px,94vw)}
 
 @media (orientation:portrait) and (max-height:700px){
   .battle.giant.touch #prompt:has(> .interact:only-child){
+    /* Leave 8px between the 42px rune button and the damage roll at 50vh + 66px. */
+    top:calc(50vh + 16px);
     left:auto;right:max(4vw,env(safe-area-inset-right));transform:none;max-width:50vw
   }
   .battle.giant.touch #prompt > .interact:only-child{
