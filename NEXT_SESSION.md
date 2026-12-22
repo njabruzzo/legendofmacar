@@ -1,5 +1,9 @@
 # Resume development
 
+Corridor grades · #1282 on e91b27d3 matched the rendered floor in all 177 passages. Check both views at the east stair exits on II–VI.
+
+Portrait damage · codex/portrait-damage-clearance. Check Talpor at 360×540 and the King’s rune prompt and hint at 320×569, 320×701 and 540×751 with enlarged text and the home indicator.
+
 Wall torches · codex/rear-torch-clearance. On Floor X turn from north to yaw +0.4 at (13.8,4.19) with Behind Macar enabled. Check the view stays clear past the bracket while the wall stays lit and the brazier remains usable.
 
 Rear camera · #1280 on codex/rear-camera-jamb-clearance-20261222. On IX (29.8, 4.19) and X (13.8, 4.19), face north near the south jamb. Confirm the view pulls in before the masonry and returns behind Macar on stepping clear. Check both turn directions on hardware.
