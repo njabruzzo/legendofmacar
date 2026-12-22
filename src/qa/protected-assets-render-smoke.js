@@ -3488,7 +3488,25 @@ async function checkVictoryCheckpoint(p,vp){
     if(vp==='phone')await p.tap(selector);
     else await p.click(selector);
   };
-  if(vp==='phone')await checkEndingBounds(p,'won');
+  if(vp==='phone'){
+    // Check the opening view before the short-screen test scrolls to restart.
+    try{
+      await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+      await p.waitForSelector('#modal.won[open] [data-cmd="load"]',{visible:true,timeout:60000});
+      await p.$eval('#modal.won[open]',dialog=>{
+        const bounds=dialog.getBoundingClientRect();
+        for(const cmd of ['load','reset']){
+          const button=dialog.querySelector('[data-cmd="'+cmd+'"]');
+          const r=button?.getBoundingClientRect();
+          if(!r||!r.width||!r.height||r.left<Math.max(0,bounds.left)||r.right>Math.min(innerWidth,bounds.right)||
+             r.top<Math.max(0,bounds.top)||r.bottom>Math.min(innerHeight,bounds.bottom)||
+             !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Victory control clipped or covered at 320×568: '+cmd);
+        }
+      });
+    }finally{await p.setViewport(VP.phone);}
+    await checkEndingBounds(p,'won');
+  }
   const load='#modal.won[open] [data-cmd="load"]';
   for(const confirm of [false,true]){
     await press(load);
