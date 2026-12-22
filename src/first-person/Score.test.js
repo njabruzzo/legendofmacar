@@ -65,7 +65,7 @@ async function scoreMix(){
   }
   assert(fades[0]>fades[1]&&fades[1]>0);
   player.update('battle');
-  assert.equal(fades[2],0);assert(fades[3]>fades[1]);
+  assert(fades[2]>fades[1]);assert.equal(fades[3],0);
   player.update('halls');assert.equal(fades[5],0);
   assert.equal(sources.length,2);
   console.log('Orchestra assets, shared downbeat and combat crossfade passed');
