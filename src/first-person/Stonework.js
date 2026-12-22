@@ -348,12 +348,10 @@
           shard(x+u,y+v,z+H,-1.98*r,r,false,.28*Math.sin(i));
         }
       }
-      // Omit decorative shards and their light where the wall itself holds
-      // a reward. The east cluster otherwise hides the starmetal completely.
-      const wallSite=a.anchor.d!=null;
-      if(!wallSite&&(a.cave||scene==='forge'||scene==='palace'||scene==='mine')){
-        for(const s of [-1,1]){
-          const X=x+s*(k-.49),Y=y+s*2.53;
+      // Shards, light, camera clearance and the sounding prompt share an anchor.
+      if(a.crystals){
+        for(const {x:X,y:Y} of a.crystals){
+          const s=X<x?-1:1;
           for(let i=0;i<7;i++)shard(X+.19*Math.sin(i*3),Y+.14*(i-3),z,
             .46+.26*((seed+3*i)%7),.16,true,-s*.14*(i%4));
           fire({x:X-s*.25,y:Y},z+1.04,scene!=='forge',.61);

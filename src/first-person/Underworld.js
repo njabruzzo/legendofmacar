@@ -306,7 +306,13 @@
         boss?offset(a,0,1.34,2.1):{x:a.x+(seed%2?-.88:.88),y:a.y-.65};
       // Match Stonework’s lit shards without adding a solid obstacle.
       if(a.anchor.d==null&&(cave||['forge','palace','mine'].includes(scene))){
-        a.crystals=[-1,1].map(side=>({x:a.x+side*(size-.49),y:a.y+side*2.53,r:0}));
+        // Bring the west shards out of the broken pillar's shadow only on
+        // solid walls. Doorways and secret reliefs need the middle clear.
+        const separate=exits[3]===-1&&a.secret?.d!==3&&a.props.some(o=>o.name==='Column_Broken');
+        a.crystals=[
+          {x:a.x-(size-.49),y:a.y-(separate ? .7 : 2.53),r:0},
+          {x:a.x+(size-.49),y:a.y+2.53,r:0}
+        ];
       }
       // One searchable bundle against the east wall, clear of the passage.
       // Casks and wall objectives already have their own visual landmarks.
