@@ -1,6 +1,6 @@
 # Resume development
 
-Landscape steering · codex/steer-clear-of-strike separates the action bar from the thumbstick. At 480×280 with 125% text, a drag starting at (108, 196) used to trigger Strike. Retest on a phone with a display cutout and compare the combat stick near the Fire Giant.
+Landscape steering · codex/steer-clear-of-strike separates the action bar from the thumbstick. At 480×280 with 125% text, a drag starting at (108, 196) used to trigger Strike. The codex/clear-awaken-steering follow-up separates the stick from Awaken at 480×350 and 480×375. Retest with a physical cutout and all four fallen brothers.
 
 Save recovery · codex/compact-save-warning moves the opening recovery message above Awaken and confirms when a checkpoint loads while autosave is paused. At 320×480 with 125% text, Chromium showed 32 px of clearance after the fix. PausedAwakening covers Pordum, pagehide and manual restore. The codex/landscape-recovery follow-up keeps the warning above Awaken at 480×320, lifts movement instructions off the home indicator area and excludes legacy combat checkpoints from the arrival layout. A drag near the stick used to recruit Pordum at 480×320. Test the shifted Awaken button and the 480×280 reticle on hardware with a real cutout.
 
