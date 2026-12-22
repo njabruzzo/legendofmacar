@@ -1,6 +1,6 @@
 # Prioritized backlog
 
-- CTRL-01 · PenGuardHover on codex/pen-guard-hover checks Block taps followed by hover before the next frame. Confirm tip and barrel on hardware when available.
+- CTRL-01 · PenGuardHover on codex/pen-guard-hover checks Block taps followed by hover before the next frame. GuardTaps covers a second contact cancelled with the same pointer ID. Confirm tip and barrel on hardware when available.
 
 - Recovery facing · RecoveryFacing on codex/recovery-facing checks an orc 0.02 radians from attack alignment at 30, 60 and 144 Hz. Verify a sidestep during the last moment of stagger at a pillar.
 
