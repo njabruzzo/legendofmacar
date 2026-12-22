@@ -119,4 +119,54 @@ for(const occupied of [false,true]){
   assert.match(again.resume(),/Autosave is paused/);
   assert.equal(again.g.s.steps,42);
 }
+
+// Salvage only malformed remains, after intact autosaves and checkpoints.
+{
+  const game=new Expedition(book,null,()=>.5);
+  game.floor.lever=true;game.travel(2);
+  const damaged=clone(game.s);
+  damaged.steps=321;
+  const slots=[null,{key:'skeleton',art:'skeleton',x:game.p.x,y:game.p.y,size:1.9,yaw:0}];
+  for(const floor of [1,2])for(const key of [id,id+'.safe']){
+    const other=3-floor;
+    damaged.floors[floor].remains=floor===1?false:{length:2};
+    damaged.floors[other].remains=slots;
+    const raw=JSON.stringify(damaged,null,2);
+    const {api,data}=harness({[key]:raw});
+    assert.match(api.resume(),/Recovered your expedition/);
+    assert.equal(api.g.s.steps,321,'recover the only usable expedition');
+    assert.equal(api.g.s.n,2);
+    assert.deepEqual(clone(api.g.s.floors[floor].remains),[]);
+    assert.deepEqual(clone(api.g.s.floors[other].remains),slots,'keep original slot indices');
+    assert.equal(data.get(key),raw,'selection leaves the original untouched');
+    assert.equal(data.get(id+'.recovery'),raw,'archive the original bytes');
+    api.store(id,api.g.s);
+    assert.equal(JSON.parse(data.get(id)).steps,321);
+    assert.equal(data.get(id+'.recovery'),raw);
+  }
+  const raw=JSON.stringify(damaged);
+  const secondary=JSON.stringify({...damaged,steps:222});
+  const entries={[id]:raw,[id+'.safe']:secondary};
+  for(const key of [id+'.safe',checkpoint]){
+    const {api}=harness({...entries,[key]:JSON.stringify(safe)});
+    api.resume();
+    assert.equal(api.g.s.steps,42,'intact backup takes precedence over repairs');
+  }
+  for(const failure of [null,'write','second']){
+    const {api,data}=harness(entries,failure);
+    api.resume();
+    assert.equal(api.g.s.steps,321,'prefer the recoverable primary');
+    assert.equal(api.preserveSave,!!failure);
+    for(const key of [id,id+'.safe']){
+      api.store(key,api.g.s);
+      assert.equal(data.get(failure?key:key+'.recovery'),entries[key]);
+    }
+  }
+  const invalid=JSON.stringify({...damaged,party:[null]});
+  const {api,data}=harness({[id]:invalid,[id+'.safe']:secondary});
+  api.resume();
+  assert.equal(api.g.s.steps,222,'unrelated damage still disqualifies the primary');
+  assert.equal(data.get(id+'.recovery'),invalid);
+  assert.equal(data.get(id+'.safe.recovery'),secondary);
+}
 console.log('Storage recovery: invalid options, exact corrupt-save preservation, safe/checkpoint fallback, precedence and storage failures passed');

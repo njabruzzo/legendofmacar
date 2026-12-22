@@ -151,6 +151,20 @@
     else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
   }
+  // Only try this after every intact save has failed. Decode a fresh copy
+  // so recovery can archive the original and preserve embedded retry history.
+  function repairRemains(raw){
+    const state=decode(raw);
+    if(!record(state?.floors))return null;
+    let repaired=false;
+    for(const floor of Object.values(state.floors)){
+      if(record(floor)&&floor.remains!=null&&!Array.isArray(floor.remains)){
+        floor.remains=[];
+        repaired=true;
+      }
+    }
+    return repaired?state:null;
+  }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
@@ -162,6 +176,18 @@
       const bothRejected=!restored&&raw!==null&&safeRaw!==null;
       const rejected=raw??(restored?null:safeRaw);
       if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
+      let repaired=false;
+      if(!restored){
+        for(const source of [raw,safeRaw]){
+          const candidate=repairRemains(source);
+          if(!candidate)continue;
+          restored=loadState(candidate);
+          if(restored){
+            selected=candidate;fromCheckpoint=false;repaired=true;
+            break;
+          }
+        }
+      }
       // A failed read is not an empty slot. Saving even to a missing primary
       // would hide an unread fallback on the next launch.
       pausedRead=unread.has(saveId)||unread.has(saveId+'.safe')||unread.has(checkpoint);
@@ -177,7 +203,9 @@
             localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
-        if(preserveSave)message=restored?
+        if(repaired)message='Recovered your expedition without damaged remains. '+(preserveSave?
+          'Autosave is paused to protect the original. Save a checkpoint.':'The original save was retained.');
+        else if(preserveSave)message=restored?
           'Recovered a backup. Autosave is paused to protect the original. Save a checkpoint.':
           'Autosave is paused to protect a damaged save. Save a checkpoint for this new expedition.';
         else message=restored?'Recovered your saved expedition from a backup.':
