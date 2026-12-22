@@ -1,6 +1,6 @@
 # Resume development
 
-Save recovery · codex/compact-save-warning moves the opening recovery message above Awaken and confirms when a checkpoint loads while autosave is paused. At 320×480 with 125% text, Chromium showed 32 px of clearance after the fix. PausedAwakening covers Pordum, pagehide and manual restore. Next verify on a phone with a display cutout and test movement while the warning is visible.
+Save recovery · codex/compact-save-warning moves the opening recovery message above Awaken and confirms when a checkpoint loads while autosave is paused. At 320×480 with 125% text, Chromium showed 32 px of clearance after the fix. PausedAwakening covers Pordum, pagehide and manual restore. The codex/landscape-recovery follow-up keeps the warning above Awaken at 480×320, lifts movement instructions off the home indicator area and excludes legacy combat checkpoints from the arrival layout. A drag near the stick used to recruit Pordum at 480×320. Test the shifted Awaken button and the 480×280 reticle on hardware with a real cutout.
 
 Portrait titles · codex/short-room-clearance (#1233) extends codex/portrait-room-labels down to 450 px tall at widths 320–399. Chromium reproduced the 125% floor label overlap at 320×480. The compact stick now leaves space for Talpor, and the smoke checks Behind Macar with a 44 px top inset at heights 450, 480 and 481. Next verify room labels, Awaken and full-party drags with training available on physical hardware.
 

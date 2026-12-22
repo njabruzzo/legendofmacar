@@ -2973,7 +2973,8 @@
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
-    const arrival=!g.s.steps&&g.s.n===1&&!g.allies;
+    // Legacy saves can have zero recorded steps even during a fight.
+    const arrival=!g.s.combat&&!g.s.steps&&g.s.n===1&&!g.allies;
     if(recovery)notify(recovery,{arrival,story:arrival});
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(arrival)notify(opening,{story:true});
