@@ -1,5 +1,7 @@
 # Resume development
 
+Restored attacks · codex/restored-slam-window holds play for up to 450 ms on page load when an incoming melee hit has under 200 ms left. In Floor VIII reload a 40 ms Slam and try Block at 300 ms, then let it land without input. Check real phone timing in both cameras.
+
 Behind Macar · codex/pillar-camera-clearance eases the rear view past broken pillars. In cleared Hulk Burrow stand at (−2.08, 14.30) and pan slowly through yaw 1.636 to 1.641 radians in both directions. Check the reticle and both clues on a physical phone.
 
 West crystals · codex/west-crystal-clearance separates the shards from the broken pillar in seven rooms with solid west walls. In cleared Hulk Burrow stand at (−3, 14.28). Face the blue shards and then the bronze fork. Verify each clue and the rear camera on a physical phone.
