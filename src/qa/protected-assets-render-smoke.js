@@ -710,6 +710,9 @@ async function checkLandscapeStick(p,session){
       if(!await p.$('#stick.active'))throw Error('Awaken intercepted steering at 480×'+height);
     }finally{await thumb.end();}
     if(!await p.evaluate(allFallen))throw Error('Steering triggered Awaken at 480×'+height);
+    // A slow browser can keep steering past Pordum while reporting the
+    // stick state. Start the deliberate tap at the same entrance every time.
+    await openEntrance(height);
     await p.tap('#prompt > .awaken');
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3,{timeout:5000});
   }
