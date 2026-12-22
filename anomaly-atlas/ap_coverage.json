@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-21T21:10:34+00:00",
+  "checked_at": "2026-12-22T19:28:26+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-21T21:10:34+00:00",
-      "last_success_at": "2026-12-21T21:10:34+00:00",
+      "checked_at": "2026-12-22T19:28:26+00:00",
+      "last_success_at": "2026-12-22T19:28:26+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-21T21:10:34+00:00",
-      "last_success_at": "2026-12-21T21:10:34+00:00",
+      "checked_at": "2026-12-22T19:28:26+00:00",
+      "last_success_at": "2026-12-22T19:28:26+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -274,13 +274,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 3,
+      "returned_this_check": 2,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-21T21:10:34+00:00",
-      "last_success_at": "2026-12-21T21:10:34+00:00",
+      "checked_at": "2026-12-22T19:28:26+00:00",
+      "last_success_at": "2026-12-22T19:28:26+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -372,10 +372,26 @@
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
+          "id": "ap-google-0740b590701e00a07d0f",
+          "category": "natural",
+          "title": "Strong earthquake in northwest China kills at least 62 as rescuers largely complete their search",
+          "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQUW9TYWhnLU5JSF9KVXZFY3c4VTJNUm1qY3M4b19tRnNrcThDQlI2ZHZ5NmFEM3Vid3hEaTNJdkFMcXB5a1NpdmRLbjR0Y3NheGIzLVV4TnBwdDIxM25lNldFdWw0Y3NjVG1mLTZtZ2djSXJDd085OTN4MHFzS3FOeXZOd1o3WGRxQlE?oc=5",
+          "indexed_date": "2026-12-14",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
           "id": "ap-google-5f6ce14a4edec0c0c717",
           "category": "natural",
           "title": "Watch as Cyclone Kaani makes rare landfall in Maldives",
           "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQQVpnMlBNM01jWk9PTWRVcHlEb0hJUnFMUzNYajZ5ODlYOGs1WTFQcVY2QThHOVJkU3Z3X182TDBraDJvVDZvdkFGdC13UENJY01yenZZMWJvbkZ6UWttSnJEZi1ta0EycEdpblN2S0RoTzkyUk5VSmp4bW9Dd3gzbUdQMEVwNERkcmtGdFZ2aWZlcUp1SEN1UmZOS2hxRndQT0N5Rjc2V3B0VnFWME1LUm5B?oc=5",
+          "indexed_date": "2026-12-11",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-2e71596bb26d826b3a18",
+          "category": "natural",
+          "title": "Cyclone Kaani makes rare landfall in Maldives but no significant damage reported",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNTWdKZFlieG5jYVlVMkY1dml3UFM1M01kUVpQN3VySmlKWS13R3hrRkkxVG1RcmY2cGQzNUFubHRGTUdfcWVzQUNoS1VoYmU4V2R6Q1NpdFNJQWlOOGJRWnQxM0E1Um1UNEJEbXJqbGlXMEJkM0hjSV9VNjVTdkFBVlA4QVBlM0ltWGtrTW1KRGYxeVJ1V2F3ZHdaOXpIZC1hWGc?oc=5",
           "indexed_date": "2026-12-11",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -392,6 +408,14 @@
           "category": "natural",
           "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
           "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
+          "indexed_date": "2026-12-10",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-301363db63a379d880f4",
+          "category": "natural",
+          "title": "Maldives president declares state of disaster as Cyclone Kaani approaches",
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOTHU3VUlmeHJ3eVU0SHN6aXNkdUhYM0VMb1pEVmF5Z2V0LVFSOGRodnFKM0ItUGNnN21KZjFzM0hPMXV4dkE3X0V5c3l0VHgzcjV1eTB1aXBlTWdSWjBENXpCc0lOWVJQVkdqY0drQzZxMFEwMVJWQjlzeDRwQ0JVeTVhNFpIM09jUW5ZWHBRUDd0dS1aZFMzRjVtblVyNzA?oc=5",
           "indexed_date": "2026-12-10",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -781,7 +805,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 10,
+      "returned_this_check": 12,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
