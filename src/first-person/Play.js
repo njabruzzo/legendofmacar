@@ -1283,6 +1283,9 @@
   function mapVisible(area,visited){
     return area.ix===g.s.ix||area.ix===g.floor.pin||visited(area.ix)||area.exits.some(visited);
   }
+  // At a passage midpoint the arrow can reach both columns. Each label
+  // spans 46% of a cell on either side, plus 15% clearance for the turn.
+  const nearPlayerColumn=x=>Math.abs(x-g.p.x)<=.61*stride;
   function offersPin(ix){
     if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
     if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
@@ -1339,7 +1342,7 @@
         if(a.ix===s.ix)wallHere=wall;
       }
       const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
-      const offset=a.x===g.area.x?columnStyle:'';
+      const offset=nearPlayerColumn(a.x)?columnStyle:'';
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
         (wall?' · '+wall:'')+(danger?' · Enemies present':'');
@@ -1368,7 +1371,7 @@
     const south=g.p.y>g.area.y,marker=player.getBoundingClientRect();
     const beyond=Array.from(modal.querySelectorAll('.maplabel')).filter(button=>{
       const area=g.world.areas[button.dataset.arg];
-      return area.x===g.area.x&&(south?area.y>g.area.y:area.y<g.area.y);
+      return nearPlayerColumn(area.x)&&(south?area.y>g.area.y:area.y<g.area.y);
     });
     if(beyond.some(button=>{
       const box=button.getBoundingClientRect();

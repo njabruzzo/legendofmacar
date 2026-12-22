@@ -1,6 +1,6 @@
 # Resume development
 
-Map opening · codex/survey-focus keeps the current room and arrow together on short screens and leaves Close reachable. If a nearby room label covers the arrow, it moves with its column. Recheck Far East Den and North East Goblins at 320×480 with enlarged text, pin removal and mid-swing resume on physical hardware.
+Map opening · codex/survey-focus keeps the current room and arrow together on short screens and leaves Close reachable. Near passage midpoints both columns leave room for the arrow. Wrapped labels that cover it move together. Recheck Far East Den and North East Goblins at 320×480 with enlarged text, pin removal and mid-swing resume on physical hardware.
 
 Pinned routes · codex/compass-rejoin recalculates a blocked marker when walking toward it after leaving the route. Behind the West Cut barrels, the guide can take a clear north-south aisle when the east-west turn is blocked, or step around the barrels if both turns are blocked. Open the fully explored Warrens map on a short screen and choose Ruby Den. Room labels should stay separate, with vertical scrolling available. Retest touch targets and enlarged text on physical phones.
 
