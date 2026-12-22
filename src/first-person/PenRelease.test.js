@@ -55,6 +55,12 @@ for(const cmd of ['guard','attack','look','barrel'])test('Pen releases '+cmd+' w
   l.pointermove({...pen,buttons:barrel?1:2,button:-1,clientX:320});
   for(let i=0;i<35;i++)frame();
   assert.equal(g.p.yaw,yaw);
+  if(cmd==='look'){
+    // Only a barrel pressed during look still owns Block after the tip lifts.
+    assert(g.guarding);
+    l.pointerup({...pen,type:'pointerup',button:2,buttons:0});
+    frame();
+  }
   assert(!g.guarding&&!g.pendingStrike&&!g.timers.swing);
 });
 

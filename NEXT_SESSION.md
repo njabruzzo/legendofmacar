@@ -1,5 +1,7 @@
 # Resume development
 
+Pen controls · codex/pen-drag-block lets a stylus barrel button block during tip look. Check both release orders, hover, cancellation and concurrent touch guard on physical pen hardware.
+
 Sounding forks · codex/pillar-inlay adds a bronze fork to each broken pillar. Aim at the fork or the stone. In West Cut check both clues beside the crystal, including rapid turns with touch Use. Recheck close framing behind Macar and mobile frame times on physical hardware.
 
 Supply trail · Check broken pillars in the Supply Niche and on later floors. A direct tap locates the nearest unsearched supplies. Verify the local search and compass on physical touch devices. In the Deep Seam, facing the west crystal with Fendur behind you should sound the crystal.
