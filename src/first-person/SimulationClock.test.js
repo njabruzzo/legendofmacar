@@ -21,3 +21,17 @@ for(const dt of [0,.001,.016,.02,.1]){
   assert.deepEqual(calls,[[dt,input,true]]);
 }
 console.log('Invalid simulation clock rejected; zero and positive time preserved');
+
+// An absent input sample must release all controls and advance time normally.
+for(const dt of [0,.001,.016,.02,.1]){
+  const init=()=>new Expedition(book,null,()=>.42);
+  const expected=init(),actual=init();
+  const snapshot=g=>JSON.stringify({s:g.s,p:g.p,timers:g.timers,time:g.time,
+    fx:g.fx,message:g.message});
+  expected.tick(dt,{});
+  actual.tick(dt,null);
+  assert.equal(snapshot(actual),snapshot(expected),'null input equals neutral controls');
+  const calls=[];
+  Expedition.prototype.tick.call({s:{},stepToContact:(...args)=>calls.push(args)},dt,null);
+  assert.deepEqual(calls,[[dt,{},true]]);
+}
