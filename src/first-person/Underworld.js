@@ -1052,12 +1052,28 @@
       }
       // Limit the boom at the first solid item, even if its far end is clear.
       let distance=reach;
-      for(const item of this.items){
-        if(!solidItem(item,this.s.ix))continue;
+      function ease(t){return t*t*(3-2*t);}
+      function limitBoom(item,radius,margin=0){
         const x=item.x-eye.x,y=item.y-eye.y,along=x*dx+y*dy;
-        const chord2=itemClearance**2-(x*dy-y*dx)**2;
-        if(along>0&&chord2>0)distance=Math.min(distance,Math.max(0,along-Math.sqrt(chord2)));
+        if(along<=0)return;
+        const lateral=Math.abs(x*dy-y*dx);
+        if(lateral>=radius+margin)return;
+        // Ease out past a cluster's edge instead of snapping to full reach.
+        let limit=lateral<radius
+          ?Math.max(0,along-Math.sqrt(radius**2-lateral**2))
+          :along+(reach-along)*ease((lateral-radius)/margin);
+        // Walkable shards can cross beside Macar as he turns. Apply their
+        // limit gradually behind him. Solid objects always stop the boom.
+        if(margin&&along<.45)limit=reach+(limit-reach)*ease(along/.45);
+        distance=Math.min(distance,limit);
       }
+      for(const item of this.items){
+        if(solidItem(item,this.s.ix))limitBoom(item,itemClearance);
+      }
+      // Stonework spreads seven leaning shards across each cluster.
+      // Keep the lens in front of them without blocking Macar's path.
+      const crystals=this.area.crystals;
+      if(crystals)for(const crystal of crystals)limitBoom(crystal,.65,.16);
       const fits=d=>{
         position(d);
         return this.world.free(camera.x,camera.y,.24)&&this.world.clear(eye,camera,.24);
