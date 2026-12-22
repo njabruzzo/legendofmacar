@@ -87,16 +87,22 @@
     }
     return false;
   }
+  // Only a forward stride along the marker should interrupt a detour.
+  function followingMarker(p,guide,side,forward){
+    if(forward<=Math.abs(side))return false;
+    const heading=p.yaw+Math.atan2(side,forward);
+    return Math.abs(angle(bearing(p,guide.towards)-heading))<.35;
+  }
   function clearAisle(g,a,b){
     return g.world.clear(a,b,.29)&&!itemInPath(g,b,a);
   }
   // The side of a quest item may be clear while a pier blocks the
   // approach. Follow the outside aisle to a clear line back to centre.
-  function aisleRoute(g,area,approach,axis='x'){
+  function aisleRoute(g,area,approach,axis='x',posts=area.posts){
     const cross=axis==='x'?'y':'x';
     // Leave the inner route alone when the player can sidestep towards the centre.
     if(clearAisle(g,g.p,{[axis]:area[axis],[cross]:g.p[cross]}))return;
-    for(const post of area.posts){
+    for(const post of posts){
       const side=Math.sign(post[axis]-area[axis]),radius=post.r+.29;
       const pierOffset=side*(g.p[axis]-post[axis]);
       // On the fallback route the player may have rounded the centre of
@@ -1289,17 +1295,26 @@
           // Barrels can block the north aisle beside an arrival pier.
           const detour=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'));
           if(detour)this.guide=detour;
-          else if(area.ix===0&&!behindLift&&!this.guide.via){
+          else if(!behindLift&&!this.guide.via){
             const outside=aisleRoute(this,area,approach);
             if(outside)this.guide=outside;
-            else{
-              // Both aisles may be open while a candelabrum blocks the diagonal.
-              const turn={x:area.x,y:this.p.y};
-              if(this.world.free(turn.x,turn.y)&&clearAisle(this,this.p,turn)&&clearAisle(this,turn,area)){
+            else if(this.world.cell(this.p.x,this.p.y)===area){
+              // Keep the east-west turn first. Behind barrels the only
+              // clear way to the centre may start along the other aisle.
+              for(const cross of ['x','y']){
+                const turn=cross==='x'?{x:area.x,y:this.p.y}:{x:this.p.x,y:area.y};
+                if(!this.world.free(turn.x,turn.y)||!clearAisle(this,this.p,turn)||!clearAisle(this,turn,area))continue;
                 // Head straight down an open passage instead of turning back to the centre.
-                const leg=towards.x===area.x&&clearAisle(this,turn,towards)?next:approach;
+                const leg=towards[cross]===area[cross]&&clearAisle(this,turn,towards)?next:approach;
                 this.guide={...leg,towards:turn,waypoint:turn,remaining:dist(turn,leg.waypoint)+leg.remaining,
-                  aisle:leg,cross:'x'};
+                  aisle:leg,cross};
+                break;
+              }
+              // Wedged between casks, step out past their rims before
+              // turning down the aisle. Keep any clear single turn.
+              if(this.guide===approach){
+                const barrels=area.props.filter(p=>p.name==='Barrel');
+                if(barrels.length)this.guide=aisleRoute(this,area,approach,'x',barrels)||approach;
               }
             }
           }
@@ -1469,8 +1484,11 @@
       }
       // Cancel unfinished windups, but let the last impact fade in place.
       // Count down here only in peace. During combat kinStep owns recovery.
+      let guideDelay=0;
       if(!s.combat)for(const a of this.company){
         if(!a.ally)continue;
+        // The finishing brother can take the lead partway through this frame.
+        if(a.ally===s.scout&&a.contact&&a.recovery>0&&a.recovery<=dt)guideDelay=a.recovery;
         a.enemy=null;a.wind=0;a.flash=0;
         a.recovery=a.contact?Math.max(0,a.recovery-dt):0;
         if(!a.recovery)a.contact=null;
@@ -1485,7 +1503,7 @@
       if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
       const form=this.assembly;
       if(form)this.scout=null;
-      else this.leadStep(dt);
+      else this.leadStep(dt,guideDelay);
       const guide=this.scout;
       const rest=ids.filter(i=>!guide||i!==s.scout);
       const members=guide?[guide]:[],placed=guide?[guide.destination||guide]:[];
@@ -1561,7 +1579,7 @@
     }
     // A guide is an echo of a recruited spirit. It cannot trigger encounters,
     // spend a turn, collide with Macar, collect loot or disarm a plate.
-    leadStep(dt){
+    leadStep(dt,guideDelay=0){
       const {s,world:w,p,guide}=this,i=s.scout;
       if(!i||!s.party[i]?.up||!s.party[i].hp||s.combat||!guide||this.sneak){
         this.scout=null;return;
@@ -1578,6 +1596,10 @@
           this.scout=from;
           locomotion(from,from.x,from.y,dt,from.aim,guideTurn);
           return;
+        }
+        if(from&&guideDelay>0){
+          from.yaw=turnTowards(from.yaw,from.aim??from.yaw,guideDelay,guideTurn);
+          dt-=guideDelay;
         }
         this.scout=a={art:kin[i].key,size:1.54,spirit:true,x:from?.x??p.x,y:from?.y??p.y,
           travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
@@ -2171,12 +2193,14 @@
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;
-      // Circling a throne pier can invalidate a route without changing rooms.
+      // Circling a pier can invalidate a route without changing rooms.
       // A glancing collision may slide very slowly along a broken column.
-      if(s.n===10&&this.guide&&this.room.action==='ritual'){
+      const throne=s.n===10&&this.guide&&this.room.action==='ritual';
+      if(throne||this.guide&&s.ix!==0&&this.floor.pin!==undefined){
         const blocked=moved<dt*.25*Math.min(1,Math.abs(dx)+Math.abs(dy));
         if(moved&&!blocked)this.routeBlocked=false;
-        else if(blocked&&freeDt>0&&!dashDt&&!s.combat&&!this.routeBlocked){
+        else if(blocked&&freeDt>0&&!dashDt&&!s.combat&&!this.routeBlocked&&
+          (throne||followingMarker(p,this.guide,dx,dy))){
           if(!clearAisle(this,p,this.guide.towards))this.guidance();
           this.routeBlocked=true;
         }
@@ -2596,7 +2620,8 @@
       const f=m.flee;
       const pause=Math.min(dt,f.delay);
       f.delay-=pause;
-      if(dt<=pause){m.yaw=turnTowards(m.yaw,bearing(m,f),dt,7);return null;}
+      if(pause>0)m.yaw=turnTowards(m.yaw,bearing(m,f),pause,7);
+      if(dt<=pause)return null;
       f.remaining-=dt-pause;
       const goal=this.flightWaypoint(m);
       const blocking=dist(m,this.p)<1.2&&this.world.clear(m,this.p)&&Math.cos(bearing(m,this.p)-bearing(m,goal))>0;
@@ -2604,7 +2629,7 @@
         delete m.flee;m.cornered=true;m.cd=Math.max(.4,m.cd);
         this.fx.cornered=true;return null;
       }
-      return {goal,speed:3.25*(dt-pause)/dt};
+      return {goal,travelTime:dt-pause};
     }
     recoil(m,source,amount){
       if(m===this.emberLord)this.kindle(m);
@@ -2783,7 +2808,7 @@
       if(m===this.goblinKing&&m.flee){
         const flight=this.flightGoal(m,dt);
         if(!flight)return;
-        goal=flight.goal;velocity=flight.speed;
+        goal=flight.goal;velocity=3.25;dt=flight.travelTime;
       }else if(m.mode==='chase'){
         // Reacquiring Macar behind a searcher requires a turn even if
         // the patrol is still walking toward its last sighting.
@@ -2839,7 +2864,7 @@
         // Leave time for a complete eye-ray windup before reopening.
         if(m===this.tyrant&&m.gaze){
           if(m.gaze.open&&(d>reach||!this.suppressed)){
-            m.yaw=turnTowards(m.yaw,m.gaze.yaw,dt,7);return;
+            m.yaw=turnTowards(m.yaw,m.gaze.yaw,turnTime,7);return;
           }
           if(!m.gaze.open&&d>reach&&!m.cd&&m.gaze.remaining<=castDuration+dt)return;
         }
@@ -3671,10 +3696,14 @@
         case 'dodge':this.dodge(arg.side,arg.forward);break;
         case 'check':this.tryApproach();break;
         case 'bait':this.baitPack(arg);break;
-        case 'pin':
-          if(arg===s.ix||this.floor.pin===arg)delete this.floor.pin;
-          else this.floor.pin=arg;
+        case 'pin': {
+          // Use the same numeric room identity as guidance and restored pins.
+          const ix=typeof arg==='string'&&/^\d+$/.test(arg)?Number(arg):arg;
+          if(!Number.isInteger(ix)||!this.world.areas[ix])break;
+          if(ix===s.ix||this.floor.pin===ix)delete this.floor.pin;
+          else this.floor.pin=ix;
           this.guidance();break;
+        }
         case 'potion':case 'ale':
           if(this.timers.brew)this.message='Wait '+(Math.ceil(this.timers.brew*10)/10).toFixed(1)+' s before drinking again.';
           else if(this.drink(cmd))this.timers.brew=s.brewSeconds=drinkDelay;

@@ -496,23 +496,26 @@ async function checkOpeningMaul(p){
 
 async function checkBehindAwakening(p,vp){
   const original=p.viewport();
-  const sizes=vp==='phone'?[[320,480],[320,568]]:[[1024,768],[1280,900]];
+  const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
   await p.keyboard.press('o');
   try{
-    for(const [width,height] of sizes){
+    const checkSize=async(width,height,topInset=0)=>{
       await p.setViewport({...original,width,height});
-      await p.evaluate(()=>{
+      await p.evaluate((checkLargeText,inset)=>{
         const use=document.querySelector('#game.behind #prompt > .awaken:only-child');
         if(!use)throw Error('Missing Behind Macar awakening prompt');
         const rect=use.getBoundingClientRect();
         const reticle=document.querySelector('#reticle').getBoundingClientRect();
         const compass=document.querySelector('#compass').getBoundingClientRect();
         const story=document.querySelector('.touch #notice.arrival')?.getBoundingClientRect();
-        if(rect.bottom>=reticle.top||rect.top<=compass.bottom||story?.bottom>=rect.top||
+        // The cutout layout places Awaken below the reticle.
+        const blocksReticle=inset?rect.top<=reticle.bottom:rect.bottom>=reticle.top;
+        if(blocksReticle||rect.top<=compass.bottom||story?.bottom>=rect.top||
            !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
           throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
-        if(innerWidth===320&&innerHeight===568){
+        if(checkLargeText){
+          const size=innerWidth+'×'+innerHeight+' (top inset '+inset+')';
           // The opening may already have faded. Probe its layout without resetting the timer.
           const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
           const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
@@ -522,12 +525,6 @@ async function checkBehindAwakening(p,vp){
           live.replaceWith(arrival);
           try{
             style.webkitTextSizeAdjust='125%';
-            const caption=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
-            if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
-               parseFloat(getComputedStyle(use).fontSize)<20)
-              throw Error('Expected visible opening story and Awaken at 125% text size');
-            if(caption.bottom>=button.top)
-              throw Error('Enlarged arrival story at 320×568 ends at '+caption.bottom+', Awaken starts at '+button.top);
             // Measure individual lines of text so empty space in the header or HP row is ignored.
             const range=document.createRange();
             const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -540,14 +537,50 @@ async function checkBehindAwakening(p,vp){
               if(!tool.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
                 throw Error('Obstructed '+tool.dataset.cmd+' at 125% text size');
             }
-            for(const selector of ['#place small','#place h1']){
-              const label=document.querySelector(selector);
-              range.selectNodeContents(label);
-              const lines=[...range.getClientRects()];
-              if(!lines.length||label.scrollWidth>label.clientWidth+1||
-                 lines.some(line=>!line.width||obstacles.some(r=>overlaps(line,r))))
-                throw Error('Crowded opening header at 125% text size for '+label.textContent);
+            const floor=document.querySelector('#place small'),room=document.querySelector('#place h1');
+            const checkHeader=()=>{
+              for(const label of [floor,room]){
+                range.selectNodeContents(label);
+                const lines=[...range.getClientRects()];
+                if(!lines.length||label.scrollWidth>label.clientWidth+1||
+                   lines.some(line=>!line.width||!line.height||line.left<0||line.right>innerWidth||line.top<0||
+                     obstacles.some(r=>overlaps(line,r))))
+                  throw Error('Crowded header at 125% text size for '+label.textContent+' on '+size);
+              }
+            };
+            checkHeader();
+            if(innerHeight<568){
+              const bearing=document.querySelector('#compass .bearing').getBoundingClientRect();
+              const storyBox=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+              if(document.querySelector('#place').getBoundingClientRect().top<inset)
+                throw Error('Header inside display cutout on '+size);
+              if(storyBox.bottom>=button.top||
+                 !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+                throw Error('Obstructed Awaken at 125% text size on '+size+
+                  ', story ends at '+storyBox.bottom+', button starts at '+button.top);
+              if(parseFloat(getComputedStyle(room).fontSize)<20||!bearing.height||!storyBox.height||
+                 bearing.bottom>=storyBox.top)
+                throw Error('Expected enlarged room and clear compass above opening story on '+size);
+              // Check the compact header with a save warning and a long room name.
+              const originalFloor=floor.textContent,originalRoom=room.textContent;
+              try{
+                floor.textContent='Autosave paused \u00a0 · \u00a0 II';
+                room.textContent='North East Goblins';
+                checkHeader();
+              }finally{
+                floor.textContent=originalFloor;
+                room.textContent=originalRoom;
+              }
+              return;
             }
+            const caption=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+            if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
+               parseFloat(getComputedStyle(use).fontSize)<20)
+              throw Error('Expected visible opening story and Awaken at 125% text size');
+            if(caption.bottom>=button.top)
+              throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
+            if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+              throw Error('Obstructed Awaken at 125% text size on '+size);
             for(const value of [startingHP,'108 / 108','116 / 116']){
               hp.textContent=value;
               range.selectNodeContents(hp);
@@ -556,7 +589,7 @@ async function checkBehindAwakening(p,vp){
               const pips=[...document.querySelectorAll('.captain .pips i')].map(el=>el.getBoundingClientRect());
               if(!text.width||range.getClientRects().length!==1||!stamina.width||!stamina.height||text.bottom>=stamina.top||
                  pips.length!==3||pips.some(r=>!r.width||!r.height||overlaps(r,text)||overlaps(r,stamina)))
-                throw Error('Crowded exploration resources at 125% text size for '+value+' HP');
+                throw Error('Crowded exploration resources at 125% text size for '+value+' HP on '+size);
             }
           }finally{
             hp.textContent=startingHP;
@@ -564,13 +597,269 @@ async function checkBehindAwakening(p,vp){
             arrival.replaceWith(live);
           }
         }
-      });
+      },vp==='phone',topInset);
+    };
+    for(const [width,height] of sizes)await checkSize(width,height);
+    if(vp==='phone'){
+      const session=await p.createCDPSession();
+      try{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
+        for(const height of [450,480,481])await checkSize(320,height,44);
+      }finally{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+        await session.detach();
+      }
     }
   }finally{
     await p.setViewport(original);
     await p.keyboard.press('o');
   }
   console.log('PASS '+vp+' Behind Macar awakening clears reticle and compass');
+}
+
+function useSoftwareRenderer(){
+  const get=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...rest){
+    return type==='webgl'?null:get.call(this,type,...rest);
+  };
+}
+
+// Boot without a fallback save. The occupied recovery slot keeps autosave paused.
+async function checkPausedAwakening(base,browser){
+  const ctx=await browser.createBrowserContext();
+  try{
+    const p=await ctx.newPage(),id='legendofmacar.underworld.book1.v2';
+    const sizes=[[480,280,{right:44,bottom:34}],[480,320],[640,320],
+      [640,349,{right:59,bottom:34}],[640,350,{right:59,bottom:34}],
+      [320,450,{top:44,bottom:34}],[320,480],[320,480,{top:44}]];
+    const viewport=(width,height)=>({...VP.phone,width,height,deviceScaleFactor:1});
+    await p.setViewport(viewport(...sizes[0]));
+    await p.evaluateOnNewDocument(useSoftwareRenderer);
+    await p.evaluateOnNewDocument(key=>{
+      localStorage.setItem(key,'broken');
+      localStorage.setItem(key+'.recovery','older');
+      localStorage.setItem(key+'.options',JSON.stringify({behindMacar:true}));
+    },id);
+    const session=await p.createCDPSession();
+    await p.goto(base+'/first-person.html',{waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForFunction(()=>document.querySelector('#loading')?.hidden,{timeout:60000});
+    for(const [width,height,insets={}] of sizes){
+      if(p.viewport().width!==width||p.viewport().height!==height)await p.setViewport(viewport(width,height));
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+      await p.evaluate(inset=>{
+        document.documentElement.style.webkitTextSizeAdjust='125%';
+        const warning=document.querySelector('#game.touch.behind #notice');
+        const use=document.querySelector('#prompt > .awaken:only-child');
+        if(!warning?.innerText.includes('Autosave is paused')||!warning.innerText.includes('Save a checkpoint')||!use)
+          throw Error('Expected paused autosave advice alongside Awaken');
+        const box=warning.getBoundingClientRect(),button=use.getBoundingClientRect();
+        const bearing=document.querySelector('#compass .bearing').getBoundingClientRect();
+        const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+        const blocked=innerWidth>innerHeight?overlaps(box,bearing)||overlaps(box,button):
+          box.top<=bearing.bottom||box.bottom>=button.top;
+        if(!box.height||box.left<0||box.right>innerWidth-(inset.right||0)||
+           box.top<(inset.top||0)||box.bottom>innerHeight-(inset.bottom||0)||
+           warning.scrollWidth>warning.clientWidth+1||warning.scrollHeight>warning.clientHeight+1||blocked||
+           !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+          throw Error('Obstructed recovery warning or Awaken at '+innerWidth+'×'+innerHeight+
+            ' with 125% text and insets '+JSON.stringify(inset)+' (warning ends at '+box.bottom+', button starts at '+button.top+')');
+        const hint=document.querySelector('#hint'),actions=document.querySelector('#actions').getBoundingClientRect();
+        if(hint?.innerText&&hint.checkVisibility({visibilityProperty:true})){
+          const text=document.createRange();
+          text.selectNodeContents(hint);
+          for(const line of text.getClientRects())if(overlaps(line,actions))
+            throw Error('Movement hint overlaps actions at '+innerWidth+'×'+innerHeight+
+              ' (text ends at '+line.bottom+', actions start at '+actions.top+')');
+        }
+      },insets);
+    }
+    await p.tap('#prompt > .awaken');
+    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3);
+    if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
+      throw Error('Awakening overwrote a protected save');
+    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 640×349, 640×350, 320×450 and 320×480 with 125% text');
+    await checkLandscapeStick(p,session);
+    const headers=[
+      [480,280],[480,350],[540,280],[540,350],[639,280],[639,350],[540,280,{right:59}],
+      [640,280],[640,350,{right:59}],[740,350],[840,350]
+    ];
+    for(const [width,height,cutout={left:59}] of headers){
+      await p.setViewport(viewport(width,height));
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{...cutout,bottom:34}});
+      await p.evaluate(inset=>{
+        const size=innerWidth+'×'+innerHeight+' with 125% text and cutout '+JSON.stringify(inset);
+        const floor=document.querySelector('#place small'),room=document.querySelector('#place h1');
+        const diamond=document.querySelector('#compass b'),map=document.querySelector('#tools [data-cmd="map"]');
+        const oldFloor=floor.textContent,oldRoom=room.textContent,oldLeft=diamond.style.left;
+        const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='125%';
+          floor.textContent='Autosave paused \u00a0 · \u00a0 VIII';
+          room.textContent='The Broken Watch';
+          const quest=document.querySelector('#quest').getBoundingClientRect();
+          const marks=[...document.querySelectorAll('#compass .scale span,#compass i')].map(el=>el.getBoundingClientRect());
+          // Wider phones retain the larger 14px / 17px room type before enlargement.
+          const minTitle=innerWidth>=640?(innerHeight<350?17:21):(innerHeight<350?16:17);
+          if(!quest.height||marks.length<2||parseFloat(getComputedStyle(room).fontSize)<minTitle)
+            throw Error('Expected visible objective, compass and enlarged landscape title at '+size);
+          // The guide diamond clamps to either end as Macar turns.
+          for(const left of ['1.5%','98.5%']){
+            diamond.style.left=left;
+            const mark=diamond.getBoundingClientRect();
+            if(!mark.width||mark.right>=map.getBoundingClientRect().left)
+              throw Error('Landscape compass diamond missing or touching Map at '+size+' ('+left+')');
+            marks.push(mark);
+          }
+          const range=document.createRange();
+          for(const label of [floor,room]){
+            range.selectNodeContents(label);
+            const lines=[...range.getClientRects()];
+            if(!lines.length||label.scrollWidth>label.clientWidth+1||
+               lines.some(line=>!line.width||line.left<(inset.left||0)||line.top<0||line.bottom>quest.top||
+                 marks.some(m=>line.left<m.right&&line.right>m.left&&line.top<m.bottom&&line.bottom>m.top)))
+              throw Error('Crowded landscape header at '+size+': '+label.textContent);
+          }
+        }finally{
+          floor.textContent=oldFloor;
+          room.textContent=oldRoom;
+          diamond.style.left=oldLeft;
+          style.webkitTextSizeAdjust=adjust;
+        }
+      },cutout);
+    }
+    console.log('PASS landscape room and compass from 480 to 840px wide with 125% text and 59px cutouts on either side');
+  }finally{await ctx.close();}
+}
+
+// Start fresh in the disposable recovery tab so steering and Strike cannot
+// affect the recruitment test or the campaign playthrough.
+async function checkLandscapeStick(p,session){
+  async function openEntrance(width,height){
+    await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:width===480?44:0,bottom:34}});
+    await p.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForSelector('#game.touch #prompt .awaken',{visible:true,timeout:60000});
+    await p.$eval('#prompt > .awaken:only-child',button=>{
+      // At normal text size, raising the button above its original line
+      // hides the descending maul earlier on taller landscape phones.
+      if(innerHeight>=350&&button.getBoundingClientRect().top<innerHeight*.59-1)
+        throw Error('Awaken enters the maul path at '+innerWidth+'×'+innerHeight);
+      document.documentElement.style.webkitTextSizeAdjust='125%';
+    });
+  }
+  // A drag starting inside the upper right of the stick used to wake Pordum on release.
+  const allFallen=()=>document.querySelectorAll('#party .member.fallen').length===4&&
+    !document.querySelector('#modal[open]');
+  const drags=[[480,350,100,244,100,212],[480,375,100,262,100,230],[540,350,115,242,139,222]];
+  for(const [width,height,x,y,endX,endY] of drags){
+    const size=width+'×'+height;
+    await openEntrance(width,height);
+    if(!await p.evaluate(allFallen)||!await p.$eval('#prompt .awaken',el=>el.innerText.includes('Pordum')))
+      throw Error('Missing Pordum prompt before steering');
+    const inside=await p.$eval('#stick',(stick,x,y)=>{
+      const r=stick.getBoundingClientRect();
+      return Math.hypot(x-r.x-r.width/2,y-r.y-r.height/2)<r.width/2;
+    },x,y);
+    if(!inside)throw Error('Steering contact outside the stick at '+size);
+    const thumb=await p.touchscreen.touchStart(x,y);
+    let active;
+    try{
+      await thumb.move(endX,endY);
+      active=!!await p.$('#stick.active');
+      if(active)await p.waitForFunction(diagonal=>{
+        const dot=document.querySelector('#stick.active span');
+        if(!dot)return false;
+        const move=new DOMMatrix(getComputedStyle(dot).transform);
+        return move.f<0&&(!diagonal||move.e>0);
+      },{timeout:3000},endX>x);
+    }finally{await thumb.end();}
+    if(!await p.evaluate(allFallen))throw Error('Steering triggered Awaken at '+size);
+    if(!active)throw Error('Awaken intercepted steering at '+size);
+    // A slow browser can keep steering past Pordum while reporting the
+    // stick state. Start the deliberate tap at the same entrance every time.
+    await openEntrance(width,height);
+    await p.tap('#prompt > .awaken');
+    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3&&
+      document.querySelector('#party .member:not(.fallen)[aria-label^="Pordum"]'),{timeout:5000});
+    if(width===480&&height===350){
+      // Before Fendur comes within reach, Pordum’s guide must leave the party and stick usable.
+      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,bottom:34}});
+      await p.tap('#modal.speech button.primary[data-cmd="close"]');
+      await p.waitForSelector('#hint .directions',{visible:true,timeout:5000});
+      await p.$eval('#hint .directions',button=>{
+        const r=button.getBoundingClientRect();
+        if(document.querySelector('#prompt .awaken')||!button.innerText.includes('Split stone')||
+           !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Expected reachable directions before approaching Fendur');
+        for(const selector of ['#party','.breath','#stick','#actions']){
+          const box=document.querySelector(selector).getBoundingClientRect();
+          if(r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top)
+            throw Error('Split stone guide covers '+selector+' at 480×350');
+        }
+      });
+    }
+    if(width===540){
+      // Move within reach of Fendur before closing Pordum’s speech so
+      // his real Awaken button and the timed directions appear together.
+      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      await p.evaluate(()=>{
+        const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+        proto.nearby=function(...args){
+          proto.nearby=nearby;
+          const fendur=this.items.find(item=>item.act==='fendur');
+          Object.assign(this.p,{x:fendur.x,y:fendur.y+2,yaw:0});
+          return nearby.apply(this,args);
+        };
+      });
+      await p.tap('#modal.speech button.primary[data-cmd="close"]');
+      await p.waitForFunction(()=>document.querySelector('#hint .directions')?.innerText.includes('Split stone')&&
+        document.querySelector('#prompt .awaken')?.innerText.includes('Fendur'),{timeout:5000});
+      // Return to 350px for the original first-tap recruitment check.
+      for(const h of [280,350]){
+        await p.setViewport({...VP.phone,width,height:h,deviceScaleFactor:1});
+        await p.evaluate(()=>{
+          const guide=document.querySelector('#hint .directions').getBoundingClientRect();
+          for(const selector of ['#prompt .awaken','#party']){
+            const box=document.querySelector(selector).getBoundingClientRect();
+            if(guide.left<box.right&&guide.right>box.left&&guide.top<box.bottom&&guide.bottom>box.top)
+              throw Error('Split stone guide overlaps '+selector+' at 540×'+innerHeight);
+          }
+          for(const selector of ['#hint .directions','#prompt .awaken']){
+            const button=document.querySelector(selector),r=button.getBoundingClientRect();
+            if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Unreachable '+selector+' with Split stone and Awaken Fendur at 540×'+innerHeight);
+          }
+        });
+      }
+      await p.tap('#prompt .awaken');
+      await p.waitForFunction(()=>document.querySelector('#party .member:not(.fallen)[aria-label^="Fendur"]'),{timeout:5000});
+      console.log('PASS Split stone directions leave Awaken Fendur reachable at 540×350');
+    }
+  }
+  console.log('PASS native stick drag leaves Pordum fallen until a deliberate tap at 480×350, 480×375 and 540×350');
+  await openEntrance(480,280);
+  await p.evaluate(()=>{
+    const r=document.querySelector('#stick').getBoundingClientRect();
+    if(Math.hypot(108-r.x-r.width/2,196-r.y-r.height/2)>=r.width/2)
+      throw Error('The original edge contact is no longer inside the stick');
+  });
+  // Chrome can snap to Strike even when elementFromPoint returns the game.
+  for(const [x,y] of [[108,196],[106,188],[109,204],[107,213],[103,220]]){
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    try{
+      if(!await p.$('#stick.active'))throw Error('Stick missed native touch at '+x+','+y);
+      await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-32}]});
+      await p.waitForFunction(()=>document.querySelector('#stick.active span')?.style.transform,{timeout:3000});
+    }finally{
+      await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    }
+  }
+  if(!await p.$('#energy[aria-valuenow="100"]'))throw Error('Steering spent stamina');
+  await p.tap('#actions [data-cmd="attack"]');
+  await p.waitForFunction(()=>Number(document.querySelector('#energy').getAttribute('aria-valuenow'))===
+    100-MacarWorld.strikeCost,{timeout:3000});
+  console.log('PASS native stick edge steers and Strike spends stamina at 480×280 with 125% text');
 }
 
 async function checkFirstAwakening(p,vp){
@@ -643,7 +932,7 @@ async function checkFirstAwakening(p,vp){
       throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
     if(vp==='phone'){
       try{
-        for(const [width,height] of [[320,568],[480,480],[800,600]]){
+        for(const [width,height] of [[320,481],[320,568],[480,480],[800,600]]){
           await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
           const clearance=await p.$eval(guide,b=>{
             const stick=document.querySelector('#stick').getBoundingClientRect();
@@ -1763,9 +2052,12 @@ async function checkShortPortraitStick(p){
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[320,568],[800,600],[1024,768]]){
+    for(const [width,height,offset=0] of [[320,568],[375,520,-23],[800,600],[1024,768]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
-      const {x,y}=await p.evaluate(checkStickLayout);
+      // Start just inside the left rim on compact phones. Chromium can snap
+      // this touch to Talpor even when elementFromPoint reports clear space.
+      const {x:center,y}=await p.evaluate(checkStickLayout);
+      const x=center+offset;
       const touch=await p.touchscreen.touchStart(x,y);
       try{
         await touch.move(x,y-42);
@@ -1899,11 +2191,42 @@ async function checkGraphicsRecovery(p){
   });
   console.log('PASS Chrome WebGL loss, protected pause, restore and deliberate resume');
 }
+// Reuse the lift fixture to exercise the densest completed floor map.
+async function checkWarrensMap(p,roomCount){
+  const viewport=p.viewport();
+  try{
+    await p.setViewport({...viewport,width:1280,height:500});
+    await p.keyboard.press('m');
+    await p.waitForSelector('#modal.map[open] .maplabel',{visible:true});
+    await p.evaluate(count=>{
+      const labels=[...document.querySelectorAll('#modal .maplabel')];
+      if(labels.length!==count)throw Error('Missing surveyed rooms in the Goblin Warrens');
+      const modal=document.querySelector('#modal'),bounds=modal.getBoundingClientRect();
+      for(const selector of ['.maplabel.current','.atlas .player','.dismiss','#dialog-title']){
+        const el=modal.querySelector(selector),r=el?.getBoundingClientRect();
+        if(!r||r.top<bounds.top||r.bottom>bounds.bottom||
+           !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Not visible on opening the Warrens map: '+selector);
+      }
+      const boxes=labels.map(el=>el.getBoundingClientRect());
+      for(const [i,label] of labels.entries()){
+        const a=boxes[i];
+        if(!a.width||!a.height||label.scrollWidth>label.clientWidth+1||
+           boxes.some((b,j)=>i!==j&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom))
+          throw Error('Crowded room marker: '+label.innerText);
+      }
+    },roomCount);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS surveyed Warrens map at 1280×500');
+  }finally{await p.setViewport(viewport);}
+}
 async function checkLiftReturn(p){
   const fixture=await p.evaluate(async()=>{
     const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
     g.floor.lever=true;
     g.travel(2);
+    g.floor.visited=g.rooms.map(r=>r.ix);
     const lift=g.items.find(i=>i.act==='return');
     g.face(MacarWorld.bearing(g.p,lift)-g.p.yaw);
     if(g.nearby()!==lift)throw Error('Expected the arrival lift behind Macar');
@@ -1914,6 +2237,7 @@ async function checkLiftReturn(p){
   await p.reload({waitUntil:'load',timeout:60000});
   await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  await checkWarrensMap(p,fixture.save.floors[2].visited.length);
   for(const action of ['close','go']){
     await p.keyboard.press('e');
     await p.waitForSelector('#modal.travel[open]');
@@ -3516,12 +3840,7 @@ async function runExpedition(base,vp,browser){
   try{
     const p=await ctx.newPage();
     await p.setViewport(VP[vp]);
-    if(vp==='phone')await p.evaluateOnNewDocument(()=>{
-      const get=HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext=function(type,...rest){
-        return type==='webgl'?null:get.call(this,type,...rest);
-      };
-    });
+    if(vp==='phone')await p.evaluateOnNewDocument(useSoftwareRenderer);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e.message||e)));
     p.on('response',r=>{
@@ -3636,6 +3955,7 @@ async function runExpedition(base,vp,browser){
   try{
     for(const vp of ['laptop','phone']){
       await runExpedition(base,vp,browser);
+      if(vp==='phone')await checkPausedAwakening(base,browser);
       const {r,errs}=await run(base,vp,browser);
       console.log(vp+' sprites '+r.sprites.join(' '));
       for(const k of Object.keys(MIN)){ const v=r[k]; const pass=v.props>0&&v.inSpot>=MIN[k];

@@ -1,8 +1,28 @@
 # Resume development
 
-Portrait titles · codex/portrait-room-labels keeps the floor number and long room names clear of tools and compass on 320–399 px touch screens at least 568 px tall. Next check shorter phones and insets on physical hardware.
+Map opening · codex/survey-focus keeps the current room and arrow together on short screens and leaves Close reachable. Near passage midpoints both columns leave room for the arrow. Wrapped labels that cover it move together. Recheck Far East Den and North East Goblins at 320×480 with enlarged text, pin removal and mid-swing resume on physical hardware.
 
-Portrait exploration · codex/readable-party-vitals places stamina below enlarged health and rune indicators. Check 125% text with the full party, including three-digit health and a return from battle. Check the health row separately on screens taller than 860 px.
+Pinned routes · codex/compass-rejoin recalculates a blocked marker when walking toward it after leaving the route. Behind the West Cut barrels, the guide can take a clear north-south aisle when the east-west turn is blocked, or step around the barrels if both turns are blocked. Open the fully explored Warrens map on a short screen and choose Ruby Den. Room labels should stay separate, with vertical scrolling available. Retest touch targets and enlarged text on physical phones.
+
+Compass routes · codex/book-one-room-marker lets the guide use the outer aisle in ordinary rooms when the direct route is blocked. The entrance pin regression starts behind props at Lantern Bridge, The Ruby Door and Froren’s Anvil and follows the bearing at 30, 60 and 144 Hz. Check manual turning and interrupted movement on hardware.
+
+Short landscape · codex/short-power-guide separates the guide from Awaken at 480–639px wide and 280–349px high. Keep visible directions until a pending Awaken press ends so timeout cannot move the button during the tap. Verify guide dismissal, first-tap recruitment and interrupted presses on physical touchscreens.
+
+Landscape touch · codex/approach-guide-clearance keeps Pordum’s directions clear of the stick and stamina meter before the next Awaken prompt. The regression uses 480×350 with 125% text and a 59px left cutout. The short-screen follow-up covers 540×280.
+
+Awakening directions · codex/awaken-guide-clearance separates the timed power guide from Awaken on landscape touch at 480–639px wide and 350–580px high. Check the first tap on Fendur while Split stone is still visible. Follow up on shorter screens and physical devices.
+
+Landscape compass · codex/wider-room-compass follows #1242 through 840px on touch screens 280–580px tall. The larger room type stays intact. The opening message and paused autosave instructions now clear right cutouts even after turning away. Eleven header fixtures exercise both waypoint extremes at 125% text. Four new header cases failed on fef093da. Confirm on physical phones.
+
+Landscape steering · At 540×350 a drag from (115,242) to (139,222) inside the stick could wake Pordum in either camera. The new 540–639px layout keeps Awaken at least 44px high and separates the hint from the button from 350 through 580px high. The touch regression checks stick direction, four fallen on release and Pordum after a deliberate tap. Check 581px and taller separately, plus ordinary notices at right cutouts. Verify on physical phones. Rapid swipes can suppress Map clicks in emulated Chromium even on a script-free page.
+
+Landscape steering · #1237 separates Strike from the thumbstick. #1238 keeps Awaken centered at 59% height on 480–539 px landscape phones at least 350 px tall and shifts it right only for stick clearance. Compare 480×350 and 480×375 with 100% and 125% text. Check a drag followed by an intentional tap on a physical phone with a cutout. Existing partial maul overlap remains during the swing.
+
+Save recovery · codex/compact-save-warning moves the opening recovery message above Awaken and confirms when a checkpoint loads while autosave is paused. At 320×480 with 125% text, Chromium showed 32 px of clearance after the fix. PausedAwakening covers Pordum, pagehide and manual restore. The codex/landscape-recovery follow-up keeps the warning above Awaken at 480×320, lifts movement instructions off the home indicator area and excludes legacy combat checkpoints from the arrival layout. A drag near the stick used to recruit Pordum at 480×320. Test the shifted Awaken button and the 480×280 reticle on hardware with a real cutout.
+
+Portrait titles · codex/short-room-clearance (#1233) extends codex/portrait-room-labels down to 450 px tall at widths 320–399. Chromium reproduced the 125% floor label overlap at 320×480. The compact stick now leaves space for Talpor, and the smoke checks Behind Macar with a 44 px top inset at heights 450, 480 and 481. Next verify room labels, Awaken and full-party drags with training available on physical hardware.
+
+Portrait exploration · codex/readable-party-vitals places stamina below enlarged health and rune indicators. Check 125% text with the full party, including three-digit health and a return from battle. On codex/tall-party-clearance, tall touch phones 320–430 px wide now use the same exploration grid. At 125% text, Chromium showed at least 3 px between three-digit HP and stamina across 11 simulated layouts. Next verify on hardware with a display cutout and check a return from combat with training available.
 
 Shield notice · codex/late-shield-notice retires a standalone block confirmation when protection expires or the Eye reopens. Verify a cast in the final 180 ms of a blink, then take damage and check that the new notice remains visible.
 
