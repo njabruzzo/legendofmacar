@@ -67,3 +67,28 @@ test('Pointer lock distinguishes a quick right-button chord from a missing relea
   frame();
   assert.equal(game.guarding,false,'missing release reconciled without a ghost guard');
 });
+
+for(const [name,pointerType,button] of [
+  ['pen tip','pen',0],['pen barrel','pen',2],['mouse','mouse',2],['touch','touch',0]
+]){
+  test(name+' guard tap survives cancellation of a reused pointer ID',async()=>{
+    const {game:g,listeners:l,frame}=await bootPlay({coarse:pointerType==='touch'});
+    frame();
+    const guard={dataset:{cmd:'guard'}};
+    const send=type=>l[type]({
+      type,pointerType,pointerId:7,isPrimary:true,clientX:210,clientY:140,
+      target:{closest:()=>button===0?guard:null},
+      button:type==='pointercancel'?-1:button,buttons:type==='pointerdown'?(button===2?2:1):0
+    });
+    // Both contacts finish before the simulation consumes the first tap.
+    send('pointerdown');
+    send('pointerup');
+    send('pointerdown');
+    send('pointercancel');
+    for(let i=0;i<3;i++){
+      frame();
+      assert.equal(!!g.guarding,i===0,'guard on frame '+(i+1));
+      assert(!g.pendingStrike&&!g.timers.swing);
+    }
+  });
+}

@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- CTRL-01 · PenGuardHover on codex/pen-guard-hover checks Block taps followed by hover before the next frame. GuardTaps covers a second contact cancelled with the same pointer ID. Confirm tip and barrel on hardware when available.
+
 - Recovery facing · RecoveryFacing on codex/recovery-facing checks an orc 0.02 radians from attack alignment at 30, 60 and 144 Hz. Verify a sidestep during the last moment of stagger at a pillar.
 
 - Entrance controls · KinConfirm on codex/confirm-kin-touch checks two-finger releases across a change of brother before and after a HUD refresh. Check on a physical phone that lifting the Use finger after turning from Pordum to Orbo leaves both fallen until a fresh press.
