@@ -2091,7 +2091,8 @@
     // Only compare prompts inside the same room. Both flames share one rune.
     if(!previous||promptFloor!==g.s.n||promptRoom!==g.s.ix)return false;
     const current=g.nearby();
-    return current&&current.act!==previous.act;
+    return current&&(current.act!==previous.act||
+      current.act==='stone'&&current.name!==previous.name);
   }
   function dispatch(cmd,arg){
     if(cmd==='retryGraphics'){

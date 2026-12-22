@@ -15,6 +15,10 @@
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  function forkAnchor(item){
+    const d=.64*item.h;
+    return {x:item.x-d*Math.sin(item.angle),y:item.y+d*Math.cos(item.angle)};
+  }
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
@@ -1666,9 +1670,9 @@
       // An escape must clear the hazard before reaching a solid item.
       return !!itemInPath(this,end,this.p,true);
     }
-    canReachProp(prop){
+    canReachProp(prop,aim=prop){
       const p=this.p,d=dist(p,prop);
-      if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,prop)-p.yaw))>.55)return false;
+      if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,aim)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
     distantLandmark(){
@@ -1822,15 +1826,18 @@
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;
-      const target=this.crystalInReach(aimed)||best;
-      if(target)return target;
-      // Require direct aim and leave existing actions and encounter choices available.
+      const crystal=this.crystalInReach(aimed);
+      if(best)return crystal||best;
+      // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
-      if(pillar&&Math.abs(angle(bearing(p,pillar)-p.yaw))<.15&&
-          this.canReachProp(pillar)&&!this.approach()){
+      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      if(!pillar)return crystal;
+      const anchor=forkAnchor(pillar),shaft=error(pillar),fork=error(anchor);
+      if((shaft<.15||fork<.1)&&(!crystal||Math.min(shaft,fork)<error(crystal))&&
+          this.canReachProp(pillar,fork<.1?anchor:pillar)&&!this.approach()){
         return {...pillar,ix,act:'stone',label:'Sound the pillar'};
       }
-      return null;
+      return crystal;
     }
     candleInReach(aimed){
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
@@ -3738,6 +3745,6 @@
       }
     }
   }
-  const api={Expedition,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);
