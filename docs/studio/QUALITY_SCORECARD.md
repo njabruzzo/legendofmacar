@@ -14,4 +14,4 @@ Use anonymized A/B captures of the same route, camera, settings, input and devic
 |Interface|5|Can I read and operate prompts on touch?|
 |Story|5|Do I understand the loss and awakening?|
 
-Rate 0–5. Zero means broken, three usable with visible defects, five compelling and repeatable. Unknown stays unscored. Sum weight × rating / 5 only for complete reviews. Report median and range across complete reviews, plus category gaps. Never fabricate a score from PR text. A crash, save loss, blocked route or inaccessible essential control overrides any score.
+Rate 0–10. Zero means broken, six usable with visible defects, ten benchmark parity. Unknown stays unscored. Sum weight × rating / 10 only for complete reviews. Report median and range across complete reviews, plus category gaps. Never fabricate a score from PR text. A crash, save loss, blocked route or inaccessible essential control overrides any score.
