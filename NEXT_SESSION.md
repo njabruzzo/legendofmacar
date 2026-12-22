@@ -1,5 +1,7 @@
 # Resume development
 
+Behind Macar · codex/matron-crystal-sight stops the camera before glowing crystals. In Floor V Matron Hall, stand near the east wall at (52.5, 2) and face the Matron. Check that the lightning mark stays visible and the rear view returns as you move clear. Test the transition on a physical phone.
+
 Worg Pens · codex/worg-choices fits Roll, bait and Reconsider alongside the last-ration warning. Check Floor IV from the stairs facing east. Spend the last ration, reload, then confirm the next pen disables bait and cold camp restores 40% health. Physical phone validation remains open.
 
 The Webbed Deep · codex/webbed-deep-sightlines gives distant Large spiders a cool edge. Face north at the entrance and track one in North Web. In portrait, look away after releasing Track to restore the objective and talent link. Check on a physical phone.
