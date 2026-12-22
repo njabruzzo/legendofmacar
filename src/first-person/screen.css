@@ -621,6 +621,10 @@ dialog.speech{width:min(570px,94vw)}
     --thumb-x:max(16vw,var(--edge) + 58px);
     --prompt-start:calc(var(--thumb-x) + 36px)
   }
+  /* Allow for touch snapping to Talpor beyond the visible portrait. */
+  @media (height > 480px){
+    .touch:not(.battle){--thumb-x:max(16vw,var(--edge) + 64px)}
+  }
   .touch:not(.battle) .member:before{pointer-events:none}
   .touch:not(.battle) #stick:not(.active,.sneak){
     width:48px;height:48px;left:var(--thumb-x);

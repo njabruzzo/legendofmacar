@@ -687,7 +687,7 @@ async function checkFirstAwakening(p,vp){
       throw Error('Awakening directions clipped or obstructed '+JSON.stringify(layout));
     if(vp==='phone'){
       try{
-        for(const [width,height] of [[320,568],[480,480],[800,600]]){
+        for(const [width,height] of [[320,481],[320,568],[480,480],[800,600]]){
           await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
           const clearance=await p.$eval(guide,b=>{
             const stick=document.querySelector('#stick').getBoundingClientRect();
@@ -1807,9 +1807,12 @@ async function checkShortPortraitStick(p){
 async function checkPartyStick(p,vp){
   if(vp!=='phone')return;
   try{
-    for(const [width,height] of [[320,568],[800,600],[1024,768]]){
+    for(const [width,height,offset=0] of [[320,568],[375,520,-23],[800,600],[1024,768]]){
       await p.setViewport({...VP.phone,width,height,deviceScaleFactor:1});
-      const {x,y}=await p.evaluate(checkStickLayout);
+      // Start just inside the left rim on compact phones. Chromium can snap
+      // this touch to Talpor even when elementFromPoint reports clear space.
+      const {x:center,y}=await p.evaluate(checkStickLayout);
+      const x=center+offset;
       const touch=await p.touchscreen.touchStart(x,y);
       try{
         await touch.move(x,y-42);
