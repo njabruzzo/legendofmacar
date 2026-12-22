@@ -755,6 +755,28 @@ dialog.speech{width:min(570px,94vw)}
   .touch #hint .directions{padding-block:5px;line-height:1.3;font-size:clamp(10px,2.8vw,12px)}
 }
 
+/* Keep the two-line title and the moving compass diamond clear of each other and the four tools. */
+@media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:280px){
+  .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top));max-width:119px}
+  .touch:not(.battle) #place .crest{display:none}
+  .touch:not(.battle) #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
+  .touch:not(.battle) #place h1{line-height:1;margin-top:2px}
+  @media (height < 350px){
+    .touch:not(.battle) #place h1{font-size:13px;margin-top:1px}
+  }
+  /* Allow 9px beyond the 119px title and 146px tools for the rotated diamond. */
+  .touch:not(.battle) #compass{
+    --dial-left:calc(var(--hud-left) + 128px);
+    --dial-right:calc(max(var(--edge),env(safe-area-inset-right)) + 155px);
+    left:var(--dial-left);right:var(--dial-right);width:auto;transform:none
+  }
+  .touch:not(.battle) #compass .tick{display:none}
+  .touch:not(.battle) #compass i{top:-2px}
+  .touch:not(.battle) #compass .wind{font-size:14px}
+  .touch:not(.battle) #compass .bearing{margin-left:38px;margin-right:calc(30.5vw + 4px - var(--dial-right))}
+  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) #compass .bearing{margin-right:calc(28vw - 151px)}
+}
+
 /* The first-person maul uses a fixed 4:3 canvas. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 
