@@ -1,5 +1,7 @@
 # Resume development
 
+Rear camera · #1280 on codex/rear-camera-jamb-clearance-20261222. On IX (29.8, 4.19) and X (13.8, 4.19), face north near the south jamb. Confirm the view pulls in before the masonry and returns behind Macar on stepping clear. Check both turn directions on hardware.
+
 Portrait combat · codex/compact-target-clearance. Run tools/portrait-target.js with Playwright and Chromium to check named foes under the tool row. On a notched phone try Map, Pack, Track and Draw one rune during a warded King attack with larger text in both camera modes.
 
 Audio recovery · #1278 on codex/audio-context-recovery-20261222. Chromium recovered after repeated audio closures. On physical Safari switch audio routes while playing, wait through two drips and strike. Listen for one score and check mute and volume after recovery.
