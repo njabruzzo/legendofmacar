@@ -22,7 +22,7 @@ test('West Cut gives the aimed pillar and crystal their own clues',()=>{
 
 test('Direct aim distinguishes the broken pillar from the adjacent west crystal',()=>{
   const g=fresh(),misses=[];
-  let count=0;
+  let count=0,closed=0;
   for(let n=1;n<=10;n++){
     if(n>1){g.floor.lever=true;g.travel(n);}
     g.s.combat=null;
@@ -35,24 +35,49 @@ test('Direct aim distinguishes the broken pillar from the adjacent west crystal'
       const crystal=a.crystals[0];
       g.s.ix=a.ix;
       const where=n+' · '+g.room.name;
-      // Both props fit the general use cone from just south of the pillar.
-      Object.assign(g.p,{x:pillar.x,y:pillar.y+1.96,yaw:0});
+      // On a closed wall stand southeast and look between the separated
+      // targets. Elsewhere both still fit while looking straight north.
+      const separate=a.exits[3]===-1&&a.secret?.d!==3;
+      if(separate)closed++;
+      Object.assign(g.p,separate?{x:pillar.x+1.6,y:pillar.y+1.6}:{x:pillar.x,y:pillar.y+1.96});
+      const shaftYaw=bearing(g.p,pillar),crystalYaw=bearing(g.p,crystal);
+      g.p.yaw=separate?(shaftYaw+crystalYaw)/2:shaftYaw;
       assert(g.world.free(g.p.x,g.p.y,.29),where);
       assert(g.canReachProp(pillar)&&g.canReachProp(crystal),where);
       count++;
+      g.p.yaw=shaftYaw;
       if(g.nearby()?.name!=='Column_Broken')misses.push(where);
-      g.p.yaw=bearing(g.p,crystal);
+      g.p.yaw=crystalYaw;
       assert.equal(g.nearby()?.label,'Sound the stone',where);
       // Aim beyond both edges of the shaft and its offset fork.
       const forkYaw=bearing(g.p,forkAnchor(pillar));
-      for(const yaw of [Math.min(0,forkYaw)-.2,Math.max(0,forkYaw)+.2]){
+      for(const yaw of [Math.min(shaftYaw,forkYaw)-.2,Math.max(shaftYaw,forkYaw)+.2]){
         g.p.yaw=yaw;
         assert.notEqual(g.nearby()?.name,'Column_Broken',where);
       }
     }
   }
   assert.equal(count,21);
+  assert.equal(closed,7);
   assert.deepEqual(misses,[]);
+});
+
+test('Hulk Burrow · the west shards have a clear approach and give the ore clue',()=>{
+  const g=fresh();
+  for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=g.rooms.find(r=>r.id==='hulk-burrow').ix;
+  for(const m of g.mobs)if(m.ix===g.s.ix)m.hp=0;
+  g.cleanup();
+  const [crystal]=g.area.crystals;
+  Object.assign(g.p,{x:crystal.x+1.6,y:crystal.y,yaw:-Math.PI/2,pitch:-.24});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  assert(g.world.clear(g.p,crystal,.29),'The pillar must not block a straight approach');
+  assert.equal(crystal.y,g.area.y-.7);
+  assert(g.canReachProp(crystal));
+  assert.equal(g.nearby()?.label,'Sound the stone');
+  g.command('use');
+  assert.deepEqual(g.fx.stone,g.stoneClue());
+  assert.equal(g.fx.stone.kind,'ore');
 });
 
 test('A nearby wall seal retains priority over the Drow Deep pillar',()=>{

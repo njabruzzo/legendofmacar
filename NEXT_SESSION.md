@@ -1,5 +1,7 @@
 # Resume development
 
+West crystals · codex/west-crystal-clearance separates the shards from the broken pillar in seven rooms with solid west walls. In cleared Hulk Burrow stand at (−3, 14.28). Face the blue shards and then the bronze fork. Verify each clue and the rear camera on a physical phone.
+
 Ember Hall · codex/ember-pool-light raises two blue wisps during a flare. Reload from the south at (17.65, 1.1) facing north. Check both views on a physical phone as you reach the water. At point-blank range the Ember Lord can still hide the pool. Leaving the ring also works.
 
 Touch steering · #1268 keeps the last reliable direction through malformed stick samples. Untimed directions work without replay. Check held movement with second-finger look, Dodge and release on a physical phone.
