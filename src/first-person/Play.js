@@ -1305,6 +1305,8 @@
     const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
     const rows=Math.max(2.5,1+(bottom-top)/100);
     const cols=Math.max(2.5,rows*.8,1+(right-left)/100);
+    // Allow dense surveys to scroll vertically before room labels crowd each other.
+    const atlasWidth='min(100%,max('+6.5*cols+'em,'+Math.round(47*cols/rows)+'vh))';
     const x0=(left+right-cols*100)/2,y0=(top+bottom-rows*100)/2;
     // Shift the whole column together so the player and neighbouring labels stay clear.
     // Percentage margins scale with atlas width, just like the cells.
@@ -1351,7 +1353,7 @@
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
-      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:min(100%,'+Math.round(47*cols/rows)+'vh)"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
       (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
