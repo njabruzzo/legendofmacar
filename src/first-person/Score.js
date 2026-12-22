@@ -262,11 +262,14 @@
               }
               audible=scanSamples(data,i,Math.min(i+block,n),audible);
             }
-            const offset=(data[n-1]-data[0])*.5;
+            // Convexly mix each edge pair to close the seam without
+            // introducing clipping or changing the untouched interior.
             for(let i=0;i<length;i++){
-              const correction=offset*(.5+.5*Math.cos(i*Math.PI/length));
-              data[i]+=correction;
-              data[n-1-i]-=correction;
+              const j=n-1-i,weight=.25*(1+Math.cos(i*Math.PI/length));
+              const a=data[i],b=data[j];
+              const correction=(b-a)*weight;
+              data[i]=a+correction;
+              data[j]=b-correction;
             }
           }
           if(!audible)throw Error('Silent orchestral loop');
