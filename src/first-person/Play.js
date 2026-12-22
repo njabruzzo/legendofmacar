@@ -2803,11 +2803,25 @@
     if(!g||panel)return;
     // A stylus can lift its tip while the barrel button stays down, or vice versa.
     if(e.pointerType==='pen'&&e.buttons!=null){
-      // A barrel press during a look drag must never become a tip tap.
-      if(e.pointerId===turn?.id&&e.button===2&&(e.buttons&2))turn.guarded=true;
+      // The tip owns look and the barrel owns Block. Either can lift first.
+      if(e.pointerId===turn?.id){
+        if(e.button===2&&(e.buttons&3)===3){
+          turn.guarded=true;
+          if(blockPointer==null){
+            mouse.touchGuard=false;
+            pendingGuard.add(e.pointerId);blockPointer=e.pointerId;blockButton=2;mouse.block=true;
+          }
+        }
+        if(!(e.buttons&1)){
+          finishChordLook(e);
+          turn=null;
+        }
+        if(e.pointerId===blockPointer&&!(e.buttons&2)){
+          finishGuard(e.pointerId,!e.buttons||e.button!==2);
+        }
+      }
       const ownerButton=e.pointerId===blockPointer?blockButton:1;
       if(!(e.buttons&ownerButton)){
-        if(e.pointerId===turn?.id)finishChordLook(e);
         if(e.pointerId===blockPointer)finishGuard(e.pointerId,e.buttons===0||e.button!==(ownerButton===2?2:0));
         up(e);
         return;
@@ -2956,9 +2970,9 @@
   // Losing capture alone does not mean the finger has lifted.
   function releaseLostPointer(e){
     if(e.pointerId==null)return;
-    // A missed chord release can leave the other mouse button held.
+    // A missed chord release can leave the other mouse or pen button held.
     // Cancel only the missing button, without turning a lost drag into a tap.
-    if(e.pointerType==='mouse'&&e.buttons>0){
+    if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.buttons>0){
       if(!(e.buttons&1)){
         if(attackPointer===e.pointerId){mouse.attack=false;attackPointer=null;}
         if(turn?.id===e.pointerId)turn=null;
