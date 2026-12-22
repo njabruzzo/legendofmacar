@@ -493,11 +493,23 @@ dialog{touch-action:pan-y;cursor:auto}
   .shop .choice{grid-column:2;min-height:44px;margin:0;padding:4px;font-size:13px;line-height:1.15;align-content:center}
 
   /* Leave room for wrapped objectives and the training button above the party. */
-  .touch:not(.battle){
+  .touch{
     --landscape-inset:env(safe-area-inset-left,0px);
+    --stick-x:max(16vw,var(--landscape-inset) + 36px);
     --hud-left:max(var(--edge),var(--landscape-inset))
   }
-  .touch:not(.battle) #stick{left:max(16%,var(--landscape-inset) + 36px)}
+  .touch #stick{left:var(--stick-x)}
+  /* Keep Strike 16px beyond the 36px stick radius and Dodge clear of
+     the right cutout. Allow 260px for six enlarged labels before
+     distributing the remaining space between the buttons. */
+  @media (max-width:639px){
+    .touch #actions{
+      --strike-left:calc(var(--stick-x) + 52px);
+      --dodge-right:calc(100vw - env(safe-area-inset-right) - 4px);
+      gap:clamp(2px,(var(--dodge-right) - var(--strike-left) - 260px) / 5,8px);
+      transform:translateX(clamp(-50%,var(--strike-left) - 50vw,var(--dodge-right) - 50vw - 100%))
+    }
+  }
   /* Wrap the destination between the objective and notices. Keep the dial centered. */
   .touch:not(.battle) .bearing{
     margin-left:max(0px,var(--hud-left) + max(30vw,162px) + 4px - 50vw + 50%);
