@@ -1061,7 +1061,7 @@
       // Limit the boom at the first solid item, even if its far end is clear.
       let distance=reach;
       function ease(t){return t*t*(3-2*t);}
-      function limitBoom(item,radius,margin=0){
+      function limitBoom(item,radius,margin=0,weight=1){
         const x=item.x-eye.x,y=item.y-eye.y,along=x*dx+y*dy;
         if(along<=0)return;
         const lateral=Math.abs(x*dy-y*dx);
@@ -1073,6 +1073,7 @@
         // Walkable shards can cross beside Macar as he turns. Apply their
         // limit gradually behind him. Solid objects always stop the boom.
         if(margin&&along<.45)limit=reach+(limit-reach)*ease(along/.45);
+        if(weight<1)limit=reach+(limit-reach)*weight;
         distance=Math.min(distance,limit);
       }
       for(const item of this.items){
@@ -1087,6 +1088,17 @@
       // Keep the lens in front of them without blocking Macar's path.
       const crystals=this.area.crystals;
       if(crystals)for(const crystal of crystals)limitBoom(crystal,.65,.16);
+      // Door frames extend inside the walkable chamber. Keep the rear eye
+      // clear of the masonry without constraining Macar's movement.
+      for(const d of this.area.ports){
+        const [nx,ny]=axes[d],toward=dx*nx+dy*ny;
+        if(toward<=0)continue;
+        const weight=ease(Math.min(1,toward/.45));
+        for(const side of [-1,1]){
+          const jamb=offset(this.area,d,side*(gap+.24),this.area.size-.09);
+          limitBoom(jamb,.65,.16,weight);
+        }
+      }
       const fits=d=>{
         position(d);
         return this.world.free(camera.x,camera.y,.24)&&this.world.clear(eye,camera,.24);
