@@ -6,11 +6,12 @@ require('./Models');
 require('./Stonework');
 const game=new MacarWorld.Expedition(require('../campaign/maps/campaign-levels.json'),null,()=>.7);
 const view=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
-const start=view.indexOf('for(const a of lights)if(visible(a)){');
-const draw=new Function('lights','visible','card','g','t',view.slice(start,view.indexOf('const room=g.area;',start)));
+const start=view.indexOf('const flameScale=');
+assert.ok(start>=0);
+const draw=new Function('lights','visible','card','g','t','chase',view.slice(start,view.indexOf('const room=g.area;',start)));
 function render(lights,spentBraziers){
   const cards=[];
-  draw(lights,()=>true,(...args)=>cards.push(args),{floor:{spentBraziers},s:{focus:3}},0);
+  draw(lights,()=>true,(...args)=>cards.push(args),{floor:{spentBraziers},s:{focus:3}},0,null);
   return cards;
 }
 let warm=0,cold=0;

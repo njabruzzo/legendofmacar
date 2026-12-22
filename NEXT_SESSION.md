@@ -1,5 +1,7 @@
 # Resume development
 
+Wall torches · codex/rear-torch-clearance. On Floor X turn from north to yaw +0.4 at (13.8,4.19) with Behind Macar enabled. Check the view stays clear past the bracket while the wall stays lit and the brazier remains usable.
+
 Rear camera · #1280 on codex/rear-camera-jamb-clearance-20261222. On IX (29.8, 4.19) and X (13.8, 4.19), face north near the south jamb. Confirm the view pulls in before the masonry and returns behind Macar on stepping clear. Check both turn directions on hardware.
 
 Portrait combat · codex/compact-target-clearance. Run tools/portrait-target.js with Playwright and Chromium to check named foes under the tool row. On a notched phone try Map, Pack, Track and Draw one rune during a warded King attack with larger text in both camera modes.
