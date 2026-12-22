@@ -34,3 +34,13 @@ assert.equal(short.state().mouse.stride.start,20);
 const tap=fixture();tap.finish(event(102,101,40,'pointerup'));
 assert.equal(tap.state().mouse.padTap.at,40);
 console.log('Pointer faults preserve active stick state, reject invalid release replay and retain ordinary drag/tap behavior');
+
+// Legacy input adapters can omit timestamps. Only the direction is known.
+const untimed=fixture();
+untimed.sampleStick(event(150,100,20));
+untimed.sampleStick(event(100,40));
+assert.equal(untimed.state().pad.forward,1);
+assert.equal(untimed.state().thumb.paceChanges,null);
+untimed.finish(event(100,40,50,'pointerup'));
+assert.equal(untimed.state().mouse.stride,undefined);
+assert.equal(untimed.state().mouse.padTap,undefined);
