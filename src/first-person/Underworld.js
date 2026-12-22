@@ -1786,6 +1786,10 @@
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
+          if(best.dormant&&!lateral&&!this.hostile(this.room)){
+            const crystal=this.crystalInReach(aimed);
+            if(crystal)return crystal;
+          }
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
@@ -1818,7 +1822,15 @@
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;
-      return this.crystalInReach(aimed)||best;
+      const target=this.crystalInReach(aimed)||best;
+      if(target)return target;
+      // Require direct aim and leave existing actions and encounter choices available.
+      const pillar=this.area.props.find(o=>o.name==='Column_Broken');
+      if(pillar&&Math.abs(angle(bearing(p,pillar)-p.yaw))<.15&&
+          this.canReachProp(pillar)&&!this.approach()){
+        return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+      }
+      return null;
     }
     candleInReach(aimed){
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
@@ -1844,6 +1856,9 @@
     stoneClue(){
       const site=this.items.find(o=>o.act==='ore')||this.items.find(o=>o.act==='dig');
       if(site)return {ix:site.ix,kind:site.act};
+      return this.supplyClue();
+    }
+    supplyClue(){
       const ix=this.nearestChamber(a=>!this.floor.searched.includes(a.ix)&&
         (a.tools||a.props.some(p=>p.name==='Barrel')));
       return {ix,kind:'supplies'};
@@ -1974,7 +1989,10 @@
         this.say('The marks fade from both flames. One rune restored.');
         return;
       }
-      if(item.act==='stone'){this.fx.stone=this.stoneClue();return;}
+      if(item.act==='stone'){
+        this.fx.stone=item.name==='Column_Broken'?{...this.supplyClue(),pillar:true}:this.stoneClue();
+        return;
+      }
       if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
       if(item.act==='remains'){this.fx.remains=this.remainsClue();return;}
       if(item.act==='dig'){

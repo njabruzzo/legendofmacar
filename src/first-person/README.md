@@ -27,6 +27,8 @@ Pordum is within reach as you enter. Step toward the blue lights and aim directl
 | T, K, V | Camp, craft, toggle sound |
 | H, Escape | Show controls, pause or release the mouse |
 
+Face a broken pillar and choose **Sound the pillar** to track nearby supplies. Search the room if you’re already there, or mark the destination on your compass. The clue itself costs nothing and leaves your current marker in place.
+
 A brass and teal band marks unsearched supplies. Outside combat, face either barrel and press **E** to search the group, or press **F** to search the room. Both share one roll. The band disappears after you search. In rooms with discarded tools, face the pile and choose **Search tools**. The pile disappears after the same room search, including when you use **F**.
 
 Face a pile of bones in a cleared chamber and press **E** to inspect it. The clue names the nearest chamber with an unclaimed vault. Pordum or Fendur can read the wall markings. Choose **Mark on compass** to follow the trail, or leave to keep your current destination.
