@@ -2777,12 +2777,16 @@
   function stickSprints(forward){return forward>.9;}
   function sampleStick(e){
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
+    // A faulty pointer sample must not end a held stride or enter its replay history.
+    const untimed=e.timeStamp===undefined;
+    if(!Number.isFinite(distance)||(!untimed&&!Number.isFinite(e.timeStamp)))return false;
     if(distance>stickDeadZone){
       thumb.canTap=false;
       // Keep both legs of a turn before the first frame. A direction
       // reported only at release must never replay a hold backwards.
       const continuing=e.type==='pointermove'&&!thumb.sampled&&thumb.deflectedAt!=null;
-      if(!continuing&&u*pad.side+v*pad.forward<=0){
+      // Untimed events still steer, but cannot establish a replay interval.
+      if(untimed||(!continuing&&u*pad.side+v*pad.forward<=0)){
         thumb.paceChanges=null;
         thumb.deflectedAt=e.timeStamp;
         // A complete stride between frames may outlive either sneak input.
@@ -2798,6 +2802,7 @@
       thumb.deflectedAt=null;
       pad.side=pad.forward=0;
     }
+    return true;
   }
 
   function dragDistance(e){
@@ -2943,9 +2948,9 @@
     if(e.pointerId===thumb?.id){
       // The movement finger can lift just before the Dodge finger.
       // Commit only on a valid button release and never reuse the vector.
-      if(e.type==='pointerup'){
-        const start=thumb.deflectedAt;
-        sampleStick(e);
+      const start=thumb.deflectedAt;
+      const validRelease=e.type==='pointerup'&&sampleStick(e);
+      if(validRelease){
         if(tap?.button.dataset.cmd==='dodge')tap.direction={side:pad.side,forward:pad.forward};
         if(!thumb.sampled&&start!=null&&thumb.deflectedAt===start&&e.timeStamp>start&&(thumb.strideSneak||!held.has('c'))){
           const changes=thumb.paceChanges??[];
@@ -2954,7 +2959,7 @@
         }
       }
       // Track the complete drag, including a return to the starting point.
-      if(e.type==='pointerup'&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
+      if(validRelease&&thumb.canTap&&e.timeStamp-thumb.at<=200&&
          Math.hypot(e.clientX-thumb.x,e.clientY-thumb.y)<=stickDeadZone){
         mouse.padTap={x:thumb.x,y:thumb.y,at:e.timeStamp};
       }
