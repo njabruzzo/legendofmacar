@@ -36,7 +36,7 @@ test('Leaving battle after a partial fade restores the exploration loop without 
   assert(original>0);
   t.mock.method(battle,'setTargetAtTime',()=>{throw Error('Device interrupted');},{times:1});
   score.update('battle');
-  assert.equal(halls.value,0);
+  assert.equal(halls.value,original,'Keep exploration audible until the incoming battle ramp succeeds');
   assert.equal(battle.value,0);
   score.update('halls');
   assert.equal(halls.value,original);
@@ -57,3 +57,35 @@ test('Synth retries an interrupted transition on the next update in the same sce
   score.update('boss');
   assert.equal(horn.value,1);
 });
+
+// A failed incoming ramp must not silence the currently audible loop.
+for(const [from,to] of [['halls','battle'],['battle','halls']]){
+  for(const fault of ['incoming','outgoing']){
+    test('Recorded '+from+' to '+to+' survives a failed '+fault+' ramp',async t=>{
+      const previous=globalThis.MACAR_TRACKS;
+      globalThis.MACAR_TRACKS={'deep-oath':'AA==','iron-host':'AA=='};
+      t.after(()=>{
+        if(previous===undefined)delete globalThis.MACAR_TRACKS;
+        else globalThis.MACAR_TRACKS=previous;
+      });
+      const {ctx,gains,starts}=fixture();
+      const warning=t.mock.method(console,'warn',()=>{});
+      const score=create(ctx,{});
+      score.update(from);
+      assert.equal(await score.ready,true);
+      const incoming=gains[to==='halls'?0:1],outgoing=gains[from==='halls'?0:1];
+      const original=outgoing.value;
+      assert(original>0);
+      assert.equal(incoming.value,0);
+      t.mock.method(fault==='incoming'?incoming:outgoing,'setTargetAtTime',()=>{throw Error('Device interrupted');},{times:1});
+      score.update(to);
+      assert.equal(outgoing.value,original,'Do not silence the outgoing arrangement after a failed ramp');
+      assert.equal(incoming.value,fault==='incoming'?0:original,'Incoming ramp takes priority');
+      score.update(to);
+      assert.equal(outgoing.value,0);
+      assert.equal(incoming.value,original);
+      assert.equal(starts.length,2,'Never restart the synchronized recordings');
+      assert.equal(warning.mock.callCount(),1);
+    });
+  }
+}
