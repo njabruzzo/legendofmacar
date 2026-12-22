@@ -418,11 +418,24 @@
     try{
       if(sound.state!=='running')resumeAudio();
       for(const [i,f] of notes.entries()){
-        const t=sound.currentTime+i*.08,osc=sound.createOscillator(),gain=sound.createGain();
-        osc.type=wave; osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
-        gain.gain.exponentialRampToValueAtTime(.001,t+duration);osc.connect(gain).connect(buses.effects);
-        osc.onended=()=>releaseCue(osc,gain);
-        osc.start(t);osc.stop(t+duration+.05);
+        let osc,gain;
+        try{
+          const t=sound.currentTime+i*.08;
+          osc=sound.createOscillator();gain=sound.createGain();
+          osc.type=wave;osc.frequency.value=f;
+          gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.38,t+.01);
+          gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+          osc.connect(gain).connect(buses.effects);
+          osc.onended=()=>releaseCue(osc,gain);
+          osc.start(t);osc.stop(t+duration+.05);
+        }catch(error){
+          if(osc){
+            osc.onended=null;
+            try{osc.stop();}catch{}
+          }
+          releaseCue(osc,gain);
+          throw error;
+        }
       }
     }catch(error){droppedCue(error);}
   }
