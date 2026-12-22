@@ -500,20 +500,22 @@ async function checkBehindAwakening(p,vp){
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
   await p.keyboard.press('o');
   try{
-    for(const [width,height] of sizes){
+    const checkSize=async(width,height,topInset=0)=>{
       await p.setViewport({...original,width,height});
-      await p.evaluate(checkLargeText=>{
+      await p.evaluate((checkLargeText,inset)=>{
         const use=document.querySelector('#game.behind #prompt > .awaken:only-child');
         if(!use)throw Error('Missing Behind Macar awakening prompt');
         const rect=use.getBoundingClientRect();
         const reticle=document.querySelector('#reticle').getBoundingClientRect();
         const compass=document.querySelector('#compass').getBoundingClientRect();
         const story=document.querySelector('.touch #notice.arrival')?.getBoundingClientRect();
-        if(rect.bottom>=reticle.top||rect.top<=compass.bottom||story?.bottom>=rect.top||
+        // The cutout layout places Awaken below the reticle.
+        const blocksReticle=inset?rect.top<=reticle.bottom:rect.bottom>=reticle.top;
+        if(blocksReticle||rect.top<=compass.bottom||story?.bottom>=rect.top||
            !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
           throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
         if(checkLargeText){
-          const size=innerWidth+'×'+innerHeight;
+          const size=innerWidth+'×'+innerHeight+' (top inset '+inset+')';
           // The opening may already have faded. Probe its layout without resetting the timer.
           const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
           const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
@@ -549,7 +551,13 @@ async function checkBehindAwakening(p,vp){
             checkHeader();
             if(innerHeight<568){
               const bearing=document.querySelector('#compass .bearing').getBoundingClientRect();
-              const storyBox=arrival.getBoundingClientRect();
+              const storyBox=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+              if(document.querySelector('#place').getBoundingClientRect().top<inset)
+                throw Error('Header inside display cutout on '+size);
+              if(storyBox.bottom>=button.top||
+                 !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+                throw Error('Obstructed Awaken at 125% text size on '+size+
+                  ', story ends at '+storyBox.bottom+', button starts at '+button.top);
               if(parseFloat(getComputedStyle(room).fontSize)<20||!bearing.height||!storyBox.height||
                  bearing.bottom>=storyBox.top)
                 throw Error('Expected enlarged room and clear compass above opening story on '+size);
@@ -589,7 +597,18 @@ async function checkBehindAwakening(p,vp){
             arrival.replaceWith(live);
           }
         }
-      },vp==='phone');
+      },vp==='phone',topInset);
+    };
+    for(const [width,height] of sizes)await checkSize(width,height);
+    if(vp==='phone'){
+      const session=await p.createCDPSession();
+      try{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
+        for(const height of [450,480,481])await checkSize(320,height,44);
+      }finally{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+        await session.detach();
+      }
     }
   }finally{
     await p.setViewport(original);
