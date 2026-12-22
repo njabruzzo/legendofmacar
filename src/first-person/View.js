@@ -1200,6 +1200,7 @@
     function miniature(m,z,yaw,opacity=1){
       if(style==='Painted'&&!m.spirit&&m.burialYaw==null)return false;
       const figures3D=root.MacarFigures;
+      if(!figures3D)return false;
       if(!Object.hasOwn(figures3D.catalog,m.art)&&
         !(style==='Prototype'&&figures3D.prototypeCatalog&&Object.hasOwn(figures3D.prototypeCatalog,m.art)))return false;
       const distance=dist(p,m);

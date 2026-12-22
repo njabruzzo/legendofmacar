@@ -165,6 +165,12 @@
     }
     return repaired?state:null;
   }
+  function startExpedition(){
+    const game=new Expedition(book);
+    // Frame the four bodies above the action bar. Never tilt a restored view.
+    game.openingView=true;
+    return game;
+  }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
@@ -1980,12 +1986,6 @@
     if(g.s.dead||g.s.won||!fatalPoison(g.timers.poison,g.s.party[0].hp))return '';
     if(!g.s.combat)return allowCamp?'camp':'';
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
-  }
-  function startExpedition(){
-    const game=new Expedition(book);
-    // Frame the four bodies above the action bar. Never tilt a restored view.
-    game.openingView=true;
-    return game;
   }
   function replace(state,checkpointGame=null){
     resumeHold=0;
