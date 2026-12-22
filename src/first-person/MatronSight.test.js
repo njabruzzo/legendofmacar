@@ -79,3 +79,14 @@ test('Matron Hall · grazing the east crystal keeps rear camera travel continuou
   Object.assign(g.p,away);
   assert.equal(g.behindCamera().distance,2.6);
 });
+
+test('Matron Hall · turning beside the east crystal keeps the rear camera steady',()=>{
+  const g=hall();
+  Object.assign(g.p,{x:52.64,y:2.53,yaw:Math.PI-.0005,pitch:0});
+  assert.ok(g.world.free(g.p.x,g.p.y));
+  const before=g.behindCamera().distance;
+  assert.equal(before,2.6);
+  g.p.yaw=Math.PI+.0005;
+  const after=g.behindCamera().distance;
+  assert.ok(Math.abs(after-before)<.05,'Side crossing jumped from '+before+' to '+after+' m');
+});
