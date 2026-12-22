@@ -9,8 +9,13 @@
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1100,655,-1.15];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*smooth(t));
   const point=(rig,x,y)=>({x:rig.x+x*Math.cos(rig.angle)-y*Math.sin(rig.angle),y:rig.y+x*Math.sin(rig.angle)+y*Math.cos(rig.angle)});
+  const digProgress=digging=>1-(digging%timing.dig)/timing.dig;
+  const digLift=digging=>{
+    const t=digProgress(digging);
+    return smooth(Math.min(t/.2,(1-t)/.2));
+  };
   function scoop(idle,digging,quiet){
-    const t=1-(digging%timing.dig)/timing.dig;
+    const t=digProgress(digging);
     const depth=t<.36?smooth(t/.36):smooth((1-t)/.64);
     return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
   }
@@ -38,12 +43,18 @@
       // A short downward scoop is separate from a combat swing.
       // Each accepted dig adds one stroke without restarting the current one.
       p=scoop(idle,digging,quiet);
+      lift=digLift(digging);
       phase='dig';
     }
     if(interruptedDig>0&&remaining>0){
       // Meet the regular windup before release without delaying contact.
       const elapsed=(casting?timing.cast:timing.duration)-remaining;
-      if(elapsed<.12)p=mix(scoop(idle,interruptedDig,quiet),p,elapsed/.12);
+      if(elapsed<.12){
+        const blend=smooth(elapsed/.12);
+        p=mix(scoop(idle,interruptedDig,quiet),p,elapsed/.12);
+        const startLift=digLift(interruptedDig);
+        lift=startLift+(lift-startLift)*blend;
+      }
     }
     // Blend from the current stroke throughout the 120 ms guard transition.
     if(blocking){
