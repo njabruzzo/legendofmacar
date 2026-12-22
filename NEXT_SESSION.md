@@ -1,5 +1,7 @@
 # Resume development
 
+Touch steering · #1268 keeps the last reliable direction through malformed stick samples. Untimed directions work without replay. Check held movement with second-finger look, Dodge and release on a physical phone.
+
 Behind Macar · codex/matron-crystal-sight stops the camera before glowing crystals. In Floor V Matron Hall, stand near the east wall at (52.5, 2) and face the Matron. Check that the lightning mark stays visible and the rear view returns as you move clear. Test the transition on a physical phone.
 
 Worg Pens · codex/worg-choices fits Roll, bait and Reconsider alongside the last-ration warning. Check Floor IV from the stairs facing east. Spend the last ration, reload, then confirm the next pen disables bait and cold camp restores 40% health. Physical phone validation remains open.
