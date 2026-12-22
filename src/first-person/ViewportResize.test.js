@@ -27,3 +27,28 @@ for(const soft of [false,true]){
   }
 }
 console.log('Viewport resize: collapsed axes stay finite and normal resolution is preserved');
+
+// Repeated layout notifications must not reset the drawing buffer.
+for(const soft of [false,true]){
+  game.clientWidth=320;game.clientHeight=240;
+  let width=0,height=0,writes=0;
+  Object.defineProperties(scene,{
+    width:{configurable:true,get:()=>width,set:value=>{width=value;writes++;}},
+    height:{configurable:true,get:()=>height,set:value=>{height=value;writes++;}}
+  });
+  context.inspectResize(soft);
+  assert.equal(writes,2,'initial buffer allocation');
+  writes=0;
+  for(let i=0;i<30;i++)context.inspectResize(soft);
+  assert.equal(writes,0,'same layout must not clear the canvas');
+  game.clientWidth=300;
+  context.inspectResize(soft);
+  assert.equal(writes,1,'change only the affected axis');
+  game.clientHeight=0;
+  context.inspectResize(soft);
+  assert.equal(writes,2,'collapsed height still gets a valid buffer');
+  game.clientHeight=240;
+  context.inspectResize(soft);
+  assert.equal(writes,3,'restore the original height');
+}
+console.log('Viewport resize: unchanged backing dimensions retained');
