@@ -677,7 +677,39 @@ async function checkPausedAwakening(base,browser){
     if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
       throw Error('Awakening overwrote a protected save');
     console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 320×450 and 320×480 with 125% text');
+    await checkLandscapeStick(p,session);
   }finally{await ctx.close();}
+}
+
+// Start fresh in the disposable recovery tab so steering and Strike cannot
+// affect the recruitment test or the campaign playthrough.
+async function checkLandscapeStick(p,session){
+  await p.setViewport({...VP.phone,width:480,height:280,deviceScaleFactor:1});
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:44,bottom:34}});
+  await p.reload({waitUntil:'domcontentloaded',timeout:60000});
+  await p.waitForSelector('#game.touch #prompt .awaken',{visible:true,timeout:60000});
+  await p.evaluate(()=>{
+    document.documentElement.style.webkitTextSizeAdjust='125%';
+    const r=document.querySelector('#stick').getBoundingClientRect();
+    if(Math.hypot(108-r.x-r.width/2,196-r.y-r.height/2)>=r.width/2)
+      throw Error('The original edge contact is no longer inside the stick');
+  });
+  // Chrome can snap to Strike even when elementFromPoint returns the game.
+  for(const [x,y] of [[108,196],[106,188],[109,204],[107,213],[103,220]]){
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    try{
+      if(!await p.$('#stick.active'))throw Error('Stick missed native touch at '+x+','+y);
+      await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-32}]});
+      await p.waitForFunction(()=>document.querySelector('#stick.active span')?.style.transform,{timeout:3000});
+    }finally{
+      await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    }
+  }
+  if(!await p.$('#energy[aria-valuenow="100"]'))throw Error('Steering spent stamina');
+  await p.tap('#actions [data-cmd="attack"]');
+  await p.waitForFunction(()=>Number(document.querySelector('#energy').getAttribute('aria-valuenow'))===
+    100-MacarWorld.strikeCost,{timeout:3000});
+  console.log('PASS native stick edge steers and Strike spends stamina at 480×280 with 125% text');
 }
 
 async function checkFirstAwakening(p,vp){
