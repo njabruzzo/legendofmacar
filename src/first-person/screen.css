@@ -883,14 +883,18 @@ dialog.speech{width:min(570px,94vw)}
    stick. Leave the movement hint its own line above the action bar. */
 @media (orientation:landscape) and (min-width:480px) and (width < 640px) and (min-height:350px) and (max-height:580px){
   /* The first power guide is itself a dismissal button. Keep it beside
-     the party and 5px above Awaken so the target never moves on dismissal. */
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#hint .directions) #party{
+     the party above the actions, then lift it clear of Awaken within reach. */
+  .touch:not(.battle) #hud:has(#prompt:empty, #prompt > .awaken:only-child):has(#hint .directions) #party{
     max-width:35vw;flex-wrap:wrap;row-gap:0
   }
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint:has(.directions){
-    left:calc(var(--hud-left) + 36vw);right:var(--hud-right);transform:none;width:auto;bottom:calc(41vh + 5px)
+  .touch:not(.battle) #hud:has(#prompt:empty, #prompt > .awaken:only-child) #hint:has(.directions){
+    left:calc(var(--hud-left) + 36vw);right:var(--hud-right);transform:none;width:auto;
+    bottom:calc(var(--action-bottom) + var(--tile) + 26px)
   }
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint .directions{
+  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint:has(.directions){
+    bottom:calc(41vh + 5px)
+  }
+  .touch:not(.battle) #hud:has(#prompt:empty, #prompt > .awaken:only-child) #hint .directions{
     max-width:100%;padding:2px 28px 2px 4px;line-height:1.1;letter-spacing:0;font-size:11px;min-height:44px
   }
   .touch:not(.battle) #hud:has(#prompt > .awaken:only-child) #hint:not(:has(*)){
