@@ -657,7 +657,9 @@
       this.sightRevision=0;
       this.kinCue=null;this.company=[];this.march=null;this.ranks=null;this.assembly=null;
       // Store settled poses separately from live actors. Reloading never replays a kill.
-      f.remains??=[];
+      // Non-array remains cannot carry stable projectile/corpse indices.
+      // Preserve valid arrays, including invalid individual slots, for bolt recovery.
+      if(!Array.isArray(f.remains))f.remains=[];
       const displaced=[];
       // Retain unknown records in the save, but never send a missing texture
       // key or malformed pose to the renderer on the first frame after load.
