@@ -1,5 +1,7 @@
 # Resume development
 
+Landscape touch · codex/approach-guide-clearance keeps Pordum’s directions clear of the stick and stamina meter before the next Awaken prompt. The regression uses 480×350 with 125% text and a 59px left cutout. Check 540×280 separately, where Awaken can cover the directions.
+
 Awakening directions · codex/awaken-guide-clearance separates the timed power guide from Awaken on landscape touch at 480–639px wide and 350–580px high. Check the first tap on Fendur while Split stone is still visible. Follow up on shorter screens and physical devices.
 
 Landscape compass · codex/wider-room-compass follows #1242 through 840px on touch screens 280–580px tall. The larger room type stays intact. The opening message and paused autosave instructions now clear right cutouts even after turning away. Eleven header fixtures exercise both waypoint extremes at 125% text. Four new header cases failed on fef093da. Confirm on physical phones.

@@ -781,6 +781,24 @@ async function checkLandscapeStick(p,session){
     await p.tap('#prompt > .awaken');
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3&&
       document.querySelector('#party .member:not(.fallen)[aria-label^="Pordum"]'),{timeout:5000});
+    if(width===480&&height===350){
+      // Before Fendur comes within reach, Pordum’s guide must leave the party and stick usable.
+      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,bottom:34}});
+      await p.tap('#modal.speech button.primary[data-cmd="close"]');
+      await p.waitForSelector('#hint .directions',{visible:true,timeout:5000});
+      await p.$eval('#hint .directions',button=>{
+        const r=button.getBoundingClientRect();
+        if(document.querySelector('#prompt .awaken')||!button.innerText.includes('Split stone')||
+           !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Expected reachable directions before approaching Fendur');
+        for(const selector of ['#party','.breath','#stick','#actions']){
+          const box=document.querySelector(selector).getBoundingClientRect();
+          if(r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top)
+            throw Error('Split stone guide covers '+selector+' at 480×350');
+        }
+      });
+    }
     if(width===540){
       // Move within reach of Fendur before closing Pordum’s speech so
       // his real Awaken button and the timed directions appear together.
