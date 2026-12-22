@@ -1078,6 +1078,11 @@
       for(const item of this.items){
         if(solidItem(item,this.s.ix))limitBoom(item,itemClearance);
       }
+      // Ease past a broken pillar's rim before the wall test would pull
+      // the camera abruptly inward. Keep the same lens clearance as fits().
+      for(const prop of this.area.props){
+        if(prop.name==='Column_Broken')limitBoom(prop,prop.r+.24,.16);
+      }
       // Stonework spreads seven leaning shards across each cluster.
       // Keep the lens in front of them without blocking Macar's path.
       const crystals=this.area.crystals;
