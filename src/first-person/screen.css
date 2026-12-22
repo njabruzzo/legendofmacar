@@ -1016,6 +1016,10 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Put companions below Macar so Track cannot intercept portrait taps. */
 @media (orientation:landscape) and (min-width:480px) and (max-width:840px) and (min-height:280px) and (max-height:580px){
+  /* A lone warning has no target card to push it below the tools. */
+  .battle.touch:not(.giant) #focus:has(> .warn:only-child){
+    top:max(3vh + 32px,env(safe-area-inset-top));max-width:88vw
+  }
   .battle.touch:not(.giant) #party{
     display:grid;grid-template-columns:repeat(4,max-content);gap:7px 4px;
     top:max(82px,18vh);--face:min(8vh,30px)

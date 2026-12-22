@@ -1072,7 +1072,8 @@
       const move=spell?'Spell':threat.attack;
       const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
       danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        directionArrows[sector]+'</span> '+where+' · '+cue+
+        '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
+        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
