@@ -3507,6 +3507,8 @@
       // Invalid elapsed time must not advance combat, movement or timers.
       // Zero remains valid for input-only ticks.
       if(!Number.isFinite(dt)||dt<0)return;
+      // Treat a missing input sample as neutral controls.
+      if(input==null)input={};
       // Controller faults must not poison movement or turn integration.
       // Preserve the caller's input and avoid a copy on ordinary frames.
       if(!Number.isFinite(input.side??0)||!Number.isFinite(input.forward??0)||
