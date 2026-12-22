@@ -867,15 +867,27 @@
   function poolSurface(g,quad,card,t){
     const {x,y,half:r}=g.pool,z=g.world.floorAt(x,y);
     const corner=(u,v)=>[x+r*u,y+r*v,z+.004];
+    const flare=g.emberFlare;
+    // Settle the two taller wisps before they fill the near view.
+    const lift=flare?Math.min(1,Math.max(0,(Math.hypot(g.p.x-x,g.p.y-y)-1.5)/1.4)):0;
     // Two independently drifting caustics over the sunken masonry.
     for(const s of [-1,1]){
+      const tint=s===1
+        ? (flare?[.14,1.65,1.65]:[.1,1.15,1.12])
+        : (flare?[.08,.77,1.18]:[.06,.51,.82]);
       quad('caustics',corner(-s,1),corner(s,1),corner(s,-1),corner(-s,-1),
-        s===1?[.1,1.15,1.12]:[.06,.51,.82],.82,.82,.09+.08*Math.cos(.61*t+s),.09+.08*Math.sin(.86*t*s));
+        tint,.82,.82,.09+.08*Math.cos(.61*t+s),.09+.08*Math.sin(.86*t*s));
     }
     for(let i=0;i<8;i++){
       const a=i*2.4,rho=.29+.074*i,drift=.09*Math.sin(i+t);
       const p={x:x+rho*Math.cos(a)+drift,y:y+rho*Math.sin(a)};
-      card('steam',p,z-.09,.59+.38*Math.cos(i+.63*t)**2,.51+drift,[.14,.29,.31]);
+      const height=.59+.38*Math.cos(i+.63*t)**2;
+      if(lift && (i===0||i===4)){
+        const edge=(i===0 ? .7 : -.7)*r;
+        p.x+=(x+edge+drift-p.x)*lift;
+        p.y+=(y-edge-p.y)*lift;
+        card('steam',p,z-.09,height+1.85*lift,.51+drift,[.14,.29+lift,.31+1.45*lift]);
+      }else card('steam',p,z-.09,height,.51+drift,[.14,.29,.31]);
       card('aura',p,z-.19,.42,.68,.34);
     }
   }
