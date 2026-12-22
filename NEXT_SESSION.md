@@ -1,6 +1,8 @@
 # Resume development
 
-Landscape touch · codex/approach-guide-clearance keeps Pordum’s directions clear of the stick and stamina meter before the next Awaken prompt. The regression uses 480×350 with 125% text and a 59px left cutout. Check 540×280 separately, where Awaken can cover the directions.
+Short landscape · codex/short-power-guide separates the guide from Awaken at 480–639px wide and 280–349px high. Keep visible directions until a pending Awaken press ends so timeout cannot move the button during the tap. Verify guide dismissal, first-tap recruitment and interrupted presses on physical touchscreens.
+
+Landscape touch · codex/approach-guide-clearance keeps Pordum’s directions clear of the stick and stamina meter before the next Awaken prompt. The regression uses 480×350 with 125% text and a 59px left cutout. The short-screen follow-up covers 540×280.
 
 Awakening directions · codex/awaken-guide-clearance separates the timed power guide from Awaken on landscape touch at 480–639px wide and 350–580px high. Check the first tap on Fendur while Split stone is still visible. Follow up on shorter screens and physical devices.
 
