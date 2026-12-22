@@ -66,3 +66,16 @@ test('Matron Hall · the off-axis east cluster clears the view until Macar escap
   assert.ok(!g.galleryDanger);
   assert.equal(g.behindCamera().distance,2.6);
 });
+
+test('Matron Hall · grazing the east crystal keeps rear camera travel continuous',()=>{
+  const g=hall();
+  Object.assign(g.p,{x:52,y:2,yaw:-.738,pitch:0});
+  const before=g.behindCamera().distance;
+  g.p.yaw=-.737;
+  const after=g.behindCamera().distance;
+  assert.ok(Math.abs(after-before)<.05,'Camera jumped from '+before+' to '+after+' m');
+  const away={x:g.p.x+2.5*Math.sin(g.p.yaw),y:g.p.y-2.5*Math.cos(g.p.yaw)};
+  assert.ok(g.world.clear(g.p,away,.29));
+  Object.assign(g.p,away);
+  assert.equal(g.behindCamera().distance,2.6);
+});
