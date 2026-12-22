@@ -80,7 +80,16 @@
     ctx.save();ctx.globalAlpha=rig.opacity;ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
     ctx.translate(rig.x,rig.y+rig.drop);ctx.rotate(rig.angle);
-    const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
+    // Keep highlights fixed to each surface as the head turns. Reuse the
+    // same brass and leather ramps for all the fine bands along the haft.
+    const shade=(x,y,u,v,...colors)=>{
+      const paint=ctx.createLinearGradient(x,y,u,v);
+      colors.forEach((color,i)=>paint.addColorStop(i/(colors.length-1),color));
+      return paint;
+    };
+    const wood=shade(-12,0,12,0,'#1b1419','#6c3730','#ad6550','#794135','#4d2626','#26171b','#49332c');
+    const leather=shade(-12,0,12,0,'#44251f','#ae6850','#e5a975','#82492f','#502925','#2c1919');
+    const brass=shade(-16,0,16,0,'#472517','#b26724','#ffe296','#c77b30','#72371f','#edaa51','#57321d');
     // A high ore seam can lift the lower end of the haft into view.
     // Continue straight past the taper until both corners clear the canvas.
     const end=Math.max(430,(976-rig.y-rig.drop)/Math.max(.5,Math.cos(rig.angle)));
@@ -90,11 +99,22 @@
       const w=Math.min(14,10+(y+399)*4/829);
       ctx.beginPath();ctx.moveTo(-w,y);ctx.lineTo(w,y-8);ctx.stroke();
     }
-    for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
-    const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
+    // Catch just the raised lip of each leather turn in a single pass.
+    ctx.save();ctx.globalCompositeOperation='source-atop';
+    ctx.strokeStyle=leather;ctx.lineWidth=1.5;ctx.beginPath();
+    for(let y=-288;y<end;y+=14){
+      const w=Math.min(14,10+(y+399)*4/829);
+      ctx.moveTo(-w+1,y+2);ctx.lineTo(w-1,y-6);
+    }
+    ctx.stroke();ctx.restore();
+    for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],brass);
+    const steel=shade(-8,-440,9,-353,'#ccd7d6','#617988','#293e50','#516574','#799199','#4f6673','#263741','#14222e');
+    const crown=shade(-90,-455,102,-437,'#506075','#e7f2ed','#75899a','#b2c3ca','#4c6375','#b6ced5');
+    const cheek=shade(90,-452,122,-363,'#869fac','#334654','#152431','#334757','#182530','#517080');
+    const bronze=shade(0,-437,0,-356,'#ffdf82','#b86423','#82421c','#db9539','#a65b22','#774224','#f0aa43','#58311b');
     polygon(ctx,[[-101,-437],[89,-437],[107,-418],[107,-356],[-101,-356],[-113,-374],[-113,-420]],steel,'#10191f',3);
-    polygon(ctx,[[-101,-437],[-81,-455],[109,-455],[89,-437]],'#aeb9b9');
-    polygon(ctx,[[89,-437],[109,-455],[127,-432],[127,-375],[107,-356],[107,-418]],'#26343d');
+    polygon(ctx,[[-101,-437],[-81,-455],[109,-455],[89,-437]],crown);
+    polygon(ctx,[[89,-437],[109,-455],[127,-432],[127,-375],[107,-356],[107,-418]],cheek);
     ctx.save();
     polygon(ctx,[[-99,-433],[86,-433],[103,-415],[103,-360],[-99,-360],[-109,-376],[-109,-418]],'rgba(0,0,0,0)',null);
     ctx.clip();
@@ -113,14 +133,30 @@
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+length,y-.8);ctx.stroke();
     }
     ctx.restore();
-    polygon(ctx,[[-99,-432],[86,-432],[99,-418],[94,-417],[83,-426],[-96,-426]],'#c1c9c5',null);
+    polygon(ctx,[[-99,-432],[86,-432],[99,-418],[94,-417],[83,-426],[-96,-426]],crown,null);
     polygon(ctx,[[-99,-364],[100,-364],[104,-357],[-100,-357]],'#1e2b32',null);
+    // Inset ornament must not build up opacity during a reduced-motion fade.
     for(const x of [-100,64]){
-      polygon(ctx,[[x,-437],[x+23,-437],[x+23,-356],[x,-356]],'#9b824e');
+      polygon(ctx,[[x,-437],[x+23,-437],[x+23,-356],[x,-356]],bronze);
+      ctx.save();ctx.globalCompositeOperation='source-atop';
+      polygon(ctx,[[x+17,-435],[x+22,-436],[x+22,-357],[x+17,-362]],'#59311c',null);
+      for(const y of [-423,-397,-371]){
+        polygon(ctx,[[x+6,y],[x+11,y-7],[x+17,y],[x+11,y+7]],'#60391e',null);
+        polygon(ctx,[[x+6,y],[x+11,y-7],[x+17,y],[x+11,y+1]],'#f6c464',null);
+      }
+      ctx.restore();
       ctx.strokeStyle='#ead391';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+4,-431);ctx.lineTo(x+4,-362);ctx.stroke();
     }
     // Inlaid forge rune, cut into the face rather than an emissive overlay.
-    ctx.strokeStyle='#c1af79';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-40,-417);ctx.lineTo(4,-417);ctx.lineTo(-18,-398);ctx.lineTo(5,-377);ctx.moveTo(-18,-425);ctx.lineTo(-18,-370);ctx.stroke();
+    const inlay=shade(0,-425,0,-370,'#f4ffff','#47dfeb','#99ffff','#17a6b8','#83f4fa');
+    ctx.beginPath();ctx.moveTo(-40,-417);ctx.lineTo(4,-417);ctx.lineTo(-18,-398);ctx.lineTo(5,-377);
+    ctx.moveTo(-18,-425);ctx.lineTo(-18,-370);
+    ctx.strokeStyle=inlay;ctx.lineWidth=4;ctx.stroke();
+    ctx.save();ctx.globalCompositeOperation='source-atop';
+    for(const [width,color] of [[11,'#152833'],[8,'#c59046'],[5,inlay]]){
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+    }
+    ctx.restore();
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
     ctx.restore();
