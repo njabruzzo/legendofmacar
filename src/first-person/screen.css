@@ -682,6 +682,8 @@ dialog.speech{width:min(570px,94vw)}
       grid-template-columns:repeat(4,calc(var(--face) * .77 + 3px));column-gap:2px
     }
     .battle.touch #hud:has(#focus > .enemy) .captain strong{display:none}
+    /* Leave room for the fourth companion beside the damage roll. */
+    .battle.touch:not(.giant) #hud:has(#focus > .enemy) #notice{max-width:55vw}
   }
 }
 
@@ -791,14 +793,32 @@ dialog.speech{width:min(570px,94vw)}
     bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 29px);
     width:auto;transform:none;white-space:pre-wrap
   }
+
+  /* Set rolled damage beside the reticle, clear of the last companion. */
+  .battle.touch:not(.giant) #hud:has(#focus > .enemy) #notice:has(.d20){
+    max-width:calc(47vw - 11px);font-size:11px;line-height:1.1;gap:4px;padding:3px 4px;letter-spacing:-.25px
+  }
+  .battle.touch:not(.giant) #notice .d20{width:22px}
+  .battle.touch:not(.giant) #notice .d20 b{font-size:12px}
+}
+@media (orientation:portrait) and (min-height:621px) and (max-height:750px){
+  .battle.touch #hint{
+    left:calc(16% + 54px);right:max(var(--edge),env(safe-area-inset-right));
+    bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 34px);
+    width:auto;transform:none;white-space:pre-wrap
+  }
+}
+@media (orientation:portrait) and (height > 750px){
+  /* Keep centered combat hints above the actions when the home indicator is tall. */
+  .battle.touch #hint{bottom:calc(var(--tile) + max(5.1vh + 18px,env(safe-area-inset-bottom) + 34px))}
 }
 /* Keep damage between Draw and the combat hint when the home indicator is tall. */
-@media (orientation:portrait) and (max-height:568px){
+@media (orientation:portrait) and (max-height:620px){
   .battle.giant.touch #hint{
     font-size:11px;line-height:13px;letter-spacing:0;
     bottom:calc(var(--tile) + max(2.35vh,env(safe-area-inset-bottom)) + 24px)
   }
-  .battle.giant.touch #prompt:has(.interact) + #notice{padding:0 4px;gap:5px;font-size:11px;line-height:12px}
+  .battle.giant.touch #prompt:has(.interact) + #notice{padding:0 4px;gap:5px;font-size:11px;line-height:1.1}
   .battle.giant.touch #notice .d20{width:22px}
   .battle.giant.touch #notice .d20 b{font-size:12px}
 }
@@ -1349,7 +1369,7 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-@media (orientation:portrait) and (max-height:700px){
+@media (orientation:portrait) and (max-height:750px){
   .battle.giant.touch #prompt:has(> .interact:only-child){
     /* Leave 8px between the 42px rune button and the damage roll at 50vh + 66px. */
     top:calc(50vh + 16px);
