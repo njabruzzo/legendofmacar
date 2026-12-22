@@ -1265,6 +1265,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Compare the die roll with the cost of bait before committing a ration. */
+.approach:has([data-cmd="bait"]) .warn{width:auto;max-width:100%;overflow-wrap:anywhere}
 @media (max-height:900px),(max-width:600px){
   .approach:has([data-cmd="bait"]){
     max-height:94dvh;
@@ -1278,7 +1279,7 @@ dialog.speech{width:min(570px,94vw)}
     & .line strong{text-align:center;color:var(--gold);font-weight:bold}
     & .inner p{margin:0;font-size:15px;line-height:1.25}
     & .inner :is(.sub,.warn){font-size:14px}
-    & .warn{width:auto;max-width:100%;padding:4px}
+    & .warn{padding:4px}
     & .choice{margin:0;padding:6px}
     @media (max-height:600px){
       & .inner{gap:4px;padding:8px}
