@@ -678,45 +678,47 @@ async function checkPausedAwakening(base,browser){
       throw Error('Awakening overwrote a protected save');
     console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 320×450 and 320×480 with 125% text');
     await checkLandscapeStick(p,session);
-    await p.setViewport(viewport(480,350));
-    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,bottom:34}});
-    await p.evaluate(()=>{
-      const floor=document.querySelector('#place small'),room=document.querySelector('#place h1');
-      const diamond=document.querySelector('#compass b'),map=document.querySelector('#tools [data-cmd="map"]');
-      const oldFloor=floor.textContent,oldRoom=room.textContent,oldLeft=diamond.style.left;
-      const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
-      try{
-        style.webkitTextSizeAdjust='125%';
-        floor.textContent='Autosave paused \u00a0 · \u00a0 VIII';
-        room.textContent='The Broken Watch';
-        const quest=document.querySelector('#quest').getBoundingClientRect();
-        const marks=[...document.querySelectorAll('#compass .scale span,#compass i')].map(el=>el.getBoundingClientRect());
-        if(!quest.height||marks.length<2||parseFloat(getComputedStyle(room).fontSize)<17)
-          throw Error('Expected visible objective, compass and enlarged landscape title');
-        // The guide diamond clamps to either end as Macar turns.
-        for(const left of ['1.5%','98.5%']){
-          diamond.style.left=left;
-          const mark=diamond.getBoundingClientRect();
-          if(!mark.width||mark.right>=map.getBoundingClientRect().left)
-            throw Error('Landscape compass diamond missing or touching Map');
-          marks.push(mark);
+    for(const height of [280,350]){
+      await p.setViewport(viewport(480,height));
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,bottom:34}});
+      await p.evaluate(height=>{
+        const floor=document.querySelector('#place small'),room=document.querySelector('#place h1');
+        const diamond=document.querySelector('#compass b'),map=document.querySelector('#tools [data-cmd="map"]');
+        const oldFloor=floor.textContent,oldRoom=room.textContent,oldLeft=diamond.style.left;
+        const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='125%';
+          floor.textContent='Autosave paused \u00a0 · \u00a0 VIII';
+          room.textContent='The Broken Watch';
+          const quest=document.querySelector('#quest').getBoundingClientRect();
+          const marks=[...document.querySelectorAll('#compass .scale span,#compass i')].map(el=>el.getBoundingClientRect());
+          if(!quest.height||marks.length<2||parseFloat(getComputedStyle(room).fontSize)<(height<350?16:17))
+            throw Error('Expected visible objective, compass and enlarged landscape title');
+          // The guide diamond clamps to either end as Macar turns.
+          for(const left of ['1.5%','98.5%']){
+            diamond.style.left=left;
+            const mark=diamond.getBoundingClientRect();
+            if(!mark.width||mark.right>=map.getBoundingClientRect().left)
+              throw Error('Landscape compass diamond missing or touching Map');
+            marks.push(mark);
+          }
+          const range=document.createRange();
+          for(const label of [floor,room]){
+            range.selectNodeContents(label);
+            const lines=[...range.getClientRects()];
+            if(!lines.length||label.scrollWidth>label.clientWidth+1||
+               lines.some(line=>!line.width||line.left<59||line.top<0||line.bottom>quest.top||
+                 marks.some(m=>line.left<m.right&&line.right>m.left&&line.top<m.bottom&&line.bottom>m.top)))
+              throw Error('Crowded landscape header at 480×'+height+' with 125% text: '+label.textContent);
+          }
+        }finally{
+          floor.textContent=oldFloor;
+          room.textContent=oldRoom;
+          diamond.style.left=oldLeft;
+          style.webkitTextSizeAdjust=adjust;
         }
-        const range=document.createRange();
-        for(const label of [floor,room]){
-          range.selectNodeContents(label);
-          const lines=[...range.getClientRects()];
-          if(!lines.length||label.scrollWidth>label.clientWidth+1||
-             lines.some(line=>!line.width||line.left<59||line.top<0||line.bottom>quest.top||
-               marks.some(m=>line.left<m.right&&line.right>m.left&&line.top<m.bottom&&line.bottom>m.top)))
-            throw Error('Crowded landscape header at 480×350 with 125% text: '+label.textContent);
-        }
-      }finally{
-        floor.textContent=oldFloor;
-        room.textContent=oldRoom;
-        diamond.style.left=oldLeft;
-        style.webkitTextSizeAdjust=adjust;
-      }
-    });
+      },height);
+    }
   }finally{await ctx.close();}
 }
 

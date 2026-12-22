@@ -1,6 +1,6 @@
 # Resume development
 
-Landscape compass · codex/landscape-room-clearance reserves room for the floor warning, a two-line room name and the moving waypoint between the title and Map on 480–539px landscape touch screens at least 350px high. The browser regression checks both diamond extremes at 480×350 with enlarged text and a 59px left cutout. Follow up on shorter phones, simultaneous top cutouts and physical hardware. Classic, saves and combat are unchanged.
+Landscape compass · codex/landscape-room-clearance reserves room for the floor warning, a two-line room name and the moving waypoint between the title and Map on 480–539px landscape touch screens at least 280px high. The browser regression checks both diamond extremes at 480×280 and 480×350 with enlarged text and a 59px left cutout. Follow up on 540px and wider landscape screens, simultaneous top cutouts and physical hardware. Classic, saves and combat are unchanged.
 
 Landscape steering · #1237 separates Strike from the thumbstick. #1238 keeps Awaken centered at 59% height on 480–539 px landscape phones at least 350 px tall and shifts it right only for stick clearance. Compare 480×350 and 480×375 with 100% and 125% text. Check a drag followed by an intentional tap on a physical phone with a cutout. Existing partial maul overlap remains during the swing.
 

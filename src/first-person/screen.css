@@ -756,11 +756,15 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Keep the two-line title and the moving compass diamond clear of each other and the four tools. */
-@media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:350px){
+@media (orientation:landscape) and (min-width:480px) and (width < 540px) and (min-height:280px){
   .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top));max-width:119px}
   .touch:not(.battle) #place .crest{display:none}
-  .touch:not(.battle) #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.16em;letter-spacing:-.04em}
+  .touch:not(.battle) #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
   .touch:not(.battle) #place h1{line-height:1;margin-top:2px}
+  @media (height < 350px){
+    .touch:not(.battle) #place h1{font-size:13px;margin-top:1px}
+  }
+  /* Allow 9px beyond the 119px title and 146px tools for the rotated diamond. */
   .touch:not(.battle) #compass{
     --dial-left:calc(var(--hud-left) + 128px);
     --dial-right:calc(max(var(--edge),env(safe-area-inset-right)) + 155px);
