@@ -21,13 +21,17 @@ function mine(elapsed){
 }
 
 // Capture the camera and retained hand layer without rasterizing the dungeon.
-function viewport(width,height){
+function viewport(width,height,layer){
   let camera,rig;
   const ctx={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},
     putImageData(){},drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
     fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
   const canvas=()=>({clientWidth:width,clientHeight:height,style:{},getContext:type=>type==='2d'?ctx:null});
   const elements={};
+  if(layer){
+    elements.game={...canvas(),getBoundingClientRect:()=>({left:0,top:0})};
+    elements.maul={...canvas(),getBoundingClientRect:()=>layer};
+  }
   const env={
     document:{getElementById:id=>elements[id]??=canvas(),createElement:canvas},
     MacarWorld:world,MacarMaul:{...maul,draw(_,pose){rig=pose;}},
@@ -43,11 +47,13 @@ function viewport(width,height){
   };
 }
 
-for(const [w,h,yaw] of [[390,844,0],[320,568,0],[390,844,-.1]]){
-  test('Portrait mining contact at '+w+'×'+h+" yaw "+yaw,()=>{
+for(const [w,h,yaw,layer] of [[390,844,0],[320,568,0],[390,844,-.1],
+    [1280,720,0,{left:0,top:0,width:1280,height:960}],
+    [844,390,0,{left:164.602,top:22.142,width:514.797,height:386.094}]]){
+  test('Mining contact at '+w+'×'+h+" yaw "+yaw,()=>{
     const {g,ore}=mine(maul.timing.dig*.36);
     g.p.yaw+=yaw;
-    const render=viewport(w,h);
+    const render=viewport(w,h,layer);
     const {camera,rig}=render(g);
     const target=world.offset(ore,ore.d,0,-.46);
     const delta=[target.x-camera.eye[0],target.y-camera.eye[1],ore.z+.92-camera.eye[2]];
@@ -58,7 +64,8 @@ for(const [w,h,yaw] of [[390,844,0],[320,568,0],[390,844,-.1]]){
     const y=h*.5*(1-dot(camera.up)*camera.scale[1]/depth);
     // Portrait CSS anchors the 1280×960 hand canvas at bottom right at 125vw.
     const scale=1.25*w/1280;
-    const miss=Math.hypot(w+(rig.head.x-1280)*scale-x,h+(rig.head.y-960)*scale-y);
+    const miss=layer?Math.hypot(layer.left+rig.head.x*layer.width/1280-x,layer.top+rig.head.y*layer.height/960-y):
+      Math.hypot(w+(rig.head.x-1280)*scale-x,h+(rig.head.y-960)*scale-y);
     assert(miss<4,'Maul missed the mineral by '+miss+' CSS pixels');
     assert.deepEqual(render(g,true).rig.head,maul.pose({digging:g.timers.dig,quiet:true}).head);
   });
@@ -86,7 +93,7 @@ test('A later cache dig never reaches back to the interrupted seam',()=>{
   assert.deepEqual(rig.head,ordinary.head);
 });
 
-test('Landscape mining keeps its original stroke',()=>{
+test('Landscape mining without layout metrics keeps its original stroke',()=>{
   const {g}=mine(maul.timing.dig*.36);
   const {rig}=viewport(800,450)(g);
   assert.deepEqual(rig.head,maul.pose({digging:g.timers.dig,time:g.time}).head);

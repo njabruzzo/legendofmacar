@@ -27,7 +27,7 @@
   // hundreds of paths, especially during reduced-motion exploration.
   let lastMaulPaint=null;
   function paintMaul(canvas,rig,aim){
-    if(aim)aimMiningStroke(rig,aim);
+    if(aim)aimMiningStroke(canvas,rig,aim);
     const previous=lastMaulPaint;
     if(previous&&previous.canvas===canvas&&previous.width===canvas.width&&previous.height===canvas.height&&
       previous.opacity===rig.opacity&&(
@@ -40,14 +40,21 @@
   // The portrait weapon canvas is 125% of the viewport width and sits
   // bottom right. Aim for the mineral in screen space, moving the shaft
   // and its anchor points together.
-  function aimMiningStroke(rig,{x,y,base}){
+  function aimMiningStroke(canvas,rig,{x,y,base}){
     // Subtract the same pose without a scoop. This follows the rig's
     // guard and interruption blends without a separate animation clock.
     const maul=root.MacarMaul;
     const contact=maul.pose({digging:maul.timing.dig*.64});
     const weight=clamp((rig.angle-base.angle)/(contact.angle-maul.pose({}).angle),0,1);
     const stroke=contact.head;
-    const targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    let targetX=1280+(x-w)*1024/w,targetY=960+(y-h)*1024/w;
+    if(w>h){
+      // Landscape phones move the canvas with the action bar and safe area.
+      const layer=canvas.getBoundingClientRect?.(),game=$('game').getBoundingClientRect?.();
+      if(!layer?.width||!layer.height||!game)return;
+      targetX=(game.left+x-layer.left)*1280/layer.width;
+      targetY=(game.top+y-layer.top)*960/layer.height;
+    }
     // As the head moves across the wall, pivot the handle down toward
     // the shoulder line instead of pulling the far wrist past its reach.
     const across=clamp(targetX-stroke.x,-90,360);
@@ -56,7 +63,7 @@
     // a moving head would pull the grips out of reach during windup.
     const u=contact.x-stroke.x,v=contact.y-stroke.y;
     const dx=across+Math.cos(turn)*u-Math.sin(turn)*v-u;
-    const dy=clamp(targetY-stroke.y,-345,80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
+    const dy=clamp(targetY-stroke.y,-345,w>h?400:80)+Math.sin(turn)*u+Math.cos(turn)*v-v;
     const angle=turn*weight,cs=Math.cos(angle),sn=Math.sin(angle);
     for(const part of [rig.pommel,rig.head,...rig.grips]){
       const x=part.x-rig.x,y=part.y-rig.y;
@@ -1225,7 +1232,7 @@
         else{
           oreSeam(a,quad,at,t,quiet?0:tm.ore);
           // Older cached simulations cannot carry the correction into a windup.
-          if(a.spent&&aspect<=1&&!quiet&&typeof g.interruptedOre==='boolean'&&
+          if(a.spent&&!showHero&&!quiet&&typeof g.interruptedOre==='boolean'&&
               (tm.dig&&tm.ore||tm.swing&&g.interruptedOre))seam=at(0,.92,.46);
         }
       }else if(a.act==='dig'||a.act==='dug'){

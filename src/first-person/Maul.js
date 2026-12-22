@@ -81,11 +81,13 @@
     ctx.lineJoin='round';
     ctx.translate(rig.x,rig.y+rig.drop);ctx.rotate(rig.angle);
     const wood=ctx.createLinearGradient(-12,0,12,0);wood.addColorStop(0,'#241b18');wood.addColorStop(.4,'#9c6c3a');wood.addColorStop(.7,'#654226');wood.addColorStop(1,'#281c16');
-    // Extend the haft below the portrait canvas even at full extension.
-    polygon(ctx,[[-14,430],[14,430],[10,-399],[-10,-399]],wood);
+    // A high ore seam can lift the lower end of the haft into view.
+    // Continue straight past the taper until both corners clear the canvas.
+    const end=Math.max(430,(976-rig.y-rig.drop)/Math.max(.5,Math.cos(rig.angle)));
+    polygon(ctx,[[-14,end],[14,end],[14,430],[10,-399],[-10,-399],[-14,430]],wood);
     ctx.strokeStyle='#39261b';ctx.lineWidth=2;
-    for(let y=-288;y<430;y+=14){
-      const w=10+(y+399)*4/829;
+    for(let y=-288;y<end;y+=14){
+      const w=Math.min(14,10+(y+399)*4/829);
       ctx.beginPath();ctx.moveTo(-w,y);ctx.lineTo(w,y-8);ctx.stroke();
     }
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
