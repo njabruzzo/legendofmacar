@@ -1,5 +1,7 @@
 # Resume development
 
+Awakening directions · codex/awaken-guide-clearance separates the timed power guide from Awaken on landscape touch at 480–639px wide and 350–580px high. Check the first tap on Fendur while Split stone is still visible. Follow up on shorter screens and physical devices.
+
 Landscape compass · codex/wider-room-compass follows #1242 through 840px on touch screens 280–580px tall. The larger room type stays intact. The opening message and paused autosave instructions now clear right cutouts even after turning away. Eleven header fixtures exercise both waypoint extremes at 125% text. Four new header cases failed on fef093da. Confirm on physical phones.
 
 Landscape steering · At 540×350 a drag from (115,242) to (139,222) inside the stick could wake Pordum in either camera. The new 540–639px layout keeps Awaken at least 44px high and separates the hint from the button from 350 through 580px high. The touch regression checks stick direction, four fallen on release and Pordum after a deliberate tap. Check 581px and taller separately, plus ordinary notices at right cutouts. Verify on physical phones. Rapid swipes can suppress Map clicks in emulated Chromium even on a script-free page.

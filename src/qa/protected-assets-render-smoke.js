@@ -781,6 +781,33 @@ async function checkLandscapeStick(p,session){
     await p.tap('#prompt > .awaken');
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3&&
       document.querySelector('#party .member:not(.fallen)[aria-label^="Pordum"]'),{timeout:5000});
+    if(width===540){
+      // Move within reach of Fendur before closing Pordum’s speech so
+      // his real Awaken button and the timed directions appear together.
+      await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+      await p.evaluate(()=>{
+        const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+        proto.nearby=function(...args){
+          proto.nearby=nearby;
+          const fendur=this.items.find(item=>item.act==='fendur');
+          Object.assign(this.p,{x:fendur.x,y:fendur.y+2,yaw:0});
+          return nearby.apply(this,args);
+        };
+      });
+      await p.tap('#modal.speech button.primary[data-cmd="close"]');
+      await p.waitForFunction(()=>document.querySelector('#hint .directions')?.innerText.includes('Split stone')&&
+        document.querySelector('#prompt .awaken')?.innerText.includes('Fendur'),{timeout:5000});
+      await p.evaluate(()=>{
+        for(const selector of ['#hint .directions','#prompt .awaken']){
+          const button=document.querySelector(selector),r=button.getBoundingClientRect();
+          if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Unreachable '+selector+' with Split stone and Awaken Fendur at 540×350');
+        }
+      });
+      await p.tap('#prompt .awaken');
+      await p.waitForFunction(()=>document.querySelector('#party .member:not(.fallen)[aria-label^="Fendur"]'),{timeout:5000});
+      console.log('PASS Split stone directions leave Awaken Fendur reachable at 540×350');
+    }
   }
   console.log('PASS native stick drag leaves Pordum fallen until a deliberate tap at 480×350, 480×375 and 540×350');
   await openEntrance(480,280);
