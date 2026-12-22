@@ -38,7 +38,7 @@
 
 - Touch combat · LostStick covers mouse, pen and touch missed releases of Strike and Block. Check on a phone that lifting the combat finger outside the viewport stops repeating actions while the other thumb still steers.
 
-- Worg pens · WorgBait checks empty and stocked packs. Check the Floor IV approach on a narrow phone after spending the last ration and confirm Roll the die and Reconsider remain accessible.
+- Worg pens · Compact choices passed 320×480 and 320×568 emulated touch across all three pens. Verify thumb reach on a physical phone and scrolling with enlarged text.
 
 - Guard break · GuardBreakHint checks the poison label through the final dose with and without dodge stamina. Check the combined prompt on a narrow phone.
 
