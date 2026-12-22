@@ -16,9 +16,12 @@
         const steps=p=>Math.max(1,Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])/.86));
         const w=rows?1:steps(b),h=rows||steps(d);
         if(w*h>1){
+          const along=b.map((value,k)=>value-a[k]);
+          const up=d.map((value,k)=>value-a[k]);
+          const bend=a.map((value,k)=>value-b[k]+c[k]-d[k]);
           function emit(i,j){
-            const s=i/w,t=j/h;
-            for(let k=0;k<3;k++)out.push(a[k]+s*(b[k]-a[k])+t*(d[k]-a[k])+s*t*(a[k]-b[k]+c[k]-d[k]));
+            const s=i/w,t=j/h,st=s*t;
+            for(let k=0;k<3;k++)out.push(a[k]+s*along[k]+t*up[k]+st*bend[k]);
             out.push(left+u*s,base+v*(1-t),r,g,b1);
           }
           for(let j=0;j<h;j++)for(let i=0;i<w;i++){
