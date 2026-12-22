@@ -864,12 +864,16 @@
     }
     if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
   }
-  function poolSurface(g,quad,card,t){
+  function poolSurface(g,quad,card,t,camera=g.p){
     const {x,y,half:r}=g.pool,z=g.world.floorAt(x,y);
     const corner=(u,v)=>[x+r*u,y+r*v,z+.004];
     const flare=g.emberFlare;
-    // Settle the two taller wisps before they fill the near view.
-    const lift=flare?Math.min(1,Math.max(0,(Math.hypot(g.p.x-x,g.p.y-y)-1.5)/1.4)):0;
+    // Looking away can put the rear camera in the steam even on dry land.
+    let lift=0;
+    if(flare){
+      const range=Math.min(Math.hypot(g.p.x-x,g.p.y-y),Math.hypot(camera.x-x,camera.y-y));
+      lift=Math.min(1,Math.max(0,(range-1.5)/1.4));
+    }
     // Two independently drifting caustics over the sunken masonry.
     for(const s of [-1,1]){
       const tint=s===1
@@ -2160,7 +2164,7 @@
       card('attack',b,b.z-.57,1.14,1.14,1.5);card('glare',b,b.z-.29,.58,.58,2.8);
       light(6,b,b.z,1.75);
     }
-    if(g.pool&&visible(g.pool,20))poolSurface(g,quad,card,t);
+    if(g.pool&&visible(g.pool,20))poolSurface(g,quad,card,t,camera);
     const flare=g.emberFlare||g.flareImpact;
     if(flare)flareField(g,flare,quad,card,t);
     if(g.eyeGaze?.open)gazeField(g,g.eyeGaze,quad,card,t);

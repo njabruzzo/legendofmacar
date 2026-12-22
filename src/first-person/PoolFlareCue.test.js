@@ -4,11 +4,11 @@ const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 const view=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const field=view.slice(view.indexOf('  function poolSurface('),view.indexOf('  function flareField('));
-const draw=new Function('g','quad','card',field+'poolSurface(g,quad,card,0);');
+const draw=new Function('g','quad','card','camera',field+'poolSurface(g,quad,card,0,camera);');
 
-function surface(g){
+function surface(g,camera){
   const quads=[],cards=[],save=JSON.stringify(g.s);
-  draw(g,(...q)=>quads.push(q),(...c)=>cards.push(c));
+  draw(g,(...q)=>quads.push(q),(...c)=>cards.push(c),camera);
   assert.equal(JSON.stringify(g.s),save);
   assert.deepEqual(quads.map(q=>q[0]),['caustics','caustics']);
   assert.equal(cards.length,16);
@@ -50,6 +50,19 @@ test('Ember Hall · distant flare raises blue steam on the existing pool cards',
   assert.deepEqual(surface(g),warning,'Both cameras use the same pool cue');
   brighter(warning,idle);
   assert.ok(warning.steam.some((c,i)=>c[3]>idle.steam[i][3]&&c[5][2]>idle.steam[i][5][2]));
+});
+
+test('Ember Hall · looking away keeps steam clear of the rear camera',async()=>{
+  const {game:g}=await hall();
+  Object.assign(g.p,{x:16.304163,y:-4.504163,yaw:Math.PI/4,pitch:0});
+  const camera=g.behindCamera({...g.p,z:g.eyeZ});
+  assert.ok(g.inPool(camera)&&!g.quenched);
+  const idle=surface(g,camera);
+  g.kindle(g.emberLord);
+  const warning=surface(g,camera);
+  brighter(warning,idle);
+  assert.deepEqual(warning.steam,idle.steam);
+  assert.notDeepEqual(surface(g).steam,idle.steam);
 });
 
 for(const hz of [30,60,144])for(const delay of [250,600]){
