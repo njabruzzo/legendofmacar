@@ -32,7 +32,7 @@
       add(a,left,base+v);add(c,left+u,base);add(d,left,base);
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
-    function model(name,o,z,h,yaw=0){
+    function model(name,o,z,h,yaw=0,depthScale=1){
       const [materials,vertices,faces]=MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
       const maps={Rock:'basalt',Wood:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
       const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
@@ -41,7 +41,7 @@
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
-        pts.push([o.x+(X*cs-Y*sn)*k,o.y+(Y*cs+X*sn)*k,z+vertices[i+2]*k]);
+        pts.push([o.x+(X*cs-Y*sn)*k,o.y+(Y*cs+X*sn)*k*depthScale,z+vertices[i+2]*k]);
       }
       for(let i=0;i<faces.length;i+=4){
         const a=pts[faces[i]],b=pts[faces[i+1]],c=pts[faces[i+2]],m=materials[faces[i+3]],key=maps[m]||'plain';
@@ -156,6 +156,61 @@
       panel(tex,d,a,z,z+h,tone*.88,w,v);
       quad(tex,point(a,z+h),point(b,z+h),point(c,z+h),point(d,z+h),tone,u,w);
       quad(tex,point(a,z),point(b,z),point(c,z),point(d,z),tone*.45,u,w);
+    }
+    // The collapsed south passage is sealed at the original collision
+    // plane. Only the low scree spills into the playable room and camera path.
+    function caveIn(a){
+      const wall=a.y+a.size,z=a.z;
+      const at=(x,depth,h)=>[a.x+x,wall+depth,z+h];
+      const stone=(x,depth,h,r,angle)=>model('Rock4',{x:a.x+x,y:wall+depth},z+h,r,angle);
+      const width=1.37,height=3.76;
+      quad('basalt',at(-width,0,0),at(width,0,0),at(width,0,height),at(-width,0,height),.33);
+      for(const side of [-1,1]){
+        const x=width*side;
+        slab('oak',a.x+x,wall+.09,z,.17,.21,height,1.22);
+        for(const h of [.28,1.04,2.94,3.47])slab('iron',a.x+x,wall+.08,z+h,.19,.24,.16,1.24,true);
+      }
+      // Fractured timber seen end-on at the break, with a lighter splintered edge.
+      function beam(x,y,u,v,d,r){
+        const len=Math.hypot(u-x,v-y),dx=(v-y)*r/len,dy=(x-u)*r/len;
+        const edge=t=>[at(x-dx,t,y-dy),at(u-dx,t,v-dy),at(u+dx,t,v+dy),at(x+dx,t,y+dy)];
+        const front=edge(d),back=edge(d+.24);
+        quad('oak',...front,1.36,len/2,.32);
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4;
+          quad('oak',front[i],front[j],back[j],back[i],i===1?1.65:.74,1,.32);
+        }
+      }
+      // Stagger the fractured rock faces, keeping the deepest course in shadow.
+      for(let row=0;row<5;row++)for(let col=0;col<3;col++){
+        const i=3*row+col;
+        // Compress only depth to keep the relief behind the nearest camera.
+        model('Rock4',{x:a.x+(col-1)*.87+.13*Math.sin(i*7),y:wall+.02*Math.cos(i)},
+          z+row*.72-.18,.93+.13*Math.sin(4*i),i*2.4,.12);
+      }
+      beam(-1.64,3.79,.13,3.19,-.16,.18);
+      beam(1.6,3.78,.22,3.52,-.15,.18);
+      beam(-1.29,2.75,.66,.37,-.14,.105);
+      for(let i=0;i<9;i++)stone((i-4)*.48,-.13-.27*Math.sin(i*1.7),-.08,
+        .36+.2*(1+Math.cos(i*2.3)),i*2.1);
+      for(let i=0;i<22;i++)stone(2.3*Math.sin(i*2.4),-.48-(i%6)*.29,-.018,
+        .065+.036*(i%5),i);
+      // The slide split around Macar. Follow each body's own axis so the
+      // knees lie under broken stone while the beard and helm stay exposed.
+      for(const b of g.kinRemains){
+        const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
+        const side=b.origin%2?1:-1;
+        function debris(u,v,r,angle){
+          const p={x:b.x+sn*v-cs*u,y:b.y-cs*v-sn*u};
+          model('Rock4',p,z-.014,r,angle);
+          if(r>.18)shadows.push({...p,z:z+.022,w:r*2.2,h:r*2.1});
+        }
+        debris(.15*side,.28,.4+.028*b.origin,b.origin);
+        debris(-.18*side,.41,.32,2.1*b.origin);
+        debris(.39*side,.12,.26,1.1*b.origin);
+        for(let i=0;i<8;i++)debris(.54*Math.cos(i*4+b.origin),.3+.4*Math.sin(i*5),
+          .07+.035*((i+b.origin)%4),i*2.1);
+      }
     }
     function pier(p,z,r,h,tex='ashlar',fancy=true){
       slab(tex,p.x,p.y,z,r*.78,r*.78,h,.93);
@@ -404,6 +459,7 @@
       }
       for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);
       for(let d=0;d<4;d++){
+        const buried=g.s.n===1&&a.ix===0&&d===2;
         const b=g.world.areas[a.exits[d]],hidden=a.secret?.d===d;
         const t=(u,v=k)=>offset(a,d,u,v), pos=(u,v,h)=>point(t(u,v),z+h);
         const span=(mat,u,v,y0,y1,del=0,tone=1,tiled=false)=>{
@@ -414,7 +470,12 @@
         };
         // Cut masonry only on a real map edge or the working vault seal.
         const w=b?gap:hidden?1.19:0,th=b?3.76:hidden?3.04:0;
-        if(!w){
+        if(buried){
+          span(material,-k,-1.37,0,H,0,.84,true);
+          span(material,1.37,k,0,H,0,.84,true);
+          span(material,-1.37,1.37,3.76,H,0,.84,true);
+          caveIn(a);
+        }else if(!w){
           span(material,-k,k,0,H,0,.84,true);
         }else{
           // Bridge shafts have a closed end behind each jamb. Bring the
@@ -438,7 +499,7 @@
           panel('iron',t(-w,j),t(w,j),z,z+h,.74);
           fire(t(.79,j-.18),z+2.14,true,.65);
         }
-        if(!w){
+        if(!w&&!buried){
           if(a.cave){
             // Uneven but shallow facets on solid cave faces. No door frames.
             for(let i=0;i<7;i++){
@@ -461,7 +522,7 @@
                 pos(r,k-.22,center+r),pos(-r,k-.22,center+r),1.06);
             }
           }
-        }else{
+        }else if(w){
           // Stepped lintels with corbels and a keystone over every aperture.
           const h=th;
           box(wood?'oak':'ashlar',0,k-.10,w+.67,.28,h-.17,.54,1.02);

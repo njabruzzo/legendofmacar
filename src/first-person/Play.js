@@ -212,7 +212,7 @@
           'Save unreadable. Its original data has been retained. A new expedition is open.';
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
-    g=restored||new Expedition(book);
+    g=restored||startExpedition();
     selectRetry(selected,fromCheckpoint,safe);
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
@@ -1644,7 +1644,7 @@
       poolAdvice()+
       (s.n===8&&!g.floor.boss?'<p>A duergar scratched this into the shaft wall. “Under the Eye, I swung my hammer. When it blinked, my runes woke.”</p>':'')+
       (s.n===10&&!g.floor.boss?'<p>Each rune hit raises or renews the King’s ward. It halves rune damage until it fades or you break it with a maul hit.</p>':'')+
-      keepsake()+'<p>Four brothers died in the cave-in. '+(g.allies===4?'All four answered your call.':
+      keepsake()+'<p>The south entrance caved in. Only Macar survived. His four brothers died under the stone. '+(g.allies===4?'All four answered your call.':
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
@@ -1981,10 +1981,16 @@
     if(!g.s.combat)return allowCamp?'camp':'';
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
+  function startExpedition(){
+    const game=new Expedition(book);
+    // Frame the four bodies above the action bar. Never tilt a restored view.
+    game.openingView=true;
+    return game;
+  }
   function replace(state,checkpointGame=null){
     resumeHold=0;
     panel='';modal.close();clearInput();
-    g=checkpointGame??new Expedition(book,state?cleanState(state):null);tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     g.behindMacar=opts.behindMacar;
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
@@ -2207,6 +2213,7 @@
       if(cmd==='camera'){
         opts.behindMacar=!opts.behindMacar;
         g.behindMacar=opts.behindMacar;
+        g.openingView=false;
         label=cameraLabel();
       }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];

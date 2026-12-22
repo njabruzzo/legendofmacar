@@ -1017,7 +1017,11 @@
     const Z=g.eyeZ+.04*walk;
     const chase=g.behindMacar?rearView(g,p):null;
     const camera=chase||p;
-    const pitch=camera.pitch+walk*.004+(quiet?0:tm.hurt*.062);
+    // Lower only the initial framing, never the saved aim or combat ray.
+    // The first few metres of walking ease the view back to the horizon.
+    const opening=g.openingView&&!chase&&g.s.n===1&&!g.s.combat&&!g.locked?
+      .42*clamp(1-g.pace/3,0,1)*Math.max(0,cs)*clamp(1-Math.abs(p.pitch),0,1):0;
+    const pitch=camera.pitch-opening+walk*.004+(quiet?0:tm.hurt*.062);
     const sh=Math.sin(pitch),ch=Math.cos(pitch);
     const aspect=w/h,fy=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
     const eye=[camera.x,camera.y,chase?chase.z:Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
@@ -1194,12 +1198,12 @@
       shadow(p,g.z+.022,.50,.39);
     }
     function miniature(m,z,yaw,opacity=1){
-      if(style==='Painted'&&!m.spirit)return false;
+      if(style==='Painted'&&!m.spirit&&m.burialYaw==null)return false;
       const figures3D=root.MacarFigures;
       if(!Object.hasOwn(figures3D.catalog,m.art)&&
         !(style==='Prototype'&&figures3D.prototypeCatalog&&Object.hasOwn(figures3D.prototypeCatalog,m.art)))return false;
       const distance=dist(p,m);
-      if(distance>17)return false;
+      if(distance>17&&m.burialYaw==null)return false;
       const batch=root.MacarFigures.draw(m,z,g.time,quiet,yaw,renderer.soft||(distance>7.5&&m.fallenAt==null));
       if(m.spirit){
         for(const part of batch)figures.push({key:'soul-'+part.key,data:part.data,opacity});

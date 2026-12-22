@@ -1,5 +1,7 @@
 # Resume development
 
+South entrance · codex/southern-collapse on 42708f82. Macar alone survives the cave-in. New games frame four partly buried dwarves before the view levels over three metres. Turn south to inspect the sealed gate. Check the Awaken prompt in both cameras and verify that every spirit rises from its own body. Existing saves keep their aim and party.
+
 Strike art · codex/struck-steel-20261222 on 1fc957d2. Steel bevels, bronze studs, leather and the inlaid rune appear only during strikes. 97 targeted tests passed. Chromium software matched idle, contact and recovery coverage on all ten staged floor entries. Next compare visibility in multi-enemy combat on physical phones and desktop WebGL.
 
 Mining · #1285. Use a cache or a Floor VII seam. Check the strike reaches the blue mineral flash in first person and clears on recovery. Test a mid-scoop attack, reduced motion and Behind Macar. Keep the weapon hidden at rest and never draw first-person arms.

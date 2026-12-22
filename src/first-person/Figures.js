@@ -339,6 +339,36 @@
     return {contact,palm,vertices:new Float32Array(vertices),bones:new Uint8Array(bones),
       split:front.length,indices:new Uint16Array([...front,...back]),pivots:Object.values(pivots)};
   }
+  // Settled poses in the collapse room. Angles are in radians. The
+  // carried tools follow the hand joints, including during a spirit rise.
+  // Face, weapon arm, free arm, left and right hip, bent knee, neck depth.
+  const burial={
+    pordoom:[.38, .47,-.13, .25,-.06, .28,-.006],
+    fendur: [-.32,-.10,-.34, .02,-.29,-.24,-.037],
+    orbo:   [.27, .13,-.31, .34,-.09,-.35,-.052],
+    talpor: [-.48, .22,-.55, .04,-.21, .19,-.113]
+  };
+  function fallenKin(joints,rest,fall){
+    const [face,weapon,free,left,right,bend,neck]=rest;
+    joints[0][1]=face*fall;
+    joints[4][4]=.078*fall;
+    joints[0][4]=neck*fall;
+    joints[3][1]=-.45*face*fall;
+    joints[5][2]=weapon*fall;
+    joints[6][2]=free*fall;
+    joints[5][0]=-.47*fall;
+    joints[6][0]=-.49*fall;
+    joints[5][4]=-.08*fall;joints[6][4]=-.07*fall;
+    joints[7][2]=left*fall;
+    joints[8][2]=right*fall;
+    for(const i of [7,8]){
+      const knee=(i===7?Math.max(0,bend):Math.max(0,-bend));
+      joints[i][0]=(-.26+knee)*fall;
+      joints[i][4]=-.049*fall;
+      joints[i+2][0]=(-.18-1.75*knee)*fall;
+      joints[i+2][1]=(i===7?-.39:.32)*fall;
+    }
+  }
   // Compose rigid transforms once per joint. Frame updates touch only indexed
   // positions. The actor owns its streaming buffer and the model is shared.
   function pose(m,time,quiet,heroWeapon){
@@ -537,7 +567,8 @@
     if(batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
       (quiet||time-m.fallenAt>=fallDuration)&&
       settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
-      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt)
+      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt&&
+      settled.burialYaw===m.burialYaw)
       return [batch,rear];
     const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet,heroWeapon);
@@ -559,7 +590,11 @@
       for(const i of [7,8])joints[i][0]+=.86;
       for(const i of [9,10])joints[i][0]-=1.49;
     }
-    if(fall){
+    const rest=fall&&Number.isFinite(m.burialYaw)&&burial[m.art];
+    if(rest){
+      fallenKin(joints,rest,fall);
+      yaw+=(m.burialYaw-yaw)*fall;
+    }else if(fall){
       // Let the limbs settle independently as the torso rolls onto its side.
       joints[0][1]=-.43*fall;joints[5][2]=-.88*fall;joints[6][2]=.69*fall;
       joints[7][2]=-.22*fall;joints[8][2]=.19*fall;
@@ -585,6 +620,12 @@
       points[k+1]=m.y+size*(sn*x-cs*d);
       points[k+2]=z+size*(h*cf+y*sf*(1-.31*fall));
       if(heroWeapon===undefined||bones[j]>=9)floor=Math.min(floor,points[k+2]);
+    }
+    // Seat cloak folds and heels on the same plane as the back of the
+    // helmet. Relax this small compression as the spirit stands.
+    if(rest){
+      const settle=size*.032*fall;
+      for(let i=2;i<points.length;i+=3)points[i]=Math.max(floor,points[i]-settle);
     }
     const raise=z-floor;
     const palm=m.casting&&m.wind&&model.palm;
@@ -614,7 +655,7 @@
     rear.revision=batch.revision=(batch.revision||0)+1;
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
-      spirit:m.spirit,fallenAt:m.fallenAt}:null;
+      spirit:m.spirit,fallenAt:m.fallenAt,burialYaw:m.burialYaw}:null;
     return [batch,rear];
   }
   root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,hero,contact:m=>actors.get(m)?.contact};
