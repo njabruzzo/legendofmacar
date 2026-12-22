@@ -1,6 +1,6 @@
 # Resume development
 
-Portrait combat · codex/compact-target-clearance. Run tools/portrait-target.js with Playwright and Chromium to check named foes under the tool row. On a notched phone try Map, Pack and Track during a warded attack with larger text in both camera modes.
+Portrait combat · codex/compact-target-clearance. Run tools/portrait-target.js with Playwright and Chromium to check named foes under the tool row. On a notched phone try Map, Pack, Track and Draw one rune during a warded King attack with larger text in both camera modes.
 
 Audio recovery · #1278 on codex/audio-context-recovery-20261222. Chromium recovered after repeated audio closures. On physical Safari switch audio routes while playing, wait through two drips and strike. Listen for one score and check mute and volume after recovery.
 

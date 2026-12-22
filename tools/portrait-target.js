@@ -8,15 +8,16 @@ const {chromium}=require('playwright');
 const bootPlay=require('../src/first-person/PlayHarness');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
-async function check(){
+async function check(foe){
   const {game:g,elements,frame}=await bootPlay({coarse:true});
   for(const member of g.s.party)member.up=true;
   g.mobs=[];
-  g.spawn(0,['orc'],false);
+  g.spawn(0,[foe],false);
   Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-1.8,yaw:Math.PI,mode:'chase',cd:0,runeGuard:2});
   g.s.combat={round:0};
   frame(70);frame(70);
   assert.match(elements.focus.innerHTML,/½ rune dmg/);
+  assert.equal(elements.game.className.split(/\s+/).includes('giant'),foe!=='orc');
   const css=read('src/first-person/screen.css');
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{
@@ -48,7 +49,7 @@ async function check(){
             text.forEach(el=>el.style.removeProperty('font-size'));
             return result;
           },scale);
-          const label=scale+'x '+width+'x'+height+' inset '+top+' '+JSON.stringify(bounds);
+          const label=foe+' '+scale+'x '+width+'x'+height+' inset '+top+' '+JSON.stringify(bounds);
           assert.ok(bounds.tools>top&&bounds.enemy>=bounds.tools,label);
           assert.ok(bounds.warning>bounds.enemy&&bounds.party>=bounds.warning,label);
           assert.ok(bounds.track>0&&bounds.track<=width,label);
@@ -57,7 +58,10 @@ async function check(){
         await style.evaluate(node=>node.remove());
       }
     }
-    console.log('Portrait combat clearance passed at seven sizes, three top insets and two text scales.');
+    console.log(foe,'portrait combat clearance passed at seven sizes, three top insets and two text scales.');
   }finally{await browser.close();}
 }
-check().catch(error=>{console.error(error);process.exitCode=1;});
+async function main(){
+  for(const foe of ['orc','firegiant','king'])await check(foe);
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

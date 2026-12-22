@@ -651,36 +651,37 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep a named foe below the tools. On a short screen let a wrapped
    warning or rune ward move the party and damage notice down together. */
 @media (orientation:portrait){
-  .battle.touch:not(.giant) #hud:has(#focus > .enemy){
+  .battle.touch #hud:has(#focus > .enemy){
     display:grid;grid-template-rows:minmax(max(25vh,9.5vh + 128px),max-content) 1fr
   }
-  .battle.touch:not(.giant) #focus:has(> .enemy){
+  .battle.touch #focus:has(> .enemy){
     --tools-end:calc(max(2.3vh,env(safe-area-inset-top)) + var(--tool-size));
     position:static;transform:none;grid-area:1/1;place-self:start center;
     margin-block:max(9.5vh,var(--tools-end) + 4px) 4px
   }
-  .battle.touch:not(.giant) #hud:has(#focus > .enemy) :is(#party,#notice){grid-row:2;top:0}
+  .battle.touch #hud:has(#focus > .enemy) #party,
+  .battle.touch:not(.giant) #hud:has(#focus > .enemy) #notice{grid-row:2;top:0}
   @media (max-height:960px){
-    .battle.touch:not(.giant) #focus:has(> .enemy){width:min(94vw,420px);max-width:none}
-    .battle.touch:not(.giant) #focus .enemy{
+    .battle.touch #focus:has(> .enemy){width:min(94vw,420px);max-width:none}
+    .battle.touch #focus .enemy{
       display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
       column-gap:4px;padding:1px 5px;background:#090c10cf
     }
-    .battle.touch:not(.giant) #focus :is(h2,.hp,.numbers){grid-column:1;margin:0}
-    .battle.touch:not(.giant) #focus h2{font-size:15px;line-height:1.05;letter-spacing:0}
-    .battle.touch:not(.giant) #focus .numbers{font-size:11px;line-height:1.1;padding:1px 0;letter-spacing:-.25px}
-    .battle.touch:not(.giant) #focus button{
+    .battle.touch #focus :is(h2,.hp,.numbers){grid-column:1;margin:0}
+    .battle.touch #focus h2{font-size:15px;line-height:1.05;letter-spacing:0}
+    .battle.touch #focus .numbers{font-size:11px;line-height:1.1;padding:1px 0;letter-spacing:-.25px}
+    .battle.touch #focus button{
       grid-area:1/2/4;min-height:44px;max-width:5em;padding:0;font-size:12px
     }
-    .battle.touch:not(.giant) #focus .enemy + .warn{max-width:100%;padding:0 3px 3px;line-height:1.05}
-    .battle.touch:not(.giant) #focus .enemy + .warn span{font-size:1em}
+    .battle.touch #focus .enemy + .warn{max-width:100%;padding:0 3px 3px;line-height:1.05}
+    .battle.touch #focus .enemy + .warn span{font-size:1em}
   }
   @media (max-height:567px){
     /* One row of companions leaves room for the stick below enlarged text. */
-    .battle.touch:not(.giant) #hud:has(#focus > .enemy) #party{
+    .battle.touch #hud:has(#focus > .enemy) #party{
       grid-template-columns:repeat(4,calc(var(--face) * .77 + 3px));column-gap:2px
     }
-    .battle.touch:not(.giant) #hud:has(#focus > .enemy) .captain strong{display:none}
+    .battle.touch #hud:has(#focus > .enemy) .captain strong{display:none}
   }
 }
 
@@ -1345,5 +1346,19 @@ dialog.speech{width:min(570px,94vw)}
     @media (max-height:300px){
       & .inner{row-gap:2px;padding-block:5px}
     }
+  }
+}
+
+@media (orientation:portrait) and (max-height:700px){
+  .battle.giant.touch #prompt:has(> .interact:only-child){
+    left:auto;right:max(4vw,env(safe-area-inset-right));transform:none;max-width:50vw
+  }
+  .battle.giant.touch #prompt > .interact:only-child{
+    font-size:13px;min-height:42px;padding:1px .45em
+  }
+  @media (max-height:567px){
+    .battle.giant.touch #prompt:has(> .interact:only-child){top:calc(50vh + 11px)}
+    .battle.giant.touch #prompt:has(.interact) + #notice{top:calc(50vh + 61px);line-height:1;max-width:calc(84vw - 34px - max(3vw,env(safe-area-inset-right)));letter-spacing:-.25px}
+    .battle.giant.touch #prompt:not(:has(.interact)) + #notice{top:59vh;max-width:55vw;padding:1px 4px;font-size:11px;line-height:1}
   }
 }
