@@ -90,6 +90,21 @@
       const w=Math.min(14,10+(y+399)*4/829);
       ctx.beginPath();ctx.moveTo(-w,y);ctx.lineTo(w,y-8);ctx.stroke();
     }
+    // Dark leather wraps mark the two actual grip anchors. Keep every
+    // seam inside the tapered shaft, including at portrait scale.
+    const haftWidth=y=>10+(y+399)*4/829;
+    const leather=ctx.createLinearGradient(-12,0,12,0);
+    leather.addColorStop(0,'#211a17');leather.addColorStop(.45,'#594332');leather.addColorStop(1,'#271f1b');
+    for(const centre of [-215,-100]){
+      const top=centre-37,bottom=centre+37;
+      polygon(ctx,[[-haftWidth(top),top],[haftWidth(top),top],
+        [haftWidth(bottom),bottom],[-haftWidth(bottom),bottom]],leather,'#211a17',1);
+      ctx.strokeStyle='#a18561';ctx.lineWidth=1;
+      for(let y=top+7;y<=bottom-7;y+=10){
+        ctx.beginPath();ctx.moveTo(-haftWidth(y)+2,y);
+        ctx.lineTo(haftWidth(y-4)-2,y-4);ctx.stroke();
+      }
+    }
     for(const y of [-315,-286,-11])polygon(ctx,[[-16,y-6],[16,y-6],[16,y+6],[-16,y+6]],'#ad8c4b');
     const steel=ctx.createLinearGradient(0,-445,0,-345);steel.addColorStop(0,'#c0c5bf');steel.addColorStop(.24,'#67747c');steel.addColorStop(.6,'#394650');steel.addColorStop(1,'#78858b');
     polygon(ctx,[[-101,-437],[89,-437],[107,-418],[107,-356],[-101,-356],[-113,-374],[-113,-420]],steel,'#10191f',3);
