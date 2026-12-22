@@ -1,5 +1,7 @@
 # Resume development
 
+Portrait warnings · codex/notched-attack-clearance keeps a lone warning below the tool row. Rotate into portrait on a notched phone during an off-axis Slam. Check Map and Pack with the Safari toolbar expanded and collapsed.
+
 Attack directions · codex/threat-bearing draws all eight incoming directions without relying on font coverage. Check diagonal Slam and Spell warnings in both views on a phone with enlarged text.
 
 Restored attacks · codex/restored-slam-window holds play for up to 450 ms on page load when an incoming melee hit has under 200 ms left. In Floor VIII reload a 40 ms Slam and try Block at 300 ms, then let it land without input. Check real phone timing in both cameras.

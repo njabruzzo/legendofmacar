@@ -350,7 +350,7 @@ dialog{touch-action:pan-y;cursor:auto}
   .hot{font-size:12px}
 }
 @media(max-aspect-ratio:1/1){
-  :root{--tile:min(12.6vw,65px);--edge:3.5vw;--face:clamp(30px,10vw,54px)}
+  :root{--tool-size:clamp(30px,8.55vw,49px);--tile:min(12.6vw,65px);--edge:3.5vw;--face:clamp(30px,10vw,54px)}
   #world .hand{width:53vw;bottom:7%}
   #torch{left:-8%}#maul{right:-8%}
   #place,#tools{top:max(2.3vh,env(safe-area-inset-top))}
@@ -358,7 +358,7 @@ dialog{touch-action:pan-y;cursor:auto}
   .crest{display:none}
   #place h1{font-size:clamp(16px,4.3vw,25px)}
   #tools{gap:6px}
-  .tool{width:clamp(30px,8.55vw,49px);font-size:12px}
+  .tool{width:var(--tool-size);font-size:12px}
   #compass{width:55vw;top:10%}
   #quest{left:50%;top:calc(10% + 63px);max-width:93vw;width:max-content;transform:translateX(-50%);text-align:center}
   #party{bottom:auto;top:22.5%;gap:4px;flex-direction:column}
@@ -610,6 +610,10 @@ dialog.speech{width:min(570px,94vw)}
 @media(max-aspect-ratio:1/1){
   .battle #place{display:none}
   .battle #focus{top:9.5vh}
+  /* Without a target card the warning itself sits next to the notch. */
+  .battle.touch:not(.giant) #focus:has(> .warn:only-child){
+    top:max(9.5vh,max(2.3vh,env(safe-area-inset-top)) + var(--tool-size))
+  }
   /* Reserve space for the attack warning above Macar on short phones. */
   .battle #party{top:max(25vh,calc(9.5vh + 128px))}
   .battle #notice{top:max(32vh,calc(9.5vh + 128px));max-width:min(67vw,calc(97vw - var(--edge) - var(--face) - 90px))}
