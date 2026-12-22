@@ -1289,7 +1289,7 @@
           // Barrels can block the north aisle beside an arrival pier.
           const detour=aroundItem||(!behindLift&&aisleRoute(this,area,approach,'y'));
           if(detour)this.guide=detour;
-          else if(area.ix===0&&!behindLift&&!this.guide.via){
+          else if(!behindLift&&!this.guide.via){
             const outside=aisleRoute(this,area,approach);
             if(outside)this.guide=outside;
             else{

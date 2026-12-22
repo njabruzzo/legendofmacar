@@ -1,5 +1,7 @@
 # Resume development
 
+Compass routes · codex/book-one-room-marker lets the guide use the outer aisle in ordinary rooms when the direct route is blocked. The entrance pin regression starts behind props at Lantern Bridge, The Ruby Door and Froren’s Anvil and follows the bearing at 30, 60 and 144 Hz. Check manual turning and interrupted movement on hardware.
+
 Short landscape · codex/short-power-guide separates the guide from Awaken at 480–639px wide and 280–349px high. Keep visible directions until a pending Awaken press ends so timeout cannot move the button during the tap. Verify guide dismissal, first-tap recruitment and interrupted presses on physical touchscreens.
 
 Landscape touch · codex/approach-guide-clearance keeps Pordum’s directions clear of the stick and stamina meter before the next Awaken prompt. The regression uses 480×350 with 125% text and a 59px left cutout. The short-screen follow-up covers 540×280.
