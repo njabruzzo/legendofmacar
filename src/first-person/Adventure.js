@@ -681,7 +681,7 @@
         case 'crown':this.fx.panel='crown';return;
         case 'tooth':
           s.found.push(item.id);
-          this.say('Electrum Tooth '+s.n+' · The stone jaw snaps shut. '+
+          this.say('Electrum Tooth '+s.n+' · The stone jaw snaps, then hangs open. '+
             (s.bag.gp>0?'A coin in your purse turns to dust.':'Your purse is empty.'));
           s.bag.gp=Math.max(0,s.bag.gp-1);this.xp(500);break;
         case 'noz':this.fx.panel='shop';return;

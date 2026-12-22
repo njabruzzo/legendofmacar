@@ -1218,3 +1218,10 @@ dialog.speech{width:min(570px,94vw)}
   .won .line{padding:3px 0}
   .won .choice{margin-top:6px;padding-block:10px}
 }
+
+/* Leave the tooth in the stone jaws visible below the reticle. */
+@media (min-width:900px) and (min-height:500px) and (min-aspect-ratio:3/2){
+  #game:not(.battle,.touch) #focus:empty + #prompt:has(> .relic:only-child){
+    top:auto;bottom:72%;max-width:33vw
+  }
+}

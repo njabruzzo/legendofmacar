@@ -1,5 +1,7 @@
 # Resume development
 
+Visible props · codex/prop-feedback keeps the stone altar after tooth pickup. Check the Chapel of Teeth, bronze trade and a returned tooth after reload. In the Deep Seam face the short barrel beside Talpor, search once and turn to awaken him. Verify both actions on a physical touchscreen.
+
 Journey’s end · codex/compact-journeys-end keeps both victory actions visible at 320×568. Chromium touch emulation verified seven strikes, reload and checkpoint cancellation without scrolling. Recheck enlarged text and safe-area scrolling on physical phones.
 
 Pen controls · codex/pen-drag-block lets a stylus barrel button block during tip look. Check both release orders, hover, cancellation and concurrent touch guard on physical pen hardware.
