@@ -1,5 +1,7 @@
 # Resume development
 
+Pinned routes · codex/compass-rejoin recalculates a blocked marker when walking toward it after leaving the route. Behind the West Cut barrels, the guide can take a clear north-south aisle when the east-west turn is blocked, or step around the barrels if both turns are blocked. Open the fully explored Warrens map on a short screen and choose Ruby Den. Room labels should stay separate, with vertical scrolling available. Retest touch targets and enlarged text on physical phones.
+
 Compass routes · codex/book-one-room-marker lets the guide use the outer aisle in ordinary rooms when the direct route is blocked. The entrance pin regression starts behind props at Lantern Bridge, The Ruby Door and Froren’s Anvil and follows the bearing at 30, 60 and 144 Hz. Check manual turning and interrupted movement on hardware.
 
 Short landscape · codex/short-power-guide separates the guide from Awaken at 480–639px wide and 280–349px high. Keep visible directions until a pending Awaken press ends so timeout cannot move the button during the tap. Verify guide dismissal, first-tap recruitment and interrupted presses on physical touchscreens.

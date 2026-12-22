@@ -2191,11 +2191,35 @@ async function checkGraphicsRecovery(p){
   });
   console.log('PASS Chrome WebGL loss, protected pause, restore and deliberate resume');
 }
+// Reuse the lift fixture to exercise the densest completed floor map.
+async function checkWarrensMap(p,roomCount){
+  const viewport=p.viewport();
+  try{
+    await p.setViewport({...viewport,width:1280,height:500});
+    await p.keyboard.press('m');
+    await p.waitForSelector('#modal.map[open] .maplabel',{visible:true});
+    await p.evaluate(count=>{
+      const labels=[...document.querySelectorAll('#modal .maplabel')];
+      if(labels.length!==count)throw Error('Missing surveyed rooms in the Goblin Warrens');
+      const boxes=labels.map(el=>el.getBoundingClientRect());
+      for(const [i,label] of labels.entries()){
+        const a=boxes[i];
+        if(!a.width||!a.height||label.scrollWidth>label.clientWidth+1||
+           boxes.some((b,j)=>i!==j&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom))
+          throw Error('Crowded room marker: '+label.innerText);
+      }
+    },roomCount);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open);
+    console.log('PASS surveyed Warrens map at 1280×500');
+  }finally{await p.setViewport(viewport);}
+}
 async function checkLiftReturn(p){
   const fixture=await p.evaluate(async()=>{
     const g=new MacarWorld.Expedition(await (await fetch('src/campaign/maps/campaign-levels.json')).json());
     g.floor.lever=true;
     g.travel(2);
+    g.floor.visited=g.rooms.map(r=>r.ix);
     const lift=g.items.find(i=>i.act==='return');
     g.face(MacarWorld.bearing(g.p,lift)-g.p.yaw);
     if(g.nearby()!==lift)throw Error('Expected the arrival lift behind Macar');
@@ -2206,6 +2230,7 @@ async function checkLiftReturn(p){
   await p.reload({waitUntil:'load',timeout:60000});
   await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
   await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  await checkWarrensMap(p,fixture.save.floors[2].visited.length);
   for(const action of ['close','go']){
     await p.keyboard.press('e');
     await p.waitForSelector('#modal.travel[open]');

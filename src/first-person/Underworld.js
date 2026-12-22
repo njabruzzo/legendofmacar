@@ -87,16 +87,22 @@
     }
     return false;
   }
+  // Only a forward stride along the marker should interrupt a detour.
+  function followingMarker(p,guide,side,forward){
+    if(forward<=Math.abs(side))return false;
+    const heading=p.yaw+Math.atan2(side,forward);
+    return Math.abs(angle(bearing(p,guide.towards)-heading))<.35;
+  }
   function clearAisle(g,a,b){
     return g.world.clear(a,b,.29)&&!itemInPath(g,b,a);
   }
   // The side of a quest item may be clear while a pier blocks the
   // approach. Follow the outside aisle to a clear line back to centre.
-  function aisleRoute(g,area,approach,axis='x'){
+  function aisleRoute(g,area,approach,axis='x',posts=area.posts){
     const cross=axis==='x'?'y':'x';
     // Leave the inner route alone when the player can sidestep towards the centre.
     if(clearAisle(g,g.p,{[axis]:area[axis],[cross]:g.p[cross]}))return;
-    for(const post of area.posts){
+    for(const post of posts){
       const side=Math.sign(post[axis]-area[axis]),radius=post.r+.29;
       const pierOffset=side*(g.p[axis]-post[axis]);
       // On the fallback route the player may have rounded the centre of
@@ -1292,14 +1298,23 @@
           else if(!behindLift&&!this.guide.via){
             const outside=aisleRoute(this,area,approach);
             if(outside)this.guide=outside;
-            else{
-              // Both aisles may be open while a candelabrum blocks the diagonal.
-              const turn={x:area.x,y:this.p.y};
-              if(this.world.free(turn.x,turn.y)&&clearAisle(this,this.p,turn)&&clearAisle(this,turn,area)){
+            else if(this.world.cell(this.p.x,this.p.y)===area){
+              // Keep the east-west turn first. Behind barrels the only
+              // clear way to the centre may start along the other aisle.
+              for(const cross of ['x','y']){
+                const turn=cross==='x'?{x:area.x,y:this.p.y}:{x:this.p.x,y:area.y};
+                if(!this.world.free(turn.x,turn.y)||!clearAisle(this,this.p,turn)||!clearAisle(this,turn,area))continue;
                 // Head straight down an open passage instead of turning back to the centre.
-                const leg=towards.x===area.x&&clearAisle(this,turn,towards)?next:approach;
+                const leg=towards[cross]===area[cross]&&clearAisle(this,turn,towards)?next:approach;
                 this.guide={...leg,towards:turn,waypoint:turn,remaining:dist(turn,leg.waypoint)+leg.remaining,
-                  aisle:leg,cross:'x'};
+                  aisle:leg,cross};
+                break;
+              }
+              // Wedged between casks, step out past their rims before
+              // turning down the aisle. Keep any clear single turn.
+              if(this.guide===approach){
+                const barrels=area.props.filter(p=>p.name==='Barrel');
+                if(barrels.length)this.guide=aisleRoute(this,area,approach,'x',barrels)||approach;
               }
             }
           }
@@ -2178,12 +2193,14 @@
       // Settle the last four micrometres of head motion so a stationary
       // camera has an identical projection on the next software frame.
       if(!moved&&this.bob<.0001)this.bob=0;
-      // Circling a throne pier can invalidate a route without changing rooms.
+      // Circling a pier can invalidate a route without changing rooms.
       // A glancing collision may slide very slowly along a broken column.
-      if(s.n===10&&this.guide&&this.room.action==='ritual'){
+      const throne=s.n===10&&this.guide&&this.room.action==='ritual';
+      if(throne||this.guide&&s.ix!==0&&this.floor.pin!==undefined){
         const blocked=moved<dt*.25*Math.min(1,Math.abs(dx)+Math.abs(dy));
         if(moved&&!blocked)this.routeBlocked=false;
-        else if(blocked&&freeDt>0&&!dashDt&&!s.combat&&!this.routeBlocked){
+        else if(blocked&&freeDt>0&&!dashDt&&!s.combat&&!this.routeBlocked&&
+          (throne||followingMarker(p,this.guide,dx,dy))){
           if(!clearAisle(this,p,this.guide.towards))this.guidance();
           this.routeBlocked=true;
         }
