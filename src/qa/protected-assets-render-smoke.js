@@ -629,7 +629,8 @@ async function checkPausedAwakening(base,browser){
   const ctx=await browser.createBrowserContext();
   try{
     const p=await ctx.newPage(),id='legendofmacar.underworld.book1.v2';
-    const sizes=[[480,320],[640,320],[320,450,44,34],[320,480],[320,480,44]];
+    const sizes=[[480,280,{right:44,bottom:34}],[480,320],[640,320],
+      [320,450,{top:44,bottom:34}],[320,480],[320,480,{top:44}]];
     const viewport=(width,height)=>({...VP.phone,width,height,deviceScaleFactor:1});
     await p.setViewport(viewport(...sizes[0]));
     await p.evaluateOnNewDocument(useSoftwareRenderer);
@@ -641,9 +642,9 @@ async function checkPausedAwakening(base,browser){
     const session=await p.createCDPSession();
     await p.goto(base+'/first-person.html',{waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden,{timeout:60000});
-    for(const [width,height,top=0,bottom=0] of sizes){
+    for(const [width,height,insets={}] of sizes){
       if(p.viewport().width!==width||p.viewport().height!==height)await p.setViewport(viewport(width,height));
-      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom}});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
       await p.evaluate(inset=>{
         document.documentElement.style.webkitTextSizeAdjust='125%';
         const warning=document.querySelector('#game.touch.behind #notice');
@@ -655,11 +656,12 @@ async function checkPausedAwakening(base,browser){
         const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
         const blocked=innerWidth>innerHeight?overlaps(box,bearing)||overlaps(box,button):
           box.top<=bearing.bottom||box.bottom>=button.top;
-        if(!box.height||box.left<0||box.right>innerWidth||box.top<0||box.bottom>innerHeight||
+        if(!box.height||box.left<0||box.right>innerWidth-(inset.right||0)||
+           box.top<(inset.top||0)||box.bottom>innerHeight-(inset.bottom||0)||
            warning.scrollWidth>warning.clientWidth+1||warning.scrollHeight>warning.clientHeight+1||blocked||
            !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
           throw Error('Obstructed recovery warning or Awaken at '+innerWidth+'×'+innerHeight+
-            ' with 125% text and inset '+inset+' (warning ends at '+box.bottom+', button starts at '+button.top+')');
+            ' with 125% text and insets '+JSON.stringify(inset)+' (warning ends at '+box.bottom+', button starts at '+button.top+')');
         const hint=document.querySelector('#hint'),actions=document.querySelector('#actions').getBoundingClientRect();
         if(hint?.innerText&&hint.checkVisibility({visibilityProperty:true})){
           const text=document.createRange();
@@ -668,13 +670,13 @@ async function checkPausedAwakening(base,browser){
             throw Error('Movement hint overlaps actions at '+innerWidth+'×'+innerHeight+
               ' (text ends at '+line.bottom+', actions start at '+actions.top+')');
         }
-      },top);
+      },insets);
     }
     await p.tap('#prompt > .awaken');
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3);
     if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
       throw Error('Awakening overwrote a protected save');
-    console.log('PASS paused autosave warning and movement hint at 480×320, 640×320, 320×450 and 320×480 with 125% text');
+    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 320×450 and 320×480 with 125% text');
   }finally{await ctx.close();}
 }
 
