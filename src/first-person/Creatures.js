@@ -294,11 +294,16 @@
     }
     const [key,u]=animation(m,time,quiet);
     const hit=key==='Death'?0:clamp((m.flash||0)/.32);
+    // Cool grazing light separates distant spider legs from the stone floor.
+    // Keep the eyes, impact flash and fallen bodies in their original colors.
+    const rim=m.key==='spider'&&key!=='Death'&&Number.isFinite(distance)&&Number.isFinite(viewYaw)
+      ?smooth((distance-3)/7)*(1-hit):0;
     // Reduced motion fixes living actors at the idle pose. Reuse the
-    // skinned mesh until its transform, tint or view-dependent brace changes.
+    // mesh until its transform, tint, rim lighting or brace changes.
     const fixed=quiet&&key==='Idle',cached=buf.quietAt;
     if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
       cached.yaw===yaw&&cached.size===m.size&&cached.hit===hit&&
+      cached.rim===rim&&(!rim||cached.viewYaw===viewYaw)&&
       (!model.hooks||cached.distance===distance&&cached.viewYaw===viewYaw))
       return buf.batch;
     // A settled mesh is reusable only for the same corpse transform and death.
@@ -390,6 +395,7 @@
     for(const i of model.face){x+=pts[i];y+=pts[i+1];h+=pts[i+2];}
     const faceCount=model.face.length;
     m.muzzle.x=x/faceCount;m.muzzle.y=y/faceCount;m.muzzle.z=h/faceCount;
+    const vx=rim?Math.sin(viewYaw):0,vy=rim?-Math.cos(viewYaw):0;
     // Hand-painted highlights on the upward planes and warm rim on the flanks.
     for(let i=0,j=0;i<tri.length;i+=4){
       const v=3*tri[i],b=3*tri[i+1],c=3*tri[i+2],idx=tri[i+3];
@@ -400,7 +406,12 @@
       const shine=spec.model==='Spider'?idx===1:idx>1;
       const shade=shine?1.4:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
       const color=spec.colors[idx],tinted=!idx||(idx===1&&model.hooks);
-      const r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
+      let r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
+      if(rim&&idx===0){
+        const facing=(nx*vx+ny*vy)/l;
+        const edge=rim*(1-facing*facing);
+        r+=.58*edge;g+=1.18*edge;blue+=1.54*edge;
+      }
       for(let t=0;t<3;t++){
         const p=3*tri[i+t],q=5*tri[i+t];
         out[j++]=pts[p];out[j++]=pts[p+1];out[j++]=pts[p+2];
@@ -410,7 +421,7 @@
         out[j++]=blue*(tinted?coat[q+4]:1);
       }
     }
-    buf.quietAt=fixed?{x:m.x,y:m.y,z,yaw,size:m.size,hit,distance,viewYaw}:null;
+    buf.quietAt=fixed?{x:m.x,y:m.y,z,yaw,size:m.size,hit,rim,distance,viewYaw}:null;
     buf.batch.revision=(buf.batch.revision||0)+1;
     buf.batch.settled=key==='Death'&&u===1;
     buf.settledAt=buf.batch.settled?{x:m.x,y:m.y,z,yaw,size:m.size,fallenAt:m.fallenAt}:null;
