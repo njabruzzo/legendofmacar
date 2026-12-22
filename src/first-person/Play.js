@@ -2387,7 +2387,7 @@
     const dodgeReady=g.canDodge,dodging=g.timers.evade>0;
     const input=inputs(elapsed>0);
     if(resumeHold>0){
-      if(input.block||input.attack||input.forward||input.side||input.turn||input.tilt||mouse.stride){
+      if(g.s.dead||g.s.won||input.block||input.attack||input.forward||input.side||input.turn||input.tilt||mouse.stride){
         resumeHold=0;
       }else{
         const heldTime=Math.min(resumeHold,elapsed);
