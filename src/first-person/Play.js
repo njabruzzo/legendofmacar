@@ -25,7 +25,7 @@
     if(!reason)return 'Progress saves automatically in this browser.';
     return reason+(preserveSave?' Save a checkpoint to keep this session.':' Try Save checkpoint before leaving.');
   }
-  const readWarning='Autosave is paused because a save could not be read. Reload to try again. Any new progress is temporary.';
+  const readWarning='A save could not be read. Autosave is paused. Reload to retry. Progress is temporary.';
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
     try{
@@ -177,9 +177,11 @@
             localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
-        message=restored?'Recovered your saved expedition from a backup.':
-          'The saved expedition could not be loaded. Its original data has been retained; a new expedition is open.';
-        if(preserveSave)message+=' Autosave is paused to protect the original. Save a checkpoint to keep this session.';
+        if(preserveSave)message=restored?
+          'Recovered a backup. Autosave is paused to protect the original. Save a checkpoint.':
+          'Autosave is paused to protect a damaged save. Save a checkpoint for this new expedition.';
+        else message=restored?'Recovered your saved expedition from a backup.':
+          'Save unreadable. Its original data has been retained. A new expedition is open.';
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
     g=restored||new Expedition(book);
@@ -587,7 +589,7 @@
     shieldNotice=plain&&!!fx.magic&&t===kin[3].power+' · Enemy attacks blocked.';
     clearTimeout(noticeTimer);
     const el=$('notice');el.hidden=!t;
-    el.className=t===opening?'arrival':'';
+    el.className=t===opening||fx.arrival?'arrival':'';
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
@@ -1893,6 +1895,7 @@
     let notice=state?'':opening;
     if(saveConflict)notice=conflictWarning;
     else if(pausedRead)notice=readWarning;
+    else if(checkpointGame&&preserveSave)notice='Checkpoint loaded. Autosave is still paused.';
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(checkpointGame)notice=ringReminder();
     notify(notice,{story:true});hud();
@@ -2970,9 +2973,10 @@
     hud();V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
-    if(recovery)notify(recovery);
+    const arrival=!g.s.steps&&g.s.n===1&&!g.allies;
+    if(recovery)notify(recovery,{arrival,story:arrival});
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
-    else if(!g.s.steps&&g.s.n===1&&!g.allies)notify(opening,{story:true});
+    else if(arrival)notify(opening,{story:true});
     else{
       const reminder=ringReminder();
       if(reminder)notify(reminder,{story:true});

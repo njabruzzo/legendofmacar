@@ -496,7 +496,7 @@ async function checkOpeningMaul(p){
 
 async function checkBehindAwakening(p,vp){
   const original=p.viewport();
-  const sizes=vp==='phone'?[[320,480],[320,568],[390,880],[430,932]]:[[1024,768],[1280,900]];
+  const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
   await p.keyboard.press('o');
   try{
@@ -615,6 +615,53 @@ async function checkBehindAwakening(p,vp){
     await p.keyboard.press('o');
   }
   console.log('PASS '+vp+' Behind Macar awakening clears reticle and compass');
+}
+
+function useSoftwareRenderer(){
+  const get=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...rest){
+    return type==='webgl'?null:get.call(this,type,...rest);
+  };
+}
+
+// Boot without a fallback save. The occupied recovery slot keeps autosave paused.
+async function checkPausedAwakening(base,browser){
+  const ctx=await browser.createBrowserContext();
+  try{
+    const p=await ctx.newPage(),id='legendofmacar.underworld.book1.v2';
+    await p.setViewport({...VP.phone,width:320,height:480,deviceScaleFactor:1});
+    await p.evaluateOnNewDocument(useSoftwareRenderer);
+    await p.evaluateOnNewDocument(key=>{
+      localStorage.setItem(key,'broken');
+      localStorage.setItem(key+'.recovery','older');
+      localStorage.setItem(key+'.options',JSON.stringify({behindMacar:true}));
+    },id);
+    const session=await p.createCDPSession();
+    await p.goto(base+'/first-person.html',{waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForFunction(()=>document.querySelector('#loading')?.hidden,{timeout:60000});
+    for(const top of [0,44]){
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top}});
+      await p.evaluate(inset=>{
+        document.documentElement.style.webkitTextSizeAdjust='125%';
+        const warning=document.querySelector('#game.touch.behind #notice');
+        const use=document.querySelector('#prompt > .awaken:only-child');
+        if(!warning?.innerText.includes('Autosave is paused')||!warning.innerText.includes('Save a checkpoint')||!use)
+          throw Error('Expected paused autosave advice alongside Awaken');
+        const box=warning.getBoundingClientRect(),button=use.getBoundingClientRect();
+        if(!box.height||box.left<0||box.right>innerWidth||warning.scrollWidth>warning.clientWidth+1||
+           warning.scrollHeight>warning.clientHeight+1||
+           box.top<=document.querySelector('#compass .bearing').getBoundingClientRect().bottom||
+           box.bottom>=button.top||!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+          throw Error('Obstructed recovery warning or Awaken at 125% with inset '+inset+
+            ': warning ends at '+box.bottom+', button starts at '+button.top);
+      },top);
+    }
+    await p.tap('#prompt > .awaken');
+    await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3);
+    if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
+      throw Error('Awakening overwrote a protected save');
+    console.log('PASS paused autosave warning clears Awaken at 320×480 with 125% text');
+  }finally{await ctx.close();}
 }
 
 async function checkFirstAwakening(p,vp){
@@ -3563,12 +3610,7 @@ async function runExpedition(base,vp,browser){
   try{
     const p=await ctx.newPage();
     await p.setViewport(VP[vp]);
-    if(vp==='phone')await p.evaluateOnNewDocument(()=>{
-      const get=HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext=function(type,...rest){
-        return type==='webgl'?null:get.call(this,type,...rest);
-      };
-    });
+    if(vp==='phone')await p.evaluateOnNewDocument(useSoftwareRenderer);
     const errors=[];
     p.on('pageerror',e=>errors.push(String(e.message||e)));
     p.on('response',r=>{
@@ -3683,6 +3725,7 @@ async function runExpedition(base,vp,browser){
   try{
     for(const vp of ['laptop','phone']){
       await runExpedition(base,vp,browser);
+      if(vp==='phone')await checkPausedAwakening(base,browser);
       const {r,errs}=await run(base,vp,browser);
       console.log(vp+' sprites '+r.sprites.join(' '));
       for(const k of Object.keys(MIN)){ const v=r[k]; const pass=v.props>0&&v.inSpot>=MIN[k];
