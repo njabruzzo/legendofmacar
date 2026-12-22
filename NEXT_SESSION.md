@@ -1,5 +1,7 @@
 # Resume development
 
+Behind Macar · codex/pillar-camera-clearance eases the rear view past broken pillars. In cleared Hulk Burrow stand at (−2.08, 14.30) and pan slowly through yaw 1.636 to 1.641 radians in both directions. Check the reticle and both clues on a physical phone.
+
 West crystals · codex/west-crystal-clearance separates the shards from the broken pillar in seven rooms with solid west walls. In cleared Hulk Burrow stand at (−3, 14.28). Face the blue shards and then the bronze fork. Verify each clue and the rear camera on a physical phone.
 
 Ember Hall · codex/ember-pool-light raises two blue wisps during a flare. Reload from the south at (17.65, 1.1) facing north. Check both views on a physical phone as you reach the water. At point-blank range the Ember Lord can still hide the pool. Leaving the ring also works.
