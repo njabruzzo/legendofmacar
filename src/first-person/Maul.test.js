@@ -50,8 +50,10 @@ assert(Math.abs(pose({digging:.25,quiet:true}).head.y-pose().head.y)<5);
 // The portrait canvas is anchored on the right, cropping its left margin.
 // Sweep the head silhouette through release and follow-through, including sway.
 const css=require('node:fs').readFileSync(__dirname+'/screen.css','utf8');
-const portrait=css.slice(css.lastIndexOf('@media (orientation:portrait)'));
-const width=Number(portrait.match(/#world #maul\.hand\s*\{[^}]*?width:\s*([\d.]+)%/)[1]);
+// Other portrait HUD rules can follow the weapon rule.
+const portrait=css.match(/@media\s*\(orientation:\s*portrait\)\s*\{\s*#world #maul\.hand\s*\{[^}]*?width:\s*([\d.]+)%/);
+assert.ok(portrait,'Missing portrait maul canvas width');
+const width=Number(portrait[1]);
 const left=1280*(1-100/width);
 const corners=[[-113,-420],[-81,-455],[109,-455],[127,-432],[127,-375],[-101,-356]];
 for(const rite of [false,true])for(let i=0;i<=570;i++)for(const sway of [-1,1]){
