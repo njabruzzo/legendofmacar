@@ -230,7 +230,7 @@
   const levels=record(opts.levels)?opts.levels:{};
   opts.levels={music:72,ambience:65,effects:85};
   for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.max(0,Math.min(100,levels[key]));
-  let air,pan,grain,drip=4,score,nextCall=0;
+  let air,pan,grain,drip=4,score,nextCall=0,musicScheduled=false;
   function mix(){
     if(!master)return;
     function applyGain(param,value,delay){
@@ -389,7 +389,10 @@
   }
   function audioStart(){
     if(!opts.sound||document.hidden||!window.AudioContext)return;
-    if(sound){resumeAudio();return;}
+    if(sound&&sound.state!=='closed'){resumeAudio();return;}
+    // A closed context cannot resume. Rebuild on the next deliberate input,
+    // and let startup failures discard the replacement graph as usual.
+    if(sound)score=null;
     try{
       sound=new AudioContext();
       master=sound.createGain();master.gain.value=0;master.connect(sound.destination);
@@ -404,7 +407,8 @@
       score=MacarScore.create(sound,buses.music);
       music();
       resumeAudio();
-      window.setInterval(music,100);
+      // The timer reads the current score, so it survives context replacement.
+      if(!musicScheduled){window.setInterval(music,100);musicScheduled=true;}
     }catch(e){
       const failed=sound;
       sound=master=air=pan=grain=score=null;
