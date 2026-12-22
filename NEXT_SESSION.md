@@ -1,5 +1,7 @@
 # Resume development
 
+Strike art · codex/struck-steel-20261222 on 1fc957d2. Steel bevels, bronze studs, leather and the inlaid rune appear only during strikes. 97 targeted tests passed. Chromium software matched idle, contact and recovery coverage on all ten staged floor entries. Next compare visibility in multi-enemy combat on physical phones and desktop WebGL.
+
 Mining · #1285. Use a cache or a Floor VII seam. Check the strike reaches the blue mineral flash in first person and clears on recovery. Test a mid-scoop attack, reduced motion and Behind Macar. Keep the weapon hidden at rest and never draw first-person arms.
 
 Entrance candles · codex/floor-one-props. Stand at (30, 59) and face southwest. Read the flames should reveal a brazier route and leave Fendur asleep. Turn to him to awaken him. Verify touch and keyboard after reload.
