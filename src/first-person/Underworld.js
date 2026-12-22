@@ -327,8 +327,9 @@
       const a=cell(x,y);
       if(!a)return 0;
       const u=x-a.x,v=y-a.y,k=Math.max(Math.abs(u),Math.abs(v));
-      if(a.landing&&Math.abs(y-a.landing.y)<a.landing.r&&x>=a.landing.x-a.landing.r){
-        // Smooth camera ascent over the three stone treads.
+      if(k<=a.size&&a.landing&&Math.abs(y-a.landing.y)<a.landing.r&&x>=a.landing.x-a.landing.r){
+        // Smooth camera ascent over the three stone treads only inside the room.
+        // Outside, the floor must follow the corridor's rendered grade.
         return a.z+a.landing.h*clamp((a.x-1.65-x)/.88,0,1);
       }
       if(k<=a.size)return a.z;
