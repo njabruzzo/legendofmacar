@@ -197,7 +197,8 @@
         .065+.036*(i%5),i);
       // The slide split around Macar. Follow each body's own axis so the
       // knees lie under broken stone while the beard and helm stay exposed.
-      for(const b of g.kinRemains){
+      for(const b of g.kinRemains||[]){
+        if(!Number.isFinite(b.burialYaw))continue; // Earlier cached world scripts lack the pose.
         const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
         const side=b.origin%2?1:-1;
         function debris(u,v,r,angle){

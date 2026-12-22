@@ -28,7 +28,7 @@
     hammer:['hammer','Claim the Holy Hammer'],anvil:['holyAnvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike with the Holy Hammer'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
-  const opening='The south entrance collapsed. You alone survived. Two quick knocks. One slow. Pordum?';
+  const opening='The south gate caved in. Only you survived. Two quick knocks. One slow.';
   const voices=[
     '', '“Took you long enough. I wore my pick down to the haft. Is that Mam’s ring? I thought you’d buried it with me.”',
     '“I pinched the foreman’s keys on the way out. Went to pick the lock and my hand went straight through. Don’t you dare laugh.”',

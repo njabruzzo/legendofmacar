@@ -85,3 +85,11 @@ test('Only a new expedition frames the collapse, without changing aim or old sav
   assert(!resume.openingView);
   assert.equal(resume.p.pitch,.19);
 });
+
+test('Older world scripts without burial angles still produce finite stone and shadows',()=>{
+  const cached=new MacarWorld.Expedition(book,null,()=>.5);
+  for(const b of cached.kinRemains)delete b.burialYaw;
+  const mesh=MacarStone.build(cached);
+  assert(mesh.batches.every(b=>b.data.every(Number.isFinite)));
+  assert(mesh.shadows.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));
+});
