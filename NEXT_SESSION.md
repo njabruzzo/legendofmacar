@@ -1,5 +1,7 @@
 # Resume development
 
+South entrance · codex/south-knock-hint on c7a4e17f. Turn south from the starting position. Check the approach hint, walk forward until Knock on the beam appears, then listen for the reply. Confirm the entrance stays sealed and turn north to find the fallen company. Repeat on a phone.
+
 Opening view · codex/opening-rear-frame on 771bc905. Start with Behind Macar enabled. Check all four fallen companions and the Awaken prompt in portrait and landscape. Toggle to first person before moving, then walk three metres and verify ordinary aim. Check downward fallback, crouch and restored saves on physical hardware.
 
 King Hall · codex/king-glass-tooth on bcbb7fce. Stand between the right hourglass and the Electrum Tooth altar. Read the glass, check that gold and XP stay unchanged, then turn to take the tooth. Repeat on physical touch controls.
