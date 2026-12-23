@@ -614,7 +614,11 @@
     }
     // Keep the aim point clear when a wall closes in or Macar looks
     // down at a nearby object. Resume the saved view once clear.
-    return g.rearViewClear(chase)?chase:null;
+    if(g.rearViewClear)return g.rearViewClear(chase)?chase:null;
+    // Preserve the same helmet cutoff with a cached pre-brace world script.
+    if(chase.distance<=1.25||
+      chase.pitch-Math.atan2(g.z+(g.sneak?1.20:1.48)-chase.z,chase.distance+(g.sneak ? .25:0))<.045)return null;
+    return chase;
   }
   // Trace an angular fan through the actual portals. Expand the apertures
   // slightly to retain the jambs and the last metre either side of a doorway.
