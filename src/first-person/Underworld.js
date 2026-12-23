@@ -1828,6 +1828,10 @@
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
       if(diff<useAngle&&!best.dormant)return best;
+      // A seal or vault selected only by proximity must not open while
+      // Macar is looking at an objective across a cleared room.
+      const secretFallback=()=>!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark()?null:best;
+      if(best?.act==='vault')return secretFallback();
       // Talpor can lie directly below the barrel. Keep ties and looks
       // below its near rim on him, otherwise use normal supply prompts.
       if(best?.dormant&&diff<.15){
@@ -1881,7 +1885,7 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(lateral&&best.act==='panel')return best;
+      if(lateral&&best.act==='panel')return secretFallback();
       if(questFallback){
         // An assisted target can yield to a candle.
         if(!this.s.combat){
@@ -1927,7 +1931,7 @@
       if(candle)return candle;
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed);
-      if(best)return crystal||best;
+      if(best)return crystal||secretFallback();
       if(glass)return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
