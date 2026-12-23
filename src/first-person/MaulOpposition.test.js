@@ -29,7 +29,7 @@ const ctx=new Proxy({
     if(path.length===5)parts.push(path);
   }
 },{get:(o,k)=>o[k]??(()=>{})});
-for(const state of [{},{blocking:.5},{blocking:1},{remaining:.37}]){
+for(const state of [{},{blocking:.25},{blocking:.5},{blocking:1},{remaining:.55},{remaining:.41},{remaining:.37},{remaining:.30},{remaining:.15},{remaining:.01},{remaining:.58,casting:true},{remaining:.25,casting:true},{digging:.24},{remaining:.52,interruptedDig:.24},{remaining:.37,quiet:true},{remaining:.37,blocking:.5}]){
   parts=[];
   draw({width:1280,height:960,getContext:()=>ctx},pose(state));
   assert.equal(parts.length,14);
@@ -44,6 +44,9 @@ for(const state of [{},{blocking:.5},{blocking:1},{remaining:.37}]){
       for(const pad of x===24?[middle,ring]:[index,middle,ring]){
         assert(overlap(span,extent(pad,x))>0,'Continuous backing beneath the outer pads');
       }
+    }
+    for(let x=12;x<=17;x++){
+      assert(overlap(extent(palm,x),extent(little,x))>0,'Little finger remains backed by the palm');
     }
     for(const pad of [index,middle,ring,little,thumb]){
       assert(pad.every(([x,y])=>Math.hypot(x,y)<42),'Hand inside the camera clearance radius');
