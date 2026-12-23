@@ -700,7 +700,7 @@
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search'};
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search',brazier:'Draw'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   function guardBreakHint(){
     const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
@@ -2647,15 +2647,16 @@
     const {n,ix}=g.s;
     const act=lastUseTarget?.act;
     const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
-    const patrol=search&&g.approach()?.ix;
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
+    const patrol=(search||draw)&&g.approach()?.ix;
     activate();
-    // After Search disappears, Approach can slide under a second tap.
-    if(Number.isInteger(patrol)&&g.floor.searched.includes(ix)&&g.approach()?.ix===patrol)
+    const spent=search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true;
+    // After Search or Draw disappears, Approach can slide under a second tap.
+    if(spent&&Number.isInteger(patrol)&&g.approach()?.ix===patrol)
       return {floor:n,ix,patrol,x:e.clientX,y:e.clientY,at:e.timeStamp};
     const next=lastUseTarget?.act;
     const exposed=next==='trap'||next==='panel'||next==='forge';
-    if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
+    if(exposed&&spent)
       return {floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
     return null;
   }

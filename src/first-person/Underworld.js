@@ -1998,7 +1998,18 @@
       }
       const bowl=canDraw?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      if(fire&&this.approach())return rearTrap?best:null;
+      if(fire){
+        const patrol=this.approach();
+        if(patrol){
+          if(rearTrap)return best;
+          if(best||this.hostile(this.room)||!Number.isInteger(patrol.ix))return null;
+          // Share the prompt only on the flared bowl and its glowing rune.
+          const d=dist(p,fire),offset=error(fire);
+          if(d*Math.sin(offset)>fire.r)return null;
+          const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
+          return z>=1.01&&z<=1.8?drawTarget(fire):null;
+        }
+      }
       // A plate behind Macar can yield to bones directly in his sights.
       // Keep the plate available during a fight and when aiming off the pile.
       const canInspect=best&&!rearTrap?best.act==='panel'&&!this.interactionGuarded('panel'):
