@@ -1,5 +1,7 @@
 # Resume development
 
+Rear entrance · codex/rear-entrance-resume follows the stone clues. Start in Behind Macar, save before moving, then reload or restore the checkpoint. All four fallen brothers should stay in view and Awaken should reach Pordum. Switch to first person for a level view. A saved turn, tilt or step should keep its own framing.
+
 Stone clues · codex/stone-approach follows #1335. Clear East Goblins on II and sight the east crystal with Imitate the king available. Sound should open the West Rats clue and offer a compass mark. Look at the broken pillar by the stairs to find supplies. Check that looking above either object leaves the encounter alone.
 
 Brazier and patrol · codex/brazier-approach on dfd3f5a2. In cleared Ember Hall on VI with a missing rune, aim through the right bowl toward the patrol. Draw should restore one rune and leave Follow the slag available. Check both cameras, rapid taps and reload. At 480×280 Behind Macar, check both buttons to his right with the poison warning below them. At 740×440 they should flank his head. A delayed Approach click must leave death and victory screens open.
