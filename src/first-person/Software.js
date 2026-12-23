@@ -123,6 +123,8 @@
     }
     const near=.09,vertices=[[],[],[]],scratch=[[],[],[],[]];
     function batch({key,data,opacity=1},baked=false){
+      // Empty batches have no pixels; avoid lazy texture readback and mip construction.
+      if(!data.length)return;
       const tex=texels(key),eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
       const X=width*.5,Y=height*.5,sx=X*cam.scale[0],sy=Y*cam.scale[1];
       const ex=eye[0],ey=eye[1],ez=eye[2],rx=r[0],ry=r[1];
@@ -212,14 +214,15 @@
         groups=wallColor=wallDepth=null;
       }
       masonry(scene);
-      for(const group of animated)if(texels(group.key).kind<3)batch(group);
+      for(const group of animated)if(group.data.length&&texels(group.key).kind<3)batch(group);
       let first=true;
       // Fully faded spirits must not overwrite visible color or depth.
-      for(const group of animated)if(group.opacity!==0&&texels(group.key).kind===5){
+      for(const group of animated)if(group.data.length&&group.opacity!==0&&texels(group.key).kind===5){
         if(first){backdrop??=new Uint8ClampedArray(rgba.length);backdrop.set(rgba);first=false;}
         batch(group);
       }
       for(const group of animated){
+        if(!group.data.length)continue;
         const kind=texels(group.key).kind;
         if(kind===3||kind===4)batch(group);
       }
