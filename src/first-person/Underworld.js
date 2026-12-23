@@ -1842,6 +1842,52 @@
       return pile&&dist(this.p,pile)<=2.4&&Math.abs(angle(bearing(this.p,pile)-this.p.yaw))<=.55&&
         this.world.clear(this.p,pile)?pile:null;
     }
+    // During the entrance framing the visible ray differs from saved aim.
+    // Use a conservative grounded body envelope for deliberate looks;
+    // retain the original centre assist when no body is directly under aim.
+    openingKinAim(){
+      if(!this.openingView||this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
+      const p=this.p,entrance=clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw));
+      if(entrance<=0)return null;
+      let eye=p,z=this.eyeZ,pitch=p.pitch;
+      if(this.behindMacar){
+        const chase=this.behindCamera();
+        if(chase.distance>1.25){
+          const room=clamp((chase.distance-1.25)/1.35,0,1);
+          const lift=Math.min(.65*entrance*entrance*(3-2*entrance)*room,
+            Math.max(0,this.world.floorAt(chase.x,chase.y)+2.65-chase.z));
+          const depth=3.5+chase.distance;
+          chase.z+=lift;
+          chase.pitch=Math.atan2(depth*Math.tan(chase.pitch)-lift,depth);
+        }
+        if(this.rearViewClear(chase)){eye=chase;z=chase.z;pitch=chase.pitch;}
+      }else pitch-=.42*entrance*clamp(1-Math.abs(p.pitch),0,1);
+      const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),slope=Math.tan(pitch);
+      let nearest=null,depth=Infinity;
+      for(const item of this.items){
+        if(!item.dormant||item.spent||item.ix!==this.s.ix||!this.world.clear(p,item))continue;
+        const d=dist(p,item);
+        if(d>6)continue;
+        const c=Math.cos(item.burialYaw),s=Math.sin(item.burialYaw);
+        const x=eye.x-item.x,y=eye.y-item.y,scale=item.size/1.54;
+        let near=0,far=depth;
+        // Ray vs oriented low envelope; the head extends behind the burial pivot.
+        for(const [origin,velocity,min,max] of [
+          [x*c+y*s,sn*c-cs*s,-.46*scale,.46*scale],
+          [x*s-y*c,sn*s+cs*c,-1.05*scale,.52*scale],
+          [z-item.z,slope,.03*scale,.42*scale]]){
+          if(Math.abs(velocity)<1e-9){
+            if(origin<min||origin>max){near=Infinity;break;}
+            continue;
+          }
+          const a=(min-origin)/velocity,b=(max-origin)/velocity;
+          near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
+          if(near>far)break;
+        }
+        if(near<=far&&near<depth){nearest=item;depth=near;}
+      }
+      return nearest;
+    }
     nearby(onDistantKin){
       const p=this.p;
       // Collinear bodies can differ by a few rounding bits. Prefer the
@@ -1871,6 +1917,17 @@
         const v=item.dormant&&diff<.15?diff:d+diff;
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
         if((d<.96||diff<useAngle)&&better&&this.world.clear(p,item)){best=item;score=v;}
+      }
+      // Respect a precise opening body aim before the legacy centre assist.
+      // A distant brother must still require an approach from Macar's position.
+      if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
+          Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
+        const aimedKin=this.openingKinAim();
+        if(aimedKin){
+          if(dist(p,aimedKin)<=3.35)return aimedKin;
+          onDistantKin?.(aimedKin);
+          return null;
+        }
       }
       // A seal or vault selected by proximity alone must not steal a look at distant kin.
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
