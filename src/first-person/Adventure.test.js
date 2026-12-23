@@ -137,6 +137,15 @@ function approachChecks(){
     Object.defineProperty(eligible,'next',{configurable:true,value:{ix:7,foes}});
     assert.equal(eligible.approach(),null,'Malformed destination must not offer an approach');
   }
+  for(const ix of [undefined,null,-1,1.5,'7',NaN,Infinity,eligible.rooms.length]){
+    Object.defineProperty(eligible,'next',{configurable:true,value:{ix,foes:['goblin']}});
+    assert.equal(eligible.approach(),null,'Invalid destination index must not offer an approach');
+  }
+  Object.defineProperty(eligible,'next',{configurable:true,get(){throw new Error('Terminal state must not resolve destination');}});
+  eligible.s.dead=true;
+  assert.equal(eligible.approach(),null);
+  eligible.s.dead=false;eligible.s.won=true;
+  assert.equal(eligible.approach(),null);
   for(const pass of [true,false]){
     const g=expedition(29);
     g.act('use');g.act('use');

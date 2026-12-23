@@ -493,8 +493,10 @@
     }
     hostile(c){return c && c.foes.length>0 && !this.floor.cleared.includes(c.ix);}
     approach(){
-      const c=this.next,s=this.s;
-      if(s.dead||s.won||s.combat||this.active()||!Array.isArray(c?.foes)||!this.hostile(c)||this.floor.foes[c.ix])return null;
+      const s=this.s;
+      if(s.dead||s.won||s.combat||this.active())return null;
+      const c=this.next;
+      if(!Array.isArray(c?.foes)||!Number.isInteger(c.ix)||c.ix<0||c.ix>=this.rooms.length||!this.hostile(c)||this.floor.foes[c.ix])return null;
       return this.checkFor(c);
     }
     checkFor(c){
