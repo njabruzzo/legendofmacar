@@ -26,6 +26,10 @@ for(const coarse of [false,true]){
     }
     Object.assign(g.p,start,{yaw:Math.PI});
     frame(80);
+    assert.equal(elements.hint.innerHTML,'Move closer to knock on the beam');
+    assert.doesNotMatch(elements.prompt.innerHTML,/Awaken/);
+    g.p.yaw+=.3;
+    frame(80);
     assert.doesNotMatch(elements.hint.innerHTML,/Move closer|kin-approach/);
   });
 }
