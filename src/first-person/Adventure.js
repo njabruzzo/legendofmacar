@@ -494,7 +494,7 @@
     hostile(c){return c && c.foes.length>0 && !this.floor.cleared.includes(c.ix);}
     approach(){
       const c=this.next,s=this.s;
-      if(s.combat||this.active()||!this.hostile(c)||this.floor.foes[c.ix])return null;
+      if(s.dead||s.won||s.combat||this.active()||!Array.isArray(c?.foes)||!this.hostile(c)||this.floor.foes[c.ix])return null;
       return this.checkFor(c);
     }
     checkFor(c){
