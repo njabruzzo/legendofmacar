@@ -114,7 +114,11 @@
       record(s.floors[s.n]);
   }
   function cleanState(state){
-    const copy={...state};delete copy._retry;return copy;
+    const copy={...state};
+    // Camera repair must not turn a partial save into an exact spawn match.
+    if(record(state.eye))copy.eye={...state.eye};
+    delete copy._retry;
+    return copy;
   }
   function loadState(state){
     try{
@@ -184,7 +188,19 @@
     game.openingView=true;
     return game;
   }
-  function resume(){
+  function applyCamera(saved){
+    g.behindMacar=opts.behindMacar;
+    // Keep Macar's helmet below the fallen kin on a saved opening shot.
+    // Never tilt restored first person or reframe a player-directed view.
+    if(saved?.eye&&saved.n===1&&saved.ix===0&&saved.steps===0&&saved.days===1&&saved.kills===0&&
+        saved.log?.length===1&&saved.log[0]===opening&&
+        !g.s.combat&&!g.s.dead&&!g.s.won&&!g.allies){
+      const {x,y,yaw,pitch}=saved.eye;
+      if(x===g.area.x&&y===g.area.y+2.45&&yaw===0&&pitch===0)g.rearEntrance=true;
+    }
+    if(g.rearEntrance)g.openingView=g.behindMacar;
+  }
+  function resume(onLoad){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
@@ -232,6 +248,7 @@
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
     g=restored||startExpedition();
+    onLoad?.(restored?selected:null);
     selectRetry(selected,fromCheckpoint,safe);
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
@@ -700,7 +717,7 @@
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search'};
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search',brazier:'Draw',stone:'Sound'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   function guardBreakHint(){
     const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
@@ -1149,7 +1166,8 @@
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
     // Keep a refusal while still blocked or when Approach takes the only button.
     if(useNotice&&usable&&(!check||compact))notify('');
-    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
+    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact,
+      interact.act==='brazier'?'interact draw-rune':interact.act==='stone'?'interact sound-stone':'interact')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
@@ -2027,7 +2045,7 @@
     resumeHold=0;
     panel='';modal.close();clearInput();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    g.behindMacar=opts.behindMacar;
+    applyCamera(state);
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
@@ -2248,7 +2266,7 @@
       let label;
       if(cmd==='camera'){
         opts.behindMacar=!opts.behindMacar;
-        g.behindMacar=opts.behindMacar;
+        applyCamera();
         label=cameraLabel();
       }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
@@ -2647,15 +2665,16 @@
     const {n,ix}=g.s;
     const act=lastUseTarget?.act;
     const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
-    const patrol=search&&g.approach()?.ix;
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
+    const patrol=(search||draw)&&g.approach()?.ix;
     activate();
-    // After Search disappears, Approach can slide under a second tap.
-    if(Number.isInteger(patrol)&&g.floor.searched.includes(ix)&&g.approach()?.ix===patrol)
+    const spent=search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true;
+    // After Search or Draw disappears, Approach can slide under a second tap.
+    if(spent&&Number.isInteger(patrol)&&g.approach()?.ix===patrol)
       return {floor:n,ix,patrol,x:e.clientX,y:e.clientY,at:e.timeStamp};
     const next=lastUseTarget?.act;
     const exposed=next==='trap'||next==='panel'||next==='forge';
-    if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
+    if(exposed&&spent)
       return {floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
     return null;
   }
@@ -3202,12 +3221,11 @@
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
     loadingAssets=false;
     V.prepare();
-    const recovery=resume();
+    const recovery=resume(applyCamera);
     // Let the player read an imminent melee warning on first paint.
     // Pause the whole simulation once, without extending the saved attack.
     const threat=g.incoming();
     if(threat&&!threat.spell&&threat.seconds<.2)resumeHold=.45;
-    g.behindMacar=opts.behindMacar;
     hud(threat);V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');

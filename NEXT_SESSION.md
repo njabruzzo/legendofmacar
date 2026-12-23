@@ -1,5 +1,13 @@
 # Resume development
 
+Pillar and seal · codex/pillar-at-seal follows the rear entrance fix. In the arrival rooms on V and VIII, look down at the broken pillar with the glowing wall seal behind you. Sound should reveal the supplies clue. Turn around to open the vault. Level aim keeps the seal shortcut.
+
+Rear entrance · codex/rear-entrance-resume follows the stone clues. Start in Behind Macar, save before moving, then reload or restore the checkpoint. All four fallen brothers should stay in view and Awaken should reach Pordum. Switch to first person for a level view. A saved turn, tilt or step should keep its own framing.
+
+Stone clues · codex/stone-approach follows #1335. Clear East Goblins on II and sight the east crystal with Imitate the king available. Sound should open the West Rats clue and offer a compass mark. Look at the broken pillar by the stairs to find supplies. Check that looking above either object leaves the encounter alone.
+
+Brazier and patrol · codex/brazier-approach on dfd3f5a2. In cleared Ember Hall on VI with a missing rune, aim through the right bowl toward the patrol. Draw should restore one rune and leave Follow the slag available. Check both cameras, rapid taps and reload. At 480×280 Behind Macar, check both buttons to his right with the poison warning below them. At 740×440 they should flank his head. A delayed Approach click must leave death and victory screens open.
+
 Barrel and patrol · codex/barrel-approach on 3bf25fb. In Ruby Den, look down at the cask while the swarm is visible through the passage. Search should appear beside Approach. Check the far lid and crouched near foot, then look above the barrel to keep only Divert the swarm. Check a repeat tap after the single room roll. At 568×320 while crouched, Approach clears passive movement tips. Turn away to restore them.
 
 Tools beside a patrol · codex/tool-approach on 83fc6da. In Floor II East Goblins after clearing the room, aim at the pick with the patrol in the doorway. Search and Approach should both be available. Search once with E or a tap, then B or Approach should still offer Imitate the king. Keep the encounter alone when aiming off the tools.

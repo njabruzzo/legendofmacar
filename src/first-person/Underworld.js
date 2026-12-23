@@ -1998,7 +1998,18 @@
       }
       const bowl=canDraw?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
-      if(fire&&this.approach())return rearTrap?best:null;
+      if(fire){
+        const patrol=this.approach();
+        if(patrol){
+          if(rearTrap)return best;
+          if(best||this.hostile(this.room)||!Number.isInteger(patrol.ix))return null;
+          // Share the prompt only on the flared bowl and its glowing rune.
+          const d=dist(p,fire),offset=error(fire);
+          if(d*Math.sin(offset)>fire.r)return null;
+          const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
+          return z>=1.01&&z<=1.8?drawTarget(fire):null;
+        }
+      }
       // A plate behind Macar can yield to bones directly in his sights.
       // Keep the plate available during a fight and when aiming off the pile.
       const canInspect=best&&!rearTrap?best.act==='panel'&&!this.interactionGuarded('panel'):
@@ -2027,8 +2038,18 @@
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;
-      const crystal=this.crystalInReach(aimed);
-      if(best)return crystal||secretFallback();
+      const crystal=this.crystalInReach(aimed,!best);
+      if(best){
+        // A rear seal is still in reach at the arrival pillars on V and VIII.
+        // Keep the level shortcut, but respect a downward look at the shaft.
+        if(!crystal&&p.pitch<0&&!this.approach()){
+          const pillar=this.area.props.find(o=>o.name==='Column_Broken');
+          const shaft=pillar&&error(pillar);
+          if(pillar&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h)&&this.canReachProp(pillar))
+            return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+        }
+        return crystal||secretFallback();
+      }
       if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
@@ -2040,7 +2061,10 @@
       if(!pillar)return crystal;
       const anchor=forkAnchor(pillar),shaft=error(pillar),fork=error(anchor);
       if((shaft<.15||fork<.1)&&(!crystal||Math.min(shaft,fork)<error(crystal))&&
-          this.canReachProp(pillar,fork<.1?anchor:pillar)&&!this.approach()){
+          this.canReachProp(pillar,fork<.1?anchor:pillar)){
+        // The sounding fork is mounted above and to one side of the shaft.
+        if(this.approach()&&!(shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h))&&
+           !(fork<.1&&this.sightsStone(anchor,fork,.86*pillar.h,1.48*pillar.h)))return crystal;
         return {...pillar,ix,act:'stone',label:'Sound the pillar'};
       }
       return crystal;
@@ -2049,9 +2073,19 @@
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
       return stand&&!this.approach()?{...stand,ix:this.s.ix,act:'candle',label:'Read the flames'}:null;
     }
-    crystalInReach(aimed){
+    sightsStone(target,offset,low,high){
+      const z=this.sightAt(dist(this.p,target)*Math.cos(offset)).height-this.area.z;
+      return z>=low&&z<=high;
+    }
+    crystalInReach(aimed,sharePatrol=false){
       const crystal=this.area.crystals?.find(c=>aimed(c)&&this.canReachProp(c));
-      return crystal&&!this.approach()?{...crystal,ix:this.s.ix,act:'stone',label:'Sound the stone'}:null;
+      if(!crystal)return null;
+      if(this.approach()){
+        // Keep distant encounters alone outside the glowing cluster.
+        const offset=Math.abs(angle(bearing(this.p,crystal)-this.p.yaw));
+        if(!sharePatrol||offset>=.15||!this.sightsStone(crystal,offset,0,1.5))return null;
+      }
+      return {...crystal,ix:this.s.ix,act:'stone',label:'Sound the stone'};
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
@@ -2089,6 +2123,7 @@
         open:!!floor.open[ix],reader:helper?kin[helper].name:null};
     }
     approach(){
+      if(this.s.dead||this.s.won)return null;
       const m=this.aim(13);
       if(!m||this.s.combat||m.guard||this.floor.awake[m.ix])return null;
       const room=this.rooms[m.ix],check=this.checkFor(room);
