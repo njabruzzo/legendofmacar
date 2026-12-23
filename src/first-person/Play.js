@@ -467,7 +467,15 @@
     if(document.hidden)return;
     if(fx.brazier)play([220,440,659.25],.58);
     else if(fx.awaken)play([146.83,220,293.66,440],1.1);
-    else if(fx.speech?.brother){
+    else if(fx.knock){
+      // Both signals reserve 12 seconds before the next ambient call.
+      // Manual knocks can resume as soon as the third tap fades.
+      if(sound&&sound.state!=='closed'&&opts.sound&&g.time>=nextCall-12+1.32){
+        nextCall=g.time+12;
+        try{MacarScore.signal(sound,buses.effects,0,0,1);}
+        catch(error){droppedCue(error);}
+      }
+    }else if(fx.speech?.brother){
       if(sound&&sound.state!=='closed'&&opts.sound){
         try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
         catch(error){droppedCue(error);}
@@ -2118,7 +2126,7 @@
     else if(fx.hurt)play([89,71],.18,'sawtooth');
     else if(fx.wind)play([123,139],.13,'triangle');
     else if(fx.dodge)play([155,110,66],.1,'triangle');
-    else if(fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
+    else if(fx.knock||fx.awaken||fx.swing||fx.battle||fx.loot||fx.magic||fx.speech||fx.heal||fx.victory)chime(fx);
     if(fx.speech?.brother)notify('');
     else if(g.message||fx.hurt||fx.level||fx.reroll){
       const recipient=fx.partyBreath||fx.partyFlare||fx.sharedDamage?'Party total ':

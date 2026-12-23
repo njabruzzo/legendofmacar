@@ -1900,6 +1900,12 @@
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      if(this.s.n===1&&ix===0&&!crystal&&!pillar){
+        // Centre of the diagonal oak brace on the collapsed south wall.
+        const beam={x:this.area.x,y:this.area.y+this.area.size-.14,r:.03};
+        if(this.canReachProp(beam)&&!this.approach())
+          return {...beam,ix,act:'beam',label:'Knock on the beam'};
+      }
       if(!pillar)return crystal;
       const anchor=forkAnchor(pillar),shaft=error(pillar),fork=error(anchor);
       if((shaft<.15||fork<.1)&&(!crystal||Math.min(shaft,fork)<error(crystal))&&
@@ -2074,6 +2080,14 @@
       }
       if(item.act==='stone'){
         this.fx.stone=item.name==='Column_Broken'?{...this.supplyClue(),pillar:true}:this.stoneClue();
+        return;
+      }
+      if(item.act==='beam'){
+        this.fx.knock=true;
+        const brother=this.items.find(o=>o.dormant&&!o.spent&&o.ix===ix);
+        const name=brother&&kin.find(k=>k.key===brother.act)?.name;
+        this.message='Two quick knocks. One slow. '+(name?
+          'Only stone answers. Turn back and awaken '+name+'.':'The way south is lost. Take the north passage.');
         return;
       }
       if(item.act==='candle'){this.fx.candle=this.candleClue();return;}
