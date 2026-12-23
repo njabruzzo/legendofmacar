@@ -36,6 +36,7 @@ const rates=[30,60,144],total={ticks:0,saves:0,reloads:0,fights:0};
 for(let i=0;i<40;i++){
   const options={seed:101+i*37,floor:1+i%10,hz:rates[i%3],seconds:20};
   const r=run('fuzz('+JSON.stringify(options)+')',()=>fuzz(options));
+  assert.equal(r.floor,options.floor,'Fuzz started on the wrong floor');
   for(const key in total)total[key]+=r[key];
 }
 // Guard against a harness that quietly stops playing.

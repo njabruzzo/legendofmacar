@@ -22,6 +22,9 @@ const fuzzRuns=option('fuzz',300),campaigns=option('campaigns',60),seconds=optio
 for(const [name,n] of Object.entries({fuzzRuns,campaigns,seconds,first,pace,runes,explore}))if(!Number.isFinite(n)||n<0)throw Error('Invalid '+name);
 
 for(const [name,n] of Object.entries({fuzz:fuzzRuns,campaigns,seed:first}))if(!Number.isSafeInteger(n))throw Error('--'+name+' must be a whole number');
+if(!(seconds>=1&&seconds<=3600))throw Error('--seconds must be from 1 to 3600');
+if(!(pace>=0&&pace<=10))throw Error('--pace must be from 0 to 10');
+for(const [name,n] of Object.entries({runes,explore}))if(n!==0&&n!==1)throw Error('--'+name+' must be 0 or 1');
 if(!['mixed','yes','no'].includes(party))throw Error('--kin must be mixed, yes or no');
 for(let i=0;i<args.length;i+=2)if(!['--fuzz','--campaigns','--seconds','--seed','--pace','--runes','--kin','--explore','--json'].includes(args[i]))throw Error('Unknown option '+args[i]);
 

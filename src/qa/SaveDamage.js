@@ -10,7 +10,7 @@
  * damage before the engine sees it, so confirm() boots the real Play.js loader
  * with the same save. Only a confirmed failure can reach a player.
  */
-const {Auditor,badNumber,frame,fresh,fuzz,random,restore,saved}=require('./PlaySim');
+const {Auditor,badNumber,descend,frame,fresh,fuzz,random,restore,saved}=require('./PlaySim');
 const boot=require('../first-person/PlayHarness');
 const copy=value=>JSON.parse(JSON.stringify(value));
 const id='legendofmacar.underworld.book1.v2';
@@ -32,7 +32,9 @@ function paths(value,at=[],out=[]){
   if(at.length)out.push(at);
   if(value&&typeof value==='object'){
     const keys=Object.keys(value);
-    for(const key of Array.isArray(value)?keys.slice(0,2):keys)paths(value[key],[...at,Array.isArray(value)?+key:key],out);
+    // Floors share one shape. Damage the first and the one being played.
+    const floors=at.length===1&&at[0]==='floors'?[keys[0],keys.at(-1)]:keys;
+    for(const key of Array.isArray(value)?keys.slice(0,2):new Set(floors))paths(value[key],[...at,Array.isArray(value)?+key:key],out);
   }
   return out;
 }
@@ -40,8 +42,7 @@ function paths(value,at=[],out=[]){
 /** Saves covering a new game, a deep floor and a live fight. */
 function corpus(){
   const start=fresh(11);
-  const deep=fresh(12);
-  deep.floor.guard=deep.floor.lever=true;deep.travel(5);
+  const deep=descend(fresh(12),5);
   for(const a of deep.s.party)a.up=true;
   const quiet=restore(saved(deep),random(3));
   const fight=restore(saved(deep),random(4));
@@ -51,6 +52,8 @@ function corpus(){
   for(let i=0;i<600&&!(fight.s.combat&&i>40);i++)frame(fight,1000/60,{});
   if(!fight.s.combat)throw Error('Corpus fight did not start');
   const out={start:saved(start),deep:saved(quiet),fight:saved(fight)};
+  // Written only once a brazier is spent, so older saves have no map either.
+  out.deep.floors[5].spentBraziers={0:true,1:false};
   // Two unusual values identify the expedition after a load.
   for(const s of Object.values(out)){s.steps=7771;s.bag.gp=3137;}
   return out;

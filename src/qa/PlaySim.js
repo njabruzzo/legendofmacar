@@ -27,6 +27,17 @@ function random(seed){
 }
 const fresh=seed=>new Expedition(book,null,random(seed));
 const copy=value=>JSON.parse(JSON.stringify(value));
+/** Descend one floor at a time. The game ignores a request to skip floors. */
+function descend(g,floor){
+  while(g.s.n<floor){
+    const next=g.s.n+1;
+    // Credit both the guardian and lever. The loader rejects either alone.
+    g.floor.guard=g.floor.lever=true;
+    g.travel(next);
+    assert.equal(g.s.n,next,'Setup could not reach floor '+next);
+  }
+  return g;
+}
 // Match Play.store: a fight is saved through combatSnapshot.
 const saved=g=>copy(g.s.combat?g.combatSnapshot():g.s);
 const restore=(state,rng)=>new Expedition(book,copy(state),rng);
@@ -142,8 +153,7 @@ function fuzz({seed,floor=1,seconds=30,hz=60,trace}={}){
   // Burn correlated first values from adjacent seeds.
   for(let i=0;i<8;i++)roll();
   let g=fresh(seed);
-  // Credit both the guardian and lever. The loader rejects either alone.
-  if(floor>1){g.floor.guard=g.floor.lever=true;g.travel(floor);}
+  descend(g,floor);
   if(roll()<.6)for(let i=1;i<=4;i++)if(roll()<.7)g.s.party[i].up=true;
   g=restore(saved(g),random(seed));
   // Start somewhere on the floor other than the entrance.
@@ -153,7 +163,7 @@ function fuzz({seed,floor=1,seconds=30,hz=60,trace}={}){
   // Some runs begin worn down, so death and retry paths are reached too.
   if(roll()<.5)g.s.party[0].hp=1+Math.floor(roll()*g.s.party[0].max);
   const audit=new Auditor(g);
-  const stats={ticks:0,saves:0,deaths:0,reloads:0,fights:0,kills:0,rooms:new Set(),commands:0};
+  const stats={floor:g.s.n,ticks:0,saves:0,deaths:0,reloads:0,fights:0,kills:0,rooms:new Set(),commands:0};
   let safe=saved(g),input={},hold=0,goal=null,nextDeep=1,fighting=false;
   const each=()=>{audit.step(g);if(g.s.combat&&!fighting)stats.fights++;fighting=!!g.s.combat;stats.rooms.add(g.s.n+':'+g.s.ix);};
   const command=(name,arg)=>{
@@ -210,7 +220,7 @@ function fuzz({seed,floor=1,seconds=30,hz=60,trace}={}){
 /** Stand among enemies without defending until Macar falls. */
 function defeat({seed,floor=1,hz=60,seconds=120}={}){
   let g=fresh(seed);
-  if(floor>1){g.floor.guard=g.floor.lever=true;g.travel(floor);}
+  descend(g,floor);
   // The fight, not travel, is under test: begin beside the largest group.
   const groups=Object.entries(g.floor.foes).sort((a,b)=>b[1].length-a[1].length);
   const den=g.world.areas[groups[0][0]];
@@ -311,7 +321,7 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
     g.command('use');audit.step(g);
   }
   // Story choices and exits belong to objectives().
-  const story=new Set(['return','door','stair','crown','tooth','hammer','anvil','ritual']);
+  const story=new Set(['return','door','stair','crown','tooth','hammer','anvil','ritual','smash']);
   function exploreFloor(){
     // Finish each room before the next. Opening one thing can reveal another.
     const used={};
@@ -360,8 +370,11 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
     if(explore)exploreFloor();
     if(n===10){
       if(g.s.ix!==main.ix)go(main.ix);
-      for(let i=0;i<8&&!g.s.won;i++)use();
+      // One preparation, then seven strikes. A lost strike must fail.
+      const uses=[];
+      for(let i=0;i<8&&!g.s.won;i++){use();uses.push(g.s.smashes);}
       assert(g.s.won,'The rite did not finish · '+where(g));
+      assert.deepEqual(uses.filter(n=>n>0),[1,2,3,4,5,6,7],'Rite strikes went '+uses+' · '+where(g));
       return true;
     }
     const lift=n===1||exit==='lift'||exit==='mixed'&&n%2===1;
@@ -409,4 +422,4 @@ function campaign({seed,hz=60,kin=true,talents=true,retries=40,exit='mixed',pace
   return {seed,hz,won:!!g.s.won,floors,deaths:floors.reduce((a,f)=>a+f.deaths,0),ticks:audit.ticks,seconds,kills:g.s.kills,level:g.s.lv};
 }
 
-module.exports={Auditor,badNumber,book,campaign,defeat,frame,fresh,fuzz,random,restore,saved,where};
+module.exports={Auditor,badNumber,book,campaign,defeat,descend,frame,fresh,fuzz,random,restore,saved,where};
