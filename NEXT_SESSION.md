@@ -2,6 +2,8 @@
 
 Entrance supplies · codex/entrance-barrel on 301f0ae9. Aim over Talpor at the short barrel, approach and search once. Repeat Use must leave him asleep. Look down at him to awaken. Verify with #1310 after the Chief release window, preserving normal search and all 24 recruitment orders in the opening.
 
+KIN-01 · codex/portrait-entrance on 301f0ae9. Fresh 320×800 and 390×844 first-person starts should frame all four original fallen companions. Check Pordum remains in reach, the opening returns to normal within three metres and saved views stay unchanged. Chief owns the next coordinated releases under #1294.
+
 Eye lock · codex/eye-lock-cue on 24b3c3f4. During a blink, track the duergar from close range while looking above his head. The cue should follow the lock until Cast now is valid. Check that imminent danger still takes priority and that releasing the lock restores free aim.
 
 Eye ray · codex/eye-lair-review on 272a15e6. In Beholder Lair, face the Eye from five metres out. During a blink check Cast now gives way to the incoming defense as the ray enters dodge range. Repeat with four spirits and a duergar. Verify hardware frame pacing, audio and touch separately.

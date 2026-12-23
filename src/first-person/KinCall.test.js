@@ -6,7 +6,7 @@ assert.ok(start>=0&&end>start);
 const call=new Function('g','signal',`
   const document={hidden:false};
   const opts={sound:true},air={gain:{setTargetAtTime(){}}},pan={pan:{setTargetAtTime(){}}};
-  const sound={currentTime:0},buses={ambience:{}};
+  const sound={state:'running',currentTime:0},buses={ambience:{}};
   const MacarScore={signal};
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);

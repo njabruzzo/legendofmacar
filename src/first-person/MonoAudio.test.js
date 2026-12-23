@@ -12,7 +12,7 @@ function listen(stereo){
   const param=()=>({setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
   const node=()=>({frequency:param(),gain:param(),pan:param(),connect(to){this.to=to;return to;},
     disconnect(){this.to=null;},start(){this.started=true;},stop(){}});
-  const sound={currentTime:1,sampleRate:8000,
+  const sound={state:'running',currentTime:1,sampleRate:8000,
     createBuffer:(_,size)=>({getChannelData:()=>new Float32Array(size)}),
     createBufferSource(){const n=node();sources.push(n);return n;},
     createOscillator(){const n=node();voices.push(n);return n;},
