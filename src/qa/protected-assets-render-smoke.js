@@ -501,10 +501,10 @@ async function checkBehindAwakening(p,vp){
   const original=p.viewport();
   const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[360,568],[375,600],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
-  const withCutout=async check=>{
+  const withCutout=async(check,top=44)=>{
     const session=await p.createCDPSession();
     try{
-      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top}});
       await check();
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
@@ -619,8 +619,8 @@ async function checkBehindAwakening(p,vp){
             if(!caption.height||!arrival.textContent||parseFloat(getComputedStyle(arrival).fontSize)<15||
                parseFloat(getComputedStyle(use).fontSize)<20)
               throw Error('Expected visible opening story and Awaken at 125% text size');
-            if(caption.bottom>=button.top)
-              throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
+            if(caption.bottom>=button.top||button.bottom>=reticle.top)
+              throw Error('Crowded enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
             if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
               throw Error('Obstructed Awaken at 125% text size on '+size);
             if(innerWidth>=360&&innerWidth<=430&&innerHeight>=568&&innerHeight<640){
@@ -666,6 +666,7 @@ async function checkBehindAwakening(p,vp){
       for(const height of [450,480,481])await checkSize(320,height,44);
       for(const [width,height] of [[360,568],[375,600],[430,639]])await checkSize(width,height,44);
     });
+    if(vp==='phone')await withCutout(()=>checkSize(360,568,59),59);
   }finally{
     await p.setViewport(original);
     if(toggled)await p.keyboard.press('o');
