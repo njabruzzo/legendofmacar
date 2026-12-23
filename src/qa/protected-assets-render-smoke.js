@@ -501,8 +501,46 @@ async function checkBehindAwakening(p,vp){
   const original=p.viewport();
   const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[360,568],[375,600],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
-  await p.keyboard.press('o');
+  const withCutout=async check=>{
+    const session=await p.createCDPSession();
+    try{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
+      await check();
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
+  };
+  let toggled=false;
   try{
+    if(vp==='phone')await withCutout(async()=>{
+      // Round the projected first-person bounds of all four settled bodies outwards.
+      for(const [width,top,bottom] of [[360,236,305],[430,229,308]]){
+        await p.setViewport({...original,width,height:568});
+        await p.evaluate((top,bottom)=>{
+          const use=document.querySelector('#game.entrance.touch:not(.behind) #prompt > .awaken:only-child');
+          if(!use)throw Error('Missing first-person awakening at '+innerWidth);
+          const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
+          const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+          arrival.className='arrival';arrival.hidden=false;
+          arrival.appendChild(document.createElement('span')).textContent=MacarFirst.opening;
+          live.replaceWith(arrival);
+          try{
+            style.webkitTextSizeAdjust='125%';
+            const story=arrival.getBoundingClientRect(),button=use.getBoundingClientRect();
+            if(!story.height||parseFloat(getComputedStyle(arrival).fontSize)<15||
+               story.bottom>top||button.top<bottom||arrival.scrollHeight>arrival.clientHeight+1||
+               !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+              throw Error('First-person opening crowded at '+innerWidth+'×568: '+story.bottom+' / '+button.top);
+          }finally{
+            style.webkitTextSizeAdjust=adjust;
+            arrival.replaceWith(live);
+          }
+        },top,bottom);
+      }
+    });
+    await p.keyboard.press('o');
+    toggled=true;
     const checkSize=async(width,height,topInset=0)=>{
       await p.setViewport({...original,width,height});
       await p.evaluate((checkLargeText,inset)=>{
@@ -624,20 +662,13 @@ async function checkBehindAwakening(p,vp){
       },vp==='phone',topInset);
     };
     for(const [width,height] of sizes)await checkSize(width,height);
-    if(vp==='phone'){
-      const session=await p.createCDPSession();
-      try{
-        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
-        for(const height of [450,480,481])await checkSize(320,height,44);
-        for(const [width,height] of [[360,568],[375,600],[430,639]])await checkSize(width,height,44);
-      }finally{
-        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
-        await session.detach();
-      }
-    }
+    if(vp==='phone')await withCutout(async()=>{
+      for(const height of [450,480,481])await checkSize(320,height,44);
+      for(const [width,height] of [[360,568],[375,600],[430,639]])await checkSize(width,height,44);
+    });
   }finally{
     await p.setViewport(original);
-    await p.keyboard.press('o');
+    if(toggled)await p.keyboard.press('o');
   }
   console.log('PASS '+vp+' Behind Macar awakening clears reticle and compass');
 }
