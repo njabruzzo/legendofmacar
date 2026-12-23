@@ -1,5 +1,7 @@
 # Resume development
 
+Throne Room · codex/restore-throne on 63c7671. Verify primary and checkpoint restoration after losing both King victory markers mid-rite. Retain living or pending foes. With both remains intact, finish the remaining strikes once and verify the ending after reload. Continue Book I review under #1294.
+
 Lateral fire · codex/lateral-fire on 9eebdc9c. In cleared VI Beetle North, Staff Elemental and IX Forge Watch aim at a fresh brazier beside a pressure plate with focus below three. Draw one rune, check a rapid repeat leaves the plate armed, then turn and disarm. Keep combat and full-focus plate priority. Continue Book I floor checks outside the active claims on #1294.
 
 King Hall · codex/king-glass-aim on 5c4db185. Aim north at the right hourglass from 1.9 m away. Reading must leave the room search available. Turn toward the barrel to search it. On the west side check the candle and glass separately. Repeat on physical touch hardware.

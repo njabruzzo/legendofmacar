@@ -275,7 +275,14 @@
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
         }else if(onlyEscorts(hall,group,boss))floor.boss=true;
-      }else if((group==null||Array.isArray(group))&&floor.cleared?.includes(hall.ix))floor.boss=true;
+      }else if(group==null||Array.isArray(group)){
+        // A partial save can lose both clear markers during the final rite.
+        // Confirm both fallen guards before trusting the altar flag alone.
+        const throneCleared=n===10&&recoverFlag(state.flags.set)===true&&
+          Array.isArray(floor.remains)&&hall.foes.every(key=>
+            floor.remains.some(m=>m?.key===key&&m.art===C.art[key]));
+        if(floor.cleared?.includes(hall.ix)||throneCleared)floor.boss=true;
+      }
     }
   }
   class Game {
