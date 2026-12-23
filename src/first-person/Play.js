@@ -248,7 +248,7 @@
   const buses={};
   const levels=record(opts.levels)?opts.levels:{};
   opts.levels={music:72,ambience:65,effects:85};
-  for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.max(0,Math.min(100,levels[key]));
+  for(const key of Object.keys(channels))if(Number.isFinite(levels[key]))opts.levels[key]=Math.round(Math.max(0,Math.min(100,levels[key])));
   let air,pan,grain,drip=4,score,nextCall=0,musicScheduled=false;
   function mix(){
     if(!master||sound?.state==='closed')return;
