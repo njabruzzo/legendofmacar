@@ -1,5 +1,7 @@
 # Resume development
 
+Rapid keyboard Use · codex/rapid-key-use on bcbb7fce. Draw from the brazier in VI Beetle North or search the barrel in VII Xorn West, then press E or Enter again within 250 ms. The plate beside Macar should stay armed. A third press or turning to face it must still disarm. Check keyboard and touch separately after the Chief renderer refresh.
+
 Dragon Lair · codex/face-landmark on 452f3706. Look toward the Holy Anvil from the north seal and from inside its open vault. Use should show the approach hint and leave the secret alone. Turn back to open the seal and collect the treasure. Repeat at Ogre Cave and Strongroom, then verify physical touch controls.
 
 South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. From five metres at North Web, look up from the bones to see the pixie approach hint. Check the same turn at the eggs on IV and ore on VII, then repeat on physical touch hardware.

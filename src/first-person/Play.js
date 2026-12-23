@@ -586,7 +586,9 @@
       turn:k('arrowright')-k('arrowleft'),tilt:k('pageup')-k('pagedown'),
       attack:mouse.attack||k('1'),block:guardTap||mouse.block||k('2')};
   }
+  let rearKey=null;
   function clearInput(){
+    rearKey=null;
     pendingGuard.clear();held.clear();mouse.attack=mouse.block=false;
     // Keyboard pauses and focus loss can interrupt a secondary touch
     // before pointerup. Its native click may arrive after play resumes.
@@ -2616,6 +2618,28 @@
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
+  // Spending a room resource can immediately expose an unrelated action
+  // beside or behind Macar. Ignore one quick repeat unless he turns to it.
+  function commitUse(e,activate){
+    const {n,ix}=g.s;
+    const act=lastUseTarget?.act;
+    const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
+    const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
+    activate();
+    const next=lastUseTarget?.act;
+    const exposed=next==='trap'||next==='panel'||next==='forge';
+    if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
+      return {floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
+    return null;
+  }
+  function rapidRearUse(prior,e){
+    if(!prior||prior.floor!==g.s.n||prior.ix!==g.s.ix||
+       !(e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250))return false;
+    const item=g.nearby();
+    if(item?.act!==prior.act)return false;
+    const diff=Math.abs(angle(bearing(g.p,item)-g.p.yaw));
+    return diff>Math.PI/2||(prior.act==='panel'||prior.act==='trap')&&diff>=MacarWorld.useAngle;
+  }
   document.addEventListener('keydown',e=>{
     // Input methods use number keys to select candidates. Keep keyup active
     // so movement pressed before composition can still stop.
@@ -2673,7 +2697,13 @@
       if(k==='2')pendingGuard.add('key');
       if(k==='1')dispatch('attack');
     }else if(keys[k]){
-      e.preventDefault();if(!e.repeat)dispatch(keys[k],k==='q'?0:undefined);
+      e.preventDefault();
+      if(e.repeat)return;
+      if(keys[k]==='use'){
+        const prior=rearKey;
+        rearKey=null;
+        if(!rapidRearUse(prior,e))rearKey=commitUse(e,()=>dispatch('use'));
+      }else dispatch(keys[k],k==='q'?0:undefined);
     }
   });
   document.addEventListener('keyup',e=>{
@@ -2727,6 +2757,7 @@
     }
   });
   document.addEventListener('pointerdown',e=>{
+    rearKey=null;
     const dismissed=mouse.restTap,prior=mouse.rearTap;
     mouse.restTap=null;mouse.rearTap=null;
     mouse.anonymousUseClick=false;
@@ -2762,17 +2793,11 @@
     else if(cmd==='use'){
       mouse.touchUsePending=true;
       // A rapid repeat can land on an off-axis action at the same screen position.
-      if(prior&&prior.floor===g.s.n&&prior.ix===g.s.ix&&
-        e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250&&
-        Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12){
-        const item=g.nearby();
-        const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
-        if(item?.act===prior.act&&(diff>Math.PI/2||(prior.act==='panel'||prior.act==='trap')&&diff>=MacarWorld.useAngle)){
-          rememberTouch(e.pointerId);
-          mouse.usedTouch=e.pointerId;
-          mouse.anonymousUseClick=true;
-          return;
-        }
+      if(prior&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12&&rapidRearUse(prior,e)){
+        rememberTouch(e.pointerId);
+        mouse.usedTouch=e.pointerId;
+        mouse.anonymousUseClick=true;
+        return;
       }
       // A double tap on Rest can land on Use as the dialog disappears.
       // Ignore only the next press at the same spot, never a chain of Uses.
@@ -2990,15 +3015,7 @@
         if(cmd==='use'){
           mouse.usedTouch=tap.id;
           mouse.anonymousUseClick=true;
-          const {n,ix}=g.s;
-          const act=lastUseTarget?.act;
-          const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
-          const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
-          activateButton(hit);
-          const next=lastUseTarget?.act;
-          const exposed=next==='trap'||next==='panel'||next==='forge';
-          if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
-            mouse.rearTap={floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
+          mouse.rearTap=commitUse(e,()=>activateButton(hit));
         }else if(cmd==='dodge'&&tap.direction){
           // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
           const {side,forward}=inputs();
