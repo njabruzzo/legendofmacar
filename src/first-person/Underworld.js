@@ -2871,11 +2871,15 @@
       return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
     defenseHint({attack,spell,guardable,seconds,sector,source}){
-      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
+      // A neutral backstep stays in the path of a head-on Eye ray.
+      const frontalRay=spell&&sector===0&&source&&source===this.tyrant;
+      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers))){
+        if(!this.canDodge)return 'Step clear';
+        return frontalRay?'Dodge sideways':'Dodge';
+      }
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
       if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
-      // A neutral backstep stays in the path of a head-on Eye ray.
-      if(spell&&sector===0&&source&&source===this.tyrant&&this.canDodge)return 'Block or dodge sideways';
+      if(frontalRay&&this.canDodge)return 'Block or dodge sideways';
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }

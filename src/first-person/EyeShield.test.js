@@ -125,13 +125,17 @@ test('A shield absorbs the last ray of a blink only if it lasts past impact',asy
 });
 
 test('Dodge sideways to clear a frontal ray that will outlast the blink',async()=>{
-  for(const side of [-1,0,1]){
+  for(const swinging of [false,true])for(const side of [-1,0,1]){
     const g=await shieldDuringBlink(7.5,.19);
     assert(g.world.free(g.p.x,g.p.y,.29));
     advance(g,90);
     const ray=g.incoming(),hp=g.s.party[0].hp;
     assert(ray?.spell&&ray.guardable&&ray.seconds>g.eyeGaze.remaining);
-    assert.equal(g.defenseHint(ray),'Block or dodge sideways');
+    if(swinging){
+      g.command('attack');
+      assert(g.timers.swing>ray.seconds);
+    }
+    assert.equal(g.defenseHint(ray),swinging?'Dodge sideways':'Block or dodge sideways');
     g.command('dodge',{side,forward:0});
     assert(g.timers.evade>0);
     for(let i=0;i<110&&g.shots.length;i++)g.tick(.02);
@@ -139,4 +143,20 @@ test('Dodge sideways to clear a frontal ray that will outlast the blink',async()
     if(side)assert.equal(g.s.party[0].hp,hp);
     else assert(g.s.party[0].hp<hp);
   }
+});
+
+test('Only direct Eye rays need the sideways cue while a swing delays guard',async()=>{
+  const g=await shieldDuringBlink(7.5,.19);
+  advance(g,90);
+  const ray=g.incoming();
+  g.p.stamina=22;
+  g.timers.swing=ray.seconds;
+  assert.equal(g.defenseHint(ray),'Block or dodge sideways');
+  g.timers.swing+=.00001;
+  assert.equal(g.defenseHint(ray),'Dodge sideways');
+  for(const other of [{sector:1},{source:{}},{spell:false}]){
+    assert.equal(g.defenseHint({...ray,...other}),'Dodge');
+  }
+  g.p.stamina=21.999;
+  assert.equal(g.defenseHint(ray),'Step clear');
 });

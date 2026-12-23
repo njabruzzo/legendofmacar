@@ -1,5 +1,7 @@
 # Resume development
 
+Eye ray during a swing · codex/eye-swing-cue on 96ef2d61. In VIII, start a strike with a frontal Eye ray already in flight. If guard cannot return before contact, look for “Dodge sideways”. At 7.5 m a neutral dodge costs 9 HP and either side clears the ray. Verify main CI, Pages and both touch directions.
+
 Dragon fire · codex/breath-timing on 87ee930. On Floor IX face the dragon with 22 stamina. Sidestep as it breathes or wait for Dodge now before tapping Dodge with the stick released. Confirm the fire misses. Repeat on keyboard with Space.
 
 Eye shield · With a shield active on Floor VIII, check an eye ray arriving exactly as the blink ends. The shield should take that ray. For a later head-on spell, block or dodge sideways. A neutral backstep stays in its path.
