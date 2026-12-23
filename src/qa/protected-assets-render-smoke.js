@@ -3269,6 +3269,31 @@ async function checkNarrowTooth(p,vp){
       await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
     }
     await p.evaluate(checkPair);
+    const adjust=await p.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust);
+    try{
+      await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='125%';});
+      await p.tap('#prompt [data-cmd="approach"]');
+      const dialog='#modal.approach[open]';
+      await p.waitForSelector(dialog,{visible:true,timeout:5000});
+      const {x,y}=await p.$eval(dialog,d=>{
+        const box=d.getBoundingClientRect();
+        if(d.scrollTop||d.querySelector('[data-cmd="bait"]'))throw Error('Expected unscrolled ability check');
+        for(const cmd of ['check','close']){
+          const b=d.querySelector('.choice[data-cmd="'+cmd+'"]');
+          const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+          if(b.disabled||r.top<Math.max(0,box.top)||r.bottom>Math.min(innerHeight,box.bottom)||
+             r.left<Math.max(0,box.left)||r.right>Math.min(innerWidth,box.right)||!b.contains(document.elementFromPoint(x,y)))
+            throw Error('Obscured '+cmd+' at 320×568 with 125% text');
+          if(cmd==='close')return {x,y};
+        }
+      });
+      await p.touchscreen.tap(x,y);
+      await p.waitForSelector(dialog,{hidden:true,timeout:5000});
+      console.log('PASS narrow ability check and Reconsider without scrolling at 125% text');
+    }finally{
+      await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},adjust);
+    }
+    await p.evaluate(checkPair);
     await p.tap('#prompt [data-cmd="use"]');
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).found.includes('grond_tooth_electrum_2'),{timeout:5000},id);
     console.log('PASS narrow phone takes tooth beside distant approach');
