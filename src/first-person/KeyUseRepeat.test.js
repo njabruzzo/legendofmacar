@@ -73,3 +73,30 @@ test('Changing from E to Enter after searching does not open the forge behind Ma
   assert(elements.modal.open);
   assert.match(elements.modal.innerHTML,/Field crafting/);
 });
+
+for(const key of ['Enter',' ']){
+  test('Native focused Use then Enter after the prompt loses focus, key='+key,async()=>{
+    const {game:g,listeners,frame}=await boot();
+    for(let n=2;n<=6;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=5;
+    g.passUnseen(5);
+    g.s.focus=1;
+    const bowl=g.area.props.find(o=>o.brazier);
+    Object.assign(g.p,{x:32.19,y:34.62,yaw:Math.atan2(bowl.x-32.19,34.62-bowl.y)});
+    frame(100);
+    const target={dataset:{cmd:'use'},closest(){return this;},
+      matches:s=>s==='button[data-cmd]:focus-visible'};
+    const hp=g.s.party[0].hp;
+    g.roll=()=>1;
+    listeners.keydown({key,target,timeStamp:1000,preventDefault(){assert.fail('Native activation suppressed');}});
+    if(key===' ')listeners.keyup({key,timeStamp:1010});
+    listeners.click({target,detail:0,timeStamp:1011});
+    if(key==='Enter')listeners.keyup({key,timeStamp:1020});
+    frame(100);
+    assert.equal(g.s.focus,2);
+    assert.equal(g.nearby()?.act,'trap');
+    listeners.keydown({key:'Enter',timeStamp:1111,preventDefault(){}});
+    assert(!g.floor.traps[5]);
+    assert.equal(g.s.party[0].hp,hp);
+  });
+}

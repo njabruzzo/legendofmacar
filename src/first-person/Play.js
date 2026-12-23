@@ -2604,6 +2604,12 @@
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    // Enter or Space activates a focused button through a native click.
+    // The replacement prompt can lose focus before the second keydown.
+    if(cmd==='use'&&e.detail===0&&b.matches?.('button[data-cmd]:focus-visible')){
+      keyboardUse(e,()=>activateButton(b));
+      return;
+    }
     activateButton(b);
     if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
@@ -2631,6 +2637,11 @@
     if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
       return {floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
     return null;
+  }
+  function keyboardUse(e,activate){
+    const prior=rearKey;
+    rearKey=null;
+    if(!rapidRearUse(prior,e))rearKey=commitUse(e,activate);
   }
   function rapidRearUse(prior,e){
     if(!prior||prior.floor!==g.s.n||prior.ix!==g.s.ix||
@@ -2699,11 +2710,8 @@
     }else if(keys[k]){
       e.preventDefault();
       if(e.repeat)return;
-      if(keys[k]==='use'){
-        const prior=rearKey;
-        rearKey=null;
-        if(!rapidRearUse(prior,e))rearKey=commitUse(e,()=>dispatch('use'));
-      }else dispatch(keys[k],k==='q'?0:undefined);
+      if(keys[k]==='use')keyboardUse(e,()=>dispatch('use'));
+      else dispatch(keys[k],k==='q'?0:undefined);
     }
   });
   document.addEventListener('keyup',e=>{
