@@ -2725,10 +2725,11 @@
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
       o:'camera',x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
+      // A held Escape must not cancel the dialog it just opened.
       // A held Enter can otherwise activate a newly focused confirmation
       // or repeat a purchase through the browser's default button click.
       // Space held for Dodge must not arm a newly focused button on repeat.
-      if(e.repeat&&(k==='enter'||k===' '&&e.target?.matches?.('button[data-cmd]')))e.preventDefault();
+      if(e.repeat&&(k==='escape'||k==='enter'||k===' '&&e.target?.matches?.('button[data-cmd]')))e.preventDefault();
       // Tab belongs to native dialog focus navigation, including Shift+Tab.
       if(e.repeat||k==='tab')return;
       if(ringChoiceOpen()&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');

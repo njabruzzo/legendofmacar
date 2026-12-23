@@ -26,6 +26,7 @@ for(const panel of ['pack','menu','speech','dead','won']){
     assert.deepEqual(key('Tab',modifiers),{prevented:false,calls:[]},panel+' preserves native focus navigation');
   assert.deepEqual(key('Enter'),{prevented:false,calls:[]},panel+' preserves button activation');
   assert.deepEqual(key('Escape'),{prevented:false,calls:[]},panel+' leaves dismissal to dialog cancel handler');
+  assert.deepEqual(key('Escape',{repeat:true}),{prevented:true,calls:[]},panel+' stays open while Escape is held');
 }
 context.panel='pack';
 for(const toggle of ['i','p'])assert.deepEqual(key(toggle),{prevented:false,calls:[['close']]});
