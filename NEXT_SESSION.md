@@ -1,5 +1,7 @@
 # Resume development
 
+South brace · codex/brace-contact on 87ee930. Stand a step off centre and look up at the diagonal timber. Check the approach hint, walk closer and knock. Aim just below it at bare stone, then test the lower end while crouched. Repeat in Behind Macar and confirm the sealed gate and party stay unchanged.
+
 Deep Seam · codex/lateral-crystal on c7a4e17f. Stand beside the west seal and aim at the blue crystal. Sound the stone should leave the vault closed and XP unchanged. Turn to the seal to open the vault. Repeat with touch.
 
 South entrance · codex/south-knock-hint on c7a4e17f. Turn south from the starting position. Check the approach hint, walk forward until Knock on the beam appears, then listen for the reply. Confirm the entrance stays sealed and turn north to find the fallen company. Repeat on a phone.

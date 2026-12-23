@@ -206,7 +206,8 @@
       }
       beam(-1.64,3.79,.13,3.19,-.16,.18);
       beam(1.6,3.78,.22,3.52,-.15,.18);
-      beam(-1.29,2.75,.66,.37,-.14,.105);
+      const brace=root.MacarWorld.southBrace;
+      beam(brace.left,brace.high,brace.right,brace.low,brace.depth,brace.halfWidth);
       for(let i=0;i<9;i++)stone((i-4)*.48,-.13-.27*Math.sin(i*1.7),-.08,
         .36+.2*(1+Math.cos(i*2.3)),i*2.1);
       for(let i=0;i<22;i++)stone(2.3*Math.sin(i*2.4),-.48-(i%6)*.29,-.018,
