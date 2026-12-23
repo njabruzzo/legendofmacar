@@ -1,5 +1,7 @@
 # Resume development
 
+Lateral fire · codex/lateral-fire on 9eebdc9c. In cleared VI Beetle North, Staff Elemental and IX Forge Watch aim at a fresh brazier beside a pressure plate with focus below three. Draw one rune, check a rapid repeat leaves the plate armed, then turn and disarm. Keep combat and full-focus plate priority. Continue Book I floor checks outside the active claims on #1294.
+
 King Hall · codex/king-glass-aim on 5c4db185. Aim north at the right hourglass from 1.9 m away. Reading must leave the room search available. Turn toward the barrel to search it. On the west side check the candle and glass separately. Repeat on physical touch hardware.
 
 Creature coat · codex/coat-wrap on 9c24ca80. Skip off-tile duplicates while retaining wrapped tips and caps. Compare cold first contact on Floor I and direct Floor II loads. Check software texture readback separately from drawing time.
