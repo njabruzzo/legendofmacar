@@ -500,7 +500,11 @@
     checkFor(c){
       const s=this.s;
       const foes=c?.foes;
-      if(!Array.isArray(foes)||typeof foes[0]!=='string'||!Object.hasOwn(checks,foes[0])||foes.includes(this.data.boss?.key))return null;
+      if(!Array.isArray(foes)||typeof foes[0]!=='string'||!Object.hasOwn(checks,foes[0]))return null;
+      const bossKey=this.data.boss?.key;
+      for(const key of foes){
+        if(typeof key!=='string'||!Object.hasOwn(C.art,key)||key===bossKey)return null;
+      }
       const option=checks[foes[0]];
       const [name,text,stat,dc]=option;
       const actor=s.party.reduce((best,p,i)=>p.up&&p.hp>0&&p.stats[stat]>s.party[best].stats[stat]?i:best,0);
