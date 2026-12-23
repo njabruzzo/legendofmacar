@@ -706,7 +706,7 @@
   function gazeHint(gaze,suppressed,maulTarget){
     const state=suppressed?'Magic blocked':gaze.open?'Gaze clear':'Eye shut';
     if(g.timers.stun>0)return state+' · '+guardBreakHint();
-    if(shownThreat&&!shownThreat.spell)return state+' · '+shownDefense;
+    if(shownThreat&&(!shownThreat.spell||shownThreat.withinDodge))return state+' · '+shownDefense;
     if(suppressed){
       // A null target is a completed scan. Only between HUD updates do we need a fresh one.
       const target=maulTarget===undefined?g.maulTarget:maulTarget;
