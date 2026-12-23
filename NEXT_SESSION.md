@@ -1,5 +1,7 @@
 # Resume development
 
+Dragon Lair · codex/face-landmark on 452f3706. Look toward the Holy Anvil from the north seal and from inside its open vault. Use should show the approach hint and leave the secret alone. Turn back to open the seal and collect the treasure. Repeat at Ogre Cave and Strongroom, then verify physical touch controls.
+
 South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. From five metres at North Web, look up from the bones to see the pixie approach hint. Check the same turn at the eggs on IV and ore on VII, then repeat on physical touch hardware.
 
 Entrance supplies · codex/entrance-barrel on 301f0ae9. Aim over Talpor at the short barrel, approach and search once. Repeat Use must leave him asleep. Look down at him to awaken. Verify with #1310 after the Chief release window, preserving normal search and all 24 recruitment orders in the opening.
