@@ -700,7 +700,7 @@
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby'};
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   function guardBreakHint(){
     const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
@@ -2612,6 +2612,7 @@
     // Replacing the prompt can restart the native click count at one.
     const prior=mouse.rearClick;
     mouse.rearClick=null;
+    if(cmd==='approach'&&e.detail&&e.pointerType==='mouse'&&repeatApproach(prior,e))return;
     if(cmd==='use'&&e.detail&&e.pointerType==='mouse'&&e.button===0){
       if(prior&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12&&rapidRearUse(prior,e))return;
       mouse.rearClick=commitUse(e,()=>activateButton(b));
@@ -2643,13 +2644,22 @@
     const {n,ix}=g.s;
     const act=lastUseTarget?.act;
     const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
+    const patrol=search&&act==='tools'&&g.approach()?.ix;
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
     activate();
+    // After Search disappears, Approach can slide under a second tap.
+    if(Number.isInteger(patrol)&&g.floor.searched.includes(ix)&&g.approach()?.ix===patrol)
+      return {floor:n,ix,patrol,x:e.clientX,y:e.clientY,at:e.timeStamp};
     const next=lastUseTarget?.act;
     const exposed=next==='trap'||next==='panel'||next==='forge';
     if(exposed&&(search&&g.floor.searched.includes(ix)||draw&&g.floor.spentBraziers?.[ix]===true))
       return {floor:n,ix,act:next,x:e.clientX,y:e.clientY,at:e.timeStamp};
     return null;
+  }
+  function repeatApproach(prior,e){
+    return prior?.patrol!=null&&prior.floor===g.s.n&&prior.ix===g.s.ix&&
+      e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250&&
+      Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12&&g.approach()?.ix===prior.patrol;
   }
   function keyboardUse(e,activate){
     mouse.rearClick=null;
@@ -2658,7 +2668,7 @@
     if(!rapidRearUse(prior,e))rearKey=commitUse(e,activate);
   }
   function rapidRearUse(prior,e){
-    if(!prior||prior.floor!==g.s.n||prior.ix!==g.s.ix||
+    if(!prior||prior.patrol!=null||prior.floor!==g.s.n||prior.ix!==g.s.ix||
        !(e.timeStamp>=prior.at&&e.timeStamp-prior.at<=250))return false;
     const item=g.nearby();
     if(item?.act!==prior.act)return false;
@@ -2811,9 +2821,14 @@
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
-    if(e.pointerType!=='mouse'||e.button!==0||cmd!=='use')mouse.rearClick=null;
+    if(e.pointerType!=='mouse'||e.button!==0||(cmd!=='use'&&cmd!=='approach'))mouse.rearClick=null;
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
-    else if(cmd==='use'){
+    else if(cmd==='approach'&&repeatApproach(prior,e)){
+      rememberTouch(e.pointerId);
+      mouse.usedTouch=e.pointerId;
+      mouse.anonymousUseClick=true;
+      return;
+    }else if(cmd==='use'){
       mouse.touchUsePending=true;
       // A rapid repeat can land on an off-axis action at the same screen position.
       if(prior&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12&&rapidRearUse(prior,e)){

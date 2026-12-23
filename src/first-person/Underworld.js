@@ -1936,7 +1936,9 @@
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
         const tools=this.area.tools;
         if(tools&&this.canReachProp(tools)&&aimed(tools)){
-          if(this.approach())return best;
+          // A sentry down the passage can share the prompt with a directly
+          // aimed pick in a safe room. Keep proximity targets and wider aim intact.
+          if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
           return {...tools,act:'tools',label:'Search tools'};
         }
         const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
