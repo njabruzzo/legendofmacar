@@ -100,6 +100,24 @@ function campaign(seed,byLift=n=>n%2===1,ringChoice=null){
   return g;
 }
 function approachChecks(){
+  const invalid=expedition(29);
+  for(const room of [null,undefined,{}, {foes:null},{foes:'wolf'},{foes:[]},
+    {foes:['constructor']},{foes:['__proto__']},{foes:['toString']},{foes:['not-a-foe']},
+    {foes:['wolf',null]},{foes:['wolf',{}]},{foes:['wolf',42]},
+    {foes:['wolf',undefined]},{foes:['wolf',,'wolf']},{foes:['wolf','constructor']},
+    {foes:['wolf','not-a-foe']}]) {
+    assert.equal(invalid.checkFor(room),null,'Invalid room must not offer an approach or throw');
+  }
+  invalid.s.n=2;
+  assert.equal(typeof invalid.data.boss.key,'string');
+  assert.equal(invalid.checkFor({foes:['goblin',invalid.data.boss.key]}),null,'Boss rooms do not offer approaches');
+  assert.equal(invalid.checkFor({foes:['goblin','goblin']}).name,'Bluff the sentry','Valid repeated foes retain approaches');
+  for(let n=1;n<=10;n++){
+    invalid.s.n=n;
+    for(const room of invalid.rooms){
+      for(const key of room.foes)assert(Object.hasOwn(global.Chambers.art,key),'Authored foe must have a known art key');
+    }
+  }
   const wolf=expedition(29).checkFor({foes:['wolf']});
   assert.equal(wolf.name,'Calm the pack');
   assert.equal(wolf.ability,'Wisdom');assert.equal(wolf.dc,13);
