@@ -122,6 +122,21 @@ function approachChecks(){
   assert.equal(wolf.name,'Calm the pack');
   assert.equal(wolf.ability,'Wisdom');assert.equal(wolf.dc,13);
   assert.match(wolf.text,/\bweapon lowered\b/i);assert.doesNotMatch(wolf.text,/\b(torch|maul)\b/i);
+  // A terminal expedition or malformed destination cannot advertise an approach.
+  const eligible=expedition(29);
+  const room={ix:7,foes:['goblin']};
+  Object.defineProperty(eligible,'next',{configurable:true,value:room});
+  eligible.active=()=>null;
+  assert.equal(eligible.approach().name,'Bluff the sentry');
+  for(const flag of ['dead','won']){
+    eligible.s[flag]=true;
+    assert.equal(eligible.approach(),null,'Terminal expedition must not offer an approach');
+    eligible.s[flag]=false;
+  }
+  for(const foes of [null,undefined,'goblin',{},[]]){
+    Object.defineProperty(eligible,'next',{configurable:true,value:{ix:7,foes}});
+    assert.equal(eligible.approach(),null,'Malformed destination must not offer an approach');
+  }
   for(const pass of [true,false]){
     const g=expedition(29);
     g.act('use');g.act('use');
