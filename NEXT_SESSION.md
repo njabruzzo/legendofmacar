@@ -1,6 +1,6 @@
 # Resume development
 
-Barrel and patrol · codex/barrel-approach on 3bf25fb. In Ruby Den, look down at the cask while the swarm is visible through the passage. Search should appear beside Approach. Look above the barrel to keep only Divert the swarm. Check a repeat tap after the single room roll.
+Barrel and patrol · codex/barrel-approach on 3bf25fb. In Ruby Den, look down at the cask while the swarm is visible through the passage. Search should appear beside Approach. Check the far lid and crouched near foot, then look above the barrel to keep only Divert the swarm. Check a repeat tap after the single room roll.
 
 Tools beside a patrol · codex/tool-approach on 83fc6da. In Floor II East Goblins after clearing the room, aim at the pick with the patrol in the doorway. Search and Approach should both be available. Search once with E or a tap, then B or Approach should still offer Imitate the king. Keep the encounter alone when aiming off the tools.
 

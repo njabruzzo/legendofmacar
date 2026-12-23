@@ -73,3 +73,22 @@ test('Crouched rear aim clears the rim until Macar looks down',async()=>{
   assert.deepEqual([...g.floor.searched],[4]);
   assert.equal(g.approach()?.ix,10);
 });
+
+for(const [sneak,hit,miss] of [[false,-.097,-.085],[true,-.43,-.47]]){
+  test('The Ruby Den barrel follows its visible '+(sneak?'lower face':'lid')+' beside the patrol',async()=>{
+    const {game:g}=await boot();
+    g.rng=()=>.5;
+    g.floor.lever=true;g.travel(2);
+    g.s.ix=4;
+    if(g.hostile(g.room))g.passUnseen(4);
+    // The standing ray crosses wood at 1.240 m, the crouched ray at .062 m.
+    // At the centre of the cask both are already beyond its vertical bounds.
+    g.sneak=sneak;
+    Object.assign(g.p,{x:1.63,y:44.955255888,yaw:.373698776,pitch:miss});
+    assert.equal(g.approach()?.ix,10);
+    assert.equal(g.nearby(),null);
+    g.p.pitch=hit;
+    assert.equal(g.approach()?.ix,10);
+    assert.equal(g.nearby()?.act,'barrel');
+  });
+}
