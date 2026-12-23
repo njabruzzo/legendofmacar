@@ -1741,12 +1741,12 @@
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
     }
-    aimedDistantProp(prop){
+    aimedDistantProp(prop,limit=4){
       const p=this.p,d=dist(p,prop);
-      return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
+      return d>2.4&&d<=limit&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
     }
     distantHourglass(){
-      return this.area.hourglasses?.some(o=>this.p.y>o.y&&this.aimedDistantProp(o))&&
+      return this.area.hourglasses?.some(o=>this.p.y>o.y&&this.aimedDistantProp(o,6))&&
         !this.interactionGuarded('hourglass');
     }
     distantSupply(){

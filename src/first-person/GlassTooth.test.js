@@ -44,6 +44,15 @@ for(const coarse of [false,true])test('King Hall · read the glass without takin
   assert(!modal.open);
   assert.equal(g.s.bag.gp,gold);
   assert.equal(g.s.xp,xp);
+  // The opposite jamb is farther than the usual four-metre supply hint.
+  Object.assign(g.p,{x:49.34,y:13.43});
+  face(g.area.hourglasses[0]);
+  frame(100);
+  assert.match(elements.hint.innerHTML,/Move closer to read the hourglass/);
+  use();
+  assert.equal(g.s.bag.gp,gold);
+  assert.equal(g.s.xp,xp);
+  g.p.x=49.51;
   g.p.y=12.96;
   face(tooth);
   frame(100);
