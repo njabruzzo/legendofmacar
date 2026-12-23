@@ -200,7 +200,7 @@
     }
     if(g.rearEntrance)g.openingView=g.behindMacar;
   }
-  function resume(){
+  function resume(onLoad){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
@@ -248,7 +248,7 @@
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
     g=restored||startExpedition();
-    applyCamera(restored?selected:null);
+    onLoad?.(restored?selected:null);
     selectRetry(selected,fromCheckpoint,safe);
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
@@ -3221,7 +3221,7 @@
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
     loadingAssets=false;
     V.prepare();
-    const recovery=resume();
+    const recovery=resume(applyCamera);
     // Let the player read an imminent melee warning on first paint.
     // Pause the whole simulation once, without extending the saved attack.
     const threat=g.incoming();
