@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-22T19:28:26+00:00",
+  "checked_at": "2026-12-23T19:09:10+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-22T19:28:26+00:00",
-      "last_success_at": "2026-12-22T19:28:26+00:00",
+      "checked_at": "2026-12-23T19:09:10+00:00",
+      "last_success_at": "2026-12-23T19:09:10+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-22T19:28:26+00:00",
-      "last_success_at": "2026-12-22T19:28:26+00:00",
+      "checked_at": "2026-12-23T19:09:10+00:00",
+      "last_success_at": "2026-12-23T19:09:10+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -279,10 +279,18 @@
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-22T19:28:26+00:00",
-      "last_success_at": "2026-12-22T19:28:26+00:00",
+      "checked_at": "2026-12-23T19:09:10+00:00",
+      "last_success_at": "2026-12-23T19:09:10+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-b6dfe6e4966ba3ffd72a",
+          "category": "natural",
+          "title": "Landslide kills at least 23 in Peru as El Niño brings heavy rains",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQZ1NwRm01eXY1c0xIME9SUHRoQU5kQ2dha25VT25ianJ5YkJDNUNhLWhXaDFUcmd5elI0LTdyM2lYWlVCcXN5VTRPdUI2NUdCclZnQjJHb18xeHEwWUhfS3ZGV2VRaG9NQ2NKOS1ueHdXdTFjVjR2c003RHRJOXBxaHp4REFXbWFpMXZkV1UtWk40M2xEU3c?oc=5",
+          "indexed_date": "2026-12-23",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-d4e3e2aceda05ca589a8",
           "category": "natural",
@@ -407,7 +415,7 @@
           "id": "ap-google-593b613fe1aca4f2ca0d",
           "category": "natural",
           "title": "Moderate earthquake in Venezuela sends residents reeling from June quakes into the streets",
-          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYUNlb1dYc19LdGlSS2NZbFNVQVZRaHk0V0hKN0prUlcxQkhzZDZManFxWDVDbkJ5M3paZ05rMy1TV09DeVF0bEo0aTJvMG5CSGVySl8zN3B4RlJHRVVSRGI3WEtBRjJ6clVhSGpoakVYTDNtMU1QYXU3bkhnTjVXQjg1NVNBY1BOOF94RjIxLWRNbWc?oc=5",
+          "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxOal8wQjJkbXNuQV9UMHV3UjZJcDI0WTk4LWUzQkJiVXBkYkRsU1cxMzVtdFJIRHF4RHFKNC1GV3RkUDRXNUpock9Jam9ORkVSdFpuTzdwTEJya3FNdDQ2eGZUWEI1S3ZNaVgzR3BwR3JiRlhmT3AtMzNZM2ZIWjh3d0VfTGNRSURFeXUwWlU3aUdmaUNCVmo1ZlFOT2dQVXdFblgtMTVEZ283SUsybjBVdDVlelA5QkcyZjRuTUZiUjZJdTlvWWRHY0l0MjAyRm9DT3htSllQQkNqNFRZTzdEMTBB?oc=5",
           "indexed_date": "2026-12-10",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
@@ -805,7 +813,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 12,
+      "returned_this_check": 13,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
