@@ -364,7 +364,8 @@
     }
   }
   function soundscape(){
-    if(document.hidden||!air||!g||!opts.sound||sound?.state==='closed')return;
+    // The device clock is frozen during interruptions. Do not queue stale ambient cues.
+    if(document.hidden||!air||!g||!opts.sound||sound?.state!=='running')return;
     try{
       const a=g.area,secret=a.secret&&!g.floor.open[a.ix]?a.secret:null;
       const distance=secret?dist(g.p,secret):10;
