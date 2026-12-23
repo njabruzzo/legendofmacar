@@ -594,7 +594,7 @@
     // before pointerup. Its native click may arrive after play resumes.
     if(mouse.promptTap)rememberTouch(mouse.promptTap.id);
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.restTap=null;mouse.rearTap=null;
+    mouse.track=null;mouse.restTap=null;mouse.rearTap=null;mouse.rearClick=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -2604,6 +2604,14 @@
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    // Replacing the prompt can restart the native click count at one.
+    const prior=mouse.rearClick;
+    mouse.rearClick=null;
+    if(cmd==='use'&&e.detail&&e.pointerType==='mouse'&&e.button===0){
+      if(prior&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12&&rapidRearUse(prior,e))return;
+      mouse.rearClick=commitUse(e,()=>activateButton(b));
+      return;
+    }
     // Enter or Space activates a focused button through a native click.
     // The replacement prompt can lose focus before the second keydown.
     if(cmd==='use'&&e.detail===0&&b.matches?.('button[data-cmd]:focus-visible')){
@@ -2639,6 +2647,7 @@
     return null;
   }
   function keyboardUse(e,activate){
+    mouse.rearClick=null;
     const prior=rearKey;
     rearKey=null;
     if(!rapidRearUse(prior,e))rearKey=commitUse(e,activate);
@@ -2797,6 +2806,7 @@
     mouse.padTap=null;
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
+    if(e.pointerType!=='mouse'||e.button!==0||cmd!=='use')mouse.rearClick=null;
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
     else if(cmd==='use'){
       mouse.touchUsePending=true;
