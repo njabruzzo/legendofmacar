@@ -2038,7 +2038,7 @@
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
       if(best&&!canInspect)return best;
-      const crystal=this.crystalInReach(aimed);
+      const crystal=this.crystalInReach(aimed,!best);
       if(best)return crystal||secretFallback();
       if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
@@ -2051,7 +2051,10 @@
       if(!pillar)return crystal;
       const anchor=forkAnchor(pillar),shaft=error(pillar),fork=error(anchor);
       if((shaft<.15||fork<.1)&&(!crystal||Math.min(shaft,fork)<error(crystal))&&
-          this.canReachProp(pillar,fork<.1?anchor:pillar)&&!this.approach()){
+          this.canReachProp(pillar,fork<.1?anchor:pillar)){
+        // The sounding fork is mounted above and to one side of the shaft.
+        if(this.approach()&&!(shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h))&&
+           !(fork<.1&&this.sightsStone(anchor,fork,.86*pillar.h,1.48*pillar.h)))return crystal;
         return {...pillar,ix,act:'stone',label:'Sound the pillar'};
       }
       return crystal;
@@ -2060,9 +2063,19 @@
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
       return stand&&!this.approach()?{...stand,ix:this.s.ix,act:'candle',label:'Read the flames'}:null;
     }
-    crystalInReach(aimed){
+    sightsStone(target,offset,low,high){
+      const z=this.sightAt(dist(this.p,target)*Math.cos(offset)).height-this.area.z;
+      return z>=low&&z<=high;
+    }
+    crystalInReach(aimed,sharePatrol=false){
       const crystal=this.area.crystals?.find(c=>aimed(c)&&this.canReachProp(c));
-      return crystal&&!this.approach()?{...crystal,ix:this.s.ix,act:'stone',label:'Sound the stone'}:null;
+      if(!crystal)return null;
+      if(this.approach()){
+        // Keep distant encounters alone outside the glowing cluster.
+        const offset=Math.abs(angle(bearing(this.p,crystal)-this.p.yaw));
+        if(!sharePatrol||offset>=.15||!this.sightsStone(crystal,offset,0,1.5))return null;
+      }
+      return {...crystal,ix:this.s.ix,act:'stone',label:'Sound the stone'};
     }
     // Count connected passages, including unexplored rooms. Equal distances
     // resolve in compass order. Reading a clue never reveals or opens a room.
