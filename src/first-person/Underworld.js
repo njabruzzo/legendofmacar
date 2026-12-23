@@ -1860,9 +1860,13 @@
       // The King's arch shares its sightlines with a barrel and a candle.
       // Let assisted props win only when aimed closer than the inlaid glass.
       let glass;
-      if(!best&&this.area.hourglasses){
+      if(this.area.hourglasses&&(!best||best.act==='tooth'&&!lateral)){
         const mark=this.area.hourglasses.find(o=>p.y>o.y&&error(o)<.15&&this.canReachProp(o));
-        if(mark&&!this.interactionGuarded('hourglass')&&!this.approach())glass=mark;
+        if(mark&&!this.interactionGuarded('hourglass')&&!this.approach()){
+          glass={...mark,ix,act:'hourglass',label:'Read the hourglass'};
+          // A tooth behind Macar should never charge him for reading the glass.
+          if(best)return glass;
+        }
       }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
@@ -1932,7 +1936,7 @@
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed);
       if(best)return crystal||secretFallback();
-      if(glass)return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
+      if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
       if(this.s.n===1&&ix===0&&!crystal&&!pillar){

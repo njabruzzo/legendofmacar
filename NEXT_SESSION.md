@@ -1,5 +1,7 @@
 # Resume development
 
+King Hall · codex/king-glass-tooth on bcbb7fce. Stand between the right hourglass and the Electrum Tooth altar. Read the glass, check that gold and XP stay unchanged, then turn to take the tooth. Repeat on physical touch controls.
+
 Dragon Lair · codex/face-landmark on 452f3706. Look toward the Holy Anvil from the north seal and from inside its open vault. Use should show the approach hint and leave the secret alone. Turn back to open the seal and collect the treasure. Repeat at Ogre Cave and Strongroom, then verify physical touch controls.
 
 South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. From five metres at North Web, look up from the bones to see the pixie approach hint. Check the same turn at the eggs on IV and ore on VII, then repeat on physical touch hardware.

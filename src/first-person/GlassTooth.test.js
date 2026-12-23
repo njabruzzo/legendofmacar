@@ -1,0 +1,47 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true])test('King Hall · read the glass without taking the tooth behind Macar, touch='+coarse,async()=>{
+  const {game:g,frame,elements,listeners}=await boot({coarse});
+  const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd,arg:''}})},detail:1});
+  const use=()=>coarse?click('use'):listeners.keydown({key:'e',preventDefault(){}});
+  g.floor.lever=true;
+  g.travel(2);
+  g.s.ix=g.goblinKing.ix;
+  for(const m of g.mobs)if(m.ix===g.s.ix)m.hp=0;
+  g.cleanup();
+  const glass=g.area.hourglasses[1],tooth=g.items.find(o=>o.ix===g.s.ix&&o.act==='tooth');
+  const face=o=>g.p.yaw=Math.atan2(o.x-g.p.x,g.p.y-o.y);
+  const {prompt,modal}=elements;
+  const gold=g.s.bag.gp,xp=g.s.xp;
+  Object.assign(g.p,{x:49.51,y:12.96,pitch:0});
+  assert(g.world.free(g.p.x,g.p.y,.32));
+  face(tooth);
+  frame(100);
+  assert.match(prompt.innerHTML,/Take the tooth/);
+  face(glass);
+  use(); // Turning between frames should only refresh the old prompt.
+  assert.match(prompt.innerHTML,/Read the hourglass/);
+  assert(!modal.open);
+  frame(100);
+  use();
+  assert(modal.open);
+  assert.match(modal.innerHTML,/Hourglass Vault/);
+  assert.equal(g.s.bag.gp,gold);
+  assert.equal(g.s.xp,xp);
+  assert(!g.s.found.includes('grond_tooth_electrum_2'));
+  click('close');
+  g.p.y=12.97;
+  face(glass);
+  assert(!g.canReachProp(glass));
+  assert.equal(g.nearby().act,'tooth');
+  g.p.y=12.96;
+  face(tooth);
+  frame(100);
+  use();
+  assert.equal(g.s.bag.gp,gold-1);
+  assert.equal(g.s.xp,xp+500);
+  assert(g.s.found.includes('grond_tooth_electrum_2'));
+});
