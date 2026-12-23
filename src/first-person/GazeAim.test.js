@@ -106,3 +106,33 @@ for(const coarse of [false,true])test('Cover blocks the blink shot until Macar s
   assert.equal(g.aim(g.runeReach),eye);
   assert.match(elements.hint.innerHTML,/Eye shut · Cast now/);
 });
+
+for(const coarse of [false,true])test('A blink respects the duergar lock and incoming ray, touch='+coarse,async()=>{
+  const {game:g,elements,frame}=await boot({coarse});
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  const eye=g.tyrant,guard=g.mobs.find(m=>m.ix===eye.ix&&m.key==='duergar');
+  g.s.ix=eye.ix;
+  Object.assign(g.p,{x:guard.x,y:guard.y+2.6,yaw:0,pitch:1.05});
+  g.alert(eye.ix);
+  g.setGaze(eye,false);
+  g.tick=()=>{};
+  g.toggleLock();
+  const hint=()=>{frame(90);return elements.hint.innerHTML;};
+  assert.equal(g.locked,guard);
+  assert.equal(g.runeTarget(),null);
+  assert.match(hint(),/Eye shut · Tracking · Wait to cast/);
+  g.shots=[{x:g.p.x,y:g.p.y-1,z:1,vx:0,vy:5,life:1,owner:eye}];
+  assert.match(hint(),/Eye shut · Block or dodge/);
+  g.shots=[];
+  for(let i=0;i<18;i++)g.track(.02);
+  assert.equal(g.runeTarget(),guard);
+  assert.match(hint(),/Eye shut · Cast now/);
+  // Back through the south passage, beyond rune reach but still in lock range.
+  Object.assign(g.p,{x:15,y:15});
+  g.s.ix=g.world.cell(15,15).ix;
+  assert(g.world.free(15,15,.32)&&g.world.clear(g.p,guard));
+  g.track(.02);
+  assert.equal(g.locked,guard);
+  assert.equal(g.runeTarget(),null);
+  assert.match(hint(),/Eye shut · Move within 14 m/);
+});

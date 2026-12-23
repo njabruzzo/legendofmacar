@@ -717,6 +717,9 @@
     if(!g.s.focus)return 'Land a hit or block to restore a rune';
     if(g.strikeDelay)return opening+' · Recovering';
     if(aimedRune())return opening+' · Cast now';
+    // A lock can follow an escort while the Eye blinks.
+    if(g.locked?.hp>0)return opening+(dist(g.p,g.locked)>g.runeReach?
+      ' · Move within '+g.runeReach+' m':' · Tracking · Wait to cast');
     const sector=Math.round(angle(bearing(g.p,g.tyrant)-g.p.yaw)*4/Math.PI);
     const distance=dist(g.p,g.tyrant);
     if(sector===0&&distance<=g.runeReach){
