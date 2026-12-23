@@ -149,3 +149,12 @@ for(const sneak of [false,true]){
     checkAim(pose);
   }
 }
+
+// A newly loaded View may still receive an older Expedition from the cache.
+const cached=fresh();
+cached.rearViewClear=undefined;
+for(const sneak of [false,true]){
+  cached.sneak=sneak;
+  assert.ok(checkAim(cached)>.045);
+  assert.equal(rearView(cached,{...cached.p,z:cached.eyeZ,pitch:-.2}),null);
+}
