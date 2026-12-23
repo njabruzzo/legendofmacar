@@ -61,3 +61,21 @@ for(const coarse of [false,true])test('King Hall · read the glass without takin
   assert.equal(g.s.xp,xp+500);
   assert(g.s.found.includes(g.data.quest.id));
 });
+
+test('King Hall · distant glass keeps more closely aimed altar and barrel hints',async()=>{
+  const {game:g,frame,elements}=await boot();
+  g.floor.lever=true;
+  g.travel(2);
+  g.s.ix=g.goblinKing.ix;
+  for(const m of g.mobs)if(m.ix===g.s.ix)m.hp=0;
+  g.cleanup();
+  for(const [x,y,yaw,hint] of [
+    [49.81,16.56,-.1237953,/Move closer to take the tooth/],
+    [50.81,15.66,-.01735184,/Move closer to search supplies/],
+    [51.36,16.11,-.24925214,/Move closer to read the hourglass/]
+  ]){
+    Object.assign(g.p,{x,y,yaw,pitch:0});
+    frame(100);
+    assert.match(elements.hint.innerHTML,hint);
+  }
+});

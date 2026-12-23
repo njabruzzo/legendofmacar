@@ -1746,8 +1746,15 @@
       return d>2.4&&d<=limit&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
     }
     distantHourglass(){
-      return this.area.hourglasses?.some(o=>this.p.y>o.y&&this.aimedDistantProp(o,6))&&
-        !this.interactionGuarded('hourglass');
+      const {hourglasses,anchor,props}=this.area,p=this.p;
+      const glass=hourglasses?.find(o=>p.y>o.y&&this.aimedDistantProp(o,6));
+      if(!glass||this.interactionGuarded('hourglass'))return false;
+      // Keep a better aimed altar or barrel hint when the sightlines overlap.
+      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      const aim=error(glass);
+      if(this.distantLandmark()&&error(anchor)<=aim)return false;
+      return !props.some(o=>o.name==='Barrel'&&error(o)<=aim&&
+        (this.canReachProp(o)||this.aimedDistantProp(o)));
     }
     distantSupply(){
       const {tools,props}=this.area;
