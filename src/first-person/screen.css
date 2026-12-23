@@ -918,6 +918,14 @@ dialog.speech{width:min(570px,94vw)}
     #game.behind.touch:not(.battle) #compass{top:var(--dial-top)}
     #game.behind.touch:not(.battle) #compass .bearing{line-height:1}
     #game.behind.touch:not(.battle) #quest{line-height:1;letter-spacing:0}
+    /* Let transient messages use the objective row until they fade. */
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child) + #notice:not(.arrival){
+      grid-row:2;margin-top:2px;padding:1px 5px;line-height:1.06
+    }
+    #game.behind.touch:not(.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child):has(#notice:not([hidden],.arrival)) #party{grid-row:2}
+    #game.behind.touch:not(.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child):has(#notice:not([hidden],.arrival)) #quest{
+      visibility:hidden
+    }
     #game.behind.touch:not(.battle) #party{margin-top:2px}
   }
   /* Taller screens have space above Macar, below the arrival story. */

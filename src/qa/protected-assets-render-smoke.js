@@ -585,6 +585,21 @@ async function checkBehindAwakening(p,vp){
               throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
             if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
               throw Error('Obstructed Awaken at 125% text size on '+size);
+            if(innerWidth>=360&&innerWidth<=430&&innerHeight>=568&&innerHeight<640){
+              arrival.className='';
+              for(const message of [
+                'Two quick knocks. One slow. Only stone answers. Turn back and awaken Pordum.',
+                'Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.'
+              ]){
+                arrival.firstElementChild.textContent=message;
+                const notice=arrival.getBoundingClientRect(),action=use.getBoundingClientRect();
+                if(!notice.height||notice.bottom>=action.top||arrival.scrollHeight>arrival.clientHeight+1||
+                   !use.contains(document.elementFromPoint(action.x+action.width/2,action.y+action.height/2)))
+                  throw Error('Notice crowded against Awaken on '+size+' '+message);
+              }
+              arrival.className='arrival';
+              arrival.firstElementChild.textContent=MacarFirst.opening;
+            }
             for(const value of [startingHP,'108 / 108','116 / 116']){
               hp.textContent=value;
               range.selectNodeContents(hp);
