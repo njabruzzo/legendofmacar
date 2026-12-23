@@ -1,5 +1,7 @@
 # Resume development
 
+Deep Seam · codex/lateral-crystal on c7a4e17f. Stand beside the west seal and aim at the blue crystal. Sound the stone should leave the vault closed and XP unchanged. Turn to the seal to open the vault. Repeat with touch.
+
 South entrance · codex/south-knock-hint on c7a4e17f. Turn south from the starting position. Check the approach hint, walk forward until Knock on the beam appears, then listen for the reply. Confirm the entrance stays sealed and turn north to find the fallen company. Repeat on a phone.
 
 Short portrait · codex/short-awaken on c7a4e17f. At 360×568 and 375×600 Behind Macar, check that Awaken clears the four companions while crouched. Repeat at 125% text with a 44px top inset. Check that the story clears the objective and that turning leaves the compass in place. Verify on physical touch hardware.
