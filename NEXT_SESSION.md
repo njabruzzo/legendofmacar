@@ -1,5 +1,7 @@
 # Resume development
 
+Warren Shaman · codex/downward-bones on bcbb7fce. After clearing II room 21, look down at the pile from (45.31,35.10). Examine bones must leave the distant plate armed. Turn toward the plate to Disarm. Repeat crouched, standing and after the keyboard protection merge.
+
 Rapid keyboard Use · codex/rapid-key-use on bcbb7fce. Draw from the brazier in VI Beetle North or search the barrel in VII Xorn West, then press E or Enter again, or double-click Use within 250 ms. The plate beside Macar should stay armed. A third press or turning to face it must still disarm. Check mouse, keyboard and touch separately after the Chief renderer refresh.
 
 Dragon Lair · codex/face-landmark on 452f3706. Look toward the Holy Anvil from the north seal and from inside its open vault. Use should show the approach hint and leave the secret alone. Turn back to open the seal and collect the treasure. Repeat at Ogre Cave and Strongroom, then verify physical touch controls.
