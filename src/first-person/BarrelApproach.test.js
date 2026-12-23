@@ -92,3 +92,24 @@ for(const [sneak,hit,miss] of [[false,-.097,-.085],[true,-.43,-.47]]){
     assert.equal(g.nearby()?.act,'barrel');
   });
 }
+
+test('Short landscape keeps the crouch hint clear of Search and Approach',async()=>{
+  const {game:g,frame,listeners,elements:{prompt,hint}}=await boot({
+    coarse:true,audio:{innerWidth:568,innerHeight:320}
+  });
+  g.rng=()=>.5;
+  g.floor.lever=true;g.travel(2);
+  g.s.ix=4;
+  Object.assign(g.p,{x:1.63,y:44.955255888,yaw:.373698776,pitch:-.35});
+  listeners.keydown({key:'c',preventDefault(){}});
+  frame(16);frame(16);
+  assert(g.sneak);
+  assert.match(prompt.innerHTML,/aria-label="Search supplies"/);
+  assert.match(prompt.innerHTML,/data-cmd="approach"/);
+  assert.doesNotMatch(hint.innerHTML,/Moving quietly/);
+  g.p.yaw=-Math.PI/2;
+  frame(100);
+  assert(g.sneak);
+  assert.equal(prompt.innerHTML,'');
+  assert.match(hint.innerHTML,/Moving quietly/);
+});

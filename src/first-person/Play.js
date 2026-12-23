@@ -1294,6 +1294,9 @@
       supply?'Move closer to search '+supply:
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
+      // Short phones share the Approach row with passive movement tips.
+      // The stick still signals sneak, and warnings above take precedence.
+      check&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
