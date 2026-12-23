@@ -1,6 +1,6 @@
 # Resume development
 
-Entrance caption · codex/entrance-caption on 87ee930. Start in first person on a short portrait phone with enlarged text. Check that the story clears the two rear helmets and Awaken sits below the four fallen brothers. Turn away and back, then toggle Behind Macar.
+Entrance caption · codex/entrance-caption on 87ee930. Start in first person on a short portrait phone with enlarged text. Check that the story clears the two rear helmets and Awaken sits below the four fallen brothers. Swipe toward Orbo and back while the story is visible, then toggle Behind Macar.
 
 Deep Seam · codex/lateral-crystal on c7a4e17f. Stand beside the west seal and aim at the blue crystal. Sound the stone should leave the vault closed and XP unchanged. Turn to the seal to open the vault. Repeat with touch.
 

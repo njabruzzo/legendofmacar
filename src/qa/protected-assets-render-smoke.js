@@ -532,6 +532,16 @@ async function checkBehindAwakening(p,vp){
                story.bottom>top||button.top<bottom||arrival.scrollHeight>arrival.clientHeight+1||
                !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
               throw Error('First-person opening crowded at '+innerWidth+'×568: '+story.bottom+' / '+button.top);
+            // Turning off Pordum clears the prompt before the story fades.
+            const prompt=use.parentElement,empty=prompt.cloneNode(false);
+            prompt.replaceWith(empty);
+            try{
+              const turned=arrival.getBoundingClientRect();
+              if(!turned.height||turned.height>story.height||turned.bottom>top||arrival.scrollHeight>arrival.clientHeight+1)
+                throw Error('Opening story covers fallen kin after turning at '+innerWidth+'×568: '+turned.bottom);
+            }finally{
+              empty.replaceWith(prompt);
+            }
           }finally{
             style.webkitTextSizeAdjust=adjust;
             arrival.replaceWith(live);
