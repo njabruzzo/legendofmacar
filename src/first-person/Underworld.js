@@ -1771,6 +1771,11 @@
     brazierInReach(){
       return this.floor.spentBraziers?.[this.s.ix]===true?null:this.facingBrazier();
     }
+    bonesInReach(){
+      const pile=this.area.props.find(prop=>prop.name==='Bones');
+      return pile&&dist(this.p,pile)<=2.4&&Math.abs(angle(bearing(this.p,pile)-this.p.yaw))<=.55&&
+        this.world.clear(this.p,pile)?pile:null;
+    }
     nearby(onDistantKin){
       const p=this.p;
       // Collinear bodies can differ by a few rounding bits. Prefer the
@@ -1827,12 +1832,15 @@
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
+      const inspect=pile=>({...pile,ix,act:'remains',label:'Examine bones'});
       if(lateral&&!questFallback&&best.act!=='panel'){
-        // Keep Disarm by default, but don't roll it against a sideways
-        // plate when deliberately drawing from a fire in a clear room.
-        if(best.act==='trap'&&canDraw&&!this.s.combat&&!this.hostile(this.room)){
-          const bowl=this.brazierInReach();
+        // A deliberate look at a fire or bones in a cleared room should
+        // not roll Disarm on a pressure plate beside Macar.
+        if(best.act==='trap'&&!this.s.combat&&!this.hostile(this.room)){
+          const bowl=canDraw&&this.brazierInReach();
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
+          const pile=this.bonesInReach();
+          if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
         }
         return best;
       }
@@ -1891,8 +1899,8 @@
       // Keep the plate available during a fight and when aiming off the pile.
       const canInspect=best&&!rearTrap?best.act==='panel'&&!this.interactionGuarded('panel'):
         !this.s.combat&&!this.hostile(this.room);
-      const pile=canInspect&&this.area.props.find(prop=>prop.name==='Bones');
-      if(pile&&aimed(pile)&&dist(p,pile)<=2.4&&Math.abs(angle(bearing(p,pile)-p.yaw))<=.55&&this.world.clear(p,pile)){
+      const pile=canInspect&&this.bonesInReach();
+      if(pile&&aimed(pile)){
         // The left bowl and bones can line up. Keep level controls usable
         // by yaw alone, but let a deliberate tilt pick the lower target.
         const aimError=(o,height)=>{
@@ -1900,7 +1908,7 @@
           return Math.hypot(angle(bearing(p,o)-p.yaw),Math.min(Math.abs(p.pitch),Math.abs(p.pitch-pitch)));
         };
         if(!fire||aimError(pile,pile.h/2)<=aimError(fire,1.2)){
-          return {...pile,ix,act:'remains',label:'Examine bones'};
+          return inspect(pile);
         }
       }
       if(fire)return drawTarget(fire);
