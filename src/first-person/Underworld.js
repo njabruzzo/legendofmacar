@@ -2098,7 +2098,7 @@
       const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
       if(!item){
         this.message='Move closer and face the object.';
-        if(distantKin||this.approach())return;
+        if(distantKin||this.approach()||this.distantHourglass())return;
         // Both bowls stay visible after their shared rune is spent.
         const spent=f.spentBraziers?.[ix]===true;
         if((spent||this.s.focus===3)&&this.facingBrazier())
