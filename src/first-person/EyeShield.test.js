@@ -105,3 +105,20 @@ test('An eye ray crossing the next blink deadline stays visible unless a dodge c
   g.eyeGaze.remaining=ray.seconds+.01;
   assert.equal(g.incoming(),null,'Shield covers a hit before the blink ends');
 });
+
+test('A shield absorbs the last ray of a blink only if it lasts past impact',async()=>{
+  // At 6.79 m the ray arrives with the blink. Another .55 mm adds .1 ms.
+  for(const [distance,expires,warn] of [[6.79,false,false],[6.79055,false,true],[6.79,true,true]]){
+    const g=await shieldDuringBlink(distance);
+    advance(g,90);
+    assert.equal(g.shots.length,1);
+    if(expires)g.timers.shield=g.eyeGaze.remaining;
+    const hp=g.s.party[0].hp;
+    if(warn)assert(g.incoming()?.spell);
+    else assert.equal(g.incoming(),null);
+    advance(g,11);
+    assert(g.suppressed);
+    assert.equal(g.shots.length,0);
+    assert.equal(g.s.party[0].hp<hp,warn);
+  }
+});

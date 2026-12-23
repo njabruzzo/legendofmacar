@@ -3248,13 +3248,16 @@
       // A blink can end while a strike is winding up or a ray is in flight.
       // Only the dodge is certain to protect Macar past the next opening.
       const shield=this.suppressed?0:this.timers?.shield||0;
-      const protectedUntil=Math.max(this.timers?.evade||0,
-        gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
+      const evade=this.timers?.evade||0;
+      const blink=gaze&&!gaze.open?gaze.remaining:Infinity;
       let best=null;
       const consider=(from,seconds,span,velocity,flight,source=from)=>{
         const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
-        if(beforeExpiry(seconds,protectedUntil))return;
+        // Contact resolves before the Eye reopens on a tie. Shield and dodge
+        // timers themselves must still last beyond the hit.
+        if(beforeExpiry(seconds,evade)||
+            (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
         if(best){
           const delta=seconds-best.seconds;
           if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
