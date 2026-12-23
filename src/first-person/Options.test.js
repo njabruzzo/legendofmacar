@@ -26,3 +26,10 @@ for(const creatures of ['Hybrid','Painted','Prototype'])for(const speed of ['Nor
 assert.equal(options(null,true).quiet,true);
 assert.equal(options(null).creatures,'Hybrid');
 assert.equal(options(null).speed,'Normal');
+
+// Native range inputs default to a step of one. Match the stored value,
+// audible gain and visible percentage after restoring fractional preferences.
+for(const [value,expected] of [[0.49,0],[0.5,1],[42.49,42],[42.5,43],[99.5,100],[-0.5,0],[100.5,100]]){
+  const actual=options({levels:{music:value,ambience:value,effects:value}});
+  assert.deepEqual(actual.levels,{music:expected,ambience:expected,effects:expected});
+}
