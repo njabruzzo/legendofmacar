@@ -1793,6 +1793,10 @@
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
     }
+    distantCandle(){
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o))&&
+        !this.s.combat&&!this.hostile(this.room)&&!this.approach();
+    }
     distantBrazier(){
       return this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b));
     }
@@ -1990,6 +1994,9 @@
         }
       }
       if(fire)return drawTarget(fire);
+      // Direct aim at an unsearched pick should not trigger a plate or
+      // open a seal behind Macar while he is still walking toward the tools.
+      if((rearTrap||best?.act==='panel')&&canInspect&&this.distantSupply()==='tools'&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;

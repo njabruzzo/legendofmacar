@@ -1189,17 +1189,18 @@
     const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
+    const distantCandle=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&!landmark&&!distantFire&&g.distantCandle?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
     // Turning to another blocked object can change the reason Use is unavailable.
     if(useNotice&&!b){
       const reason=distantKin?'reach':fullRunes?'full':blocked?'guarded':usedProp?.brazier?'spent':
         usedProp||searched&&supply?'searched':
-        supply||landmark||distantFire?'reach':null;
+        supply||landmark||distantFire||distantCandle?'reach':null;
       if(reason&&reason!==useNotice)notify('');
     }
     const guardedAltar=blocked==='crown'||blocked==='tooth'||blocked==='ritual'||blocked==='smash';
     const guardedLoot=blocked==='chest'||blocked==='hammer'||blocked==='anvil';
-    if(supply||usedProp||landmark||distantFire||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
+    if(supply||usedProp||landmark||distantFire||distantCandle||guardedLoot||guardedAltar||blocked==='pixie'||blocked==='eggs')approachingTarget=true;
     // A swipe can enter the rune cone and reverse before the next HUD tick.
     // Beyond close acquisition range the displayed unlocked foe is aligned.
     if(b&&!g.locked&&e&&distance>3&&distance<=g.runeReach&&g.runeAligned){
@@ -1292,6 +1293,7 @@
       usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply:
       distantFire?'Move closer to restore a rune':
+      distantCandle?'Move closer to read the flames':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
