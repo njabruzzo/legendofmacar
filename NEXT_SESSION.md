@@ -1,6 +1,6 @@
 # Resume development
 
-South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. Review the North Web approach hint from five metres when bones sit off-axis.
+South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. From five metres at North Web, look up from the bones to see the pixie approach hint. Check the same turn at the eggs on IV and ore on VII, then repeat on physical touch hardware.
 
 Eye lock · codex/eye-lock-cue on 24b3c3f4. During a blink, track the duergar from close range while looking above his head. The cue should follow the lock until Cast now is valid. Check that imminent danger still takes priority and that releasing the lock restores free aim.
 

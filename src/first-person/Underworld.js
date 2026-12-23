@@ -1901,6 +1901,10 @@
         !this.s.combat&&!this.hostile(this.room);
       const pile=canInspect&&this.bonesInReach();
       if(pile&&aimed(pile)){
+        // Looking above the foot of a distant objective should give its
+        // approach hint. Keep direct and downward looks on the bones.
+        if(!best&&error(pile)>=.15&&this.distantLandmark()&&
+            p.pitch>=Math.atan2(this.area.z-this.eyeZ,dist(p,this.area.anchor)))return null;
         // The left bowl and bones can line up. Keep level controls usable
         // by yaw alone, but let a deliberate tilt pick the lower target.
         const aimError=(o,height)=>{
