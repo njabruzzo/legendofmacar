@@ -1827,7 +1827,15 @@
       if(lateral&&!questFallback&&best.act!=='panel')return best;
       if(best?.act==='trap'&&direct&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
-      const aimed=prop=>!best||Math.abs(angle(bearing(p,prop)-p.yaw))<.15;
+      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      // The King's arch shares its sightlines with a barrel and a candle.
+      // Let assisted props win only when aimed closer than the inlaid glass.
+      let glass;
+      if(!best&&this.area.hourglasses){
+        const mark=this.area.hourglasses.find(o=>p.y>o.y&&error(o)<.15&&this.canReachProp(o));
+        if(mark&&!this.interactionGuarded('hourglass')&&!this.approach())glass=mark;
+      }
+      const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
         if(this.s.combat||this.hostile(this.room))return best;
@@ -1892,14 +1900,9 @@
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed);
       if(best)return crystal||best;
-      if(this.area.hourglasses&&!this.interactionGuarded('hourglass')){
-        const glass=this.area.hourglasses.find(o=>p.y>o.y&&
-          Math.abs(angle(bearing(p,o)-p.yaw))<.15&&this.canReachProp(o));
-        if(glass&&!this.approach())return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
-      }
+      if(glass)return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
-      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
       if(this.s.n===1&&ix===0&&!crystal&&!pillar){
         // Centre of the diagonal oak brace on the collapsed south wall.
         const beam={x:this.area.x,y:this.area.y+this.area.size-.14,r:.03};
