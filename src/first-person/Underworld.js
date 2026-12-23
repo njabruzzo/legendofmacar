@@ -1824,7 +1824,18 @@
       // Keep a directly aimed brother. Wider assistance must not wake him
       // when the player is looking straight at supplies in the same room.
       if(diff<useAngle&&(!best.dormant||diff<.15))return best;
-      if(lateral&&!questFallback&&best.act!=='panel')return best;
+      const {focus,ix}=this.s;
+      const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
+      const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
+      if(lateral&&!questFallback&&best.act!=='panel'){
+        // Keep Disarm by default, but don't roll it against a sideways
+        // plate when deliberately drawing from a fire in a clear room.
+        if(best.act==='trap'&&canDraw&&!this.s.combat&&!this.hostile(this.room)){
+          const bowl=this.brazierInReach();
+          if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
+        }
+        return best;
+      }
       if(best?.act==='trap'&&direct&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
@@ -1873,8 +1884,7 @@
         }
         return best;
       }
-      const {focus,ix}=this.s;
-      const bowl=Number.isInteger(focus)&&focus>=0&&focus<3?this.brazierInReach():null;
+      const bowl=canDraw?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
       if(fire&&this.approach())return rearTrap?best:null;
       // A plate behind Macar can yield to bones directly in his sights.
@@ -1893,7 +1903,7 @@
           return {...pile,ix,act:'remains',label:'Examine bones'};
         }
       }
-      if(fire)return {...fire,ix,act:'brazier',label:'Draw one rune'};
+      if(fire)return drawTarget(fire);
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
