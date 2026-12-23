@@ -700,7 +700,7 @@
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search'};
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   function guardBreakHint(){
     const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
@@ -1294,6 +1294,9 @@
       supply?'Move closer to search '+supply:
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
+      // Short phones share the Approach row with passive movement tips.
+      // The stick still signals sneak, and warnings above take precedence.
+      check&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
@@ -2644,7 +2647,7 @@
     const {n,ix}=g.s;
     const act=lastUseTarget?.act;
     const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
-    const patrol=search&&act==='tools'&&g.approach()?.ix;
+    const patrol=search&&g.approach()?.ix;
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
     activate();
     // After Search disappears, Approach can slide under a second tap.

@@ -1740,6 +1740,30 @@
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,aim)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
+    sightAt(distance){
+      if(this.behindMacar){
+        const chase=this.behindCamera();
+        if(this.rearViewClear(chase)){
+          const slope=Math.tan(chase.pitch);
+          return {height:chase.z+(distance+chase.distance)*slope,slope};
+        }
+      }
+      const slope=Math.tan(this.p.pitch);
+      return {height:this.eyeZ+distance*slope,slope};
+    }
+    aimedAtCask(cask,offset){
+      const d=dist(this.p,cask),side=d*Math.sin(offset);
+      if(side>cask.r)return false;
+      const {height,slope}=this.sightAt(d*Math.cos(offset));
+      const z=height-this.area.z;
+      if(z>=0&&z<=cask.h)return true;
+      // The tapered ends are narrower than the hoops. A sloping ray can
+      // meet the far lid or near foot even when it misses the centre plane.
+      const rim=.338*cask.h;
+      if(side>rim)return false;
+      const rise=Math.abs(slope)*Math.sqrt(rim*rim-side*side);
+      return z>=-rise&&z<=cask.h+rise;
+    }
     // Keep the original centre assist. A precise look at either end of the
     // timber can also select it. Only the sightline starts at the rear camera.
     aimedAtBrace(beam,distant){
@@ -1750,11 +1774,7 @@
       const b=southBrace,x=p.x+distance*Math.sin(p.yaw);
       const dx=b.right-b.left,dz=b.low-b.high,u=x-beam.x-b.left;
       if(u < -b.halfWidth||u>dx+b.halfWidth)return false;
-      let height=this.eyeZ+distance*Math.tan(p.pitch);
-      if(this.behindMacar){
-        const chase=this.behindCamera();
-        if(this.rearViewClear(chase))height=chase.z+(distance+chase.distance)*Math.tan(chase.pitch);
-      }
+      const {height}=this.sightAt(distance);
       const v=height-this.area.z-b.high,length2=dx*dx+dz*dz;
       const along=u*dx+v*dz,across=u*dz-v*dx;
       if(along<0||along>length2||across*across>b.halfWidth*b.halfWidth*length2)return false;
@@ -1941,9 +1961,13 @@
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
           return {...tools,act:'tools',label:'Search tools'};
         }
-        const cask=this.area.props.find(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
-        if(cask){
-          if(this.approach())return best;
+        for(const cask of this.area.props){
+          if(cask.name!=='Barrel'||!this.canReachProp(cask)||!aimed(cask))continue;
+          // Keep the patrol alone when looking over or past the barrel.
+          if(this.approach()){
+            if(best||this.hostile(this.room))return best;
+            if(!this.aimedAtCask(cask,error(cask)))continue;
+          }
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
