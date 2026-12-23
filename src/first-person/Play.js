@@ -1178,11 +1178,12 @@
     const inspect=!b&&!interact&&!check;
     const spent=inspect&&g.floor.spentBraziers?.[s.ix]===true;
     const searched=inspect&&g.floor.searched.includes(s.ix);
-    const usedProp=(spent||searched)&&g.area.props.find(prop=>
+    const glass=inspect&&!distantKin&&g.distantHourglass?.();
+    const usedProp=!glass&&(spent||searched)&&g.area.props.find(prop=>
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    const landmark=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
+    const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const blocked=landmark&&g.interactionGuarded(landmark)?landmark:guarded&&!check&&interact.act;
@@ -1270,6 +1271,7 @@
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
+      landmark==='hourglass'?'Move closer to read the hourglass':
       landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
       landmark==='smash'?'Move closer to the prepared altar':
       landmark==='hammer'?'Move closer to claim the Holy Hammer':

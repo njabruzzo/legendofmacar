@@ -1745,6 +1745,10 @@
       const p=this.p,d=dist(p,prop);
       return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
     }
+    distantHourglass(){
+      return this.area.hourglasses?.some(o=>this.p.y>o.y&&this.aimedDistantProp(o))&&
+        !this.interactionGuarded('hourglass');
+    }
     distantSupply(){
       const {tools,props}=this.area;
       // The pick disappears after searching, but the barrels remain.
@@ -1902,7 +1906,8 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
-          if((spentBarrel||this.distantSupply())&&!this.approach())return null;
+          const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
+          if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
         return best;
       }
