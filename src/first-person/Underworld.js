@@ -253,6 +253,8 @@
         for(const x of [-k,k])for(const y of [-k,k])a.posts.push({x:a.x+x,y:a.y+y,r:hall ? .54:.4});
       }
       a.props=[];
+      // Centre of the diagonal oak brace on the collapsed south wall.
+      if(n===1&&ix===0)a.southBeam={x:a.x,y:a.y+size-.14,r:.03};
       // The King’s escape arch faces north. Keep the read targets on the
       // inlaid glass, inset from the wall, outside the walking lane.
       if(n===2&&r.id==='king-hall'&&g.rooms[exits[0]]?.id==='hourglass-vault'){
@@ -1733,6 +1735,8 @@
     }
     distantLandmark(){
       // Identify a visible landmark without extending Use.
+      const beam=this.area.southBeam;
+      if(beam&&this.aimedDistantProp(beam))return 'beam';
       // The Chapel holds a tooth after either choice about the crown.
       if(!guidedLandmarks.has(this.room.action))return null;
       const act=this.active();
@@ -1968,11 +1972,9 @@
       if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
-      if(this.s.n===1&&ix===0&&!crystal&&!pillar){
-        // Centre of the diagonal oak brace on the collapsed south wall.
-        const beam={x:this.area.x,y:this.area.y+this.area.size-.14,r:.03};
-        if(this.canReachProp(beam)&&!this.approach())
-          return {...beam,ix,act:'beam',label:'Knock on the beam'};
+      const beam=this.area.southBeam;
+      if(beam&&!crystal&&!pillar&&this.canReachProp(beam)&&!this.approach()){
+        return {...beam,ix,act:'beam',label:'Knock on the beam'};
       }
       if(!pillar)return crystal;
       const anchor=forkAnchor(pillar),shaft=error(pillar),fork=error(anchor);

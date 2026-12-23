@@ -1274,6 +1274,7 @@
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
+      landmark==='beam'?'Move closer to knock on the beam':
       landmark==='hourglass'?'Move closer to read the hourglass':
       landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
       landmark==='smash'?'Move closer to the prepared altar':
