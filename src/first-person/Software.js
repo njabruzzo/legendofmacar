@@ -214,7 +214,8 @@
       masonry(scene);
       for(const group of animated)if(texels(group.key).kind<3)batch(group);
       let first=true;
-      for(const group of animated)if(texels(group.key).kind===5){
+      // Fully faded spirits must not overwrite visible color or depth.
+      for(const group of animated)if(group.opacity!==0&&texels(group.key).kind===5){
         if(first){backdrop??=new Uint8ClampedArray(rgba.length);backdrop.set(rgba);first=false;}
         batch(group);
       }

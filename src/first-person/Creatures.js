@@ -284,8 +284,10 @@
     const {mat,stride,tri,xyz,bone,weight}=model;
     const coat=model.coat??=markings(model,spec);
     let buf=buffers.get(m);
-    if(!buf){
-      buf={points:new Float32Array(xyz.length),palette:new Float32Array(stride),
+    // A repaired or replaced creature key may use a different mesh, palette,
+    // or tint. Never reuse the preceding variant's buffers or pose cache.
+    if(!buf||buf.key!==m.key){
+      buf={key:m.key,points:new Float32Array(xyz.length),palette:new Float32Array(stride),
         batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
       if(model.fangSockets)buf.batch.fangs=model.fangSockets.map(()=>({}));
       buffers.set(m,buf);
