@@ -68,3 +68,50 @@ test('Landscape keeps the usual horizontal scale at the entrance',async()=>{
   const {game:g}=await boot();
   checkScale(viewport(1280,720)(g).camera,1280,720,.93);
 });
+
+for(const sneak of [false,true])test('Rear entrance clears the four brothers and preserves aim, crouched='+sneak,async()=>{
+  const {game:g,listeners}=await boot({coarse:true,localStorage:{
+    getItem:k=>k.endsWith('.options')?'{"behindMacar":true}':null,setItem(){}
+  }});
+  g.sneak=sneak;
+  const render=viewport(320,800),saved=JSON.stringify(g.s);
+  const toggle=()=>listeners.keydown({key:'o',preventDefault(){}});
+  assert(g.behindMacar);
+  const {camera,live}=render(g);
+  checkScale(camera,320,800,2);
+  const boom=g.behindCamera();
+  assert(Math.abs(camera.eye[2]-boom.z-.65)<1e-8);
+  const bodies=live.filter(o=>o.settled&&["pordoom","fendur","orbo","talpor"].includes(o.key));
+  assert.equal(new Set(bodies.map(o=>o.key)).size,4);
+  for(const {key,data} of bodies)for(let i=0;i<data.length;i+=8){
+    const dot=axis=>axis.reduce((sum,v,k)=>sum+v*(data[i+k]-camera.eye[k]),0);
+    const depth=dot(camera.forward);
+    assert(depth>0&&Math.abs(camera.scale[0]*dot(camera.right))<=depth,key+' outside the frame');
+    assert(Math.abs(camera.scale[1]*dot(camera.up))<=depth);
+  }
+  toggle();
+  checkScale(render(g).camera,320,800,1.2);
+  assert.equal(g.nearby().act,'pordoom');
+  toggle();
+  assert.equal(JSON.stringify(g.s),saved);
+  let previous=1,wasRear=true;
+  for(let i=0;i<=35;i++){
+    g.p.pitch=-i/100;
+    const {eye,forward}=render(g).camera;
+    const isRear=eye[1]>g.p.y;
+    if(wasRear===isRear)assert(forward[2]<previous,'Downward look must not reverse');
+    else assert(wasRear&&i>=27&&i<=30,'Fall back once before the helmet covers the target');
+    wasRear=isRear;
+    previous=forward[2];
+    const depth=3.5+eye[1]-g.p.y;
+    assert(Math.abs(eye[2]-depth*forward[2]/forward[1]-g.eyeZ-3.5*Math.tan(g.p.pitch))<1e-6);
+  }
+  assert(!wasRear);
+  g.p.pitch=0;
+  for(const pace of [1.5,3]){
+    g.pace=pace;
+    const frame=render(g).camera;
+    assert(Math.abs(frame.eye[2]-boom.z-.65*(1-pace/3))<1e-8);
+    checkScale(frame,320,800,2+.2*pace/3);
+  }
+});

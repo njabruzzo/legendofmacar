@@ -1,5 +1,7 @@
 # Resume development
 
+Opening view · codex/opening-rear-frame on 771bc905. Start with Behind Macar enabled. Check all four fallen companions and the Awaken prompt in portrait and landscape. Toggle to first person before moving, then walk three metres and verify ordinary aim. Check downward fallback, crouch and restored saves on physical hardware.
+
 King Hall · codex/king-glass-tooth on bcbb7fce. Stand between the right hourglass and the Electrum Tooth altar. Read the glass, check that gold and XP stay unchanged, then turn to take the tooth. Repeat on physical touch controls.
 
 Warren Shaman · codex/downward-bones on bcbb7fce. After clearing II room 21, look down at the pile from (45.31,35.10). Examine bones must leave the distant plate armed. Turn toward the plate to Disarm. Repeat crouched, standing and after the keyboard protection merge.

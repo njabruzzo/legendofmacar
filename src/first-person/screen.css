@@ -924,6 +924,15 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Keep the lone awakening action above the opening group where the
+   landscape layout still uses a centred prompt. */
+@media (orientation:landscape) and (min-width:768px) and (max-width:1023px) and (min-height:360px){
+  #game.entrance.behind:not(.battle,.touch) #focus:empty + #prompt:has(> .awaken:only-child){top:30%;bottom:auto}
+}
+@media (orientation:landscape) and (min-width:1024px) and (min-height:560px){
+  #game.entrance.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:30%;bottom:auto}
+}
+
 /* A landscape phone needs room for the action labels and the home indicator.
    Allow the lower 28% of the canvas to extend behind the controls. */
 @media (orientation:landscape) and (max-height:580px){

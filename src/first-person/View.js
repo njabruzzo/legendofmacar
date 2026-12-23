@@ -599,10 +599,19 @@
     const u=(depth-.18)/.67;
     return u*u*(3-2*u);
   }
-  function rearView(g,eye){
+  function rearView(g,eye,opening=0){
     // Anchor the boom to stance height. First-person eye bob can cross
     // the helmet cutoff twice per step even when aim stays fixed.
     const chase=g.behindCamera({...eye,z:g.eyeZ});
+    // Lift the fresh rear view above the fallen brothers. Keep the same
+    // aim point 3.5 metres ahead and ease down before the boom retracts.
+    if(opening>0&&chase.distance>1.25){
+      const room=clamp((chase.distance-1.25)/1.35,0,1);
+      const lift=Math.min(.65*opening*room,Math.max(0,g.world.floorAt(chase.x,chase.y)+2.65-chase.z));
+      const depth=3.5+chase.distance;
+      chase.z+=lift;
+      chase.pitch=Math.atan2(depth*Math.tan(chase.pitch)-lift,depth);
+    }
     // Keep the aim point clear when a wall closes in or Macar looks
     // down at a nearby object. Resume the saved view once clear.
     if(chase.distance<=1.25||
@@ -1017,19 +1026,22 @@
     // Only projection moves. Attacks, interaction range and spell origins
     // remain anchored to the player, including when a wall shortens the boom.
     const Z=g.eyeZ+.04*walk;
-    const chase=g.behindMacar?rearView(g,p):null;
+    const entrance=g.openingView&&g.s.n===1&&!g.s.combat&&!g.locked?
+      clamp(1-g.pace/3,0,1)*Math.max(0,cs):0;
+    const rear=entrance*entrance*(3-2*entrance);
+    const chase=g.behindMacar?rearView(g,p,rear):null;
     const camera=chase||p;
     // Lower only the initial framing, never the saved aim or combat ray.
     // The first few metres of walking ease the view back to the horizon.
     const openingTilt=.42;
-    const opening=g.openingView&&!chase&&g.s.n===1&&!g.s.combat&&!g.locked?
-      openingTilt*clamp(1-g.pace/3,0,1)*Math.max(0,cs)*clamp(1-Math.abs(p.pitch),0,1):0;
+    const opening=g.behindMacar?0:openingTilt*entrance*clamp(1-Math.abs(p.pitch),0,1);
     const pitch=camera.pitch-opening+walk*.004+(quiet?0:tm.hurt*.062);
     const sh=Math.sin(pitch),ch=Math.cos(pitch);
     const aspect=w/h,normalY=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93));
     // Fit the outer brothers on narrow screens. Ease back with the tilt,
     // keeping horizontal and vertical scale equal in screen pixels.
-    const fy=normalY-Math.max(0,normalY-1.2*aspect)*(opening/openingTilt),fx=fy/aspect;
+    const fit=chase?rear:opening/openingTilt;
+    const fy=normalY-Math.max(0,normalY-(chase?2:1.2)*aspect)*fit,fx=fy/aspect;
     const eye=[camera.x,camera.y,chase?chase.z:Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
     const seen=sight(g,aspect,fx,camera);
     const roomBatches=mesh.visible?mesh.visible(seen):mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
