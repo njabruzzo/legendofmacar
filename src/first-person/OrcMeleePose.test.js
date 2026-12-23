@@ -272,16 +272,18 @@ function liftFrom(figuresSrc,poseSrc){
 const root=path.join(__dirname,'../..');
 const figuresSrc=fs.readFileSync(path.join(__dirname,'Figures.js'),'utf8');
 const poseSrc=fs.readFileSync(path.join(__dirname,'OrcMeleePose.js'),'utf8');
-const hookedFigures=figuresSrc.replace(
+const hookLine='    if(root.OrcMeleePose)root.OrcMeleePose.apply(config,m,time,quiet);\n';
+const unhookedFigures=figuresSrc.replace(hookLine,'');
+const hookedFigures=unhookedFigures.replace(
   '    return config;\n  }\n  function matrix(',
-  '    if(root.OrcMeleePose)root.OrcMeleePose.apply(config,m,time,quiet);\n    return config;\n  }\n  function matrix('
+  hookLine+'    return config;\n  }\n  function matrix('
 );
 const patch=fs.readFileSync(path.join(__dirname,'orc-melee-01.integration.patch'),'utf8');
 assert(patch.includes('OrcMeleePose.js'),'integration patch loads the pose script');
 assert(patch.includes('root.OrcMeleePose.apply'),'integration patch hooks Figures.pose');
 exact(liftFrom(hookedFigures,poseSrc),0.22,'both integration hunks lift once');
 exact(liftFrom(hookedFigures,null),0,'Figures hook without the pose script yields no lift');
-exact(liftFrom(figuresSrc,poseSrc),0,'pose script without the Figures hook yields no lift');
+exact(liftFrom(unhookedFigures,poseSrc),0,'pose script without the Figures hook yields no lift');
 
 const html=fs.readFileSync(path.join(root,'first-person.html'),'utf8');
 const webHooked=figuresSrc.includes('root.OrcMeleePose');
@@ -293,7 +295,7 @@ if(webHooked||webScript){
   exact(liftFrom(figuresSrc,poseSrc),0,'isolated web entry keeps the production pose');
 }
 
-const standalone=path.join(require('node:os').tmpdir(),'orc-melee-standalone.html');
+const standalone=path.join(require('node:os').tmpdir(),'orc-melee-standalone-'+process.pid+'-'+Date.now()+'.html');
 require('node:child_process').execFileSync(process.execPath,['tools/build-first-person.js',standalone],{cwd:root});
 const built=fs.readFileSync(standalone,'utf8');
 fs.unlinkSync(standalone);
