@@ -1,5 +1,7 @@
 # Resume development
 
+Cask beside a relic · codex/cask-beside-relic on e74a4fd3. In the Hall of Names on IV or the hammer room on VIII, look down at the short barrel while standing over the relic. Search once, then repeat after reload. The relic stays put until you turn to take it.
+
 Bronze fork · codex/fork-at-seal on 4d38bdf9. On V and VIII, aim at the turquoise tip or bronze tine above the arrival pillar with the seal behind you. Sound should open the supplies clue. Level aim retains the seal shortcut. Turn to open the vault.
 
 Pillar and seal · codex/pillar-at-seal follows the rear entrance fix. In the arrival rooms on V and VIII, look down at the broken pillar with the glowing wall seal behind you. Sound should reveal the supplies clue. Turn around to open the vault. Level aim keeps the seal shortcut.

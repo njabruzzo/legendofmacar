@@ -1895,6 +1895,14 @@
           this.world.clear(p,aimedPlate))return aimedPlate;
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
       if(diff<useAngle&&!best.dormant){
+        // A relic at Macar's feet can be inside the assisted cone even
+        // when the reticle is on a barrel beyond it. Keep direct relic aim.
+        if((best.act==='tooth'||best.act==='hammer')&&diff>=.15&&p.pitch<0&&
+            !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+          const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
+            this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
+          if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        }
         // A distant plate can still be in the forward cone when looking
         // down at ribs underfoot. Allow 8 cm for the depth of the pile.
         if(best.act==='trap'&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
