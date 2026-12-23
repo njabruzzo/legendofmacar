@@ -100,6 +100,10 @@ function campaign(seed,byLift=n=>n%2===1,ringChoice=null){
   return g;
 }
 function approachChecks(){
+  const wolf=expedition(29).checkFor({foes:['wolf']});
+  assert.equal(wolf.name,'Calm the pack');
+  assert.equal(wolf.ability,'Wisdom');assert.equal(wolf.dc,13);
+  assert.match(wolf.text,/\bweapon lowered\b/i);assert.doesNotMatch(wolf.text,/\b(torch|maul)\b/i);
   for(const pass of [true,false]){
     const g=expedition(29);
     g.act('use');g.act('use');
