@@ -499,8 +499,9 @@
     }
     checkFor(c){
       const s=this.s;
-      const option=checks[c.foes[0]];
-      if(!option||c.foes.includes(this.data.boss?.key))return null;
+      const foes=c?.foes;
+      if(!Array.isArray(foes)||typeof foes[0]!=='string'||!Object.hasOwn(checks,foes[0])||foes.includes(this.data.boss?.key))return null;
+      const option=checks[foes[0]];
       const [name,text,stat,dc]=option;
       const actor=s.party.reduce((best,p,i)=>p.up&&p.hp>0&&p.stats[stat]>s.party[best].stats[stat]?i:best,0);
       const bonus=Math.floor((s.party[actor].stats[stat]-10)/2)+Math.ceil(s.lv/4);
