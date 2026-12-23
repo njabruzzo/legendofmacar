@@ -27,8 +27,11 @@ const devices={
 };
 // Rooms are chosen by content, so the scenes survive map edits.
 const scenes={
+  // A true first launch: no save, and the camera tilted down at the fallen.
+  opening:{floor:1,fresh:true},
+  // The same room resumed from a save, looking level to the north.
   entrance:{floor:1,room:'start'},
-  // The sealed gate and fallen dwarves behind Macar's starting position.
+  // The sealed south gate only. The four brothers lie north of this camera.
   collapse:{floor:1,room:'start',yaw:Math.PI},
   company:{floor:1,room:'start',kin:true,behind:true},
   fight:{floor:4,room:'crowd',kin:true,fight:true},
@@ -125,25 +128,33 @@ async function measure(browser,base,book,device,name){
     };
     await open();
     // Leaving the page autosaves. Replace that save as the last action.
-    const save=await page.evaluate((source,scene)=>{
+    const save=!scenes[name].fresh&&await page.evaluate((source,scene)=>{
       (0,eval)('('+source+')')(scene);
       return Object.entries(localStorage);
     },prepareSave.toString(),{...scenes[name],book});
-    await page.evaluateOnNewDocument(entries=>{for(const [k,v] of entries)localStorage.setItem(k,v);},save);
-    await open();
+    if(save){
+      await page.evaluateOnNewDocument(entries=>{for(const [k,v] of entries)localStorage.setItem(k,v);},save);
+      await open();
+    }
     const result=await page.evaluate(async({frames,scene})=>{
       let g;
       const {tick}=MacarWorld.Expedition.prototype;
       MacarWorld.Expedition.prototype.tick=function(dt,input={}){
         g=this;
-        // Keep the workload alive for the whole capture.
-        for(const a of this.s.party)a.hp=a.max;
-        if(scene.fight)for(const m of this.mobs)if(m.ix===this.s.ix){m.hp=Math.max(m.hp,1000);if(m.mode==='idle')m.mode='chase';}
+        // Keep everyone standing. The dragon can fell an ordinary Macar at once.
+        for(const a of this.s.party)a.hp=a.max=scene.fight?100000:a.max;
+        if(scene.fight){
+          // Start through the game's own alert. Setting a chase directly
+          // leaves combat, enemy attacks and their effects switched off.
+          for(const m of this.mobs)if(m.ix===this.s.ix&&m.hp>0)m.hp=Math.max(m.hp,1000);
+          if(!this.s.combat)this.alert(this.s.ix);
+        }
         return tick.call(this,dt,scene.walk?{...input,forward:1,turn:.35}:input);
       };
       MacarView.adapt=()=>{};
       const pixel=new Uint8Array(4),rows=[];
       const warm=60;
+      let fighting=0;
       for(let i=0;i<warm+frames;i++){
         bench.now+=1000/60;
         bench.draws=bench.vertices=bench.bytes=0;
@@ -153,11 +164,12 @@ async function measure(browser,base,book,device,name){
         // finish() may return early in Chrome. Reading a pixel cannot.
         if(bench.raster)gl?.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         const total=bench.real()-start;
+        if(i>=warm&&g?.s.combat&&g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix===g.s.ix))fighting++;
         if(i>=warm)rows.push([cpu,total,bench.draws,bench.vertices,bench.bytes/1024]);
         if(i%20===19)await new Promise(resolve=>setTimeout(resolve,0));
       }
       const canvas=document.getElementById('scene');
-      return {rows,raster:bench.raster,renderer:bench.renderer||'no WebGL: 2D canvas fallback',
+      return {rows,fighting,raster:bench.raster,renderer:bench.renderer,
         canvas:canvas.width+'x'+canvas.height,floor:g?.s.n,room:g?.room.name,enemies:g?.mobs.filter(m=>m.mode==='chase').length,
         company:g?.company.length,paused:document.getElementById('modal').open,heap:performance.memory?.usedJSHeapSize/1048576,errors:bench.errors};
     },{frames,scene:scenes[name]});
@@ -166,7 +178,8 @@ async function measure(browser,base,book,device,name){
     // A paused or empty scene would look wonderfully fast.
     if(result.paused||!result.floor)throw Error(device+' '+name+': the game was not running');
     if(result.floor!==scenes[name].floor)throw Error(device+' '+name+': expected floor '+scenes[name].floor+', got '+result.floor);
-    if(scenes[name].fight&&!result.enemies)throw Error(device+' '+name+': no active enemies');
+    if(scenes[name].fight&&result.fighting!==frames)throw Error(device+' '+name+': combat was active in only '+result.fighting+' of '+frames+' frames');
+    if(!result.renderer)throw Error(device+' '+name+': WebGL did not start, so there is no workload to measure');
     return result;
   }finally{await context.close();}
 }
@@ -198,7 +211,7 @@ async function main(){
         const runs=[];
         for(let i=0;i<repeat;i++)runs.push(await measure(browser,base,book,device,name));
         const {renderer,raster,canvas,room,floor,enemies,company}=runs[0];
-        results.push({device,scene:name,floor,room,enemies,company,canvas,renderer,raster,...summarize(runs)});
+        results.push({device,scene:name,floor,room,enemies,company,canvas,renderer,raster,fighting:runs.map(run=>run.fighting),...summarize(runs)});
         console.log('measured '+device+' '+name+' · '+room+' · '+canvas);
       }
     }
@@ -206,7 +219,7 @@ async function main(){
     console.log('\n'+report.chrome+' · '+report.renderer);
     if(!results[0].raster)console.log('Software renderer: triangles were counted, not drawn. No GPU timing was measured.');
     console.table(results.map(r=>({device:r.device,scene:r.scene,'cpu p50':+r.cpuP50.toFixed(2),'cpu p95':+r.cpuP95.toFixed(2),'cpu p99':+r.cpuP99.toFixed(2),
-      'total p95':r.raster?+r.totalP95.toFixed(1):'n/a',draws:r.draws,vertices:r.vertices,uploadKB:+r.uploadKB.toFixed(0),heapMB:+r.heapMB.toFixed(0)})));
+      'total p95':r.raster?+r.totalP95.toFixed(1):'n/a','combat frames':Math.min(...r.fighting)+'/'+frames,draws:r.draws,vertices:r.vertices,uploadKB:+r.uploadKB.toFixed(0),heapMB:+r.heapMB.toFixed(0)})));
     if(out)fs.writeFileSync(out,JSON.stringify(report,null,1)+'\n');
   }finally{await browser?.close();server.close();}
 }
