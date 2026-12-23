@@ -114,7 +114,11 @@
       record(s.floors[s.n]);
   }
   function cleanState(state){
-    const copy={...state};delete copy._retry;return copy;
+    const copy={...state};
+    // Camera repair must not turn a partial save into an exact spawn match.
+    if(record(state.eye))copy.eye={...state.eye};
+    delete copy._retry;
+    return copy;
   }
   function loadState(state){
     try{
@@ -184,6 +188,18 @@
     game.openingView=true;
     return game;
   }
+  function applyCamera(saved){
+    g.behindMacar=opts.behindMacar;
+    // Keep Macar's helmet below the fallen kin on a saved opening shot.
+    // Never tilt restored first person or reframe a player-directed view.
+    if(saved?.eye&&saved.n===1&&saved.ix===0&&saved.steps===0&&saved.days===1&&saved.kills===0&&
+        saved.log?.length===1&&saved.log[0]===opening&&
+        !g.s.combat&&!g.s.dead&&!g.s.won&&!g.allies){
+      const {x,y,yaw,pitch}=saved.eye;
+      if(x===g.area.x&&y===g.area.y+2.45&&yaw===0&&pitch===0)g.rearEntrance=true;
+    }
+    if(g.rearEntrance)g.openingView=g.behindMacar;
+  }
   function resume(){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
@@ -232,6 +248,7 @@
       }else if(restored)message='Recovered your saved expedition from a backup.';
     }
     g=restored||startExpedition();
+    applyCamera(restored?selected:null);
     selectRetry(selected,fromCheckpoint,safe);
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
@@ -2028,7 +2045,7 @@
     resumeHold=0;
     panel='';modal.close();clearInput();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
-    g.behindMacar=opts.behindMacar;
+    applyCamera(state);
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
     const resumeLook=relock;
@@ -2249,7 +2266,7 @@
       let label;
       if(cmd==='camera'){
         opts.behindMacar=!opts.behindMacar;
-        g.behindMacar=opts.behindMacar;
+        applyCamera();
         label=cameraLabel();
       }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
@@ -3209,7 +3226,6 @@
     // Pause the whole simulation once, without extending the saved attack.
     const threat=g.incoming();
     if(threat&&!threat.spell&&threat.seconds<.2)resumeHold=.45;
-    g.behindMacar=opts.behindMacar;
     hud(threat);V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');

@@ -118,3 +118,38 @@ for(const sneak of [false,true])test('Rear entrance clears the four brothers and
     checkScale(frame,320,800,2+.2*pace/3);
   }
 });
+
+test('A saved untouched entrance keeps the rear frame without tilting first person',async()=>{
+  const id='legendofmacar.underworld.book1.v2',render=viewport(320,800);
+  const start=save=>boot({coarse:true,localStorage:{
+    getItem:key=>key===id?save:key===id+'.options'?'{"behindMacar":true}':null,setItem(){}
+  }});
+  const {game:fresh}=await start(null);
+  const saved=JSON.stringify(fresh.s),opening=render(fresh).camera;
+  const {game:g,listeners}=await start(saved);
+  assert(g.behindMacar);
+  const rear=render(g).camera;
+  for(const key of ['eye','forward','scale'])assert.deepEqual(rear[key],opening[key]);
+  listeners.keydown({key:'o',preventDefault(){}});
+  assert(!g.behindMacar);
+  const first=render(g).camera;
+  assert.equal(first.forward[2],0);
+  checkScale(first,320,800,2.2);
+  for(const change of [{yaw:.1},{pitch:.1},{y:fresh.p.y-.25}]){
+    const state=JSON.parse(saved);
+    Object.assign(state.eye,change);
+    const {game:resume}=await start(JSON.stringify(state));
+    assert(resume.behindMacar);
+    for(const key of ['x','y','yaw','pitch'])assert.equal(resume.p[key],state.eye[key]);
+    const camera=render(resume).camera;
+    assert.equal(camera.eye[2],resume.behindCamera().z);
+    checkScale(camera,320,800,2.2);
+  }
+  // Neither a repaired legacy pose nor a later return is a new arrival.
+  for(const progress of [{eye:{x:fresh.p.x,y:fresh.p.y}},{days:2},{log:['An expedition in progress.']}]){
+    const state=Object.assign(JSON.parse(saved),progress);
+    const {game:resume}=await start(JSON.stringify(state));
+    assert(resume.behindMacar&&!resume.openingView);
+    checkScale(render(resume).camera,320,800,2.2);
+  }
+});
