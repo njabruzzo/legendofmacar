@@ -143,3 +143,82 @@ test('An unprepared altar cannot replace missing relics after the King falls',as
   assert.equal(g.s.found.length,0);
   assert.ok(!g.s.gear.includes('holy_hammer'));
 });
+
+test('A prepared altar survives loss of both King and room-clear markers',async()=>{
+  const state=await preparedRite(),ix=state.ix,floor=state.floors[10];
+  delete floor.boss;
+  floor.cleared=floor.cleared.filter(i=>i!==ix);
+  state.smashes=4;
+  for(const slot of [saveId,saveId+'.checkpoint'])for(const missing of [false,true]){
+    if(missing)delete floor.foes[ix];
+    else floor.foes[ix]=[];
+    const bytes=JSON.stringify(state),data=new Map([[slot,bytes]]);
+    const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+    const {game:g,listeners}=await bootPlay({localStorage});
+    assert.equal(g.floor.boss,true);
+    assert(!g.hostile(g.room)&&!g.mobs.some(m=>m.ix===ix));
+    assert.equal(g.guide.goal.act,'smash');
+    assert.equal(g.nearby()?.act,'smash');
+    assert.equal(g.s.xp,state.xp);
+    assert.equal(g.s.kills,state.kills);
+    for(let i=4;i<7;i++){
+      assert.equal(g.s.smashes,i);
+      listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:0});
+    }
+    const {game:finished}=await bootPlay({localStorage});
+    assert.equal(finished.s.won,true);
+    assert.equal(finished.s.smashes,7);
+    assert.equal(finished.s.xp,state.xp+10000);
+    assert.equal(finished.s.kills,state.kills);
+    if(slot!==saveId)assert.equal(data.get(slot),bytes);
+  }
+});
+
+test('A stale count or a surviving throne patrol cannot bypass the final fight',async()=>{
+  const state=await preparedRite(),ix=state.ix,floor=state.floors[10];
+  delete floor.boss;
+  floor.cleared=floor.cleared.filter(i=>i!==ix);
+  state.smashes=4;
+  const {game:seed}=await bootPlay();
+  for(let n=2;n<=10;n++){seed.floor.lever=true;seed.travel(n);}
+  for(const key of [null,'king','wight'])for(const pending of [false,true]){
+    state.flags.set=key?true:'false';
+    if(key){
+      const foe=seed.floor.foes[ix].find(m=>m.key===key);
+      floor.foes[ix]=[{...foe,hp:pending?0:foe.hp}];
+    }else if(pending)delete floor.foes[ix];
+    else floor.foes[ix]=[];
+    const bytes=JSON.stringify(state);
+    const {game:g}=await bootPlay({localStorage:{getItem:k=>k===saveId?bytes:null,setItem(){}}});
+    assert.equal(g.floor.boss,key==='wight');
+    assert(g.hostile(g.room));
+    assert(g.mobs.some(m=>m.ix===ix&&m.key===(key||'king')));
+    g.command('use');
+    assert.equal(g.s.smashes,key?4:0);
+    assert.equal(g.s.won,false);
+    assert.equal(g.s.xp,state.xp);
+    assert.equal(g.s.kills,state.kills);
+  }
+});
+
+test('A prepared flag alone cannot clear the throne without both identified bodies',async()=>{
+  const state=await preparedRite(),ix=state.ix,floor=state.floors[10];
+  delete floor.boss;
+  floor.cleared=floor.cleared.filter(i=>i!==ix);
+  state.smashes=4;
+  const bodies=floor.remains;
+  for(const key of ['king','wight'])for(const missing of [true,false]){
+    floor.remains=missing?bodies.filter(m=>m.key!==key):
+      bodies.map(m=>m.key===key?{...m,art:'unknown'}:m);
+    const bytes=JSON.stringify(state);
+    const {game:g}=await bootPlay({localStorage:{getItem:k=>k===saveId?bytes:null,setItem(){}}});
+    assert.equal(g.floor.boss,false);
+    assert(g.hostile(g.room));
+    assert(g.mobs.some(m=>m.ix===ix&&m.key==='king'&&m.hp>0));
+    g.command('use');
+    assert.equal(g.s.smashes,4);
+    assert.equal(g.s.won,false);
+    assert.equal(g.s.xp,state.xp);
+    assert.equal(g.s.kills,state.kills);
+  }
+});

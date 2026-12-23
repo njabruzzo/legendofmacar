@@ -2764,7 +2764,7 @@
         Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12){
         const item=g.nearby();
         const diff=item&&Math.abs(angle(bearing(g.p,item)-g.p.yaw));
-        if(item?.act===prior.act&&(diff>Math.PI/2||prior.act==='panel'&&diff>=MacarWorld.useAngle)){
+        if(item?.act===prior.act&&(diff>Math.PI/2||(prior.act==='panel'||prior.act==='trap')&&diff>=MacarWorld.useAngle)){
           rememberTouch(e.pointerId);
           mouse.usedTouch=e.pointerId;
           mouse.anonymousUseClick=true;
