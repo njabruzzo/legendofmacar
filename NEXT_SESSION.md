@@ -1,5 +1,9 @@
 # Resume development
 
+Eye lock · codex/eye-lock-cue on 24b3c3f4. During a blink, track the duergar from close range while looking above his head. The cue should follow the lock until Cast now is valid. Check that imminent danger still takes priority and that releasing the lock restores free aim.
+
+Eye ray · codex/eye-lair-review on 272a15e6. In Beholder Lair, face the Eye from five metres out. During a blink check Cast now gives way to the incoming defense as the ray enters dodge range. Repeat with four spirits and a duergar. Verify hardware frame pacing, audio and touch separately.
+
 Throne Room · codex/restore-throne on 63c7671. Verify primary and checkpoint restoration after losing both King victory markers mid-rite. Retain living or pending foes. With both remains intact, finish the remaining strikes once and verify the ending after reload. Continue Book I review under #1294.
 
 Lateral fire · codex/lateral-fire on 9eebdc9c. In cleared VI Beetle North, Staff Elemental and IX Forge Watch aim at a fresh brazier beside a pressure plate with focus below three. Draw one rune, check a rapid repeat leaves the plate armed, then turn and disarm. Keep combat and full-focus plate priority. Continue Book I floor checks outside the active claims on #1294.
