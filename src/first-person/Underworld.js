@@ -26,6 +26,8 @@
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash','hourglass']);
   const guidedLandmarks=new Set(['chest','pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
+  // Local endpoints, wall offset and half-width of the exposed oak face.
+  const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
   const useAngle=.67,useReach=2.7;
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -254,7 +256,7 @@
       }
       a.props=[];
       // Centre of the diagonal oak brace on the collapsed south wall.
-      if(n===1&&ix===0)a.southBeam={x:a.x,y:a.y+size-.14,r:.03};
+      if(n===1&&ix===0)a.southBeam={x:a.x,y:a.y+size+southBrace.depth,r:.03};
       // The King’s escape arch faces north. Keep the read targets on the
       // inlaid glass, inset from the wall, outside the walking lane.
       if(n===2&&r.id==='king-hall'&&g.rooms[exits[0]]?.id==='hourglass-vault'){
@@ -1131,6 +1133,11 @@
       camera.pitch=Math.atan2(3.5*Math.tan(eye.pitch)-rise,3.5+distance);
       return camera;
     }
+    rearViewClear(chase){
+      const crown=this.z+(this.sneak?1.20:1.48);
+      return chase.distance>1.25&&
+        chase.pitch-Math.atan2(crown-chase.z,chase.distance+(this.sneak ? .25:0))>=.045;
+    }
     travel(to){
       const n=this.s.n;super.travel(to);
       if(n===this.s.n)return;
@@ -1733,10 +1740,30 @@
       if(d<=prop.r||d>2.4||Math.abs(angle(bearing(p,aim)-p.yaw))>.55)return false;
       return this.clearPropRim(prop,d);
     }
+    // Keep the original centre assist. A precise look at either end of the
+    // timber can also select it. Only the sightline starts at the rear camera.
+    aimedAtBrace(beam,distant){
+      const p=this.p,south=-Math.cos(p.yaw);
+      if(south<=0)return false;
+      const distance=(beam.y-p.y)/south;
+      if(distance<=beam.r||distance>4||(distance>2.4)!==distant)return false;
+      const b=southBrace,x=p.x+distance*Math.sin(p.yaw);
+      const dx=b.right-b.left,dz=b.low-b.high,u=x-beam.x-b.left;
+      if(u < -b.halfWidth||u>dx+b.halfWidth)return false;
+      let height=this.eyeZ+distance*Math.tan(p.pitch);
+      if(this.behindMacar){
+        const chase=this.behindCamera();
+        if(this.rearViewClear(chase))height=chase.z+(distance+chase.distance)*Math.tan(chase.pitch);
+      }
+      const v=height-this.area.z-b.high,length2=dx*dx+dz*dz;
+      const along=u*dx+v*dz,across=u*dz-v*dx;
+      if(along<0||along>length2||across*across>b.halfWidth*b.halfWidth*length2)return false;
+      return this.clearPropRim({x,y:beam.y,r:beam.r},distance);
+    }
     distantLandmark(){
       // Identify a visible landmark without extending Use.
       const beam=this.area.southBeam;
-      if(beam&&this.aimedDistantProp(beam))return 'beam';
+      if(beam&&(this.aimedDistantProp(beam)||this.aimedAtBrace(beam,true)))return 'beam';
       // The Chapel holds a tooth after either choice about the crown.
       if(!guidedLandmarks.has(this.room.action))return null;
       const act=this.active();
@@ -1973,7 +2000,8 @@
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
       const beam=this.area.southBeam;
-      if(beam&&!crystal&&!pillar&&this.canReachProp(beam)&&!this.approach()){
+      if(beam&&!crystal&&!pillar&&
+          (this.canReachProp(beam)||this.aimedAtBrace(beam,false))&&!this.approach()){
         return {...beam,ix,act:'beam',label:'Knock on the beam'};
       }
       if(!pillar)return crystal;
@@ -2842,10 +2870,16 @@
     canRiposte(m,inAim){
       return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
-    defenseHint({attack,spell,guardable,seconds}){
-      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers)))return this.canDodge?'Dodge':'Step clear';
+    defenseHint({attack,spell,guardable,seconds,sector,source}){
+      // A neutral backstep stays in the path of a head-on Eye ray.
+      const frontalRay=spell&&sector===0&&source&&source===this.tyrant;
+      if(!guardable||beforeExpiry(seconds,guardDelay(this.timers))){
+        if(!this.canDodge)return 'Step clear';
+        return frontalRay?'Dodge sideways':'Dodge';
+      }
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
       if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
+      if(frontalRay&&this.canDodge)return 'Block or dodge sideways';
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
     }
@@ -3248,13 +3282,16 @@
       // A blink can end while a strike is winding up or a ray is in flight.
       // Only the dodge is certain to protect Macar past the next opening.
       const shield=this.suppressed?0:this.timers?.shield||0;
-      const protectedUntil=Math.max(this.timers?.evade||0,
-        gaze&&!gaze.open?Math.min(shield,gaze.remaining):shield);
+      const evade=this.timers?.evade||0;
+      const blink=gaze&&!gaze.open?gaze.remaining:Infinity;
       let best=null;
       const consider=(from,seconds,span,velocity,flight,source=from)=>{
         const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
-        if(beforeExpiry(seconds,protectedUntil))return;
+        // Contact resolves before the Eye reopens on a tie. Shield and dodge
+        // timers themselves must still last beyond the hit.
+        if(beforeExpiry(seconds,evade)||
+            (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
         if(best){
           const delta=seconds-best.seconds;
           if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
@@ -3921,6 +3958,6 @@
       }
     }
   }
-  const api={Expedition,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,southBrace,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);

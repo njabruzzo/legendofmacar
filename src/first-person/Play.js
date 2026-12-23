@@ -894,7 +894,7 @@
       const sideways=Math.abs(Math.sin(g.p.yaw-cone.yaw))>Math.SQRT1_2;
       const inside=g.breathDanger;
       const exit=inside&&!g.areaProtection?.(cone)&&!g.canDodgeThrough?.(cone)&&breathExit(cone,sideways);
-      const escape=exit||(sideways?'Move forward or back':g.canDodge?'Sidestep or dodge':'Sidestep');
+      const escape=exit||(sideways?'Move forward or back':g.canDodge?'Sidestep or dodge late':'Sidestep');
       return fireCue(cone,'Dragon fire',inside,escape,a=>g.inBreath(a,cone));
     }
     if(g.galleryStrike)return lightningCue();
