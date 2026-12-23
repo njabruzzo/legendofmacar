@@ -1040,7 +1040,8 @@
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
+      (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';
@@ -2242,7 +2243,6 @@
       if(cmd==='camera'){
         opts.behindMacar=!opts.behindMacar;
         g.behindMacar=opts.behindMacar;
-        g.openingView=false;
         label=cameraLabel();
       }else if(cmd==='style'){
         opts.creatures=({Hybrid:'Painted',Painted:'Prototype',Prototype:'Hybrid'})[opts.creatures||'Hybrid'];
