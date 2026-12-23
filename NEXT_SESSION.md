@@ -1,5 +1,7 @@
 # Resume development
 
+Candle and tool aim · codex/candle-approach on 68ec30a. Aim at the entrance candle from 3.2 m, step in and read the flames to locate a charged brazier. In cleared Goblin Watch and Floor II North East Goblins, Use while looking directly at distant tools should leave the rear seal or steam plate alone. Turn back to interact.
+
 Landscape ability checks · codex/landscape-checks extends #1329. Rotate a Floor II rat check from 320×568 to 568×320 with enlarged text and a left cutout. Both decisions and the full consequence should stay visible. Tap Reconsider, then collect the tooth. Keep the separate ration offer intact.
 
 Short phone ability checks · codex/approach-actions on 92c96aaf. At 320×568 and 125% text, open Divert the swarm beside the Floor II tooth. Roll and Reconsider should be visible together before scrolling. Reconsider must leave the tooth usable. Verify the wolf on Floor IV and preserve the separate ration offer.
