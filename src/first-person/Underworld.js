@@ -1838,7 +1838,18 @@
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
-      if(diff<useAngle&&!best.dormant)return best;
+      const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
+      if(diff<useAngle&&!best.dormant){
+        // A distant plate can still be in the forward cone when looking
+        // down at ribs underfoot. Allow 8 cm for the depth of the pile.
+        if(best.act==='trap'&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+          const pile=this.bonesInReach();
+          if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
+              p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
+              !this.approach())return inspect(pile);
+        }
+        return best;
+      }
       // A seal or vault selected only by proximity must not open while
       // Macar is looking at an objective across a cleared room.
       const secretFallback=()=>!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark()?null:best;
@@ -1854,7 +1865,6 @@
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
-      const inspect=pile=>({...pile,ix,act:'remains',label:'Examine bones'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should
         // not roll Disarm on a pressure plate beside Macar.
