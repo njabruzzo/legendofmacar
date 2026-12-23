@@ -125,7 +125,8 @@
     function batch({key,data,opacity=1},baked=false){
       // Empty batches have no pixels; avoid lazy texture readback and mip construction.
       if(!data.length)return;
-      const tex=texels(key),eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
+      let tex;
+      const eye=cam.eye,r=cam.right,u=cam.up,f=cam.forward;
       const X=width*.5,Y=height*.5,sx=X*cam.scale[0],sy=Y*cam.scale[1];
       const ex=eye[0],ey=eye[1],ez=eye[2],rx=r[0],ry=r[1];
       const ux=u[0],uy=u[1],uz=u[2],fx=f[0],fy=f[1],fz=f[2];
@@ -141,6 +142,9 @@
           outside&=(v[0]<-side?1:0)|(v[0]>side?2:0)|(v[1]<-top?4:0)|(v[1]>top?8:0)|(v[2]>28?16:0);
         }
         if(!front||outside)continue;
+        // Static masonry can be completely outside the camera. Defer texture
+        // readback and mip construction until a facet survives coarse culling.
+        tex??=texels(key);
         // Most triangles are entirely in front. Project those directly
         // instead of copying all eight attributes through the clip buffer.
         if(front===3){
