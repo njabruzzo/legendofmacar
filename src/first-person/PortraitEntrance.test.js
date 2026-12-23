@@ -34,7 +34,8 @@ function checkScale(camera,w,h,expected){
   assert(Math.abs(fx*w-fy*h)<1e-8,'Keep the figures in proportion');
 }
 
-for(const [w,h] of [[390,844],[320,800],[320,568]]){
+// Keep the short portrait silhouettes between the arrival story and Awaken.
+for(const [w,h,top=0,bottom=h] of [[390,844],[320,800],[320,568],[360,568,236,305],[430,568,229,308]]){
   test('The fresh entrance frames all four brothers at '+w+'×'+h,async()=>{
     const {game:g}=await boot({coarse:true});
     const render=viewport(w,h),{camera,live}=render(g);
@@ -46,14 +47,16 @@ for(const [w,h] of [[390,844],[320,800],[320,568]]){
         const dot=axis=>axis.reduce((sum,v,k)=>sum+v*(data[i+k]-camera.eye[k]),0);
         const depth=dot(camera.forward);
         assert(depth>0&&Math.abs(camera.scale[0]*dot(camera.right))<=depth,key+' outside the frame');
+        const y=h/2*(1-camera.scale[1]*dot(camera.up)/depth);
+        assert(y>=top&&y<=bottom,key+' outside the clear band at '+y);
       }
     }
-    checkScale(camera,w,h,1.2);
+    const normal=.88*h/w,opening=Math.min(1.2,normal);
+    checkScale(camera,w,h,opening);
     const saved=JSON.stringify(g.s);
     assert.equal(g.nearby().act,'pordoom');
-    const normal=.88*h/w;
     g.pace=1.5;
-    checkScale(render(g).camera,w,h,(normal+1.2)/2);
+    checkScale(render(g).camera,w,h,(normal+opening)/2);
     g.pace=3;
     checkScale(render(g).camera,w,h,normal);
     const {game:resume}=await boot({coarse:true,localStorage:{

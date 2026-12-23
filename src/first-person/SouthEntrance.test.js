@@ -93,3 +93,13 @@ test('Older world scripts without burial angles still produce finite stone and s
   assert(mesh.batches.every(b=>b.data.every(Number.isFinite)));
   assert(mesh.shadows.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));
 });
+
+test('Cached world without brace dimensions still draws the diagonal oak',()=>{
+  const cached={MacarWorld:{...MacarWorld}};
+  delete cached.MacarWorld.southBrace;
+  new Function('globalThis',require('node:fs').readFileSync(require.resolve('./Stonework'),'utf8'))(cached);
+  const mesh=cached.MacarStone.build(game);
+  assert(mesh.batches.every(b=>b.data.every(Number.isFinite)));
+  assert(mesh.batches.some(({key,ix,data})=>ix===0&&key==='oak'&&
+    data.some((y,i)=>i%8===1&&Math.abs(y-wall+.14)<.001&&data[i+1]>room.z+2)));
+});
