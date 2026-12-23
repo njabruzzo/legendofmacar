@@ -1910,7 +1910,14 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      if(lateral&&best.act==='panel')return secretFallback();
+      if(lateral&&best.act==='panel'){
+        // A seal beside Macar can be in reach while he aims at a crystal.
+        if(!this.interactionGuarded('panel')){
+          const crystal=this.crystalInReach(aimed);
+          if(crystal)return crystal;
+        }
+        return secretFallback();
+      }
       if(questFallback){
         // An assisted target can yield to a candle.
         if(!this.s.combat){

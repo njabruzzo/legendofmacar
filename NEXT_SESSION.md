@@ -1,5 +1,7 @@
 # Resume development
 
+Deep Seam · codex/lateral-crystal on c7a4e17f. Stand beside the west seal and aim at the blue crystal. Sound the stone should leave the vault closed and XP unchanged. Turn to the seal to open the vault. Repeat with touch.
+
 Opening view · codex/opening-rear-frame on 771bc905. Start with Behind Macar enabled. Check all four fallen companions and the Awaken prompt in portrait and landscape. Toggle to first person before moving, then walk three metres and verify ordinary aim. Check downward fallback, crouch and restored saves on physical hardware.
 
 King Hall · codex/king-glass-tooth on bcbb7fce. Stand between the right hourglass and the Electrum Tooth altar. Read the glass, check that gold and XP stay unchanged, then turn to take the tooth. Repeat on physical touch controls.

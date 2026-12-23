@@ -38,3 +38,23 @@ for(const coarse of [false,true]){
     assert.equal(g.floor.open[0],true);
   });
 }
+
+test('Deep Seam · sound the west crystal without opening the seal beside Macar',async()=>{
+  const {game:g}=await boot();
+  Object.assign(g.p,{x:27.09,y:63.82,yaw:-.223502,pitch:-.285});
+  const seal=g.items.find(o=>o.ix===0&&o.act==='panel');
+  const toward=Math.atan2(seal.x-g.p.x,g.p.y-seal.y);
+  assert(g.world.free(g.p.x,g.p.y,.33)&&Math.cos(toward-g.p.yaw)>0);
+  const xp=g.s.xp;
+  assert.equal(g.nearby()?.act,'stone');
+  g.command('use');
+  assert(g.fx.stone);
+  assert(!g.floor.open[0]&&!g.floor.vaults[0]);
+  assert.equal(g.s.xp,xp);
+  g.p.yaw=-.42;
+  assert.equal(g.nearby()?.act,'panel');
+  g.p.yaw=toward;
+  assert.equal(g.nearby()?.act,'panel');
+  g.command('use');
+  assert.equal(g.floor.open[0],true);
+});
