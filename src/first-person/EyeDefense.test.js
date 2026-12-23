@@ -26,3 +26,37 @@ for(const coarse of [false,true])for(const open of [false,true]){
     assert.match(hint(),open?/Strike or flank/:/Cast now/);
   });
 }
+
+for(const coarse of [false,true]){
+  test('An imminent Eye ray interrupts casting advice until deflected, touch='+coarse,async()=>{
+    const {game:g,frame,elements,listeners}=await boot({coarse});
+    g.rng=()=>.5;
+    for(let n=2;n<=8;n++){g.floor.lever=true;g.command('travel',n);}
+    const eye=g.tyrant;
+    g.s.ix=eye.ix;
+    Object.assign(g.p,{x:eye.x,y:eye.y+5,yaw:0});
+    g.s.focus=2;
+    g.alert(eye.ix);
+    const until=ready=>{
+      for(let i=0;i<260;i++){
+        frame(16);
+        if(ready(g.incoming()))return;
+      }
+      assert.fail('Eye ray did not reach the expected phase');
+    };
+    until(t=>t?.source===eye&&t.spell&&!t.withinDodge);
+    assert.match(elements.hint.innerHTML,/Eye shut · Cast now/);
+    until(t=>t?.source===eye&&t.spell&&t.withinDodge);
+    assert.match(elements.hint.innerHTML,/Eye shut · Block or dodge/);
+    assert.doesNotMatch(elements.hint.innerHTML,/Cast now/);
+    until(t=>t?.source===eye&&t.seconds<.1);
+    const touch={pointerType:'touch',pointerId:1,button:0,isPrimary:true,target:{closest:()=>({dataset:{cmd:'guard'}})}};
+    if(coarse)listeners.pointerdown(touch);
+    else listeners.keydown({key:'2',code:'Digit2',preventDefault(){}});
+    until(()=>g.s.focus===3);
+    if(coarse)listeners.pointerup({...touch,type:'pointerup'});
+    else listeners.keyup({key:'2',code:'Digit2'});
+    assert.equal(g.shots.length,0);
+    assert.match(elements.hint.innerHTML,/Eye shut · Cast now/);
+  });
+}
