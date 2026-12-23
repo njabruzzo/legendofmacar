@@ -2040,13 +2040,17 @@
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed,!best);
       if(best){
-        // A rear seal is still in reach at the arrival pillars on V and VIII.
-        // Keep the level shortcut, but respect a downward look at the shaft.
-        if(!crystal&&p.pitch<0&&!this.approach()){
+        // Keep the level seal shortcut. A deliberate tilt can pick the
+        // bronze fork above the shaft, even with the seal at Macar's back.
+        const tilted=Math.abs(p.pitch)>.02;
+        if(!crystal&&(p.pitch<0||tilted)&&!this.approach()){
           const pillar=this.area.props.find(o=>o.name==='Column_Broken');
-          const shaft=pillar&&error(pillar);
-          if(pillar&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h)&&this.canReachProp(pillar))
-            return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+          if(pillar){
+            const shaft=error(pillar),anchor=forkAnchor(pillar);
+            const onShaft=p.pitch<0&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h)&&this.canReachProp(pillar);
+            if(onShaft||tilted&&this.sightsFork(pillar,anchor,error(anchor))&&this.canReachProp(pillar,anchor))
+              return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+          }
         }
         return crystal||secretFallback();
       }
@@ -2064,7 +2068,7 @@
           this.canReachProp(pillar,fork<.1?anchor:pillar)){
         // The sounding fork is mounted above and to one side of the shaft.
         if(this.approach()&&!(shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h))&&
-           !(fork<.1&&this.sightsStone(anchor,fork,.86*pillar.h,1.48*pillar.h)))return crystal;
+           !this.sightsFork(pillar,anchor,fork))return crystal;
         return {...pillar,ix,act:'stone',label:'Sound the pillar'};
       }
       return crystal;
@@ -2072,6 +2076,9 @@
     candleInReach(aimed){
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
       return stand&&!this.approach()?{...stand,ix:this.s.ix,act:'candle',label:'Read the flames'}:null;
+    }
+    sightsFork(pillar,anchor,offset){
+      return offset<.1&&this.sightsStone(anchor,offset,.86*pillar.h,1.48*pillar.h);
     }
     sightsStone(target,offset,low,high){
       const z=this.sightAt(dist(this.p,target)*Math.cos(offset)).height-this.area.z;
