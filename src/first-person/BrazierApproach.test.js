@@ -32,7 +32,7 @@ test('Ember Hall · draw once beside Follow the slag, touch='+coarse,async()=>{
   frame(16);
   assert(!g.hostile(g.room));
   assert.equal(g.approach()?.ix,7);
-  assert.match(prompt.innerHTML,/data-cmd="use"[^>]*aria-label="Draw one rune"/);
+  assert.match(prompt.innerHTML,/class="interact draw-rune" data-cmd="use"[^>]*aria-label="Draw one rune"/);
   assert.match(prompt.innerHTML,/data-cmd="approach".*>Approach</);
   function press(cmd,id){
     if(!coarse){

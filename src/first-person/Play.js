@@ -1149,7 +1149,8 @@
       check&&usable&&!g.hostile(g.room)?nearbyLabels[interact.act]:null;
     // Keep a refusal while still blocked or when Approach takes the only button.
     if(useNotice&&usable&&(!check||compact))notify('');
-    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact)+prompt('approach','B',check.name,'Approach'):
+    set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact,
+      interact.act==='brazier'?'interact draw-rune':'interact')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
