@@ -1815,15 +1815,22 @@
       }
       // A nearby brother or seal beside Macar can yield to a direct
       // supply search without yielding to clues or fires off to the side.
-      const diff=best?Math.abs(angle(bearing(p,best)-p.yaw)):Infinity;
+      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      const diff=best?error(best):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
-      // Keep a directly aimed brother. Wider assistance must not wake him
-      // when the player is looking straight at supplies in the same room.
-      if(diff<useAngle&&(!best.dormant||diff<.15))return best;
+      if(diff<useAngle&&!best.dormant)return best;
+      // Talpor can lie directly below the barrel. Keep ties and looks
+      // below its near rim on him, otherwise use normal supply prompts.
+      if(best?.dormant&&diff<.15){
+        const barrel=this.area.props.some(b=>b.name==='Barrel'&&error(b)+1e-9<diff&&
+          p.pitch>=Math.atan2(this.area.z-this.eyeZ,dist(p,b)-b.r)&&
+          (this.canReachProp(b)||this.aimedDistantProp(b)));
+        if(!barrel)return best;
+      }
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
@@ -1838,7 +1845,6 @@
       }
       if(best?.act==='trap'&&direct&&!this.interactionGuarded('dig')&&
           this.world.clear(p,direct))return direct;
-      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
       // The King's arch shares its sightlines with a barrel and a candle.
       // Let assisted props win only when aimed closer than the inlaid glass.
       let glass;
@@ -1869,7 +1875,7 @@
       }
       if(lateral&&best.act==='panel')return best;
       if(questFallback){
-        // Directly aimed kin already won above. An assisted target can yield to a candle.
+        // An assisted target can yield to a candle.
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
