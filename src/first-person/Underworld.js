@@ -2039,7 +2039,17 @@
       if(candle)return candle;
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed,!best);
-      if(best)return crystal||secretFallback();
+      if(best){
+        // A rear seal is still in reach at the arrival pillars on V and VIII.
+        // Keep the level shortcut, but respect a downward look at the shaft.
+        if(!crystal&&p.pitch<0&&!this.approach()){
+          const pillar=this.area.props.find(o=>o.name==='Column_Broken');
+          const shaft=pillar&&error(pillar);
+          if(pillar&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h)&&this.canReachProp(pillar))
+            return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+        }
+        return crystal||secretFallback();
+      }
       if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
