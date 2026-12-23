@@ -228,7 +228,13 @@
       }
       for(const key of ['open','vaults','traps','awake','spentBraziers']){
         const flags=floor[key];
-        if(!flags||typeof flags!=='object')continue;
+        if(flags==null)continue;
+        // A partial or damaged save can replace an entire room flag map
+        // with a primitive. Restore a writable map before gameplay reads it.
+        if(typeof flags!=='object'){
+          floor[key]={};
+          continue;
+        }
         for(let ix=0;ix<maps[n].length;ix++){
           // Fire prompts, light rendering and candle trails require a boolean.
           const value=flags[ix];
