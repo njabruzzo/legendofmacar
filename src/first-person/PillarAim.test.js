@@ -117,3 +117,35 @@ for(const [side,dx,dy] of [['near east',.95,0],['east',1.6,0],['south',0,1.6]]){
     assert.equal(count,45);
   });
 }
+
+for(const floor of [5,8])for(const coarse of [false,true]){
+  test('Aim down at the pillar beside the arrival seal on floor '+floor+', touch='+coarse,async()=>{
+    const {game:g,frame,listeners:l,elements:{prompt,modal}}=await require('./PlayHarness')({coarse});
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+    const seal=g.items.find(o=>o.ix===0&&o.act==='panel');
+    Object.assign(g.p,{x:10.6,y:47.5,pitch:0});
+    g.p.yaw=bearing(g.p,pillar);
+    assert(g.world.free(g.p.x,g.p.y,.29)&&g.canReachProp(pillar));
+    assert.equal(g.nearby(),seal);
+    g.p.pitch=-.4;
+    frame(16);
+    assert.match(prompt.innerHTML,/Sound the pillar/);
+    const click=cmd=>l.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+    function use(){
+      if(coarse)return click('use');
+      l.keydown({key:'e',preventDefault(){}});
+      l.keyup({key:'e'});
+    }
+    use();
+    assert(modal.open&&g.fx.stone?.pillar);
+    assert(!g.floor.open[0]);
+    click('close');
+    g.p.yaw=bearing(g.p,seal);
+    for(let i=0;i<6;i++)frame(50);
+    assert.equal(g.nearby(),seal);
+    use();
+    frame(16);
+    assert(g.floor.open[0]);
+  });
+}
