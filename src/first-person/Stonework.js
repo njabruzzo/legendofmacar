@@ -138,9 +138,25 @@
     const [x,y,z]=at(0,0,.46);
     return {x,y,z};
   }
-  function build(g){
+  function build(g,defer=false){
     let quad,finish,model;
+    const areas=g.world.areas;
     const geometry=[],lights=[],dressing=[],shadows=[],hourglasses=[];
+    // Plan the whole floor so lamp order and dressing never depend on the
+    // route taken. Expand the expensive triangle buffers only on first sight.
+    function section(masonry=true){
+      if(!defer)return batches(masonry);
+      const commands=[];
+      return {
+        quad(...args){commands.push(['quad',args]);},
+        model(name,{x,y},...args){commands.push(['model',[name,{x,y},...args]]);},
+        finish(){
+          const out=batches(masonry);
+          for(const [op,args] of commands)out[op](...args);
+          return out.finish();
+        }
+      };
+    }
     const fire=(p,z,ice=false,h=1)=>{
       lights.push({...p,z,ice,h});
     };
@@ -366,8 +382,8 @@
       10:[1.22,1.32,1.01] // temple gold
     }[g.s.n];
     const pens={'moved-wargs-deep':'claw','moved-wargs-mid':'cross','moved-wargs-east':'rust'};
-    for(const a of g.world.areas){
-      ({quad,finish,model}=batches(true));
+    for(const a of areas){
+      ({quad,finish,model}=section());
       const {x,y,z,size:k,roof:H,scene,seed}=a;
       const pen=g.s.n===4&&pens[g.rooms[a.ix].id];
       const ground=(u,v,h=0)=>[x+u,y+v,z+h];
@@ -461,7 +477,7 @@
       for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);
       for(let d=0;d<4;d++){
         const buried=g.s.n===1&&a.ix===0&&d===2;
-        const b=g.world.areas[a.exits[d]],hidden=a.secret?.d===d;
+        const b=areas[a.exits[d]],hidden=a.secret?.d===d;
         const t=(u,v=k)=>offset(a,d,u,v), pos=(u,v,h)=>point(t(u,v),z+h);
         const span=(mat,u,v,y0,y1,del=0,tone=1,tiled=false)=>{
           panel(mat,t(u,k-del),t(v,k-del),z+y0,z+y1,tone,tiled?(v-u)/3.2:1,tiled?(y1-y0)/3.1:1);
@@ -487,9 +503,9 @@
         }
         if(b&&d<2){
           const part={quad,finish,model};
-          ({quad,finish,model}=batches(true));
+          ({quad,finish,model}=section());
           corridor(a,d,b);
-          for(const batch of finish())geometry.push({...batch,ix:a.ix,other:b.ix});
+          geometry.push({ix:a.ix,other:b.ix,finish});
           ({quad,finish,model}=part);
         }
         if(hidden){
@@ -593,22 +609,24 @@
           }
         }
       }
-      for(const batch of finish())geometry.push({...batch,ix:a.ix});
+      geometry.push({ix:a.ix,finish});
       // Keep the seal separate from the room's immutable mesh. Searching
       // removes just this batch without rebuilding or uploading the masonry.
       if(a.tools)dressing.push({...a.tools,z,h:1,art:'rubble'});
       const casks=a.props.filter(item=>item.name==='Barrel');
       if(casks.length){
-        const seals=batches();
+        const seals=section(false);
         for(const cask of casks)supplySeal(seals.quad,cask,z);
-        geometry.push({...seals.finish()[0],ix:a.ix,seal:true});
+        geometry.push({ix:a.ix,seal:true,finish:seals.finish});
       }
     }
+    // The last room's drawing functions also close over its recorded commands.
+    quad=finish=model=null;
     // Bake a local diffuse field once per room. Every surface samples the same
     // flame positions, including lamps outside the eight live specular slots.
     const zones=new Map();
-    for(const batch of geometry){
-      const a=g.world.areas[batch.ix],b=g.world.areas[batch.other];
+    function bake(batch){
+      const a=areas[batch.ix],b=areas[batch.other];
       const key=b?a.ix+'-'+b.ix:a.ix;
       if(!zones.has(key)){
         const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
@@ -635,7 +653,27 @@
         v[i+7]*=(.99+sky+amber*.30+frost*2.23)*occlusion;
       }
     }
-    return {batches:geometry,lights,dressing,shadows,hourglasses};
+    function visible(seen){
+      const result=[];
+      for(const part of geometry){
+        // A corridor is visible from either end, even if its owner is hidden.
+        if(seen&&!seen.has(part.ix)&&!seen.has(part.other))continue;
+        if(!part.ready){
+          const {finish,...location}=part;
+          const ready=finish();
+          for(const batch of ready){
+            Object.assign(batch,location);
+            bake(batch);
+          }
+          part.ready=ready;
+          part.finish=null; // Discard recorded commands. Keep stable GPU cache keys.
+        }
+        result.push(...part.ready);
+      }
+      return result;
+    }
+    const scene={lights,dressing,shadows,hourglasses};
+    return defer?{...scene,visible}:{...scene,batches:visible()};
   }
   root.MacarStone={batches,build,point};
 })(globalThis);
