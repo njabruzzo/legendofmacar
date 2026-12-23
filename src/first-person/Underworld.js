@@ -2100,6 +2100,7 @@
         open:!!floor.open[ix],reader:helper?kin[helper].name:null};
     }
     approach(){
+      if(this.s.dead||this.s.won)return null;
       const m=this.aim(13);
       if(!m||this.s.combat||m.guard||this.floor.awake[m.ix])return null;
       const room=this.rooms[m.ix],check=this.checkFor(room);

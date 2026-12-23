@@ -3,9 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const coarse of [false,true])
-test('Ember Hall · draw once beside Follow the slag, touch='+coarse,async()=>{
-  const {game:g,frame,elements:{prompt,modal},document,listeners}=await boot({coarse});
+function emberHall(g){
   g.rng=()=>.5;
   for(let n=2;n<=6;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=3;
@@ -16,6 +14,12 @@ test('Ember Hall · draw once beside Follow the slag, touch='+coarse,async()=>{
   assert.equal(g.approach()?.ix,7);
   assert.equal(g.nearby(),null);
   g.passUnseen(3);
+}
+
+for(const coarse of [false,true])
+test('Ember Hall · draw once beside Follow the slag, touch='+coarse,async()=>{
+  const {game:g,frame,elements:{prompt,modal},document,listeners}=await boot({coarse});
+  emberHall(g);
   for(const [pitch,focus] of [[-.35,1],[.3,1],[-.19,3]]){
     g.p.pitch=pitch;g.s.focus=focus;
     assert.equal(g.approach()?.ix,7);
@@ -56,4 +60,31 @@ test('Ember Hall · draw once beside Follow the slag, touch='+coarse,async()=>{
   assert(modal.open&&!g.s.combat);
   assert.match(modal.innerHTML,/data-cmd="check" data-arg="7"/);
   assert.equal(g.s.focus,2);
+});
+
+for(const won of [false,true])
+test('A delayed Approach click preserves '+(won?'victory':'poison death'),async()=>{
+  let writes=0;
+  const {game:g,frame,elements:{prompt,modal},listeners}=await boot({
+    localStorage:{getItem(){return null;},setItem(){writes++;}}
+  });
+  emberHall(g);
+  frame(16);
+  assert.match(prompt.innerHTML,/data-cmd="approach"/);
+  const target={dataset:{cmd:'approach'},closest(){return this;}};
+  const fire=type=>listeners[type]({type,target,pointerId:3,pointerType:'mouse',
+    isPrimary:true,button:0,clientX:110,clientY:250,timeStamp:type==='pointerdown'?100:220,
+    detail:type==='click'?1:0,preventDefault(){}});
+  fire('pointerdown');
+  if(won){g.s.won=true;g.message='Victory';}
+  else{g.s.party[0].hp=1;g.timers.poison=.01;}
+  frame(16);
+  const terminal=modal.innerHTML,state=JSON.stringify(g.s),saved=writes;
+  assert.match(terminal,won?/The curse is broken/:/The Stone calls you home/);
+  fire('pointerup');
+  fire('click');
+  assert(modal.open&&modal.innerHTML===terminal,'the terminal dialog must stay open');
+  assert.equal(g.approach(),null);
+  assert.equal(JSON.stringify(g.s),state);
+  assert.equal(writes,saved);
 });
