@@ -1,5 +1,7 @@
 # Resume development
 
+South Huge · codex/inspect-south-bones on 301f0ae9. After clearing room 8 on III, aim at the bones from (63.42,20.38). Open and close the clue twice without firing the adjacent pressure plate, then turn to Disarm. Recheck after integrating #1311. From five metres at North Web, look up from the bones to see the pixie approach hint. Check the same turn at the eggs on IV and ore on VII, then repeat on physical touch hardware.
+
 Entrance supplies · codex/entrance-barrel on 301f0ae9. Aim over Talpor at the short barrel, approach and search once. Repeat Use must leave him asleep. Look down at him to awaken. Verify with #1310 after the Chief release window, preserving normal search and all 24 recruitment orders in the opening.
 
 KIN-01 · codex/portrait-entrance on 301f0ae9. Fresh 320×800 and 390×844 first-person starts should frame all four original fallen companions. Check Pordum remains in reach, the opening returns to normal within three metres and saved views stay unchanged. Chief owns the next coordinated releases under #1294.
