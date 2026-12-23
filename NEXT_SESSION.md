@@ -1,5 +1,9 @@
 # Resume development
 
+Landscape ability checks · codex/landscape-checks extends #1329. Rotate a Floor II rat check from 320×568 to 568×320 with enlarged text and a left cutout. Both decisions and the full consequence should stay visible. Tap Reconsider, then collect the tooth. Keep the separate ration offer intact.
+
+Short phone ability checks · codex/approach-actions on 92c96aaf. At 320×568 and 125% text, open Divert the swarm beside the Floor II tooth. Roll and Reconsider should be visible together before scrolling. Reconsider must leave the tooth usable. Verify the wolf on Floor IV and preserve the separate ration offer.
+
 Eye ray during a swing · codex/eye-swing-cue on 96ef2d61. In VIII, start a strike with a frontal Eye ray already in flight. If guard cannot return before contact, look for “Dodge sideways”. At 7.5 m a neutral dodge costs 9 HP and either side clears the ray. Verify main CI, Pages and both touch directions.
 
 Dragon fire · codex/breath-timing on 87ee930. On Floor IX face the dragon with 22 stamina. Sidestep as it breathes or wait for Dodge now before tapping Dodge with the stick released. Confirm the fire misses. Repeat on keyboard with Space.
