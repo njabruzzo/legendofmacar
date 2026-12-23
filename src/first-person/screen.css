@@ -882,9 +882,10 @@ dialog.speech{width:min(570px,94vw)}
   @media (min-height:481px) and (min-width:320px){
     #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:calc(50% + 16px)}
   }
-  /* Leave room for four lines of enlarged arrival text without shrinking
-     the type or moving the objective, party or awakening button. */
+  /* Keep enlarged arrival text above the fallen brothers in first person
+     and above Awaken in the rear view. */
   @media (min-width:320px) and (max-width:430px) and (min-height:568px) and (max-height:719px){
+    #game.entrance.touch:not(.battle) #notice.arrival,
     #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child) + #notice.arrival{
       margin-top:2px;padding:1px 5px;line-height:1.06
     }
@@ -911,27 +912,31 @@ dialog.speech{width:min(570px,94vw)}
   /* Reserve room below a cutout for the opening title. Keep the dial,
      objective and stamina above Awaken even when text is enlarged. */
   @media (min-width:360px) and (max-width:430px) and (min-height:568px) and (height < 640px){
-    #game.behind.touch:not(.battle) #hud{
+    #game:is(.entrance,.behind).touch:not(.battle) #hud{
       --dial-top:max(10%,36px + env(safe-area-inset-top));
-      grid-template-rows:max(10% + 63px,var(--dial-top) + 53px) auto 1fr
+      /* Reserve up to three pixels for the story below a tall cutout. */
+      --awaken-offset:clamp(0px,env(safe-area-inset-top,0px) - 56px,3px);
+      grid-template-rows:max(10% + 63px,var(--dial-top) + 52px) auto 1fr
     }
-    #game.behind.touch:not(.battle) #compass{top:var(--dial-top)}
-    #game.behind.touch:not(.battle) #compass .bearing{line-height:1}
-    #game.behind.touch:not(.battle) #quest{line-height:1;letter-spacing:0}
+    #game:is(.entrance,.behind).touch:not(.battle) #compass{top:var(--dial-top)}
+    #game:is(.entrance,.behind).touch:not(.battle) #compass .bearing{margin-top:11px;line-height:1}
+    #game:is(.entrance,.behind).touch:not(.battle) #quest{line-height:1;letter-spacing:0}
     /* Let transient messages use the objective row until they fade. */
     #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child) + #notice:not(.arrival){
-      grid-row:2;margin-top:2px;padding:1px 5px;line-height:1.06
+      grid-row:2;margin-top:2px;padding:1px 5px;line-height:1
     }
     #game.behind.touch:not(.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child):has(#notice:not([hidden],.arrival)) #party{grid-row:2}
     #game.behind.touch:not(.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child):has(#notice:not([hidden],.arrival)) #quest{
       visibility:hidden
     }
-    #game.behind.touch:not(.battle) #party{margin-top:2px}
+    #game.behind.touch:not(.battle) #party{margin-top:0}
   }
   /* Taller screens have space above Macar, below the arrival story. */
   @media (min-height:568px) and (min-width:360px) and (max-width:430px),
          (min-height:640px) and (min-width:360px){
-    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){top:40%}
+    #game.behind.touch:not(.battle) #focus:empty + #prompt:has(> .awaken:only-child){
+      top:calc(40% + var(--awaken-offset,0px))
+    }
     #game.behind.touch:not(.battle) #prompt > .awaken:only-child{min-height:44px}
   }
 }
