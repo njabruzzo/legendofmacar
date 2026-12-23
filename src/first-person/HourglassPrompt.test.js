@@ -79,3 +79,31 @@ for(const coarse of [false,true])test('King Hall · both hourglasses follow the 
   leave();
   assert.equal(g.floor.pin,0);
 });
+
+for(const coarse of [false,true])for(const behind of [false,true]){
+  for(const [side,x,y,prop] of [[0,45.55,12.9,'Candelabrum_tall'],[1,49.96,12.51,'Barrel']]){
+    test('Direct hourglass aim beside '+prop+' · touch='+coarse+', behind='+behind,async()=>{
+      const {game:g,frame,elements,listeners}=await boot({coarse});
+      g.floor.lever=true;
+      g.travel(2);
+      g.behindMacar=behind;
+      const hall=g.world.areas[g.goblinKing.ix];
+      for(const m of g.mobs)if(m.ix===hall.ix)m.hp=0;
+      g.cleanup();
+      g.s.ix=hall.ix;
+      const glass=hall.hourglasses[side];
+      Object.assign(g.p,{x,y,yaw:Math.atan2(glass.x-x,y-glass.y),pitch:0});
+      frame(100);
+      assert(g.world.free(x,y,.3));
+      assert(g.canReachProp(glass));
+      assert(hall.props.some(o=>o.name===prop&&g.canReachProp(o)),'Assisted prop is also in reach');
+      assert.match(elements.prompt.innerHTML,/Read the hourglass/);
+      if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use',arg:''}})},detail:1});
+      else listeners.keydown({key:'e',preventDefault(){}});
+      assert(elements.modal.open);
+      assert.equal(elements.modal.className,'stone');
+      assert.match(elements.modal.innerHTML,/Hourglass Vault/);
+      assert(!g.floor.searched.includes(hall.ix));
+    });
+  }
+}
