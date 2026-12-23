@@ -1021,11 +1021,15 @@
     const camera=chase||p;
     // Lower only the initial framing, never the saved aim or combat ray.
     // The first few metres of walking ease the view back to the horizon.
+    const openingTilt=.42;
     const opening=g.openingView&&!chase&&g.s.n===1&&!g.s.combat&&!g.locked?
-      .42*clamp(1-g.pace/3,0,1)*Math.max(0,cs)*clamp(1-Math.abs(p.pitch),0,1):0;
+      openingTilt*clamp(1-g.pace/3,0,1)*Math.max(0,cs)*clamp(1-Math.abs(p.pitch),0,1):0;
     const pitch=camera.pitch-opening+walk*.004+(quiet?0:tm.hurt*.062);
     const sh=Math.sin(pitch),ch=Math.cos(pitch);
-    const aspect=w/h,fy=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
+    const aspect=w/h,normalY=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93));
+    // Fit the outer brothers on narrow screens. Ease back with the tilt,
+    // keeping horizontal and vertical scale equal in screen pixels.
+    const fy=normalY-Math.max(0,normalY-1.2*aspect)*(opening/openingTilt),fx=fy/aspect;
     const eye=[camera.x,camera.y,chase?chase.z:Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
     const seen=sight(g,aspect,fx,camera);
     const roomBatches=mesh.visible?mesh.visible(seen):mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
