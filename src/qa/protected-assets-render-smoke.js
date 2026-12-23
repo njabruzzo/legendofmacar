@@ -499,7 +499,7 @@ async function checkOpeningMaul(p){
 
 async function checkBehindAwakening(p,vp){
   const original=p.viewport();
-  const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
+  const sizes=vp==='phone'?[[320,480],[320,568],[320,640],[360,568],[375,600],[375,667],[390,880],[430,932]]:[[1024,768],[1280,900]];
   await p.waitForFunction(()=>!!document.querySelector('#notice:is(.arrival,[hidden])'));
   await p.keyboard.press('o');
   try{
@@ -512,8 +512,9 @@ async function checkBehindAwakening(p,vp){
         const reticle=document.querySelector('#reticle').getBoundingClientRect();
         const compass=document.querySelector('#compass').getBoundingClientRect();
         const story=document.querySelector('.touch #notice.arrival')?.getBoundingClientRect();
-        // The cutout layout places Awaken below the reticle.
-        const blocksReticle=inset?rect.top<=reticle.bottom:rect.bottom>=reticle.top;
+        // Only the shortest 320px cutout cases place Awaken below the reticle.
+        const below=inset===44&&innerWidth===320&&[450,480,481].includes(innerHeight);
+        const blocksReticle=below?rect.top<=reticle.bottom:rect.bottom>=reticle.top;
         if(blocksReticle||rect.top<=compass.bottom||story?.bottom>=rect.top||
            !use.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
           throw Error('Blocked awakening or obscured hero at '+innerWidth+'×'+innerHeight);
@@ -584,6 +585,21 @@ async function checkBehindAwakening(p,vp){
               throw Error('Enlarged arrival story at '+size+' ends at '+caption.bottom+', Awaken starts at '+button.top);
             if(!use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
               throw Error('Obstructed Awaken at 125% text size on '+size);
+            if(innerWidth>=360&&innerWidth<=430&&innerHeight>=568&&innerHeight<640){
+              arrival.className='';
+              for(const message of [
+                'Two quick knocks. One slow. Only stone answers. Turn back and awaken Pordum.',
+                'Autosave paused because another tab changed this save. Reload to use that progress or save a checkpoint to keep this session.'
+              ]){
+                arrival.firstElementChild.textContent=message;
+                const notice=arrival.getBoundingClientRect(),action=use.getBoundingClientRect();
+                if(!notice.height||notice.bottom>=action.top||arrival.scrollHeight>arrival.clientHeight+1||
+                   !use.contains(document.elementFromPoint(action.x+action.width/2,action.y+action.height/2)))
+                  throw Error('Notice crowded against Awaken on '+size+' '+message);
+              }
+              arrival.className='arrival';
+              arrival.firstElementChild.textContent=MacarFirst.opening;
+            }
             for(const value of [startingHP,'108 / 108','116 / 116']){
               hp.textContent=value;
               range.selectNodeContents(hp);
@@ -593,6 +609,11 @@ async function checkBehindAwakening(p,vp){
               if(!text.width||range.getClientRects().length!==1||!stamina.width||!stamina.height||text.bottom>=stamina.top||
                  pips.length!==3||pips.some(r=>!r.width||!r.height||overlaps(r,text)||overlaps(r,stamina)))
                 throw Error('Crowded exploration resources at 125% text size for '+value+' HP on '+size);
+              if(innerWidth>=360&&innerWidth<=430&&innerHeight<640){
+                const awaken=use.getBoundingClientRect();
+                if([text,stamina,...pips].some(r=>overlaps(r,awaken)))
+                  throw Error('Awaken overlaps resources at 125% text size for '+value+' HP on '+size);
+              }
             }
           }finally{
             hp.textContent=startingHP;
@@ -608,6 +629,7 @@ async function checkBehindAwakening(p,vp){
       try{
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:44}});
         for(const height of [450,480,481])await checkSize(320,height,44);
+        for(const [width,height] of [[360,568],[375,600],[430,639]])await checkSize(width,height,44);
       }finally{
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
         await session.detach();
