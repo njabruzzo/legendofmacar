@@ -531,7 +531,11 @@
   }
   function draw(m,z,time,quiet,yaw,low=false,heroWeapon){
     const key=m.art;
-    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key))return null;
+    if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key)){
+      // A sprite fallback has no articulated contact or current mesh.
+      actors.delete(m);
+      return null;
+    }
     const id=key+(low?'-low':'')+(heroWeapon===undefined?'':heroWeapon?'-swing':'-hero');
     let model=cache.get(id);
     if(!model){model=sculpt(key,low,heroWeapon);cache.set(id,model)}
