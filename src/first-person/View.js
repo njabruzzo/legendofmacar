@@ -1006,7 +1006,7 @@
     if(source!==g.world){
       // A fresh expedition must establish its own idle or strike layer.
       lastMaulPaint=null;
-      source=g.world;renderer.reset();mesh=build(g);
+      source=g.world;renderer.reset();mesh=build(g,true);
     }
     const p=g.p,t=quiet?0:g.time,tm=g.timers;
     const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
@@ -1026,8 +1026,8 @@
     const aspect=w/h,fy=Math.min(chase?1.29:1.74,Math.max(.88,aspect*.93)),fx=fy/aspect;
     const eye=[camera.x,camera.y,chase?chase.z:Z],right=[cs,sn,0],forward=[sn*ch,-cs*ch,sh],up=[-sn*sh,cs*sh,ch];
     const seen=sight(g,aspect,fx,camera);
-    const geo=mesh.batches.filter(b=>(seen.has(b.ix)||seen.has(b.other))&&
-      (!b.seal||!g.floor.searched.includes(b.ix)));
+    const roomBatches=mesh.visible?mesh.visible(seen):mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
+    const geo=roomBatches.filter(b=>!b.seal||!g.floor.searched.includes(b.ix));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
     const {quad,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
