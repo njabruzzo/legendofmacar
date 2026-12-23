@@ -1843,6 +1843,39 @@ async function checkGuardCaption(p,vp){
               game.classList.add('battle');
               prompt.replaceChildren();
             }
+            if(bottom===34){
+              // Keep both choices clear of Macar and the poison warning.
+              const style=document.documentElement.style,adjust=style.webkitTextSizeAdjust;
+              const classes=game.className,hidden=prompt.hidden,children=[...prompt.childNodes],caption=hint.textContent;
+              try{
+                style.webkitTextSizeAdjust='125%';
+                game.classList.remove('battle','giant','fire-giant');
+                game.classList.add('behind');
+                prompt.hidden=false;
+                hint.textContent='Poisoned · 4 HP at risk · Menu → Make camp';
+                prompt.innerHTML='<button class="interact draw-rune" data-cmd="use" aria-label="Draw one rune"><kbd>E</kbd>Draw</button>'+
+                  '<button class="interact" data-cmd="approach" aria-label="Follow the slag"><kbd>B</kbd>Approach</button>';
+                const stick=document.querySelector('#stick').getBoundingClientRect();
+                const bar=document.querySelector('#actions').getBoundingClientRect();
+                range.selectNodeContents(hint);
+                const poison=range.getBoundingClientRect();
+                const [a,b]=[...prompt.children].map(button=>button.getBoundingClientRect());
+                if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)
+                  throw Error('Overlapping rune actions '+JSON.stringify({a,b}));
+                for(const button of prompt.children){
+                  const r=button.getBoundingClientRect(),draw=button.dataset.cmd==='use';
+                  const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                  if(!stick.width||!bar.height||r.width<44||r.height<44||r.left<stick.right||r.right>innerWidth-right||
+                     !poison.height||r.bottom>poison.top||r.top<0||r.bottom>bar.top||!button.contains(hit)||(r.right>innerWidth*.41&&r.left<innerWidth*.59)||
+                     button.scrollWidth>button.clientWidth||button.scrollHeight>button.clientHeight)
+                    throw Error('Obstructed rear rune pair '+JSON.stringify({draw,r,stick,bar,poison}));
+                }
+              }finally{
+                style.webkitTextSizeAdjust=adjust;
+                game.className=classes;hint.textContent=caption;
+                prompt.hidden=hidden;prompt.replaceChildren(...children);
+              }
+            }
             game.classList.remove('giant','fire-giant');
             focus.innerHTML='<div class="enemy"><h2>Drow Matron</h2><div class="hp"><i></i></div>'+
               '<div class="numbers"><span>1 / 32 HP</span><span> AC 19 · 8.0 m</span></div>'+
