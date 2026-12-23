@@ -61,7 +61,7 @@
     rat:['Divert the swarm','A rusted ore chute hangs above a side tunnel. Break the catch and let the rats chase the noise.',0,13],
     spider:['Read the silk','Every taut thread leads back to the nest. Find the slack ones before you put a boot down.',4,12],
     spiderHuge:['Slip through the web','Drop your pack below the lowest strand, step over a trip line and hold your breath.',1,12],
-    wolf:['Calm the pack','The lead wolf is guarding a den. Lower the torch and keep clear of the pups.',4,13],
+    wolf:['Calm the pack','The lead wolf is guarding a den. Keep your maul lowered and give the pups a wide berth.',4,13],
     warg:['Draw off the pack','The scent of the pig pens rises through a vent. Force the grate open to draw the pack away.',0,15],
     orc:['Bypass the watch','The orcs are throwing bones against the wall. Cross the hall between throws.',1,13],
     drow:['Decode the signal','Six lanterns hang above the patrol. Flash the right pattern to order a change of watch.',3,14],
