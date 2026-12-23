@@ -94,3 +94,42 @@ test('A stale King Hall clear cannot expose the hourglasses over a living patrol
     assert.ok(!g.fx.stone);
   }
 });
+
+for(const [prop,x,y,yaw] of [['barrel',49.96,12.51,0],['candle',45.79,12.98,.105]]){
+  test('Reading the hourglass beside the '+prop+' never spends a search',()=>{
+    const g=hall();
+    Object.assign(g.p,{x,y,yaw,pitch:0});
+    assert.ok(g.world.free(x,y,.31));
+    assert.notEqual(g.nearby()?.act,'hourglass','The patrol is still alive');
+    for(const m of g.mobs)if(m.ix===g.s.ix)m.hp=0;
+    g.cleanup();
+    const before=JSON.stringify(g.s);
+    assert.equal(g.nearby()?.act,'hourglass');
+    g.command('use');
+    assert.equal(g.fx.stone?.kind,'bronze');
+    assert.equal(JSON.stringify(g.s),before);
+    assert.ok(!g.floor.searched.includes(g.s.ix));
+  });
+}
+
+test('Within both aim cones the nearer bearing wins on either jamb',()=>{
+  const g=hall();
+  for(const m of g.mobs)if(m.ix===g.s.ix)m.hp=0;
+  g.cleanup();
+  for(const [x,y,prop,act] of [[48.4,10.7,'Barrel','barrel'],[45.1,12.79,'Candelabrum_tall','candle']]){
+    assert.ok(g.world.free(x,y,.31));
+    const mark=g.area.hourglasses.find(o=>Math.abs(o.x-x)<2);
+    const item=g.area.props.find(o=>o.name===prop);
+    const bearing=o=>Math.atan2(o.x-x,y-o.y);
+    const aim=bearing(mark),other=bearing(item);
+    for(const part of [0,.49,.51,1]){
+      const yaw=aim+(other-aim)*part;
+      Object.assign(g.p,{x,y,yaw,pitch:0});
+      if(part>0&&part<1){
+        assert.ok(Math.abs(aim-yaw)<.15&&Math.abs(other-yaw)<.15);
+        assert.ok(g.canReachProp(mark)&&g.canReachProp(item));
+      }
+      assert.equal(g.nearby()?.act,part<.5?'hourglass':act,act+' at '+yaw);
+    }
+  }
+});

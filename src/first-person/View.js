@@ -276,7 +276,9 @@
       for(let i=0;i<3750;i++){
         const x=random()*512,y=random()*512,dx=29+random()*63;
         const dy=dx*(.32+.29*Math.sin(y*.049+x*.0245)),k=random();
-        for(let tx=x;tx>=-100;tx-=512)for(let ty=y;ty>=-100;ty-=512){
+        // The curve stays inside its control hull. Eight pixels cover the
+        // highlight offsets, round caps and antialiasing at the wrapped edges.
+        for(let tx=x;tx+dx>=-8;tx-=512)for(let ty=y;ty+dy>=-8;ty-=512){
           for(let j=0;j<3;j++){
             ctx.lineWidth=[10,5,1.7][j];
             ctx.strokeStyle=j===0?'rgba(36,30,37,.34)':j===1?'rgba(230,224,211,'+(.13+.52*k)+')':'rgba(255,252,234,'+(.15+.70*k)+')';

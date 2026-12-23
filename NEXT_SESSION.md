@@ -1,5 +1,9 @@
 # Resume development
 
+King Hall · codex/king-glass-aim on 5c4db185. Aim north at the right hourglass from 1.9 m away. Reading must leave the room search available. Turn toward the barrel to search it. On the west side check the candle and glass separately. Repeat on physical touch hardware.
+
+Creature coat · codex/coat-wrap on 9c24ca80. Skip off-tile duplicates while retaining wrapped tips and caps. Compare cold first contact on Floor I and direct Floor II loads. Check software texture readback separately from drawing time.
+
 Floor entry · codex/stone-lighting-entry on 3eb9d734. Plan the lights and surfaces together, then expand and light each room and connecting passage on first sight. VisibleStone checks ten floors, searches and revisits. All 820 local test files passed. Profile Floor II texture readback and first turns on hardware before trying bounded preparation of neighboring rooms. A whole room exceeded measured browser idle time.
 
 South gate · codex/south-beam-knock on 5c2bb05f. From the fallen company face south and step toward the broken brace. Use once to hear the miners’ signal and read whom to awaken, then check the northward clue after the fourth awakening. The entrance stays sealed. Check both views and muted touch controls on physical phones next.
