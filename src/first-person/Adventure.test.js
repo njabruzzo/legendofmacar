@@ -100,6 +100,12 @@ function campaign(seed,byLift=n=>n%2===1,ringChoice=null){
   return g;
 }
 function approachChecks(){
+  const invalid=expedition(29);
+  for(const room of [null,undefined,{}, {foes:null},{foes:'wolf'},{foes:[]},
+    {foes:['constructor']},{foes:['__proto__']},{foes:['toString']},{foes:['not-a-foe']}]){
+    assert.equal(invalid.checkFor(room),null,'Invalid room must not offer an approach or throw');
+  }
+  assert.equal(invalid.checkFor({foes:['wolf',invalid.data.boss?.key]}),null,'Boss rooms do not offer approaches');
   const wolf=expedition(29).checkFor({foes:['wolf']});
   assert.equal(wolf.name,'Calm the pack');
   assert.equal(wolf.ability,'Wisdom');assert.equal(wolf.dc,13);
