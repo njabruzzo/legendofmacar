@@ -1,5 +1,7 @@
 # Resume development
 
+Bronze fork · codex/fork-at-seal on 4d38bdf9. On V and VIII, aim at the turquoise tip or bronze tine above the arrival pillar with the seal behind you. Sound should open the supplies clue. Level aim retains the seal shortcut. Turn to open the vault.
+
 Pillar and seal · codex/pillar-at-seal follows the rear entrance fix. In the arrival rooms on V and VIII, look down at the broken pillar with the glowing wall seal behind you. Sound should reveal the supplies clue. Turn around to open the vault. Level aim keeps the seal shortcut.
 
 Rear entrance · codex/rear-entrance-resume follows the stone clues. Start in Behind Macar, save before moving, then reload or restore the checkpoint. All four fallen brothers should stay in view and Awaken should reach Pordum. Switch to first person for a level view. A saved turn, tilt or step should keep its own framing.

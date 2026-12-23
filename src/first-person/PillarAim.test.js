@@ -149,3 +149,42 @@ for(const floor of [5,8])for(const coarse of [false,true]){
     assert(g.floor.open[0]);
   });
 }
+
+for(const floor of [5,8])for(const [metal,height] of [['bronze',1.2],['enamel',1.395]]){
+  test('Sound the '+metal+' tine above the arrival pillar on floor '+floor,async()=>{
+    const coarse=floor===8;
+    const {game:g,frame,listeners:l,elements:{modal}}=await require('./PlayHarness')({coarse});
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+    const seal=g.items.find(o=>o.ix===0&&o.act==='panel');
+    // Aim at the nearer tine in Stonework.soundingFork, outside the shaft cone.
+    const a=forkAnchor(pillar),u=.125*pillar.h;
+    const tine={x:a.x-u*Math.sin(pillar.angle),y:a.y+u*Math.cos(pillar.angle)};
+    Object.assign(g.p,{x:10.5,y:47.14});
+    const yaw=bearing(g.p,tine);
+    const pitch=Math.atan2(g.area.z+height*pillar.h-g.eyeZ,Math.hypot(tine.x-g.p.x,tine.y-g.p.y));
+    assert(g.world.free(g.p.x,g.p.y,.29)&&yaw-bearing(g.p,pillar)>.15);
+    for(const tilt of [-.01,0,.01,.25]){
+      Object.assign(g.p,{yaw,pitch:tilt});
+      assert.equal(g.nearby(),seal);
+    }
+    Object.assign(g.p,{yaw:yaw+.2,pitch});
+    assert.equal(g.nearby(),seal);
+    g.p.yaw=yaw;
+    frame(16);
+    assert.equal(g.nearby()?.label,'Sound the pillar');
+    const click=cmd=>l.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+    function use(){
+      if(coarse)return click('use');
+      l.keydown({key:'e',preventDefault(){}});
+      l.keyup({key:'e'});
+    }
+    use();
+    assert(modal.open&&g.fx.stone?.pillar&&!g.floor.open[0]);
+    click('close');
+    g.p.yaw=bearing(g.p,seal);
+    for(let i=0;i<6;i++)frame(50);
+    use();
+    assert(g.floor.open[0]);
+  });
+}
