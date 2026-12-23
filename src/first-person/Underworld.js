@@ -1741,9 +1741,20 @@
       return d>useReach&&d<=6&&Math.abs(angle(bearing(p,target)-p.yaw))<.15&&
         this.world.clear(p,target)?act:null;
     }
-    aimedDistantProp(prop){
+    aimedDistantProp(prop,limit=4){
       const p=this.p,d=dist(p,prop);
-      return d>2.4&&d<=4&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
+      return d>2.4&&d<=limit&&Math.abs(angle(bearing(p,prop)-p.yaw))<.15&&this.clearPropRim(prop,d);
+    }
+    distantHourglass(){
+      const {hourglasses,anchor,props}=this.area,p=this.p;
+      const glass=hourglasses?.find(o=>p.y>o.y&&this.aimedDistantProp(o,6));
+      if(!glass||this.interactionGuarded('hourglass'))return false;
+      // Keep a better aimed altar or barrel hint when the sightlines overlap.
+      const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      const aim=error(glass);
+      if(this.distantLandmark()&&error(anchor)<=aim)return false;
+      return !props.some(o=>o.name==='Barrel'&&error(o)<=aim&&
+        (this.canReachProp(o)||this.aimedDistantProp(o)));
     }
     distantSupply(){
       const {tools,props}=this.area;
@@ -1870,9 +1881,13 @@
       // The King's arch shares its sightlines with a barrel and a candle.
       // Let assisted props win only when aimed closer than the inlaid glass.
       let glass;
-      if(!best&&this.area.hourglasses){
+      if(this.area.hourglasses&&(!best||best.act==='tooth'&&!lateral)){
         const mark=this.area.hourglasses.find(o=>p.y>o.y&&error(o)<.15&&this.canReachProp(o));
-        if(mark&&!this.interactionGuarded('hourglass')&&!this.approach())glass=mark;
+        if(mark&&!this.interactionGuarded('hourglass')&&!this.approach()){
+          glass={...mark,ix,act:'hourglass',label:'Read the hourglass'};
+          // A tooth behind Macar should never charge him for reading the glass.
+          if(best)return glass;
+        }
       }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
@@ -1908,7 +1923,8 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
-          if((spentBarrel||this.distantSupply())&&!this.approach())return null;
+          const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
+          if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
         return best;
       }
@@ -1942,7 +1958,7 @@
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed);
       if(best)return crystal||secretFallback();
-      if(glass)return {...glass,ix,act:'hourglass',label:'Read the hourglass'};
+      if(glass)return glass;
       // A pillar and a crystal can share the wider assisted aim cone.
       const pillar=this.area.props.find(o=>o.name==='Column_Broken');
       if(this.s.n===1&&ix===0&&!crystal&&!pillar){
@@ -2092,7 +2108,7 @@
       const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
       if(!item){
         this.message='Move closer and face the object.';
-        if(distantKin||this.approach())return;
+        if(distantKin||this.approach()||this.distantHourglass())return;
         // Both bowls stay visible after their shared rune is spent.
         const spent=f.spentBraziers?.[ix]===true;
         if((spent||this.s.focus===3)&&this.facingBrazier())

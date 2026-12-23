@@ -1,5 +1,7 @@
 # Resume development
 
+King Hall · codex/king-glass-tooth on bcbb7fce. Stand between the right hourglass and the Electrum Tooth altar. Read the glass, check that gold and XP stay unchanged, then turn to take the tooth. Repeat on physical touch controls.
+
 Warren Shaman · codex/downward-bones on bcbb7fce. After clearing II room 21, look down at the pile from (45.31,35.10). Examine bones must leave the distant plate armed. Turn toward the plate to Disarm. Repeat crouched, standing and after the keyboard protection merge.
 
 Rapid keyboard Use · codex/rapid-key-use on bcbb7fce. Draw from the brazier in VI Beetle North or search the barrel in VII Xorn West, then press E or Enter again, or double-click Use within 250 ms. The plate beside Macar should stay armed. A third press or turning to face it must still disarm. Check mouse, keyboard and touch separately after the Chief renderer refresh.
