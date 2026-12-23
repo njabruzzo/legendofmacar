@@ -700,7 +700,7 @@
       '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
-  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search'};
+  const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search'};
   const directionArrows=['↑','↗','→','↘','↓','↙','←','↖'];
   function guardBreakHint(){
     const action=g.timers.evade>0?'Dodging':g.canDodge?'Dodge':'Step clear';
@@ -2644,7 +2644,7 @@
     const {n,ix}=g.s;
     const act=lastUseTarget?.act;
     const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
-    const patrol=search&&act==='tools'&&g.approach()?.ix;
+    const patrol=search&&g.approach()?.ix;
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
     activate();
     // After Search disappears, Approach can slide under a second tap.

@@ -1,5 +1,7 @@
 # Resume development
 
+Barrel and patrol · codex/barrel-approach on 3bf25fb. In Ruby Den, look down at the cask while the swarm is visible through the passage. Search should appear beside Approach. Look above the barrel to keep only Divert the swarm. Check a repeat tap after the single room roll.
+
 Tools beside a patrol · codex/tool-approach on 83fc6da. In Floor II East Goblins after clearing the room, aim at the pick with the patrol in the doorway. Search and Approach should both be available. Search once with E or a tap, then B or Approach should still offer Imitate the king. Keep the encounter alone when aiming off the tools.
 
 Candle and tool aim · codex/candle-approach on 68ec30a. Aim at the entrance candle from 3.2 m, step in and read the flames to locate a charged brazier. In cleared Goblin Watch and Floor II North East Goblins, Use while looking directly at distant tools should leave the rear seal or steam plate alone. Turn back to interact.
