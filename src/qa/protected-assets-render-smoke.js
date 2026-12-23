@@ -3272,24 +3272,43 @@ async function checkNarrowTooth(p,vp){
     const adjust=await p.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust);
     try{
       await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='125%';});
-      await p.tap('#prompt [data-cmd="approach"]');
       const dialog='#modal.approach[open]';
-      await p.waitForSelector(dialog,{visible:true,timeout:5000});
-      const {x,y}=await p.$eval(dialog,d=>{
-        const box=d.getBoundingClientRect();
-        if(d.scrollTop||d.querySelector('[data-cmd="bait"]'))throw Error('Expected unscrolled ability check');
-        for(const cmd of ['check','close']){
-          const b=d.querySelector('.choice[data-cmd="'+cmd+'"]');
-          const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-          if(b.disabled||r.top<Math.max(0,box.top)||r.bottom>Math.min(innerHeight,box.bottom)||
-             r.left<Math.max(0,box.left)||r.right>Math.min(innerWidth,box.right)||!b.contains(document.elementFromPoint(x,y)))
-            throw Error('Obscured '+cmd+' at 320×568 with 125% text');
-          if(cmd==='close')return {x,y};
-        }
-      });
-      await p.touchscreen.tap(x,y);
-      await p.waitForSelector(dialog,{hidden:true,timeout:5000});
-      console.log('PASS narrow ability check and Reconsider without scrolling at 125% text');
+      const open=async()=>{
+        await p.tap('#prompt [data-cmd="approach"]');
+        await p.waitForSelector(dialog,{visible:true,timeout:5000});
+      };
+      const reconsider=async(left=0,bottom=0)=>{
+        const {x,y}=await p.$eval(dialog,(d,left,bottom)=>{
+          const box=d.getBoundingClientRect();
+          if(d.scrollTop||d.querySelector('[data-cmd="bait"]'))throw Error('Expected unscrolled ability check');
+          const visible=el=>{
+            const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+            if(el.disabled||!r.width||!r.height||r.top<Math.max(0,box.top)||r.bottom>Math.min(innerHeight-bottom,box.bottom)||
+               r.left<Math.max(left,box.left)||r.right>Math.min(innerWidth,box.right)||!el.contains(document.elementFromPoint(x,y)))
+              throw Error('Obscured '+el.textContent+' at '+innerWidth+'×'+innerHeight+' with 125% text');
+            return {x,y};
+          };
+          visible(d.querySelector('.inner > p.sub'));
+          visible(d.querySelector('.choice[data-cmd="check"]'));
+          return visible(d.querySelector('.choice[data-cmd="close"]'));
+        },left,bottom);
+        await p.touchscreen.tap(x,y);
+        await p.waitForSelector(dialog,{hidden:true,timeout:5000});
+      };
+      await open();
+      await reconsider();
+      await open();
+      const rotation=await p.createCDPSession();
+      try{
+        await p.setViewport({...VP.phone,width:568,height:320,deviceScaleFactor:1});
+        await rotation.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,bottom:34}});
+        await reconsider(44,34);
+      }finally{
+        await rotation.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+        await rotation.detach();
+        await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+      }
+      console.log('PASS narrow ability check and Reconsider without scrolling at 125% text in both orientations');
     }finally{
       await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},adjust);
     }
