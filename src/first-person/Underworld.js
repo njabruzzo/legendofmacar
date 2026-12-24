@@ -1847,6 +1847,15 @@
     // retain the original centre assist when no body is directly under aim.
     openingKinAim(){
       if(!this.openingView||this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
+      // Neutral pitch is the existing assisted approach, not a deliberate
+      // framed look. A direct barrel sightline must keep its own interaction.
+      if(Math.abs(this.p.pitch)<1e-9)return null;
+      if(this.area.props.some(prop=>{
+        if(prop.name!=='Barrel')return false;
+        const error=Math.abs(angle(bearing(this.p,prop)-this.p.yaw));
+        return error<.15&&(this.canReachProp(prop)||this.aimedDistantProp(prop))&&
+          this.aimedAtCask(prop,error);
+      }))return null;
       const p=this.p,entrance=clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw));
       if(entrance<=0)return null;
       let eye=p,z=this.eyeZ,pitch=p.pitch;
@@ -1923,7 +1932,9 @@
       if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
           Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
         const aimedKin=this.openingKinAim();
-        if(aimedKin){
+        if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
+          // Until exact visible geometry is shared, do not let the approximate
+          // envelope override a tightly centred distant brother.
           if(dist(p,aimedKin)<=3.35)return aimedKin;
           onDistantKin?.(aimedKin);
           return null;
