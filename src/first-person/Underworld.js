@@ -2070,6 +2070,10 @@
               return {...pillar,ix,act:'stone',label:'Sound the pillar'};
           }
         }
+        // A deliberate look down at a distant cask should leave the seal
+        // behind Macar shut, even after searching. Keep the level shortcut.
+        if(!crystal&&best.act==='panel'&&p.pitch<-.02&&!this.approach()&&
+            this.area.props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b))))return null;
         return crystal||secretFallback();
       }
       if(glass)return glass;
