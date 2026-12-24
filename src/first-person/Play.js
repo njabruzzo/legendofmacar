@@ -1309,7 +1309,7 @@
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp||searched&&supply?'Supplies already searched':
-      supply?'Move closer to search '+supply:
+      supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
       // Short phones share the Approach row with passive movement tips.

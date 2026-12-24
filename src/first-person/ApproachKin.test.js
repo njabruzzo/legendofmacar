@@ -532,7 +532,7 @@ for(const stale of [false,true])for(const coarse of [false,true]){
 }
 
 for(const coarse of [false,true])for(const [x,y,from,to,hint] of [
-  [51,33,'fire','barrel','search supplies'],
+  [51,33,'fire','barrel',coarse?'search supplies\nor use Menu → Search room':'search supplies or press F'],
   [51,31.5,'barrel','fire','restore a rune'],
   [47,36,'leftFire','chest','open the chest']
 ])test('Floor V clears the old refusal when turning to '+to+', touch='+coarse,async()=>{
