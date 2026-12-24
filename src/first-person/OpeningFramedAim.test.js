@@ -89,3 +89,20 @@ test('Opening knee rubble blocks both precise and proximity awakening',()=>{
   const xp=g.s.xp;g.command('use');
   assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
 });
+
+test('Knee rubble cannot recruit Pordum after awakening Orbo',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.12-g.p.yaw,-.06-g.p.pitch);
+  const xp=g.s.xp;
+  assert.equal(g.nearby(),null);
+  g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp);
+  g.face(-.38-g.p.yaw,-.18-g.p.pitch);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,2);
+});
