@@ -1,5 +1,7 @@
 # Resume development
 
+Supply hints · codex/supply-search-hint on f5b22669. Aim just outside reach of a barrel or tool. Press F or use Menu → Search room without moving. SupplyShortcut covers both inputs and repeat searches. Keep opening selection separate in #1342.
+
 Barrel flanks · codex/rear-tooth-cask-edge on 84bffcb3. On II–VII, aiming at the side of a reachable barrel in a cleared room should search it without paying for a tooth behind Macar. BarrelFlank covers both edges, repeat Use and turning to claim. Verify the separate opening work in #1342 independently.
 
 Journal wall clue · codex/journal-wall-clue on f70cde8e. A search records the current hidden wall in the journal and map until the seal opens, even on a timber roll. JournalDraught covers touch, keyboard, reload and repeat rewards. Keep the opening aim correction in #1342 separate.
