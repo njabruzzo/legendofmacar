@@ -125,4 +125,10 @@ test('Reloaded unframed rubble sightline cannot recruit Pordum after Orbo',()=>{
   const xp=restored.s.xp;
   assert.equal(restored.nearby(),null);
   restored.command('use');assert.equal(restored.allies,1);assert.equal(restored.s.xp,xp);
+  // A deliberate matching world-space look must still recruit exactly once.
+  g.face(-.38-g.p.yaw,-.18-g.p.pitch);
+  const deliberatePitch=g.p.pitch-.42*Math.max(0,1-g.pace/3)*Math.max(0,Math.cos(g.p.yaw))*Math.max(0,1-Math.abs(g.p.pitch));
+  restored.face(-.38-restored.p.yaw,deliberatePitch-restored.p.pitch);
+  assert.equal(restored.nearby()?.act,'pordoom');
+  restored.command('use');assert.equal(restored.allies,2);assert.equal(restored.s.xp,xp+250);
 });
