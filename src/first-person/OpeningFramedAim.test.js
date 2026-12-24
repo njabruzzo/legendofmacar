@@ -4,6 +4,8 @@ const test=require('node:test');
 const {fresh}=require('./Underworld.test');
 require('./Figures');
 require('./Models');
+// Stonework consumes the world API through the browser-style global.
+globalThis.MacarWorld=require('./Underworld');
 require('./Stonework');
 
 for(const [rear,yaw,pitch,steps,expected,reachable] of [
