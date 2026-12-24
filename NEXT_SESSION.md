@@ -1,5 +1,7 @@
 # Resume development
 
+Pick beside seal · codex/side-pick-aim on c4998f7f. SidePickAim checks I stair chamber and VI staff elemental. Looking at unsearched tools gives the room search hint. After search the pick disappears and the seal becomes available. Keep the earlier opening review separate on #1342.
+
 Side plates and seals · codex/side-cask-aim on 33ad8cf8. RearCaskPlate and RearCaskSeal now cover lateral aim on VII before and after search. Level Use and turning still activate the device. Investigate the separate Floor I room 13 pick near a seal next.
 
 Distant braziers · codex/distant-brazier-aim on 18a94fc2. DistantFireAim checks that aiming down at a charged bowl outside reach leaves side and rear plates and seals alone on II, VI and X. Preserve full and spent controls. After Draw, check the new Disarm prompt before using again.

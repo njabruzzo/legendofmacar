@@ -2008,7 +2008,12 @@
         if(!this.interactionGuarded('panel')){
           const crystal=this.crystalInReach(aimed);
           if(crystal)return crystal;
-          if(aimedBeyondReach()&&!this.approach())return null;
+          // The painted pick stands on a one-metre card. Looking above
+          // or below it should still allow the nearby seal shortcut.
+          const tools=this.area.tools;
+          const pick=tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
+            this.sightsStone(tools,error(tools),0,.96);
+          if((pick||aimedBeyondReach())&&!this.approach())return null;
         }
         return secretFallback();
       }
