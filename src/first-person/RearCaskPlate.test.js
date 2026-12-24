@@ -3,13 +3,16 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const coarse of [false,true])test('Xorn West · a distant cask does not roll Disarm, touch='+coarse,async()=>{
+for(const [side,pose] of [
+  ['rear',{x:.25,y:28.5,yaw:Math.atan2(2.83,-.16),pitch:-.34}],
+  ['lateral',{x:-.25,y:28.5,yaw:Math.atan2(3.33,-.16),pitch:-.30}]
+])for(const coarse of [false,true])test('Xorn West · a distant cask does not roll Disarm on the '+side+' plate, touch='+coarse,async()=>{
   const {game:g,frame,listeners,elements:{hint,prompt}}=await boot({coarse});
   for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
   const ix=g.s.ix=4;
   g.passUnseen(ix);
   g.refresh();
-  Object.assign(g.p,{x:.25,y:28.5,yaw:Math.atan2(2.83,-.16),pitch:-.34});
+  Object.assign(g.p,pose);
   const press=key=>{
     listeners.keydown({key,preventDefault(){}});
     listeners.keyup({key});

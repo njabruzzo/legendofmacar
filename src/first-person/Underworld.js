@@ -1933,10 +1933,13 @@
       }
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
-      // A charged bowl beyond reach gets the approach hint instead of
-      // activating a plate or seal off to the side. Keep level Use intact.
-      const distantBowl=()=>canDraw&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]!==true&&
-        this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b)));
+      // Looking down at a distant barrel or charged bowl should not use
+      // a plate or seal beside or behind Macar. Preserve level Use.
+      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>{
+        if(b.name==='Barrel')return this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b));
+        return b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
+          this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
+      });
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should
@@ -1946,7 +1949,7 @@
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
           const pile=this.bonesInReach();
           if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
-          if(distantBowl()&&!this.approach())return null;
+          if(aimedBeyondReach()&&!this.approach())return null;
         }
         return best;
       }
@@ -2005,7 +2008,7 @@
         if(!this.interactionGuarded('panel')){
           const crystal=this.crystalInReach(aimed);
           if(crystal)return crystal;
-          if(distantBowl()&&!this.approach())return null;
+          if(aimedBeyondReach()&&!this.approach())return null;
         }
         return secretFallback();
       }
@@ -2058,8 +2061,6 @@
         }
       }
       if(fire)return drawTarget(fire);
-      const aimedBeyondReach=()=>distantBowl()||p.pitch<-.02&&this.area.props.some(b=>
-        b.name==='Barrel'&&this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)));
       if((rearTrap||best?.act==='panel')&&canInspect&&
           (this.distantSupply()==='tools'||rearTrap&&aimedBeyondReach())&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;

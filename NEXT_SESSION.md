@@ -1,5 +1,7 @@
 # Resume development
 
+Side plates and seals · codex/side-cask-aim on 33ad8cf8. RearCaskPlate and RearCaskSeal now cover lateral aim on VII before and after search. Level Use and turning still activate the device. Investigate the separate Floor I room 13 pick near a seal next.
+
 Distant braziers · codex/distant-brazier-aim on 18a94fc2. DistantFireAim checks that aiming down at a charged bowl outside reach leaves side and rear plates and seals alone on II, VI and X. Preserve full and spent controls. After Draw, check the new Disarm prompt before using again.
 
 Xorn West · codex/xorn-rear-plate on a87c4957. RearCaskPlate covers the distant barrel before and after searching. Keep the plate active when stepping across it or turning to disarm. Check grazing aim on physical touch hardware when available.
