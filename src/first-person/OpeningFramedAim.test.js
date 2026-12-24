@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const {fresh}=require('./Underworld.test');
+require('./Figures');
 
 for(const [rear,yaw,pitch,steps,expected,reachable] of [
   [false,.115,.05344,0,'orbo',false],
@@ -24,7 +25,7 @@ for(const [rear,yaw,pitch,steps,expected,reachable] of [
   });
 }
 
-for(const [rear,yaw,pitch] of [[false,-.52,.06],[true,-.48,-.26]]){
+for(const [rear,yaw,pitch] of [[false,-.52,.06],[true,-.48,-.26],[false,-.46,.08],[true,-.46,-.26],[false,-.46295,.0799],[false,-.46060,.0799],[true,-.46295,-.26085],[true,-.46060,-.26085]]){
   test('A centred Fendur approach cannot awaken Pordum, rear='+rear,()=>{
     const g=fresh();
     g.openingView=true;g.behindMacar=rear;
@@ -54,4 +55,20 @@ test('Moving toward the foreground cask does not awaken Talpor',()=>{
   assert.equal(g.allies,0);
   assert.equal(g.s.xp,xp);
   assert(!g.floor.searched.includes(0));
+});
+
+test('Rear camera fallback cannot recruit Orbo through Talpor',()=>{
+  const g=fresh();g.openingView=true;g.behindMacar=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  g.face(.48,-.26);
+  let distant;
+  assert.equal(g.nearby(body=>{distant=body;}),null);
+  assert.equal(distant?.act,'talpor');
+  const xp=g.s.xp;g.command('use');
+  assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+});
+test('A visible Pordum hit remains usable at the neighboring pitch',()=>{
+  const g=fresh();g.openingView=true;g.face(-.46,.06);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,1);
 });

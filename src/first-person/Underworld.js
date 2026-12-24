@@ -17,6 +17,37 @@
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  // Cache settled body meshes independently of the renderer's actor cache.
+  const openingAimMeshes=new WeakMap();
+  function rayHitsMesh(data,x,y,z,dx,dy,dz){
+    for(let i=0;i<data.length;i+=24){
+      const ax=data[i],ay=data[i+1],az=data[i+2];
+      const ux=data[i+8]-ax,uy=data[i+9]-ay,uz=data[i+10]-az;
+      const vx=data[i+16]-ax,vy=data[i+17]-ay,vz=data[i+18]-az;
+      const px=dy*vz-dz*vy,py=dz*vx-dx*vz,pz=dx*vy-dy*vx;
+      const det=ux*px+uy*py+uz*pz;
+      if(Math.abs(det)<1e-9)continue;
+      const tx=x-ax,ty=y-ay,tz=z-az;
+      const u=(tx*px+ty*py+tz*pz)/det;
+      if(u<0||u>1)continue;
+      const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux;
+      const v=(dx*qx+dy*qy+dz*qz)/det;
+      if(v>=0&&u+v<=1&&(vx*qx+vy*qy+vz*qz)/det>0)return true;
+    }
+    return false;
+  }
+  function openingBodyHit(body,time,eye,z,dx,dy,dz){
+    const figures=root.MacarFigures;
+    if(!body||!figures?.draw)return false;
+    let meshes=openingAimMeshes.get(body);
+    if(!meshes){
+      meshes=[false,true].map(low=>figures.draw({...body},body.z,time,true,body.yaw,low));
+      if(meshes.some(parts=>!parts))return false;
+      openingAimMeshes.set(body,meshes);
+    }
+    // Only override assist when both supported detail levels agree.
+    return meshes.every(parts=>parts.some(part=>rayHitsMesh(part.data,eye.x,eye.y,z,dx,dy,dz)));
+  }
   function forkAnchor(item){
     const d=.64*item.h;
     return {x:item.x-d*Math.sin(item.angle),y:item.y+d*Math.cos(item.angle)};
@@ -1895,7 +1926,9 @@
         }
         if(near<=far&&near<depth){nearest=item;depth=near;}
       }
-      return nearest;
+      // The envelope is a broad phase, not evidence of a visible body hit.
+      const body=nearest&&this.kinRemains.find(o=>o.origin===nearest.origin);
+      return openingBodyHit(body,this.time,eye,z,sn,-cs,slope)?nearest:null;
     }
     nearby(onDistantKin){
       const p=this.p;
