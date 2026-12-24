@@ -1952,17 +1952,17 @@
           if(best)return glass;
         }
       }
-      const aimed=prop=>{
-        if(!best)return !glass||error(prop)<=error(glass);
-        const offset=error(prop);
-        if(offset<.15)return true;
-        // A rear tooth must not charge gold for aiming at a barrel's side.
-        // Stay inside the narrower rim and clear of the lid and floor.
-        return best.act==='tooth'&&!lateral&&prop.name==='Barrel'&&p.pitch<0&&
-          !this.s.combat&&!this.hostile(this.room)&&!this.approach()&&
-          dist(p,prop)*Math.sin(offset)<=.338*prop.h&&
-          this.sightsStone(prop,offset,.08*prop.h,.92*prop.h);
-      };
+      // Keep the barrel ahead of a rear tooth even if a patrol moves into
+      // view between searches. Stay inside the rim, clear of lid and floor.
+      if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+        const cask=this.area.props.find(o=>{
+          if(o.name!=='Barrel'||!this.canReachProp(o))return false;
+          const offset=error(o);
+          return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
+        });
+        if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
+      }
+      const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
         if(this.s.combat||this.hostile(this.room))return best;
@@ -2008,7 +2008,7 @@
           }
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
-            this.area.props.some(b=>b.name==='Barrel'&&this.canReachProp(b)&&aimed(b));
+            this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }

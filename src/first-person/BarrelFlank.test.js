@@ -24,8 +24,15 @@ for(const [n,ix] of [[2,23],[3,4],[4,1],[5,3],[6,3],[7,3]])for(const side of [-.
     use();
     assert(g.floor.searched.includes(ix)&&!g.s.found.includes(id));
     const bag=JSON.stringify(g.s.bag);
+    // The adjacent pack on IV enters the approach cone after the search.
+    const patrol=n===4&&side<0;
+    if(patrol)frame(100);
     use();
-    assert.match(elements.hint.innerHTML,/Supplies already searched/);
+    if(patrol){
+      assert.equal(g.approach()?.ix,12);
+      assert.match(elements.prompt.innerHTML,/data-cmd="approach"/);
+      assert.doesNotMatch(elements.prompt.innerHTML,/Take the tooth/);
+    }else assert.match(elements.hint.innerHTML,/Supplies already searched/);
     assert.equal(JSON.stringify(g.s.bag),bag);
     const gold=g.s.bag.gp;
     g.p.yaw=Math.atan2(tooth.x-g.p.x,g.p.y-tooth.y);
