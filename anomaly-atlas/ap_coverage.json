@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-23T19:09:10+00:00",
+  "checked_at": "2026-12-24T18:57:14+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-23T19:09:10+00:00",
-      "last_success_at": "2026-12-23T19:09:10+00:00",
+      "checked_at": "2026-12-24T18:57:14+00:00",
+      "last_success_at": "2026-12-24T18:57:14+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-23T19:09:10+00:00",
-      "last_success_at": "2026-12-23T19:09:10+00:00",
+      "checked_at": "2026-12-24T18:57:14+00:00",
+      "last_success_at": "2026-12-24T18:57:14+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-94769069b2f46f864e58",
+          "category": "cyber",
+          "title": "Worried about an AI cyberattack? Build yourself an emergency kit",
+          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOLW5MemFKSS1aTjFZcF9XOWxzNnU0YkhZWURaNENGSVRXS0dqbjA5TXBINFpscVdpcGdGN1JSUXp3SVk1a1hkVmhUaGlKTXRTcThWSi1OYklGYlBvSUExVVF5VmprX0x4em9ZTlozd3A1aDZCUmJRMzFVMVdTM1NidEtCbjBwaFN2amVYdE9oOGlqX3dRQl9TaGNkSWFxUk16blRVTTN6SHU0NW1rTjhNLThuOS1SQWkycDA2TldB?oc=5",
+          "indexed_date": "2026-12-23",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-ab16984e9cec3635feca",
           "category": "cyber",
@@ -274,13 +282,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 2,
+      "returned_this_check": 4,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-23T19:09:10+00:00",
-      "last_success_at": "2026-12-23T19:09:10+00:00",
+      "checked_at": "2026-12-24T18:57:14+00:00",
+      "last_success_at": "2026-12-24T18:57:14+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -813,7 +821,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 13,
+      "returned_this_check": 8,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
