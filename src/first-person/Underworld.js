@@ -1940,8 +1940,10 @@
       // The envelope is a broad phase, not evidence of a visible body hit.
       const body=nearest&&this.kinRemains.find(o=>o.origin===nearest.origin);
       const bodyDepth=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
-      if(!Number.isFinite(bodyDepth))return null;
+      // A missed dormant body can still leave an opaque rock on the ray.
+      // Keep it ahead of the proximity fallback after a brother awakens.
       if(openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope)<bodyDepth)return blockedKinAim;
+      if(!Number.isFinite(bodyDepth))return null;
       return nearest;
     }
     nearby(onDistantKin){
