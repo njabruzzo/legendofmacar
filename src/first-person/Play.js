@@ -1408,6 +1408,11 @@
     if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
     return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
+  function draughtWall(area){
+    const {floor}=g;
+    return area.secret&&floor.searched.includes(area.ix)&&!floor.open[area.ix]
+      ?cardinal[area.secret.d]+' wall':'';
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1451,13 +1456,12 @@
       const marker=(guided?'◆ ':'')+(danger?'⚠ ':'');
       const name=known||guided?mapName(a.ix):'?';
       // A room search reveals the wall, never the vault contents.
-      const draught=known&&a.secret&&floor.searched.includes(a.ix)&&!floor.open[a.ix];
-      const wall=draught?cardinal[a.secret.d]+' wall':'';
-      if(draught){
+      const wall=known&&draughtWall(a);
+      if(wall){
         hasDraught=true;
         if(a.ix===s.ix)wallHere=wall;
       }
-      const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
+      const arrow=wall?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=nearPlayerColumn(a.x)?columnStyle:'';
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
@@ -1695,8 +1699,10 @@
       (escort?' The salamander can still strike you in the water.':'')+'</p>';
   }
   function journal(){
+    const wall=draughtWall(g.area);
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
+      (wall?line('Draught · '+wall,'Press the blue seal'):'')+
       (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
         simple('pin','Track quest',s.ix))+
       (g.galleryStrike?'<p><strong>'+lightningCue().label+'</strong>. Strike the Matron when she lands.</p>':
@@ -1883,7 +1889,7 @@
           '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
-          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. One search covers all barrels and discarded tools in a room. Even if you find only timber, check the journal for a draught. It points to the wall with the blue seal. Step around hot plates. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'resetChanged':
         title='Expedition unchanged';
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
