@@ -3,6 +3,8 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const {fresh}=require('./Underworld.test');
 require('./Figures');
+require('./Models');
+require('./Stonework');
 
 for(const [rear,yaw,pitch,steps,expected,reachable] of [
   [false,.115,.05344,0,'orbo',false],
@@ -71,4 +73,17 @@ test('A visible Pordum hit remains usable at the neighboring pitch',()=>{
   const g=fresh();g.openingView=true;g.face(-.46,.06);
   assert.equal(g.nearby()?.act,'pordoom');
   g.command('use');assert.equal(g.allies,1);
+});
+
+// Independent rendered-ray witness: the basalt precedes Orbo's mantle.
+test('Opening knee rubble blocks both precise and proximity awakening',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  g.face(.12,-.06);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  let distant;
+  assert.equal(g.nearby(body=>{distant=body;}),null);
+  assert.equal(distant,undefined);
+  const xp=g.s.xp;g.command('use');
+  assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
 });

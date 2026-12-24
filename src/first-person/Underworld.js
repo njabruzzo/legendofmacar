@@ -19,7 +19,10 @@
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
   // Cache settled body meshes independently of the renderer's actor cache.
   const openingAimMeshes=new WeakMap();
-  function rayHitsMesh(data,x,y,z,dx,dy,dz){
+  const openingRubbleMeshes=new WeakMap();
+  const blockedKinAim=Symbol('blocked opening kin aim');
+  function rayMeshDepth(data,x,y,z,dx,dy,dz){
+    let nearest=Infinity;
     for(let i=0;i<data.length;i+=24){
       const ax=data[i],ay=data[i+1],az=data[i+2];
       const ux=data[i+8]-ax,uy=data[i+9]-ay,uz=data[i+10]-az;
@@ -32,21 +35,29 @@
       if(u<0||u>1)continue;
       const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux;
       const v=(dx*qx+dy*qy+dz*qz)/det;
-      if(v>=0&&u+v<=1&&(vx*qx+vy*qy+vz*qz)/det>0)return true;
+      const depth=(vx*qx+vy*qy+vz*qz)/det;
+      if(v>=0&&u+v<=1&&depth>0&&depth<nearest)nearest=depth;
     }
-    return false;
+    return nearest;
   }
-  function openingBodyHit(body,time,eye,z,dx,dy,dz){
+  function openingBodyDepth(body,time,eye,z,dx,dy,dz){
     const figures=root.MacarFigures;
-    if(!body||!figures?.draw)return false;
+    if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes){
       meshes=[false,true].map(low=>figures.draw({...body},body.z,time,true,body.yaw,low));
-      if(meshes.some(parts=>!parts))return false;
+      if(meshes.some(parts=>!parts))return Infinity;
       openingAimMeshes.set(body,meshes);
     }
     // Only override assist when both supported detail levels agree.
-    return meshes.every(parts=>parts.some(part=>rayHitsMesh(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    return Math.max(...meshes.map(parts=>Math.min(...parts.map(part=>
+      rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)))));
+  }
+  function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
+    if(!root.MacarStone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
+    let meshes=openingRubbleMeshes.get(bodies);
+    if(!meshes){meshes=root.MacarStone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
+    return Math.min(...meshes.map(part=>rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
   }
   function forkAnchor(item){
     const d=.64*item.h;
@@ -1928,7 +1939,10 @@
       }
       // The envelope is a broad phase, not evidence of a visible body hit.
       const body=nearest&&this.kinRemains.find(o=>o.origin===nearest.origin);
-      return openingBodyHit(body,this.time,eye,z,sn,-cs,slope)?nearest:null;
+      const bodyDepth=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
+      if(!Number.isFinite(bodyDepth))return null;
+      if(openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope)<bodyDepth)return blockedKinAim;
+      return nearest;
     }
     nearby(onDistantKin){
       const p=this.p;
@@ -1965,6 +1979,8 @@
       if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
           Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
         const aimedKin=this.openingKinAim();
+        // An opaque knee rock also vetoes the wider proximity fallback.
+        if(aimedKin===blockedKinAim)return null;
         if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
           // Until exact visible geometry is shared, do not let the approximate
           // envelope override a tightly centred distant brother.
