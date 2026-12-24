@@ -1952,6 +1952,16 @@
           if(best)return glass;
         }
       }
+      // Keep the barrel ahead of a rear tooth even if a patrol moves into
+      // view between searches. Stay inside the rim, clear of lid and floor.
+      if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+        const cask=this.area.props.find(o=>{
+          if(o.name!=='Barrel'||!this.canReachProp(o))return false;
+          const offset=error(o);
+          return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
+        });
+        if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
+      }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
