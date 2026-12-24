@@ -2635,7 +2635,13 @@
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
-    const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    const touchClick=e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    // On portrait screens the new Use button can occupy Search room's spot.
+    if(touchClick&&panel==='menu'&&cmd==='search'&&b.dataset.arg===searchRoomId()){
+      mouse.rearTap=commitUse(e,()=>activateButton(b),'search');
+      return;
+    }
+    const touchRest=panel==='camp'&&cmd==='rest'&&touchClick;
     // Replacing the prompt can restart the native click count at one.
     const prior=mouse.rearClick;
     mouse.rearClick=null;
@@ -2667,10 +2673,9 @@
   });
   // Spending a room resource can immediately expose an unrelated action
   // beside or behind Macar. Ignore one quick repeat unless he turns to it.
-  function commitUse(e,activate){
+  function commitUse(e,activate,act=lastUseTarget?.act){
     const {n,ix}=g.s;
-    const act=lastUseTarget?.act;
-    const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
+    const search=(act==='search'||act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
     const patrol=(search||draw)&&g.approach()?.ix;
     activate();

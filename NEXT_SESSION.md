@@ -1,5 +1,7 @@
 # Resume development
 
+Touch overlap · codex/search-menu-overlap on 09e083cd. At 390×844 on I and VI, Search room can expose a seal at (114,496). MenuSearchRepeat protects one rapid touch at the same spot. Check physical phones and preserve deliberate turns and assistive clicks.
+
 Pick beside seal · codex/side-pick-aim on c4998f7f. SidePickAim checks I stair chamber and VI staff elemental. Looking at unsearched tools gives the room search hint. After search the pick disappears and the seal becomes available. Keep the earlier opening review separate on #1342.
 
 Side plates and seals · codex/side-cask-aim on 33ad8cf8. RearCaskPlate and RearCaskSeal now cover lateral aim on VII before and after search. Level Use and turning still activate the device. Investigate the separate Floor I room 13 pick near a seal next.
