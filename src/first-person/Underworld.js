@@ -1751,6 +1751,12 @@
       const slope=Math.tan(this.p.pitch);
       return {height:this.eyeZ+distance*slope,slope};
     }
+    aimedAtBowl(fire,offset){
+      const d=dist(this.p,fire);
+      if(d*Math.sin(offset)>fire.r)return false;
+      const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
+      return z>=1.01&&z<=1.8;
+    }
     aimedAtCask(cask,offset){
       const d=dist(this.p,cask),side=d*Math.sin(offset);
       if(side>cask.r)return false;
@@ -1927,6 +1933,10 @@
       }
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
+      // A charged bowl beyond reach gets the approach hint instead of
+      // activating a plate or seal off to the side. Keep level Use intact.
+      const distantBowl=()=>canDraw&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]!==true&&
+        this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b)));
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should
@@ -1936,6 +1946,7 @@
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
           const pile=this.bonesInReach();
           if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
+          if(distantBowl()&&!this.approach())return null;
         }
         return best;
       }
@@ -1994,6 +2005,7 @@
         if(!this.interactionGuarded('panel')){
           const crystal=this.crystalInReach(aimed);
           if(crystal)return crystal;
+          if(distantBowl()&&!this.approach())return null;
         }
         return secretFallback();
       }
@@ -2022,10 +2034,7 @@
           if(rearTrap)return best;
           if(best||this.hostile(this.room)||!Number.isInteger(patrol.ix))return null;
           // Share the prompt only on the flared bowl and its glowing rune.
-          const d=dist(p,fire),offset=error(fire);
-          if(d*Math.sin(offset)>fire.r)return null;
-          const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
-          return z>=1.01&&z<=1.8?drawTarget(fire):null;
+          return this.aimedAtBowl(fire,error(fire))?drawTarget(fire):null;
         }
       }
       // A plate behind Macar can yield to bones directly in his sights.
@@ -2049,12 +2058,10 @@
         }
       }
       if(fire)return drawTarget(fire);
-      // Looking down at a distant cask keeps rear plates and seals armed
-      // even after searching. Keep level Use and nearby spent casks intact.
-      const aimingAtDistantCask=()=>p.pitch<-.02&&this.area.props.some(b=>
+      const aimedBeyondReach=()=>distantBowl()||p.pitch<-.02&&this.area.props.some(b=>
         b.name==='Barrel'&&this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)));
       if((rearTrap||best?.act==='panel')&&canInspect&&
-          (this.distantSupply()==='tools'||rearTrap&&aimingAtDistantCask())&&!this.approach())return null;
+          (this.distantSupply()==='tools'||rearTrap&&aimedBeyondReach())&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
@@ -2073,7 +2080,7 @@
               return {...pillar,ix,act:'stone',label:'Sound the pillar'};
           }
         }
-        if(!crystal&&best.act==='panel'&&aimingAtDistantCask()&&!this.approach())return null;
+        if(!crystal&&best.act==='panel'&&aimedBeyondReach()&&!this.approach())return null;
         return crystal||secretFallback();
       }
       if(glass)return glass;
