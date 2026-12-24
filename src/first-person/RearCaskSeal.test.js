@@ -3,10 +3,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const [floor,ix,pose] of [
+for(const [floor,ix,pose,side='rear'] of [
   [2,0,{x:21.51279,y:63.17822,yaw:-.706693,pitch:-.248816}],
+  [7,10,{x:51.96,y:32.32,yaw:-.27324494,pitch:-.29615002},'lateral'],
   [7,10,{x:52.532790,y:31.178222,yaw:-.628645,pitch:-.382874}]
-])for(const coarse of [false,true])test('Floor '+floor+' · aiming at a distant cask leaves the rear seal shut, touch='+coarse,async()=>{
+])for(const coarse of [false,true])test('Floor '+floor+' · aiming at a distant cask leaves the '+side+' seal shut, touch='+coarse,async()=>{
   const {game:g,frame,listeners,elements:{hint,prompt}}=await boot({coarse});
   for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=ix;
