@@ -1,5 +1,7 @@
 # Resume development
 
+Journal wall clue · codex/journal-wall-clue on f70cde8e. A search records the current hidden wall in the journal and map until the seal opens, even on a timber roll. JournalDraught covers touch, keyboard, reload and repeat rewards. Keep the opening aim correction in #1342 separate.
+
 Held Escape · codex/hold-escape-pause on 4a52629c. Prevent native dialog cancellation on repeat so holding Escape keeps play paused. A fresh press still dismisses. ModalKeyboard covers five panels. Opening aim remains separate in #1342.
 
 Cask beside a relic · codex/cask-beside-relic on e74a4fd3. In the Hall of Names on IV or the hammer room on VIII, look down at the short barrel while standing over the relic. Search once, then repeat after reload. The relic stays put until you turn to take it.
