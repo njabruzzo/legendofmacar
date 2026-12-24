@@ -1,5 +1,7 @@
 # Resume development
 
+Distant braziers · codex/distant-brazier-aim on 18a94fc2. DistantFireAim checks that aiming down at a charged bowl outside reach leaves side and rear plates and seals alone on II, VI and X. Preserve full and spent controls. After Draw, check the new Disarm prompt before using again.
+
 Xorn West · codex/xorn-rear-plate on a87c4957. RearCaskPlate covers the distant barrel before and after searching. Keep the plate active when stepping across it or turning to disarm. Check grazing aim on physical touch hardware when available.
 
 Rear seals · codex/rear-seal-cask on fac0bb8f. RearCaskSeal verifies that looking down at a distant barrel keeps the seal shut before and after searching on II and VII. Preserve level Use and deliberate turns. Check pier edges separately from the opening aim review in #1342.
