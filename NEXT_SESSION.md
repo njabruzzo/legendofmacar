@@ -1,3 +1,5 @@
+Portrait Awaken · codex/portrait-kin-clearance on abba5702. At 320×568 the lone first-person Awaken prompt hid the maul head. PortraitMaulClearance checks normal and reduced swings. Check guide dismissal and strike on a physical phone with browser controls visible. The held arm study remains separate.
+
 # Resume development
 
 Touch overlap · codex/search-menu-overlap on 09e083cd. At 390×844 on I and VI, Search room can expose a seal at (114,496). MenuSearchRepeat protects one rapid touch at the same spot. Check physical phones and preserve deliberate turns and assistive clicks.
