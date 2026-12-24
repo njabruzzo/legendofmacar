@@ -106,3 +106,23 @@ test('Knee rubble cannot recruit Pordum after awakening Orbo',()=>{
   assert.equal(g.nearby()?.act,'pordoom');
   g.command('use');assert.equal(g.allies,2);
 });
+
+test('Reloaded unframed rubble sightline cannot recruit Pordum after Orbo',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.12-g.p.yaw,-.06-g.p.pitch);
+  const worldPitch=g.p.pitch-.42*Math.max(0,1-g.pace/3)*Math.max(0,Math.cos(g.p.yaw))*Math.max(0,1-Math.abs(g.p.pitch));
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+  assert(!restored.openingView);
+  restored.face(.12-restored.p.yaw,worldPitch-restored.p.pitch);
+  const xp=restored.s.xp;
+  assert.equal(restored.nearby(),null);
+  restored.command('use');assert.equal(restored.allies,1);assert.equal(restored.s.xp,xp);
+});
