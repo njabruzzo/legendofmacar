@@ -1888,7 +1888,10 @@
     // Use a conservative grounded body envelope for deliberate looks;
     // retain the original centre assist when no body is directly under aim.
     openingKinAim(){
-      if(!this.openingView||this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
+      if(this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
+      // Player-directed reloads remove entrance tilt, not the physical rubble.
+      // Limit the unframed correction to the original entrance encounter.
+      if(!this.openingView&&dist(this.p,this.world.areas[0])>6)return null;
       // Neutral pitch is the existing assisted approach, not a deliberate
       // framed look. A direct barrel sightline must keep its own interaction.
       if(Math.abs(this.p.pitch)<1e-9)return null;
@@ -1898,8 +1901,9 @@
         return error<.15&&(this.canReachProp(prop)||this.aimedDistantProp(prop))&&
           this.aimedAtCask(prop,error);
       }))return null;
-      const p=this.p,entrance=clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw));
-      if(entrance<=0)return null;
+      const p=this.p,entrance=this.openingView?
+        clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw)):0;
+      if(this.openingView&&entrance<=0)return null;
       let eye=p,z=this.eyeZ,pitch=p.pitch;
       if(this.behindMacar){
         const chase=this.behindCamera();
