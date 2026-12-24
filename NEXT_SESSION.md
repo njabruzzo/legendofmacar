@@ -1,5 +1,7 @@
 # Resume development
 
+Xorn West · codex/xorn-rear-plate on a87c4957. RearCaskPlate covers the distant barrel before and after searching. Keep the plate active when stepping across it or turning to disarm. Check grazing aim on physical touch hardware when available.
+
 Rear seals · codex/rear-seal-cask on fac0bb8f. RearCaskSeal verifies that looking down at a distant barrel keeps the seal shut before and after searching on II and VII. Preserve level Use and deliberate turns. Check pier edges separately from the opening aim review in #1342.
 
 Supply hints · codex/supply-search-hint on f5b22669. Aim just outside reach of a barrel or tool. Press F or use Menu → Search room without moving. SupplyShortcut covers both inputs and repeat searches. Keep opening selection separate in #1342.

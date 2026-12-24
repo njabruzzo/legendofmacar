@@ -2049,9 +2049,12 @@
         }
       }
       if(fire)return drawTarget(fire);
-      // Direct aim at an unsearched pick should not trigger a plate or
-      // open a seal behind Macar while he is still walking toward the tools.
-      if((rearTrap||best?.act==='panel')&&canInspect&&this.distantSupply()==='tools'&&!this.approach())return null;
+      // Looking down at a distant cask keeps rear plates and seals armed
+      // even after searching. Keep level Use and nearby spent casks intact.
+      const aimingAtDistantCask=()=>p.pitch<-.02&&this.area.props.some(b=>
+        b.name==='Barrel'&&this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)));
+      if((rearTrap||best?.act==='panel')&&canInspect&&
+          (this.distantSupply()==='tools'||rearTrap&&aimingAtDistantCask())&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
@@ -2070,10 +2073,7 @@
               return {...pillar,ix,act:'stone',label:'Sound the pillar'};
           }
         }
-        // A deliberate look down at a distant cask should leave the seal
-        // behind Macar shut, even after searching. Keep the level shortcut.
-        if(!crystal&&best.act==='panel'&&p.pitch<-.02&&!this.approach()&&
-            this.area.props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b))))return null;
+        if(!crystal&&best.act==='panel'&&aimingAtDistantCask()&&!this.approach())return null;
         return crystal||secretFallback();
       }
       if(glass)return glass;
