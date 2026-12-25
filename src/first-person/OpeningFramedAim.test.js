@@ -153,3 +153,19 @@ test('Walking out and back after opening tilt ends cannot awaken Pordum through 
   assert.equal(g.nearby()?.act,'pordoom');
   g.command('use');assert.equal(g.allies,2);assert.equal(g.s.xp,xp+250);
 });
+
+test('Entrance rubble ray bounds enclose every rendered Rock4 vertex',()=>{
+  const g=fresh();
+  const stone=globalThis.MacarStone;
+  const rocks=stone.kinRubbleBounds(g.kinRemains);
+  assert.equal(rocks.length,11*g.kinRemains.length);
+  assert(rocks.length>0);
+  for(const rock of rocks){
+    const out=stone.batches();
+    out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);
+    for(const {data} of out.finish())for(let i=0;i<data.length;i+=8){
+      const d2=(data[i]-rock.p.x)**2+(data[i+1]-rock.p.y)**2+(data[i+2]-rock.z)**2;
+      assert(d2<=rock.r2,'Float32 mesh must fit the broad phase sphere');
+    }
+  }
+});

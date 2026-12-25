@@ -25,6 +25,15 @@
     kinRubble(bodies,(p,z,r,yaw)=>out.model('Rock4',p,z-.014,r,yaw));
     return out.finish();
   }
+  // Conservative sphere around each authored rock, padded for Float32 positions.
+  function kinRubbleBounds(bodies){
+    const vertices=root.MacarModels.Rock4[1],rocks=[];
+    let radius=0;
+    for(let i=0;i<vertices.length;i+=3)
+      radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2])/4096);
+    kinRubble(bodies,(p,z,r,yaw)=>rocks.push({p,z:z-.014,r,yaw,r2:(r*radius+.0001)**2}));
+    return rocks;
+  }
   function batches(masonry=false){
     const groups=new Map();
     function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
@@ -689,5 +698,5 @@
     const scene={lights,dressing,shadows,hourglasses};
     return defer?{...scene,visible}:{...scene,batches:visible()};
   }
-  root.MacarStone={batches,build,point,kinRubbleMeshes};
+  root.MacarStone={batches,build,point,kinRubbleMeshes,kinRubbleBounds};
 })(globalThis);

@@ -54,10 +54,30 @@
       rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)))));
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
-    if(!root.MacarStone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
-    let meshes=openingRubbleMeshes.get(bodies);
-    if(!meshes){meshes=root.MacarStone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
-    return Math.min(...meshes.map(part=>rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    const stone=root.MacarStone;
+    if(!stone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
+    // Preserve the previous helper for mixed-version cached clients.
+    if(!stone.kinRubbleBounds){
+      let meshes=openingRubbleMeshes.get(bodies);
+      if(!meshes){meshes=stone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
+      return Math.min(...meshes.map(part=>rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    }
+    let rocks=openingRubbleMeshes.get(bodies);
+    if(!rocks){rocks=stone.kinRubbleBounds(bodies);openingRubbleMeshes.set(bodies,rocks);}
+    const speed2=dx*dx+dy*dy+dz*dz;
+    let depth=Infinity;
+    for(const rock of rocks){
+      const x=rock.p.x-eye.x,y=rock.p.y-eye.y,h=rock.z-z;
+      const along=Math.max(0,x*dx+y*dy+h*dz);
+      if((x*x+y*y+h*h-rock.r2)*speed2>along*along)continue;
+      if(!rock.meshes){
+        const out=stone.batches();
+        out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);
+        rock.meshes=out.finish();
+      }
+      for(const part of rock.meshes)depth=Math.min(depth,rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+    }
+    return depth;
   }
   function forkAnchor(item){
     const d=.64*item.h;
