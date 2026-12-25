@@ -204,6 +204,7 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .stats{gap:0;justify-content:space-between;margin:14px auto 18px;color:var(--gold);font-size:13px;text-transform:uppercase}
 .stats b{display:block;margin-top:.3em;color:#fff0d6;font-size:16px}
 .resources{justify-content:space-evenly}
+@media(max-width:359px){.resources .badge:last-child{max-width:5.4em}}
 .badge{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
 .badge img{height:43px}
 .goal{background:linear-gradient(90deg,transparent,#163033,transparent);padding:9px;color:var(--ice)}

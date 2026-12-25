@@ -12,7 +12,7 @@ test('Journal counts each tooth once across restored acquisition lists',async()=
   const data=new Map([[id,JSON.stringify(s)]]);
   const {listeners,elements}=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
   listeners.keydown({key:'j',preventDefault(){}});
-  assert.ok(elements.modal.innerHTML.includes('Teeth carried / at altar</span><strong>1 / 1</strong>'));
+  assert.ok(elements.modal.innerHTML.includes('Electrum teeth carried / at altar</span><strong>1 / 1</strong>'));
   listeners.pagehide({});
   const saved=JSON.parse(data.get(id));
   assert.deepEqual(saved.found,s.found);

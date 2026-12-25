@@ -1636,7 +1636,7 @@
     const cooldown=waiting?'Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.':'';
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
     return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+(waiting?'. '+cooldown:'')+'</p>'+drinks:'')+
-      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 electrum tooth':g.carriedTeeth+' electrum teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
@@ -1714,7 +1714,7 @@
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
-      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
+      line('Fallen kin raised',g.allies+' of 4')+line('Electrum teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
