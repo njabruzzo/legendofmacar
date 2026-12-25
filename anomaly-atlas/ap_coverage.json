@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-24T18:57:14+00:00",
+  "checked_at": "2026-12-25T18:51:00+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-24T18:57:14+00:00",
-      "last_success_at": "2026-12-24T18:57:14+00:00",
+      "checked_at": "2026-12-25T18:51:00+00:00",
+      "last_success_at": "2026-12-25T18:51:00+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-24T18:57:14+00:00",
-      "last_success_at": "2026-12-24T18:57:14+00:00",
+      "checked_at": "2026-12-25T18:51:00+00:00",
+      "last_success_at": "2026-12-25T18:51:00+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -287,10 +287,18 @@
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-24T18:57:14+00:00",
-      "last_success_at": "2026-12-24T18:57:14+00:00",
+      "checked_at": "2026-12-25T18:51:00+00:00",
+      "last_success_at": "2026-12-25T18:51:00+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-1408225d3aab9c3b08bf",
+          "category": "natural",
+          "title": "At least 115 people killed in Congo during days of flooding in the capital Kinshasa",
+          "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPdC1OZUVfUks3c29DMUkyR2MzNnItazJzbHA1cVg1VUdTUXBpRU9MSWUteDRDa3dJQjdkYmJKdFVPS3lITzRVN3FDZFY4T0NzNjFHREhSRXlOWWczcE1Eb2VIS0lwVjdmSUg5ZEtDeFl4NE5JTnhyTWpYdFpYeERLSUtaTngxZVZwVUtj?oc=5",
+          "indexed_date": "2026-12-24",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-b6dfe6e4966ba3ffd72a",
           "category": "natural",
