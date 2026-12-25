@@ -1,3 +1,5 @@
+Electrum counts · codex/electrum-count on 6bdccb6b. RitualInventory checks the bronze tooth alongside an electrum tooth before and after selling to Noz. Recheck the pack on a narrow phone with enlarged text.
+
 Portrait Awaken · codex/portrait-kin-clearance on abba5702. At 320×568 the lone first-person Awaken prompt hid the maul head. PortraitMaulClearance checks normal and reduced swings. Check guide dismissal and strike on a physical phone with browser controls visible. The held arm study remains separate.
 
 # Resume development
