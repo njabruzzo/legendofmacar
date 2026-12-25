@@ -132,3 +132,24 @@ test('Reloaded unframed rubble sightline cannot recruit Pordum after Orbo',()=>{
   assert.equal(restored.nearby()?.act,'pordoom');
   restored.command('use');assert.equal(restored.allies,2);assert.equal(restored.s.xp,xp+250);
 });
+
+test('Walking out and back after opening tilt ends cannot awaken Pordum through rubble',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  g.face(-g.p.yaw,-g.p.pitch);
+  for(let i=0;i<30;i++)g.tick(1/60,{side:1});
+  for(let i=0;i<30;i++)g.tick(1/60,{side:-1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  assert(g.pace>=3);assert(g.openingView);
+  g.face(.12-g.p.yaw,-.41254700846-g.p.pitch);
+  const xp=g.s.xp;
+  assert.equal(g.nearby(),null);
+  g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp);
+  g.face(-.38-g.p.yaw,-.46767-g.p.pitch);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,2);assert.equal(g.s.xp,xp+250);
+});

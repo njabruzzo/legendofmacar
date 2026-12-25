@@ -1903,7 +1903,7 @@
       }))return null;
       const p=this.p,entrance=this.openingView?
         clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw)):0;
-      if(this.openingView&&entrance<=0)return null;
+      // Zero tilt changes framing, not the physical occluders.
       let eye=p,z=this.eyeZ,pitch=p.pitch;
       if(this.behindMacar){
         const chase=this.behindCamera();
