@@ -1,3 +1,7 @@
+Ruby Court pillar · codex/ruby-pillar on 7f87f2a8 · 2026-12-26 UTC
+
+On VI aim down at the broken pillar or bronze fork from beside the ruby. The guardian should wait. Approach the pillar to sound it, or turn back to touch the ruby. RearUse covers the distant shaft, offset fork, low miss and level shortcut. Check on a physical phone.
+
 Ruby Court and glowing seals · codex/guard-rear-interactions on 8308f8e6 · 2026-12-26 UTC
 
 On IX look down at the distant barrel with the ruby behind Macar. Use must leave the guardians asleep. On VII aim past the seal at the west crystal. The passage should stay closed. Turn back or level the view for the shortcut. RearUse covers both, including stale prompts. Verify on a physical phone.
