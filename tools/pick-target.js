@@ -4,11 +4,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {chromium}=require('playwright');
 const boot=require('../src/first-person/PlayHarness');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
-async function check(){
+async function check(browser){
   const {game:g,elements,frame,listeners}=await boot({coarse:true});
   g.floor.lever=true;
   g.travel(2);
@@ -23,9 +22,12 @@ async function check(){
   frame(80);frame(80);
   assert.match(elements.hint.innerHTML,/Moving quietly/);
   assert.match(elements.prompt.innerHTML,/Search tools/);
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  // The standalone runner uses Playwright. CI shares its existing Puppeteer browser.
+  const page=await browser.newPage({hasTouch:true,isMobile:true});
+  const resize=size=>page.setViewportSize?page.setViewportSize(size):
+    page.setViewport({...size,hasTouch:true,isMobile:true});
   try{
-    const page=await browser.newPage({hasTouch:true,isMobile:true});
+    await resize({width:640,height:381});
     await page.setContent(read('first-person.html').split('<script')[0].replace(/<link[^>]*>/g,''));
     await page.evaluate(({classes,prompt,hint})=>{
       document.querySelector('#loading').remove();
@@ -34,12 +36,11 @@ async function check(){
       document.querySelector('#hint').innerHTML=hint;
     },{classes:elements.game.className,prompt:elements.prompt.innerHTML,hint:elements.hint.innerHTML});
     await page.addStyleTag({content:read('src/first-person/screen.css')
-      .replaceAll('env(safe-area-inset-left,0px)','59px')
-      .replaceAll('env(safe-area-inset-right)','59px').replaceAll('env(safe-area-inset-bottom,0px)','34px')});
-    await page.setViewportSize({width:640,height:381});
-    assert.equal(await page.locator('#actions').evaluate(el=>getComputedStyle(el).bottom),'34px');
+      .replace(/env\(safe-area-inset-(?:left|right)(?:,0px)?\)/g,'59px')
+      .replace(/env\(safe-area-inset-bottom(?:,0px)?\)/g,'34px')});
+    assert.equal(await page.$eval('#actions',el=>getComputedStyle(el).bottom),'34px');
     for(const [width,height] of [[480,280],[539,320],[540,280],[568,320]]){
-      await page.setViewportSize({width,height});
+      await resize({width,height});
       const {left,right,bottom,hint}=await page.evaluate(()=>{
         const {left,right,bottom}=document.querySelector('.tool-search').getBoundingClientRect();
         return {left,right,bottom,hint:document.querySelector('#hint').getBoundingClientRect().top};
@@ -76,9 +77,9 @@ async function check(){
       assert.match(hud.hint.innerHTML,/Moving quietly/);
       const sizes=[[480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],
         [640,320],[640,360],[640,380],[640,381],[640,390],[640,400],[778,320],[844,390]];
-      if(hud===elements)sizes.push([540,250],[640,270],[640,279]);
+      if(hud===elements)sizes.push([480,270],[533,266],[540,250],[640,270],[640,279]);
       for(const [width,height] of sizes){
-        await page.setViewportSize({width,height});
+        await resize({width,height});
         const gaps=await page.evaluate(({prompt,classes,tip,actions})=>{
           document.querySelector('#actions').innerHTML=actions;
           document.querySelector('#game').className=classes;
@@ -109,6 +110,13 @@ async function check(){
           hud.prompt.innerHTML+' at '+width+'×'+height+'px '+JSON.stringify(gaps));
       }
     }
-  }finally{await browser.close();}
+  }finally{await page.close();}
 }
-check().catch(error=>{console.error(error);process.exitCode=1;});
+
+module.exports=check;
+if(require.main===module){
+  const {chromium}=require('playwright');
+  chromium.launch({executablePath:process.env.CHROMIUM}).then(async browser=>{
+    try{await check(browser);}finally{await browser.close();}
+  }).catch(error=>{console.error(error);process.exitCode=1;});
+}
