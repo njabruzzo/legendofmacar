@@ -2153,11 +2153,12 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      // The cask remains visible after searching. Keep the usual side
-      // shortcut unless the seal is directly opposite the aimed barrel.
-      if(best?.act==='panel'&&diff>Math.PI-.15&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
+      // Looking into an open barrel should never press a seal behind Macar.
+      // On the staves keep the shortcut unless the seal is directly opposite.
+      if(best?.act==='panel'&&!lateral&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.interactionGuarded('panel')&&this.area.props.some(o=>o.name==='Barrel'&&
-            aimed(o)&&this.canReachProp(o)&&this.aimedAtCask(o,error(o)))&&!this.approach())return null;
+            this.canReachProp(o)&&(this.lookingIntoCask(o)||
+              diff>Math.PI-.15&&aimed(o)&&this.aimedAtCask(o,error(o))))&&!this.approach())return null;
       if(lateral&&best.act==='panel'){
         // A seal beside Macar can be in reach while he aims at a crystal.
         if(!this.interactionGuarded('panel')){
