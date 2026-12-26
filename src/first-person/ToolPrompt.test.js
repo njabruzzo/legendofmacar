@@ -27,3 +27,35 @@ test('Only unsearched tools get the landscape search button, and one tap searche
   assert.equal(g.floor.searched.filter(ix=>ix===g.s.ix).length,1);
   assert.equal(elements.prompt.innerHTML,'');
 });
+
+for(const [width,height] of [[480,280],[640,380],[640,381],[844,390]]){
+  test('Searching tools leaves a separate seal action at '+width+'×'+height,async()=>{
+    const {game:g,elements,frame,listeners}=await boot({coarse:true,audio:{innerWidth:width,innerHeight:height}});
+    g.floor.lever=true;
+    g.travel(2);
+    g.s.ix=9;
+    g.s.steps=25;
+    Object.assign(g.p,{x:68.71,y:47.44,yaw:.16,pitch:-.25});
+    listeners.keydown({key:'c',code:'KeyC',preventDefault(){}});
+    const advance=()=>{for(let i=0;i<5;i++)frame(80);};
+    const use=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+    advance();
+    assert.match(elements.prompt.innerHTML,/Search tools/);
+    const xp=g.s.xp;
+    use();
+    advance();
+    assert.ok(g.floor.searched.includes(9));
+    assert.ok(!g.floor.open[9]);
+    assert.equal(g.s.xp,xp);
+    assert.match(elements.prompt.innerHTML,/class="interact seal"[^>]*aria-label="Press the glowing seal"/);
+    assert.equal(elements.hint.innerHTML,height<=380?'':'Moving quietly');
+    const bag={...g.s.bag};
+    use();
+    advance();
+    assert.equal(g.floor.open[9],true);
+    assert.equal(g.s.xp,xp+120);
+    assert.deepEqual({...g.s.bag},bag);
+    assert.ok(!g.floor.vaults[9]);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Press the glowing seal/);
+  });
+}
