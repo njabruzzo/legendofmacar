@@ -559,3 +559,38 @@ test('Detail disagreement vetoes only a different assisted brother',()=>{
     }
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('Detail veto reuses exact per-detail depth but retraces a changed ray',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const body={origin:2,x:0,y:-2,z:0,dormant:true,ix:0,act:'orbo'};
+  const fallback={origin:1,dormant:true,act:'pordoom'};
+  const reads=[0,0];
+  const vertices=[-.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0];
+  const miss=[-.3,-1.6,.05,0,0,0,0,0,
+    -.3,-1.6,.65,0,0,0,0,0,.3,-1.6,.65,0,0,0,0,0];
+  const mesh=(values,i)=>[{data:new Proxy(new Float32Array(values),{
+    get(target,key){if(key==='length')return target.length;reads[i]++;return target[key];}
+  })}];
+  try{
+    stone.kinRubbleBounds=()=>[];
+    const low=mesh(vertices,0),high=mesh(miss,1);
+    figures.draw=(body,z,time,settled,yaw,detail)=>detail?low:high;
+    const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+      area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+    const aim=target=>Expedition.prototype.openingKinAim.call(g,target);
+    assert.equal(aim(),null);
+    const first=reads.slice();
+    assert(first.every(n=>n>0));
+    assert.equal(typeof aim(fallback),'symbol');
+    assert.deepEqual(reads,first,'veto must reuse previously traced detail depths');
+    g.p.yaw=.01;
+    assert.equal(typeof aim(fallback),'symbol');
+    assert(reads.every((n,i)=>n>first[i]),'changed ray must retrace both details');
+    const second=reads.slice();
+    assert.equal(typeof aim(fallback),'symbol');
+    assert.deepEqual(reads,second);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});

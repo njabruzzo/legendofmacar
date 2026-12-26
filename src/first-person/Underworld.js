@@ -77,34 +77,37 @@
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes){
-      meshes={parts:[],bounds:[],ray:null,depth:Infinity};
+      meshes={parts:[],bounds:[],ray:null,depths:[]};
       openingAimMeshes.set(body,meshes);
     }
-    // Nearby prompts and Use often query the same settled geometry and ray.
-    const ray=anyDetail?meshes.anyRay:meshes.ray;
-    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
-        ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return anyDetail?meshes.anyDepth:meshes.depth;
-    // Both detail levels must agree. A miss in the cheaper mesh cannot
-    // become a hit by drawing the other detail, so defer that cold work.
+    // Share exact per-detail ray depths between selection and veto.
+    // A low miss still defers cold high-detail work.
+    const ray=meshes.ray;
+    if(!ray||ray.x!==eye.x||ray.y!==eye.y||ray.z!==z||
+        ray.dx!==dx||ray.dy!==dy||ray.dz!==dz){
+      meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
+      meshes.depths=[];
+    }
     let depth=anyDetail?Infinity:0;
     for(let i=0;i<2;i++){
-      let parts=meshes.parts[i];
-      if(!parts){
-        parts=figures.draw({...body},body.z,time,true,body.yaw,i===0);
-        if(!parts)return Infinity;
-        meshes.parts[i]=parts;
-        meshes.bounds[i]=settledMeshBounds(parts);
+      let nearest=meshes.depths[i];
+      if(nearest===undefined){
+        let parts=meshes.parts[i];
+        if(!parts){
+          parts=figures.draw({...body},body.z,time,true,body.yaw,i===0);
+          if(!parts)return Infinity;
+          meshes.parts[i]=parts;
+          meshes.bounds[i]=settledMeshBounds(parts);
+        }
+        nearest=Infinity;
+        if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
+          for(const part of parts)nearest=Math.min(nearest,
+            rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+        meshes.depths[i]=nearest;
       }
-      let nearest=Infinity;
-      if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
-        for(const part of parts)nearest=Math.min(nearest,
-          rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
       depth=anyDetail?Math.min(depth,nearest):Math.max(depth,nearest);
       if(!anyDetail&&nearest===Infinity)break;
     }
-    const sample={x:eye.x,y:eye.y,z,dx,dy,dz};
-    if(anyDetail){meshes.anyRay=sample;meshes.anyDepth=depth;}
-    else{meshes.ray=sample;meshes.depth=depth;}
     return depth;
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
