@@ -1015,6 +1015,19 @@
     const settle=Math.max(0,(progress-.6)/.4);
     return settle*settle*(3-2*settle);
   }
+  // From the west wall around the nest, then through the north doorway.
+  // The escape outlives the last dig target but never a restored game.
+  const ogreRoute=[[-3.52,32.05],[-2.98,30.95],[-1.35,29.86],[0,28.45],[0,26.4]];
+  function ogreFlight(seconds){
+    if(seconds<0||seconds>=4)return null;
+    // Segment times follow their lengths so the stride stays nearly constant.
+    const times=[0,.68,1.76,2.85,4];
+    let i=1;
+    while(seconds>times[i])i++;
+    const f=(seconds-times[i-1])/(times[i]-times[i-1]);
+    const [x,y]=ogreRoute[i-1],[u,v]=ogreRoute[i];
+    return {x:x+(u-x)*f,y:y+(v-y)*f};
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       // A fresh expedition must establish its own idle or strike layer.
@@ -1239,8 +1252,32 @@
         pose(body,body.z+.07,0,1,.76,{x:0,y:0},.71,Math.PI/2);
       }
     }
+    function prisoner(o,elapsed){
+      const z=source.floorAt(o.x,o.y);
+      const step=quiet||elapsed==null?0:Math.abs(Math.sin(elapsed*8));
+      shadow(o,z+.024,.68,.44);
+      card('ogre',o,z-.04+.055*step,2.42,2.14,[1.1,1.04,.96]);
+    }
+    if(g.s.n===4&&g.ogreEscape!=null){
+      const elapsed=g.time-g.ogreEscape,runner=ogreFlight(elapsed);
+      if(runner&&visible(runner))prisoner(runner,elapsed);
+    }
     let seam;
     for(const a of g.items)if(visible(a)){
+      if(a.act==='rescue'){
+        const cleared=g.floor.rescue||0;
+        if(cleared<3&&g.ogreEscape==null){
+          const [x,y]=ogreRoute[0];
+          prisoner({x,y});
+          for(let i=cleared;i<3;i++){
+            const rock={x:a.x-(i===1?0:.05),y:a.y+(i-1)*.6};
+            const z=source.floorAt(rock.x,rock.y),size=[1.02,1.24,.95][i];
+            shadow(rock,z+.023,size*.8,size*.49);
+            model('Rock4',rock,z-.014,size,1.37*i+.24,.61,.46);
+          }
+        }
+        continue;
+      }
       if(a.dormant){
         // Mark the fallen body from the entrance without revealing the spirit yet.
         const near=clamp((6-dist(p,a))/3.3,0,1);

@@ -1169,6 +1169,8 @@
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact,
       interact.act==='brazier'?'interact draw-rune':interact.act==='stone'?'interact sound-stone':'interact')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
+      usable&&interact.act==='rescue'&&g.clearingRock!=null?
+        '<span class="interact">Stone '+(g.floor.rescue+1)+'/3 · '+Math.ceil(g.clearingRock)+'s</span>':
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
@@ -1290,6 +1292,7 @@
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
       guardedLoot?'Guarded · Clear the hall first':
       guardedAltar?'Altar guarded · Clear the hall':
+      blocked==='rescue'?'Ogress trapped · Clear the hall':
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':

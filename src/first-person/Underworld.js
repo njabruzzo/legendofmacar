@@ -3,6 +3,7 @@
 (function(root){
   'use strict';
   const {Game,actions}=root.MacarFirst||require('./Adventure');
+  const caveRules=()=>(root.OgreCave||require('../campaign/OgreCave')).OGRE_CAVE;
   const {kin}=root.Chambers;
   const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -24,7 +25,7 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
-  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash','hourglass']);
+  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','rescue','dig','noz','hammer','anvil','ritual','smash','hourglass']);
   const guidedLandmarks=new Set(['chest','pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   // Local endpoints, wall offset and half-width of the exposed oak face.
   const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
@@ -685,6 +686,18 @@
       // Preserve valid arrays, including invalid individual slots, for bolt recovery.
       if(!Array.isArray(f.remains))f.remains=[];
       const displaced=[];
+      this.clearingRock=null;
+      this.ogreEscape=null;
+      if(s.n===4){
+        // Earlier combat saves already paid for the captive as a fallen foe.
+        const paid=f.remains.some(m=>{
+          const key=typeof m?.key==='string'&&m.key.trim();
+          return key?key==='ogress':typeof m?.art==='string'&&m.art.trim()==='ogre';
+        });
+        f.rescue??=0;
+        if(paid||!Number.isInteger(f.rescue)||f.rescue<0||f.rescue>caveRules().boulders.count)
+          f.rescue=caveRules().boulders.count;
+      }
       // Retain unknown records in the save, but never send a missing texture
       // key or malformed pose to the renderer on the first frame after load.
       this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.trim().length>0&&
@@ -1243,6 +1256,8 @@
       const f=this.floor,out=[];
       for(const a of this.world.areas){
         const r=this.rooms[a.ix],act=this.active(r);
+        if(this.s.n===4&&r.action==='eggs'&&f.rescue<caveRules().boulders.count)
+          out.push({x:a.x-2.55,y:a.y+.05,z:a.z,ix:a.ix,h:1,act:'rescue',label:'Free the ogress'});
         if(act){
           const art=actions[act][0]||'lift';
           const spirit=kin.some(k=>k.key===act);
@@ -1870,6 +1885,7 @@
           }
           continue;
         }
+        if(item.act==='rescue'&&diff>.45)continue;
         if(diff<.15&&item.act==='trap')aimedPlate=item;
         if(diff<.15&&item.act==='dig')direct=item;
         // A deliberate aim at an outer brother should beat a closer body.
@@ -2250,6 +2266,26 @@
       if((guardedRewards.has(act)||vaultPatrol)&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
+    clearBoulders(dt){
+      const site=this.nearby();
+      if(site?.act!=='rescue'||this.interactionGuarded('rescue')){
+        this.clearingRock=null;
+        return;
+      }
+      this.clearingRock-=dt;
+      if(this.clearingRock>1e-9)return;
+      if(++this.floor.rescue<caveRules().boulders.count){
+        this.clearingRock+=caveRules().boulders.secondsEach;
+        this.fx.dig={...site,stage:this.floor.rescue};
+        return;
+      }
+      this.clearingRock=null;
+      this.ogreEscape=this.time;
+      this.refresh();
+      const xp=caveRules().prisoner.rescueXp;
+      this.xp(xp);this.fx.loot=true;
+      this.say('The ogress runs free · +'+xp+' XP');
+    }
     interact(){
       let distantKin;
       const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
@@ -2266,6 +2302,13 @@
       }
       if(this.interactionGuarded(item.act)){
         this.message='The approach is guarded. Clear the hall first.';return;
+      }
+      if(item.act==='rescue'){
+        if(this.clearingRock==null){
+          this.clearingRock=caveRules().boulders.secondsEach;
+          this.message='Keep facing the stones to clear them.';
+        }
+        return;
       }
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'||item.act==='tools'){this.search();return;}
@@ -2387,7 +2430,13 @@
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
     slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
+      // The west rock face blocks movement, including dodges, but not sight.
+      // A legacy position inside it can still move out in either direction.
+      const rocks=o===this.p&&this.s.n===4&&this.floor.rescue<caveRules().boulders.count&&
+        this.items.find(a=>a.act==='rescue'&&a.ix===this.s.ix);
+      const rockDistance=(x,y)=>Math.hypot(x-rocks.x,Math.max(0,Math.abs(y-rocks.y)-.6));
       const free=(x,y)=>{
+        if(rocks&&rockDistance(x,y)<.78&&rockDistance(x,y)<rockDistance(o.x,o.y))return false;
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
           if(dodging)return true;
@@ -3945,6 +3994,7 @@
         defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
         if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt),defense.guardFrom-dashDt);
       }
+      if(this.clearingRock!=null&&!this.s.dead)this.clearBoulders(dt);
       if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.
