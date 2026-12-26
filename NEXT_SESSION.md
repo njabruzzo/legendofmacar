@@ -1,3 +1,7 @@
+Crystal and supply aim · codex/aim-past-supplies · 2026-12-26 UTC
+
+In VII Device Elemental and Xorn West, look down past a nearby pick or barrel at the distant crystal. E preserves the search. Level aim, facing the supplies and F still work. SupplyCrystalAim.test.js covers both rooms. The pick uses half of the 1.14 m width in View.js.
+
 Crystal and brazier aim · codex/aim-past-brazier on b236de01 · 2026-12-26 UTC
 
 In Froren’s Workshop, look down past the west bowl toward the distant crystal. Use leaves the shared charge intact. Turn to the bowl or level the view to draw one rune. Check BowlCrystalAim.test.js for the combat and close dig-site controls.
