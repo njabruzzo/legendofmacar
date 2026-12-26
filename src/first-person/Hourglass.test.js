@@ -133,3 +133,38 @@ test('Within both aim cones the nearer bearing wins on either jamb',()=>{
     }
   }
 });
+
+test('Hourglass Vault · sighting distant furnishings leaves the bronze tooth for Noz',()=>{
+  const g=hall();
+  const {bearing,forkAnchor}=require('./Underworld');
+  const tooth=g.items.find(o=>o.act==='bronze');
+  g.s.ix=tooth.ix;
+  Object.assign(g.p,{x:48.38,y:-1.25});
+  assert(g.world.free(g.p.x,g.p.y,.33));
+  const prop=name=>g.area.props.find(o=>o.name===name);
+  const pillar=prop('Column_Broken');
+  for(const [target,pitch] of [[prop('Barrel'),-.2],[prop('Candelabrum_tall'),-.2],
+      [pillar,-.2],[forkAnchor(pillar),-.06]]){
+    g.p.yaw=bearing(g.p,target);
+    g.p.pitch=0;
+    assert.equal(g.nearby()?.act,'bronze');
+    g.p.pitch=pitch;
+    g.command('use');
+    assert(!g.s.flags.bronze);
+    assert(!g.floor.looted.includes(tooth.ix));
+    assert.equal(g.nearby(),null);
+  }
+  Object.assign(g.p,{x:49.23,y:-1.1,pitch:-.09});
+  g.p.yaw=bearing(g.p,prop('Candelabrum_tall'));
+  g.behindMacar=true;
+  g.tick(.05,{sneak:true});
+  assert(g.rearViewClear(g.behindCamera()));
+  assert.equal(g.nearby(),null);
+  g.behindMacar=false;
+  Object.assign(g.p,{x:48.38,y:-1.25,pitch:-.7});
+  g.p.yaw=bearing(g.p,tooth);
+  assert.equal(g.nearby()?.act,'bronze');
+  g.command('use');
+  assert(g.s.flags.bronze);
+  assert(g.floor.looted.includes(tooth.ix));
+});
