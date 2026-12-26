@@ -1145,10 +1145,11 @@ async function checkTouchTraining(p){
       },inset);
       console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
     }
-    for(const [width,height] of [[640,360],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
+    for(const [width,height] of [[640,360],[460,270],[480,250],[540,279],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
     const session=await p.createCDPSession();
     try{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(480,250,44);
       await checkLandscape(480,280,44);
       await p.evaluate(()=>{
         const quest=document.querySelector('#quest'),saved=[...quest.childNodes];

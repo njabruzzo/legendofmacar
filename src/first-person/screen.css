@@ -511,15 +511,6 @@ dialog{touch-action:pan-y;cursor:auto}
   .shop blockquote{font-size:14px;line-height:1.15;margin:0}
   .shop .choice{grid-column:2;min-height:44px;margin:0;padding:4px;font-size:13px;line-height:1.15;align-content:center}
 
-  /* Leave room for wrapped objectives and the training button above the party. */
-  .touch{
-    --landscape-inset:env(safe-area-inset-left,0px);
-    --stick-x:max(16vw,var(--landscape-inset) + 36px);
-    --hud-left:max(var(--edge),var(--landscape-inset));
-    --hud-right:max(var(--edge),env(safe-area-inset-right))
-  }
-  .touch #stick{left:var(--stick-x)}
-  .touch:not(.battle) #notice.rescue{right:var(--hud-right)}
   /* Keep Strike 16px beyond the 36px stick radius and Dodge clear of
      the right cutout. Allow 260px for six enlarged labels before
      distributing the remaining space between the buttons. */
@@ -531,6 +522,31 @@ dialog{touch-action:pan-y;cursor:auto}
       transform:translateX(clamp(-50%,var(--strike-left) - 50vw,var(--dodge-right) - 50vw - 100%))
     }
   }
+  /* Keep enlarged arrival and recovery text above the lone Awaken button. */
+  .touch:not(.battle) #prompt:has(> .awaken:only-child) + #notice.arrival{
+    right:var(--hud-right);padding:1px 4px;line-height:1
+  }
+  /* Up to 840px the dial offsets below also account for the notice. */
+  @media (width > 840px){
+    .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) .bearing{
+      margin-right:max(0px,50% - 22vw + var(--hud-right) + 4px)
+    }
+  }
+}
+
+@media (orientation:landscape) and (min-width:460px) and (min-height:250px) and (max-height:580px){
+  /* Leave room for wrapped objectives and the training button above the party. */
+  .touch{
+    --landscape-inset:env(safe-area-inset-left,0px);
+    --stick-x:max(16vw,var(--landscape-inset) + 36px);
+    --hud-left:max(var(--edge),var(--landscape-inset));
+    --hud-right:max(var(--edge),env(safe-area-inset-right))
+  }
+  @media (min-width:480px) and (min-height:280px){
+    .touch.battle #stick{left:var(--stick-x)}
+  }
+  .touch:not(.battle) #stick{left:var(--stick-x)}
+  .touch:not(.battle) #notice.rescue{right:var(--hud-right)}
   /* Wrap the destination between the objective and notices. Keep the dial centered. */
   .touch:not(.battle) .bearing{
     margin-left:max(0px,var(--hud-left) + max(30vw,162px) + 4px - 50vw + 50%);
@@ -545,18 +561,8 @@ dialog{touch-action:pan-y;cursor:auto}
   .touch:not(.battle) #party{position:relative;top:auto;grid-row:3;margin-top:8px}
 }
 
-@media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
+@media (orientation:landscape) and (min-width:460px) and (min-height:250px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
   .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
-  /* Keep enlarged arrival and recovery text above the lone Awaken button. */
-  .touch:not(.battle) #prompt:has(> .awaken:only-child) + #notice.arrival{
-    right:var(--hud-right);padding:1px 4px;line-height:1
-  }
-  /* Up to 840px the dial offsets below also account for the notice. */
-  @media (width > 840px){
-    .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#notice.arrival:not([hidden])) .bearing{
-      margin-right:max(0px,50% - 22vw + var(--hud-right) + 4px)
-    }
-  }
   .touch:not(.battle) #quest{font-size:11px;line-height:1.05;max-width:max(30vw,162px);letter-spacing:0}
   .touch:not(.battle) #party{margin-top:2px;gap:4px}
   .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;margin-top:1px}
@@ -566,6 +572,14 @@ dialog{touch-action:pan-y;cursor:auto}
   .touch:not(.battle) .pips{gap:3px}
   .touch:not(.battle) .pips i{width:5px;height:5px}
   .touch:not(.battle) .captain{gap:8px}
+  /* Browser chrome can leave less than 280px. Keep HP and focus above the stick. */
+  @media (height < 280px) or (width < 480px){
+    .touch:not(.battle) #hud{grid-template-rows:44px auto 1fr}
+    .touch:not(.battle) .captain strong{display:none}
+    .touch:not(.battle) .captain{margin-bottom:0}
+    .touch:not(.battle) .captain .bio{gap:1px}
+    .touch:not(.battle) .talent{min-height:24px}
+  }
 }
 
 .talent{font:inherit;color:#83fff2;text-shadow:inherit;padding:4px 0}
@@ -840,7 +854,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Keep the title and the moving compass diamond clear of each other and the four tools. */
-@media (orientation:landscape) and (min-width:480px) and (max-width:840px) and (min-height:280px) and (max-height:580px){
+@media (orientation:landscape) and (min-width:460px) and (max-width:840px) and (min-height:250px) and (max-height:580px){
   /* At 640px the crest and a single enlarged room name fit side by side.
      Centre the usual dial where possible, moving it only to clear the title. */
   .touch:not(.battle) #hud{--place-width:224px;--dial-width:max(200px,28vw)}
