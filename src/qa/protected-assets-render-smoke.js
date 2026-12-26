@@ -1139,6 +1139,8 @@ async function checkTouchTraining(p){
         const stamina=document.querySelector('#party .breath').getBoundingClientRect();
         const party=document.querySelector('#party').getBoundingClientRect();
         if(stick.left<inset)throw Error('Joystick inside display cutout');
+        if(stick.right>document.querySelector('#actions [data-cmd=attack]').getBoundingClientRect().left)
+          throw Error('Joystick overlaps Strike at '+innerWidth);
         if(!stick.width||!stamina.height||Math.max(party.bottom,stamina.bottom)>stick.top)
           throw Error('Party crowds joystick '+JSON.stringify({party,stamina,stick}));
         return {width:innerWidth,height:innerHeight,inset,quest:quest.toJSON(),talent:a.toJSON(),captain:b.toJSON()};
@@ -1149,6 +1151,7 @@ async function checkTouchTraining(p){
     const session=await p.createCDPSession();
     try{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(460,279,44);
       await checkLandscape(480,250,44);
       await checkLandscape(480,280,44);
       await p.evaluate(()=>{
