@@ -618,11 +618,14 @@
         if(this.s.combat)break;
       }
     }
-    treasure(){
+    treasure(vault=false){
       const b=this.s.bag,gp=10+this.dice('3d8')+this.s.n;
       b.gp+=gp;b.rations++;b.potion++;b.resin++;b.barley+=2;b.ironstone++;b.timber++;
-      if(this.s.n>=2)b.starmetal++;
-      this.say('Chest opened · '+gp+' gold, a potion, rations and crafting supplies.');
+      const metal=(this.s.n>=2?1:0)+(vault?1:0);
+      if(metal)b.starmetal+=metal;
+      const source=vault?'Vault looted':'Chest opened';
+      this.say(source+' · '+gp+' gold, '+(metal?metal+'\u00a0starmetal, ':'')+
+        'a potion, rations, resin, 2 barley, ironstone and timber.');
       this.fx.loot=true;
     }
     search(){

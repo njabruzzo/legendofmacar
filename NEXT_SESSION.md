@@ -1,3 +1,7 @@
+Treasure records · codex/treasure-receipts on 24cfae91 · 2026-12-26 UTC
+
+Chest and secret vault notices now list crafting supplies and actual starmetal in one Chronicle entry. Existing history remains unchanged. TreasureReceipt covers all ten floors and repeat Use after reload. Standalone seeded Chromium tested 320 portrait, 568 landscape, 960 keyboard. Follow up with natural progression and physical phone checks. Chief retains #1342.
+
 Strongroom fires · codex/strongroom-fire on da862de0 · 2026-12-26 UTC
 
 Looking down at a distant charged bowl now leaves nearby chests closed until a deliberate turn. Full, spent, level and low views keep the shortcut. StrongroomFire covers all eleven rooms with both props. Seeded standalone Chromium 320 touch and 960 keyboard passed walk, draw and loot in all eight Strongrooms. Verify phone performance and unseeded progression next. Chief owns #1342.
