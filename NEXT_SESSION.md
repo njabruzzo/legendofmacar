@@ -1,3 +1,7 @@
+Distant tools · codex/prop-state on 17279d4f · 2026-12-26 UTC
+
+Use SidePickAim in West Rats, the Field Forge and the Rusted Worg Pens. At the pick check the approach hint and F or Menu → Search room. Walk up to search directly. A searched pick must disappear and leave the nearby shortcut intact. Next check Strongroom loot prompts with a bottom cutout.
+
 Matron Hall · codex/matron-wide on d14d4267 · 2026-12-26 UTC
 
 On V keep the Matron centered and crouch during lightning. At 540 × 280 check the split stats and Track row. Compare 840 and 841 × 270 with all four companions and a long notice. Run tools/matron-target.js with Chromium and Playwright. Check off-center aim and physical cutouts next.

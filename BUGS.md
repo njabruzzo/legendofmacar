@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Aiming at tools
+
+On II–IV looking down at an unsearched pick beyond reach could dig behind Macar, open a side vault for 120 XP or open the forge. Use the pick sight check before those assisted actions. SidePickAim covers six positions with keyboard and touch controls.
+
 ## Guide recovery
 
 GuideRecoveryStep on codex/guide-recovery-step checks Pordum at 30, 60 and 144 Hz. At 30 Hz he could take a full 0.148 m guide step with only 1 ms left after recovery. Reserve recovery time for the finishing turn before starting the guide step.
