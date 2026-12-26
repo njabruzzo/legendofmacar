@@ -168,7 +168,7 @@ Use now explains when runes are full or both braziers have already spent their s
 
 ## Matron Hall touch controls
 
-On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 Track still covers the Matron’s brow at 8 m.
+On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 in Matron Hall, Track covered her eyes when crouched 8 m away during gallery lightning. The narrow landscape layout moves Track and Release to the left. Check the warning and both adjacent portraits on a phone with a cutout.
 
 ## Rest above a world action
 

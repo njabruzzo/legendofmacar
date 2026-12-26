@@ -1059,7 +1059,7 @@
     unlockedFoe=b&&!g.locked?e:null;
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
-    const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':'';
+    const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
