@@ -1848,11 +1848,19 @@
       return !props.some(o=>o.name==='Barrel'&&error(o)<=aim&&
         (this.canReachProp(o)||this.aimedDistantProp(o)));
     }
+    // Beyond the ordinary hint range require a downward hit on the cask,
+    // including its tapered lid and foot.
+    farAltarCask(){
+      const p=this.p;
+      return p.pitch<-.02&&this.area.props.some(o=>o.name==='Barrel'&&
+        dist(p,o)>4&&this.aimedDistantProp(o,6)&&this.aimedAtCask(o,Math.abs(angle(bearing(p,o)-p.yaw))));
+    }
     distantSupply(){
       const {tools,props}=this.area;
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
-      return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
+      if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
+      return this.room.action==='tooth'&&this.farAltarCask()?'supplies':null;
     }
     distantCandle(aimed,limit=4){
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
@@ -1955,6 +1963,14 @@
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
+        if(best.act==='tooth'&&this.farAltarCask()){
+          // A nearer altar can cover the barrel, including in chase view.
+          const d=dist(p,best),depth=d*Math.cos(diff);
+          if(d*Math.sin(diff)>best.h/2)return null;
+          if(depth<0&&(!this.behindMacar||!this.rearViewClear(this.behindCamera())))return null;
+          const height=this.sightAt(depth).height-best.z;
+          if(height<-.044||height>best.h-.044)return null;
+        }
       }
       // An object behind Macar can still be in front of the chase camera.
       const lookingPast=()=>{

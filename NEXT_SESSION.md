@@ -1,3 +1,7 @@
+Queen Hall · codex/queen-hall-cask on 5ad76100 · 2026-12-26 UTC
+
+On III aim down at the tall barrel past the altar. Keep the coin until turning to the tooth. CaskRelicAim covers level, guard, near miss and an altar obscuring the same barrel in both cameras. Check touch release on hardware.
+
 Hourglass Vault · codex/hourglass-vault · 2026-12-26 UTC
 
 On II look down at the barrel, candle stand, broken pillar or fork with the bronze tooth behind Macar. The altar should remain full. Turn back to take the tooth for Noz. Hourglass tests include chase clearance, level use and trade clues. Check on a phone.
