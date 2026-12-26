@@ -1,3 +1,7 @@
+Short landscape training · codex/short-training on c8007496 · 2026-12-26 UTC
+
+On II South East Cleared with unspent points, test 460×270 and 540×250 with side cutouts. Tap the portrait and the training line separately and check the receiving button. Both open Macar. The protected browser smoke test also checks five living companions, HP, stamina and Strike. Next verify on physical phones and inspect poison warnings beside the moving stick. Leave opening geometry with #1342.
+
 Search tools · codex/tool-clearance on 09a3d94e · 2026-12-26 UTC
 
 In II West Rats and South East Cleared, hold sneak while searching the pick. At 480×280 and 640×360 with enlarged text, check that the pick and hint are visible and tapping Search leaves the seal closed. Run node tools/pick-target.js with Playwright. Next check the live game on hardware and review warning readability around poison and the off-center stick. Coordinate the rear vault wall with the owner of #1342.
