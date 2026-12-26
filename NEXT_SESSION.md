@@ -1,3 +1,7 @@
+Stone Hall · codex/stone-hall-offering on 1ce97b7a · 2026-12-26 UTC
+
+On VII, looking down at the distant candle stand or its arms should leave the Electrum Tooth and coin in place. Turn back to take the tooth or use the level shortcut. RearUse covers guard, coin, XP, near miss and chase camera. Check touch release on a phone.
+
 Beholder Lair · codex/hammer-pillar on ffc76234 · 2026-12-26 UTC
 
 After defeating the Eye on VIII, aiming down at the broken pillar or bronze fork should leave the Holy Hammer behind Macar. Turn to collect it or level the view. RearUse covers guarded feedback and chase clearance. Verify on a phone.

@@ -1853,8 +1853,8 @@
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
     }
-    distantCandle(aimed){
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o)&&(!aimed||aimed(o)))&&
+    distantCandle(aimed,limit=4){
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBrazier(){
@@ -1964,6 +1964,14 @@
         const depth=dist(p,best)*Math.cos(diff);
         return this.sightAt(depth).height-best.z>(best.act==='vault'?1:best.h);
       };
+      // A tooth costs a coin. Looking across the hall at a candle should
+      // leave it alone, even beyond the four-metre hint range. The upper
+      // branches spread wider than the stand's collision radius.
+      if(best?.act==='tooth'&&lookingPast()&&this.distantCandle(o=>{
+        const offset=error(o),d=dist(p,o),side=d*Math.sin(offset);
+        if(!this.sightsStone(o,offset,0,o.h))return false;
+        return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
+      },6))return null;
       if(best?.act==='vault'&&lookingPast()&&this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
       if(best&&(best.act==='door'||best.act==='ritual'||best.act==='smash'||best.act==='hammer')&&lookingPast()){
         for(const prop of this.area.props){

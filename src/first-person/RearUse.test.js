@@ -255,3 +255,48 @@ test('Beholder Lair · sighting the pillar leaves the Holy Hammer on its stand',
   g.command('use');
   assert(g.s.found.includes('holy_hammer'));
 });
+
+test('Stone Hall · looking down at the distant candle keeps the coin and tooth in place',()=>{
+  const g=fresh(482);
+  for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=3;
+  g.alert(3);
+  const {bearing}=require('./Underworld');
+  const candle=g.area.props.find(o=>o.name==='Candelabrum_tall');
+  Object.assign(g.p,{x:16.44,y:-2.4,pitch:-.14});
+  g.p.yaw=bearing(g.p,candle);
+  assert(g.world.free(g.p.x,g.p.y,.33));
+  g.command('use');
+  assert.match(g.message,/guarded/);
+  for(const foe of g.floor.foes[3])foe.hp=0;
+  g.cleanup();
+  const {xp,bag:{gp}}=g.s,found=[...g.s.found];
+  assert(gp>0&&g.distantCandle());
+  g.p.pitch=0;
+  assert.equal(g.nearby()?.act,'tooth');
+  g.p.pitch=-.14;
+  g.command('use');
+  assert.equal(g.s.bag.gp,gp);
+  assert.equal(g.s.xp,xp);
+  assert.deepEqual(g.s.found,found);
+  assert.equal(g.nearby(),null);
+  g.p.yaw+=.13;
+  assert.equal(g.nearby()?.act,'tooth');
+  g.p.yaw=bearing(g.p,candle)+.127;
+  g.p.pitch=-.021;
+  assert.equal(g.nearby(),null);
+  Object.assign(g.p,{x:16.9,y:-1.65,pitch:-.07});
+  g.p.yaw=bearing(g.p,candle);
+  g.behindMacar=true;
+  g.tick(.05,{sneak:true});
+  assert(g.rearViewClear(g.behindCamera()));
+  assert.equal(g.nearby(),null);
+  g.behindMacar=false;
+  Object.assign(g.p,{x:16.44,y:-2.4,pitch:-.14});
+  g.p.yaw=bearing(g.p,g.area.anchor);
+  assert.equal(g.nearby()?.act,'tooth');
+  g.command('use');
+  assert.equal(g.s.bag.gp,gp-1);
+  assert.equal(g.s.xp,xp+500);
+  assert.equal(g.s.found.length,found.length+1);
+});
