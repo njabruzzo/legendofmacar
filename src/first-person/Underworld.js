@@ -24,6 +24,29 @@
   const openingRubbleMeshes=new WeakMap();
   const openingRubbleRays=new WeakMap();
   const blockedKinAim=Symbol('blocked opening kin aim');
+  // A kin-only veto must not hide a reachable candle in front of the
+  // obstructing geometry. Intersect its authored prop bounds with the
+  // same camera ray, rather than the wider assisted-use cone.
+  function openingCandleBefore(g,eye,z,dx,dy,dz,limit){
+    for(const prop of g.area.props){
+      if(prop.name!=='Candelabrum_tall')continue;
+      const x=prop.x-eye.x,y=prop.y-eye.y;
+      const along=x*dx+y*dy,side=x*dy-y*dx;
+      const radius2=prop.r*prop.r;
+      if(side*side>radius2)continue;
+      const half=Math.sqrt(radius2-side*side);
+      const near=Math.max(0,along-half),far=along+half;
+      if(far<=near||near>=limit)continue;
+      // Clip the horizontal interval to the prop's vertical extent.
+      const bottom=g.area.z,top=bottom+prop.h;
+      const atNear=z+near*dz,atFar=z+Math.min(far,limit)*dz;
+      if(Math.max(atNear,atFar)<bottom||Math.min(atNear,atFar)>top)continue;
+      if(g.hostile(g.room))return null;
+      const candle=g.candleInReach(o=>o===prop);
+      if(candle)return candle;
+    }
+    return null;
+  }
   function rayMeshDepth(data,x,y,z,dx,dy,dz){
     let nearest=Infinity;
     for(let i=0;i<data.length;i+=24){
@@ -2063,7 +2086,8 @@
       // On a mesh miss, distant rubble must not veto a nearer use target.
       // Measure from Macar, not the offset rear-view camera.
       if(rock<bodyDepth&&(Number.isFinite(bodyDepth)||
-          Math.hypot(eye.x+rock*sn-p.x,eye.y-rock*cs-p.y)<=kinAwakeningReach))return blockedKinAim;
+          Math.hypot(eye.x+rock*sn-p.x,eye.y-rock*cs-p.y)<=kinAwakeningReach))
+        return openingCandleBefore(this,eye,z,sn,-cs,slope,rock)||blockedKinAim;
       if(!Number.isFinite(bodyDepth)){
         // A detail-only silhouette is not sufficient to awaken anyone, but
         // must not let proximity awaken a different brother through it.
@@ -2076,7 +2100,8 @@
             const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope,true);
             if(hit<visibleDepth&&this.world.clear(p,item)){visible=item;visibleDepth=hit;}
           }
-          if(visible&&visible!==fallbackKin)return blockedKinAim;
+          if(visible&&visible!==fallbackKin)
+            return openingCandleBefore(this,eye,z,sn,-cs,slope,visibleDepth)||blockedKinAim;
         }
         return null;
       }
@@ -2123,6 +2148,7 @@
         const aimedKin=this.openingKinAim(best?.dormant?best:null);
         // An opaque knee rock also vetoes the wider proximity fallback.
         if(aimedKin===blockedKinAim)return null;
+        if(aimedKin?.act==='candle')return aimedKin;
         if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
           // Until exact visible geometry is shared, do not let the approximate
           // envelope override a tightly centred distant brother.

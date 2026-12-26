@@ -594,3 +594,19 @@ test('Detail veto reuses exact per-detail depth but retraces a changed ray',()=>
     assert.deepEqual(reads,second);
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('A directly aimed foreground candle survives the opening kin-only veto',()=>{
+  const g=fresh();g.openingView=true;g.behindMacar=false;
+  // Independent QA witness, with the world pose fixed to avoid walk drift.
+  g.p.x=29.22;g.p.y=59;
+  g.face(Math.PI-g.p.yaw,-.40-g.p.pitch);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  const xp=g.s.xp;
+  for(let y=-10;y<=10;y++)for(let p=-50;p<=-30;p++){
+    g.face(Math.PI+y/100-g.p.yaw,p/100-g.p.pitch);
+    assert.equal(g.nearby()?.act,'candle','aim '+y+','+p);
+    delete g.fx.candle;g.command('use');
+    assert(g.fx.candle,'candle clue at '+y+','+p);
+    assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+  }
+});
