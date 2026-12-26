@@ -1,3 +1,7 @@
+Stone Hall · codex/ember-shell on dfeed693 · 2026-12-26 UTC
+
+Both Floor VII Xorns have a faceted stone shell, articulated digging legs and a glowing jaw in Hybrid and Prototype. The crouch clearance adjustment is visual only. EmberShell tests cover both placements, legacy art, reduced motion, settled remains and close sweeps. Check hardware WebGL, narrow passages and sustained frame pacing before floor signoff. Chief #1342 and orc #1297 remain separate.
+
 Pressure plates · codex/pressure-tread on 0687f9cf · 2026-12-26 UTC
 
 Armed plates show a raised red iron tread and gold teeth at the existing 0.68 m boundary. Both disarm and steam leave a lowered grate. PlateView and PlateSpent cover all 14 sites, reloads, damage and rewards. Seeded standalone Chromium passed at 320/568/960, with 390 touch reload checked separately. Follow up with physical phones and natural progression. Chief retains #1342.

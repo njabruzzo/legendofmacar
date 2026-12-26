@@ -1066,6 +1066,87 @@
     const [x,y]=ogreRoute[i-1],[u,v]=ogreRoute[i];
     return {x:x+(u-x)*f,y:y+(v-y)*f};
   }
+  // Stone Hall burrower. Each row is a horizontal cross-section in fractions
+  // of the actor's height: centre (side, forward, up), half width and depth.
+  function emberShell(m,z,yaw,quad,triangle,camera,gait,coil,strike,hit,fall=0){
+    const c=Math.cos(yaw),s=Math.sin(yaw),H=m.size;
+    // An older cached Stonework can still close a cap with a folded quad.
+    const cap=triangle||((key,a,b,tip,tint,u,v)=>quad(key,a,b,tip,tip,tint,u,v));
+    // Keep the nearest claws out of the crouching camera. Compress only
+    // the near half along the sightline, leaving height and width intact.
+    const range=camera?dist(m,camera):Infinity;
+    const squeeze=clamp(1-(range-.14)/(.77*H),0,1);
+    const nx=squeeze?(camera.x-m.x)/(range||1):0,ny=squeeze?(camera.y-m.y)/(range||1):0;
+    function at(x,y,h){
+      const dx=H*(c*x+s*y),dy=H*(s*x-c*y);
+      const inset=squeeze*Math.max(0,dx*nx+dy*ny);
+      return [m.x+dx-inset*nx,m.y+dy-inset*ny,z+H*h*(1-.72*fall)];
+    }
+    const slate=[.98,1.29,1.54],rim=[1.15,1.26,1.38],dark=[.32,.29,.34];
+    const heat=1-fall,fire=[3.5*heat+.18,(1.16+coil)*heat+.09,.12];
+    function facets(key,color,rows,n=4){
+      const dirs=fighterDirections[n];
+      let prev;
+      for(const [x,y,h,w=0,d=0] of rows){
+        const ring=w?dirs.map(([u,v])=>at(x+w*u,y+d*v,h)):[at(x,y,h)];
+        if(prev)for(let i=0;i<n;i++){
+          const j=(i+1)%n;
+          const k=.91+.29*dirs[i][1]-.16*dirs[i][0];
+          const tint=[color[0]*k*(1+hit),color[1]*k*(1-.6*hit),color[2]*k*(1-.6*hit)];
+          if(prev.length===1)cap(key,ring[j],ring[i],prev[0],tint,.34,.31);
+          else if(ring.length===1)cap(key,prev[i],prev[j],ring[0],tint,.34,.31);
+          else quad(key,prev[i],prev[j],ring[j],ring[i],tint,.34,.31);
+        }
+        prev=ring;
+      }
+    }
+    const f=.13*strike-.09*coil-.07*hit;
+    const h=.52-.09*coil-.045*strike+Math.abs(gait)*.36;
+    facets('basalt',slate,[[0,0,h-.34],[0,f,h-.17,.29,.26],[0,f,h,.33,.29],
+      [0,f,h+.22,.28,.25],[0,f,h+.34]],8);
+    // Overlapping dorsal plates, each with a thin molten lower edge.
+    for(let i=0;i<3;i++){
+      const y=f+.09-i*.14,b=h+.14-i*.038,w=.34-i*.028;
+      facets('plain',fire,[[0,y,b-.07],[0,y,b,.98*w,.136],[0,y,b+.03]],8);
+      facets('basalt',slate,[[0,y,b-.016],[0,y,b,.99*w,.14],
+        [0,y-.025,b+.1,w*.86,.128],[0,y-.16,b+.31]],8);
+    }
+    const face=f+.24,chin=h-.09-.086*coil+.042*strike;
+    facets('basalt',dark,[[0,face,h-.24],[0,face,h,.247,.15],[0,face,h+.17]],8);
+    const throat=face+.152;
+    facets('plain',[1.7*heat+.12,.23*heat+.05,.04],
+      [[0,throat,h-.075-.04*coil],[0,throat,h-.043,.094,.018],[0,throat,h+.014]],6);
+    facets('plain',fire,[[0,throat+.018,h-.066-.028*coil],[0,throat+.018,h-.04,.026,.011],[0,throat+.018,h-.013]]);
+    facets('iron',rim,[[0,face,chin-.13],[0,face+.04,chin-.04,.245,.17],
+      [0,face+.08,chin,.23,.14],[0,face,chin+.01]],8);
+    for(const side of [-1,1]){
+      for(const front of [-1,1]){
+        const step=gait*front*side,lift=Math.max(0,step);
+        const x=side*(.31+.11*fall),y=front*.21+step+(front>0?f:0);
+        facets('basalt',slate,[[x,y,.035+lift],[x,y,.15+lift,.115,.12],
+          [x*1.19,y*.74,h-.08,.1,.115],[side*.21,y*.47,h+.09]],6);
+        facets('iron',rim,[[x,y,h-.21],[x*1.17,y*.76,h-.02,.14,.135],
+          [x*1.09,y*.52,h+.13,.102,.1],[x*1.21,y*.31,h+.23]],6);
+        for(const toe of [-1,1]){
+          const a=x+toe*.043;
+          facets('iron',rim,[[a+toe*.018,y+.18,lift],[a,y+.055,lift+.067,.063,.116],[a,y,lift+.19]]);
+        }
+      }
+      // The eyes and teeth sit in front of the dark recessed mouth.
+      const a=side*.13;
+      facets('plain',fire,[[a*.54,face+.157,h+.011],[a,face+.15,h+.057,.051,.043],[a*1.51,face+.121,h+.094]]);
+      facets('basalt',slate,[[a*.32,face+.154,h+.051],[a,face+.088,h+.142,.17,.117],
+        [a*1.63,face-.088,h+.28]],6);
+      for(const i of [1,2,3]){
+        const x=side*i*.054,y=face+.192-i*.016;
+        facets('iron',[1.58,1.34,.95],[[x,y,chin+.07],[x,y,chin,.042,.045],[x,y,chin-.045]]);
+      }
+      facets('gold',rim,[[side*.195,face+.18,chin-.04],[side*.208,face+.094,h+.052,.059,.074],
+        [side*.26,face-.016,h+.18]]);
+    }
+    const [x,y,up]=at(0,face+.22,chin);
+    return {x,y,z:up};
+  }
   function render(g,quiet=false,style="Hybrid"){
     if(source!==g.world){
       // A fresh expedition must establish its own idle or strike layer.
@@ -1100,7 +1181,7 @@
     const roomBatches=mesh.visible?mesh.visible(seen):mesh.batches.filter(b=>seen.has(b.ix)||seen.has(b.other));
     const geo=roomBatches.filter(b=>!b.seal||!g.floor.searched.includes(b.ix));
     geo.sort((a,b)=>(a.ix===g.s.ix?0:1)-(b.ix===g.s.ix?0:1));
-    const {quad,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
+    const {quad,triangle,shadedQuad,finish,model}=batches(),lamps=new Float32Array(32);
     const ahead=a=>((a.x-p.x)*sn-(a.y-p.y)*cs);
     const visible=(a,max=32)=>dist(p,a)<max&&ahead(a)>-2-(chase?.distance||0)&&seen.has(source.cell(a.x,a.y)?.ix);
     const lights=mesh.lights.filter(a=>dist(p,a)<31);
@@ -2200,7 +2281,9 @@
       const beast=animal(m,z);
       shadow(beast?.stance||m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
       if(beast||miniature(m,z,m.yaw??0))continue;
-      if(rigged(m))fighter(m,floor,fall);
+      if(m.key==='xorn'&&m.art==='hulk'&&style!=='Painted')
+        emberShell(m,floor,m.yaw??0,quad,triangle,null,0,0,0,0,fall/(Math.PI*.5));
+      else if(rigged(m))fighter(m,floor,fall);
       else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
     for(const m of g.mobs)if(visible(m)){
@@ -2230,7 +2313,10 @@
       shadow(stance,z+.032,size*.57,size*.28);
       let proceduralContact,castingHand,paintedGiant=false;
       if(!modeled){
-        if(rigged(m)){
+        if(m.key==='xorn'&&m.art==='hulk'&&style!=='Painted'){
+          proceduralContact=emberShell(m,z,m.yaw??Math.atan2(dx,-dy),quad,triangle,camera,
+            fighterGait(m,quiet),quiet?0:coil,quiet?0:impact,hit);
+        }else if(rigged(m)){
           proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;
