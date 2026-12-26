@@ -1,3 +1,7 @@
+Vault and stick · codex/narrow-vault on bb982017 · 2026-12-26 UTC
+
+On King's Stair, open vault 13, face east from (68.635,16) and hold the movement stick while looting. At 150% text, check 480×280 and 640×319/320. Confirm the full label clears the stick, reticle and action bar, and reload cannot grant another reward. Next inspect Search tools below 380px, poison warnings on short screens and actual phone cutouts. Steering farther inward than 22% needs device testing.
+
 Glowing seal · codex/seal-clearance on 47fc5eef · 2026-12-26 UTC
 
 In II South East Cleared at (68.71,47.44), yaw .16 and crouched pitch −.25, search the tools. Press the glowing seal separately and confirm 120 XP, no second tool reward and no automatic vault loot. Run node tools/pick-target.js for enlarged text. Next check narrow vault labels, off-center steering and Search tools below 380px on a phone.
