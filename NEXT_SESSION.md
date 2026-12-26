@@ -1,3 +1,7 @@
+Matron Hall · codex/short-party on 16dbd9d6 · 2026-12-26 UTC
+
+On V delay the rune 1.8 s to see venom during lightning. Check the face and both warnings while tracking. At 479 × 280 and 480 × 279 open each companion and drag from the upper stick rim. Repeat on hardware with cutouts. Check larger landscape layouts next.
+
 Matron Hall · codex/matron-track on 34ef67f2 · 2026-12-26 UTC
 
 On V crouch 8 m south of the Matron with the gallery mage alive. During lightning check her face, Track, Release and spirit taps at 480 × 280. MatronHud checks targeting and warning state. Check both cutout orientations on hardware.
