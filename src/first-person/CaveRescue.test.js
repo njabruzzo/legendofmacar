@@ -158,3 +158,30 @@ for(const [identity,paid,reason] of [
     assert.deepEqual(rewards(game),before);
   }
 });
+
+test('Westward movement stops in rescue range until the boulders are cleared',()=>{
+  const g=cave();
+  const site=g.nearby();
+  const walk=(game,forward)=>{
+    for(let i=0;i<30;i++)game.tick(1/60,{forward});
+  };
+  const start=g.p.x;
+  walk(g,1);
+  assert(g.p.x<start&&g.p.x>=-1.84,'Stop east of the boulders');
+  assert(Math.abs(g.p.y-32.05)<1e-6);
+  assert.equal(g.nearby()?.act,'rescue');
+  g.command('use');
+  advance(g,30);
+  assert.equal(g.floor.rescue,3);
+  walk(g,1);
+  assert(g.p.x<site.x,'Walk through the cleared site');
+
+  const old=cave();
+  delete old.floor.rescue;
+  old.p.x=site.x+.15;
+  const loaded=restore(old);
+  assert.equal(loaded.p.x,old.p.x,'Preserve the overlapping legacy position');
+  walk(loaded,-1);
+  assert(loaded.p.x>-1.84,'Back out east without clearing the stones');
+  assert.equal(loaded.floor.rescue,0);
+});

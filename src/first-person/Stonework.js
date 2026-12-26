@@ -32,7 +32,7 @@
       add(a,left,base+v);add(c,left+u,base);add(d,left,base);
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
-    function model(name,o,z,h,yaw=0,depthScale=1){
+    function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1){
       const [materials,vertices,faces]=MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
       const maps={Rock:'basalt',Wood:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
       const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
@@ -41,7 +41,7 @@
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
-        pts.push([o.x+(X*cs-Y*sn)*k,o.y+(Y*cs+X*sn)*k*depthScale,z+vertices[i+2]*k]);
+        pts.push([o.x+(X*cs-Y*sn)*k*widthScale,o.y+(Y*cs+X*sn)*k*depthScale,z+vertices[i+2]*k]);
       }
       for(let i=0;i<faces.length;i+=4){
         const a=pts[faces[i]],b=pts[faces[i+1]],c=pts[faces[i+2]],m=materials[faces[i+3]],key=maps[m]||'plain';

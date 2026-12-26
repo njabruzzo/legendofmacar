@@ -1273,7 +1273,7 @@
             const rock={x:a.x-(i===1?0:.05),y:a.y+(i-1)*.6};
             const z=source.floorAt(rock.x,rock.y),size=[1.02,1.24,.95][i];
             shadow(rock,z+.023,size*.8,size*.49);
-            model('Rock4',rock,z-.014,size,1.37*i+.24,.61);
+            model('Rock4',rock,z-.014,size,1.37*i+.24,.61,.46);
           }
         }
         continue;
