@@ -918,6 +918,8 @@ dialog.speech{width:min(570px,94vw)}
 /* Leave space for two enlarged title lines on taller phones. */
 @media (orientation:landscape) and (min-width:480px) and (280px <= height < 350px){
   .touch:not(.battle) #hud:has(.talent){grid-template-rows:58px auto 1fr}
+  .touch:not(.battle) #hud:has(.talent) .bearing{font-size:10px;line-height:1;letter-spacing:-.3px;word-spacing:-.5px}
+  .touch:not(.battle) #hud:has(.talent):has(.bearing) #quest{min-height:60px}
   .touch:not(.battle) #hud:has(.talent) #place{top:max(1px,env(safe-area-inset-top))}
   .touch:not(.battle) #hud:has(.talent) #place small{display:block;font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
 }

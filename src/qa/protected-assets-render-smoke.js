@@ -1153,26 +1153,15 @@ async function checkTouchTraining(p){
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
       await checkLandscape(460,279,44);
       await checkLandscape(480,250,44);
-      const previous=await p.evaluate(()=>{
-        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
-        style.webkitTextSizeAdjust='150%';
-        return previous;
-      });
-      try{
-        await checkLandscape(540,250,44);
-        await checkLandscape(480,280,44);
-      }finally{
-        await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
-      }
-      await checkLandscape(480,280,44);
-      await p.evaluate(()=>{
+      const checkPin=training=>p.evaluate(training=>{
         const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
         const pin=document.createElement('span');
         pin.className='bearing';
-        pin.textContent='‹ Salamander Chapel 128 m';
+        pin.textContent=training?'Lantern Bridge \u00a0 32 m ›':'‹ Salamander Chapel 128 m';
         const compass=document.querySelector('#compass'),original=[...compass.childNodes];
         try{
           quest.textContent='Descend to floor 2';
+          if(training)quest.append(document.createElement('br'),saved.find(el=>el.matches?.('.talent')));
           compass.replaceChildren(...original.filter(el=>!el.matches?.('.bearing')),pin);
           const label=pin.getBoundingClientRect();
           if(label.left<quest.getBoundingClientRect().right||
@@ -1182,7 +1171,21 @@ async function checkTouchTraining(p){
           compass.replaceChildren(...original);
           quest.replaceChildren(...saved);
         }
+      },training);
+      const previous=await p.evaluate(()=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        style.webkitTextSizeAdjust='150%';
+        return previous;
       });
+      try{
+        await checkLandscape(540,250,44);
+        await checkLandscape(480,280,44);
+        await checkPin(true);
+      }finally{
+        await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
+      }
+      await checkLandscape(480,280,44);
+      await checkPin(false);
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
       await checkLandscape(320,240,44);
       // Chromium can redirect a touch to Strike even when elementFromPoint misses it.
