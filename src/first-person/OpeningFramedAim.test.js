@@ -169,3 +169,23 @@ test('Entrance rubble ray bounds enclose every rendered Rock4 vertex',()=>{
     }
   }
 });
+
+test('Restored entrance aim stays continuous across six metres',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const [a,yaw,pitch,expected] of [
+    [.3*Math.PI,-2.16699530848008,-.575,false],
+    [57*Math.PI/180,-2.0542502799561997,-.225,true]
+  ])for(const radius of [5.999,6.001]){
+    const g=fresh();
+    g.p.x=32+radius*Math.sin(a);g.p.y=64-radius*Math.cos(a);
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+    assert(!restored.openingView);
+    restored.face(yaw-restored.p.yaw,pitch-restored.p.pitch);
+    const xp=restored.s.xp;
+    if(expected)assert.equal(restored.nearby()?.act,'talpor');
+    restored.command('use');
+    assert.equal(restored.allies,expected?1:0);
+    assert.equal(restored.s.xp,xp+(expected?250:0));
+  }
+});
