@@ -2163,10 +2163,12 @@
           return {...tools,act:'tools',label:'Search tools'};
         }
         // The seal's jambs and iron collars project .445 m from the wall.
-        // Keep the wider barrel aim inside the room, clear of that frame.
+        // Keep the wider barrel aim clear of that frame even in chase view.
         const clearOfJamb=()=>{
           const [nx,ny]=axes[best.d];
-          return (p.x-this.area.x)*nx+(p.y-this.area.y)*ny<this.area.size-.445;
+          const chase=this.behindMacar&&this.behindCamera();
+          const eye=chase&&this.rearViewClear(chase)?chase:p;
+          return (eye.x-this.area.x)*nx+(eye.y-this.area.y)*ny<this.area.size-.445;
         };
         for(const cask of this.area.props){
           if(cask.name!=='Barrel'||!this.canReachProp(cask)||

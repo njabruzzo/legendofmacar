@@ -3,12 +3,13 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const coarse of [false,true])for(const [yaw,aim,expected,x=32.77,y=11.90,pitch=-.46] of [
+for(const coarse of [false,true])for(const [yaw,aim,expected,pose,chase] of [
   [1.60721,'left stave','barrel'],
   [1.92721,'right stave','barrel'],
   [1.49721,'just outside the wood','panel'],
   [-1.10197,'directly at the seal','panel'],
-  [1.68375,'with the door frame blocking the stave','panel',32.83832,11.69256,-.49577]
+  [1.68375,'with the door frame blocking the stave','panel',{x:32.83832,y:11.69256,pitch:-.49577}],
+  [1.787982,'with the frame blocking the crouched chase view','panel',{x:32.427789,y:12.150232,pitch:-.075},true]
 ]){
   test('East Web cleared · Use '+aim+', touch='+coarse,async()=>{
     const {game:g,frame,listeners,document,elements:{prompt}}=await boot({coarse});
@@ -20,8 +21,14 @@ for(const coarse of [false,true])for(const [yaw,aim,expected,x=32.77,y=11.90,pit
     for(const foe of g.floor.foes[ix])foe.hp=0;
     g.cleanup();
     g.refresh();
-    Object.assign(g.p,{x,y,yaw,pitch});
+    Object.assign(g.p,{x:32.77,y:11.90,yaw,pitch:-.46},pose);
+    if(chase){
+      g.behindMacar=true;
+      listeners.keydown({key:'c',preventDefault(){}});
+      frame(80);
+    }
     frame(80);
+    if(chase)assert(g.sneak&&g.rearViewClear(g.behindCamera()));
     assert(g.floor.cleared.includes(ix));
     assert(g.world.free(g.p.x,g.p.y,.29));
     const xp=g.s.xp,search=expected==='barrel';
