@@ -1170,7 +1170,7 @@
     // in world space lets piers, the arch and every actor occlude them.
     for(const ix of seen){
       const hall=source.areas[ix];
-      if(hall.trap&&g.floor.traps?.[ix]&&visible(hall.trap,19)){
+      if(hall.trap&&g.floor?.traps?.[ix]&&visible(hall.trap,19)){
         pressurePlate(hall.trap,hall.z,true,shadedQuad);
       }
       if(!hall.hall||dist(p,hall)>13)continue;
