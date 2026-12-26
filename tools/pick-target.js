@@ -76,6 +76,7 @@ async function check(){
       assert.match(hud.hint.innerHTML,/Moving quietly/);
       const sizes=[[480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],
         [640,320],[640,360],[640,380],[640,381],[640,390],[640,400],[778,320],[844,390]];
+      if(hud===elements)sizes.push([540,250],[640,270],[640,279]);
       for(const [width,height] of sizes){
         await page.setViewportSize({width,height});
         const gaps=await page.evaluate(({prompt,classes,tip,actions})=>{
