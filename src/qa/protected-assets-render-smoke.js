@@ -1178,18 +1178,22 @@ async function checkTouchTraining(p){
         return previous;
       });
       try{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
         await checkLandscape(540,250,44);
         await p.evaluate(()=>{
           const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
-          const dig=document.createElement('button');
-          dig.className='interact dig';
-          dig.innerHTML='<kbd>E</kbd>Dig loose earth · 1/3';
+          const button=document.createElement('button');
           try{
-            prompt.replaceChildren(dig);
-            const party=document.querySelector('#party').getBoundingClientRect(),box=dig.getBoundingClientRect();
-            if(box.left<=party.right||box.height<44||box.right>innerWidth||dig.scrollWidth>dig.clientWidth+1||
-               !dig.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
-              throw Error('Excavation crowds the party or is unreachable');
+            prompt.replaceChildren(button);
+            for(const [kind,label] of [['dig','Dig loose earth · 1/3'],['seal','Press the glowing seal'],['loot-search','Search supplies']]){
+              button.className='interact '+kind;
+              button.innerHTML='<kbd>E</kbd>'+label;
+              const party=document.querySelector('#party').getBoundingClientRect(),box=button.getBoundingClientRect();
+              if(box.bottom>document.querySelector('#actions').getBoundingClientRect().top||
+                 box.left<=party.right||box.height<44||box.right>innerWidth-44||button.scrollWidth>button.clientWidth+1||
+                 !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
+                throw Error(label+' crowds the controls or is unreachable');
+            }
           }finally{prompt.replaceChildren(...saved);}
         });
         await checkLandscape(480,280,44);
@@ -1197,6 +1201,7 @@ async function checkTouchTraining(p){
       }finally{
         await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
       }
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
       await checkLandscape(480,280,44);
       await checkPin(false);
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});

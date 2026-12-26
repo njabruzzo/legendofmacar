@@ -933,17 +933,19 @@ dialog.speech{width:min(570px,94vw)}
     #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
     .talent{min-height:24px;padding:0;letter-spacing:-.3px}
   }
-  /* Keep excavation beside the full party. The last portrait ends 231px
-     from the safe edge at 250px high and grows with the portrait size. */
-  .touch:not(.battle) #prompt:has(> .dig:only-child){
+  /* Reserve the portrait row before sizing an interaction. Dig can remain
+     available after training. Search tools has its own offset beside the pick. */
+  .touch:not(.battle) #hud #prompt:has(> .dig:only-child),
+  .touch:not(.battle) #hud:has(.talent) #prompt:has(> button.interact:only-child:not(.tool-search)){
+    --search-gap:26px;
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
-    width:auto;transform:none
+    width:auto;transform:none;
+    &:has(~ #hint:not(:empty)){--search-gap:46px}
+    > .interact{
+      font-size:12px;min-height:44px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
+    }
+    > .interact::before,> .interact::after{display:none}
   }
-  .touch:not(.battle) #prompt > .dig:only-child{
-    font-size:12px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
-  }
-  .touch:not(.battle) #prompt > .dig:only-child::before,
-  .touch:not(.battle) #prompt > .dig:only-child::after{display:none}
   @media (width < 540px){
     .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
   }
