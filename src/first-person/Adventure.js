@@ -19,12 +19,13 @@
     plate:['Adamantine plate','shield','+2 armor class',2]
   };
   const knownGear=id=>typeof id==='string'&&Object.hasOwn(gear,id);
+  const eggGold=90;
   const actions={
     pordoom:['pordoom','Call to Pordum'],fendur:['fendur','Raise Fendur'],orbo:['orbo','Raise Orbo'],talpor:['talpor','Raise Talpor'],
     door:['door','Touch the ruby'],lever:['lever','Throw the lever'],lift:['lift','Ride the lift'],stair:['','Take the stairs'],
     chest:['chest','Open chest'],toy:['toy','Wind Froren’s toy'],crown:['crown','Examine the crown'],tooth:['altar','Take the tooth'],
     bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
-    pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
+    pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs · '+eggGold+' gold'],ore:['crystal','Mine the seam'],
     hammer:['hammer','Claim the Holy Hammer'],anvil:['holyAnvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike with the Holy Hammer'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
@@ -727,7 +728,7 @@
         case 'noz':this.fx.panel='shop';return;
         case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
         case 'pixie':s.flags.dust=true;this.say('The pixie dusts your eyelids with silver. She rerolls your first failed attack roll each fight.');break;
-        case 'eggs':s.bag.gp+=90;this.say('Three golden eggs · 90 gold.');break;
+        case 'eggs':s.bag.gp+=eggGold;this.say('Three golden eggs · '+eggGold+' gold.');break;
         case 'ore':s.bag.starmetal+=3;s.bag.ironstone+=3;this.say('You chip loose three pieces each of starmetal and ironstone.');break;
         case 'forge':this.fx.panel='forge';return;
         case 'hammer':case 'anvil':

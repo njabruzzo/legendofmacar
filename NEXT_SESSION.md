@@ -1,3 +1,7 @@
+Floor IV · codex/cave-feedback on 586e7d01 · 2026-12-26 UTC
+
+Aimed gathering shows the existing 90-gold value. The nest cannot steal a repeat Use from behind the player. Turning away clears the stone hint. The rescue notice leaves the captive visible on portrait touch layouts and survives an empty Use. CaveFeedback covers keyboard and touch, pickup and reload. The previous rescue shipped in #1357 and regular keyboard combat and movement clearance passed. Check physical phone safe areas and actual escape visibility next. Chief retains #1342.
+
 Floor IV Ogre Cave rescue · 2026-12-26 UTC
 
 After both orcs fall, face the west stones and use once. Each stone takes ten active seconds. Looking away or leaving loses only partial work. The captive runs north, grants 185 XP once and never joins combat. Legacy ogress remains suppress a repeat payout. The nest still pays 90 gold independently. Tested keyboard, simulated touch, pause, travel, stage restores and both motion modes. Physical devices and full campaign acceptance remain open. Next check actual combat approaches and close-range clipping on the west wall. Keep Chief opening selection and external studio lanes separate.

@@ -1885,6 +1885,9 @@
           }
           continue;
         }
+        // At the west stones the nest can be within the underfoot radius
+        // behind Macar. Do not turn another Use into an unseen pickup.
+        if(item.act==='eggs'&&diff>=Math.PI/2)continue;
         if(item.act==='rescue'&&diff>.45)continue;
         if(diff<.15&&item.act==='trap')aimedPlate=item;
         if(diff<.15&&item.act==='dig')direct=item;
@@ -2283,7 +2286,7 @@
       this.ogreEscape=this.time;
       this.refresh();
       const xp=caveRules().prisoner.rescueXp;
-      this.xp(xp);this.fx.loot=true;
+      this.xp(xp);this.fx.loot=true;this.fx.rescue=true;
       this.say('The ogress runs free · +'+xp+' XP');
     }
     interact(){
@@ -2304,10 +2307,7 @@
         this.message='The approach is guarded. Clear the hall first.';return;
       }
       if(item.act==='rescue'){
-        if(this.clearingRock==null){
-          this.clearingRock=caveRules().boulders.secondsEach;
-          this.message='Keep facing the stones to clear them.';
-        }
+        this.clearingRock??=caveRules().boulders.secondsEach;
         return;
       }
       if(item.act==='trap'){this.pressure(true);return;}
