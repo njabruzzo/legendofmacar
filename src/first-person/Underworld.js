@@ -2081,7 +2081,7 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
-          if(best.act==='tooth'&&!lateral&&!this.interactionGuarded('tooth')&&
+          if(best.act==='tooth'&&!this.interactionGuarded('tooth')&&
               aimedDistantCrystal()&&!this.approach())return null;
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;

@@ -58,3 +58,17 @@ test('Queen Hall · sighting the crystal in combat keeps the guarded warning',()
   assert.match(g.message,/guarded/i);
   assert.deepEqual(progress(g),before);
 });
+
+test('Queen Hall · the tooth at Macar’s side also waits while he sights the crystal',()=>{
+  const g=queenHall(),before=progress(g);
+  Object.assign(g.p,{x:16.5,y:-2});
+  const crystal=g.area.crystals[1];
+  g.p.yaw=bearing(g.p,crystal);
+  assert(g.world.free(g.p.x,g.p.y,.33)&&dist(g.p,g.area.anchor)<.96);
+  assert(g.aimedDistantProp(crystal,Infinity)&&g.sightsStone(crystal,0,0,1.5));
+  assert.equal(g.nearby(),null);
+  g.command('use');
+  assert.deepEqual(progress(g),before);
+  g.p.pitch=0;
+  assert.equal(g.nearby()?.act,'tooth');
+});
