@@ -53,25 +53,40 @@ async function check(){
     barrel.listeners.keydown({key:'c',code:'KeyC',preventDefault(){}});
     barrel.frame(80);barrel.frame(80);
     assert.match(barrel.elements.prompt.innerHTML,/Search supplies/);
-    for(const hud of [elements,barrel.elements]){
+    const seal=await boot({coarse:true,audio:{innerWidth:640,innerHeight:381}});
+    const world=seal.game;
+    world.floor.lever=true;
+    world.travel(2);
+    world.s.ix=9;
+    world.floor.searched.push(9);
+    world.refresh();
+    Object.assign(world.p,{x:68.71,y:47.44,yaw:.16,pitch:-.25});
+    seal.listeners.keydown({key:'c',code:'KeyC',preventDefault(){}});
+    seal.frame(80);seal.frame(80);
+    assert.match(seal.elements.prompt.innerHTML,/Press the glowing seal/);
+    for(const hud of [elements,barrel.elements,seal.elements]){
       assert.match(hud.hint.innerHTML,/Moving quietly/);
-      for(const height of [381,390,400]){
-        await page.setViewportSize({width:640,height});
-        const gaps=await page.evaluate(({prompt,classes})=>{
+      const sizes=[[640,381],[640,390],[640,400]];
+      if(hud===seal.elements)sizes.push([480,280],[568,320],[639,381]);
+      for(const [width,height] of sizes){
+        await page.setViewportSize({width,height});
+        const gaps=await page.evaluate(({prompt,classes,tip})=>{
           document.querySelector('#game').className=classes;
           document.querySelector('#prompt').innerHTML=prompt;
           const button=document.querySelector('#prompt button'),hint=document.querySelector('#hint');
+          hint.textContent=innerHeight<=380?'':tip;
           for(const el of [button,hint]){
             el.style.fontSize='';
             el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)*1.5+'px';
           }
           const r=button.getBoundingClientRect(),x=r.left+r.width/2;
           return {above:r.top-document.querySelector('#reticle').getBoundingClientRect().bottom,
-            below:hint.getBoundingClientRect().top-r.bottom,
+            below:(hint.textContent?hint:document.querySelector('#actions')).getBoundingClientRect().top-r.bottom,
+            height:r.height,
             tappable:[r.top+r.height/2,r.bottom-1].every(y=>button.contains(document.elementFromPoint(x,y)))};
-        },{prompt:hud.prompt.innerHTML,classes:hud.game.className});
-        assert(gaps.above>=1&&gaps.below>=1&&gaps.tappable,
-          hud.prompt.innerHTML+' at '+height+'px '+JSON.stringify(gaps));
+        },{prompt:hud.prompt.innerHTML,classes:hud.game.className,tip:hud.hint.innerHTML});
+        assert(gaps.above>=1&&gaps.below>=1&&gaps.height>=44&&gaps.tappable,
+          hud.prompt.innerHTML+' at '+width+'×'+height+'px '+JSON.stringify(gaps));
       }
     }
   }finally{await browser.close();}

@@ -1,3 +1,7 @@
+Glowing seal · codex/seal-clearance on 47fc5eef · 2026-12-26 UTC
+
+In II South East Cleared at (68.71,47.44), yaw .16 and crouched pitch −.25, search the tools. Press the glowing seal separately and confirm 120 XP, no second tool reward and no automatic vault loot. Run node tools/pick-target.js for enlarged text. Next check narrow vault labels, off-center steering and Search tools below 380px on a phone.
+
 Enlarged Search controls · codex/use-clearance on 1b5ebb1f · 2026-12-26 UTC
 
 Run node tools/pick-target.js with Playwright and Chromium. At 640×381, 390 and 400 with 150% text and a 34px bottom inset, verify Search tools and Search supplies clear the reticle and sneak hint. Next inspect narrow landscape vault wrapping and shorter Search tools layouts. Preserve guarded warnings, the stick target and paired Approach actions.
