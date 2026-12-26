@@ -675,6 +675,9 @@
     parryNotice=null;
   }
   function notify(t,fx={}){
+    // A second Use with no target should leave the escape reward readable.
+    const el=$('notice');
+    if(!el.hidden&&el.className==='rescue'&&useReasons.get(t)==='reach')return;
     parryNotice=null;
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
@@ -682,8 +685,8 @@
     // A combined notice can also report damage or a level gain.
     shieldNotice=plain&&!!fx.magic&&t===kin[3].power+' · Enemy attacks blocked.';
     clearTimeout(noticeTimer);
-    const el=$('notice');el.hidden=!t;
-    el.className=t===opening||fx.arrival?'arrival':'';
+    el.hidden=!t;
+    el.className=t===opening||fx.arrival?'arrival':fx.rescue?'rescue':'';
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
@@ -1169,6 +1172,7 @@
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact,
       interact.act==='brazier'?'interact draw-rune':interact.act==='stone'?'interact sound-stone':'interact')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
+      usable&&interact.act==='eggs'&&coarse?prompt('use','E',interact.label,interact.label.replace('the golden ','')):
       usable&&interact.act==='rescue'&&g.clearingRock!=null?
         '<span class="interact">Stone '+(g.floor.rescue+1)+'/3 · '+Math.ceil(g.clearingRock)+'s</span>':
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
@@ -1309,6 +1313,7 @@
       landmark==='pixie'?'Move closer to free the pixie':
       landmark==='ore'?'Move closer to mine the seam':
       guarded&&!check?'Guarded · Clear the hall first':
+      usable&&interact.act==='rescue'&&g.clearingRock!=null?'Keep facing the stones':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp||searched&&supply?'Supplies already searched':

@@ -424,6 +424,15 @@ dialog{touch-action:pan-y;cursor:auto}
   #game:not(.battle) .captain{margin-bottom:4px}
   #game:not(.battle) #notice{position:static;grid-area:3/3;justify-self:end;max-width:calc(100% - 8px);margin-top:8px}
 }
+/* Keep the rescue reward below the escaping ogress and beside the resting stick. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:568px){
+  #game.touch:not(.battle) #hud #notice.rescue{
+    position:absolute;grid-area:auto;justify-self:stretch;
+    inset:68% max(var(--edge),env(safe-area-inset-right)) auto calc(16% + 54px);
+    width:auto;max-width:none;margin:0;transform:none;
+    padding:4px 6px;line-height:1.2;pointer-events:none
+  }
+}
 /* Follow the captain's actual text height. Share the first row so stamina
    clears enlarged HP and runes without displacing the four companions. */
 @media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:450px){
@@ -510,6 +519,7 @@ dialog{touch-action:pan-y;cursor:auto}
     --hud-right:max(var(--edge),env(safe-area-inset-right))
   }
   .touch #stick{left:var(--stick-x)}
+  .touch:not(.battle) #notice.rescue{right:var(--hud-right)}
   /* Keep Strike 16px beyond the 36px stick radius and Dodge clear of
      the right cutout. Allow 260px for six enlarged labels before
      distributing the remaining space between the buttons. */
