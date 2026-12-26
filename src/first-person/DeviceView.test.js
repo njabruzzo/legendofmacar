@@ -9,12 +9,12 @@ const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImage
   drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
-let batches;
+let batches,camera;
 const env={
   MacarCreatures:{clips:{}},MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:require('./Underworld'),
-  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){camera=cam;batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
 };
 const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
 load('Models');load('Stonework');
@@ -140,5 +140,28 @@ test('A falling Device stays clear of a crouching camera at melee clearance',()=
       depths.push(Math.min(...shell.map(v=>(v.x-eye.x)*sn-(v.y-eye.y)*cs)));
     }
     assert(Math.min(...depths)>=.105,'closest falling vertex at yaw '+yaw+': '+Math.min(...depths));
+  }
+});
+
+test('Close Device sweep keeps its parry flash above the portrait controls',()=>{
+  const g=hall();
+  try{
+    for(const [width,height] of [[390,844],[320,568]]){
+      el.clientWidth=width;el.clientHeight=height;env.MacarView.resize();
+      const m={...device(g),yaw:Math.PI,aim:Math.PI,attack:'Sweep',
+        casting:false,wind:0,recovery:.46,hits:1,outcome:'parry'};
+      const eye={x:m.x,y:m.y+1.5,yaw:0,pitch:-.155};
+      const flash=capture(g,m,'Hybrid',false,1,eye).filter(v=>v.key==='aura');
+      assert.equal(flash.length,6);
+      const centre=axis=>flash.reduce((sum,v)=>sum+v[axis],0)/flash.length;
+      const point=[centre('x'),centre('y'),centre('h')+g.area.z];
+      const project=axis=>axis.reduce((sum,v,i)=>sum+v*(point[i]-camera.eye[i]),0);
+      const depth=project(camera.forward);
+      const x=.5+.5*camera.scale[0]*project(camera.right)/depth;
+      const y=.5-.5*camera.scale[1]*project(camera.up)/depth;
+      assert(depth>0&&x>.1&&x<.9&&y>.1&&y<.8,width+' impact at '+x+', '+y);
+    }
+  }finally{
+    el.clientWidth=320;el.clientHeight=180;env.MacarView.resize();
   }
 });
