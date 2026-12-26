@@ -4123,6 +4123,10 @@ async function runExpedition(base,vp,browser){
   const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--mute-audio']});
   let failed=0;
   try{
+    if(srv){
+      await require('../../tools/pick-target')(browser);
+      console.log('PASS  enlarged touch search, loot and seal clearance');
+    }
     for(const vp of ['laptop','phone']){
       await runExpedition(base,vp,browser);
       if(vp==='phone')await checkPausedAwakening(base,browser);
