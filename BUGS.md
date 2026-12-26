@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Vault label and stick overlap
+
+At 480×280 with 150% text and a 34px bottom inset, Loot the secret vault occupied two lines and covered the reticle by 44px. At 640px wide, part of the stick could activate the seal or vault. Single loot and seal buttons now use compact type on narrow or very short screens and move right only when their left edge would crowd a stick held at 22% of the width. Test with node tools/pick-target.js.
+
 ## Glowing seal after searching tools
 
 At 640×381 with 150% text and a 34px bottom inset, the seal prompt overlapped the sneak hint by 4.8px. At 480×280 it wrapped over the reticle. A lone usable seal now reserves hint space and keeps the full label on narrow landscape phones. Passive tips yield through 380px. ToolPrompt checks the two actions separately, including inventory and XP.
