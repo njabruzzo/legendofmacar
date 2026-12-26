@@ -184,6 +184,7 @@
   // Local endpoints, wall offset and half-width of the exposed oak face.
   const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
   const useAngle=.67,useReach=2.7;
+  const pillarConflicts=new Set(['bronze','door','ritual','smash','hammer']);
   const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
   const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
@@ -2007,8 +2008,8 @@
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
     }
-    distantCandle(aimed){
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o)&&(!aimed||aimed(o)))&&
+    distantCandle(aimed,limit=4){
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBrazier(){
@@ -2203,12 +2204,23 @@
         if(best.act==='door')return false;
         // Keep the altar, hammer or chest available until the sightline clears its top.
         const depth=dist(p,best)*Math.cos(diff);
-        return this.sightAt(depth).height-best.z>(best.act==='vault'?1:best.h);
+        // The bronze altar card sits 44 mm below its nominal base.
+        const top=best.act==='vault'?1:best.act==='bronze'?best.h-.044:best.h;
+        return this.sightAt(depth).height-best.z>top;
       };
+      // Looking at a candle across the hall should leave either tooth
+      // alone. The branches spread wider than the stand's collision radius.
+      const pastTooth=(best?.act==='bronze'||best?.act==='tooth')&&lookingPast();
+      if(pastTooth&&this.distantCandle(o=>{
+        const offset=error(o),d=dist(p,o),side=d*Math.sin(offset);
+        if(!this.sightsStone(o,offset,0,o.h))return false;
+        return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
+      },6))return null;
       if(best?.act==='vault'&&lookingPast()&&this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
-      if(best&&(best.act==='door'||best.act==='ritual'||best.act==='smash'||best.act==='hammer')&&lookingPast()){
+      if(best&&pillarConflicts.has(best.act)&&lookingPast()){
         for(const prop of this.area.props){
-          if(best.act==='door'&&prop.name==='Barrel'&&this.aimedDistantProp(prop)&&this.aimedAtCask(prop,error(prop)))return null;
+          if((best.act==='bronze'||best.act==='door')&&prop.name==='Barrel'&&
+              this.aimedDistantProp(prop,best.act==='bronze'?6:4)&&this.aimedAtCask(prop,error(prop)))return null;
           if(prop.name!=='Column_Broken')continue;
           // The bronze fork sits off the shaft and has its own sightline.
           const shaft=error(prop);
