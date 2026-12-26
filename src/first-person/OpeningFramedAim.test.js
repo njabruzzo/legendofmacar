@@ -217,3 +217,31 @@ test('Remote entrance rubble cannot hide a reachable candle',()=>{
   g.face(2.242685670349663-g.p.yaw,-.2-g.p.pitch);
   assert.equal(g.nearby()?.act,'candle');
 });
+
+test('A cold low-detail miss does not build the full mesh until needed',()=>{
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const details=[];
+  try{
+    figures.draw=(...args)=>{
+      details.push(args[5]);
+      return [];
+    };
+    const g=fresh();g.openingView=true;g.face(-.43,.075);
+    g.openingKinAim();
+    assert.deepEqual(details,[true]);
+    g.openingKinAim();
+    assert.deepEqual(details,[true]);
+  }finally{figures.draw=draw;}
+});
+test('A visible cold hit checks both details and reuses their meshes',()=>{
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const details=[];
+  try{
+    figures.draw=(...args)=>{details.push(args[5]);return draw(...args);};
+    const g=fresh();g.openingView=true;g.face(-.43,.075);
+    assert.equal(g.openingKinAim()?.act,'pordoom');
+    assert.deepEqual(details,[true,false]);
+    assert.equal(g.openingKinAim()?.act,'pordoom');
+    assert.deepEqual(details,[true,false]);
+  }finally{figures.draw=draw;}
+});

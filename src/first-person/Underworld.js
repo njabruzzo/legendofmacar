@@ -46,13 +46,22 @@
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes){
-      meshes=[false,true].map(low=>figures.draw({...body},body.z,time,true,body.yaw,low));
-      if(meshes.some(parts=>!parts))return Infinity;
+      meshes=[];
       openingAimMeshes.set(body,meshes);
     }
-    // Only override assist when both supported detail levels agree.
-    return Math.max(...meshes.map(parts=>Math.min(...parts.map(part=>
-      rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)))));
+    // Both detail levels must agree. A miss in the cheaper mesh cannot
+    // become a hit by drawing the other detail, so defer that cold work.
+    let depth=0;
+    for(let i=0;i<2;i++){
+      const parts=meshes[i]||(meshes[i]=figures.draw({...body},body.z,time,true,body.yaw,i===0));
+      if(!parts)return Infinity;
+      let nearest=Infinity;
+      for(const part of parts)nearest=Math.min(nearest,
+        rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+      if(nearest===Infinity)return Infinity;
+      depth=Math.max(depth,nearest);
+    }
+    return depth;
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
     const stone=root.MacarStone;
