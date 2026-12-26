@@ -311,3 +311,47 @@ test('Settled kin repeat aim reuses exact depth, but changed rays retrace',()=>{
     assert(reads>miss);
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('Repeated entrance rubble rays reuse exact depth without leaking across poses or sessions',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  try{
+    for(const legacy of [false,true]){
+      let reads=0;
+      const raw=new Float32Array([
+        -.3,-1.6,.05,0,0,0,0,0,
+        .3,-1.6,.05,0,0,0,0,0,
+        0,-1.6,.65,0,0,0,0,0
+      ]);
+      const data=new Proxy(raw,{get(target,key){
+        if(key==='length')return target.length;
+        reads++;
+        return target[key];
+      }});
+      const parts=[{data}];
+      stone.kinRubbleBounds=legacy?undefined:()=>[
+        {p:{x:0,y:-1.6},z:.3,r2:4,meshes:parts}
+      ];
+      stone.kinRubbleMeshes=()=>parts;
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g);
+      assert.equal(typeof aim(),'symbol');
+      const first=reads;
+      assert(first>0);
+      assert.equal(typeof aim(),'symbol');
+      assert.equal(reads,first,'identical blocked ray should not reread rubble');
+      g.p.yaw=.3;
+      assert.equal(aim(),null);
+      const miss=reads;
+      assert(miss>first,'changed aim must retrace');
+      assert.equal(aim(),null);
+      assert.equal(reads,miss,'identical miss should not reread rubble');
+      g.kinRemains=[];
+      assert.equal(aim(),null);
+      assert(reads>miss,'a new session must retrace');
+      g.p.yaw=0;
+      assert.equal(typeof aim(),'symbol');
+    }
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

@@ -21,6 +21,7 @@
   // Cache settled body meshes independently of the renderer's actor cache.
   const openingAimMeshes=new WeakMap();
   const openingRubbleMeshes=new WeakMap();
+  const openingRubbleRays=new WeakMap();
   const blockedKinAim=Symbol('blocked opening kin aim');
   function rayMeshDepth(data,x,y,z,dx,dy,dz){
     let nearest=Infinity;
@@ -72,6 +73,15 @@
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
     const stone=root.MacarStone;
     if(!stone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
+    // Entrance rocks are static, including after a brother awakens.
+    const ray=openingRubbleRays.get(bodies);
+    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+        ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
+    const depth=traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz);
+    openingRubbleRays.set(bodies,{x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    return depth;
+  }
+  function traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz){
     // Preserve the previous helper for mixed-version cached clients.
     if(!stone.kinRubbleBounds){
       let meshes=openingRubbleMeshes.get(bodies);
