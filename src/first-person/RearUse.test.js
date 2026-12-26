@@ -218,3 +218,40 @@ test('Ruby Watch · look at the distant candle without looting the vault behind 
   assert(g.floor.vaults[5]);
   assert.equal(g.s.xp,xp+150);
 });
+
+test('Beholder Lair · sighting the pillar leaves the Holy Hammer on its stand',()=>{
+  const g=fresh(482);
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=3;
+  g.alert(3);
+  const {bearing,forkAnchor}=require('./Underworld');
+  const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+  Object.assign(g.p,{x:16.5,y:-2.1,pitch:-.18});
+  g.p.yaw=bearing(g.p,pillar);
+  assert(g.world.free(g.p.x,g.p.y,.33));
+  g.command('use');
+  assert.match(g.message,/guarded/);
+  for(const foe of g.floor.foes[3])foe.hp=0;
+  g.cleanup();
+  for(const [target,pitch] of [[pillar,-.18],[forkAnchor(pillar),-.06]]){
+    g.p.yaw=bearing(g.p,target);
+    g.p.pitch=0;
+    assert.equal(g.nearby()?.act,'hammer');
+    g.p.pitch=pitch;
+    g.command('use');
+    assert(!g.s.found.includes('holy_hammer'));
+    assert.equal(g.nearby(),null);
+  }
+  Object.assign(g.p,{x:16.54,y:-1.7,pitch:-.06});
+  g.p.yaw=bearing(g.p,pillar);
+  g.behindMacar=true;
+  g.tick(.05,{sneak:true});
+  assert(g.rearViewClear(g.behindCamera()));
+  assert.equal(g.nearby(),null);
+  g.behindMacar=false;
+  Object.assign(g.p,{x:16.5,y:-2.1,pitch:-.18});
+  g.p.yaw=bearing(g.p,g.area.anchor);
+  assert.equal(g.nearby()?.act,'hammer');
+  g.command('use');
+  assert(g.s.found.includes('holy_hammer'));
+});
