@@ -1860,7 +1860,8 @@
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      return this.room.action==='tooth'&&this.farAltarCask()?'supplies':null;
+      const altar=this.room.action==='tooth'||this.room.action==='crown'&&this.s.flags.crownChoice;
+      return altar&&this.farAltarCask()?'supplies':null;
     }
     distantCandle(aimed,limit=4){
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&

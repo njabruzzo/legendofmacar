@@ -115,3 +115,21 @@ test('Queen Hall · looking past the altar at the far barrel leaves the tooth an
   assert.equal(g.s.xp,xp+500);
   assert(g.s.found.includes('grond_tooth_electrum_3'));
 });
+
+for(const choice of ['wear','break']){
+  test('Chapel · keep the distant supply hint after choosing to '+choice+' the crown',()=>{
+    const g=fresh();
+    g.s.ix=g.items.find(o=>o.act==='crown').ix;
+    g.alert(g.s.ix);
+    for(const foe of g.mobs)foe.hp=0;
+    g.cleanup();
+    g.command('crown',choice);
+    const cask=g.area.props.find(o=>o.name==='Barrel'&&o.h>1);
+    Object.assign(g.p,{x:33.6,y:-.7,pitch:0});
+    g.p.yaw=bearing(g.p,cask);
+    assert.equal(g.nearby()?.act,'tooth');
+    g.p.pitch=-.21;
+    assert.equal(g.nearby(),null);
+    assert.equal(g.distantSupply(),'supplies');
+  });
+}
