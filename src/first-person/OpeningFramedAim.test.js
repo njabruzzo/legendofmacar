@@ -610,3 +610,24 @@ test('A directly aimed foreground candle survives the opening kin-only veto',()=
     assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
   }
 });
+
+
+test('Distant opening candle aim never awakens off-axis Fendur',()=>{
+  for(let i=0;i<30;i++){
+    const g=fresh();g.openingView=false;g.behindMacar=false;
+    g.p.x=29.19442;g.p.y=63.77-i*.06037;
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{});
+    const stand=g.area.props.filter(o=>o.name==='Candelabrum_tall')
+      .sort((a,b)=>Math.hypot(a.x-g.p.x,a.y-g.p.y)-Math.hypot(b.x-g.p.x,b.y-g.p.y))[0];
+    const yaw=Math.atan2(stand.x-g.p.x,g.p.y-stand.y);
+    const distance=Math.hypot(stand.x-g.p.x,stand.y-g.p.y);
+    g.face(yaw-g.p.yaw,-g.p.pitch);
+    if(distance>2.4)assert.equal(g.nearby()?.act,'fendur','level assist '+i);
+    g.face(0,-.35-g.p.pitch);
+    const xp=g.s.xp;
+    assert.equal(g.nearby()?.act,distance>2.4?undefined:'candle','downward aim '+i);
+    g.command('use');
+    assert.equal(g.allies,0,'allies '+i);assert.equal(g.s.xp,xp,'XP '+i);
+    if(distance<=2.4)assert(g.fx.candle,'reachable clue '+i);
+  }
+});
