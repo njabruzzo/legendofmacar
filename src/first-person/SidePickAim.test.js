@@ -119,7 +119,8 @@ for(const coarse of [false,true])for(const yaw of [-.16,.16]){
     g.refresh();
     Object.assign(g.p,{x:68.71,y:47.44});
     for(const [turn,pitch,expected] of [
-      [.20,-.503,'panel'],[yaw,-.31,'panel'],[.14,-.503,'tools'],[yaw,-.503,'tools']
+      [.20,-.503,'panel'],[yaw,-.31,'panel'],[.20,-.46,'tools'],
+      [.14,-.503,'tools'],[yaw,-.503,'tools']
     ]){
       Object.assign(g.p,{yaw:turn,pitch});
       assert.equal(g.nearby()?.act,expected,[turn,pitch].join(','));
@@ -139,3 +140,17 @@ for(const coarse of [false,true])for(const yaw of [-.16,.16]){
     assert.equal(g.nearby()?.act,'panel');
   });
 }
+
+test('A guarded rear seal keeps its warning at the pick edge',async()=>{
+  const {game:g}=await boot();
+  for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=13;
+  g.refresh();
+  Object.assign(g.p,{x:68.45,y:15.44,yaw:.16,pitch:-.503});
+  assert(g.interactionGuarded('panel'));
+  assert(g.aimedAtPickEdge(g.area.tools));
+  assert.equal(g.nearby()?.act,'panel');
+  g.command('use');
+  assert(!g.floor.searched.includes(13));
+  assert(!g.floor.open[13]);
+});
