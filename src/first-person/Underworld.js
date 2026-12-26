@@ -134,8 +134,11 @@
     const ray=meshes.ray;
     if(!ray||ray.x!==eye.x||ray.y!==eye.y||ray.z!==z||
         ray.dx!==dx||ray.dy!==dy||ray.dz!==dz){
-      meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
-      meshes.depths=[];
+      // Camera motion invalidates depths, not the settled geometry.
+      // Keep the two-slot cache and ray record on the hot turning path.
+      if(ray){ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;}
+      else meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
+      meshes.depths.length=0;
     }
     let depth=anyDetail?Infinity:0;
     for(let i=0;i<2;i++){

@@ -1162,6 +1162,8 @@
     approachingTarget=!!distantKin;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
+    const sealPrompt=usable&&interact.act==='panel';
+    const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
@@ -1180,6 +1182,8 @@
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
+      sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
+      lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue(target);
@@ -1321,9 +1325,9 @@
       supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
-      // Short phones share the Approach row with passive movement tips.
+      // On short phones passive tips can overlap Approach, seal and loot buttons.
       // The stick still signals sneak, and warnings above take precedence.
-      check&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
+      (check||lootPrompt||sealPrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':

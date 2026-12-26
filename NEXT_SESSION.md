@@ -1,3 +1,15 @@
+Glowing seal · codex/seal-clearance on 47fc5eef · 2026-12-26 UTC
+
+In II South East Cleared at (68.71,47.44), yaw .16 and crouched pitch −.25, search the tools. Press the glowing seal separately and confirm 120 XP, no second tool reward and no automatic vault loot. Run node tools/pick-target.js for enlarged text. Next check narrow vault labels, off-center steering and Search tools below 380px on a phone.
+
+Enlarged Search controls · codex/use-clearance on 1b5ebb1f · 2026-12-26 UTC
+
+Run node tools/pick-target.js with Playwright and Chromium. At 640×381, 390 and 400 with 150% text and a 34px bottom inset, verify Search tools and Search supplies clear the reticle and sneak hint. Next inspect narrow landscape vault wrapping and shorter Search tools layouts. Preserve guarded warnings, the stick target and paired Approach actions.
+
+Short touch loot prompts · codex/quiet-loot on a930de1e · 2026-12-26 UTC
+
+At 480×280 with a bottom inset, hold sneak beside a barrel, chest or open vault. Check that the stick still signals sneak and that each loot button is readable. The spent supply message still takes precedence. Run BarrelApproach and compare 844×390, portrait and keyboard. Next check physical cutouts and larger text.
+
 Pick edges · codex/pick-edge on 608611a6 · 2026-12-26 UTC
 
 Run SidePickAim and SupplyAim. On II in South East Cleared, stand at (68.71, 47.44) with pitch −.503. At yaw ±.16 the prompt should search tools, with no seal XP. At +.20 aim up to −.46 for the pick head or back down to −.503 for the gap. Check a spent pile after reload and the guarded seal in the Rusted Worg Pens. Next check rear camera clearance and physical touch while moving.
