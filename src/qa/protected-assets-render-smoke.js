@@ -1182,10 +1182,12 @@ async function checkTouchTraining(p){
         await checkLandscape(540,250,44);
         await p.evaluate(()=>{
           const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
-          const button=document.createElement('button');
+          const button=document.createElement('button'),quest=document.querySelector('#quest'),objective=[...quest.childNodes];
           try{
             prompt.replaceChildren(button);
             for(const [kind,label] of [['dig','Dig loose earth · 1/3'],['seal','Press the glowing seal'],['loot-search','Search supplies']]){
+              // The seal still needs to clear the party after spending the last point.
+              if(kind==='seal')quest.querySelector('.talent').remove();
               button.className='interact '+kind;
               button.innerHTML='<kbd>E</kbd>'+label;
               const party=document.querySelector('#party').getBoundingClientRect(),box=button.getBoundingClientRect();
@@ -1194,7 +1196,7 @@ async function checkTouchTraining(p){
                  !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
                 throw Error(label+' crowds the controls or is unreachable');
             }
-          }finally{prompt.replaceChildren(...saved);}
+          }finally{prompt.replaceChildren(...saved);quest.replaceChildren(...objective);}
         });
         await checkLandscape(480,280,44);
         await checkPin(true);
