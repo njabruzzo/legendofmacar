@@ -2196,11 +2196,19 @@
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
       }
-      // A ruby behind Macar can still be in front of the chase camera.
-      if(best?.act==='door'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('door')&&
-          !(this.behindMacar&&this.rearViewClear(this.behindCamera()))&&!this.approach()){
+      // An object behind Macar can still be in front of the chase camera.
+      const lookingPast=()=>{
+        if(lateral||p.pitch>=-.02||this.interactionGuarded(best.act)||this.approach())return false;
+        if(!this.behindMacar||!this.rearViewClear(this.behindCamera()))return true;
+        if(best.act==='door')return false;
+        // Keep the altar, hammer or chest available until the sightline clears its top.
+        const depth=dist(p,best)*Math.cos(diff);
+        return this.sightAt(depth).height-best.z>(best.act==='vault'?1:best.h);
+      };
+      if(best?.act==='vault'&&lookingPast()&&this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
+      if(best&&(best.act==='door'||best.act==='ritual'||best.act==='smash'||best.act==='hammer')&&lookingPast()){
         for(const prop of this.area.props){
-          if(prop.name==='Barrel'&&this.aimedDistantProp(prop)&&this.aimedAtCask(prop,error(prop)))return null;
+          if(best.act==='door'&&prop.name==='Barrel'&&this.aimedDistantProp(prop)&&this.aimedAtCask(prop,error(prop)))return null;
           if(prop.name!=='Column_Broken')continue;
           // The bronze fork sits off the shaft and has its own sightline.
           const shaft=error(prop);
