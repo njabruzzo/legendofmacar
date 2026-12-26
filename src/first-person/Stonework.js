@@ -596,7 +596,8 @@
           quad('flag',pos(-w,k,0),pos(w,k,0),pos(w,j,0),pos(-w,j,0),.8);
           quad('basalt',pos(-w,k,h),pos(w,k,h),pos(w,j,h),pos(-w,j,h),.65);
           for(const s of [-1,1])panel('ashlar',t(s*w,k),t(s*w,j),z,z+h,.62);
-          panel('iron',t(-w,j),t(w,j),z,z+h,.74);
+          // Solid masonry, not a second iron seal at the back of the vault.
+          panel('ashlar',t(-w,j),t(w,j),z,z+h,.74);
           fire(t(.79,j-.18),z+2.14,true,.65);
         }
         if(!w&&!buried){

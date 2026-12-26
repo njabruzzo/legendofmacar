@@ -798,3 +798,28 @@ test('Turning away from and back to a settled brother refreshes aim without rebu
     assert.equal(draws,2);
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('King’s Stair vault has a masonry back wall, not a second iron seal',()=>{
+  const g=fresh();
+  const a=g.world.areas[13];
+  assert(a.secret,'expected the reported vault');
+  const {offset}=require('./Underworld');
+  const center=offset(a,a.secret.d,0,7.52);
+  const edge=offset(a,a.secret.d,1,7.52);
+  const tx=edge.x-center.x,ty=edge.y-center.y;
+  const batches=globalThis.MacarStone.build(g,true).visible(new Set([a.ix]));
+  let triangles=0;
+  for(const batch of batches){
+    if(batch.ix!==a.ix||batch.other!==undefined||batch.seal)continue;
+    for(let i=0;i<batch.data.length;i+=24){
+      const vertices=[i,i+8,i+16].map(j=>[
+        batch.data[j]-center.x,batch.data[j+1]-center.y,batch.data[j+2]-a.z
+      ]);
+      if(!vertices.every(([x,y,z])=>Math.abs(x*ty-y*tx)<.0001&&
+        Math.abs(x*tx+y*ty)<=1.1901&&z>=-.0001&&z<=3.0601))continue;
+      assert.equal(batch.key,'ashlar','the vault back must not resemble an interactive seal');
+      triangles++;
+    }
+  }
+  assert(triangles>0,'expected rendered rear-wall triangles');
+});
