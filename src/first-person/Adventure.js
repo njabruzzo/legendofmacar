@@ -925,12 +925,16 @@
     reward(dead){
       const s=this.s;
       for(const m of dead){
-        s.kills++;s.bag.gp+=this.roll(6);this.xp(m.xp);
+        s.kills++;
+        const gold=this.roll(6);
+        s.bag.gp+=gold;this.xp(m.xp);
         if(m.boss)this.floor.boss=true;
-        if(/spider/i.test(m.key))s.bag.silk++;
-        if(/rat|wolf|warg|hound|kobold/i.test(m.key))s.bag.hide++;
-        if(/skeleton|wight|thinOne/i.test(m.key))s.bag.bone++;
-        this.note(m.name+' falls · +'+m.xp+' XP');
+        const drops=['+'+gold+' gold'];
+        const collect=key=>{s.bag[key]++;drops.push('+1 '+key);};
+        if(/spider/i.test(m.key))collect('silk');
+        if(/rat|wolf|warg|hound|kobold/i.test(m.key))collect('hide');
+        if(/skeleton|wight|thinOne/i.test(m.key))collect('bone');
+        this.note(m.name+' falls · +'+m.xp+' XP · '+drops.join(' · '));
       }
     }
     act(cmd,i){
