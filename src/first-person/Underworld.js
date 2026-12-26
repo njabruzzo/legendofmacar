@@ -2023,9 +2023,9 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
-      // The cask remains visible after searching. Do not press a seal
-      // beside or behind the player while they still sight the barrel.
-      if(best?.act==='panel'&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
+      // The cask remains visible after searching. Keep the usual side
+      // shortcut unless the seal is directly opposite the aimed barrel.
+      if(best?.act==='panel'&&diff>Math.PI-.15&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.interactionGuarded('panel')&&this.area.props.some(o=>o.name==='Barrel'&&
             aimed(o)&&this.canReachProp(o)&&this.aimedAtCask(o,error(o)))&&!this.approach())return null;
       if(lateral&&best.act==='panel'){
