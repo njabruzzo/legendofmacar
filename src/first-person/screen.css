@@ -494,7 +494,7 @@ dialog{touch-action:pan-y;cursor:auto}
   .forge .row{gap:8px;margin-top:7px;padding:6px 8px;font-size:13px;line-height:1.28}
   .forge .row b{font-size:15px}
   .forge .row .sprite{width:40px;height:40px}
-  .forge .inner>[data-cmd=forgeSearch],.forge .inner>p[role=status]{margin:0 0 4px;min-height:48px;align-content:center}
+  .forge .inner>[data-cmd=forgeSearch],.forge .inner>[data-cmd=forgeBarrel],.forge .inner>p[role=status]{margin:0 0 4px;min-height:48px;align-content:center}
   .forge .inner>p[role=status]{font-size:14px;line-height:18px}
 
   /* Keep Noz, the balance and all four trades visible, including the sale receipt. */

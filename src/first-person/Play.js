@@ -1737,15 +1737,18 @@
     const status=ok?'Ready to craft':needs.length?'Need '+needs.join(', '):'';
     return [fit,status].filter(Boolean).join(' · ');
   }
-  function forgeTools(){
+  function forgeSupplies(){
     const {n,ix,combat}=g.s;
     // Like Search room, this uses the room's single roll, even facing the anvil.
-    return !combat&&g.room.action==='forge'&&g.area.tools&&!g.floor.searched.includes(ix)
-      ?n+':'+ix:null;
+    if(combat||g.room.action!=='forge'||g.floor.searched.includes(ix))return null;
+    const arg=n+':'+ix;
+    if(g.area.tools)return {cmd:'forgeSearch',label:'Search tools',arg};
+    const barrels=g.area.props.filter(o=>o.name==='Barrel').length;
+    return barrels?{cmd:'forgeBarrel',label:barrels===1?'Search barrel':'Search barrels',arg}:null;
   }
   function forge(){
-    const tools=forgeTools();
-    const search=tools?simple('forgeSearch','Search tools',tools):
+    const offer=forgeSupplies();
+    const search=offer?simple(offer.cmd,offer.label,offer.arg):
       detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
       'Materials show how many you have / need.';
@@ -2192,7 +2195,7 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
-  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',equip:'pack',train:'hero'};
+  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',forgeBarrel:'forge',equip:'pack',train:'hero'};
   function useTargetChanged(previous){
     // A quick turn can change the action before the next HUD update.
     // Only compare prompts inside the same room. Both flames share one rune.
@@ -2400,18 +2403,22 @@
     }
     const keep=Object.hasOwn(actionPanel,cmd);
     if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
-    if(cmd==='forgeSearch'&&(!arg||arg!==forgeTools()))return;
+    const searchForge=cmd==='forgeSearch'||cmd==='forgeBarrel';
+    if(searchForge){
+      const offer=forgeSupplies();
+      if(!offer||cmd!==offer.cmd||arg!==offer.arg)return;
+    }
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
     resumeHold=0;
-    g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    g.command(searchForge?'search':cmd,arg);
     if(saleStart!=null&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-saleStart};
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
-    if(cmd==='forgeSearch')detail={forgeResult:g.message};
+    if(searchForge)detail={forgeResult:g.message};
     if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
