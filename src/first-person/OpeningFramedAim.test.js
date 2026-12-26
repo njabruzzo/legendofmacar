@@ -823,3 +823,31 @@ test('King’s Stair vault has a masonry back wall, not a second iron seal',()=>
   }
   assert(triangles>0,'expected rendered rear-wall triangles');
 });
+
+test('Opening rubble ray cache refreshes on a turn and preserves the foreground veto',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  const triangle=y=>new Float32Array([
+    -.3,y,.05,0,0,0,0,0,
+     .3,y,.05,0,0,0,0,0,
+      0,y,.65,0,0,0,0,0
+  ]);
+  const body={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  try{
+    // Exercise the supported mixed-version path without constructing authored rocks.
+    stone.kinRubbleBounds=undefined;
+    let builds=0;
+    stone.kinRubbleMeshes=()=>{builds++;return [{data:triangle(-1)}];};
+    figures.draw=()=>[{data:triangle(-1.6)}];
+    const aim=()=>Expedition.prototype.openingKinAim.call(g);
+    for(let i=0;i<20;i++){
+      g.p.yaw=0;assert.equal(typeof aim(),'symbol');
+      assert.equal(typeof aim(),'symbol');
+      g.p.yaw=.45;assert.equal(aim(),null);
+    }
+    assert.equal(builds,1,'turns must reuse static rubble meshes');
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

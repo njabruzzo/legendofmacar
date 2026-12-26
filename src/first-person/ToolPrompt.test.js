@@ -41,6 +41,7 @@ for(const [width,height] of [[480,280],[640,380],[640,381],[844,390]]){
     const use=()=>listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
     advance();
     assert.match(elements.prompt.innerHTML,/Search tools/);
+    assert.equal(elements.hint.innerHTML,'Moving quietly');
     const xp=g.s.xp;
     use();
     advance();

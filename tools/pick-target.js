@@ -4,11 +4,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {chromium}=require('playwright');
 const boot=require('../src/first-person/PlayHarness');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
-async function check(){
+async function check(browser){
   const {game:g,elements,frame,listeners}=await boot({coarse:true});
   g.floor.lever=true;
   g.travel(2);
@@ -23,9 +22,12 @@ async function check(){
   frame(80);frame(80);
   assert.match(elements.hint.innerHTML,/Moving quietly/);
   assert.match(elements.prompt.innerHTML,/Search tools/);
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  // The standalone runner uses Playwright. CI shares its existing Puppeteer browser.
+  const page=await browser.newPage({hasTouch:true,isMobile:true});
+  const resize=size=>page.setViewportSize?page.setViewportSize(size):
+    page.setViewport({...size,hasTouch:true,isMobile:true});
   try{
-    const page=await browser.newPage({hasTouch:true,isMobile:true});
+    await resize({width:640,height:381});
     await page.setContent(read('first-person.html').split('<script')[0].replace(/<link[^>]*>/g,''));
     await page.evaluate(({classes,prompt,hint})=>{
       document.querySelector('#loading').remove();
@@ -34,12 +36,11 @@ async function check(){
       document.querySelector('#hint').innerHTML=hint;
     },{classes:elements.game.className,prompt:elements.prompt.innerHTML,hint:elements.hint.innerHTML});
     await page.addStyleTag({content:read('src/first-person/screen.css')
-      .replaceAll('env(safe-area-inset-left,0px)','59px')
-      .replaceAll('env(safe-area-inset-right)','59px').replaceAll('env(safe-area-inset-bottom,0px)','34px')});
-    await page.setViewportSize({width:640,height:381});
-    assert.equal(await page.locator('#actions').evaluate(el=>getComputedStyle(el).bottom),'34px');
+      .replace(/env\(safe-area-inset-(?:left|right)(?:,0px)?\)/g,'59px')
+      .replace(/env\(safe-area-inset-bottom(?:,0px)?\)/g,'34px')});
+    assert.equal(await page.$eval('#actions',el=>getComputedStyle(el).bottom),'34px');
     for(const [width,height] of [[480,280],[539,320],[540,280],[568,320]]){
-      await page.setViewportSize({width,height});
+      await resize({width,height});
       const {left,right,bottom,hint}=await page.evaluate(()=>{
         const {left,right,bottom}=document.querySelector('.tool-search').getBoundingClientRect();
         return {left,right,bottom,hint:document.querySelector('#hint').getBoundingClientRect().top};
@@ -74,16 +75,18 @@ async function check(){
     assert.match(seal.elements.prompt.innerHTML,/Press the glowing seal/);
     for(const hud of [elements,vault,barrel,chest,seal.elements]){
       assert.match(hud.hint.innerHTML,/Moving quietly/);
-      const sizes=[[640,381],[640,390],[640,400]];
-      if(hud!==elements)sizes.push([480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],[640,320],[778,320],[640,380],[844,390]);
+      const sizes=[[480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],
+        [640,320],[640,360],[640,380],[640,381],[640,390],[640,400],[778,320],[844,390]];
+      if(hud===elements)sizes.push([480,270],[533,266],[540,250],[640,270],[640,279]);
       for(const [width,height] of sizes){
-        await page.setViewportSize({width,height});
+        await resize({width,height});
         const gaps=await page.evaluate(({prompt,classes,tip,actions})=>{
           document.querySelector('#actions').innerHTML=actions;
           document.querySelector('#game').className=classes;
           document.querySelector('#prompt').innerHTML=prompt;
           const button=document.querySelector('#prompt button'),hint=document.querySelector('#hint');
-          hint.textContent=innerHeight<=380?'':tip;
+          const tools=button.classList.contains('tool-search');
+          hint.textContent=!tools&&innerHeight<=380?'':tip;
           for(const el of [button,hint]){
             el.style.fontSize='';
             el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)*1.5+'px';
@@ -94,16 +97,26 @@ async function check(){
           const r=button.getBoundingClientRect(),x=r.left+r.width/2;
           const pad=stick.getBoundingClientRect();
           const rim=document.elementFromPoint(pad.right-1,pad.top+pad.height/2);
-          return {above:r.top-document.querySelector('#reticle').getBoundingClientRect().bottom,
+          return {pick:r.left-innerWidth/2,above:r.top-document.querySelector('#reticle').getBoundingClientRect().bottom,
             below:(hint.textContent?hint:document.querySelector('#actions')).getBoundingClientRect().top-r.bottom,
             height:r.height,stick:r.left-pad.right,rimClear:!button.contains(rim),
             edge:innerWidth-r.right,
             tappable:[r.top+r.height/2,r.bottom-1].every(y=>button.contains(document.elementFromPoint(x,y)))};
         },{prompt:hud.prompt.innerHTML,classes:hud.game.className,tip:hud.hint.innerHTML,actions:hud.actions.innerHTML});
-        assert(gaps.above>=1&&gaps.below>=1&&gaps.height>=44&&gaps.edge>=59&&gaps.tappable&&gaps.rimClear&&gaps.stick>=8,
+        // Tools sit beside the pick. Keep the full central 160px clear when space allows.
+        if(hud===elements)assert(gaps.pick>=(width>=640?80:16),'Pick obscured at '+width+'×'+height);
+        const clear=gaps.above>=1||(hud===elements&&height<=380);
+        assert(clear&&gaps.below>=1&&gaps.height>=44&&gaps.edge>=59&&gaps.tappable&&gaps.rimClear&&gaps.stick>=8,
           hud.prompt.innerHTML+' at '+width+'×'+height+'px '+JSON.stringify(gaps));
       }
     }
-  }finally{await browser.close();}
+  }finally{await page.close();}
 }
-check().catch(error=>{console.error(error);process.exitCode=1;});
+
+module.exports=check;
+if(require.main===module){
+  const {chromium}=require('playwright');
+  chromium.launch({executablePath:process.env.CHROMIUM}).then(async browser=>{
+    try{await check(browser);}finally{await browser.close();}
+  }).catch(error=>{console.error(error);process.exitCode=1;});
+}

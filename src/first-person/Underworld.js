@@ -170,7 +170,9 @@
     if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
         ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
     const depth=traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz);
-    openingRubbleRays.set(bodies,{x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    // Reuse the single ray record during turns; only the depth changes.
+    if(ray){ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
+    else openingRubbleRays.set(bodies,{x:eye.x,y:eye.y,z,dx,dy,dz,depth});
     return depth;
   }
   function traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz){
