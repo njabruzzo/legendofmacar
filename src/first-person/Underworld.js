@@ -2369,8 +2369,7 @@
         f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
-        f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
-        this.message+=' Found starmetal.';this.xp(150);
+        f.vaults[ix]=true;this.treasure(true);this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
         if(item.act==='ore'){
