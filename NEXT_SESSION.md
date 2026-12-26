@@ -1,3 +1,7 @@
+Open chests · codex/open-chests on 4c77e3de · 2026-12-26 UTC
+
+Cleared treasure sites retain open wood and iron shells with a dark interior. Loot flags restore scenery outside the interaction and movement lists. OpenChest and EmptyChestView cover 12 chests, 52 vaults, reloads, clearance and geometry. Standalone seeded Chromium 320/568/960 passed. Check physical devices and natural floor progression next. Chief retains #1342.
+
 Treasure records · codex/treasure-receipts on 24cfae91 · 2026-12-26 UTC
 
 Chest and secret vault notices now list crafting supplies and actual starmetal in one Chronicle entry. Existing history remains unchanged. TreasureReceipt covers all ten floors and repeat Use after reload. Standalone seeded Chromium tested 320 portrait, 568 landscape, 960 keyboard. Follow up with natural progression and physical phone checks. Chief retains #1342.

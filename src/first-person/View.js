@@ -1262,6 +1262,14 @@
       const elapsed=g.time-g.ogreEscape,runner=ogreFlight(elapsed);
       if(runner&&visible(runner))prisoner(runner,elapsed);
     }
+    for(const a of g.emptyChests||[])if(visible(a,19)){
+      // Match the base width and centre of the closed model in mesh units.
+      const vault=a.act==='vault',scale=vault?1:2431/2004;
+      const shift=vault?0:(39.5-96*scale)/4096;
+      const base={x:a.x+shift*Math.cos(1.48),y:a.y+shift*Math.sin(1.48)};
+      shadow(a,a.z+.023,.98,.74);
+      model('Chest_empty',base,a.z,scale,1.48);
+    }
     let seam;
     for(const a of g.items)if(visible(a)){
       if(a.act==='rescue'){
