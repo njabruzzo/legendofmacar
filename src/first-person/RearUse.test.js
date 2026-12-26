@@ -72,3 +72,27 @@ for(const [floor,ix,x,y,index,expected] of [
     assert.equal(g.nearby()?.act,'panel');
   });
 }
+
+test('The chase camera can see the ruby behind Macar',()=>{
+  const g=require('./Underworld.test').fresh(482);
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=1;
+  Object.assign(g.p,{x:.65,y:-1.55,yaw:.5490251398,pitch:-.06});
+  g.behindMacar=true;
+  g.tick(.05,{sneak:true});
+  assert(g.rearViewClear(g.behindCamera()));
+  assert.equal(g.nearby()?.act,'door');
+  g.behindMacar=false;
+  assert.equal(g.nearby(),null);
+});
+
+test('Reachable bones take priority over distant shards and the rear seal',()=>{
+  const g=require('./Underworld.test').fresh(482);
+  g.floor.lever=true;g.travel(2);
+  g.s.ix=17;
+  for(const m of g.floor.foes[17])m.hp=0;
+  g.cleanup();
+  const c=g.area.crystals[0];
+  Object.assign(g.p,{x:47.1,y:84.71,pitch:-.13,yaw:Math.atan2(c.x-47.1,84.71-c.y)});
+  assert.equal(g.nearby()?.act,'remains');
+});
