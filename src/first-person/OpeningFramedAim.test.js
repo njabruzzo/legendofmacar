@@ -520,3 +520,42 @@ test('Settled opening bounds pad only once, retaining changed grazing rays',()=>
     assert.equal(pads,initial,'cached bounds must not recompute padding');
   }finally{Math.max=max;figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('A detail-only Orbo silhouette cannot awaken assisted Pordum',()=>{
+  const g=fresh();
+  g.openingView=true;
+  for(let i=0;i<10;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.079,-.12);
+  const xp=g.s.xp;
+  g.command('use');
+  assert.equal(g.allies,0);
+  assert.equal(g.s.xp,xp);
+  assert(!g.s.party[1].up);
+});
+
+test('Detail disagreement vetoes only a different assisted brother',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const pordum={origin:1,x:0,y:-2,z:0,dormant:true,ix:0,act:'pordoom'};
+  const orbo={...pordum,origin:2,x:.3,act:'orbo'};
+  const triangle=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,
+    0,-1.6,.65,0,0,0,0,0
+  ])}];
+  try{
+    stone.kinRubbleBounds=()=>[];
+    for(const low of [false,true])for(const hit of [null,pordum,orbo]){
+      const bodies=[{...pordum},{...orbo}];
+      figures.draw=(body,z,time,settled,yaw,detail)=>
+        body.origin===hit?.origin&&detail===low?triangle:[];
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:bodies,kinRemains:bodies,time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g,bodies[0]);
+      if(hit===orbo)assert.equal(typeof aim(),'symbol');
+      else assert.equal(aim(),null);
+    }
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
