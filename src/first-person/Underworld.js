@@ -1780,6 +1780,17 @@
       const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
       return z>=1.01&&z<=1.8;
     }
+    aimedAtVault(chest,offset){
+      // Enclose the gold chest and its iron lid, including the near edge
+      // visible when sneaking. The rendered lid rises above the item height.
+      const radius=.59,d=dist(this.p,chest),side=d*Math.sin(offset);
+      if(side>radius)return false;
+      const depth=Math.sqrt(radius*radius-side*side),along=d*Math.cos(offset);
+      if(along+depth<0)return false;
+      const {height,slope}=this.sightAt(along);
+      const z=height-chest.z,span=Math.abs(slope)*depth;
+      return z-span<=1&&z+span>=0;
+    }
     aimedAtCask(cask,offset){
       const d=dist(this.p,cask),side=d*Math.sin(offset);
       if(side>cask.r)return false;
@@ -1951,6 +1962,8 @@
       // A chest within arm's reach should wait while Macar sights a charged bowl.
       if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
           !this.interactionGuarded('chest')&&!this.approach())return null;
+      if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
+          !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtVault(best,diff))return null;
       // Keep the Holy Hammer and field forge selectable across their full
       // painted cards. A downward look past them can land on distant shards
       // or a charged fire instead. Preserve direct and level shortcuts.

@@ -1,3 +1,7 @@
+Vault aim · codex/aim-past-vault on cfafa6fe · 2026-12-26 UTC
+
+Looking down past an open secret passage at a distant crystal should leave the treasure untouched. Direct or level Use still loots. Sneaking can put the iron lid back under the reticle. VaultCrystal covers the lid, blocked sight, guards and both sides of the player. Check the sightline on a physical phone.
+
 Holy Hammer and field forge · codex/sight-past-forge on 9d7d182f · 2026-12-26 UTC
 
 On VIII aim down past the Holy Hammer toward the west crystal. On IX look beside the forge at the west crystal or charged east bowl. Use should wait until aimed at the item or leveled. HammerCrystal and ForgeCrystal cover guarded, rear, card edge, full and spent cases. Verify on a physical phone.
