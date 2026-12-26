@@ -1,3 +1,7 @@
+Pressure plates · codex/pressure-tread on 0687f9cf · 2026-12-26 UTC
+
+Armed plates show a raised red iron tread and gold teeth at the existing 0.68 m boundary. Both disarm and steam leave a lowered grate. PlateView and PlateSpent cover all 14 sites, reloads, damage and rewards. Seeded standalone Chromium passed at 320/568/960, with 390 touch reload checked separately. Follow up with physical phones and natural progression. Chief retains #1342.
+
 Open chests · codex/open-chests on 4c77e3de · 2026-12-26 UTC
 
 Cleared treasure sites retain open wood and iron shells with a dark interior. Loot flags restore scenery outside the interaction and movement lists. OpenChest and EmptyChestView cover 12 chests, 52 vaults, reloads, clearance and geometry. Standalone seeded Chromium 320/568/960 passed. Check physical devices and natural floor progression next. Chief retains #1342.

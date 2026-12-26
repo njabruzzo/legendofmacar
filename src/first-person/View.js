@@ -742,6 +742,44 @@
       face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
     }
   }
+  // The outside edge follows crossesPlate's 0.68 m trigger. The piston
+  // drops into its collar when spent, taking the warning teeth with it.
+  const treadRing=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
+  function pressurePlate(plate,z,spent,shadedQuad){
+    const top=spent ? .026 : .116;
+    const iron=spent?[.56,.64,.69]:[1.48,.45,.24];
+    const lip=spent?[.9,1,1.06]:[1.9,1.37,.69];
+    const dark=[.14,.16,.18],edge=[.38,.42,.48];
+    // Clear the palace carpet at +.018 m. Project the same iron grain across the whole tread and bevel.
+    const at=(x,y,h,tone)=>[plate.x+x,plate.y+y,z+.014+h,.5+x*.72,.5-y*.72,...tone];
+    function rim(i,r,h,tone){
+      const [x,y]=treadRing[i%24];
+      return at(x*r,y*r,h,tone);
+    }
+    const center=at(0,0,top,iron);
+    for(let i=0;i<24;i++){
+      const j=i+1;
+      const outer=k=>rim(k,.68,.009,dark);
+      const ridge=k=>rim(k,.63,.045,lip);
+      const seam=k=>rim(k,.54,.016,dark);
+      const face=k=>rim(k,.49,top,iron);
+      shadedQuad('iron',outer(i),outer(j),ridge(j),ridge(i));
+      shadedQuad('iron',ridge(i),ridge(j),seam(j),seam(i));
+      shadedQuad('iron',seam(i),seam(j),face(j),face(i));
+      shadedQuad('iron',face(i),face(j),center,center);
+      if(!spent&&i%3===0){
+        const tip=rim(i,.33,top+.004,[2.5,1.82,.72]);
+        shadedQuad('gold',rim(i+23,.46,top+.004,lip),rim(i+1,.46,top+.004,lip),tip,tip);
+      }
+    }
+    // Recessed steam vents with a worn metal edge on the far side.
+    for(let i=-2;i<=2;i++){
+      const y=i*.11,w=.29-Math.abs(i)*.043;
+      const slot=(x,v,tone)=>at(x,y+v,top+.006,tone);
+      shadedQuad('iron',slot(-w,-.036,lip),slot(w,-.036,lip),slot(w,-.021,edge),slot(-w,-.021,edge));
+      shadedQuad('iron',slot(-w,-.021,dark),slot(w,-.021,dark),slot(w,.033,dark),slot(-w,.033,dark));
+    }
+  }
   function goldenNest(a,quad,shadedQuad,at,t){
     // The two strands trade places over each reed. Vary the lip enough to
     // break the silhouette without opening gaps into the floor below.
@@ -1132,6 +1170,9 @@
     // in world space lets piers, the arch and every actor occlude them.
     for(const ix of seen){
       const hall=source.areas[ix];
+      if(hall.trap&&g.floor.traps?.[ix]&&visible(hall.trap,19)){
+        pressurePlate(hall.trap,hall.z,true,shadedQuad);
+      }
       if(!hall.hall||dist(p,hall)>13)continue;
       for(const d of hall.ports)for(const side of [-1,1]){
         const lo=offset(hall,d,side*.91,3.48),hi=offset(hall,d,side*3.8,3.48);
@@ -1359,8 +1400,7 @@
           }
         }
       }else if(a.act==='trap'){
-        const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
-        quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);
+        pressurePlate(a,a.z,false,shadedQuad);
       }else{
         const unit=a.spirit?1+.031*Math.sin(t*2):1;
         const float=a.spirit ? .12+Math.sin(t*2)*.052:0;
