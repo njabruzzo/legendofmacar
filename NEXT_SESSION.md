@@ -1,3 +1,7 @@
+Floor IV Ogre Cave rescue · 2026-12-26 UTC
+
+After both orcs fall, face the west stones and use once. Each stone takes ten active seconds. Looking away or leaving loses only partial work. The captive runs north, grants 185 XP once and never joins combat. Legacy ogress remains suppress a repeat payout. The nest still pays 90 gold independently. Tested keyboard, simulated touch, pause, travel, stage restores and both motion modes. Physical devices and full campaign acceptance remain open. Next check actual combat approaches and close-range clipping on the west wall. Keep Chief opening selection and external studio lanes separate.
+
 Floor IV · codex/ogre-cave-guards on c524dead. OgrePrisoner covers new guards and legacy saves. The captive is excluded from combat. The separate boulder rescue and escape sequence in OgreCave remains unwired. Check physical touch beside the nest.
 
 Combat rewards · codex/material-chronicle on 8db2ad5b. MaterialChronicle checks the gold and crafting materials in each defeat entry. Check long names and enlarged text in the Journal on a narrow phone.
