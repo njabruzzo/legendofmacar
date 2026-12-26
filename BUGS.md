@@ -2,7 +2,7 @@
 
 ## Aiming at tools
 
-On II–IV looking down at an unsearched pick beyond reach could dig behind Macar, open a side vault for 120 XP or open the forge. Use the pick sight check before those assisted actions. SidePickAim covers six positions with keyboard and touch controls.
+On II–IV looking down at an unsearched pick beyond reach could dig behind Macar, open a side vault for 120 XP or open the forge. Use the pick sight check before those assisted actions. SidePickAim covers six positions with keyboard and touch controls. At 480 × 280 with a bottom cutout, keep Search tools above the sneak hint and right of the pick.
 
 ## Guide recovery
 
