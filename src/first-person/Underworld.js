@@ -1933,6 +1933,13 @@
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
       }
+      const {focus,ix}=this.s;
+      const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
+      const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
+        this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
+      // A chest within arm's reach should wait while Macar sights a charged bowl.
+      if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
+          !this.interactionGuarded('chest')&&!this.approach())return null;
       if(diff<useAngle&&!best.dormant){
         // A distant plate can still be in the forward cone when looking
         // down at ribs underfoot. Allow 8 cm for the depth of the pile.
@@ -1956,15 +1963,9 @@
           (this.canReachProp(b)||this.aimedDistantProp(b)));
         if(!barrel)return best;
       }
-      const {focus,ix}=this.s;
-      const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
-      // Looking down at a distant barrel or charged bowl should not use
-      // a plate or seal beside or behind Macar. Preserve level Use.
-      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>{
-        if(b.name==='Barrel')return this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b));
-        return b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
-          this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
-      });
+      // Preserve level Use for plates and seals beside or behind Macar.
+      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>b.name==='Barrel'?
+        this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)):distantBowl(b));
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should
