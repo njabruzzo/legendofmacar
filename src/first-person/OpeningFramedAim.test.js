@@ -393,7 +393,7 @@ test('Entrance rubble tracing skips only spheres strictly behind a confirmed hit
   }finally{stone.kinRubbleBounds=bounds;}
 });
 
-test('Opening kin aim traces terrain only for intersected, in-range envelopes',()=>{
+test('Opening kin aim traces terrain only for confirmed in-range mesh hits',()=>{
   const {Expedition}=require('./Underworld');
   const figures=globalThis.MacarFigures,draw=figures.draw;
   const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
@@ -416,10 +416,43 @@ test('Opening kin aim traces terrain only for intersected, in-range envelopes',(
     };
     stone.kinRubbleBounds=()=>[];
     assert.equal(aim(),hit);
-    assert.deepEqual(checked,[1],'off-ray and out-of-range kin need no terrain ray');
-    assert.deepEqual(drawn,[1,1],'a parallel slab miss must not build body meshes');
+    assert.deepEqual(checked,[1],'mesh misses and out-of-range kin need no terrain ray');
+    assert.deepEqual(drawn,[2,1,1],'cold misses build only low detail; out-of-range kin build neither');
     checked.length=0;clear=false;
     assert.equal(aim(),null,'a terrain-obstructed body stays unselectable');
     assert.deepEqual(checked,[1]);
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Opening aim cannot discard a settled limb outside the nominal envelope',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const body={origin:1,x:0,y:-2,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  try{
+    stone.kinRubbleBounds=()=>[];
+    figures.draw=()=>[{data:new Float32Array([
+      .6,-1.6,.05,0,0,0,0,0,
+      .8,-1.6,.05,0,0,0,0,0,
+      .7,-1.6,.65,0,0,0,0,0
+    ])}];
+    assert.equal(Expedition.prototype.openingKinAim.call(g),body);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Unframed distant Orbo limb cannot awaken nearby Pordum',()=>{
+  const g=fresh();
+  g.openingView=false;
+  Object.assign(g.p,{x:30.91211841618967,y:66.05403630746406});
+  g.face(.3792036732051034,-.3805063771123649);
+  let distant;
+  assert.equal(g.nearby(item=>{distant=item;}),null);
+  assert.equal(distant?.act,'orbo');
+  const xp=g.s.xp;
+  g.command('use');
+  assert.equal(g.allies,0);
+  assert.equal(g.s.xp,xp);
+  assert(!g.s.party[1].up);
 });

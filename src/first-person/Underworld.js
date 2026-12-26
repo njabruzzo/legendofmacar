@@ -1969,30 +1969,12 @@
         if(!item.dormant||item.spent||item.ix!==this.s.ix)continue;
         const d=dist(p,item);
         if(d>6)continue;
-        const c=Math.cos(item.burialYaw),s=Math.sin(item.burialYaw);
-        const x=eye.x-item.x,y=eye.y-item.y,scale=item.size/1.54;
-        let near=0,far=Infinity;
-        // Ray vs oriented low envelope; the head extends behind the burial pivot.
-        for(const [origin,velocity,min,max] of [
-          [x*c+y*s,sn*c-cs*s,-.46*scale,.46*scale],
-          [x*s-y*c,sn*s+cs*c,-1.05*scale,.52*scale],
-          [z-item.z,slope,.03*scale,.42*scale]]){
-          if(Math.abs(velocity)<1e-9){
-            if(origin<min||origin>max){near=Infinity;break;}
-            continue;
-          }
-          const a=(min-origin)/velocity,b=(max-origin)/velocity;
-          near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
-          if(near>far)break;
-        }
-        // Overlapping envelopes can hide a genuine hit behind an empty
-        // foreground envelope. Rank only confirmed mesh intersections.
-        // A parallel slab miss sets near to Infinity, even when far is still Infinity.
-        // Trace terrain only for a finite, intersected body envelope.
-        if(!Number.isFinite(near)||near>far||!this.world.clear(p,item))continue;
+        // Settled limbs and armor can extend beyond the authored pose envelope.
+        // The low mesh is already required by the dual-detail hit policy.
+        // Trace it directly; defer terrain to confirmed nearer mesh hits.
         const body=this.kinRemains.find(o=>o.origin===item.origin);
         const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
-        if(hit<bodyDepth){nearest=item;bodyDepth=hit;}
+        if(hit<bodyDepth&&this.world.clear(p,item)){nearest=item;bodyDepth=hit;}
       }
       // A missed dormant body can still leave an opaque rock on the ray.
       // Keep it ahead of the proximity fallback after a brother awakens.
