@@ -486,3 +486,37 @@ test('Warm turned-away aim skips mesh reads but a grazing limb remains selectabl
     assert(reads>first,'the real limb must still be traced');
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('Settled opening bounds pad only once, retaining changed grazing rays',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const max=Math.max;
+  let pads=0;
+  const body={origin:1,x:0,y:-2,z:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data:new Float32Array([
+      .6,-1.6,.05,0,0,0,0,0,
+      .8,-1.6,.05,0,0,0,0,0,
+      .7,-1.6,.65,0,0,0,0,0
+    ])}];
+    stone.kinRubbleBounds=()=>[];
+    Math.max=(...args)=>{
+      if(args.length===3&&args[0]===1)pads++;
+      return max(...args);
+    };
+    assert.equal(aim(),body);
+    const initial=pads;
+    assert.equal(initial,6,'each of two detail bounds pads three axes');
+    for(let i=1;i<=30;i++){
+      g.p.yaw=Math.PI+i*.001;
+      assert.equal(aim(),null);
+    }
+    g.p.yaw=.001;
+    assert.equal(aim(),body);
+    assert.equal(pads,initial,'cached bounds must not recompute padding');
+  }finally{Math.max=max;figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});

@@ -51,17 +51,20 @@
       if(!Number.isFinite(v))return null;
       lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);
     }
+    // Pad once, when the immutable settled mesh is cached.
+    if(lo[0]!==Infinity)for(let axis=0;axis<3;axis++){
+      const pad=1e-6*Math.max(1,Math.abs(lo[axis]),Math.abs(hi[axis]));
+      lo[axis]-=pad;hi[axis]+=pad;
+    }
     return {lo,hi};
   }
   function missesSettledBounds(bounds,x,y,z,dx,dy,dz){
     if(!bounds)return false;
     if(bounds.lo[0]===Infinity)return true;
     let enter=0,exit=Infinity;
-    const origins=[x,y,z],directions=[dx,dy,dz];
     for(let axis=0;axis<3;axis++){
-      const o=origins[axis],d=directions[axis];
-      const pad=1e-6*Math.max(1,Math.abs(bounds.lo[axis]),Math.abs(bounds.hi[axis]));
-      const lo=bounds.lo[axis]-pad,hi=bounds.hi[axis]+pad;
+      const o=axis===0?x:axis===1?y:z,d=axis===0?dx:axis===1?dy:dz;
+      const lo=bounds.lo[axis],hi=bounds.hi[axis];
       if(d===0){if(o<lo||o>hi)return true;continue;}
       const a=(lo-o)/d,b=(hi-o)/d;
       enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
