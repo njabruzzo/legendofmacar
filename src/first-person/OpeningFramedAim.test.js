@@ -189,3 +189,31 @@ test('Restored entrance aim stays continuous across six metres',()=>{
     assert.equal(restored.s.xp,xp+(expected?250:0));
   }
 });
+
+test('Walking beyond the old aim radius and restoring cannot bypass rubble',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const ticks of [98,99])for(const reload of [false,true]){
+    let g=fresh();g.openingView=true;
+    for(let i=0;i<81;i++)g.tick(1/60,{side:1});
+    for(let i=0;i<ticks;i++)g.tick(1/60,{forward:1});
+    if(reload)g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+    for(let i=0;i<120;i++)g.tick(1/60,{});
+    g.face(-2.21-g.p.yaw,-.52-g.p.pitch);
+    const xp=g.s.xp;
+    assert.equal(g.nearby(),null);
+    g.command('use');
+    assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+    g.face(-2.21-g.p.yaw,-.45-g.p.pitch);
+    assert.equal(g.nearby()?.act,'talpor');
+    g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp+250);
+  }
+});
+test('Remote entrance rubble cannot hide a reachable candle',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<112;i++)g.tick(1/60,{side:-1});
+  for(let i=0;i<144;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<16;i++)g.tick(1/60,{side:1});
+  g.face(2.242685670349663-g.p.yaw,-.2-g.p.pitch);
+  assert.equal(g.nearby()?.act,'candle');
+});
