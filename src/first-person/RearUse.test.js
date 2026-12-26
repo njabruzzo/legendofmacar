@@ -132,3 +132,89 @@ for(const part of ['shaft','fork']){
     assert(g.fx.stone?.pillar&&!g.s.combat);
   });
 }
+
+test('Throne Room · turning to the pillar protects every tooth through the last strike',()=>{
+  const g=fresh(482);
+  for(let n=2;n<=10;n++){g.floor.lever=true;g.travel(n);}
+  g.s.found.push('holy_hammer','holy_anvil');
+  g.addGear('holy_hammer');
+  g.s.ix=2;
+  g.alert(2);
+  const {bearing}=require('./Underworld');
+  const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+  Object.assign(g.p,{x:16.5,y:-2.1,pitch:-.18});
+  g.p.yaw=bearing(g.p,pillar);
+  assert(g.world.free(g.p.x,g.p.y,.33));
+  assert(g.interactionGuarded('ritual'));
+  g.command('use');
+  assert.match(g.message,/guarded/);
+  for(const foe of g.floor.foes[2])foe.hp=0;
+  g.cleanup();
+  for(let stage=0;stage<=7;stage++){
+    const act=stage?'smash':'ritual';
+    g.p.yaw=bearing(g.p,pillar);
+    g.p.pitch=0;
+    assert.equal(g.nearby()?.act,act);
+    g.p.pitch=-.18;
+    const {xp,smashes,weapon,flags:{set}}=g.s;
+    assert(g.aimedDistantProp(pillar,Infinity)&&g.sightsStone(pillar,0,0,pillar.h));
+    g.command('use');
+    g.p.y=-2.5;
+    g.p.pitch=-.05;
+    g.p.yaw=bearing(g.p,require('./Underworld').forkAnchor(pillar));
+    g.command('use');
+    Object.assign(g.p,{x:16.54,y:-1.7,pitch:-.06});
+    g.p.yaw=bearing(g.p,pillar);
+    g.behindMacar=true;
+    g.tick(.05,{sneak:true});
+    assert(g.rearViewClear(g.behindCamera()));
+    assert.equal(g.nearby(),null);
+    g.behindMacar=false;
+    Object.assign(g.p,{x:16.5,y:-2.1,pitch:-.18});
+    assert.equal(g.s.flags.set,set);
+    assert.equal(g.s.smashes,smashes);
+    assert.equal(g.s.weapon,weapon);
+    assert.equal(g.s.xp,xp);
+    assert(!g.s.won);
+    g.p.yaw=bearing(g.p,g.area.anchor);
+    assert.equal(g.nearby()?.act,act);
+    g.command('use');
+    assert(g.s.flags.set);
+    assert.equal(g.s.smashes,stage);
+    for(let i=0;i<90;i++)g.tick(1/60,{});
+  }
+  assert(g.s.won);
+});
+
+test('Ruby Watch · look at the distant candle without looting the vault behind Macar',()=>{
+  const g=fresh(482);
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=5;
+  for(const m of g.floor.foes[5]||[])m.hp=0;
+  g.cleanup();
+  g.floor.open[5]=true;
+  g.refresh();
+  const {bearing}=require('./Underworld');
+  const candle=g.area.props.find(o=>o.name==='Candelabrum_tall');
+  Object.assign(g.p,{x:0,y:9.9,pitch:0});
+  g.p.yaw=bearing(g.p,candle);
+  assert.equal(g.nearby()?.act,'vault');
+  g.p.pitch=-.1;
+  assert(g.distantCandle());
+  const xp=g.s.xp,bag={...g.s.bag};
+  g.command('use');
+  assert(!g.floor.vaults[5]);
+  assert.equal(g.s.xp,xp);
+  assert.deepEqual(g.s.bag,bag);
+  Object.assign(g.p,{x:-.3,y:10.215,pitch:-.06});
+  g.p.yaw=bearing(g.p,candle);
+  g.behindMacar=true;
+  g.tick(.05,{});
+  assert(g.rearViewClear(g.behindCamera()));
+  assert.equal(g.nearby(),null);
+  g.behindMacar=false;
+  g.p.yaw=0;
+  g.command('use');
+  assert(g.floor.vaults[5]);
+  assert.equal(g.s.xp,xp+150);
+});
