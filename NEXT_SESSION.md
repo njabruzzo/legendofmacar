@@ -1,3 +1,7 @@
+Ruby Court and glowing seals · codex/guard-rear-interactions on 8308f8e6 · 2026-12-26 UTC
+
+On IX look down at the distant barrel with the ruby behind Macar. Use must leave the guardians asleep. On VII aim past the seal at the west crystal. The passage should stay closed. Turn back or level the view for the shortcut. RearUse covers both, including stale prompts. Verify on a physical phone.
+
 Broken Watch · codex/aim-past-dig on 58e7d911 · 2026-12-26 UTC
 
 On VIII look down past loose earth toward the east crystal. Use should leave the mound and buried cache alone at each stage. Turn to dig or level the view to use the shortcut. CrystalDigAim covers the three stages and the exposed lid. Check on a phone.

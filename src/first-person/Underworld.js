@@ -1955,6 +1955,10 @@
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
       }
+      // A ruby behind Macar can still be in front of the chase camera.
+      if(best?.act==='door'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('door')&&
+          this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o)))&&
+          !(this.behindMacar&&this.rearViewClear(this.behindCamera()))&&!this.approach())return null;
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
@@ -1979,7 +1983,11 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
+      // Test only when the seal would win. Nearby clues keep their priority.
+      const pastSeal=()=>best.act==='panel'&&diff>=.15&&aimedDistantCrystal()&&
+        !this.interactionGuarded('panel')&&!this.approach();
       if(diff<useAngle&&!best.dormant){
+        if(pastSeal())return null;
         // Looking past the altar at a crystal must not buy the tooth.
         if(best.act==='tooth'&&diff>=.15&&aimedDistantCrystal()&&
             !this.interactionGuarded('tooth')&&!this.approach())return null;
@@ -1996,7 +2004,8 @@
       }
       // A seal or vault selected only by proximity must not open while
       // Macar is looking at an objective across a cleared room.
-      const secretFallback=()=>!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark()?null:best;
+      const secretFallback=()=>pastSeal()||
+        (!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark())?null:best;
       if(best?.act==='vault')return secretFallback();
       // Talpor can lie directly below the barrel. Keep ties and looks
       // below its near rim on him, otherwise use normal supply prompts.
