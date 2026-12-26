@@ -1626,7 +1626,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Leave the altar sockets visible while the hammer is ready. */
-@media (min-width:900px) and (min-height:500px) and (min-aspect-ratio:3/2){
+@media (min-width:800px) and (min-height:500px) and (min-aspect-ratio:4/3){
   #game:not(.battle,.touch) #prompt:has(> .rite-smash:only-child){
     top:auto;bottom:72%;max-width:33vw
   }

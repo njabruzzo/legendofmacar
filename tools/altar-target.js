@@ -34,7 +34,7 @@ async function check(){
       await page.addStyleTag({content:coarse?css.replaceAll('env(safe-area-inset-right)','59px')
         .replaceAll('env(safe-area-inset-bottom)','34px'):css});
       const button=page.getByRole('button',{name:'Strike with the Holy Hammer',exact:true});
-      for(const [width,height] of coarse?[[480,280],[540,280],[840,480]]:[[960,540],[1280,720]]){
+      for(const [width,height] of coarse?[[480,280],[540,280],[840,480]]:[[800,500],[800,600],[900,650],[960,540],[1024,768],[1280,720]]){
         await page.setViewportSize({width,height});
         const box=await button.boundingBox();
         assert(box,'Missing hammer control');
