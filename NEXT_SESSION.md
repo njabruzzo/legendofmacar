@@ -1,3 +1,7 @@
+Beholder Lair · codex/hammer-pillar on ffc76234 · 2026-12-26 UTC
+
+After defeating the Eye on VIII, aiming down at the broken pillar or bronze fork should leave the Holy Hammer behind Macar. Turn to collect it or level the view. RearUse covers guarded feedback and chase clearance. Verify on a phone.
+
 Throne Room and Ruby Watch · codex/keep-final-strike-deliberate on c1fde818 · 2026-12-26 UTC
 
 On X face the broken pillar or bronze fork with the altar behind Macar. Use should preserve the ritual and every remaining tooth. On VIII looking down at the distant candle should leave the vault unopened. RearUse covers first person, chase and deliberate turns. Verify on a physical phone.
