@@ -2110,7 +2110,13 @@
           return inspect(pile);
         }
       }
-      if(fire)return drawTarget(fire);
+      if(fire){
+        // The two bowls share one charge. Keep the level shortcut, but
+        // don't drain both when the reticle passes beside the nearer bowl.
+        if(!best&&canInspect&&error(fire)>=.15&&!this.aimedAtBowl(fire,error(fire))&&
+            aimedDistantCrystal())return null;
+        return drawTarget(fire);
+      }
       if((rearTrap||best?.act==='panel')&&canInspect&&
           (this.distantSupply()==='tools'||rearTrap&&(aimedBeyondReach()||aimedDistantCrystal()))&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;

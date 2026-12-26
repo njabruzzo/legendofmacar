@@ -1,3 +1,7 @@
+Crystal and brazier aim · codex/aim-past-brazier on b236de01 · 2026-12-26 UTC
+
+In Froren’s Workshop, look down past the west bowl toward the distant crystal. Use leaves the shared charge intact. Turn to the bowl or level the view to draw one rune. Check BowlCrystalAim.test.js for the combat and close dig-site controls.
+
 Close Device Sweep · codex/visible-device-sweep on cdb34786 · 2026-12-26 UTC
 
 The Device draws its fists inward on close Sweeps, lifting contact above the portrait controls. DeviceView projects the parry flash at 1.5 m. The knuckles briefly cross the core, leaving the visor clear. Check free movement and hardware pacing in close combat. No simulation changes.
