@@ -28,11 +28,11 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
   }
   function inventory(carried,altar){
     click('pack');
-    assert.ok(elements.modal.innerHTML.includes('<span>'+carried+' teeth</span>'));
+    assert.ok(elements.modal.innerHTML.includes('<span>'+carried+' electrum teeth</span>'));
     if(g.s.flags.set)assert.match(elements.modal.innerHTML,/On the altar/);
     click('close');
     click('journal');
-    assert.ok(elements.modal.innerHTML.includes('Teeth carried / at altar</span><strong>'+carried+' / '+altar+'</strong>'));
+    assert.ok(elements.modal.innerHTML.includes('Electrum teeth carried / at altar</span><strong>'+carried+' / '+altar+'</strong>'));
     const status=g.s.flags.set?g.s.smashes+' of 7 teeth shattered':'Prepare the altar';
     assert.ok(elements.modal.innerHTML.includes('Grond’s altar</span><strong>'+status+'</strong>'));
     click('close');
@@ -111,4 +111,42 @@ test('The journal distinguishes the arrival lift from the optional ruby lift and
   g.cleanup();
   assert.match(journal(),/Grond’s altar<\/span><strong>Relics incomplete/);
   assert.match(journal(),/Take the lift to floors 8 and 9/);
+});
+
+test('Trading the bronze tooth leaves the electrum count unchanged',async()=>{
+  const {game:g,elements:{modal},listeners}=await bootPlay();
+  const click=(cmd,arg='')=>listeners.click({target:{closest:()=>({dataset:{cmd,arg}})},detail:1});
+  g.floor.lever=true;
+  g.command('travel',2);
+  for(const m of g.mobs)m.hp=0;
+  g.cleanup();
+  function use(act){
+    const item=g.items.find(i=>i.act===act);
+    g.s.ix=item.ix;
+    Object.assign(g.p,{x:item.x,y:item.y+1.3,yaw:0});
+    assert.equal(g.nearby(),item);
+    click('use');
+  }
+  function check(count,bronze){
+    click('pack');
+    const label=count===1?'1 electrum tooth':'0 electrum teeth';
+    assert.ok(modal.innerHTML.includes('<span>'+label+'</span>'));
+    assert.equal(modal.innerHTML.includes('Bronze tooth'),bronze);
+    assert.equal(modal.innerHTML.includes('Trade with Noz'),bronze);
+    click('close');
+    click('journal');
+    assert.ok(modal.innerHTML.includes('Electrum teeth carried / at altar</span><strong>'+count+' / 1</strong>'));
+    click('close');
+  }
+  use('bronze');
+  check(0,true);
+  use('tooth');
+  check(1,true);
+  const gold=g.s.bag.gp;
+  use('noz');
+  click('trade','bronze');
+  click('trade','bronze');
+  assert.equal(g.s.bag.gp,gold+50);
+  click('close');
+  check(1,false);
 });

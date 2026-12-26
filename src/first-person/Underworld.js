@@ -3,6 +3,7 @@
 (function(root){
   'use strict';
   const {Game,actions}=root.MacarFirst||require('./Adventure');
+  const caveRules=()=>(root.OgreCave||require('../campaign/OgreCave')).OGRE_CAVE;
   const {kin}=root.Chambers;
   const {timing:maulTiming}=root.MacarMaul||require('./Maul');
   const stride=16, gap=1.72, tau=2*Math.PI, axes=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -37,8 +38,9 @@
       if(u<0||u>1)continue;
       const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux;
       const v=(dx*qx+dy*qy+dz*qz)/det;
+      if(!(v>=0&&u+v<=1))continue;
       const depth=(vx*qx+vy*qy+vz*qz)/det;
-      if(v>=0&&u+v<=1&&depth>0&&depth<nearest)nearest=depth;
+      if(depth>0&&depth<nearest)nearest=depth;
     }
     return nearest;
   }
@@ -154,11 +156,13 @@
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
-  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','dig','noz','hammer','anvil','ritual','smash','hourglass']);
+  const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','rescue','dig','noz','hammer','anvil','ritual','smash','hourglass']);
   const guidedLandmarks=new Set(['chest','pixie','ore','eggs','crown','tooth','hammer','anvil','ritual']);
   // Local endpoints, wall offset and half-width of the exposed oak face.
   const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
   const useAngle=.67,useReach=2.7;
+  const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
+  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -815,6 +819,18 @@
       // Preserve valid arrays, including invalid individual slots, for bolt recovery.
       if(!Array.isArray(f.remains))f.remains=[];
       const displaced=[];
+      this.clearingRock=null;
+      this.ogreEscape=null;
+      if(s.n===4){
+        // Earlier combat saves already paid for the captive as a fallen foe.
+        const paid=f.remains.some(m=>{
+          const key=typeof m?.key==='string'&&m.key.trim();
+          return key?key==='ogress':typeof m?.art==='string'&&m.art.trim()==='ogre';
+        });
+        f.rescue??=0;
+        if(paid||!Number.isInteger(f.rescue)||f.rescue<0||f.rescue>caveRules().boulders.count)
+          f.rescue=caveRules().boulders.count;
+      }
       // Retain unknown records in the save, but never send a missing texture
       // key or malformed pose to the renderer on the first frame after load.
       this.corpses=f.remains.filter(m=>typeof m?.art==='string'&&m.art.trim().length>0&&
@@ -1369,10 +1385,12 @@
       if(!anvil)return 'Altar · Need Holy Anvil';
       return ready;
     }
-    landmarks(){
+    landmarks(emptyChests=[]){
       const f=this.floor,out=[];
       for(const a of this.world.areas){
         const r=this.rooms[a.ix],act=this.active(r);
+        if(this.s.n===4&&r.action==='eggs'&&f.rescue<caveRules().boulders.count)
+          out.push({x:a.x-2.55,y:a.y+.05,z:a.z,ix:a.ix,h:1,act:'rescue',label:'Free the ogress'});
         if(act){
           const art=actions[act][0]||'lift';
           const spirit=kin.some(k=>k.key===act);
@@ -1384,6 +1402,8 @@
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='ritual'?this.altarPrompt():
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(r.action==='chest'&&f.looted.includes(a.ix)){
+          emptyChests.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act:'chest',art:'chest',spent:true});
         }else if(r.action==='crown'||r.action==='tooth'||r.action==='bronze'){
           // active() already accounts for carried, traded and returned teeth.
           // Leave only scenery, with no target or new collision footprint.
@@ -1397,9 +1417,11 @@
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
-          else if(!f.vaults[a.ix]){
+          else{
             const loc=offset(a,a.secret.d,0,(a.size+7.52)*.5);
-            out.push({...loc,z:a.z,ix:a.ix,act:'vault',h:.94,art:'chest',label:'Loot the secret vault'});
+            const chest={...loc,z:a.z,ix:a.ix,act:'vault',h:.94,art:'chest'};
+            if(f.vaults[a.ix])emptyChests.push({...chest,spent:true});
+            else out.push({...chest,label:'Loot the secret vault'});
           }
         }
         if(a.trap&&!f.traps[a.ix])out.push({...a.trap,ix:a.ix,z:a.z,act:'trap',h:.15,label:'Disarm the pressure plate'});
@@ -1416,7 +1438,9 @@
       return out;
     }
     refresh(){
-      this.items=this.landmarks();this.guidance();
+      // Empty shells are scenery only. Keep them out of Use, guidance and escape checks.
+      this.emptyChests=[];
+      this.items=this.landmarks(this.emptyChests);this.guidance();
     }
     guidance(){
       this.routeBlocked=false;
@@ -1881,6 +1905,23 @@
       const slope=Math.tan(this.p.pitch);
       return {height:this.eyeZ+distance*slope,slope};
     }
+    aimedAtBowl(fire,offset){
+      const d=dist(this.p,fire);
+      if(d*Math.sin(offset)>fire.r)return false;
+      const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
+      return z>=1.01&&z<=1.8;
+    }
+    aimedAtSolid(item,offset,radius,top){
+      // Test the full depth of the rendered object, including the near
+      // edge visible when sneaking. Item heights only locate prompts.
+      const d=dist(this.p,item),side=d*Math.sin(offset);
+      if(side>radius)return false;
+      const depth=Math.sqrt(radius*radius-side*side),along=d*Math.cos(offset);
+      if(along+depth<0)return false;
+      const {height,slope}=this.sightAt(along);
+      const z=height-item.z,span=Math.abs(slope)*depth;
+      return z-span<=top&&z+span>=0;
+    }
     aimedAtCask(cask,offset){
       const d=dist(this.p,cask),side=d*Math.sin(offset);
       if(side>cask.r)return false;
@@ -1943,8 +1984,8 @@
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
     }
-    distantCandle(){
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o))&&
+    distantCandle(aimed){
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBrazier(){
@@ -2063,6 +2104,10 @@
           }
           continue;
         }
+        // At the west stones the nest can be within the underfoot radius
+        // behind Macar. Do not turn another Use into an unseen pickup.
+        if(item.act==='eggs'&&diff>=Math.PI/2)continue;
+        if(item.act==='rescue'&&diff>.45)continue;
         if(diff<.15&&item.act==='trap')aimedPlate=item;
         if(diff<.15&&item.act==='dig')direct=item;
         // A deliberate aim at an outer brother should beat a closer body.
@@ -2101,22 +2146,76 @@
       // A nearby brother or seal beside Macar can yield to a direct
       // supply search without yielding to clues or fires off to the side.
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      // Don't spend gold on a tooth or risk steam from a nearby plate
+      // while looking down at the lit shards across this room.
+      const aimedDistantCrystal=()=>p.pitch<-.02&&this.area.crystals?.some(c=>
+        this.aimedDistantProp(c,Infinity)&&dist(p,c)*Math.sin(error(c))<=.5&&
+        this.sightsStone(c,error(c),0,1.5));
       const diff=best?error(best):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
+      // A downward look at a distant candle should not trigger an assisted action.
+      // Keep the level shortcut and let direct aim win.
+      if(best&&candleConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
+          this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h))&&!this.interactionGuarded(best.act))return null;
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
-      if(diff<useAngle&&!best.dormant){
-        // A relic at Macar's feet can be inside the assisted cone even
-        // when the reticle is on a barrel beyond it. Keep direct relic aim.
-        if((best.act==='tooth'||best.act==='hammer')&&diff>=.15&&p.pitch<0&&
-            !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
-          const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
-            this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
-          if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+      // An assisted pickup can be beside Macar while the reticle rests
+      // on a barrel. Preserve direct pickup aim and the level shortcut.
+      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
+          this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
+        if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
+      }
+      // A ruby behind Macar can still be in front of the chase camera.
+      if(best?.act==='door'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('door')&&
+          !(this.behindMacar&&this.rearViewClear(this.behindCamera()))&&!this.approach()){
+        for(const prop of this.area.props){
+          if(prop.name==='Barrel'&&this.aimedDistantProp(prop)&&this.aimedAtCask(prop,error(prop)))return null;
+          if(prop.name!=='Column_Broken')continue;
+          // The bronze fork sits off the shaft and has its own sightline.
+          const shaft=error(prop);
+          if(this.aimedDistantProp(prop,Infinity)&&dist(p,prop)*Math.sin(shaft)<=prop.r&&
+              this.sightsStone(prop,shaft,0,prop.h))return null;
+          const fork=forkAnchor(prop);
+          if(this.sightsFork(prop,fork,error(fork))&&this.world.clear(p,fork))return null;
         }
+      }
+      const {focus,ix}=this.s;
+      const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
+      const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
+        this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
+      // A chest within arm's reach should wait while Macar sights a charged bowl.
+      if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
+          !this.interactionGuarded('chest')&&!this.approach())return null;
+      // Include the outer rubble and the exposed lid at every dig stage.
+      if(best?.act==='dig'&&diff>=.15&&aimedDistantCrystal()&&
+          !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
+      if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
+          !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtSolid(best,diff,.59,1))return null;
+      // Keep the Holy Hammer and field forge selectable across their full
+      // painted cards. A downward look past them can land on distant shards
+      // or a charged fire instead. Preserve direct and level shortcuts.
+      const questTarget=()=>{
+        if((best.act!=='hammer'&&best.act!=='forge')||diff<.15||p.pitch>=-.02||
+            !(aimedDistantCrystal()||this.area.props.some(distantBowl))||
+            this.interactionGuarded(best.act)||this.approach())return best;
+        const d=dist(p,best);
+        if(!lateral||d*Math.sin(diff)>best.h/2)return null;
+        const z=this.sightAt(d*Math.cos(diff)).height-best.z;
+        return z>=-.044&&z<=best.h-.044?best:null;
+      };
+      // Test only when the seal would win. Nearby clues keep their priority.
+      const pastSeal=()=>best.act==='panel'&&diff>=.15&&aimedDistantCrystal()&&
+        !this.interactionGuarded('panel')&&!this.approach();
+      if(diff<useAngle&&!best.dormant){
+        if(pastSeal())return null;
+        // Looking past the altar at a crystal must not buy the tooth.
+        if(best.act==='tooth'&&diff>=.15&&aimedDistantCrystal()&&
+            !this.interactionGuarded('tooth')&&!this.approach())return null;
         // A distant plate can still be in the forward cone when looking
         // down at ribs underfoot. Allow 8 cm for the depth of the pile.
         if(best.act==='trap'&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
@@ -2124,12 +2223,14 @@
           if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
               p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
               !this.approach())return inspect(pile);
+          if(aimedDistantCrystal()&&!this.approach())return null;
         }
-        return best;
+        return questTarget();
       }
       // A seal or vault selected only by proximity must not open while
       // Macar is looking at an objective across a cleared room.
-      const secretFallback=()=>!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark()?null:best;
+      const secretFallback=()=>pastSeal()||
+        (!this.s.combat&&!this.hostile(this.room)&&this.distantLandmark())?null:best;
       if(best?.act==='vault')return secretFallback();
       // Talpor can lie directly below the barrel. Keep ties and looks
       // below its near rim on him, otherwise use normal supply prompts.
@@ -2139,8 +2240,9 @@
           (this.canReachProp(b)||this.aimedDistantProp(b)));
         if(!barrel)return best;
       }
-      const {focus,ix}=this.s;
-      const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
+      // Preserve level Use for plates and seals beside or behind Macar.
+      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>b.name==='Barrel'?
+        this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)):distantBowl(b));
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should
@@ -2150,6 +2252,7 @@
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
           const pile=this.bonesInReach();
           if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
+          if((aimedBeyondReach()||aimedDistantCrystal())&&!this.approach())return null;
         }
         return best;
       }
@@ -2166,6 +2269,16 @@
           if(best)return glass;
         }
       }
+      // Keep the barrel ahead of a rear tooth even if a patrol moves into
+      // view between searches. Stay inside the rim, clear of lid and floor.
+      if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+        const cask=this.area.props.find(o=>{
+          if(o.name!=='Barrel'||!this.canReachProp(o))return false;
+          const offset=error(o);
+          return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
+        });
+        if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
+      }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
       // A mound at Macar's heels must not steal a deliberate look at a crystal.
       if(best?.act==='dig'){
@@ -2176,11 +2289,16 @@
       if(best&&!questFallback&&!rearTrap&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        // Keep the room's single search for F or a look at the supplies
+        // when the reticle passes beside them onto a distant crystal.
+        const pastSupply=(o,radius)=>!best&&p.pitch<-.02&&error(o)>=.15&&
+          dist(p,o)*Math.sin(error(o))>radius&&!this.hostile(this.room)&&aimedDistantCrystal();
         const tools=this.area.tools;
         if(tools&&this.canReachProp(tools)&&aimed(tools)){
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
+          if(pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
         for(const cask of this.area.props){
@@ -2190,14 +2308,26 @@
             if(best||this.hostile(this.room))return best;
             if(!this.aimedAtCask(cask,error(cask)))continue;
           }
+          if(pastSupply(cask,cask.r))return null;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
+      // The cask remains visible after searching. Keep the usual side
+      // shortcut unless the seal is directly opposite the aimed barrel.
+      if(best?.act==='panel'&&diff>Math.PI-.15&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
+          !this.interactionGuarded('panel')&&this.area.props.some(o=>o.name==='Barrel'&&
+            aimed(o)&&this.canReachProp(o)&&this.aimedAtCask(o,error(o)))&&!this.approach())return null;
       if(lateral&&best.act==='panel'){
         // A seal beside Macar can be in reach while he aims at a crystal.
         if(!this.interactionGuarded('panel')){
           const crystal=this.crystalInReach(aimed);
           if(crystal)return crystal;
+          // The painted pick stands on a one-metre card. Looking above
+          // or below it should still allow the nearby seal shortcut.
+          const tools=this.area.tools;
+          const pick=tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
+            this.sightsStone(tools,error(tools),0,.96);
+          if((pick||aimedBeyondReach())&&!this.approach())return null;
         }
         return secretFallback();
       }
@@ -2213,10 +2343,12 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
+          if(best.act==='tooth'&&!this.interactionGuarded('tooth')&&
+              aimedDistantCrystal()&&!this.approach())return null;
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
-        return best;
+        return questTarget();
       }
       const bowl=canDraw?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
@@ -2226,10 +2358,7 @@
           if(rearTrap)return best;
           if(best||this.hostile(this.room)||!Number.isInteger(patrol.ix))return null;
           // Share the prompt only on the flared bowl and its glowing rune.
-          const d=dist(p,fire),offset=error(fire);
-          if(d*Math.sin(offset)>fire.r)return null;
-          const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
-          return z>=1.01&&z<=1.8?drawTarget(fire):null;
+          return this.aimedAtBowl(fire,error(fire))?drawTarget(fire):null;
         }
       }
       // A plate behind Macar can yield to bones directly in his sights.
@@ -2252,10 +2381,15 @@
           return inspect(pile);
         }
       }
-      if(fire)return drawTarget(fire);
-      // Direct aim at an unsearched pick should not trigger a plate or
-      // open a seal behind Macar while he is still walking toward the tools.
-      if((rearTrap||best?.act==='panel')&&canInspect&&this.distantSupply()==='tools'&&!this.approach())return null;
+      if(fire){
+        // The two bowls share one charge. Keep the level shortcut, but
+        // don't drain both when the reticle passes beside the nearer bowl.
+        if(!best&&canInspect&&error(fire)>=.15&&!this.aimedAtBowl(fire,error(fire))&&
+            aimedDistantCrystal())return null;
+        return drawTarget(fire);
+      }
+      if((rearTrap||best?.act==='panel')&&canInspect&&
+          (this.distantSupply()==='tools'||rearTrap&&(aimedBeyondReach()||aimedDistantCrystal()))&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
@@ -2274,6 +2408,7 @@
               return {...pillar,ix,act:'stone',label:'Sound the pillar'};
           }
         }
+        if(!crystal&&best.act==='panel'&&aimedBeyondReach()&&!this.approach())return null;
         return crystal||secretFallback();
       }
       if(glass)return glass;
@@ -2437,6 +2572,26 @@
       if((guardedRewards.has(act)||vaultPatrol)&&this.floor.foes[ix]?.some(m=>m.hp>0))return true;
       return act!=='tools'&&act!=='barrel'&&this.hostile(this.rooms[ix]);
     }
+    clearBoulders(dt){
+      const site=this.nearby();
+      if(site?.act!=='rescue'||this.interactionGuarded('rescue')){
+        this.clearingRock=null;
+        return;
+      }
+      this.clearingRock-=dt;
+      if(this.clearingRock>1e-9)return;
+      if(++this.floor.rescue<caveRules().boulders.count){
+        this.clearingRock+=caveRules().boulders.secondsEach;
+        this.fx.dig={...site,stage:this.floor.rescue};
+        return;
+      }
+      this.clearingRock=null;
+      this.ogreEscape=this.time;
+      this.refresh();
+      const xp=caveRules().prisoner.rescueXp;
+      this.xp(xp);this.fx.loot=true;this.fx.rescue=true;
+      this.say('The ogress runs free · +'+xp+' XP');
+    }
     interact(){
       let distantKin;
       const item=this.nearby(body=>{distantKin=body;}),f=this.floor,ix=this.s.ix;
@@ -2453,6 +2608,10 @@
       }
       if(this.interactionGuarded(item.act)){
         this.message='The approach is guarded. Clear the hall first.';return;
+      }
+      if(item.act==='rescue'){
+        this.clearingRock??=caveRules().boulders.secondsEach;
+        return;
       }
       if(item.act==='trap'){this.pressure(true);return;}
       if(item.act==='barrel'||item.act==='tools'){this.search();return;}
@@ -2501,8 +2660,7 @@
         f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
-        f.vaults[ix]=true;this.treasure();this.s.bag.starmetal++;
-        this.message+=' Found starmetal.';this.xp(150);
+        f.vaults[ix]=true;this.treasure(true);this.xp(150);
       }else if(item.dormant||this.active()===item.act){
         this.use(item.dormant?item:null);
         if(item.act==='ore'){
@@ -2574,7 +2732,13 @@
     // another footprint, so movement away from an overlap is always legal.
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
     slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
+      // The west rock face blocks movement, including dodges, but not sight.
+      // A legacy position inside it can still move out in either direction.
+      const rocks=o===this.p&&this.s.n===4&&this.floor.rescue<caveRules().boulders.count&&
+        this.items.find(a=>a.act==='rescue'&&a.ix===this.s.ix);
+      const rockDistance=(x,y)=>Math.hypot(x-rocks.x,Math.max(0,Math.abs(y-rocks.y)-.6));
       const free=(x,y)=>{
+        if(rocks&&rockDistance(x,y)<.78&&rockDistance(x,y)<rockDistance(o.x,o.y))return false;
         if(!this.world.free(x,y,r))return false;
         if(o===this.p){
           if(dodging)return true;
@@ -4132,6 +4296,7 @@
         defense.corner={x:this.p.x,y:this.p.y};defense.split=dashDt;
         if(resumeStride&&!this.s.dead&&!this.s.won)this.walk(dt-dashDt,input,0,Math.max(0,stunDt-dashDt),defense.guardFrom-dashDt);
       }
+      if(this.clearingRock!=null&&!this.s.dead)this.clearBoulders(dt);
       if(defense.corner||startX!==this.p.x||startY!==this.p.y){defense.x=startX;defense.y=startY;}
       // Lower the maul during recovery. Raise it only for the portion of
       // this step when Block is available, even across a split dodge.

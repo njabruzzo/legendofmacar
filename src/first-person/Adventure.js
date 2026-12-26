@@ -19,12 +19,13 @@
     plate:['Adamantine plate','shield','+2 armor class',2]
   };
   const knownGear=id=>typeof id==='string'&&Object.hasOwn(gear,id);
+  const eggGold=90;
   const actions={
     pordoom:['pordoom','Call to Pordum'],fendur:['fendur','Raise Fendur'],orbo:['orbo','Raise Orbo'],talpor:['talpor','Raise Talpor'],
     door:['door','Touch the ruby'],lever:['lever','Throw the lever'],lift:['lift','Ride the lift'],stair:['','Take the stairs'],
     chest:['chest','Open chest'],toy:['toy','Wind Froren’s toy'],crown:['crown','Examine the crown'],tooth:['altar','Take the tooth'],
     bronze:['altar','Pry out the bronze tooth'],noz:['noz','Talk to Noz'],forge:['anvil','Visit the forge'],
-    pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs'],ore:['crystal','Mine the seam'],
+    pixie:['pixie','Cut the web'],eggs:['chest','Gather the golden eggs · '+eggGold+' gold'],ore:['crystal','Mine the seam'],
     hammer:['hammer','Claim the Holy Hammer'],anvil:['holyAnvil','Claim the Holy Anvil'],ritual:['altar','Prepare the altar'],
     smash:['anvil','Strike with the Holy Hammer'],return:['lift','Choose a floor'],summon:['altar','Recall the fallen']
   };
@@ -254,6 +255,26 @@
           seen.add(id);
           return [id];
         });
+      }
+      // Earlier saves put the prisoner in the Ogre Cave combat roster.
+      // Preserve partial guard groups. A lone prisoner means the guards fell.
+      if(n===4){
+        const cave=maps[n].find(r=>r.id==='ogre-cave');
+        const group=cave&&floor.foes?.[cave.ix];
+        if(Array.isArray(group)&&group.length){
+          const guards=group.filter(m=>{
+            const key=typeof m?.key==='string'?m.key.trim():'';
+            if(key)return key!=='ogress';
+            return !(m?.name==='Ogress'&&typeof m.art==='string'&&m.art.trim()===C.art.ogress);
+          });
+          if(guards.length!==group.length){
+            floor.foes[cave.ix]=guards;
+            if(!guards.length){
+              if(!Array.isArray(floor.cleared))floor.cleared=[];
+              if(!floor.cleared.includes(cave.ix))floor.cleared.push(cave.ix);
+            }
+          }
+        }
       }
       if(n===1)continue;
       // The saved roster still includes pending deaths until cleanup awards
@@ -597,11 +618,14 @@
         if(this.s.combat)break;
       }
     }
-    treasure(){
+    treasure(vault=false){
       const b=this.s.bag,gp=10+this.dice('3d8')+this.s.n;
       b.gp+=gp;b.rations++;b.potion++;b.resin++;b.barley+=2;b.ironstone++;b.timber++;
-      if(this.s.n>=2)b.starmetal++;
-      this.say('Chest opened · '+gp+' gold, a potion, rations and crafting supplies.');
+      const metal=(this.s.n>=2?1:0)+(vault?1:0);
+      if(metal)b.starmetal+=metal;
+      const source=vault?'Vault looted':'Chest opened';
+      this.say(source+' · '+gp+' gold, '+(metal?metal+'\u00a0starmetal, ':'')+
+        'a potion, rations, resin, 2 barley, ironstone and timber.');
       this.fx.loot=true;
     }
     search(){
@@ -707,7 +731,7 @@
         case 'noz':this.fx.panel='shop';return;
         case 'bronze':s.flags.bronze=true;this.say('A bronze tooth. No curse. Noz might buy it.');break;
         case 'pixie':s.flags.dust=true;this.say('The pixie dusts your eyelids with silver. She rerolls your first failed attack roll each fight.');break;
-        case 'eggs':s.bag.gp+=90;this.say('Three golden eggs · 90 gold.');break;
+        case 'eggs':s.bag.gp+=eggGold;this.say('Three golden eggs · '+eggGold+' gold.');break;
         case 'ore':s.bag.starmetal+=3;s.bag.ironstone+=3;this.say('You chip loose three pieces each of starmetal and ironstone.');break;
         case 'forge':this.fx.panel='forge';return;
         case 'hammer':case 'anvil':
@@ -925,12 +949,16 @@
     reward(dead){
       const s=this.s;
       for(const m of dead){
-        s.kills++;s.bag.gp+=this.roll(6);this.xp(m.xp);
+        s.kills++;
+        const gold=this.roll(6);
+        s.bag.gp+=gold;this.xp(m.xp);
         if(m.boss)this.floor.boss=true;
-        if(/spider/i.test(m.key))s.bag.silk++;
-        if(/rat|wolf|warg|hound|kobold/i.test(m.key))s.bag.hide++;
-        if(/skeleton|wight|thinOne/i.test(m.key))s.bag.bone++;
-        this.note(m.name+' falls · +'+m.xp+' XP');
+        const drops=['+'+gold+' gold'];
+        const collect=key=>{s.bag[key]++;drops.push('+1 '+key);};
+        if(/spider/i.test(m.key))collect('silk');
+        if(/rat|wolf|warg|hound|kobold/i.test(m.key))collect('hide');
+        if(/skeleton|wight|thinOne/i.test(m.key))collect('bone');
+        this.note(m.name+' falls · +'+m.xp+' XP · '+drops.join(' · '));
       }
     }
     act(cmd,i){

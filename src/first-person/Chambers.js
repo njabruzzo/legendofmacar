@@ -87,8 +87,9 @@
         }
         for(const pack of floor.spawns.filter(s=>s.room===id)){
           // At most three enemies abreast. Keep the boss and distinct escorts.
-          for(const m of pack.members) if(!foes.includes(m.key)) foes.push(m.key);
-          const count=pack.members.reduce((a,m)=>a+(+m.count||1),0);
+          const fighters=pack.members.filter(m=>m.fights!==false);
+          for(const m of fighters) if(!foes.includes(m.key)) foes.push(m.key);
+          const count=fighters.reduce((a,m)=>a+(+m.count||1),0);
           if(id!==floor.boss.room && count>1 && foes.length<2) foes.push(foes[0]);
         }
         foes=foes.slice(0,3);

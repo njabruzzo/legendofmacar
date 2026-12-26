@@ -675,6 +675,9 @@
     parryNotice=null;
   }
   function notify(t,fx={}){
+    // A second Use with no target should leave the escape reward readable.
+    const el=$('notice');
+    if(!el.hidden&&el.className==='rescue'&&useReasons.get(t)==='reach')return;
     parryNotice=null;
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
@@ -682,8 +685,8 @@
     // A combined notice can also report damage or a level gain.
     shieldNotice=plain&&!!fx.magic&&t===kin[3].power+' · Enemy attacks blocked.';
     clearTimeout(noticeTimer);
-    const el=$('notice');el.hidden=!t;
-    el.className=t===opening||fx.arrival?'arrival':'';
+    el.hidden=!t;
+    el.className=t===opening||fx.arrival?'arrival':fx.rescue?'rescue':'';
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
@@ -1169,6 +1172,9 @@
     set('prompt',check&&usable&&compact?prompt('use','E',interact.label,compact,
       interact.act==='brazier'?'interact draw-rune':interact.act==='stone'?'interact sound-stone':'interact')+prompt('approach','B',check.name,'Approach'):
       check?prompt('approach','B',check.name):
+      usable&&interact.act==='eggs'&&coarse?prompt('use','E',interact.label,interact.label.replace('the golden ','')):
+      usable&&interact.act==='rescue'&&g.clearingRock!=null?
+        '<span class="interact">Stone '+(g.floor.rescue+1)+'/3 · '+Math.ceil(g.clearingRock)+'s</span>':
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
@@ -1290,6 +1296,7 @@
         (coarse?' · Left thumb to move':' · W to move')+'</span>':
       guardedLoot?'Guarded · Clear the hall first':
       guardedAltar?'Altar guarded · Clear the hall':
+      blocked==='rescue'?'Ogress trapped · Clear the hall':
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
@@ -1306,10 +1313,11 @@
       landmark==='pixie'?'Move closer to free the pixie':
       landmark==='ore'?'Move closer to mine the seam':
       guarded&&!check?'Guarded · Clear the hall first':
+      usable&&interact.act==='rescue'&&g.clearingRock!=null?'Keep facing the stones':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
       usedProp||searched&&supply?'Supplies already searched':
-      supply?'Move closer to search '+supply:
+      supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
       // Short phones share the Approach row with passive movement tips.
@@ -1408,6 +1416,11 @@
     if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
     return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
+  function draughtWall(area){
+    const {floor}=g;
+    return area.secret&&floor.searched.includes(area.ix)&&!floor.open[area.ix]
+      ?cardinal[area.secret.d]+' wall':'';
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1451,13 +1464,12 @@
       const marker=(guided?'◆ ':'')+(danger?'⚠ ':'');
       const name=known||guided?mapName(a.ix):'?';
       // A room search reveals the wall, never the vault contents.
-      const draught=known&&a.secret&&floor.searched.includes(a.ix)&&!floor.open[a.ix];
-      const wall=draught?cardinal[a.secret.d]+' wall':'';
-      if(draught){
+      const wall=known&&draughtWall(a);
+      if(wall){
         hasDraught=true;
         if(a.ix===s.ix)wallHere=wall;
       }
-      const arrow=draught?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
+      const arrow=wall?'\u00a0'+['↑','→','↓','←'][a.secret.d]:'';
       const offset=nearPlayerColumn(a.x)?columnStyle:'';
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
@@ -1632,7 +1644,7 @@
     const cooldown=waiting?'Resume play before drinking again. '+recoveryTime(g.timers.brew)+'.':'';
     const drinks='<div class="choices">'+drinkButton('ale')+drinkButton('potion')+'</div>';
     return (urgent?'<p class="warn" id="pack-poison">Poison can be fatal when combat resumes. '+s.party[0].hp+' HP left · '+2*Math.ceil(g.timers.poison/2)+' HP at risk'+aleWarning+(waiting?'. '+cooldown:'')+'</p>'+drinks:'')+
-      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 tooth':g.carriedTeeth+' teeth')+'</div>'+
+      '<div class="resources">'+badge('coins',b.gp+' gold')+badge('potion',b.potion+(b.potion===1?' potion':' potions'))+badge('ale',b.ale+' ale')+badge('tooth',g.carriedTeeth===1?'1 electrum tooth':g.carriedTeeth+' electrum teeth')+'</div>'+
       '<h3>Equipment</h3>'+gazeNote()+s.gear.map(id=>{
         const [name,art,desc]=gear[id],wear=id===s.weapon||id===s.armor;
         const action=wear?'Equipped':'Equip';
@@ -1695,8 +1707,10 @@
       (escort?' The salamander can still strike you in the water.':'')+'</p>';
   }
   function journal(){
+    const wall=draughtWall(g.area);
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
+      (wall?line('Draught · '+wall,'Press the blue seal'):'')+
       (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
         simple('pin','Track quest',s.ix))+
       (g.galleryStrike?'<p><strong>'+lightningCue().label+'</strong>. Strike the Matron when she lands.</p>':
@@ -1708,7 +1722,7 @@
         'Call their spirits back and lead them down to the throne of the Undying King.')+'</p>'+
       '<p>Take an electrum tooth from each of the first seven floors. Any you miss will find their way to Grond’s altar. Recover the Holy Hammer on VIII and the Holy Anvil on IX to break the curse.</p>'+
       '<h3>'+g.data.name+'</h3>'+
-      line('Fallen kin raised',g.allies+' of 4')+line('Teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
+      line('Fallen kin raised',g.allies+' of 4')+line('Electrum teeth carried / at altar',g.carriedTeeth+' / '+g.altarTeeth)+
       journalRoutes()+line('Level '+s.lv,s.xp.toLocaleString()+' XP')+
       '<h3>Chronicle</h3><div class="history">'+s.log.map(t=>typeof t==='string'?'<p>'+attr(t)+'</p>':'').join('')+'</div>';
   }
@@ -1723,15 +1737,18 @@
     const status=ok?'Ready to craft':needs.length?'Need '+needs.join(', '):'';
     return [fit,status].filter(Boolean).join(' · ');
   }
-  function forgeTools(){
+  function forgeSupplies(){
     const {n,ix,combat}=g.s;
     // Like Search room, this uses the room's single roll, even facing the anvil.
-    return !combat&&g.room.action==='forge'&&g.area.tools&&!g.floor.searched.includes(ix)
-      ?n+':'+ix:null;
+    if(combat||g.room.action!=='forge'||g.floor.searched.includes(ix))return null;
+    const arg=n+':'+ix;
+    if(g.area.tools)return {cmd:'forgeSearch',label:'Search tools',arg};
+    const barrels=g.area.props.filter(o=>o.name==='Barrel').length;
+    return barrels?{cmd:'forgeBarrel',label:barrels===1?'Search barrel':'Search barrels',arg}:null;
   }
   function forge(){
-    const tools=forgeTools();
-    const search=tools?simple('forgeSearch','Search tools',tools):
+    const offer=forgeSupplies();
+    const search=offer?simple(offer.cmd,offer.label,offer.arg):
       detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
       'Materials show how many you have / need.';
@@ -1883,7 +1900,7 @@
           '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
-          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. Search for hidden walls. Press the glowing blue seals, step around hot plates, and search barrels or discarded tools for supplies. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
+          (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. One search covers all barrels and discarded tools in a room. Even if you find only timber, check the journal for a draught. It points to the wall with the blue seal. Step around hot plates. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
       case 'resetChanged':
         title='Expedition unchanged';
         t='<p>The saved expedition changed or became unavailable during confirmation. Reload to check your progress before starting again.</p>'+simple('close','Return to game','','primary');break;
@@ -2178,7 +2195,7 @@
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
   }
-  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',equip:'pack',train:'hero'};
+  const actionPanel={trade:'shop',craft:'forge',forgeSearch:'forge',forgeBarrel:'forge',equip:'pack',train:'hero'};
   function useTargetChanged(previous){
     // A quick turn can change the action before the next HUD update.
     // Only compare prompts inside the same room. Both flames share one rune.
@@ -2386,18 +2403,22 @@
     }
     const keep=Object.hasOwn(actionPanel,cmd);
     if(keep&&(panel!==actionPanel[cmd]||cmd==='train'&&detail!==0))return;
-    if(cmd==='forgeSearch'&&(!arg||arg!==forgeTools()))return;
+    const searchForge=cmd==='forgeSearch'||cmd==='forgeBarrel';
+    if(searchForge){
+      const offer=forgeSupplies();
+      if(!offer||cmd!==offer.cmd||arg!==offer.arg)return;
+    }
     if(panel&&!keep)close();
     if(cmd==='lock')(turn||mouse).track=null;
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
     resumeHold=0;
-    g.command(cmd==='forgeSearch'?'search':cmd,arg);
+    g.command(searchForge?'search':cmd,arg);
     if(saleStart!=null&&!g.s.flags.bronze)detail={toothSale:g.s.bag.gp-saleStart};
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
-    if(cmd==='forgeSearch')detail={forgeResult:g.message};
+    if(searchForge)detail={forgeResult:g.message};
     if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
@@ -2629,7 +2650,13 @@
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
-    const touchRest=panel==='camp'&&cmd==='rest'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    const touchClick=e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+    // On portrait screens the new Use button can occupy Search room's spot.
+    if(touchClick&&panel==='menu'&&cmd==='search'&&b.dataset.arg===searchRoomId()){
+      mouse.rearTap=commitUse(e,()=>activateButton(b),'search');
+      return;
+    }
+    const touchRest=panel==='camp'&&cmd==='rest'&&touchClick;
     // Replacing the prompt can restart the native click count at one.
     const prior=mouse.rearClick;
     mouse.rearClick=null;
@@ -2661,10 +2688,9 @@
   });
   // Spending a room resource can immediately expose an unrelated action
   // beside or behind Macar. Ignore one quick repeat unless he turns to it.
-  function commitUse(e,activate){
+  function commitUse(e,activate,act=lastUseTarget?.act){
     const {n,ix}=g.s;
-    const act=lastUseTarget?.act;
-    const search=(act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
+    const search=(act==='search'||act==='barrel'||act==='tools')&&!g.floor.searched.includes(ix);
     const draw=act==='brazier'&&g.floor.spentBraziers?.[ix]!==true;
     const patrol=(search||draw)&&g.approach()?.ix;
     activate();
@@ -2725,10 +2751,11 @@
     const keys={m:'map',i:'pack',p:'pack',j:'journal',escape:'menu',h:'help',e:'use',' ':'dodge',enter:'use',
       o:'camera',x:'rally',g:'scout',z:'lock',q:'power',r:'powers','3':'powers','4':'potion',f:'search',t:'camp',k:'forge',l:'leader',b:'approach',tab:'pack'};
     if(panel){
+      // A held Escape must not cancel the dialog it just opened.
       // A held Enter can otherwise activate a newly focused confirmation
       // or repeat a purchase through the browser's default button click.
       // Space held for Dodge must not arm a newly focused button on repeat.
-      if(e.repeat&&(k==='enter'||k===' '&&e.target?.matches?.('button[data-cmd]')))e.preventDefault();
+      if(e.repeat&&(k==='escape'||k==='enter'||k===' '&&e.target?.matches?.('button[data-cmd]')))e.preventDefault();
       // Tab belongs to native dialog focus navigation, including Shift+Tab.
       if(e.repeat||k==='tab')return;
       if(ringChoiceOpen()&&/^[12]$/.test(k))dispatch('ring',k==='1'?'kin':'macar');

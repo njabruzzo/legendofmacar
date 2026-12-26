@@ -25,8 +25,12 @@ for(const released of [false,true]){
     send('pointermove',630,204);
     if(released)send('pointerup',630,225);
     frame(32); // Back out of crystal reach before the periodic HUD refresh.
-    assert.equal(g.nearby()?.act,'dig');
+    assert.equal(g.nearby(),null);
     assert(!g.floor.dig&&!elements.modal.open);
+    assert.doesNotMatch(elements.prompt.innerHTML,/Sound the stone|Dig loose earth/);
+    g.p.pitch=0;
+    frame(100);
+    assert.equal(g.nearby()?.act,'dig');
     assert.match(elements.prompt.innerHTML,/Dig loose earth/);
   });
 }

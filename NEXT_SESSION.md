@@ -1,4 +1,128 @@
+Ruby Court pillar · codex/ruby-pillar on 7f87f2a8 · 2026-12-26 UTC
+
+On VI aim down at the broken pillar or bronze fork from beside the ruby. The guardian should wait. Approach the pillar to sound it, or turn back to touch the ruby. RearUse covers the distant shaft, offset fork, low miss and level shortcut. Check on a physical phone.
+
+Ruby Court and glowing seals · codex/guard-rear-interactions on 8308f8e6 · 2026-12-26 UTC
+
+On IX look down at the distant barrel with the ruby behind Macar. Use must leave the guardians asleep. On VII aim past the seal at the west crystal. The passage should stay closed. Turn back or level the view for the shortcut. RearUse covers both, including stale prompts. Verify on a physical phone.
+
+Broken Watch · codex/aim-past-dig on 58e7d911 · 2026-12-26 UTC
+
+On VIII look down past loose earth toward the east crystal. Use should leave the mound and buried cache alone at each stage. Turn to dig or level the view to use the shortcut. CrystalDigAim covers the three stages and the exposed lid. Check on a phone.
+
+Vault aim · codex/aim-past-vault on cfafa6fe · 2026-12-26 UTC
+
+Looking down past an open secret passage at a distant crystal should leave the treasure untouched. Direct or level Use still loots. Sneaking can put the iron lid back under the reticle. VaultCrystal covers the lid, blocked sight, guards and both sides of the player. Check the sightline on a physical phone.
+
+Holy Hammer and field forge · codex/sight-past-forge on 9d7d182f · 2026-12-26 UTC
+
+On VIII aim down past the Holy Hammer toward the west crystal. On IX look beside the forge at the west crystal or charged east bowl. Use should wait until aimed at the item or leveled. HammerCrystal and ForgeCrystal cover guarded, rear, card edge, full and spent cases. Verify on a physical phone.
+
+Spider brood · codex/brood-eye-fade on f947c47b · 2026-12-26 UTC
+
+In Hybrid and Prototype, defeat the escort while the Queen still attacks. Fallen brood eyes dim over the roll, retaining their original hue. Reduced motion and restored remains start dim. Check BroodEyes and QueenEyes, then verify the warning and eye contrast on a physical phone.
+
+Queen Hall · codex/queen-eye-fade on 43a9c342 · 2026-12-26 UTC
+
+After defeating the Queen, her amber eyes dim through the fall in Hybrid and Prototype. Reduced motion and restored remains use the settled tint. Looking down past a nearby tooth at a visible distant crystal preserves the coin. Direct and level Use still take the tooth. See QueenEyes and QueenTooth. Check on a physical phone with the escort still attacking.
+
+Crystal and supply aim · codex/aim-past-supplies · 2026-12-26 UTC
+
+In VII Device Elemental and Xorn West, look down past a nearby pick or barrel at the distant crystal. E preserves the search. Level aim, facing the supplies and F still work. SupplyCrystalAim.test.js covers both rooms. The pick uses half of the 1.14 m width in View.js.
+
+Crystal and brazier aim · codex/aim-past-brazier on b236de01 · 2026-12-26 UTC
+
+In Froren’s Workshop, look down past the west bowl toward the distant crystal. Use leaves the shared charge intact. Turn to the bowl or level the view to draw one rune. Check BowlCrystalAim.test.js for the combat and close dig-site controls.
+
+Close Device Sweep · codex/visible-device-sweep on cdb34786 · 2026-12-26 UTC
+
+The Device draws its fists inward on close Sweeps, lifting contact above the portrait controls. DeviceView projects the parry flash at 1.5 m. The knuckles briefly cross the core, leaving the visor clear. Check free movement and hardware pacing in close combat. No simulation changes.
+
+Crystal and plate aim · codex/crystal-plate on 18d47100 · 2026-12-26 UTC
+
+Aiming down at visible distant shards in a cleared room no longer rolls Disarm on an off-axis plate. CrystalPlateAim checks Widow’s Walk and Xorn West, deliberate steam, level assist and nearby Sound the stone. Keep the opening work in #1342 separate. Next check physical touch and rear-camera transitions on the approach to the shards.
+
+Device Elemental · codex/device-forged on 644677d0 · 2026-12-26 UTC
+
+Floor VII’s stronger earth elemental has stepped shoulders, piston arms and a cyan core in Hybrid and Prototype. DeviceView checks Sweep, Cast, settled remains, close crouch clearance and unchanged Staff, Lord and Painted art. Recheck physical touch, hardware WebGL and long combat frame pacing before floor signoff. Chief #1342, ordinary orc #1297 and maul #1012 are separate.
+
+Distant crystals · codex/crystal-tooth-aim on b46b2567 · 2026-12-26 UTC
+
+A downward look at a visible distant crystal now keeps a tooth behind Macar from taking gold. StoneCrystalAim covers III, V, VI and VII. Direct pickup, level aim, nearby Sound the stone and guard warnings stay available. Check these on physical touch and rear cameras before floor signoff. Chief opening selection #1342 is separate.
+
+Stone Hall · codex/ember-shell on dfeed693 · 2026-12-26 UTC
+
+Both Floor VII Xorns have a faceted stone shell, articulated digging legs and a glowing jaw in Hybrid and Prototype. The crouch clearance adjustment is visual only. EmberShell tests cover both placements, legacy art, reduced motion, settled remains and close sweeps. Check hardware WebGL, narrow passages and sustained frame pacing before floor signoff. Chief #1342 and orc #1297 remain separate.
+
+Pressure plates · codex/pressure-tread on 0687f9cf · 2026-12-26 UTC
+
+Armed plates show a raised red iron tread and gold teeth at the existing 0.68 m boundary. Both disarm and steam leave a lowered grate. PlateView and PlateSpent cover all 14 sites, reloads, damage and rewards. Seeded standalone Chromium passed at 320/568/960, with 390 touch reload checked separately. Follow up with physical phones and natural progression. Chief retains #1342.
+
+Open chests · codex/open-chests on 4c77e3de · 2026-12-26 UTC
+
+Cleared treasure sites retain open wood and iron shells with a dark interior. Loot flags restore scenery outside the interaction and movement lists. OpenChest and EmptyChestView cover 12 chests, 52 vaults, reloads, clearance and geometry. Standalone seeded Chromium 320/568/960 passed. Check physical devices and natural floor progression next. Chief retains #1342.
+
+Treasure records · codex/treasure-receipts on 24cfae91 · 2026-12-26 UTC
+
+Chest and secret vault notices now list crafting supplies and actual starmetal in one Chronicle entry. Existing history remains unchanged. TreasureReceipt covers all ten floors and repeat Use after reload. Standalone seeded Chromium tested 320 portrait, 568 landscape, 960 keyboard. Follow up with natural progression and physical phone checks. Chief retains #1342.
+
+Strongroom fires · codex/strongroom-fire on da862de0 · 2026-12-26 UTC
+
+Looking down at a distant charged bowl now leaves nearby chests closed until a deliberate turn. Full, spent, level and low views keep the shortcut. StrongroomFire covers all eleven rooms with both props. Seeded standalone Chromium 320 touch and 960 keyboard passed walk, draw and loot in all eight Strongrooms. Verify phone performance and unseeded progression next. Chief owns #1342.
+
+Candle approaches · codex/throne-candles on f896f927 · 2026-12-26 UTC
+
+Sighting a distant candle downward protects relics, altar, ruby doors and seals while keeping level shortcuts. Restored guards retain their warnings around barrels and candles. LateCandle, CandleDoor and CandlePanel cover the cases. Seeded VIII–X through victory passed at 320 touch and 960 keyboard in standalone Chromium. Check physical phones and natural campaign transitions next. Chief retains #1342.
+
+Deep halls · codex/deep-halls on 5afc87e6 · 2026-12-26 UTC
+
+Aiming down at a distant barrel protects nearby chests, the Holy Anvil and both rite actions. Cleared Anvil gems glint with a static reduced-motion option. DragonCaskAim, ThroneCaskAim and AnvilLight cover these changes. Standalone seeded IX–X tested at 320 touch and 960 keyboard. Check physical device visibility and full natural progression next. Chief retains #1342.
+
+Barrel forges · codex/forge-barrels on c39bf5ca · 2026-12-26 UTC
+
+Field crafting now offers Search barrels on I and Search barrel on IV. The action uses the existing room roll. Feedback, draught clues and recipe counts stay in the panel. ForgeBarrel covers both rewards, stale actions and reload. Tested standalone touch emulation 320×568 and 568×320 and keyboard 960×720. Check physical phones and crafting layout with enlarged text next. Chief retains #1342.
+
+Supply aim · codex/hold-supplies on d8545d70 · 2026-12-26 UTC
+
+Looking down at a barrel preserves nearby eggs and relics while outside search reach. A searched barrel keeps a rear seal closed until the player turns or levels the view. See HoldCaskAim and SpentCaskSeal. Verified 320 touch emulation and 960 keyboard on the standalone build. Next investigate crafting access to the existing single room search at barrel forges I and IV. Keep #1342 and external studio lanes separate.
+
+Floor IV · codex/cave-feedback on 586e7d01 · 2026-12-26 UTC
+
+Aimed gathering shows the existing 90-gold value. The nest cannot steal a repeat Use from behind the player. Turning away clears the stone hint. The rescue notice leaves the captive visible on portrait touch layouts and survives an empty Use. CaveFeedback covers keyboard and touch, pickup and reload. The previous rescue shipped in #1357 and regular keyboard combat and movement clearance passed. Check physical phone safe areas and actual escape visibility next. Chief retains #1342.
+
+Floor IV Ogre Cave rescue · 2026-12-26 UTC
+
+After both orcs fall, face the west stones and use once. Each stone takes ten active seconds. Looking away or leaving loses only partial work. The captive runs north, grants 185 XP once and never joins combat. Legacy ogress remains suppress a repeat payout. The nest still pays 90 gold independently. Tested keyboard, simulated touch, pause, travel, stage restores and both motion modes. Physical devices and full campaign acceptance remain open. Next check actual combat approaches and close-range clipping on the west wall. Keep Chief opening selection and external studio lanes separate.
+
+Floor IV · codex/ogre-cave-guards on c524dead. OgrePrisoner covers new guards and legacy saves. The captive is excluded from combat. The separate boulder rescue and escape sequence in OgreCave remains unwired. Check physical touch beside the nest.
+
+Combat rewards · codex/material-chronicle on 8db2ad5b. MaterialChronicle checks the gold and crafting materials in each defeat entry. Check long names and enlarged text in the Journal on a narrow phone.
+
+Electrum counts · codex/electrum-count on 6bdccb6b. RitualInventory checks the bronze tooth alongside an electrum tooth before and after selling to Noz. Recheck the pack on a narrow phone with enlarged text.
+
+Portrait Awaken · codex/portrait-kin-clearance on abba5702. At 320×568 the lone first-person Awaken prompt hid the maul head. PortraitMaulClearance checks normal and reduced swings. Check guide dismissal and strike on a physical phone with browser controls visible. The held arm study remains separate.
+
 # Resume development
+
+Touch overlap · codex/search-menu-overlap on 09e083cd. At 390×844 on I and VI, Search room can expose a seal at (114,496). MenuSearchRepeat protects one rapid touch at the same spot. Check physical phones and preserve deliberate turns and assistive clicks.
+
+Pick beside seal · codex/side-pick-aim on c4998f7f. SidePickAim checks I stair chamber and VI staff elemental. Looking at unsearched tools gives the room search hint. After search the pick disappears and the seal becomes available. Keep the earlier opening review separate on #1342.
+
+Side plates and seals · codex/side-cask-aim on 33ad8cf8. RearCaskPlate and RearCaskSeal now cover lateral aim on VII before and after search. Level Use and turning still activate the device. Investigate the separate Floor I room 13 pick near a seal next.
+
+Distant braziers · codex/distant-brazier-aim on 18a94fc2. DistantFireAim checks that aiming down at a charged bowl outside reach leaves side and rear plates and seals alone on II, VI and X. Preserve full and spent controls. After Draw, check the new Disarm prompt before using again.
+
+Xorn West · codex/xorn-rear-plate on a87c4957. RearCaskPlate covers the distant barrel before and after searching. Keep the plate active when stepping across it or turning to disarm. Check grazing aim on physical touch hardware when available.
+
+Rear seals · codex/rear-seal-cask on fac0bb8f. RearCaskSeal verifies that looking down at a distant barrel keeps the seal shut before and after searching on II and VII. Preserve level Use and deliberate turns. Check pier edges separately from the opening aim review in #1342.
+
+Supply hints · codex/supply-search-hint on f5b22669. Aim just outside reach of a barrel or tool. Press F or use Menu → Search room without moving. SupplyShortcut covers both inputs and repeat searches. Keep opening selection separate in #1342.
+
+Barrel flanks · codex/rear-tooth-cask-edge on 84bffcb3. On II–VII, aiming at the side of a reachable barrel in a cleared room should search it without paying for a tooth behind Macar. BarrelFlank covers both edges, repeat Use and turning to claim. Verify the separate opening work in #1342 independently.
+
+Journal wall clue · codex/journal-wall-clue on f70cde8e. A search records the current hidden wall in the journal and map until the seal opens, even on a timber roll. JournalDraught covers touch, keyboard, reload and repeat rewards. Keep the opening aim correction in #1342 separate.
+
+Held Escape · codex/hold-escape-pause on 4a52629c. Prevent native dialog cancellation on repeat so holding Escape keeps play paused. A fresh press still dismisses. ModalKeyboard covers five panels. Opening aim remains separate in #1342.
 
 Cask beside a relic · codex/cask-beside-relic on e74a4fd3. In the Hall of Names on IV or the hammer room on VIII, look down at the short barrel while standing over the relic. Search once, then repeat after reload. The relic stays put until you turn to take it.
 
