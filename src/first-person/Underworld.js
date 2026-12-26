@@ -1780,16 +1780,16 @@
       const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
       return z>=1.01&&z<=1.8;
     }
-    aimedAtVault(chest,offset){
-      // Enclose the gold chest and its iron lid, including the near edge
-      // visible when sneaking. The rendered lid rises above the item height.
-      const radius=.59,d=dist(this.p,chest),side=d*Math.sin(offset);
+    aimedAtSolid(item,offset,radius,top){
+      // Test the full depth of the rendered object, including the near
+      // edge visible when sneaking. Item heights only locate prompts.
+      const d=dist(this.p,item),side=d*Math.sin(offset);
       if(side>radius)return false;
       const depth=Math.sqrt(radius*radius-side*side),along=d*Math.cos(offset);
       if(along+depth<0)return false;
       const {height,slope}=this.sightAt(along);
-      const z=height-chest.z,span=Math.abs(slope)*depth;
-      return z-span<=1&&z+span>=0;
+      const z=height-item.z,span=Math.abs(slope)*depth;
+      return z-span<=top&&z+span>=0;
     }
     aimedAtCask(cask,offset){
       const d=dist(this.p,cask),side=d*Math.sin(offset);
@@ -1962,8 +1962,11 @@
       // A chest within arm's reach should wait while Macar sights a charged bowl.
       if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
           !this.interactionGuarded('chest')&&!this.approach())return null;
+      // Include the outer rubble and the exposed lid at every dig stage.
+      if(best?.act==='dig'&&diff>=.15&&aimedDistantCrystal()&&
+          !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
       if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
-          !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtVault(best,diff))return null;
+          !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtSolid(best,diff,.59,1))return null;
       // Keep the Holy Hammer and field forge selectable across their full
       // painted cards. A downward look past them can land on distant shards
       // or a charged fire instead. Preserve direct and level shortcuts.

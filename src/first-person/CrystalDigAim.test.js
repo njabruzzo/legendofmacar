@@ -80,3 +80,47 @@ for(const floor of [2,4,8])for(const first of ['stone','dig']){
     else assert.equal(elements.modal.className,'stone');
   });
 }
+
+test('A distant shard in the Broken Watch cannot excavate or loot the mound',async()=>{
+  const {game:g,frame}=await boot();
+  for(let n=2;n<=8;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=6;
+  const mound=g.items.find(o=>o.act==='dig'&&o.ix===6);
+  const crystal=g.area.crystals[1];
+  const look=(o,pitch=-.1)=>{
+    g.p.yaw=Math.atan2(o.x-g.p.x,g.p.y-o.y);
+    g.p.pitch=pitch;
+    frame(100);
+  };
+  Object.assign(g.p,{x:15,y:18.8});
+  assert(g.world.free(g.p.x,g.p.y,.29));
+  look(crystal);
+  assert.equal(g.nearby()?.act,'dig');
+  g.alert(6);
+  for(const foe of g.floor.foes[6])foe.hp=0;
+  g.cleanup();
+  const {gp,ironstone}=g.s.bag;
+  for(let stage=0;stage<3;stage++){
+    look(crystal,0);
+    assert.equal(g.nearby()?.act,'dig');
+    look(crystal);
+    assert.equal(g.nearby(),null);
+    g.command('use');
+    assert.equal(g.floor.dig??0,stage);
+    assert.equal(g.s.bag.gp,gp);
+    assert.equal(g.s.bag.ironstone,ironstone);
+    // From the north edge a low sightline to the same crystal crosses the lid.
+    Object.assign(g.p,{x:14.9,y:16.5});
+    g.p.yaw=Math.atan2(crystal.x-g.p.x,g.p.y-crystal.y);
+    g.p.pitch=-.16;
+    g.tick(.05,{sneak:true});
+    assert.equal(g.nearby()?.act,'dig');
+    Object.assign(g.p,{x:15,y:18.8});
+    look(mound);
+    assert.equal(g.nearby()?.act,'dig');
+    g.command('use');
+    assert.equal(g.floor.dig,stage+1);
+  }
+  assert.equal(g.s.bag.gp,gp+13);
+  assert.equal(g.s.bag.ironstone,ironstone+1);
+});

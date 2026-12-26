@@ -1,3 +1,7 @@
+Broken Watch · codex/aim-past-dig on 58e7d911 · 2026-12-26 UTC
+
+On VIII look down past loose earth toward the east crystal. Use should leave the mound and buried cache alone at each stage. Turn to dig or level the view to use the shortcut. CrystalDigAim covers the three stages and the exposed lid. Check on a phone.
+
 Vault aim · codex/aim-past-vault on cfafa6fe · 2026-12-26 UTC
 
 Looking down past an open secret passage at a distant crystal should leave the treasure untouched. Direct or level Use still loots. Sneaking can put the iron lid back under the reticle. VaultCrystal covers the lid, blocked sight, guards and both sides of the player. Check the sightline on a physical phone.
