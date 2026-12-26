@@ -228,9 +228,10 @@ test('A cold low-detail miss does not build the full mesh until needed',()=>{
     };
     const g=fresh();g.openingView=true;g.face(-.43,.075);
     g.openingKinAim();
-    assert.deepEqual(details,[true]);
+    assert(details.length>0&&details.every(low=>low===true));
+    const cold=details.slice();
     g.openingKinAim();
-    assert.deepEqual(details,[true]);
+    assert.deepEqual(details,cold);
   }finally{figures.draw=draw;}
 });
 test('A visible cold hit checks both details and reuses their meshes',()=>{
@@ -240,8 +241,34 @@ test('A visible cold hit checks both details and reuses their meshes',()=>{
     figures.draw=(...args)=>{details.push(args[5]);return draw(...args);};
     const g=fresh();g.openingView=true;g.face(-.43,.075);
     assert.equal(g.openingKinAim()?.act,'pordoom');
-    assert.deepEqual(details,[true,false]);
+    assert(details.includes(false));
+    assert.equal(details[0],true);
+    const cold=details.slice();
     assert.equal(g.openingKinAim()?.act,'pordoom');
-    assert.deepEqual(details,[true,false]);
+    assert.deepEqual(details,cold);
   }finally{figures.draw=draw;}
+});
+
+test('Overlapping kin envelopes rank confirmed mesh hits, not envelope entry',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  function triangle(y){
+    return [{data:new Float32Array([
+      -.3,y,.05,0,0,0,0,0,
+      .3,y,.05,0,0,0,0,0,
+      0,y,.65,0,0,0,0,0
+    ])}];
+  }
+  try{
+    stone.kinRubbleBounds=()=>[];
+    for(const foreground of [null,-2.25,-1.5]){
+      const a={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+      const b={...a,origin:2,y:-2,act:'fendur'};
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[a,b],kinRemains:[a,b],time:0};
+      figures.draw=body=>body.origin===1?(foreground===null?[]:triangle(foreground)):triangle(-1.6);
+      assert.equal(Expedition.prototype.openingKinAim.call(g),foreground===-1.5?a:b);
+    }
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });

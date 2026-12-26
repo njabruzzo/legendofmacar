@@ -1946,14 +1946,14 @@
         if(this.rearViewClear(chase)){eye=chase;z=chase.z;pitch=chase.pitch;}
       }else pitch-=.42*entrance*clamp(1-Math.abs(p.pitch),0,1);
       const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),slope=Math.tan(pitch);
-      let nearest=null,depth=Infinity;
+      let nearest=null,bodyDepth=Infinity;
       for(const item of this.items){
         if(!item.dormant||item.spent||item.ix!==this.s.ix||!this.world.clear(p,item))continue;
         const d=dist(p,item);
         if(d>6)continue;
         const c=Math.cos(item.burialYaw),s=Math.sin(item.burialYaw);
         const x=eye.x-item.x,y=eye.y-item.y,scale=item.size/1.54;
-        let near=0,far=depth;
+        let near=0,far=Infinity;
         // Ray vs oriented low envelope; the head extends behind the burial pivot.
         for(const [origin,velocity,min,max] of [
           [x*c+y*s,sn*c-cs*s,-.46*scale,.46*scale],
@@ -1967,11 +1967,13 @@
           near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
           if(near>far)break;
         }
-        if(near<=far&&near<depth){nearest=item;depth=near;}
+        // Overlapping envelopes can hide a genuine hit behind an empty
+        // foreground envelope. Rank only confirmed mesh intersections.
+        if(near>far)continue;
+        const body=this.kinRemains.find(o=>o.origin===item.origin);
+        const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
+        if(hit<bodyDepth){nearest=item;bodyDepth=hit;}
       }
-      // The envelope is a broad phase, not evidence of a visible body hit.
-      const body=nearest&&this.kinRemains.find(o=>o.origin===nearest.origin);
-      const bodyDepth=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
       // A missed dormant body can still leave an opaque rock on the ray.
       // Keep it ahead of the proximity fallback after a brother awakens.
       const rock=openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope);
