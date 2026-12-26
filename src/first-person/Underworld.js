@@ -1966,7 +1966,7 @@
       const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),slope=Math.tan(pitch);
       let nearest=null,bodyDepth=Infinity;
       for(const item of this.items){
-        if(!item.dormant||item.spent||item.ix!==this.s.ix||!this.world.clear(p,item))continue;
+        if(!item.dormant||item.spent||item.ix!==this.s.ix)continue;
         const d=dist(p,item);
         if(d>6)continue;
         const c=Math.cos(item.burialYaw),s=Math.sin(item.burialYaw);
@@ -1987,7 +1987,9 @@
         }
         // Overlapping envelopes can hide a genuine hit behind an empty
         // foreground envelope. Rank only confirmed mesh intersections.
-        if(near>far)continue;
+        // A parallel slab miss sets near to Infinity, even when far is still Infinity.
+        // Trace terrain only for a finite, intersected body envelope.
+        if(!Number.isFinite(near)||near>far||!this.world.clear(p,item))continue;
         const body=this.kinRemains.find(o=>o.origin===item.origin);
         const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
         if(hit<bodyDepth){nearest=item;bodyDepth=hit;}

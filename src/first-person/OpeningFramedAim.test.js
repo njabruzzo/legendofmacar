@@ -392,3 +392,34 @@ test('Entrance rubble tracing skips only spheres strictly behind a confirmed hit
     assert(farReads>reads,'a lone farther rock must still be traced');
   }finally{stone.kinRubbleBounds=bounds;}
 });
+
+test('Opening kin aim traces terrain only for intersected, in-range envelopes',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const hit={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const off={...hit,origin:2,x:2.5},far={...hit,origin:3,y:-7};
+  const checked=[],drawn=[];
+  let clear=true;
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:(p,item)=>{checked.push(item.origin);return clear;}},
+    items:[off,far,hit],kinRemains:[off,far,hit],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=body=>{
+      drawn.push(body.origin);
+      return body.origin!==1?[]:[{data:new Float32Array([
+        -.3,-1.6,.05,0,0,0,0,0,
+        .3,-1.6,.05,0,0,0,0,0,
+        0,-1.6,.65,0,0,0,0,0
+      ])}];
+    };
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),hit);
+    assert.deepEqual(checked,[1],'off-ray and out-of-range kin need no terrain ray');
+    assert.deepEqual(drawn,[1,1],'a parallel slab miss must not build body meshes');
+    checked.length=0;clear=false;
+    assert.equal(aim(),null,'a terrain-obstructed body stays unselectable');
+    assert.deepEqual(checked,[1]);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
