@@ -2066,6 +2066,12 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
+          // The cursed tooth charges gold. Keep the level shortcut, but
+          // don't buy it behind Macar while sighting the opposite shards.
+          if(best.act==='tooth'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('tooth')&&
+              this.area.crystals?.some(c=>this.aimedDistantProp(c,Infinity)&&
+                dist(p,c)*Math.sin(error(c))<=.5&&this.sightsStone(c,error(c),0,1.5))&&
+              !this.approach())return null;
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
