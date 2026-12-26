@@ -1,3 +1,7 @@
+Holy Hammer and field forge · codex/sight-past-forge on 9d7d182f · 2026-12-26 UTC
+
+On VIII aim down past the Holy Hammer toward the west crystal. On IX look beside the forge at the west crystal or charged east bowl. Use should wait until aimed at the item or leveled. HammerCrystal and ForgeCrystal cover guarded, rear, card edge, full and spent cases. Verify on a physical phone.
+
 Spider brood · codex/brood-eye-fade on f947c47b · 2026-12-26 UTC
 
 In Hybrid and Prototype, defeat the escort while the Queen still attacks. Fallen brood eyes dim over the roll, retaining their original hue. Reduced motion and restored remains start dim. Check BroodEyes and QueenEyes, then verify the warning and eye contrast on a physical phone.
