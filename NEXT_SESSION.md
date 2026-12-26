@@ -1,3 +1,7 @@
+Device Elemental · codex/device-forged on 644677d0 · 2026-12-26 UTC
+
+Floor VII’s stronger earth elemental has stepped shoulders, piston arms and a cyan core in Hybrid and Prototype. DeviceView checks Sweep, Cast, settled remains, close crouch clearance and unchanged Staff, Lord and Painted art. Recheck physical touch, hardware WebGL and long combat frame pacing before floor signoff. Chief #1342, ordinary orc #1297 and maul #1012 are separate.
+
 Distant crystals · codex/crystal-tooth-aim on b46b2567 · 2026-12-26 UTC
 
 A downward look at a visible distant crystal now keeps a tooth behind Macar from taking gold. StoneCrystalAim covers III, V, VI and VII. Direct pickup, level aim, nearby Sound the stone and guard warnings stay available. Check these on physical touch and rear cameras before floor signoff. Chief opening selection #1342 is separate.
