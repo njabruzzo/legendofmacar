@@ -97,6 +97,28 @@
     }
     return false;
   }
+  // The stand's base and upper arms are not a solid cylinder. Use its
+  // static rendered triangles so a near miss can still select a brother.
+  const openingStandMeshes=new WeakMap();
+  function openingStandHit(g,prop,offset){
+    const stone=root.MacarStone;
+    if(!stone?.batches||!root.MacarModels?.[prop.name])
+      return g.sightsStone(prop,offset,0,prop.h);
+    let mesh=openingStandMeshes.get(prop);
+    if(!mesh){
+      const out=stone.batches();
+      out.model(prop.name,prop,g.area.z,prop.h,prop.angle);
+      const parts=out.finish();
+      mesh={parts,bounds:settledMeshBounds(parts)};
+      openingStandMeshes.set(prop,mesh);
+    }
+    // Distant props lie ahead of Macar; the ray at his plane accounts
+    // for both the active chase camera and its first-person fallback.
+    const eye=g.p,{height:z,slope:dz}=g.sightAt(0);
+    const dx=Math.sin(eye.yaw),dy=-Math.cos(eye.yaw);
+    if(missesSettledBounds(mesh.bounds,eye.x,eye.y,z,dx,dy,dz))return false;
+    return mesh.parts.some(part=>Number.isFinite(rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+  }
   function openingBodyDepth(body,time,eye,z,dx,dy,dz,anyDetail=false){
     const figures=root.MacarFigures;
     if(!body||!figures?.draw)return Infinity;
@@ -2399,12 +2421,12 @@
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
-          // A downward first-person look at an out-of-reach stand is not
+          // A downward look at an out-of-reach stand is not
           // consent to awaken an off-axis brother. Direct mesh hits and
           // level assist have already retained their normal priority. The
           // hint range must not limit this unintended-action veto.
-          if(best.dormant&&this.s.n===1&&ix===0&&!this.behindMacar&&diff>=.15&&p.pitch<-.02&&
-              this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h),Infinity))return null;
+          if(best.dormant&&this.s.n===1&&ix===0&&diff>=.15&&p.pitch<-.02&&
+              this.distantCandle(o=>openingStandHit(this,o,error(o)),Infinity))return null;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
             if(crystal)return crystal;

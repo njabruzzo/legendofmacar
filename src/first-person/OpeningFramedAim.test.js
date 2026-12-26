@@ -647,3 +647,24 @@ test('Distant candle hint cutoff cannot awaken Fendur beyond four metres',()=>{
     assert.equal(g.s.xp,xp,'XP '+cm);
   }
 });
+
+test('Opening candle mesh distinguishes camera and stance hits from floor misses',()=>{
+  for(const [rear,sneak,pitch,recruit,yaw] of [
+    [false,false,-.35,false],[true,false,-.35,false],[false,true,-.35,false],
+    [true,false,-.03,false],[true,true,-.07,false],
+    [false,false,-.528,false],[false,false,-.529,true],
+    [false,true,-.356,false],[false,true,-.357,true],
+    [false,false,0,true],[true,false,0,true],[true,true,0,true],
+    [false,false,-.35,true,1.21621272]
+  ]){
+    const g=fresh();g.openingView=false;g.behindMacar=rear;
+    g.p.x=29.19442;g.p.y=62.40054;
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{sneak});
+    g.face((yaw??.009761036882645)-g.p.yaw,pitch-g.p.pitch);
+    const xp=g.s.xp,label=[rear,sneak,pitch,yaw].join(',');
+    assert.equal(g.nearby()?.act,recruit?'fendur':undefined,label);
+    g.command('use');
+    assert.equal(g.allies,recruit?1:0,label);
+    assert.equal(g.s.xp,xp+(recruit?250:0),label);
+  }
+});
