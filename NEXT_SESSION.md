@@ -1,3 +1,7 @@
+Steering after training · codex/spent-stick on 6446161b · 2026-12-26 UTC
+
+In the Deep Seam with all four companions awake, zero points and the Chapel objective, test 150% text at 480×280 and 540×250 with 59px side and 34px bottom cutouts. Drag upward from 30px above stick center. Verify movement, no character panel and unchanged Split stone directions during recruitment. Next check the poison warning against the moving thumb on physical phones.
+
 Short landscape training · codex/short-training on c8007496 · 2026-12-26 UTC
 
 On II South East Cleared with unspent points, test 460×270 and 540×250 with side cutouts. Tap the portrait and the training line separately and check the receiving button. Both open Macar. The protected browser smoke test also checks five living companions, HP, stamina and Strike. Next verify on physical phones and inspect poison warnings beside the moving stick. Leave opening geometry with #1342.
