@@ -46,21 +46,27 @@
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes){
-      meshes=[];
+      meshes={parts:[],ray:null,depth:Infinity};
       openingAimMeshes.set(body,meshes);
     }
+    // Nearby prompts and Use often query the same settled geometry and ray.
+    const ray=meshes.ray;
+    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+        ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return meshes.depth;
     // Both detail levels must agree. A miss in the cheaper mesh cannot
     // become a hit by drawing the other detail, so defer that cold work.
     let depth=0;
     for(let i=0;i<2;i++){
-      const parts=meshes[i]||(meshes[i]=figures.draw({...body},body.z,time,true,body.yaw,i===0));
+      const parts=meshes.parts[i]||(meshes.parts[i]=figures.draw({...body},body.z,time,true,body.yaw,i===0));
       if(!parts)return Infinity;
       let nearest=Infinity;
       for(const part of parts)nearest=Math.min(nearest,
         rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
-      if(nearest===Infinity)return Infinity;
       depth=Math.max(depth,nearest);
+      if(nearest===Infinity)break;
     }
+    meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
+    meshes.depth=depth;
     return depth;
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
