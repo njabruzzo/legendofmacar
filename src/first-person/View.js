@@ -1336,6 +1336,20 @@
         shadow(across(-.30),a.z+.027,k*.14,k*.12);
         card(a.art,a,a.z-.044,k,k,guarded?[.74,.78,.86]:1.08);
         if(!guarded)card('glare',across(.21),a.z+k*.51,k*.30,k*.30,.62,.012);
+      }else if(a.act==='anvil'){
+        const guarded=g.interactionGuarded(a.act,a.ix);
+        // The foot is 20 rows above the bottom of the 200 × 193 painting.
+        const base=a.z-k*20/193;
+        shadow(a,a.z+.025,k*.74,k*.32);
+        card(a.art,a,base,k,k,guarded?[.78,.8,.86]:1.04);
+        if(!guarded){
+          // The two turquoise stones share a vertical axis at column 92.
+          const gem={x:a.x-cs*k*.04,y:a.y-sn*k*.04};
+          const shine=quiet?1:1+.12*Math.sin(t*2);
+          for(const [row,size] of [[102,.31],[53,.21]]){
+            card('glare',gem,base+k*(row/193-size/2),k*size,k*size,[.52,1.26*shine,1.6*shine],.012);
+          }
+        }
       }else if(a.act==='trap'){
         const at=(x,y)=>[a.x+x,a.y+y,a.z+.038];
         quad('iron',at(-.66,.66),at(.66,.66),at(.66,-.66),at(-.66,-.66),[1.26,.49,.32]);
@@ -1350,9 +1364,7 @@
         if(a.act==='door')card('attack',a,a.z-.3,3.2,3.4,.91,-.03);
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
-        // The Holy Anvil painting has 20 transparent rows below its foot.
-        const inset=a.art==='holyAnvil'?k*20/193:.044;
-        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-inset,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }

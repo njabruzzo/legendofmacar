@@ -30,6 +30,7 @@
   // Local endpoints, wall offset and half-width of the exposed oak face.
   const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
   const useAngle=.67,useReach=2.7;
+  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1921,8 +1922,7 @@
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
-      if((best?.act==='eggs'||best?.act==='tooth'||best?.act==='hammer')&&
-          lateral&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)&&!this.approach()){
         const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};

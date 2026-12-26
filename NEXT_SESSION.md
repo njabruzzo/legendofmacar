@@ -1,3 +1,7 @@
+Deep halls · codex/deep-halls on 5afc87e6 · 2026-12-26 UTC
+
+Aiming down at a distant barrel protects nearby chests, the Holy Anvil and both rite actions. Cleared Anvil gems glint with a static reduced-motion option. DragonCaskAim, ThroneCaskAim and AnvilLight cover these changes. Standalone seeded IX–X tested at 320 touch and 960 keyboard. Check physical device visibility and full natural progression next. Chief retains #1342.
+
 Barrel forges · codex/forge-barrels on c39bf5ca · 2026-12-26 UTC
 
 Field crafting now offers Search barrels on I and Search barrel on IV. The action uses the existing room roll. Feedback, draught clues and recipe counts stay in the panel. ForgeBarrel covers both rewards, stale actions and reload. Tested standalone touch emulation 320×568 and 568×320 and keyboard 960×720. Check physical phones and crafting layout with enlarged text next. Chief retains #1342.
