@@ -1068,11 +1068,14 @@
   }
   // The Device elemental has a mineral drive set between two piston arms.
   // Its wrists part for the bolt and swing across the body for a Sweep.
-  function deviceGuard(at,facets,cast,gait,coil,strike,hit,fall){
+  function deviceGuard(at,facets,cast,gait,coil,strike,hit,fall,near){
     const rock=[1.39,1.24,1.04],edge=[1.12,1.25,1.32],brass=[1.51,.97,.46];
     const shadow=[.42,.48,.56],light=(1-fall)*(1+(cast?coil:0));
     const ice=[.14,.18+1.68*light,.22+2.54*light];
     const wind=cast?0:coil,swing=cast?0:strike,open=cast?coil+strike:0;
+    // At close range pull the fists in as the Sweep winds up, then
+    // shorten and lift the crossing stroke. Keep the contact on the knuckles.
+    const tuck=Math.min(1,near*2)*Math.min(1,3*(wind+swing));
     const rise=Math.abs(gait)*.38-.06*wind-.035*swing-.04*hit;
     const f=.073*swing-.057*wind-.063*hit;
     const h=.62+rise;
@@ -1110,9 +1113,10 @@
         [side*.113,f+.049,h+.28]]);
       const lead=side===1;
       const shoulder=side*.254,elbow=side*(.315+.049*open+.055*fall);
-      const wrist=elbow+side*(.074*open-.073*wind)-(lead ? .413*swing:0);
-      const y=f+.094-step+(lead ? .344*swing+.105*wind:-.112*swing);
-      const z=h-.292+.287*open+(lead ? .32*wind+.24*swing:.065*wind);
+      const brace=.073*tuck*(lead?1-swing:1);
+      const wrist=elbow+side*(.074*open-.073*wind-brace)-(lead ? (.413-.046*tuck)*swing:0);
+      const y=f+.094-step+(lead ? (.344-.092*tuck)*swing+(.105-.05*tuck)*wind:-.112*swing);
+      const z=h-.292+.287*open+(lead ? .32*wind+(.24+.09*near)*swing:.065*wind);
       facets('basalt',shadow,[[elbow,f,h-.222],[elbow,f,h-.104,.083,.083],
         [shoulder,f,h+.066,.099,.11],[shoulder,f,h+.157]],6);
       facets('basalt',edge,[[shoulder,f,h-.051],[shoulder,f,h+.045,.153,.15],
@@ -1168,7 +1172,10 @@
         prev=ring;
       }
     }
-    if(m.key==='earthElemental12')return deviceGuard(at,facets,m.casting,gait,coil,strike,hit,fall);
+    if(m.key==='earthElemental12'){
+      const near=m.attack==='Sweep'&&!m.casting&&!fall?clamp(2-range,0,1.4):0;
+      return deviceGuard(at,facets,m.casting,gait,coil,strike,hit,fall,near);
+    }
     const f=.13*strike-.09*coil-.07*hit;
     const h=.52-.09*coil-.045*strike+Math.abs(gait)*.36;
     facets('basalt',slate,[[0,0,h-.34],[0,f,h-.17,.29,.26],[0,f,h,.33,.29],

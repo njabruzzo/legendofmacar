@@ -1,3 +1,7 @@
+Close Device Sweep · codex/visible-device-sweep on cdb34786 · 2026-12-26 UTC
+
+The Device draws its fists inward on close Sweeps, lifting contact above the portrait controls. DeviceView projects the parry flash at 1.5 m. The knuckles briefly cross the core, leaving the visor clear. Check free movement and hardware pacing in close combat. No simulation changes.
+
 Crystal and plate aim · codex/crystal-plate on 18d47100 · 2026-12-26 UTC
 
 Aiming down at visible distant shards in a cleared room no longer rolls Disarm on an off-axis plate. CrystalPlateAim checks Widow’s Walk and Xorn West, deliberate steam, level assist and nearby Sound the stone. Keep the opening work in #1342 separate. Next check physical touch and rear-camera transitions on the approach to the shards.
