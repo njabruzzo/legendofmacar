@@ -1066,16 +1066,84 @@
     const [x,y]=ogreRoute[i-1],[u,v]=ogreRoute[i];
     return {x:x+(u-x)*f,y:y+(v-y)*f};
   }
-  // Stone Hall burrower. Each row is a horizontal cross-section in fractions
+  // The Device elemental has a mineral drive set between two piston arms.
+  // Its wrists part for the bolt and swing across the body for a Sweep.
+  function deviceGuard(at,facets,cast,gait,coil,strike,hit,fall){
+    const rock=[1.39,1.24,1.04],edge=[1.12,1.25,1.32],brass=[1.51,.97,.46];
+    const shadow=[.42,.48,.56],light=(1-fall)*(1+(cast?coil:0));
+    const ice=[.14,.18+1.68*light,.22+2.54*light];
+    const wind=cast?0:coil,swing=cast?0:strike,open=cast?coil+strike:0;
+    const rise=Math.abs(gait)*.38-.06*wind-.035*swing-.04*hit;
+    const f=.073*swing-.057*wind-.063*hit;
+    const h=.62+rise;
+    // The chamfered waist turns inside the wider cuirass.
+    facets('basalt',shadow,[[0,0,.25],[0,0,h-.21,.15,.113],[0,f,h,.13,.105],[0,f,h+.1]],8);
+    facets('gold',brass,[[0,0,h-.26],[0,0,h-.24,.159,.13],[0,0,h-.201,.16,.13],[0,0,h-.19]],8);
+    facets('basalt',rock,[[0,0,h-.215],[0,f,h-.12,.163,.132],
+      [0,f,h+.089,.252,.16],[0,f,h+.16,.19,.11],[0,f,h+.19]],8);
+    // A dark socket keeps the cyan crystal visible against the brass bezel.
+    const hub=f+.153;
+    facets('gold',brass,[[0,hub,h-.145],[0,hub,h,.144,.05],[0,hub,h+.145]]);
+    facets('basalt',shadow,[[0,hub+.021,h-.113],[0,hub+.021,h,.11,.05],[0,hub+.021,h+.115]]);
+    // Cut a cool outer bevel around the brighter inner shard. The centre
+    // whitens as the wrists open, then extinguishes with the visor.
+    facets('plain',[.06,.12+.48*light,.19+1.01*light],
+      [[0,hub+.046,h-.095],[0,hub+.046,h,.078,.048],[0,hub+.046,h+.095]]);
+    facets('plain',ice,[[0,hub+.067,h-.074],[0,hub+.067,h,.048,.04],[0,hub+.067,h+.074]]);
+    facets('plain',[.11+light,.16+1.85*light,.2+2.6*light],
+      [[0,hub+.1,h-.048],[0,hub+.1,h,.018,.012],[0,hub+.1,h+.048]]);
+    // Recessed visor under a terraced crown.
+    facets('basalt',shadow,[[0,f,h+.102],[0,f,h+.174,.096,.116],[0,f,h+.292,.098,.113],[0,f,h+.33]],6);
+    facets('basalt',edge,[[0,f,h+.236],[0,f,h+.253,.135,.163],
+      [0,f,h+.316,.108,.118],[0,f-.04,h+.369]],8);
+    let contact;
+    for(const side of [-1,1]){
+      const x=side*.111,step=side*gait,lift=Math.max(0,step);
+      const toe=x*(1+fall);
+      facets('basalt',rock,[[toe,step+.047,lift],[toe,step+.047,lift+.009,.113,.15],
+        [toe,step,lift+.148,.093,.097],[x,step*.5,h-.305,.086,.088],[x,0,h-.146]],6);
+      facets('iron',edge,[[toe,step,lift+.082],[toe,step+.021,lift+.122,.107,.106],
+        [x,step*.5,h-.329,.087,.092],[x,step*.5,h-.285]],6);
+      facets('plain',ice,[[side*.012,f+.125,h+.218],[side*.052,f+.109,h+.233,.034,.018],
+        [side*.093,f+.076,h+.246]]);
+      facets('gold',brass,[[side*.065,f+.089,h+.121],[side*.106,f+.076,h+.202,.037,.055],
+        [side*.113,f+.049,h+.28]]);
+      const lead=side===1;
+      const shoulder=side*.254,elbow=side*(.315+.049*open+.055*fall);
+      const wrist=elbow+side*(.074*open-.073*wind)-(lead ? .413*swing:0);
+      const y=f+.094-step+(lead ? .344*swing+.105*wind:-.112*swing);
+      const z=h-.292+.287*open+(lead ? .32*wind+.24*swing:.065*wind);
+      facets('basalt',shadow,[[elbow,f,h-.222],[elbow,f,h-.104,.083,.083],
+        [shoulder,f,h+.066,.099,.11],[shoulder,f,h+.157]],6);
+      facets('basalt',edge,[[shoulder,f,h-.051],[shoulder,f,h+.045,.153,.15],
+        [shoulder,f,h+.16,.155,.142],[side*.29,f-.06,h+.262]],6);
+      facets('gold',brass,[[shoulder,f,h+.092],[shoulder,f,h+.111,.16,.15],
+        [shoulder,f,h+.133,.16,.15],[shoulder,f,h+.153]],6);
+      facets('iron',edge,[[elbow,f,h-.206],[elbow,f,h-.122,.071,.073],
+        [(elbow+wrist)*.5,(f+y)*.5,Math.min(h-.122,z+.061)-.055,.075,.077],
+        [wrist,y,z+.061,.095,.091],[wrist,y,z]],6);
+      facets('basalt',rock,[[wrist,y,z-.121],[wrist,y,z-.068,.122,.123],
+        [wrist,y,z+.086,.116,.114],[wrist,y,z+.123]],6);
+      for(const k of [-1,0,1]){
+        const a=wrist+k*.055;
+        facets('gold',brass,[[a,y+.082,z-.076],[a,y+.107,z,.036,.035],[a,y+.082,z+.062]]);
+      }
+      if(lead)contact=at(wrist,y+.142,z);
+    }
+    const [x,y,z]=cast?at(0,hub+.12,h):contact;
+    return {x,y,z};
+  }
+  // Each row is a horizontal cross-section in fractions
   // of the actor's height: centre (side, forward, up), half width and depth.
-  function emberShell(m,z,yaw,quad,triangle,camera,gait,coil,strike,hit,fall=0){
+  function mineralBody(m,z,yaw,quad,triangle,camera,gait,coil,strike,hit,fall=0){
     const c=Math.cos(yaw),s=Math.sin(yaw),H=m.size;
     // An older cached Stonework can still close a cap with a folded quad.
     const cap=triangle||((key,a,b,tip,tint,u,v)=>quad(key,a,b,tip,tip,tint,u,v));
     // Keep the nearest claws out of the crouching camera. Compress only
     // the near half along the sightline, leaving height and width intact.
     const range=camera?dist(m,camera):Infinity;
-    const squeeze=clamp(1-(range-.14)/(.77*H),0,1);
+    // Let the arms spread to their resting width once below crouch height.
+    const squeeze=clamp(1-(range-.14)/(.77*H),0,1)*clamp((1-fall)*5,0,1);
     const nx=squeeze?(camera.x-m.x)/(range||1):0,ny=squeeze?(camera.y-m.y)/(range||1):0;
     function at(x,y,h){
       const dx=H*(c*x+s*y),dy=H*(s*x-c*y);
@@ -1100,6 +1168,7 @@
         prev=ring;
       }
     }
+    if(m.key==='earthElemental12')return deviceGuard(at,facets,m.casting,gait,coil,strike,hit,fall);
     const f=.13*strike-.09*coil-.07*hit;
     const h=.52-.09*coil-.045*strike+Math.abs(gait)*.36;
     facets('basalt',slate,[[0,0,h-.34],[0,f,h-.17,.29,.26],[0,f,h,.33,.29],
@@ -2281,8 +2350,9 @@
       const beast=animal(m,z);
       shadow(beast?.stance||m,z,m.size*(.66+u*.17),m.size*(.43+u*.19));
       if(beast||miniature(m,z,m.yaw??0))continue;
-      if(m.key==='xorn'&&m.art==='hulk'&&style!=='Painted')
-        emberShell(m,floor,m.yaw??0,quad,triangle,null,0,0,0,0,fall/(Math.PI*.5));
+      if((m.key==='xorn'&&m.art==='hulk'||m.key==='earthElemental12'&&m.art==='stone')&&style!=='Painted')
+        mineralBody(m,floor,m.yaw??0,quad,triangle,
+          m.key==='earthElemental12'?camera:null,0,0,0,0,fall/(Math.PI*.5));
       else if(rigged(m))fighter(m,floor,fall);
       else pose(m,z,0,1,1,{x:0,y:0},[.78,.68,.64],fall);
     }
@@ -2313,9 +2383,10 @@
       shadow(stance,z+.032,size*.57,size*.28);
       let proceduralContact,castingHand,paintedGiant=false;
       if(!modeled){
-        if(m.key==='xorn'&&m.art==='hulk'&&style!=='Painted'){
-          proceduralContact=emberShell(m,z,m.yaw??Math.atan2(dx,-dy),quad,triangle,camera,
+        if((m.key==='xorn'&&m.art==='hulk'||m.key==='earthElemental12'&&m.art==='stone')&&style!=='Painted'){
+          proceduralContact=mineralBody(m,z,m.yaw??Math.atan2(dx,-dy),quad,triangle,camera,
             fighterGait(m,quiet),quiet?0:coil,quiet?0:impact,hit);
+          if(m.casting)castingHand=proceduralContact;
         }else if(rigged(m)){
           proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
