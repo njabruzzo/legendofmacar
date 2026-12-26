@@ -1,3 +1,7 @@
+Candle approaches · codex/throne-candles on f896f927 · 2026-12-26 UTC
+
+Sighting a distant candle downward protects relics, altar, ruby doors and seals while keeping level shortcuts. Restored guards retain their warnings around barrels and candles. LateCandle, CandleDoor and CandlePanel cover the cases. Seeded VIII–X through victory passed at 320 touch and 960 keyboard in standalone Chromium. Check physical phones and natural campaign transitions next. Chief retains #1342.
+
 Deep halls · codex/deep-halls on 5afc87e6 · 2026-12-26 UTC
 
 Aiming down at a distant barrel protects nearby chests, the Holy Anvil and both rite actions. Cleared Anvil gems glint with a static reduced-motion option. DragonCaskAim, ThroneCaskAim and AnvilLight cover these changes. Standalone seeded IX–X tested at 320 touch and 960 keyboard. Check physical device visibility and full natural progression next. Chief retains #1342.
