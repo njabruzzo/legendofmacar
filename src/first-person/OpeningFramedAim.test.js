@@ -732,3 +732,29 @@ test('Opening rubble seam cannot awaken an off-ray brother',()=>{
     assert.equal(restored.allies,0,label);assert.equal(restored.s.xp,xp,label);
   }
 });
+
+
+test('Opening approach names the visible distant brother at rubble seams',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const [rear,x,yaw,pitch] of [
+    [true,36.25,-1.52234941723+.009,-.14444157837],
+    [true,36.25,-1.52234941723+.010,-.14444157837],
+    [true,36.25,-1.52234941723+.019,-.14444157837+.010],
+    [true,36.25,-1.52234941723+.020,-.14444157837+.010],
+    [false,35.65,-1.51160628787+.014,-.17593962545-.020]
+  ]){
+    const g=fresh();g.openingView=false;g.behindMacar=rear;
+    Object.assign(g.p,{x,y:63.05});
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{sneak:true});
+    g.face(yaw-g.p.yaw,pitch-g.p.pitch);
+    const xp=g.s.xp,label=[rear,x,yaw,pitch].join(',');
+    let hint;
+    assert.equal(g.nearby(body=>{hint=body;}),null,label);
+    assert.equal(hint?.act,'pordoom',label);
+    g.command('use');
+    assert.equal(g.allies,0,label);assert.equal(g.s.xp,xp,label);
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+    assert.equal(restored.allies,0,label);assert.equal(restored.s.xp,xp,label);
+  }
+});

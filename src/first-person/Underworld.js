@@ -2165,6 +2165,7 @@
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
       let beyondAngle=Infinity,distant=null,direct=null,aimedPlate=null;
+      let visibleDistantKin=null;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
@@ -2202,6 +2203,9 @@
         // An opaque knee rock also vetoes the wider proximity fallback.
         if(aimedKin===blockedKinAim)return null;
         if(aimedKin?.act==='candle')return aimedKin;
+        // Preserve the actual visible identity for approach text only.
+        // The existing reach and action precedence below remain unchanged.
+        if(aimedKin&&dist(p,aimedKin)>kinAwakeningReach)visibleDistantKin=aimedKin;
         // When the visible brother is out of reach, a centre hint must
         // not turn that look into an assisted awakening of another brother.
         const assistedAwakening=aimedKin&&best?.dormant&&
@@ -2223,7 +2227,7 @@
           const candle=this.candleInReach(o=>Math.abs(angle(bearing(p,o)-p.yaw))+1e-9<beyondAngle);
           if(candle)return candle;
         }
-        onDistantKin?.(distant);
+        onDistantKin?.(visibleDistantKin||distant);
         return null;
       }
       // A nearby brother or seal beside Macar can yield to a direct
@@ -2314,17 +2318,24 @@
       // A chest within arm's reach should wait while Macar sights a charged bowl.
       if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
           !this.interactionGuarded('chest')&&!this.approach())return null;
+      // Only a downward look at the visible pick should defer a shortcut.
+      // Searching the room removes its card and restores normal proximity use.
+      const aimedDistantPick=()=>{
+        const tools=this.area.tools;
+        return tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
+          this.sightsStone(tools,error(tools),0,.96);
+      };
       // Include the outer rubble and the exposed lid at every dig stage.
-      if(best?.act==='dig'&&diff>=.15&&aimedDistantCrystal()&&
+      if(best?.act==='dig'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
       if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
           !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtSolid(best,diff,.59,1))return null;
       // Keep the Holy Hammer and field forge selectable across their full
-      // painted cards. A downward look past them can land on distant shards
-      // or a charged fire instead. Preserve direct and level shortcuts.
+      // painted cards. A downward look past them can land on distant shards,
+      // tools or a charged fire. Preserve direct and level shortcuts.
       const questTarget=()=>{
         if((best.act!=='hammer'&&best.act!=='forge')||diff<.15||p.pitch>=-.02||
-            !(aimedDistantCrystal()||this.area.props.some(distantBowl))||
+            !(aimedDistantCrystal()||aimedDistantPick()||this.area.props.some(distantBowl))||
             this.interactionGuarded(best.act)||this.approach())return best;
         const d=dist(p,best);
         if(!lateral||d*Math.sin(diff)>best.h/2)return null;
@@ -2336,7 +2347,7 @@
           !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&
             this.canReachProp(o)&&this.lookingIntoCask(o))&&!this.approach())return null;
       // Test only when the seal would win. Nearby clues keep their priority.
-      const pastSeal=()=>best.act==='panel'&&diff>=.15&&aimedDistantCrystal()&&
+      const pastSeal=()=>best.act==='panel'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
         !this.interactionGuarded('panel')&&!this.approach();
       if(diff<useAngle&&!best.dormant){
         if(pastSeal())return null;
@@ -2450,12 +2461,7 @@
         if(!this.interactionGuarded('panel')){
           const crystal=this.crystalInReach(aimed);
           if(crystal)return crystal;
-          // The painted pick stands on a one-metre card. Looking above
-          // or below it should still allow the nearby seal shortcut.
-          const tools=this.area.tools;
-          const pick=tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
-            this.sightsStone(tools,error(tools),0,.96);
-          if((pick||aimedBeyondReach())&&!this.approach())return null;
+          if(aimedBeyondReach()&&!this.approach())return null;
         }
         return secretFallback();
       }

@@ -1326,7 +1326,9 @@ dialog.speech{width:min(570px,94vw)}
 }
 @media (orientation:landscape) and (min-width:540px) and (max-height:580px){
   .battle.giant.touch #party{top:max(154px,30vh)}
-  /* Keep the search button off the center of the tool pile. */
+}
+@media (orientation:landscape) and ((min-width:540px) or ((min-width:480px) and (min-height:280px))) and (max-height:580px){
+  /* Keep the search button clear of both the tool pile and the sneak hint. */
   .touch #prompt:has(> .tool-search:only-child){
     top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 41px);
     transform:translateX(min(92px + 11.5vw - 50%,50vw - 100% - env(safe-area-inset-right) - 12px))
@@ -1621,4 +1623,18 @@ dialog.speech{width:min(570px,94vw)}
       padding:3px 32px 3px 8px;line-height:1.2
     }
   }
+}
+
+/* Leave the altar sockets visible while the hammer is ready. */
+@media (min-width:800px) and (min-height:500px) and (min-aspect-ratio:4/3){
+  #game:not(.battle,.touch) #prompt:has(> .rite-smash:only-child){
+    top:auto;bottom:72%;max-width:33vw
+  }
+  #prompt > .rite-smash:only-child{font-size:clamp(16px,1.6vw,24px);padding-inline:.7em}
+}
+@media (orientation:landscape){
+  #game.touch:not(.battle) #prompt:has(> .rite-smash:only-child){
+    left:auto;right:max(var(--edge),env(safe-area-inset-right) + 14px);transform:none;top:50%;bottom:auto
+  }
+  #game.touch #prompt > .rite-smash:only-child{font-size:14px;min-height:44px;padding:0 1em}
 }
