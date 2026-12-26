@@ -108,3 +108,34 @@ for(const [floor,ix,x,y,yaw,shortcut] of [
     assert.equal(g.nearby()?.act,shortcut,'A searched pick no longer blocks the shortcut');
   });
 }
+
+for(const coarse of [false,true])for(const yaw of [-.16,.16]){
+  test('Search the exposed '+(yaw<0?'timber':'pick handle')+' before the rear seal, touch='+coarse,async()=>{
+    const {game:g,frame,listeners,elements:{prompt}}=await boot({coarse});
+    g.floor.lever=true;
+    g.travel(2);
+    const ix=9;
+    g.s.ix=ix;
+    g.refresh();
+    Object.assign(g.p,{x:68.71,y:47.44});
+    for(const [turn,pitch,expected] of [
+      [.20,-.503,'panel'],[yaw,-.31,'panel'],[.14,-.503,'tools'],[yaw,-.503,'tools']
+    ]){
+      Object.assign(g.p,{yaw:turn,pitch});
+      assert.equal(g.nearby()?.act,expected,[turn,pitch].join(','));
+    }
+    frame(80);
+    assert.match(prompt.innerHTML,/Search tools/);
+    const xp=g.s.xp;
+    g.roll=()=>20;
+    if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+    else listeners.keydown({key:'e',preventDefault(){}});
+    assert(g.floor.searched.includes(ix));
+    g.s=JSON.parse(JSON.stringify(g.s));
+    g.reload();
+    assert(g.floor.searched.includes(ix));
+    assert.equal(g.s.xp,xp);
+    assert(!g.floor.open[ix]);
+    assert.equal(g.nearby()?.act,'panel');
+  });
+}

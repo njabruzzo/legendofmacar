@@ -1775,6 +1775,16 @@
       const slope=Math.tan(this.p.pitch);
       return {height:this.eyeZ+distance*slope,slope};
     }
+    aimedAtPickEdge(tools){
+      // Metres across the 1.14 m rubble billboard, positive to the right.
+      // Only the exposed timber, angled shaft and head extend the normal
+      // assist. Leave the gaps and low rubble to the proximity shortcut.
+      const d=dist(this.p,tools),turn=this.p.yaw-bearing(this.p,tools);
+      const x=d*Math.sin(turn),z=this.sightAt(d*Math.cos(turn)).height-this.area.z;
+      return x>=-.32&&x<=-.18&&z>=.43&&z<=.58||
+        z>=.43&&z<=.55&&Math.abs(x-(.283+.55*(z-.48)))<=.02||
+        x>=.30&&x<=.37&&z>=.55&&z<=.61;
+    }
     aimedAtBowl(fire,offset){
       const d=dist(this.p,fire);
       if(d*Math.sin(offset)>fire.r)return false;
@@ -2142,7 +2152,9 @@
         const pastSupply=(o,radius)=>!best&&p.pitch<-.02&&error(o)>=.15&&
           dist(p,o)*Math.sin(error(o))>radius&&!this.hostile(this.room)&&aimedDistantCrystal();
         const tools=this.area.tools;
-        if(tools&&this.canReachProp(tools)&&aimed(tools)){
+        if(tools&&this.canReachProp(tools)&&(aimed(tools)||
+            best?.act==='panel'&&!lateral&&p.pitch<-.02&&
+            !this.interactionGuarded('panel')&&this.aimedAtPickEdge(tools))){
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
