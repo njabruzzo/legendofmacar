@@ -255,6 +255,26 @@
           return [id];
         });
       }
+      // Earlier saves put the prisoner in the Ogre Cave combat roster.
+      // Preserve partial guard groups. A lone prisoner means the guards fell.
+      if(n===4){
+        const cave=maps[n].find(r=>r.id==='ogre-cave');
+        const group=cave&&floor.foes?.[cave.ix];
+        if(Array.isArray(group)&&group.length){
+          const guards=group.filter(m=>{
+            const key=typeof m?.key==='string'?m.key.trim():'';
+            if(key)return key!=='ogress';
+            return !(m?.name==='Ogress'&&typeof m.art==='string'&&m.art.trim()===C.art.ogress);
+          });
+          if(guards.length!==group.length){
+            floor.foes[cave.ix]=guards;
+            if(!guards.length){
+              if(!Array.isArray(floor.cleared))floor.cleared=[];
+              if(!floor.cleared.includes(cave.ix))floor.cleared.push(cave.ix);
+            }
+          }
+        }
+      }
       if(n===1)continue;
       // The saved roster still includes pending deaths until cleanup awards
       // the kill. Identify bosses and escorts by campaign key, never HP.
