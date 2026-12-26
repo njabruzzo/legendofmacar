@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Search tools on short phones
+
+At 480×280 with 150% text and 59px side and 34px bottom insets, Search tools started 52px left of the reticle and overlapped Moving quietly by 3px. The label now scales with landscape width, keeps its rightward offset and reserves room for the hint. The pick-target check now includes the real pre-search tip at short heights.
+
 ## Vault label and stick overlap
 
 At 480×280 with 150% text and a 34px bottom inset, Loot the secret vault occupied two lines and covered the reticle by 44px. At 640px wide, part of the stick could activate the seal or vault. Single loot and seal buttons now use compact type on narrow or very short screens and move right only when their left edge would crowd a stick held at 22% of the width. Test with node tools/pick-target.js.

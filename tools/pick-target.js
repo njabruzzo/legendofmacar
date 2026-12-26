@@ -74,8 +74,9 @@ async function check(){
     assert.match(seal.elements.prompt.innerHTML,/Press the glowing seal/);
     for(const hud of [elements,vault,barrel,chest,seal.elements]){
       assert.match(hud.hint.innerHTML,/Moving quietly/);
-      const sizes=[[640,381],[640,390],[640,400]];
-      if(hud!==elements)sizes.push([480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],[640,320],[778,320],[640,380],[844,390]);
+      const sizes=[[480,280],[480,381],[520,320],[568,320],[639,381],[640,280],[640,319],
+        [640,320],[640,360],[640,380],[640,381],[640,390],[640,400],[778,320],[844,390]];
+      if(hud===elements)sizes.push([540,250],[640,270],[640,279]);
       for(const [width,height] of sizes){
         await page.setViewportSize({width,height});
         const gaps=await page.evaluate(({prompt,classes,tip,actions})=>{
@@ -83,7 +84,8 @@ async function check(){
           document.querySelector('#game').className=classes;
           document.querySelector('#prompt').innerHTML=prompt;
           const button=document.querySelector('#prompt button'),hint=document.querySelector('#hint');
-          hint.textContent=innerHeight<=380?'':tip;
+          const tools=button.classList.contains('tool-search');
+          hint.textContent=!tools&&innerHeight<=380?'':tip;
           for(const el of [button,hint]){
             el.style.fontSize='';
             el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)*1.5+'px';
@@ -94,13 +96,16 @@ async function check(){
           const r=button.getBoundingClientRect(),x=r.left+r.width/2;
           const pad=stick.getBoundingClientRect();
           const rim=document.elementFromPoint(pad.right-1,pad.top+pad.height/2);
-          return {above:r.top-document.querySelector('#reticle').getBoundingClientRect().bottom,
+          return {pick:r.left-innerWidth/2,above:r.top-document.querySelector('#reticle').getBoundingClientRect().bottom,
             below:(hint.textContent?hint:document.querySelector('#actions')).getBoundingClientRect().top-r.bottom,
             height:r.height,stick:r.left-pad.right,rimClear:!button.contains(rim),
             edge:innerWidth-r.right,
             tappable:[r.top+r.height/2,r.bottom-1].every(y=>button.contains(document.elementFromPoint(x,y)))};
         },{prompt:hud.prompt.innerHTML,classes:hud.game.className,tip:hud.hint.innerHTML,actions:hud.actions.innerHTML});
-        assert(gaps.above>=1&&gaps.below>=1&&gaps.height>=44&&gaps.edge>=59&&gaps.tappable&&gaps.rimClear&&gaps.stick>=8,
+        // Tools sit beside the pick. Keep the full central 160px clear when space allows.
+        if(hud===elements)assert(gaps.pick>=(width>=640?80:16),'Pick obscured at '+width+'×'+height);
+        const clear=gaps.above>=1||(hud===elements&&height<=380);
+        assert(clear&&gaps.below>=1&&gaps.height>=44&&gaps.edge>=59&&gaps.tappable&&gaps.rimClear&&gaps.stick>=8,
           hud.prompt.innerHTML+' at '+width+'×'+height+'px '+JSON.stringify(gaps));
       }
     }
