@@ -42,12 +42,39 @@
     }
     return nearest;
   }
+  // Bounds come from the actual settled Float32 vertices, not the authored pose.
+  // Pad each slab for rounding at grazing rays; invalid geometry falls back to tracing.
+  function settledMeshBounds(parts){
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(const {data} of parts)for(let i=0;i<data.length;i+=8)for(let axis=0;axis<3;axis++){
+      const v=data[i+axis];
+      if(!Number.isFinite(v))return null;
+      lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);
+    }
+    return {lo,hi};
+  }
+  function missesSettledBounds(bounds,x,y,z,dx,dy,dz){
+    if(!bounds)return false;
+    if(bounds.lo[0]===Infinity)return true;
+    let enter=0,exit=Infinity;
+    const origins=[x,y,z],directions=[dx,dy,dz];
+    for(let axis=0;axis<3;axis++){
+      const o=origins[axis],d=directions[axis];
+      const pad=1e-6*Math.max(1,Math.abs(bounds.lo[axis]),Math.abs(bounds.hi[axis]));
+      const lo=bounds.lo[axis]-pad,hi=bounds.hi[axis]+pad;
+      if(d===0){if(o<lo||o>hi)return true;continue;}
+      const a=(lo-o)/d,b=(hi-o)/d;
+      enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+      if(enter>exit)return true;
+    }
+    return false;
+  }
   function openingBodyDepth(body,time,eye,z,dx,dy,dz){
     const figures=root.MacarFigures;
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes){
-      meshes={parts:[],ray:null,depth:Infinity};
+      meshes={parts:[],bounds:[],ray:null,depth:Infinity};
       openingAimMeshes.set(body,meshes);
     }
     // Nearby prompts and Use often query the same settled geometry and ray.
@@ -58,11 +85,17 @@
     // become a hit by drawing the other detail, so defer that cold work.
     let depth=0;
     for(let i=0;i<2;i++){
-      const parts=meshes.parts[i]||(meshes.parts[i]=figures.draw({...body},body.z,time,true,body.yaw,i===0));
-      if(!parts)return Infinity;
+      let parts=meshes.parts[i];
+      if(!parts){
+        parts=figures.draw({...body},body.z,time,true,body.yaw,i===0);
+        if(!parts)return Infinity;
+        meshes.parts[i]=parts;
+        meshes.bounds[i]=settledMeshBounds(parts);
+      }
       let nearest=Infinity;
-      for(const part of parts)nearest=Math.min(nearest,
-        rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+      if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
+        for(const part of parts)nearest=Math.min(nearest,
+          rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
       depth=Math.max(depth,nearest);
       if(nearest===Infinity)break;
     }

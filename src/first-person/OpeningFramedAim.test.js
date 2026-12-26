@@ -456,3 +456,33 @@ test('Unframed distant Orbo limb cannot awaken nearby Pordum',()=>{
   assert.equal(g.s.xp,xp);
   assert(!g.s.party[1].up);
 });
+
+test('Warm turned-away aim skips mesh reads but a grazing limb remains selectable',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let reads=0;
+  const raw=new Float32Array([
+    .6,-1.6,.05,0,0,0,0,0,
+    .8,-1.6,.05,0,0,0,0,0,
+    .7,-1.6,.65,0,0,0,0,0
+  ]);
+  const data=new Proxy(raw,{get(target,key){
+    if(key==='length')return target.length;
+    reads++;return target[key];
+  }});
+  const body={origin:1,x:0,y:-2,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:Math.PI,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data}];stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),null);
+    const first=reads;assert(first>0);
+    for(let i=1;i<=30;i++){g.p.yaw=Math.PI+i*.001;assert.equal(aim(),null);}
+    assert.equal(reads,first,'warm off-ray queries must not read triangle vertices');
+    g.p.yaw=0;
+    assert.equal(aim(),body);
+    assert(reads>first,'the real limb must still be traced');
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
