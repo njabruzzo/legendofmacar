@@ -1,3 +1,7 @@
+Searched supplies · codex/searched-supplies on f1465c00 · 2026-12-26 UTC
+
+Search either barrel in the Crossing on IV. Both should lose their bands and lids, including after reload. SupplySeal checks recessed geometry and retained buffers. Compare the pair on a physical phone next.
+
 Queen Hall · codex/queen-hall-cask on 5ad76100 · 2026-12-26 UTC
 
 On III aim down at the tall barrel past the altar. Keep the coin until turning to the tooth. CaskRelicAim covers level, guard, near miss and an altar obscuring the same barrel in both cameras. Check touch release on hardware.

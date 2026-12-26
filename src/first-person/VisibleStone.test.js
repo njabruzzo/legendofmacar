@@ -77,7 +77,7 @@ test('First sight builds the same lit stone in any visit order on all ten floors
       const seen=new Set([seal.ix]),before=select(mesh,seen,g);
       assert(before.includes(seal));
       g.floor.searched.push(seal.ix);
-      const after=select(mesh,seen,g),remaining=before.filter(b=>b!==seal);
+      const after=select(mesh,seen,g),remaining=before.filter(b=>!b.seal||b.ix!==seal.ix);
       assert.equal(after.length,remaining.length);
       after.forEach((b,i)=>assert.strictEqual(b,remaining[i]));
       check(seen);
