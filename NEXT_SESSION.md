@@ -1,3 +1,7 @@
+Strongroom fires · codex/strongroom-fire on da862de0 · 2026-12-26 UTC
+
+Looking down at a distant charged bowl now leaves nearby chests closed until a deliberate turn. Full, spent, level and low views keep the shortcut. StrongroomFire covers all eleven rooms with both props. Seeded standalone Chromium 320 touch and 960 keyboard passed walk, draw and loot in all eight Strongrooms. Verify phone performance and unseeded progression next. Chief owns #1342.
+
 Candle approaches · codex/throne-candles on f896f927 · 2026-12-26 UTC
 
 Sighting a distant candle downward protects relics, altar, ruby doors and seals while keeping level shortcuts. Restored guards retain their warnings around barrels and candles. LateCandle, CandleDoor and CandlePanel cover the cases. Seeded VIII–X through victory passed at 320 touch and 960 keyboard in standalone Chromium. Check physical phones and natural campaign transitions next. Chief retains #1342.
