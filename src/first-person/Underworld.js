@@ -71,10 +71,12 @@
   // Pad each slab for rounding at grazing rays; invalid geometry falls back to tracing.
   function settledMeshBounds(parts){
     const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
-    for(const {data} of parts)for(let i=0;i<data.length;i+=8)for(let axis=0;axis<3;axis++){
-      const v=data[i+axis];
-      if(!Number.isFinite(v))return null;
-      lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);
+    for(const {data} of parts)for(let i=0;i<data.length;i+=8){
+      const x=data[i],y=data[i+1],z=data[i+2];
+      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return null;
+      lo[0]=Math.min(lo[0],x);hi[0]=Math.max(hi[0],x);
+      lo[1]=Math.min(lo[1],y);hi[1]=Math.max(hi[1],y);
+      lo[2]=Math.min(lo[2],z);hi[2]=Math.max(hi[2],z);
     }
     // Pad once, when the immutable settled mesh is cached.
     if(lo[0]!==Infinity)for(let axis=0;axis<3;axis++){
@@ -1951,6 +1953,16 @@
       const slope=Math.tan(this.p.pitch);
       return {height:this.eyeZ+distance*slope,slope};
     }
+    aimedAtPickEdge(tools){
+      // Metres across the 1.14 m rubble billboard, positive to the right.
+      // Only the exposed timber, angled shaft and head extend the normal
+      // assist. Leave the gaps and low rubble to the proximity shortcut.
+      const d=dist(this.p,tools),turn=this.p.yaw-bearing(this.p,tools);
+      const x=d*Math.sin(turn),z=this.sightAt(d*Math.cos(turn)).height-this.area.z;
+      return x>=-.32&&x<=-.18&&z>=.43&&z<=.58||
+        z>=.43&&z<=.55&&Math.abs(x-(.283+.55*(z-.48)))<=.02||
+        x>=.30&&x<=.37&&z>=.55&&z<=.61;
+    }
     aimedAtBowl(fire,offset){
       const d=dist(this.p,fire);
       if(d*Math.sin(offset)>fire.r)return false;
@@ -2407,14 +2419,16 @@
           if(best)return glass;
         }
       }
+      // For wider aim stay inside the painted staves, clear of lid and floor.
+      // The collision radius extends beyond the visible rim.
+      const onStaves=o=>{
+        const offset=error(o);
+        return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
+      };
       // Keep the barrel ahead of a rear tooth even if a patrol moves into
-      // view between searches. Stay inside the rim, clear of lid and floor.
+      // view between searches.
       if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
-        const cask=this.area.props.find(o=>{
-          if(o.name!=='Barrel'||!this.canReachProp(o))return false;
-          const offset=error(o);
-          return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
-        });
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&this.canReachProp(o)&&onStaves(o));
         if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
       }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
@@ -2431,16 +2445,26 @@
         // when the reticle passes beside them onto a distant crystal.
         const pastSupply=(o,radius)=>!best&&p.pitch<-.02&&error(o)>=.15&&
           dist(p,o)*Math.sin(error(o))>radius&&!this.hostile(this.room)&&aimedDistantCrystal();
+        const rearSeal=best?.act==='panel'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('panel');
         const tools=this.area.tools;
-        if(tools&&this.canReachProp(tools)&&aimed(tools)){
+        if(tools&&this.canReachProp(tools)&&(aimed(tools)||rearSeal&&this.aimedAtPickEdge(tools))){
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
           if(pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
+        // The seal's jambs and iron collars project .445 m from the wall.
+        // Keep the wider barrel aim clear of that frame even in chase view.
+        const clearOfJamb=()=>{
+          const [nx,ny]=axes[best.d];
+          const chase=this.behindMacar&&this.behindCamera();
+          const eye=chase&&this.rearViewClear(chase)?chase:p;
+          return (eye.x-this.area.x)*nx+(eye.y-this.area.y)*ny<this.area.size-.445;
+        };
         for(const cask of this.area.props){
-          if(cask.name!=='Barrel'||!this.canReachProp(cask)||!aimed(cask))continue;
+          if(cask.name!=='Barrel'||!this.canReachProp(cask)||
+              !(aimed(cask)||rearSeal&&clearOfJamb()&&onStaves(cask)))continue;
           // Keep the patrol alone when looking over or past the barrel.
           if(this.approach()){
             if(best||this.hostile(this.room))return best;

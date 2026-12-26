@@ -1,3 +1,7 @@
+Pick edges · codex/pick-edge on 608611a6 · 2026-12-26 UTC
+
+Run SidePickAim and SupplyAim. On II in South East Cleared, stand at (68.71, 47.44) with pitch −.503. At yaw ±.16 the prompt should search tools, with no seal XP. At +.20 aim up to −.46 for the pick head or back down to −.503 for the gap. Check a spent pile after reload and the guarded seal in the Rusted Worg Pens. Next check rear camera clearance and physical touch while moving.
+
 Grond’s altar · codex/altar-teeth on 5f459b4e · 2026-12-26 UTC
 
 Prepare the altar on X. Each lit socket now holds an electrum tooth. Check seven teeth, reload after the sixth blow, then verify the last tooth disappears with its flame and the ending survives reload. RitualInventory checks every count. Run tools/altar-target.js for the wide keyboard and landscape touch prompts. Check visibility on physical small screens next.
