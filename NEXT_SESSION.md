@@ -1,3 +1,7 @@
+Enlarged Search controls · codex/use-clearance on 1b5ebb1f · 2026-12-26 UTC
+
+Run node tools/pick-target.js with Playwright and Chromium. At 640×381, 390 and 400 with 150% text and a 34px bottom inset, verify Search tools and Search supplies clear the reticle and sneak hint. Next inspect narrow landscape vault wrapping and shorter Search tools layouts. Preserve guarded warnings, the stick target and paired Approach actions.
+
 Short touch loot prompts · codex/quiet-loot on a930de1e · 2026-12-26 UTC
 
 At 480×280 with a bottom inset, hold sneak beside a barrel, chest or open vault. Check that the stick still signals sneak and that each loot button is readable. The spent supply message still takes precedence. Run BarrelApproach and compare 844×390, portrait and keyboard. Next check physical cutouts and larger text.

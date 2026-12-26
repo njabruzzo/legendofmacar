@@ -1162,6 +1162,7 @@
     approachingTarget=!!distantKin;
     lastUseTarget=interact;
     const usable=interact&&!guarded;
+    const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
@@ -1180,6 +1181,7 @@
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
+      lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):
       usable?prompt('use','E',interact.label):'');
     $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     const cue=fieldCue(target);
@@ -1291,7 +1293,6 @@
       set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
       return;
     }
-    const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+

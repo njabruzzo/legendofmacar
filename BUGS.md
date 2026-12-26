@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Enlarged Search buttons above the action bar
+
+With a 34px bottom inset and 150% text at 640×381, Search tools overlapped Moving quietly by 3.09px and Search supplies by 4.8px. The browser check had missed the inset because the CSS uses a fallback in env(). Reserve a line above the action bar for single loot and tool prompts with visible hints on landscape touch screens 640px or wider and 380–580px high. Narrower layouts need separate testing because the vault label can wrap across the reticle.
+
 ## Loot prompts and sneak text
 
 At 480×280 with a 34px bottom inset the crouch hint overlapped Search supplies and Open chest by 15px. Passive movement tips now yield to usable barrels, chests and vaults on short touch landscape screens. Three BarrelApproach cases reproduced the issue on a930de1e and passed with the fix.
