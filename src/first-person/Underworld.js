@@ -2196,7 +2196,11 @@
         // An opaque knee rock also vetoes the wider proximity fallback.
         if(aimedKin===blockedKinAim)return null;
         if(aimedKin?.act==='candle')return aimedKin;
-        if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
+        // When the visible brother is out of reach, a centre hint must
+        // not turn that look into an assisted awakening of another brother.
+        const assistedAwakening=aimedKin&&best?.dormant&&
+          score<=beyondAngle+1e-9&&dist(p,aimedKin)>kinAwakeningReach;
+        if(aimedKin&&(assistedAwakening||!(distant&&distant!==aimedKin&&beyondAngle<.075))){
           // Until exact visible geometry is shared, do not let the approximate
           // envelope override a tightly centred distant brother.
           if(dist(p,aimedKin)<=kinAwakeningReach)return aimedKin;
@@ -2231,13 +2235,15 @@
       // must veto it before the tight-angle shortcut, independent of the
       // ordinary distant-candle prompt's angular and distance thresholds.
       if(best?.dormant&&this.s.n===1&&this.s.ix===0&&p.pitch<-.02&&
-          !this.s.combat&&!this.hostile(this.room)&&!this.approach()&&
-          this.area.props.some(prop=>{
-            if(prop.name!=='Candelabrum_tall')return false;
-            const d=dist(p,prop),offset=error(prop);
-            return d>2.4&&offset<Math.PI/2&&openingStandHit(this,prop,offset)&&
-              this.clearPropRim(prop,d);
-          }))return null;
+          !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+        const stand=this.area.props.find(prop=>{
+          if(prop.name!=='Candelabrum_tall')return false;
+          const d=dist(p,prop),offset=error(prop);
+          return offset<Math.PI/2&&openingStandHit(this,prop,offset)&&
+            this.clearPropRim(prop,d);
+        });
+        if(stand)return this.candleInReach(o=>o===stand);
+      }
       // A downward look at a distant candle should not trigger an assisted action.
       // Keep the level shortcut and let direct aim win.
       if(best&&candleConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&

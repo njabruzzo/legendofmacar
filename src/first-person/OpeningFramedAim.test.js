@@ -689,3 +689,29 @@ test('Opening stand hits override tight centre assist and stand-edge cutoffs',()
     assert.equal(g.s.xp,xp+(recruit?250:0),label);
   }
 });
+
+
+test('Visible distant Pordum and a close candle cannot awaken a different brother',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const [x,y,yaw,pitch,sneak,expected] of [
+    [35.65,63.05,-1.51160628787,-.17593962545,true,'pordoom'],
+    [36.25,63.05,-1.52234941723,-.14444157837,true,'pordoom'],
+    [29.52,58.98,3.24126130608,-.29700766725,false,'candle']
+  ])for(const rear of [false,true]){
+    const g=fresh();g.openingView=false;g.behindMacar=rear;
+    Object.assign(g.p,{x,y});
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{sneak});
+    g.face(yaw-g.p.yaw,pitch-g.p.pitch);
+    const xp=g.s.xp,label=[x,y,rear].join(',');
+    let approach;
+    const item=g.nearby(body=>{approach=body;});
+    assert.equal((item||approach)?.act,expected,label);
+    assert.equal(!!item,expected==='candle',label);
+    g.command('use');
+    assert.equal(g.allies,0,label);assert.equal(g.s.xp,xp,label);
+    if(expected==='candle')assert(g.fx.candle,label);
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+    assert.equal(restored.allies,0,label);assert.equal(restored.s.xp,xp,label);
+  }
+});

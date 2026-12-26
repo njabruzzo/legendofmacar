@@ -31,3 +31,23 @@ test('Matron lightning keeps Track and Release in the Matron layout until the ta
   assert(!classes().includes('matron'));
   assert.match(elements.focus.innerHTML,/Tap · Track/);
 });
+
+test('a delayed rune leaves spell direction, lightning and Track available together',async()=>{
+  const {game:g,frame,elements}=await boot({coarse:true,audio:{innerWidth:479,innerHeight:280}});
+  g.rng=()=>.5;
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  g.xp(g.data.pacing.cumulativeXp-g.s.xp);
+  for(let i=0;i<3;i++)g.command('train','lore');
+  const m=g.mobs.find(o=>o.key==='drowMatron');
+  g.s.ix=m.ix;
+  g.alert(m.ix);
+  Object.assign(g.p,{x:g.area.x,y:g.area.y+7.8});
+  g.face(Math.atan2(m.x-g.p.x,g.p.y-m.y)-g.p.yaw);
+  for(let i=0;i<90;i++)g.tick(.02,{sneak:true});
+  g.command('power',0);
+  frame(50);frame(50);
+  assert.match(elements.focus.innerHTML,/Tap · Track/);
+  assert.match(elements.focus.innerHTML,/class="warn arcane"/);
+  assert.match(elements.focus.innerHTML,/Venom spell/);
+  assert.match(elements.hint.innerHTML,/Lightning/);
+});
