@@ -1,3 +1,7 @@
+Supply aim · codex/hold-supplies on d8545d70 · 2026-12-26 UTC
+
+Looking down at a barrel preserves nearby eggs and relics while outside search reach. A searched barrel keeps a rear seal closed until the player turns or levels the view. See HoldCaskAim and SpentCaskSeal. Verified 320 touch emulation and 960 keyboard on the standalone build. Next investigate crafting access to the existing single room search at barrel forges I and IV. Keep #1342 and external studio lanes separate.
+
 Floor IV · codex/cave-feedback on 586e7d01 · 2026-12-26 UTC
 
 Aimed gathering shows the existing 90-gold value. The nest cannot steal a repeat Use from behind the player. Turning away clears the stone hint. The rescue notice leaves the captive visible on portrait touch layouts and survives an empty Use. CaveFeedback covers keyboard and touch, pickup and reload. The previous rescue shipped in #1357 and regular keyboard combat and movement clearance passed. Check physical phone safe areas and actual escape visibility next. Chief retains #1342.
