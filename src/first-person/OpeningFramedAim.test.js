@@ -355,3 +355,40 @@ test('Repeated entrance rubble rays reuse exact depth without leaking across pos
     }
   }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Entrance rubble tracing skips only spheres strictly behind a confirmed hit',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let farReads=0;
+  function rock(y,far=false){
+    const raw=new Float32Array([
+      -.3,y,.05,0,0,0,0,0,
+      .3,y,.05,0,0,0,0,0,
+      0,y,.65,0,0,0,0,0
+    ]);
+    const data=far?new Proxy(raw,{get(target,key){
+      if(key==='length')return target.length;
+      farReads++;
+      return target[key];
+    }}):raw;
+    return {p:{x:0,y},z:.35,r2:.25,meshes:[{data}]};
+  }
+  const near=rock(-1.6),far=rock(-3.2,true);
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    stone.kinRubbleBounds=()=>[near,far];
+    assert.equal(typeof aim(),'symbol');
+    assert.equal(farReads,0,'confirmed near rubble makes farther triangles unnecessary');
+    g.kinRemains=[];
+    stone.kinRubbleBounds=()=>[far,near];
+    assert.equal(typeof aim(),'symbol');
+    assert(farReads>0,'a farther rock encountered first must still be traced');
+    const reads=farReads;
+    g.kinRemains=[];
+    stone.kinRubbleBounds=()=>[far];
+    assert.equal(typeof aim(),'symbol');
+    assert(farReads>reads,'a lone farther rock must still be traced');
+  }finally{stone.kinRubbleBounds=bounds;}
+});
