@@ -30,6 +30,7 @@
   // Local endpoints, wall offset and half-width of the exposed oak face.
   const southBrace=Object.freeze({left:-1.29,high:2.75,right:.66,low:.37,depth:-.14,halfWidth:.105});
   const useAngle=.67,useReach=2.7;
+  const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
   const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -1835,8 +1836,8 @@
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       return props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b))?'supplies':null;
     }
-    distantCandle(){
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o))&&
+    distantCandle(aimed){
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBrazier(){
@@ -1916,13 +1917,17 @@
       const diff=best?error(best):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
+      // A downward look at a distant candle should not trigger an assisted action.
+      // Keep the level shortcut and let direct aim win.
+      if(best&&candleConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
+          this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h))&&!this.interactionGuarded(best.act))return null;
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
-      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
         const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
