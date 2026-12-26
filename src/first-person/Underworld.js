@@ -1951,6 +1951,18 @@
       // A chest within arm's reach should wait while Macar sights a charged bowl.
       if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
           !this.interactionGuarded('chest')&&!this.approach())return null;
+      // Keep the Holy Hammer and field forge selectable across their full
+      // painted cards. A downward look past them can land on distant shards
+      // or a charged fire instead. Preserve direct and level shortcuts.
+      const questTarget=()=>{
+        if((best.act!=='hammer'&&best.act!=='forge')||diff<.15||p.pitch>=-.02||
+            !(aimedDistantCrystal()||this.area.props.some(distantBowl))||
+            this.interactionGuarded(best.act)||this.approach())return best;
+        const d=dist(p,best);
+        if(!lateral||d*Math.sin(diff)>best.h/2)return null;
+        const z=this.sightAt(d*Math.cos(diff)).height-best.z;
+        return z>=-.044&&z<=best.h-.044?best:null;
+      };
       if(diff<useAngle&&!best.dormant){
         // Looking past the altar at a crystal must not buy the tooth.
         if(best.act==='tooth'&&diff>=.15&&aimedDistantCrystal()&&
@@ -1964,7 +1976,7 @@
               !this.approach())return inspect(pile);
           if(aimedDistantCrystal()&&!this.approach())return null;
         }
-        return best;
+        return questTarget();
       }
       // A seal or vault selected only by proximity must not open while
       // Macar is looking at an objective across a cleared room.
@@ -2086,7 +2098,7 @@
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
-        return best;
+        return questTarget();
       }
       const bowl=canDraw?this.brazierInReach():null;
       const fire=bowl&&aimed(bowl)?bowl:null;
