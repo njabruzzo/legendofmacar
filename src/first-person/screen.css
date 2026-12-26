@@ -977,7 +977,7 @@ dialog.speech{width:min(570px,94vw)}
   #actions{bottom:var(--action-bottom)}
   /* Keep the lower edge of Use above Drink. */
   .touch #prompt:has(> .interact){
-    top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 21px)
+    top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + var(--search-gap,21px))
   }
   .hot{line-height:12px}
   #hint,.battle:not(.touch) #hint{bottom:calc(var(--action-bottom) + var(--tile) + 21px)}
@@ -1330,10 +1330,18 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and ((min-width:540px) or ((min-width:480px) and (min-height:280px))) and (max-height:580px){
   /* Keep the search button clear of both the tool pile and the sneak hint. */
   .touch #prompt:has(> .tool-search:only-child){
-    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 41px);
+    top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + var(--search-gap,41px));
     transform:translateX(min(92px + 11.5vw - 50%,50vw - 100% - env(safe-area-inset-right) - 12px))
   }
   .touch #prompt > .tool-search:only-child{padding-inline:1em;min-height:44px}
+}
+
+/* Reserve one enlarged hint line below Search when the loot label fits
+   between the reticle and the action bar. Keep the tool pile offset. */
+@media (orientation:landscape) and (min-width:640px) and (min-height:380px) and (max-height:580px){
+  .touch:not(.battle) #prompt:has(> :is(.loot-search,.tool-search):only-child):has(~ #hint:not(:empty)){
+    --search-gap:46px
+  }
 }
 
 @media (orientation:landscape) and (min-width:540px) and (max-height:350px){

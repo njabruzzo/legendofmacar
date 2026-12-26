@@ -129,6 +129,7 @@ for(const [act,ix,x,y,yaw,label] of [
     frame(80);frame(80);
     assert.equal(g.nearby()?.act,act);
     assert.ok(prompt.innerHTML.includes('aria-label="'+label+'"'));
+    assert.match(prompt.innerHTML,/class="interact loot-search"/);
     assert.equal(hint.innerHTML,'','Movement tutorial would cover the button');
     const touch=(type,pointerId,timeStamp)=>listeners[type]({
       type,pointerId,pointerType:'touch',button:0,timeStamp,clientX:80,clientY:180,
