@@ -1957,8 +1957,18 @@
       }
       // A ruby behind Macar can still be in front of the chase camera.
       if(best?.act==='door'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('door')&&
-          this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o)))&&
-          !(this.behindMacar&&this.rearViewClear(this.behindCamera()))&&!this.approach())return null;
+          !(this.behindMacar&&this.rearViewClear(this.behindCamera()))&&!this.approach()){
+        for(const prop of this.area.props){
+          if(prop.name==='Barrel'&&this.aimedDistantProp(prop)&&this.aimedAtCask(prop,error(prop)))return null;
+          if(prop.name!=='Column_Broken')continue;
+          // The bronze fork sits off the shaft and has its own sightline.
+          const shaft=error(prop);
+          if(this.aimedDistantProp(prop,Infinity)&&dist(p,prop)*Math.sin(shaft)<=prop.r&&
+              this.sightsStone(prop,shaft,0,prop.h))return null;
+          const fork=forkAnchor(prop);
+          if(this.sightsFork(prop,fork,error(fork))&&this.world.clear(p,fork))return null;
+        }
+      }
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&

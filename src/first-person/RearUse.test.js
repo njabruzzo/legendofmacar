@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
+const {fresh}=require('./Underworld.test');
 
 for(const coarse of [false,true])for(const [floor,ix,x,y,pitch,act] of [
   [9,1,1.2,-1.4,-.2,'door'],
@@ -59,7 +60,7 @@ for(const [floor,ix,x,y,index,expected] of [
   [6,6,52.97,29.7,1,'panel']  // deliberate seal aim
 ]){
   test('Seal and shard sightline on floor '+floor+' at '+x+', '+y,()=>{
-    const g=require('./Underworld.test').fresh(482);
+    const g=fresh(482);
     for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
     g.s.ix=ix;
     for(const m of g.floor.foes[ix]||[])m.hp=0;
@@ -74,7 +75,7 @@ for(const [floor,ix,x,y,index,expected] of [
 }
 
 test('The chase camera can see the ruby behind Macar',()=>{
-  const g=require('./Underworld.test').fresh(482);
+  const g=fresh(482);
   for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=1;
   Object.assign(g.p,{x:.65,y:-1.55,yaw:.5490251398,pitch:-.06});
@@ -87,7 +88,7 @@ test('The chase camera can see the ruby behind Macar',()=>{
 });
 
 test('Reachable bones take priority over distant shards and the rear seal',()=>{
-  const g=require('./Underworld.test').fresh(482);
+  const g=fresh(482);
   g.floor.lever=true;g.travel(2);
   g.s.ix=17;
   for(const m of g.floor.foes[17])m.hp=0;
@@ -96,3 +97,38 @@ test('Reachable bones take priority over distant shards and the rear seal',()=>{
   Object.assign(g.p,{x:47.1,y:84.71,pitch:-.13,yaw:Math.atan2(c.x-47.1,84.71-c.y)});
   assert.equal(g.nearby()?.act,'remains');
 });
+
+for(const part of ['shaft','fork']){
+  test('Ruby Court · look toward the distant '+part+' and approach to sound it',async()=>{
+    const {game:g,frame,listeners}=await boot();
+    for(let n=2;n<=6;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=1;
+    const pillar=g.area.props.find(o=>o.name==='Column_Broken');
+    const {bearing,forkAnchor}=require('./Underworld');
+    const aim=part==='shaft'?pillar:forkAnchor(pillar);
+    const look=(x,y,pitch)=>{
+      Object.assign(g.p,{x,y,pitch});
+      assert(g.world.free(x,y,.29));
+      g.p.yaw=bearing(g.p,aim);
+      frame(100);
+    };
+    const use=()=>{
+      listeners.keydown({key:'e',preventDefault(){}});
+      listeners.keyup({key:'e'});
+      frame(100);
+    };
+    look(14.22,31.05,0);
+    assert.equal(g.nearby()?.act,'door');
+    look(14.22,31.05,-.55);
+    assert.equal(g.nearby()?.act,'door','below the base');
+    const pitch=part==='shaft'?-.2:-.1;
+    look(14.22,31.05,pitch);
+    assert.equal(g.nearby(),null);
+    use();
+    assert(!g.s.combat&&!g.fx.stone);
+    look(13.2,30.45,pitch);
+    assert.equal(g.nearby()?.act,'stone');
+    use();
+    assert(g.fx.stone?.pillar&&!g.s.combat);
+  });
+}
