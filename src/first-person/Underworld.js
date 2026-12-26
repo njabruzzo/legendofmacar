@@ -14,6 +14,7 @@
     return Number.isSafeInteger(count)&&count>=0&&count<=limit?count:0;
   }
   const cardinalIndex=yaw=>(4+Math.round(yaw*2/Math.PI))%4;
+  const kinAwakeningReach=3.35;
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
@@ -1909,9 +1910,7 @@
     // retain the original centre assist when no body is directly under aim.
     openingKinAim(){
       if(this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
-      // Player-directed reloads remove entrance tilt, not the physical rubble.
-      // Limit the unframed correction to the original entrance encounter.
-      if(!this.openingView&&dist(this.p,this.world.areas[0])>6)return null;
+      // Reloading removes entrance tilt, not the physical occluders.
       // Neutral pitch is the existing assisted approach, not a deliberate
       // framed look. A direct barrel sightline must keep its own interaction.
       if(Math.abs(this.p.pitch)<1e-9)return null;
@@ -1966,7 +1965,11 @@
       const bodyDepth=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
       // A missed dormant body can still leave an opaque rock on the ray.
       // Keep it ahead of the proximity fallback after a brother awakens.
-      if(openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope)<bodyDepth)return blockedKinAim;
+      const rock=openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope);
+      // On a mesh miss, distant rubble must not veto a nearer use target.
+      // Measure from Macar, not the offset rear-view camera.
+      if(rock<bodyDepth&&(Number.isFinite(bodyDepth)||
+          Math.hypot(eye.x+rock*sn-p.x,eye.y-rock*cs-p.y)<=kinAwakeningReach))return blockedKinAim;
       if(!Number.isFinite(bodyDepth))return null;
       return nearest;
     }
@@ -1981,7 +1984,7 @@
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        const reach=item.dormant?3.35:item.act==='panel'?2.4:useReach;
+        const reach=item.dormant?kinAwakeningReach:item.act==='panel'?2.4:useReach;
         if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
         if(d>reach){
@@ -2010,7 +2013,7 @@
         if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
           // Until exact visible geometry is shared, do not let the approximate
           // envelope override a tightly centred distant brother.
-          if(dist(p,aimedKin)<=3.35)return aimedKin;
+          if(dist(p,aimedKin)<=kinAwakeningReach)return aimedKin;
           onDistantKin?.(aimedKin);
           return null;
         }
