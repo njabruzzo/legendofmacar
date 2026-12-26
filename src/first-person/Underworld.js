@@ -2127,14 +2127,16 @@
           if(best)return glass;
         }
       }
+      // For wider aim stay inside the painted staves, clear of lid and floor.
+      // The collision radius extends beyond the visible rim.
+      const onStaves=o=>{
+        const offset=error(o);
+        return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
+      };
       // Keep the barrel ahead of a rear tooth even if a patrol moves into
-      // view between searches. Stay inside the rim, clear of lid and floor.
+      // view between searches.
       if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
-        const cask=this.area.props.find(o=>{
-          if(o.name!=='Barrel'||!this.canReachProp(o))return false;
-          const offset=error(o);
-          return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
-        });
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&this.canReachProp(o)&&onStaves(o));
         if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
       }
       const aimed=prop=>best?error(prop)<.15:!glass||error(prop)<=error(glass);
@@ -2151,18 +2153,24 @@
         // when the reticle passes beside them onto a distant crystal.
         const pastSupply=(o,radius)=>!best&&p.pitch<-.02&&error(o)>=.15&&
           dist(p,o)*Math.sin(error(o))>radius&&!this.hostile(this.room)&&aimedDistantCrystal();
+        const rearSeal=best?.act==='panel'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('panel');
         const tools=this.area.tools;
-        if(tools&&this.canReachProp(tools)&&(aimed(tools)||
-            best?.act==='panel'&&!lateral&&p.pitch<-.02&&
-            !this.interactionGuarded('panel')&&this.aimedAtPickEdge(tools))){
+        if(tools&&this.canReachProp(tools)&&(aimed(tools)||rearSeal&&this.aimedAtPickEdge(tools))){
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
           if(pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
+        // The seal's jambs and iron collars project .445 m from the wall.
+        // Keep the wider barrel aim inside the room, clear of that frame.
+        const clearOfJamb=()=>{
+          const [nx,ny]=axes[best.d];
+          return (p.x-this.area.x)*nx+(p.y-this.area.y)*ny<this.area.size-.445;
+        };
         for(const cask of this.area.props){
-          if(cask.name!=='Barrel'||!this.canReachProp(cask)||!aimed(cask))continue;
+          if(cask.name!=='Barrel'||!this.canReachProp(cask)||
+              !(aimed(cask)||rearSeal&&clearOfJamb()&&onStaves(cask)))continue;
           // Keep the patrol alone when looking over or past the barrel.
           if(this.approach()){
             if(best||this.hostile(this.room))return best;
