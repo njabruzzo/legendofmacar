@@ -1,6 +1,6 @@
 Searched supplies · codex/searched-supplies on f1465c00 · 2026-12-26 UTC
 
-Search either barrel in the Crossing on IV. Both should lose their bands and lids, including after reload. SupplySeal checks recessed geometry and retained buffers. Compare the pair on a physical phone next.
+Search either barrel in the Crossing on IV. Both should lose their bands and lids, including after reload. SupplySeal checks recessed geometry and retained buffers. In Xorn West on VII, repeating Use into the open cask should leave the rear plate armed. Level the view or turn to disarm. Compare the pair on a physical phone next.
 
 Queen Hall · codex/queen-hall-cask on 5ad76100 · 2026-12-26 UTC
 

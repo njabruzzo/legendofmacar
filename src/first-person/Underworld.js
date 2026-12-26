@@ -1792,6 +1792,21 @@
       const z=height-item.z,span=Math.abs(slope)*depth;
       return z-span<=top&&z+span>=0;
     }
+    // A sightline into the cavity crosses both octagons of the barrel
+    // mesh. A look at the rim or staves still allows proximity shortcuts.
+    lookingIntoCask(cask){
+      const {height,slope}=this.sightAt(0);
+      if(slope>=0)return false;
+      const p=this.p,cs=Math.cos(cask.angle),sn=Math.sin(cask.angle);
+      const inside=(z,axis,diagonal)=>{
+        const d=(this.area.z+cask.h*z/4096-height)/slope;
+        if(d<=0)return false;
+        const x=p.x+d*Math.sin(p.yaw)-cask.x,y=p.y-d*Math.cos(p.yaw)-cask.y;
+        const u=Math.abs(x*cs+y*sn),v=Math.abs(y*cs-x*sn);
+        return Math.max(u,v)+Math.min(u,v)*(axis/diagonal-1)<axis*cask.h/4096;
+      };
+      return inside(4096,1142,807)&&inside(3826,1073,759);
+    }
     aimedAtCask(cask,offset){
       const d=dist(this.p,cask),side=d*Math.sin(offset);
       if(side>cask.r)return false;
@@ -2030,6 +2045,10 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
+      // Repeating Search into a spent barrel must not disarm a nearby plate.
+      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
+          !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&
+            this.canReachProp(o)&&this.lookingIntoCask(o))&&!this.approach())return null;
       // Test only when the seal would win. Nearby clues keep their priority.
       const pastSeal=()=>best.act==='panel'&&diff>=.15&&aimedDistantCrystal()&&
         !this.interactionGuarded('panel')&&!this.approach();
