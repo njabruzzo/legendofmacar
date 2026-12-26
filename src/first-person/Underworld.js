@@ -2024,11 +2024,16 @@
       if(best&&!questFallback&&!rearTrap&&best.act!=='panel')return best;
       // Undetected searches use the same rules as F, even with foes nearby.
       if(!this.s.combat&&!this.floor.searched.includes(this.s.ix)){
+        // Keep the room's single search for F or a look at the supplies
+        // when the reticle passes beside them onto a distant crystal.
+        const pastSupply=(o,radius)=>!best&&p.pitch<-.02&&error(o)>=.15&&
+          dist(p,o)*Math.sin(error(o))>radius&&!this.hostile(this.room)&&aimedDistantCrystal();
         const tools=this.area.tools;
         if(tools&&this.canReachProp(tools)&&aimed(tools)){
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
+          if(pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
         for(const cask of this.area.props){
@@ -2038,6 +2043,7 @@
             if(best||this.hostile(this.room))return best;
             if(!this.aimedAtCask(cask,error(cask)))continue;
           }
+          if(pastSupply(cask,cask.r))return null;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
