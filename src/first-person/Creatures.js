@@ -398,9 +398,11 @@
     const faceCount=model.face.length;
     m.muzzle.x=x/faceCount;m.muzzle.y=y/faceCount;m.muzzle.z=h/faceCount;
     const vx=rim?Math.sin(viewYaw):0,vy=rim?-Math.cos(viewYaw):0;
-    // The Queen's amber eyes go dark as she rolls over. Keep the
-    // painted facets visible in the settled pose, including reduced motion.
-    const eyeFade=model.hooks&&key==='Death'?smooth(u):0;
+    // Leave a trace of each brood's eye colour after the fall. The Queen
+    // has painted irises and glints that need a separate tint below.
+    const fade=key==='Death'&&spec.model==='Spider'?smooth(u):0;
+    const eyeFade=model.hooks?fade:0;
+    const shineGain=model.hooks?1.4:1.4-1.32*fade;
     // Hand-painted highlights on the upward planes and warm rim on the flanks.
     for(let i=0,j=0;i<tri.length;i+=4){
       const v=3*tri[i],b=3*tri[i+1],c=3*tri[i+2],idx=tri[i+3];
@@ -409,7 +411,7 @@
       const nx=y*H-h*Y,ny=h*X-x*H,nz=x*Y-y*X;
       const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
       const shine=spec.model==='Spider'?idx===1:idx>1;
-      const shade=shine?1.4:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      const shade=shine?shineGain:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
       const color=spec.colors[idx],tinted=!idx||(idx===1&&model.hooks);
       let r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
       if(eyeFade&&idx===1){
