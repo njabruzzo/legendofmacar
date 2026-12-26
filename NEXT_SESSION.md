@@ -1,3 +1,7 @@
+Barrel forges · codex/forge-barrels on c39bf5ca · 2026-12-26 UTC
+
+Field crafting now offers Search barrels on I and Search barrel on IV. The action uses the existing room roll. Feedback, draught clues and recipe counts stay in the panel. ForgeBarrel covers both rewards, stale actions and reload. Tested standalone touch emulation 320×568 and 568×320 and keyboard 960×720. Check physical phones and crafting layout with enlarged text next. Chief retains #1342.
+
 Supply aim · codex/hold-supplies on d8545d70 · 2026-12-26 UTC
 
 Looking down at a barrel preserves nearby eggs and relics while outside search reach. A searched barrel keeps a rear seal closed until the player turns or levels the view. See HoldCaskAim and SpentCaskSeal. Verified 320 touch emulation and 960 keyboard on the standalone build. Next investigate crafting access to the existing single room search at barrel forges I and IV. Keep #1342 and external studio lanes separate.
