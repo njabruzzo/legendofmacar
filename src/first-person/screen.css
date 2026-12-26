@@ -907,13 +907,33 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #place small{font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
   .touch:not(.battle) #place h1{font-size:10px;margin-top:0;line-height:.95;letter-spacing:-.3px}
   .touch:not(.battle) #place .crest{display:none}
+  .touch:not(.battle) .bearing{font-size:10px;line-height:1;letter-spacing:-.3px;word-spacing:-.5px}
+  .touch:not(.battle) #hud:has(.bearing) #quest{min-height:60px}
+  /* A pinned destination still needs the space after the last point is spent. */
   .touch:not(.battle) .captain strong{display:none}
   .touch:not(.battle) .captain{margin-bottom:0}
-  .touch:not(.battle) .captain .bio{gap:1px;width:84px}
-  .touch:not(.battle) .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
-  .touch:not(.battle) .breath{bottom:-2px;width:84px;left:calc(var(--face)*1.18 + 8px)}
-  .touch:not(.battle) #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
-  .touch:not(.battle) .talent{min-height:24px;padding:0;letter-spacing:-.3px}
+  .touch:not(.battle) .captain .bio{gap:1px}
+}
+
+/* Leave space for two enlarged title lines on taller phones. */
+@media (orientation:landscape) and (min-width:480px) and (280px <= height < 350px){
+  .touch:not(.battle) #hud:has(.talent){grid-template-rows:58px auto 1fr}
+  .touch:not(.battle) #hud:has(.talent) #place{top:max(1px,env(safe-area-inset-top))}
+  .touch:not(.battle) #hud:has(.talent) #place small{display:block;font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
+}
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 350px){
+  .touch:not(.battle) #hud:has(.talent){
+    .captain strong{display:none}
+    .captain{margin-bottom:0}
+    .captain .bio{gap:1px;width:84px}
+    .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
+    .breath{bottom:-2px;width:84px;left:calc(var(--face)*1.18 + 8px)}
+    #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
+    .talent{min-height:24px;padding:0;letter-spacing:-.3px}
+  }
+  @media (width < 540px){
+    .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
+  }
 }
 
 /* The first-person maul uses a fixed 4:3 canvas. */

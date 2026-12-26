@@ -1153,6 +1153,17 @@ async function checkTouchTraining(p){
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
       await checkLandscape(460,279,44);
       await checkLandscape(480,250,44);
+      const previous=await p.evaluate(()=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        style.webkitTextSizeAdjust='150%';
+        return previous;
+      });
+      try{
+        await checkLandscape(540,250,44);
+        await checkLandscape(480,280,44);
+      }finally{
+        await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
+      }
       await checkLandscape(480,280,44);
       await p.evaluate(()=>{
         const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
