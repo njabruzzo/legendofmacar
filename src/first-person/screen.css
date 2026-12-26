@@ -1203,7 +1203,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Keep the Matron's face visible during lightning, even while crouched.
    Reserve the width of the tools and half the stats line on the right. */
-@media (orientation:landscape) and (min-width:460px) and (max-width:539px) and (min-height:270px) and (max-height:319px){
+@media (orientation:landscape) and (min-width:460px) and (min-height:270px) and (max-height:319px){
   .battle.matron.touch #focus .enemy{
     --map-clearance:max(0px,216px + max(var(--edge),env(safe-area-inset-right)) - 50vw);
     translate:calc(-1 * var(--map-clearance)) 0
@@ -1226,7 +1226,7 @@ dialog.speech{width:min(570px,94vw)}
     /* Incoming bolts can coincide with lightning. Keep both cues visible
        between the reticle and the action bar. */
     position:absolute;top:calc(50vh + 13px - max(2vh,env(safe-area-inset-top)));
-    left:50%;width:136px;margin:0;font-size:11px;line-height:11px;
+    left:50%;width:136px;margin:0;padding:0 3px 3px;text-wrap:balance;font-size:11px;line-height:11px;
     translate:calc(-50% + max(0px,env(safe-area-inset-left) - 40px)) 0
   }
   .battle.matron.touch #focus .warn.arcane span{font-size:1em}
@@ -1235,13 +1235,30 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-@media (orientation:landscape) and (min-width:460px) and (max-width:539px) and (min-height:270px) and (max-height:319px) and ((width < 480px) or (height < 280px)){
+@media (orientation:landscape) and (min-width:460px) and (min-height:270px) and (max-height:319px) and ((width < 480px) or (height < 280px)){
   .battle.matron.touch #focus .enemy + .warn.arcane{
     width:128px;padding-bottom:2px;font-size:10px;line-height:10px
   }
   .battle.matron.touch #hud:has(#focus .enemy + .warn.arcane) #hint > .warn{
     line-height:12px;translate:0 3px
   }
+}
+
+/* Fit the stats and Track in a single row below the tools. Macar's
+   controls start at 82px. Leave the center clear even with a top inset. */
+@media (orientation:landscape) and (540px <= width <= 840px) and (min-height:270px) and (max-height:319px){
+  .battle.matron.touch #focus .enemy:has(button){
+    translate:-116px calc(44px - max(2vh,env(safe-area-inset-top)))
+  }
+  .battle.matron.touch #focus button{translate:218px -34px}
+  .battle.matron.touch #notice{top:74px}
+}
+
+/* Beyond the stacked party layout the portraits occupy the left side.
+   Stack stats and Release on the right, just inside the combat notice. */
+@media (orientation:landscape) and (width > 840px) and (min-height:270px) and (max-height:319px){
+  .battle.matron.touch #focus .enemy:has(button){translate:92px 0}
+  .battle.matron.touch #focus button{translate:0 0}
 }
 
 /* Keep the Fire Giant's face clear on narrow phones. The companions

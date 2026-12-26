@@ -715,3 +715,20 @@ test('Visible distant Pordum and a close candle cannot awaken a different brothe
     assert.equal(restored.allies,0,label);assert.equal(restored.s.xp,xp,label);
   }
 });
+
+test('Opening rubble seam cannot awaken an off-ray brother',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const rear of [false,true])for(const delta of [0,.004,.005,.006,.007,.008,.009,.010]){
+    const g=fresh();g.openingView=false;g.behindMacar=rear;
+    Object.assign(g.p,{x:36.25,y:63.05});
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{sneak:true});
+    g.face(-1.52234941723+delta-g.p.yaw,-.14444157837-g.p.pitch);
+    const xp=g.s.xp,label=[rear,delta].join(',');
+    assert.equal(g.nearby(),null,label);
+    g.command('use');
+    assert.equal(g.allies,0,label);assert.equal(g.s.xp,xp,label);
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)));
+    assert.equal(restored.allies,0,label);assert.equal(restored.s.xp,xp,label);
+  }
+});

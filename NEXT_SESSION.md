@@ -1,3 +1,7 @@
+Matron Hall · codex/matron-wide on d14d4267 · 2026-12-26 UTC
+
+On V keep the Matron centered and crouch during lightning. At 540 × 280 check the split stats and Track row. Compare 840 and 841 × 270 with all four companions and a long notice. Run tools/matron-target.js with Chromium and Playwright. Check off-center aim and physical cutouts next.
+
 Matron Hall · codex/short-party on 16dbd9d6 · 2026-12-26 UTC
 
 On V delay the rune 1.8 s to see venom during lightning. Check the face and both warnings while tracking. At 479 × 280 and 480 × 279 open each companion and drag from the upper stick rim. Repeat on hardware with cutouts. Check larger landscape layouts next.

@@ -168,6 +168,8 @@ Use now explains when runes are full or both braziers have already spent their s
 
 ## Matron Hall touch controls
 
+At 540 × 280 and 841 × 270 the centered Track button covered the crouched view of the Matron. Split the target row up to 840px and stack it at the right beyond that width. The browser regression checks the center lane, party taps and both warning bands. Top insets above 20px below 540px wide can still put stats over the face.
+
 On short portrait phones wrap the lightning escape arrow within the hint beside the stick. On small landscape touch screens move companions below Macar during non-giant targeting so Track cannot steal their taps. Recheck a full party on hardware. At 480 × 280 in Matron Hall, Track covered her eyes when crouched 8 m away during gallery lightning. The narrow landscape layout moves Track and Release to the left. Check the warning and both adjacent portraits on a phone with a cutout.
 
 At 479 × 280 and 480 × 279 tapping Fendur, Orbo or Talpor toggled Track. Extend the party grid to 460 × 270 and reserve space below the reticle for spells during lightning. MatronHud reproduces the simultaneous cues. With a left cutout on VII check the Staff Elemental cast and Umber Hulk slam beside Macar’s health. Smaller viewports still need separate checks.

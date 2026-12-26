@@ -2086,7 +2086,7 @@
     // During the entrance framing the visible ray differs from saved aim.
     // Use a conservative grounded body envelope for deliberate looks;
     // retain the original centre assist when no body is directly under aim.
-    openingKinAim(fallbackKin){
+    openingKinAim(fallbackKin,competingDistant=false){
       if(this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
       // Reloading removes entrance tilt, not the physical occluders.
       // Neutral pitch is the existing assisted approach, not a deliberate
@@ -2132,7 +2132,11 @@
       const rock=openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope);
       // On a mesh miss, distant rubble must not veto a nearer use target.
       // Measure from Macar, not the offset rear-view camera.
+      // On a downward aim with nearly tied centre hints, distant rubble
+      // also vetoes the unrelated nearby recruit. Clear centre aim keeps
+      // its legacy assist when only remote rubble is present.
       if(rock<bodyDepth&&(Number.isFinite(bodyDepth)||
+          (competingDistant&&p.pitch<-.02)||
           Math.hypot(eye.x+rock*sn-p.x,eye.y-rock*cs-p.y)<=kinAwakeningReach))
         return openingCandleBefore(this,eye,z,sn,-cs,slope,rock)||blockedKinAim;
       if(!Number.isFinite(bodyDepth)){
@@ -2192,7 +2196,9 @@
       // A distant brother must still require an approach from Macar's position.
       if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
           Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
-        const aimedKin=this.openingKinAim(best?.dormant?best:null);
+        const competingDistant=!!(best?.dormant&&distant&&beyondAngle<.075&&
+          Math.abs(score-beyondAngle)<.02);
+        const aimedKin=this.openingKinAim(best?.dormant?best:null,competingDistant);
         // An opaque knee rock also vetoes the wider proximity fallback.
         if(aimedKin===blockedKinAim)return null;
         if(aimedKin?.act==='candle')return aimedKin;

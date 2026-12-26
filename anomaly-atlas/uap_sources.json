@@ -2,10 +2,20 @@
   "schema": 1,
   "feed": "MUFON public newsroom RSS (editorial posts, not case reports)",
   "url": "https://mufon.com/feed/",
-  "checked_at": "2026-12-25T18:51:51+00:00",
-  "last_success_at": "2026-12-25T18:51:51+00:00",
+  "checked_at": "2026-12-26T17:46:06+00:00",
+  "last_success_at": "2026-12-26T17:46:06+00:00",
   "status": "ok",
   "items": [
+    {
+      "title": "The Briefing Room with Richard Beckwith: NHI – Good or Evil?",
+      "url": "https://mufon.com/2026/12/25/the-briefing-room-with-richard-beckwith-nhi-good-or-evil/",
+      "published": "2026-12-25"
+    },
+    {
+      "title": "UAP Check Weekly News Review December 18 to December 24, 2026",
+      "url": "https://mufon.com/2026/12/25/uap-check-weekly-news-review-december-18-to-december-24-2026/",
+      "published": "2026-12-25"
+    },
     {
       "title": "Department of War Publishes Ninth Release of Unidentified Anomalous Phenomena Files on WAR.GOV/UFO Dec. 11, 2026",
       "url": "https://mufon.com/2026/12/12/department-of-war-publishes-ninth-release-of-unidentified-anomalous-phenomena-files-on-war-gov-ufo-dec-11-2026/",
@@ -35,16 +45,6 @@
       "title": "The Briefing Room with Richard Beckwith – NHI Hiding in the Abyss",
       "url": "https://mufon.com/2026/11/22/the-briefing-room-with-richard-beckwith-nhi-hiding-in-the-abyss/",
       "published": "2026-11-22"
-    },
-    {
-      "title": "MUFON Presents: The MUFON Alaska Jellyfish Case- A Panel Discussion with Our Photo Analysis Team!",
-      "url": "https://mufon.com/2026/11/22/mufon-presents-the-mufon-alaska-jellyfish-case-a-panel-discussion-with-our-photo-analysis-team/",
-      "published": "2026-11-22"
-    },
-    {
-      "title": "The Official MUFON Podcast with Richard Beckwith – Why the Pentagon can’t Hide NHI with Guest Alan Steinfeld!",
-      "url": "https://mufon.com/2026/11/03/the-official-mufon-podcast-with-richard-beckwith-why-the-pentagon-cant-hide-nhi-with-guest-alan-steinfeld/",
-      "published": "2026-11-03"
     }
   ],
   "description": "Public MUFON news links; does not measure sightings, investigation outcomes or validated anomalies.",
