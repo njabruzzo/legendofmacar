@@ -1,3 +1,7 @@
+Matron Hall · codex/matron-track on 34ef67f2 · 2026-12-26 UTC
+
+On V crouch 8 m south of the Matron with the gallery mage alive. During lightning check her face, Track, Release and spirit taps at 480 × 280. MatronHud checks targeting and warning state. Check both cutout orientations on hardware.
+
 Open barrels and rear seals · codex/cask-rear-panel on 95d5886e · 2026-12-26 UTC
 
 In Ruby Watch on VIII search the tall barrel, then repeat Use into the opening. The seal behind Macar must stay shut. Turn to press it. OpenCaskSeal covers VII–X before and after reload, including rim misses and level aim. Verify touch release on hardware.
