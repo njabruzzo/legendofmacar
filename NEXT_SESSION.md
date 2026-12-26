@@ -1,6 +1,6 @@
 Grond’s altar · codex/altar-teeth on 5f459b4e · 2026-12-26 UTC
 
-Prepare the altar on X. Each lit socket now holds an electrum tooth. Check seven teeth, reload after the sixth blow, then verify the last tooth disappears with its flame and the ending survives reload. RitualInventory checks every count. Check visibility on physical small screens next.
+Prepare the altar on X. Each lit socket now holds an electrum tooth. Check seven teeth, reload after the sixth blow, then verify the last tooth disappears with its flame and the ending survives reload. RitualInventory checks every count. Run tools/altar-target.js for the wide keyboard and landscape touch prompts. Check visibility on physical small screens next.
 
 Distant tools · codex/prop-state on 17279d4f · 2026-12-26 UTC
 

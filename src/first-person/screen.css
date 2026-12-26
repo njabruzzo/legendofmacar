@@ -1624,3 +1624,17 @@ dialog.speech{width:min(570px,94vw)}
     }
   }
 }
+
+/* Leave the altar sockets visible while the hammer is ready. */
+@media (min-width:900px) and (min-height:500px) and (min-aspect-ratio:3/2){
+  #game:not(.battle,.touch) #prompt:has(> .rite-smash:only-child){
+    top:auto;bottom:72%;max-width:33vw
+  }
+  #prompt > .rite-smash:only-child{font-size:clamp(16px,1.6vw,24px);padding-inline:.7em}
+}
+@media (orientation:landscape){
+  #game.touch:not(.battle) #prompt:has(> .rite-smash:only-child){
+    left:auto;right:max(var(--edge),env(safe-area-inset-right) + 14px);transform:none;top:50%;bottom:auto
+  }
+  #game.touch #prompt > .rite-smash:only-child{font-size:14px;min-height:44px;padding:0 1em}
+}
