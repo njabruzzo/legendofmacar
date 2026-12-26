@@ -1,0 +1,74 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true])for(const [floor,ix,x,y,pitch,act] of [
+  [9,1,1.2,-1.4,-.2,'door'],
+  [7,7,47.1,-4.71,-.08,'panel']
+]){
+  test('Looking across the room leaves the rear '+act+' alone, touch='+coarse,async()=>{
+    const {game:g,frame,listeners,elements}=await boot({coarse});
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=ix;
+    const target=g.items.find(o=>o.ix===ix&&o.act===act);
+    const prop=act==='door'?g.area.props.find(o=>o.name==='Barrel'):g.area.crystals[0];
+    const face=o=>g.p.yaw=Math.atan2(o.x-x,y-o.y);
+    Object.assign(g.p,{x,y,pitch});
+    assert(g.world.free(x,y,.33));
+    face(prop);
+    assert(Math.cos(Math.atan2(target.x-x,y-target.y)-g.p.yaw)<-.95);
+    assert(g.aimedDistantProp(prop,Infinity));
+    if(act==='panel'){
+      g.alert(ix);
+      assert.equal(g.nearby()?.act,'panel');
+      for(const m of g.floor.foes[ix])m.hp=0;
+      g.cleanup();
+    }
+    const use=()=>{
+      if(coarse)listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+      else{
+        listeners.keydown({key:'e',preventDefault(){}});
+        listeners.keyup({key:'e'});
+      }
+    };
+    const xp=g.s.xp;
+    face(target);frame(100);
+    assert.equal(g.nearby()?.act,act);
+    const prompt=elements.prompt.innerHTML;
+    face(prop);frame(10);
+    assert.equal(elements.prompt.innerHTML,prompt);
+    use();frame(100);
+    assert.equal(g.nearby(),null);
+    use();frame(100);
+    assert(!g.s.combat&&!g.floor.open[ix]&&!g.floor.searched.includes(ix));
+    assert.equal(g.s.xp,xp);
+    g.p.pitch=0;frame(100);
+    assert.equal(g.nearby()?.act,act);
+    g.p.pitch=pitch;face(target);frame(100);
+    use();
+    if(act==='door')assert(g.s.combat&&g.floor.foes[ix].some(m=>m.guard));
+    else assert(g.floor.open[ix]&&g.s.xp===xp+120);
+  });
+}
+
+for(const [floor,ix,x,y,index,expected] of [
+  [7,7,49,-4.71,0,null],       // within the forward use cone
+  [7,7,48.2,-4.71,0,null],     // beside the seal
+  [6,3,15.1,-5.43,0,'panel'], // blocked crystal
+  [6,6,52.97,29.7,1,'panel']  // deliberate seal aim
+]){
+  test('Seal and shard sightline on floor '+floor+' at '+x+', '+y,()=>{
+    const g=require('./Underworld.test').fresh(482);
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    g.s.ix=ix;
+    for(const m of g.floor.foes[ix]||[])m.hp=0;
+    g.cleanup();
+    const c=g.area.crystals[index];
+    Object.assign(g.p,{x,y,pitch:-.08,yaw:Math.atan2(c.x-x,y-c.y)});
+    assert(g.world.free(x,y,.29));
+    assert.equal(g.nearby()?.act??null,expected);
+    g.p.pitch=0;
+    assert.equal(g.nearby()?.act,'panel');
+  });
+}

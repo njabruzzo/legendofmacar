@@ -1955,6 +1955,14 @@
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
       }
+      // Keep the direct seal shortcut when a shard lines up with the lion.
+      if(best?.act==='panel'&&diff>=.15&&aimedDistantCrystal()&&
+          !this.interactionGuarded('panel')&&!this.approach())return null;
+      // A ruby behind Macar can still summon guardians by proximity.
+      // Keep the level shortcut while looking away from the door.
+      if(best?.act==='door'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('door')&&
+          this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o)))&&
+          !this.approach())return null;
       const {focus,ix}=this.s;
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
