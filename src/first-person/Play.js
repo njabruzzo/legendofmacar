@@ -1291,6 +1291,7 @@
       set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
       return;
     }
+    const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
@@ -1321,9 +1322,9 @@
       supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
       distantFire?'Move closer to restore a rune':
       distantCandle?'Move closer to read the flames':
-      // Short phones share the Approach row with passive movement tips.
+      // On short phones passive tips can overlap Approach and loot buttons.
       // The stick still signals sneak, and warnings above take precedence.
-      check&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
+      (check||lootPrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':

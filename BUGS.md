@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Loot prompts and sneak text
+
+At 480×280 with a 34px bottom inset the crouch hint overlapped Search supplies and Open chest by 15px. Passive movement tips now yield to usable barrels, chests and vaults on short touch landscape screens. Three BarrelApproach cases reproduced the issue on a930de1e and passed with the fix.
+
 ## Missing teeth on Grond’s altar
 
 The prepared altar drew flames without the seven teeth named in the rite. The renderer now draws one existing tooth sprite per live socket. RitualInventory failed with zero of seven on 5f459b4e and passed with the fix, including the restored ending. The ordinary forge keeps its original art.

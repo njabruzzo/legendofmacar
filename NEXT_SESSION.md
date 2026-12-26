@@ -1,3 +1,7 @@
+Short touch loot prompts · codex/quiet-loot on a930de1e · 2026-12-26 UTC
+
+At 480×280 with a bottom inset, hold sneak beside a barrel, chest or open vault. Check that the stick still signals sneak and that each loot button is readable. The spent supply message still takes precedence. Run BarrelApproach and compare 844×390, portrait and keyboard. Next check physical cutouts and larger text.
+
 Pick edges · codex/pick-edge on 608611a6 · 2026-12-26 UTC
 
 Run SidePickAim and SupplyAim. On II in South East Cleared, stand at (68.71, 47.44) with pitch −.503. At yaw ±.16 the prompt should search tools, with no seal XP. At +.20 aim up to −.46 for the pick head or back down to −.503 for the gap. Check a spent pile after reload and the guarded seal in the Rusted Worg Pens. Next check rear camera clearance and physical touch while moving.
