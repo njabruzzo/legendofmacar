@@ -1,0 +1,612 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {fresh}=require('./Underworld.test');
+require('./Figures');
+require('./Models');
+// Stonework consumes the world API through the browser-style global.
+globalThis.MacarWorld=require('./Underworld');
+require('./Stonework');
+
+for(const [rear,yaw,pitch,steps,expected,reachable] of [
+  [false,.115,.05344,0,'orbo',false],
+  [false,-.43,.075,0,'pordoom',true],
+  [true,.39,-.21,5,'talpor',false]
+]){
+  test('Opening framed aim identifies '+expected+' without extending reach',()=>{
+    const g=fresh();
+    g.openingView=true;g.behindMacar=rear;
+    for(let i=0;i<steps;i++)g.tick(1/60,{forward:1});
+    g.face(yaw,pitch);
+    let distant;
+    const item=g.nearby(body=>{distant=body;});
+    assert.equal((item||distant)?.act,expected);
+    assert.equal(!!item,reachable);
+    const before=g.allies;
+    g.command('use');
+    assert.equal(g.allies,before+(reachable?1:0));
+    if(reachable)assert(g.s.party[item.origin].up);
+  });
+}
+
+for(const [rear,yaw,pitch] of [[false,-.52,.06],[true,-.48,-.26],[false,-.46,.08],[true,-.46,-.26],[false,-.46295,.0799],[false,-.46060,.0799],[true,-.46295,-.26085],[true,-.46060,-.26085]]){
+  test('A centred Fendur approach cannot awaken Pordum, rear='+rear,()=>{
+    const g=fresh();
+    g.openingView=true;g.behindMacar=rear;
+    g.face(yaw,pitch);
+    let distant;
+    assert.equal(g.nearby(body=>{distant=body;}),null);
+    assert.equal(distant?.act,'fendur');
+    const xp=g.s.xp;
+    g.command('use');
+    assert.equal(g.allies,0);
+    assert.equal(g.s.xp,xp);
+  });
+}
+
+test('Moving toward the foreground cask does not awaken Talpor',()=>{
+  const g=fresh();
+  g.openingView=true;
+  g.face(.44);
+  for(let i=0;i<49;i++)g.tick(1/60,{forward:1});
+  const barrel=g.area.props.find(o=>o.name==='Barrel'&&o.h<1);
+  g.face(Math.atan2(barrel.x-g.p.x,g.p.y-barrel.y)-g.p.yaw,-.35-g.p.pitch);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  assert(g.aimedDistantProp(barrel));
+  assert.equal(g.nearby(),null);
+  const xp=g.s.xp;
+  g.command('use');
+  assert.equal(g.allies,0);
+  assert.equal(g.s.xp,xp);
+  assert(!g.floor.searched.includes(0));
+});
+
+test('Rear camera fallback cannot recruit Orbo through Talpor',()=>{
+  const g=fresh();g.openingView=true;g.behindMacar=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  g.face(.48,-.26);
+  let distant;
+  assert.equal(g.nearby(body=>{distant=body;}),null);
+  assert.equal(distant?.act,'talpor');
+  const xp=g.s.xp;g.command('use');
+  assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+});
+test('A visible Pordum hit remains usable at the neighboring pitch',()=>{
+  const g=fresh();g.openingView=true;g.face(-.46,.06);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,1);
+});
+
+// Independent rendered-ray witness: the basalt precedes Orbo's mantle.
+test('Opening knee rubble blocks both precise and proximity awakening',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  g.face(.12,-.06);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  let distant;
+  assert.equal(g.nearby(body=>{distant=body;}),null);
+  assert.equal(distant,undefined);
+  const xp=g.s.xp;g.command('use');
+  assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+});
+
+test('Knee rubble cannot recruit Pordum after awakening Orbo',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.12-g.p.yaw,-.06-g.p.pitch);
+  const xp=g.s.xp;
+  assert.equal(g.nearby(),null);
+  g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp);
+  g.face(-.38-g.p.yaw,-.18-g.p.pitch);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,2);
+});
+
+test('Reloaded unframed rubble sightline cannot recruit Pordum after Orbo',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.12-g.p.yaw,-.06-g.p.pitch);
+  const worldPitch=g.p.pitch-.42*Math.max(0,1-g.pace/3)*Math.max(0,Math.cos(g.p.yaw))*Math.max(0,1-Math.abs(g.p.pitch));
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+  assert(!restored.openingView);
+  restored.face(.12-restored.p.yaw,worldPitch-restored.p.pitch);
+  const xp=restored.s.xp;
+  assert.equal(restored.nearby(),null);
+  restored.command('use');assert.equal(restored.allies,1);assert.equal(restored.s.xp,xp);
+  // A deliberate matching world-space look must still recruit exactly once.
+  g.face(-.38-g.p.yaw,-.18-g.p.pitch);
+  const deliberatePitch=g.p.pitch-.42*Math.max(0,1-g.pace/3)*Math.max(0,Math.cos(g.p.yaw))*Math.max(0,1-Math.abs(g.p.pitch));
+  restored.face(-.38-restored.p.yaw,deliberatePitch-restored.p.pitch);
+  assert.equal(restored.nearby()?.act,'pordoom');
+  restored.command('use');assert.equal(restored.allies,2);assert.equal(restored.s.xp,xp+250);
+});
+
+test('Walking out and back after opening tilt ends cannot awaken Pordum through rubble',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.39-g.p.yaw,-.02-g.p.pitch);
+  assert.equal(g.nearby()?.act,'orbo');
+  g.command('use');assert.equal(g.allies,1);
+  g.face(-g.p.yaw,-g.p.pitch);
+  for(let i=0;i<30;i++)g.tick(1/60,{side:1});
+  for(let i=0;i<30;i++)g.tick(1/60,{side:-1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  assert(g.pace>=3);assert(g.openingView);
+  g.face(.12-g.p.yaw,-.41254700846-g.p.pitch);
+  const xp=g.s.xp;
+  assert.equal(g.nearby(),null);
+  g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp);
+  g.face(-.38-g.p.yaw,-.46767-g.p.pitch);
+  assert.equal(g.nearby()?.act,'pordoom');
+  g.command('use');assert.equal(g.allies,2);assert.equal(g.s.xp,xp+250);
+});
+
+test('Entrance rubble ray bounds enclose every rendered Rock4 vertex',()=>{
+  const g=fresh();
+  const stone=globalThis.MacarStone;
+  const rocks=stone.kinRubbleBounds(g.kinRemains);
+  assert.equal(rocks.length,11*g.kinRemains.length);
+  assert(rocks.length>0);
+  for(const rock of rocks){
+    const out=stone.batches();
+    out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);
+    for(const {data} of out.finish())for(let i=0;i<data.length;i+=8){
+      const d2=(data[i]-rock.p.x)**2+(data[i+1]-rock.p.y)**2+(data[i+2]-rock.z)**2;
+      assert(d2<=rock.r2,'Float32 mesh must fit the broad phase sphere');
+    }
+  }
+});
+
+test('Restored entrance aim stays continuous across six metres',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const [a,yaw,pitch,expected] of [
+    [.3*Math.PI,-2.16699530848008,-.575,false],
+    [57*Math.PI/180,-2.0542502799561997,-.225,true]
+  ])for(const radius of [5.999,6.001]){
+    const g=fresh();
+    g.p.x=32+radius*Math.sin(a);g.p.y=64-radius*Math.cos(a);
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+    assert(!restored.openingView);
+    restored.face(yaw-restored.p.yaw,pitch-restored.p.pitch);
+    const xp=restored.s.xp;
+    if(expected)assert.equal(restored.nearby()?.act,'talpor');
+    restored.command('use');
+    assert.equal(restored.allies,expected?1:0);
+    assert.equal(restored.s.xp,xp+(expected?250:0));
+  }
+});
+
+test('Walking beyond the old aim radius and restoring cannot bypass rubble',()=>{
+  const {Expedition}=require('./Underworld');
+  const book=require('../campaign/maps/campaign-levels.json');
+  for(const ticks of [98,99])for(const reload of [false,true]){
+    let g=fresh();g.openingView=true;
+    for(let i=0;i<81;i++)g.tick(1/60,{side:1});
+    for(let i=0;i<ticks;i++)g.tick(1/60,{forward:1});
+    if(reload)g=new Expedition(book,JSON.parse(JSON.stringify(g.s)),g.rng);
+    for(let i=0;i<120;i++)g.tick(1/60,{});
+    g.face(-2.21-g.p.yaw,-.52-g.p.pitch);
+    const xp=g.s.xp;
+    assert.equal(g.nearby(),null);
+    g.command('use');
+    assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+    g.face(-2.21-g.p.yaw,-.45-g.p.pitch);
+    assert.equal(g.nearby()?.act,'talpor');
+    g.command('use');assert.equal(g.allies,1);assert.equal(g.s.xp,xp+250);
+  }
+});
+test('Remote entrance rubble cannot hide a reachable candle',()=>{
+  const g=fresh();g.openingView=true;
+  for(let i=0;i<112;i++)g.tick(1/60,{side:-1});
+  for(let i=0;i<144;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<16;i++)g.tick(1/60,{side:1});
+  g.face(2.242685670349663-g.p.yaw,-.2-g.p.pitch);
+  assert.equal(g.nearby()?.act,'candle');
+});
+
+test('A cold low-detail miss does not build the full mesh until needed',()=>{
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const details=[];
+  try{
+    figures.draw=(...args)=>{
+      details.push(args[5]);
+      return [];
+    };
+    const g=fresh();g.openingView=true;g.face(-.43,.075);
+    g.openingKinAim();
+    assert(details.length>0&&details.every(low=>low===true));
+    const cold=details.slice();
+    g.openingKinAim();
+    assert.deepEqual(details,cold);
+  }finally{figures.draw=draw;}
+});
+test('A visible cold hit checks both details and reuses their meshes',()=>{
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const details=[];
+  try{
+    figures.draw=(...args)=>{details.push(args[5]);return draw(...args);};
+    const g=fresh();g.openingView=true;g.face(-.43,.075);
+    assert.equal(g.openingKinAim()?.act,'pordoom');
+    assert(details.includes(false));
+    assert.equal(details[0],true);
+    const cold=details.slice();
+    assert.equal(g.openingKinAim()?.act,'pordoom');
+    assert.deepEqual(details,cold);
+  }finally{figures.draw=draw;}
+});
+
+test('Overlapping kin envelopes rank confirmed mesh hits, not envelope entry',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  function triangle(y){
+    return [{data:new Float32Array([
+      -.3,y,.05,0,0,0,0,0,
+      .3,y,.05,0,0,0,0,0,
+      0,y,.65,0,0,0,0,0
+    ])}];
+  }
+  try{
+    stone.kinRubbleBounds=()=>[];
+    for(const foreground of [null,-2.25,-1.5]){
+      const a={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+      const b={...a,origin:2,y:-2,act:'fendur'};
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[a,b],kinRemains:[a,b],time:0};
+      figures.draw=body=>body.origin===1?(foreground===null?[]:triangle(foreground)):triangle(-1.6);
+      assert.equal(Expedition.prototype.openingKinAim.call(g),foreground===-1.5?a:b);
+    }
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Settled kin repeat aim reuses exact depth, but changed rays retrace',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let reads=0;
+  const raw=new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,
+    0,-1.6,.65,0,0,0,0,0
+  ]);
+  const data=new Proxy(raw,{get(target,key){
+    if(key==='length')return target.length;
+    reads++;
+    return target[key];
+  }});
+  const body={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data}];
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),body);
+    const first=reads;
+    assert(first>0);
+    assert.equal(aim(),body);
+    assert.equal(reads,first,'identical ray should not reread triangles');
+    g.p.yaw=.15;g.p.pitch=.19;
+    assert.equal(aim(),null);
+    const miss=reads;
+    assert(miss>first,'changed ray must retrace');
+    assert.equal(aim(),null);
+    assert.equal(reads,miss,'identical miss should not reread triangles');
+    g.p.yaw=0;g.p.pitch=.1;
+    assert.equal(aim(),body);
+    assert(reads>miss);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Repeated entrance rubble rays reuse exact depth without leaking across poses or sessions',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  try{
+    for(const legacy of [false,true]){
+      let reads=0;
+      const raw=new Float32Array([
+        -.3,-1.6,.05,0,0,0,0,0,
+        .3,-1.6,.05,0,0,0,0,0,
+        0,-1.6,.65,0,0,0,0,0
+      ]);
+      const data=new Proxy(raw,{get(target,key){
+        if(key==='length')return target.length;
+        reads++;
+        return target[key];
+      }});
+      const parts=[{data}];
+      stone.kinRubbleBounds=legacy?undefined:()=>[
+        {p:{x:0,y:-1.6},z:.3,r2:4,meshes:parts}
+      ];
+      stone.kinRubbleMeshes=()=>parts;
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g);
+      assert.equal(typeof aim(),'symbol');
+      const first=reads;
+      assert(first>0);
+      assert.equal(typeof aim(),'symbol');
+      assert.equal(reads,first,'identical blocked ray should not reread rubble');
+      g.p.yaw=.3;
+      assert.equal(aim(),null);
+      const miss=reads;
+      assert(miss>first,'changed aim must retrace');
+      assert.equal(aim(),null);
+      assert.equal(reads,miss,'identical miss should not reread rubble');
+      g.kinRemains=[];
+      assert.equal(aim(),null);
+      assert(reads>miss,'a new session must retrace');
+      g.p.yaw=0;
+      assert.equal(typeof aim(),'symbol');
+    }
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});
+
+test('Entrance rubble tracing skips only spheres strictly behind a confirmed hit',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let farReads=0;
+  function rock(y,far=false){
+    const raw=new Float32Array([
+      -.3,y,.05,0,0,0,0,0,
+      .3,y,.05,0,0,0,0,0,
+      0,y,.65,0,0,0,0,0
+    ]);
+    const data=far?new Proxy(raw,{get(target,key){
+      if(key==='length')return target.length;
+      farReads++;
+      return target[key];
+    }}):raw;
+    return {p:{x:0,y},z:.35,r2:.25,meshes:[{data}]};
+  }
+  const near=rock(-1.6),far=rock(-3.2,true);
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    stone.kinRubbleBounds=()=>[near,far];
+    assert.equal(typeof aim(),'symbol');
+    assert.equal(farReads,0,'confirmed near rubble makes farther triangles unnecessary');
+    g.kinRemains=[];
+    stone.kinRubbleBounds=()=>[far,near];
+    assert.equal(typeof aim(),'symbol');
+    assert(farReads>0,'a farther rock encountered first must still be traced');
+    const reads=farReads;
+    g.kinRemains=[];
+    stone.kinRubbleBounds=()=>[far];
+    assert.equal(typeof aim(),'symbol');
+    assert(farReads>reads,'a lone farther rock must still be traced');
+  }finally{stone.kinRubbleBounds=bounds;}
+});
+
+test('Opening kin aim traces terrain only for confirmed in-range mesh hits',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const hit={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const off={...hit,origin:2,x:2.5},far={...hit,origin:3,y:-7};
+  const checked=[],drawn=[];
+  let clear=true;
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:(p,item)=>{checked.push(item.origin);return clear;}},
+    items:[off,far,hit],kinRemains:[off,far,hit],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=body=>{
+      drawn.push(body.origin);
+      return body.origin!==1?[]:[{data:new Float32Array([
+        -.3,-1.6,.05,0,0,0,0,0,
+        .3,-1.6,.05,0,0,0,0,0,
+        0,-1.6,.65,0,0,0,0,0
+      ])}];
+    };
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),hit);
+    assert.deepEqual(checked,[1],'mesh misses and out-of-range kin need no terrain ray');
+    assert.deepEqual(drawn,[2,1,1],'cold misses build only low detail; out-of-range kin build neither');
+    checked.length=0;clear=false;
+    assert.equal(aim(),null,'a terrain-obstructed body stays unselectable');
+    assert.deepEqual(checked,[1]);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Opening aim cannot discard a settled limb outside the nominal envelope',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const body={origin:1,x:0,y:-2,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  try{
+    stone.kinRubbleBounds=()=>[];
+    figures.draw=()=>[{data:new Float32Array([
+      .6,-1.6,.05,0,0,0,0,0,
+      .8,-1.6,.05,0,0,0,0,0,
+      .7,-1.6,.65,0,0,0,0,0
+    ])}];
+    assert.equal(Expedition.prototype.openingKinAim.call(g),body);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Unframed distant Orbo limb cannot awaken nearby Pordum',()=>{
+  const g=fresh();
+  g.openingView=false;
+  Object.assign(g.p,{x:30.91211841618967,y:66.05403630746406});
+  g.face(.3792036732051034,-.3805063771123649);
+  let distant;
+  assert.equal(g.nearby(item=>{distant=item;}),null);
+  assert.equal(distant?.act,'orbo');
+  const xp=g.s.xp;
+  g.command('use');
+  assert.equal(g.allies,0);
+  assert.equal(g.s.xp,xp);
+  assert(!g.s.party[1].up);
+});
+
+test('Warm turned-away aim skips mesh reads but a grazing limb remains selectable',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let reads=0;
+  const raw=new Float32Array([
+    .6,-1.6,.05,0,0,0,0,0,
+    .8,-1.6,.05,0,0,0,0,0,
+    .7,-1.6,.65,0,0,0,0,0
+  ]);
+  const data=new Proxy(raw,{get(target,key){
+    if(key==='length')return target.length;
+    reads++;return target[key];
+  }});
+  const body={origin:1,x:0,y:-2,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:Math.PI,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data}];stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),null);
+    const first=reads;assert(first>0);
+    for(let i=1;i<=30;i++){g.p.yaw=Math.PI+i*.001;assert.equal(aim(),null);}
+    assert.equal(reads,first,'warm off-ray queries must not read triangle vertices');
+    g.p.yaw=0;
+    assert.equal(aim(),body);
+    assert(reads>first,'the real limb must still be traced');
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Settled opening bounds pad only once, retaining changed grazing rays',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const max=Math.max;
+  let pads=0;
+  const body={origin:1,x:0,y:-2,z:0,size:1.54,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:.68,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data:new Float32Array([
+      .6,-1.6,.05,0,0,0,0,0,
+      .8,-1.6,.05,0,0,0,0,0,
+      .7,-1.6,.65,0,0,0,0,0
+    ])}];
+    stone.kinRubbleBounds=()=>[];
+    Math.max=(...args)=>{
+      if(args.length===3&&args[0]===1)pads++;
+      return max(...args);
+    };
+    assert.equal(aim(),body);
+    const initial=pads;
+    assert.equal(initial,6,'each of two detail bounds pads three axes');
+    for(let i=1;i<=30;i++){
+      g.p.yaw=Math.PI+i*.001;
+      assert.equal(aim(),null);
+    }
+    g.p.yaw=.001;
+    assert.equal(aim(),body);
+    assert.equal(pads,initial,'cached bounds must not recompute padding');
+  }finally{Math.max=max;figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('A detail-only Orbo silhouette cannot awaken assisted Pordum',()=>{
+  const g=fresh();
+  g.openingView=true;
+  for(let i=0;i<10;i++)g.tick(1/60,{forward:1});
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  g.face(.079,-.12);
+  const xp=g.s.xp;
+  g.command('use');
+  assert.equal(g.allies,0);
+  assert.equal(g.s.xp,xp);
+  assert(!g.s.party[1].up);
+});
+
+test('Detail disagreement vetoes only a different assisted brother',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const pordum={origin:1,x:0,y:-2,z:0,dormant:true,ix:0,act:'pordoom'};
+  const orbo={...pordum,origin:2,x:.3,act:'orbo'};
+  const triangle=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,
+    0,-1.6,.65,0,0,0,0,0
+  ])}];
+  try{
+    stone.kinRubbleBounds=()=>[];
+    for(const low of [false,true])for(const hit of [null,pordum,orbo]){
+      const bodies=[{...pordum},{...orbo}];
+      figures.draw=(body,z,time,settled,yaw,detail)=>
+        body.origin===hit?.origin&&detail===low?triangle:[];
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:bodies,kinRemains:bodies,time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g,bodies[0]);
+      if(hit===orbo)assert.equal(typeof aim(),'symbol');
+      else assert.equal(aim(),null);
+    }
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('Detail veto reuses exact per-detail depth but retraces a changed ray',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const body={origin:2,x:0,y:-2,z:0,dormant:true,ix:0,act:'orbo'};
+  const fallback={origin:1,dormant:true,act:'pordoom'};
+  const reads=[0,0];
+  const vertices=[-.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0];
+  const miss=[-.3,-1.6,.05,0,0,0,0,0,
+    -.3,-1.6,.65,0,0,0,0,0,.3,-1.6,.65,0,0,0,0,0];
+  const mesh=(values,i)=>[{data:new Proxy(new Float32Array(values),{
+    get(target,key){if(key==='length')return target.length;reads[i]++;return target[key];}
+  })}];
+  try{
+    stone.kinRubbleBounds=()=>[];
+    const low=mesh(vertices,0),high=mesh(miss,1);
+    figures.draw=(body,z,time,settled,yaw,detail)=>detail?low:high;
+    const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+      area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+    const aim=target=>Expedition.prototype.openingKinAim.call(g,target);
+    assert.equal(aim(),null);
+    const first=reads.slice();
+    assert(first.every(n=>n>0));
+    assert.equal(typeof aim(fallback),'symbol');
+    assert.deepEqual(reads,first,'veto must reuse previously traced detail depths');
+    g.p.yaw=.01;
+    assert.equal(typeof aim(fallback),'symbol');
+    assert(reads.every((n,i)=>n>first[i]),'changed ray must retrace both details');
+    const second=reads.slice();
+    assert.equal(typeof aim(fallback),'symbol');
+    assert.deepEqual(reads,second);
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
+
+test('A directly aimed foreground candle survives the opening kin-only veto',()=>{
+  const g=fresh();g.openingView=true;g.behindMacar=false;
+  // Independent QA witness, with the world pose fixed to avoid walk drift.
+  g.p.x=29.22;g.p.y=59;
+  g.face(Math.PI-g.p.yaw,-.40-g.p.pitch);
+  for(let i=0;i<120;i++)g.tick(1/60,{});
+  const xp=g.s.xp;
+  for(let y=-10;y<=10;y++)for(let p=-50;p<=-30;p++){
+    g.face(Math.PI+y/100-g.p.yaw,p/100-g.p.pitch);
+    assert.equal(g.nearby()?.act,'candle','aim '+y+','+p);
+    delete g.fx.candle;g.command('use');
+    assert(g.fx.candle,'candle clue at '+y+','+p);
+    assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+  }
+});

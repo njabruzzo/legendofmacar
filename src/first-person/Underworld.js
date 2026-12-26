@@ -15,9 +15,163 @@
     return Number.isSafeInteger(count)&&count>=0&&count<=limit?count:0;
   }
   const cardinalIndex=yaw=>(4+Math.round(yaw*2/Math.PI))%4;
+  const kinAwakeningReach=3.35;
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const bearing=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
+  // Cache settled body meshes independently of the renderer's actor cache.
+  const openingAimMeshes=new WeakMap();
+  const openingRubbleMeshes=new WeakMap();
+  const openingRubbleRays=new WeakMap();
+  const blockedKinAim=Symbol('blocked opening kin aim');
+  // A kin-only veto must not hide a reachable candle in front of the
+  // obstructing geometry. Intersect its authored prop bounds with the
+  // same camera ray, rather than the wider assisted-use cone.
+  function openingCandleBefore(g,eye,z,dx,dy,dz,limit){
+    for(const prop of g.area.props){
+      if(prop.name!=='Candelabrum_tall')continue;
+      const x=prop.x-eye.x,y=prop.y-eye.y;
+      const along=x*dx+y*dy,side=x*dy-y*dx;
+      const radius2=prop.r*prop.r;
+      if(side*side>radius2)continue;
+      const half=Math.sqrt(radius2-side*side);
+      const near=Math.max(0,along-half),far=along+half;
+      if(far<=near||near>=limit)continue;
+      // Clip the horizontal interval to the prop's vertical extent.
+      const bottom=g.area.z,top=bottom+prop.h;
+      const atNear=z+near*dz,atFar=z+Math.min(far,limit)*dz;
+      if(Math.max(atNear,atFar)<bottom||Math.min(atNear,atFar)>top)continue;
+      if(g.hostile(g.room))return null;
+      const candle=g.candleInReach(o=>o===prop);
+      if(candle)return candle;
+    }
+    return null;
+  }
+  function rayMeshDepth(data,x,y,z,dx,dy,dz){
+    let nearest=Infinity;
+    for(let i=0;i<data.length;i+=24){
+      const ax=data[i],ay=data[i+1],az=data[i+2];
+      const ux=data[i+8]-ax,uy=data[i+9]-ay,uz=data[i+10]-az;
+      const vx=data[i+16]-ax,vy=data[i+17]-ay,vz=data[i+18]-az;
+      const px=dy*vz-dz*vy,py=dz*vx-dx*vz,pz=dx*vy-dy*vx;
+      const det=ux*px+uy*py+uz*pz;
+      if(Math.abs(det)<1e-9)continue;
+      const tx=x-ax,ty=y-ay,tz=z-az;
+      const u=(tx*px+ty*py+tz*pz)/det;
+      if(u<0||u>1)continue;
+      const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux;
+      const v=(dx*qx+dy*qy+dz*qz)/det;
+      if(!(v>=0&&u+v<=1))continue;
+      const depth=(vx*qx+vy*qy+vz*qz)/det;
+      if(depth>0&&depth<nearest)nearest=depth;
+    }
+    return nearest;
+  }
+  // Bounds come from the actual settled Float32 vertices, not the authored pose.
+  // Pad each slab for rounding at grazing rays; invalid geometry falls back to tracing.
+  function settledMeshBounds(parts){
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(const {data} of parts)for(let i=0;i<data.length;i+=8)for(let axis=0;axis<3;axis++){
+      const v=data[i+axis];
+      if(!Number.isFinite(v))return null;
+      lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);
+    }
+    // Pad once, when the immutable settled mesh is cached.
+    if(lo[0]!==Infinity)for(let axis=0;axis<3;axis++){
+      const pad=1e-6*Math.max(1,Math.abs(lo[axis]),Math.abs(hi[axis]));
+      lo[axis]-=pad;hi[axis]+=pad;
+    }
+    return {lo,hi};
+  }
+  function missesSettledBounds(bounds,x,y,z,dx,dy,dz){
+    if(!bounds)return false;
+    if(bounds.lo[0]===Infinity)return true;
+    let enter=0,exit=Infinity;
+    for(let axis=0;axis<3;axis++){
+      const o=axis===0?x:axis===1?y:z,d=axis===0?dx:axis===1?dy:dz;
+      const lo=bounds.lo[axis],hi=bounds.hi[axis];
+      if(d===0){if(o<lo||o>hi)return true;continue;}
+      const a=(lo-o)/d,b=(hi-o)/d;
+      enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+      if(enter>exit)return true;
+    }
+    return false;
+  }
+  function openingBodyDepth(body,time,eye,z,dx,dy,dz,anyDetail=false){
+    const figures=root.MacarFigures;
+    if(!body||!figures?.draw)return Infinity;
+    let meshes=openingAimMeshes.get(body);
+    if(!meshes){
+      meshes={parts:[],bounds:[],ray:null,depths:[]};
+      openingAimMeshes.set(body,meshes);
+    }
+    // Share exact per-detail ray depths between selection and veto.
+    // A low miss still defers cold high-detail work.
+    const ray=meshes.ray;
+    if(!ray||ray.x!==eye.x||ray.y!==eye.y||ray.z!==z||
+        ray.dx!==dx||ray.dy!==dy||ray.dz!==dz){
+      meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
+      meshes.depths=[];
+    }
+    let depth=anyDetail?Infinity:0;
+    for(let i=0;i<2;i++){
+      let nearest=meshes.depths[i];
+      if(nearest===undefined){
+        let parts=meshes.parts[i];
+        if(!parts){
+          parts=figures.draw({...body},body.z,time,true,body.yaw,i===0);
+          if(!parts)return Infinity;
+          meshes.parts[i]=parts;
+          meshes.bounds[i]=settledMeshBounds(parts);
+        }
+        nearest=Infinity;
+        if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
+          for(const part of parts)nearest=Math.min(nearest,
+            rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+        meshes.depths[i]=nearest;
+      }
+      depth=anyDetail?Math.min(depth,nearest):Math.max(depth,nearest);
+      if(!anyDetail&&nearest===Infinity)break;
+    }
+    return depth;
+  }
+  function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
+    const stone=root.MacarStone;
+    if(!stone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
+    // Entrance rocks are static, including after a brother awakens.
+    const ray=openingRubbleRays.get(bodies);
+    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+        ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
+    const depth=traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz);
+    openingRubbleRays.set(bodies,{x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    return depth;
+  }
+  function traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz){
+    // Preserve the previous helper for mixed-version cached clients.
+    if(!stone.kinRubbleBounds){
+      let meshes=openingRubbleMeshes.get(bodies);
+      if(!meshes){meshes=stone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
+      return Math.min(...meshes.map(part=>rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    }
+    let rocks=openingRubbleMeshes.get(bodies);
+    if(!rocks){rocks=stone.kinRubbleBounds(bodies);openingRubbleMeshes.set(bodies,rocks);}
+    const speed2=dx*dx+dy*dy+dz*dz;
+    let depth=Infinity;
+    for(const rock of rocks){
+      const x=rock.p.x-eye.x,y=rock.p.y-eye.y,h=rock.z-z;
+      const along=Math.max(0,x*dx+y*dy+h*dz);
+      if((x*x+y*y+h*h-rock.r2)*speed2>along*along)continue;
+      // A padded sphere entirely behind a confirmed hit cannot improve it.
+      if(along-Math.sqrt(rock.r2*speed2)>depth*speed2)continue;
+      if(!rock.meshes){
+        const out=stone.batches();
+        out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);
+        rock.meshes=out.finish();
+      }
+      for(const part of rock.meshes)depth=Math.min(depth,rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+    }
+    return depth;
+  }
   function forkAnchor(item){
     const d=.64*item.h;
     return {x:item.x-d*Math.sin(item.angle),y:item.y+d*Math.cos(item.angle)};
@@ -1882,6 +2036,77 @@
       return pile&&dist(this.p,pile)<=2.4&&Math.abs(angle(bearing(this.p,pile)-this.p.yaw))<=.55&&
         this.world.clear(this.p,pile)?pile:null;
     }
+    // During the entrance framing the visible ray differs from saved aim.
+    // Use a conservative grounded body envelope for deliberate looks;
+    // retain the original centre assist when no body is directly under aim.
+    openingKinAim(fallbackKin){
+      if(this.s.n!==1||this.s.combat||this.locked||this.s.ix!==0)return null;
+      // Reloading removes entrance tilt, not the physical occluders.
+      // Neutral pitch is the existing assisted approach, not a deliberate
+      // framed look. A direct barrel sightline must keep its own interaction.
+      if(Math.abs(this.p.pitch)<1e-9)return null;
+      if(this.area.props.some(prop=>{
+        if(prop.name!=='Barrel')return false;
+        const error=Math.abs(angle(bearing(this.p,prop)-this.p.yaw));
+        return error<.15&&(this.canReachProp(prop)||this.aimedDistantProp(prop))&&
+          this.aimedAtCask(prop,error);
+      }))return null;
+      const p=this.p,entrance=this.openingView?
+        clamp(1-this.pace/3,0,1)*Math.max(0,Math.cos(p.yaw)):0;
+      // Zero tilt changes framing, not the physical occluders.
+      let eye=p,z=this.eyeZ,pitch=p.pitch;
+      if(this.behindMacar){
+        const chase=this.behindCamera();
+        if(chase.distance>1.25){
+          const room=clamp((chase.distance-1.25)/1.35,0,1);
+          const lift=Math.min(.65*entrance*entrance*(3-2*entrance)*room,
+            Math.max(0,this.world.floorAt(chase.x,chase.y)+2.65-chase.z));
+          const depth=3.5+chase.distance;
+          chase.z+=lift;
+          chase.pitch=Math.atan2(depth*Math.tan(chase.pitch)-lift,depth);
+        }
+        if(this.rearViewClear(chase)){eye=chase;z=chase.z;pitch=chase.pitch;}
+      }else pitch-=.42*entrance*clamp(1-Math.abs(p.pitch),0,1);
+      const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),slope=Math.tan(pitch);
+      let nearest=null,bodyDepth=Infinity;
+      for(const item of this.items){
+        if(!item.dormant||item.spent||item.ix!==this.s.ix)continue;
+        const d=dist(p,item);
+        if(d>6)continue;
+        // Settled limbs and armor can extend beyond the authored pose envelope.
+        // The low mesh is already required by the dual-detail hit policy.
+        // Trace it directly; defer terrain to confirmed nearer mesh hits.
+        const body=this.kinRemains.find(o=>o.origin===item.origin);
+        const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope);
+        if(hit<bodyDepth&&this.world.clear(p,item)){nearest=item;bodyDepth=hit;}
+      }
+      // A missed dormant body can still leave an opaque rock on the ray.
+      // Keep it ahead of the proximity fallback after a brother awakens.
+      const rock=openingRubbleDepth(this.kinRemains,eye,z,sn,-cs,slope);
+      // On a mesh miss, distant rubble must not veto a nearer use target.
+      // Measure from Macar, not the offset rear-view camera.
+      if(rock<bodyDepth&&(Number.isFinite(bodyDepth)||
+          Math.hypot(eye.x+rock*sn-p.x,eye.y-rock*cs-p.y)<=kinAwakeningReach))
+        return openingCandleBefore(this,eye,z,sn,-cs,slope,rock)||blockedKinAim;
+      if(!Number.isFinite(bodyDepth)){
+        // A detail-only silhouette is not sufficient to awaken anyone, but
+        // must not let proximity awaken a different brother through it.
+        // Only pay for this second check when an assisted awakening is possible.
+        if(fallbackKin?.dormant){
+          let visible=null,visibleDepth=Infinity;
+          for(const item of this.items){
+            if(!item.dormant||item.spent||item.ix!==this.s.ix||dist(p,item)>6)continue;
+            const body=this.kinRemains.find(o=>o.origin===item.origin);
+            const hit=openingBodyDepth(body,this.time,eye,z,sn,-cs,slope,true);
+            if(hit<visibleDepth&&this.world.clear(p,item)){visible=item;visibleDepth=hit;}
+          }
+          if(visible&&visible!==fallbackKin)
+            return openingCandleBefore(this,eye,z,sn,-cs,slope,visibleDepth)||blockedKinAim;
+        }
+        return null;
+      }
+      return nearest;
+    }
     nearby(onDistantKin){
       const p=this.p;
       // Collinear bodies can differ by a few rounding bits. Prefer the
@@ -1893,7 +2118,7 @@
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         const d=dist(p,item);
-        const reach=item.dormant?3.35:item.act==='panel'?2.4:useReach;
+        const reach=item.dormant?kinAwakeningReach:item.act==='panel'?2.4:useReach;
         if(d>reach&&!item.dormant)continue;
         const diff=Math.abs(angle(bearing(p,item)-p.yaw));
         if(d>reach){
@@ -1915,6 +2140,22 @@
         const v=item.dormant&&diff<.15?diff:d+diff;
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,best):v<score;
         if((d<.96||diff<useAngle)&&better&&this.world.clear(p,item)){best=item;score=v;}
+      }
+      // Respect a precise opening body aim before the legacy centre assist.
+      // A distant brother must still require an approach from Macar's position.
+      if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
+          Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
+        const aimedKin=this.openingKinAim(best?.dormant?best:null);
+        // An opaque knee rock also vetoes the wider proximity fallback.
+        if(aimedKin===blockedKinAim)return null;
+        if(aimedKin?.act==='candle')return aimedKin;
+        if(aimedKin&&!(distant&&distant!==aimedKin&&beyondAngle<.075)){
+          // Until exact visible geometry is shared, do not let the approximate
+          // envelope override a tightly centred distant brother.
+          if(dist(p,aimedKin)<=kinAwakeningReach)return aimedKin;
+          onDistantKin?.(aimedKin);
+          return null;
+        }
       }
       // A seal or vault selected by proximity alone must not steal a look at distant kin.
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
