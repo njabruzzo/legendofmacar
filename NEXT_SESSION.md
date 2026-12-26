@@ -1,3 +1,11 @@
+Open barrels and rear seals · codex/cask-rear-panel on 95d5886e · 2026-12-26 UTC
+
+In Ruby Watch on VIII search the tall barrel, then repeat Use into the opening. The seal behind Macar must stay shut. Turn to press it. OpenCaskSeal covers VII–X before and after reload, including rim misses and level aim. Verify touch release on hardware.
+
+Searched supplies · codex/searched-supplies on f1465c00 · 2026-12-26 UTC
+
+Search either barrel in the Crossing on IV. Both should lose their bands and lids, including after reload. SupplySeal checks recessed geometry and retained buffers. In Xorn West on VII, repeating Use into the open cask should leave the rear plate armed. Level the view or turn to disarm. Compare the pair on a physical phone next.
+
 Queen Hall · codex/queen-hall-cask on 5ad76100 · 2026-12-26 UTC
 
 On III aim down at the tall barrel past the altar. Keep the coin until turning to the tooth. CaskRelicAim covers level, guard, near miss and an altar obscuring the same barrel in both cameras. Check touch release on hardware.

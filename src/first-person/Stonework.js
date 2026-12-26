@@ -64,7 +64,8 @@
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
     function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1){
-      const [materials,vertices,faces]=name==='Chest_empty'?openChest():MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
+      const [materials,vertices,faces]=name==='Chest_empty'?openChest():
+        name==='Barrel_open'||name==='Barrel_lid'?barrelParts()[name]:MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
       const maps={Rock:'basalt',Wood:'oak',Lining:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
       const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
         Lining:[.52,.39,.32],Gold:[1.66,1.22,.72],Bones:[.88,.79,.56],Blue:[.02,.6,1.18],Candle:[1,.79,.6],Black:[.1,.08,.07],
@@ -104,6 +105,33 @@
         b[0],b[1],b[2],u,v,r,g,blue,tip[0],tip[1],tip[2],u*.5,0,r,g,blue);
     }
     return {quad,triangle,shadedQuad,finish,model};
+  }
+  // Separate the recessed oak lid from the CC0 barrel once. Extend its
+  // octagonal edge down inside the staves so a searched cask has real depth.
+  let barrel;
+  function barrelParts(){
+    if(barrel)return barrel;
+    const [materials,original,faces]=MacarModels.Barrel;
+    const vertices=original.slice(),shell=[],lid=[],lining=materials.length;
+    // Counterclockwise from +X at the top of the boards, below the iron rim.
+    const ring=[174,151,120,89,65,88,119,150],bottom=new Map();
+    for(const v of ring){
+      bottom.set(v,vertices.length/3);
+      vertices.push(original[3*v],original[3*v+1],512);
+    }
+    for(let i=0;i<faces.length;i+=4){
+      const [a,b,c,m]=faces.slice(i,i+4);
+      if(bottom.has(a)&&bottom.has(b)&&bottom.has(c)){
+        lid.push(a,b,c,m);
+        shell.push(bottom.get(a),bottom.get(b),bottom.get(c),lining);
+      }else shell.push(a,b,c,m);
+    }
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      shell.push(a,b,bottom.get(b),lining,a,bottom.get(b),bottom.get(a),lining);
+    }
+    barrel={Barrel_open:[[...materials,'Lining'],vertices,shell],Barrel_lid:[materials,original,lid]};
+    return barrel;
   }
   // The vault mesh has a separate gold pile and a lid already raised 43 degrees.
   // Build its empty, fully opened counterpart once without touching the source.
@@ -524,7 +552,7 @@
         fire({x:x+.24,y},z+h+.86,true,.58);
       }
       for(const item of a.props){
-        if(item.name)model(item.name,item,z,item.h,item.angle);
+        if(item.name)model(item.name==='Barrel'?'Barrel_open':item.name,item,z,item.h,item.angle);
         if(item.name==='Column_Broken')soundingFork(quad,item,z);
         shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
         if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
@@ -665,13 +693,16 @@
         }
       }
       geometry.push({ix:a.ix,finish});
-      // Keep the seal separate from the room's immutable mesh. Searching
-      // removes just this batch without rebuilding or uploading the masonry.
+      // Keep lids and seals separate from the room's immutable mesh. Searching
+      // removes both batches without rebuilding or uploading the masonry.
       if(a.tools)dressing.push({...a.tools,z,h:1,art:'rubble'});
       const casks=a.props.filter(item=>item.name==='Barrel');
       if(casks.length){
         const seals=section(false);
-        for(const cask of casks)supplySeal(seals.quad,cask,z);
+        for(const cask of casks){
+          supplySeal(seals.quad,cask,z);
+          seals.model('Barrel_lid',cask,z,cask.h,cask.angle);
+        }
         geometry.push({ix:a.ix,seal:true,finish:seals.finish});
       }
     }
