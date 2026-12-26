@@ -1,3 +1,7 @@
+Search tools · codex/tool-clearance on 09a3d94e · 2026-12-26 UTC
+
+In II West Rats and South East Cleared, hold sneak while searching the pick. At 480×280 and 640×360 with enlarged text, check that the pick and hint are visible and tapping Search leaves the seal closed. Run node tools/pick-target.js with Playwright. Next check the live game on hardware and review warning readability around poison and the off-center stick. Coordinate the rear vault wall with the owner of #1342.
+
 Vault and stick · codex/narrow-vault on bb982017 · 2026-12-26 UTC
 
 On King's Stair, open vault 13, face east from (68.635,16) and hold the movement stick while looting. At 150% text, check 480×280 and 640×319/320. Confirm the full label clears the stick, reticle and action bar, and reload cannot grant another reward. Next inspect Search tools below 380px, poison warnings on short screens and actual phone cutouts. Steering farther inward than 22% needs device testing.

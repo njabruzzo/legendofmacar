@@ -1333,12 +1333,14 @@ dialog.speech{width:min(570px,94vw)}
     top:auto;bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + var(--search-gap,41px));
     transform:translateX(min(92px + 11.5vw - 50%,50vw - 100% - env(safe-area-inset-right) - 12px))
   }
-  .touch #prompt > .tool-search:only-child{padding-inline:1em;min-height:44px}
+  .touch #prompt > .tool-search:only-child{
+    font-size:clamp(15px,2.3vw,18px);letter-spacing:0;padding:.2em .4em;min-height:44px
+  }
 }
 
-/* Keep the full seal and loot labels between the stick and the reticle on phones. */
+/* Keep a line for enlarged hints. Search tools stays offset beside the pick. */
 @media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px){
-  .touch:not(.battle) #prompt:has(> :is(.seal,.loot-search):only-child):has(~ #hint:not(:empty)){
+  .touch:not(.battle) #prompt:has(> :is(.seal,.loot-search,.tool-search):only-child):has(~ #hint:not(:empty)){
     --search-gap:46px
   }
   /* The prompt starts at 50vw. Keep its left edge at least 52px past
@@ -1350,13 +1352,6 @@ dialog.speech{width:min(570px,94vw)}
     .touch:not(.battle) #prompt > :is(.seal,.loot-search):only-child{
       font-size:15px;letter-spacing:0;padding:.2em .4em;min-height:44px
     }
-  }
-}
-
-/* Keep the tool pile offset while leaving room for the enlarged hint. */
-@media (orientation:landscape) and (min-width:640px) and (min-height:380px) and (max-height:580px){
-  .touch:not(.battle) #prompt:has(> .tool-search:only-child):has(~ #hint:not(:empty)){
-    --search-gap:46px
   }
 }
 
