@@ -33,10 +33,10 @@
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
     function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1){
-      const [materials,vertices,faces]=MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
-      const maps={Rock:'basalt',Wood:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
+      const [materials,vertices,faces]=name==='Chest_empty'?openChest():MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
+      const maps={Rock:'basalt',Wood:'oak',Lining:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
       const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
-        Gold:[1.66,1.22,.72],Bones:[.88,.79,.56],Blue:[.02,.6,1.18],Candle:[1,.79,.6],Black:[.1,.08,.07],
+        Lining:[.52,.39,.32],Gold:[1.66,1.22,.72],Bones:[.88,.79,.56],Blue:[.02,.6,1.18],Candle:[1,.79,.6],Black:[.1,.08,.07],
         Ink:[.24,.12,.05],Paper:[1,.89,.69],Cover:[.62,.21,.08],Cork:[.66,.59,.42]};
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
@@ -67,6 +67,32 @@
       out.push(...a,...b,...c,...a,...c,...d);
     }
     return {quad,shadedQuad,finish,model};
+  }
+  // The vault mesh has a separate gold pile and a lid already raised 43 degrees.
+  // Build its empty, fully opened counterpart once without touching the source.
+  let emptyChest;
+  function openChest(){
+    if(emptyChest)return emptyChest;
+    const [materials,original,faces]=MacarModels.Chest_gold;
+    const vertices=original.slice(),shell=[];
+    for(let i=0;i<faces.length;i+=4){
+      const [a,b,c,m]=faces.slice(i,i+4);
+      if(materials[m]==='Gold')continue;
+      // Only the interior boards meet the recessed floor at row 110.
+      const inside=materials[m]==='Wood'&&[a,b,c].some(v=>original[3*v+2]===110);
+      shell.push(a,b,c,inside?materials.length:m);
+    }
+    const angle=38*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    for(let i=0;i<vertices.length;i+=3){
+      const x=vertices[i],z=vertices[i+2];
+      // Two rows at the hinge sit below the wooden rim of the box.
+      if(z<2310&&!(x===-1077&&z===2073)&&!(x===-999&&z===2146))continue;
+      const dx=x+1077,dz=z-2073;
+      vertices[i]=-1077+dx*c-dz*s;
+      vertices[i+2]=2073+dx*s+dz*c;
+    }
+    emptyChest=[[...materials,'Lining'],vertices,shell];
+    return emptyChest;
   }
   const point=(p,z)=>[p.x,p.y,z];
   // A bronze sounding fork is wedged in the high end of the broken shaft.

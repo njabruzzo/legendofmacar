@@ -1254,7 +1254,7 @@
       if(!anvil)return 'Altar · Need Holy Anvil';
       return ready;
     }
-    landmarks(){
+    landmarks(emptyChests=[]){
       const f=this.floor,out=[];
       for(const a of this.world.areas){
         const r=this.rooms[a.ix],act=this.active(r);
@@ -1271,6 +1271,8 @@
             h:a.landing?1.86:h,dormant:spirit,label:spirit?'Awaken '+kin.find(k=>k.key===act).name+'’s spirit':
               act==='ritual'?this.altarPrompt():
               act==='stair'&&!this.stair?'Stair sealed · '+this.stairRequirement:actions[act][1]});
+        }else if(r.action==='chest'&&f.looted.includes(a.ix)){
+          emptyChests.push({...a.anchor,ix:a.ix,z:a.z+(a.landing?.h||0),act:'chest',art:'chest',spent:true});
         }else if(r.action==='crown'||r.action==='tooth'||r.action==='bronze'){
           // active() already accounts for carried, traded and returned teeth.
           // Leave only scenery, with no target or new collision footprint.
@@ -1284,9 +1286,11 @@
         }
         if(a.secret){
           if(!f.open[a.ix])out.push({...a.secret,z:a.z,ix:a.ix,act:'panel',h:2.9,label:'Press the glowing seal'});
-          else if(!f.vaults[a.ix]){
+          else{
             const loc=offset(a,a.secret.d,0,(a.size+7.52)*.5);
-            out.push({...loc,z:a.z,ix:a.ix,act:'vault',h:.94,art:'chest',label:'Loot the secret vault'});
+            const chest={...loc,z:a.z,ix:a.ix,act:'vault',h:.94,art:'chest'};
+            if(f.vaults[a.ix])emptyChests.push({...chest,spent:true});
+            else out.push({...chest,label:'Loot the secret vault'});
           }
         }
         if(a.trap&&!f.traps[a.ix])out.push({...a.trap,ix:a.ix,z:a.z,act:'trap',h:.15,label:'Disarm the pressure plate'});
@@ -1303,7 +1307,9 @@
       return out;
     }
     refresh(){
-      this.items=this.landmarks();this.guidance();
+      // Empty shells are scenery only. Keep them out of Use, guidance and escape checks.
+      this.emptyChests=[];
+      this.items=this.landmarks(this.emptyChests);this.guidance();
     }
     guidance(){
       this.routeBlocked=false;
