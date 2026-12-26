@@ -66,7 +66,13 @@
       const out=groups.get(tex);
       out.push(...a,...b,...c,...a,...c,...d);
     }
-    return {quad,shadedQuad,finish,model};
+    // A pointed cap needs one triangle per facet. Keep its tip centred on the texture.
+    function triangle(tex,a,b,tip,[r,g,blue],u,v){
+      if(!groups.has(tex))groups.set(tex,[]);
+      groups.get(tex).push(a[0],a[1],a[2],0,v,r,g,blue,
+        b[0],b[1],b[2],u,v,r,g,blue,tip[0],tip[1],tip[2],u*.5,0,r,g,blue);
+    }
+    return {quad,triangle,shadedQuad,finish,model};
   }
   // The vault mesh has a separate gold pile and a lid already raised 43 degrees.
   // Build its empty, fully opened counterpart once without touching the source.
