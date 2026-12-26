@@ -1,3 +1,7 @@
+Queen Hall · codex/queen-eye-fade on 43a9c342 · 2026-12-26 UTC
+
+After defeating the Queen, her amber eyes dim through the fall in Hybrid and Prototype. Reduced motion and restored remains use the settled tint. Looking down past a nearby tooth at a visible distant crystal preserves the coin. Direct and level Use still take the tooth. See QueenEyes and QueenTooth. Check on a physical phone with the escort still attacking.
+
 Crystal and supply aim · codex/aim-past-supplies · 2026-12-26 UTC
 
 In VII Device Elemental and Xorn West, look down past a nearby pick or barrel at the distant crystal. E preserves the search. Level aim, facing the supplies and F still work. SupplyCrystalAim.test.js covers both rooms. The pick uses half of the 1.14 m width in View.js.

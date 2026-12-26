@@ -1952,6 +1952,9 @@
       if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
           !this.interactionGuarded('chest')&&!this.approach())return null;
       if(diff<useAngle&&!best.dormant){
+        // Looking past the altar at a crystal must not buy the tooth.
+        if(best.act==='tooth'&&diff>=.15&&aimedDistantCrystal()&&
+            !this.interactionGuarded('tooth')&&!this.approach())return null;
         // A distant plate can still be in the forward cone when looking
         // down at ribs underfoot. Allow 8 cm for the depth of the pile.
         if(best.act==='trap'&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
