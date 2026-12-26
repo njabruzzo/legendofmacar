@@ -1,3 +1,5 @@
+Floor IV · codex/ogre-cave-guards on c524dead. OgrePrisoner covers new guards and legacy saves. The captive is excluded from combat. The separate boulder rescue and escape sequence in OgreCave remains unwired. Check physical touch beside the nest.
+
 Combat rewards · codex/material-chronicle on 8db2ad5b. MaterialChronicle checks the gold and crafting materials in each defeat entry. Check long names and enlarged text in the Journal on a narrow phone.
 
 Electrum counts · codex/electrum-count on 6bdccb6b. RitualInventory checks the bronze tooth alongside an electrum tooth before and after selling to Noz. Recheck the pack on a narrow phone with enlarged text.
