@@ -103,7 +103,7 @@
   function openingStandHit(g,prop,offset){
     const stone=root.MacarStone;
     if(!stone?.batches||!root.MacarModels?.[prop.name])
-      return g.sightsStone(prop,offset,0,prop.h);
+      return offset<.15&&g.sightsStone(prop,offset,0,prop.h);
     let mesh=openingStandMeshes.get(prop);
     if(!mesh){
       const out=stone.batches();
@@ -2212,6 +2212,17 @@
       const diff=best?error(best):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
+      // The centre assist is not a body hit. A real downward stand hit
+      // must veto it before the tight-angle shortcut, independent of the
+      // ordinary distant-candle prompt's angular and distance thresholds.
+      if(best?.dormant&&this.s.n===1&&this.s.ix===0&&p.pitch<-.02&&
+          !this.s.combat&&!this.hostile(this.room)&&!this.approach()&&
+          this.area.props.some(prop=>{
+            if(prop.name!=='Candelabrum_tall')return false;
+            const d=dist(p,prop),offset=error(prop);
+            return d>2.4&&offset<Math.PI/2&&openingStandHit(this,prop,offset)&&
+              this.clearPropRim(prop,d);
+          }))return null;
       // A downward look at a distant candle should not trigger an assisted action.
       // Keep the level shortcut and let direct aim win.
       if(best&&candleConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
@@ -2421,12 +2432,6 @@
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
           if(candle)return candle;
-          // A downward look at an out-of-reach stand is not
-          // consent to awaken an off-axis brother. Direct mesh hits and
-          // level assist have already retained their normal priority. The
-          // hint range must not limit this unintended-action veto.
-          if(best.dormant&&this.s.n===1&&ix===0&&diff>=.15&&p.pitch<-.02&&
-              this.distantCandle(o=>openingStandHit(this,o,error(o)),Infinity))return null;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
             if(crystal)return crystal;

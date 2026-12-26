@@ -668,3 +668,24 @@ test('Opening candle mesh distinguishes camera and stance hits from floor misses
     assert.equal(g.s.xp,xp+(recruit?250:0),label);
   }
 });
+
+test('Opening stand hits override tight centre assist and stand-edge cutoffs',()=>{
+  const poses=[];
+  for(let cm=440;cm<=590;cm+=5)
+    poses.push({y:59.78+Math.sqrt((cm/100)**2-.02558**2),pitch:-.16});
+  poses.push({y:64.77993456593184,pitch:-.16,yaw:.12950649352,recruit:true},
+    {y:62.40054,pitch:-.03,yaw:.169761036882645},
+    {y:62.40054,pitch:-.03,yaw:.16076103688,rear:true});
+  for(const {y,pitch,yaw,rear=false,recruit=false} of poses){
+    const g=fresh();g.openingView=false;g.behindMacar=rear;
+    g.p.x=29.19442;g.p.y=y;
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{});
+    const aim=yaw??Math.atan2(29.22-g.p.x,g.p.y-59.78);
+    g.face(aim-g.p.yaw,pitch-g.p.pitch);
+    const xp=g.s.xp,label=[y,aim,pitch,rear].join(',');
+    assert.equal(g.nearby()?.act,recruit?'fendur':undefined,label);
+    g.command('use');
+    assert.equal(g.allies,recruit?1:0,label);
+    assert.equal(g.s.xp,xp+(recruit?250:0),label);
+  }
+});
