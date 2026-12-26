@@ -1036,6 +1036,7 @@
       const heat=Math.sin(t*9+i*2.4)*.08+Math.sin(t*17+i)*.04;
       card('glare',socket,z-.095,.21,.21,[1.24+heat,.77,.34],.021);
       card('wildfire',socket,z-.049,.196+heat*.21,.113,[1.72,1.63,1.37],.026);
+      card('tooth',socket,z-.064,.105,.09,1.18,.04);
     }
   }
   // Local wick tips on the 1.9 m stand, relative to its central light.

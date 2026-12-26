@@ -1,3 +1,7 @@
+Grond’s altar · codex/altar-teeth on 5f459b4e · 2026-12-26 UTC
+
+Prepare the altar on X. Each lit socket now holds an electrum tooth. Check seven teeth, reload after the sixth blow, then verify the last tooth disappears with its flame and the ending survives reload. RitualInventory checks every count. Check visibility on physical small screens next.
+
 Distant tools · codex/prop-state on 17279d4f · 2026-12-26 UTC
 
 Use SidePickAim in West Rats, the Field Forge and the Rusted Worg Pens. At the pick check the approach hint and F or Menu → Search room. Walk up to search directly. A searched pick must disappear and leave the nearby shortcut intact. Next check Strongroom loot prompts with a bottom cutout.

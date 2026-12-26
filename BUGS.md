@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Missing teeth on Grond’s altar
+
+The prepared altar drew flames without the seven teeth named in the rite. The renderer now draws one existing tooth sprite per live socket. RitualInventory failed with zero of seven on 5f459b4e and passed with the fix, including the restored ending. The ordinary forge keeps its original art.
+
 ## Aiming at tools
 
 On II–IV looking down at an unsearched pick beyond reach could dig behind Macar, open a side vault for 120 XP or open the forge. Use the pick sight check before those assisted actions. SidePickAim covers six positions with keyboard and touch controls. At 480 × 280 with a bottom cutout, keep Search tools above the sneak hint and right of the pick.
