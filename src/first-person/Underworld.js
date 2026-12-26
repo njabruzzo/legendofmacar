@@ -1919,15 +1919,16 @@
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
+      // An assisted pickup can be beside Macar while the reticle rests
+      // on a barrel. Preserve direct pickup aim and the level shortcut.
+      if((best?.act==='eggs'||best?.act==='tooth'||best?.act==='hammer')&&
+          lateral&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
+          this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
+        if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
+        if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
+      }
       if(diff<useAngle&&!best.dormant){
-        // A relic at Macar's feet can be inside the assisted cone even
-        // when the reticle is on a barrel beyond it. Keep direct relic aim.
-        if((best.act==='tooth'||best.act==='hammer')&&diff>=.15&&p.pitch<0&&
-            !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
-          const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
-            this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
-          if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
-        }
         // A distant plate can still be in the forward cone when looking
         // down at ribs underfoot. Allow 8 cm for the depth of the pile.
         if(best.act==='trap'&&diff>=.15&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
@@ -2022,6 +2023,11 @@
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
+      // The cask remains visible after searching. Do not press a seal
+      // beside or behind the player while they still sight the barrel.
+      if(best?.act==='panel'&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
+          !this.interactionGuarded('panel')&&this.area.props.some(o=>o.name==='Barrel'&&
+            aimed(o)&&this.canReachProp(o)&&this.aimedAtCask(o,error(o)))&&!this.approach())return null;
       if(lateral&&best.act==='panel'){
         // A seal beside Macar can be in reach while he aims at a crystal.
         if(!this.interactionGuarded('panel')){
