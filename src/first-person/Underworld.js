@@ -2384,9 +2384,10 @@
           if(candle)return candle;
           // A downward first-person look at an out-of-reach stand is not
           // consent to awaken an off-axis brother. Direct mesh hits and
-          // level assist have already retained their normal priority.
+          // level assist have already retained their normal priority. The
+          // hint range must not limit this unintended-action veto.
           if(best.dormant&&this.s.n===1&&ix===0&&!this.behindMacar&&diff>=.15&&p.pitch<-.02&&
-              this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
+              this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h),Infinity))return null;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
             if(crystal)return crystal;

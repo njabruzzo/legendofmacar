@@ -631,3 +631,19 @@ test('Distant opening candle aim never awakens off-axis Fendur',()=>{
     if(distance<=2.4)assert(g.fx.candle,'reachable clue '+i);
   }
 });
+
+test('Distant candle hint cutoff cannot awaken Fendur beyond four metres',()=>{
+  for(let cm=390;cm<=440;cm++){
+    const g=fresh();g.openingView=false;g.behindMacar=false;
+    g.p.x=29.19442;g.p.y=59.78+Math.sqrt((cm/100)**2-(g.p.x-29.22)**2);
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{});
+    const yaw=Math.atan2(29.22-g.p.x,g.p.y-59.78);
+    g.face(yaw-g.p.yaw,-g.p.pitch);
+    assert.equal(g.nearby()?.act,'fendur','level assist '+cm);
+    g.face(0,-.30-g.p.pitch);
+    const xp=g.s.xp;
+    g.command('use');
+    assert.equal(g.allies,0,'allies '+cm);
+    assert.equal(g.s.xp,xp,'XP '+cm);
+  }
+});
