@@ -12,6 +12,10 @@ function checkFires(g){
   altarFires(g.nearby(),g.altarTeeth,0,1,0,(...args)=>cards.push(args));
   const count=key=>cards.filter(c=>c[0]===key).length;
   assert.equal(count('riteCoal'),7);
+  const sockets=cards.filter(c=>c[0]==='riteCoal');
+  const teeth=cards.filter(c=>c[0]==='tooth');
+  assert.equal(teeth.length,7-g.s.smashes);
+  assert.deepEqual(teeth.map(c=>c[1]),sockets.slice(0,teeth.length).map(c=>c[1]));
   assert.equal(count('wildfire'),7-g.s.smashes);
   assert.equal(count('glare'),7-g.s.smashes);
 }
@@ -80,6 +84,12 @@ test('The final rite tracks teeth and draws the Holy Hammer after a weapon chang
   assert.equal(g.s.xp,xp+10000);
   assert.equal(JSON.stringify([g.s.found,g.s.altar]),history);
   assert.equal(g.altarTeeth,0);
+  checkFires(g);
+  g.s=JSON.parse(JSON.stringify(g.s));
+  g.reload();
+  assert.equal(g.s.smashes,7);
+  assert.equal(g.altarTeeth,0);
+  checkFires(g);
 });
 
 test('The journal distinguishes the arrival lift from the optional ruby lift and the final altar',async()=>{
