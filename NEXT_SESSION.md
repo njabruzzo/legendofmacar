@@ -1,3 +1,7 @@
+Distant crystals · codex/crystal-tooth-aim on b46b2567 · 2026-12-26 UTC
+
+A downward look at a visible distant crystal now keeps a tooth behind Macar from taking gold. StoneCrystalAim covers III, V, VI and VII. Direct pickup, level aim, nearby Sound the stone and guard warnings stay available. Check these on physical touch and rear cameras before floor signoff. Chief opening selection #1342 is separate.
+
 Stone Hall · codex/ember-shell on dfeed693 · 2026-12-26 UTC
 
 Both Floor VII Xorns have a faceted stone shell, articulated digging legs and a glowing jaw in Hybrid and Prototype. The crouch clearance adjustment is visual only. EmberShell tests cover both placements, legacy art, reduced motion, settled remains and close sweeps. Check hardware WebGL, narrow passages and sustained frame pacing before floor signoff. Chief #1342 and orc #1297 remain separate.
