@@ -1,3 +1,7 @@
+Crystal and plate aim · codex/crystal-plate on 18d47100 · 2026-12-26 UTC
+
+Aiming down at visible distant shards in a cleared room no longer rolls Disarm on an off-axis plate. CrystalPlateAim checks Widow’s Walk and Xorn West, deliberate steam, level assist and nearby Sound the stone. Keep the opening work in #1342 separate. Next check physical touch and rear-camera transitions on the approach to the shards.
+
 Device Elemental · codex/device-forged on 644677d0 · 2026-12-26 UTC
 
 Floor VII’s stronger earth elemental has stepped shoulders, piston arms and a cyan core in Hybrid and Prototype. DeviceView checks Sweep, Cast, settled remains, close crouch clearance and unchanged Staff, Lord and Painted art. Recheck physical touch, hardware WebGL and long combat frame pacing before floor signoff. Chief #1342, ordinary orc #1297 and maul #1012 are separate.

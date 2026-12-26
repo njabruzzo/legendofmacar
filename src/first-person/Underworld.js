@@ -1920,6 +1920,11 @@
       // A nearby brother or seal beside Macar can yield to a direct
       // supply search without yielding to clues or fires off to the side.
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
+      // Don't spend gold on a tooth or risk steam from a nearby plate
+      // while looking down at the lit shards across this room.
+      const aimedDistantCrystal=()=>p.pitch<-.02&&this.area.crystals?.some(c=>
+        this.aimedDistantProp(c,Infinity)&&dist(p,c)*Math.sin(error(c))<=.5&&
+        this.sightsStone(c,error(c),0,1.5));
       const diff=best?error(best):Infinity;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
@@ -1954,6 +1959,7 @@
           if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
               p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
               !this.approach())return inspect(pile);
+          if(aimedDistantCrystal()&&!this.approach())return null;
         }
         return best;
       }
@@ -1981,7 +1987,7 @@
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
           const pile=this.bonesInReach();
           if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
-          if(aimedBeyondReach()&&!this.approach())return null;
+          if((aimedBeyondReach()||aimedDistantCrystal())&&!this.approach())return null;
         }
         return best;
       }
@@ -2066,12 +2072,8 @@
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&
             this.area.props.some(b=>b.name==='Barrel'&&aimed(b)&&this.canReachProp(b));
-          // The cursed tooth charges gold. Keep the level shortcut, but
-          // don't buy it behind Macar while sighting the opposite shards.
-          if(best.act==='tooth'&&!lateral&&p.pitch<-.02&&!this.interactionGuarded('tooth')&&
-              this.area.crystals?.some(c=>this.aimedDistantProp(c,Infinity)&&
-                dist(p,c)*Math.sin(error(c))<=.5&&this.sightsStone(c,error(c),0,1.5))&&
-              !this.approach())return null;
+          if(best.act==='tooth'&&!lateral&&!this.interactionGuarded('tooth')&&
+              aimedDistantCrystal()&&!this.approach())return null;
           const distantGlass=best.act==='tooth'&&!lateral&&this.distantHourglass();
           if((spentBarrel||this.distantSupply()||distantGlass)&&!this.approach())return null;
         }
@@ -2110,7 +2112,7 @@
       }
       if(fire)return drawTarget(fire);
       if((rearTrap||best?.act==='panel')&&canInspect&&
-          (this.distantSupply()==='tools'||rearTrap&&aimedBeyondReach())&&!this.approach())return null;
+          (this.distantSupply()==='tools'||rearTrap&&(aimedBeyondReach()||aimedDistantCrystal()))&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
       if(candle)return candle;
