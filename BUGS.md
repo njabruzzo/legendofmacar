@@ -2,7 +2,7 @@
 
 ## Training intercepted portrait taps
 
-At 540×250 through 279px tall in II South East Cleared, the objective crossed the room name and tapping Macar’s portrait hit Train. Extend the exploration grid down to 460×250, keep the full room name and give the party its own row below training. Apply the cutout offset to both the stick and action row so Strike remains reachable.
+At 540×250 through 279px tall in II South East Cleared, the objective crossed the room name and tapping Macar’s portrait hit Train. Extend the exploration grid down to 460×250, keep the full room name and give the party its own row below training. Apply the cutout offset to both the stick and action row so Strike remains reachable. At 150% text a wrapped Lantern Bridge pin and the three excavation buttons could cover Talpor. Reserve space for the pin and move digging beside the party.
 
 ## Search tools on short phones
 
