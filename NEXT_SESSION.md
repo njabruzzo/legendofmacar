@@ -1,3 +1,7 @@
+Spider brood · codex/brood-eye-fade on f947c47b · 2026-12-26 UTC
+
+In Hybrid and Prototype, defeat the escort while the Queen still attacks. Fallen brood eyes dim over the roll, retaining their original hue. Reduced motion and restored remains start dim. Check BroodEyes and QueenEyes, then verify the warning and eye contrast on a physical phone.
+
 Queen Hall · codex/queen-eye-fade on 43a9c342 · 2026-12-26 UTC
 
 After defeating the Queen, her amber eyes dim through the fall in Hybrid and Prototype. Reduced motion and restored remains use the settled tint. Looking down past a nearby tooth at a visible distant crystal preserves the coin. Direct and level Use still take the tooth. See QueenEyes and QueenTooth. Check on a physical phone with the escort still attacking.
