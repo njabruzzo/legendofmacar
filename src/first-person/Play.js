@@ -1492,7 +1492,8 @@
   // The room pin clears on entry. Show the remaining distance from the party.
   function localBearing(item){
     if(item.ix!==g.s.ix)return '';
-    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
+    // Decimal room coordinates can put an exact metre just above the boundary.
+    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item)-1e-9);
     if(!metres)return ' · Here';
     return ' · '+metres+' m '+headings[sectorOf(direction)]+' · '+turns[sectorOf(direction-g.p.yaw)];
   }

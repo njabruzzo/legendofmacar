@@ -9,15 +9,18 @@ for(const coarse of [false,true])test('Ruby room directions follow the active me
   g.s.ix=door.ix;
   g.floor.visited.push(door.ix);
   const click=cmd=>listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:0});
-  function check(act,label,yaw,turn){
+  function check(act,label,yaw,turn,distance=1.6,metres=2){
     const item=g.items.find(o=>o.ix===door.ix&&o.act===act);
-    Object.assign(g.p,{x:item.x,y:item.y+1.6,yaw});
+    Object.assign(g.p,{x:item.x,y:item.y+distance,yaw});
     click('map');
-    assert.ok(elements.modal.innerHTML.includes(label+' · 2 m north · '+turn),label);
+    assert.ok(elements.modal.innerHTML.includes(label+' · '+metres+' m north · '+turn),label);
     click('close');
     assert.equal(g.s.n,1);
   }
   check('door','Touch the ruby',Math.PI/2,'left');
+  check('door','Touch the ruby',Math.PI/2,'left',1,1);
+  check('door','Touch the ruby',Math.PI/2,'left',1.001,2);
+  check('door','Touch the ruby',Math.PI/2,'left',2,2);
   assert.ok(!g.s.combat);
   const previous=g.floor.foes[door.ix];
   g.floor.foes[door.ix]=[{guard:true,hp:1}];
