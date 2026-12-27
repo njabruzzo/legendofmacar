@@ -1375,7 +1375,7 @@ dialog.speech{width:min(570px,94vw)}
 #notice .vault-items{display:none}
 @media (orientation:landscape) and (460px <= width <= 840px) and (250px <= height <= 580px){
   #game.touch:not(.battle) #hud:is(
-    :has(#notice:is(.knock,.vault-report):not([hidden])),
+    :has(#notice:is(.knock,.vault-report,.dig-report):not([hidden])),
     :has(#prompt:empty):has(#hint.movement-tip,#hint > .kin-approach):has(#notice.arrival:not([hidden])),
     :has(#prompt > .seal:only-child):has(#notice.arrival:not([hidden]))
   ){
@@ -1389,7 +1389,7 @@ dialog.speech{width:min(570px,94vw)}
     @media (width < 540px) and (280px <= height < 350px){
       #notice{top:70px;font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 198px)}
     }
-    &:has(#notice.vault-report:not([hidden])){
+    &:has(#notice:is(.vault-report,.dig-report):not([hidden])){
       #hint .directions{display:none}
       #notice:has(.vault-items) > span:first-child{
         position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
