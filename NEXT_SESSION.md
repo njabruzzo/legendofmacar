@@ -1,3 +1,7 @@
+West crystal · codex/crystal-guide-1428 on 4ad340c2 · 2026-12-27 UTC
+
+After waking Pordum, walk northwest to the crystal and face west. Tap the left edge of Sound the stone. Check the Crystal trail and the map pin after closing. Still open at 540×350 with enlarged text and wide safe insets, the guide can cover the reticle when no action is present.
+
 Cave-In dig · codex/dig-guide-1427 on 9428ea7b · 2026-12-27 UTC
 
 Wake Pordum and walk north before directions expire. Face the loose earth, tap the left side of each dig action and check the cache receipt. Turning away should restore unexpired guidance after the report. Next check physical touch and other early interactions while the guide runs.

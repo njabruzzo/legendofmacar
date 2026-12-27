@@ -927,6 +927,10 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) .captain .bio{gap:1px}
 }
 
+@media (orientation:landscape) and (min-width:460px) and (250px <= height <= 580px) and ((height < 350px) or (width <= 840px)){
+  .touch .interact.opening-stone{width:13em;min-height:44px;max-width:100%}
+}
+
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 350px){
   /* Keep the party above the pad after training. While recruiting, leave
      the existing space for directions and Awaken. */
@@ -949,7 +953,7 @@ dialog.speech{width:min(570px,94vw)}
   /* Keep seal and loot clear of Macar’s breath bar even before recruitment.
      Reserve the portrait row before sizing an interaction. Dig can remain
      available after training. Search tools has its own offset beside the pick. */
-  .touch:not(.battle) #hud #prompt:has(> .dig:only-child, > .beam-knock:only-child),
+  .touch:not(.battle) #hud #prompt:has(> :is(.dig,.opening-stone):only-child, > .beam-knock:only-child),
   .touch:not(.battle) #hud:has(#party .breath) #prompt:has(> :is(.seal,.loot-search):only-child),
   .touch:not(.battle) #hud:has(.talent,.member:not(.captain,.fallen)) #prompt:has(> button.interact:only-child:not(.tool-search,.awaken)){
     --search-gap:26px;
@@ -970,7 +974,7 @@ dialog.speech{width:min(570px,94vw)}
 /* The solo captain’s health and breath still reach the dig button here.
    Keep the taller layout’s vertical spacing. */
 @media (orientation:landscape) and (460px <= width <= 840px) and (350px <= height <= 580px){
-  .touch:not(.battle) #hud #prompt:has(> .dig:only-child){
+  .touch:not(.battle) #hud #prompt:has(> :is(.dig,.opening-stone):only-child){
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
     width:auto;transform:none;
     > .interact{
