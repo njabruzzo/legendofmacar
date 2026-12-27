@@ -1,3 +1,7 @@
+Short landscape insets · codex/awaken-insets-1419 on e23ee4ee · 2026-12-27 UTC
+
+Try Awaken at 480×270 with 59px side and 34px bottom insets and 150% text. The reticle and thumbstick must stay clear. Check the arrival notice at 460×250 and the button when the movement hint expires. Next verify physical hardware and the separate temporary directions panel. See #1294 for release evidence.
+
 Short landscape opening · codex/awaken-1418 on 5e232d1d · 2026-12-27 UTC
 
 Check a fresh 540×250 touch view. Movement text must sit between Awaken Pordum and the actions, with a clear tap target. Baseline overlapped, fixed browser geometry and existing 640×320 and 844×390 maul probes passed locally. Next check real-device insets and the Chief opening draft separately. See #1294 for CI and deployment.
