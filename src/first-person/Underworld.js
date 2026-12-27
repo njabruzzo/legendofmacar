@@ -170,9 +170,34 @@
     }
     return depth;
   }
+  // Compatibility for pre-aim Stonework scripts retained in browser caches.
+  // The authored placement is shared with current Stonework; the old renderer
+  // already contains these same placements, so no interaction can see through them.
+  function kinRubble(bodies,emit){
+    for(const b of bodies||[]){
+        if(!Number.isFinite(b.burialYaw))continue; // Earlier cached world scripts lack the pose.
+        const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
+        const side=b.origin%2?1:-1;
+        function debris(u,v,r,angle){
+          const p={x:b.x+sn*v-cs*u,y:b.y-cs*v-sn*u};
+          emit(p,b.z,r,angle);
+        }
+        debris(.15*side,.28,.4+.028*b.origin,b.origin);
+        debris(-.18*side,.41,.32,2.1*b.origin);
+        debris(.39*side,.12,.26,1.1*b.origin);
+        for(let i=0;i<8;i++)debris(.54*Math.cos(i*4+b.origin),.3+.4*Math.sin(i*5),
+          .07+.035*((i+b.origin)%4),i*2.1);
+      }
+  }
+  function legacyOpeningRubbleMeshes(bodies){
+    const out=this.batches();
+    kinRubble(bodies,(p,z,r,yaw)=>out.model('Rock4',p,z-.014,r,yaw));
+    return out.finish();
+  }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
     const stone=root.MacarStone;
-    const build=stone?.kinRubbleBounds||stone?.kinRubbleMeshes;
+    const build=stone?.kinRubbleBounds||stone?.kinRubbleMeshes||
+      (typeof stone?.batches==='function'?legacyOpeningRubbleMeshes:null);
     if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
     const ray=openingRubbleRays.get(bodies);
@@ -4600,6 +4625,6 @@
       }
     }
   }
-  const api={Expedition,southBrace,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,kinRubble,southBrace,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);

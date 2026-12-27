@@ -4,7 +4,7 @@
   'use strict';
   const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
   // Shared authored knee-rubble placement for rendering and opening aim.
-  function kinRubble(bodies,emit){
+  function legacyKinRubble(bodies,emit){
     for(const b of bodies||[]){
         if(!Number.isFinite(b.burialYaw))continue; // Earlier cached world scripts lack the pose.
         const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
@@ -20,6 +20,7 @@
           .07+.035*((i+b.origin)%4),i*2.1);
       }
   }
+  const kinRubble=root.MacarWorld.kinRubble||legacyKinRubble;
   function kinRubbleMeshes(bodies){
     const out=batches();
     kinRubble(bodies,(p,z,r,yaw)=>out.model('Rock4',p,z-.014,r,yaw));

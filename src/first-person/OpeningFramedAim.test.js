@@ -956,3 +956,32 @@ test('Opening rubble cache follows the active mesh helper without leaking stale 
     assert.equal(typeof aim(),'symbol');
   }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Pre-aim Stonework exports cannot awaken kin through rendered knee rubble',()=>{
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  try{
+    // The deployed pre-aim renderer exports only batches/build/point.
+    delete stone.kinRubbleBounds;delete stone.kinRubbleMeshes;
+    for(const recruitOrbo of [false,true]){
+      const g=fresh();g.openingView=true;
+      for(let i=0;i<5;i++)g.tick(1/60,{forward:1});
+      for(let i=0;i<120;i++)g.tick(1/60,{});
+      if(recruitOrbo){
+        g.face(.39-g.p.yaw,-.02-g.p.pitch);
+        assert.equal(g.nearby()?.act,'orbo');
+        g.command('use');assert.equal(g.allies,1);
+        for(let i=0;i<120;i++)g.tick(1/60,{});
+      }
+      g.face(.12-g.p.yaw,-.06-g.p.pitch);
+      const xp=g.s.xp,count=g.allies;
+      assert.equal(g.nearby(),null);
+      g.command('use');
+      assert.equal(g.allies,count);assert.equal(g.s.xp,xp);
+      if(recruitOrbo){
+        g.face(-.38-g.p.yaw,-.18-g.p.pitch);
+        assert.equal(g.nearby()?.act,'pordoom');
+        g.command('use');assert.equal(g.allies,2);assert.equal(g.s.xp,xp+250);
+      }
+    }
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

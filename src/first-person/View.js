@@ -767,6 +767,30 @@
     }
   }
 
+  // Hang a turquoise waymark on the chain above the open platform.
+  // The last floor's stair landing carries a smaller copy of the lift.
+  function returnCrest(a,cs,sn,{quad,triangle,card}){
+    const k=a.h/2.15,z=a.z+1.79*k;
+    const at=(x,h,d)=>[a.x+k*(cs*x-sn*d),a.y+k*(sn*x+cs*d),z+k*h];
+    const corners=[[0,.35],[.3,0],[0,-.35],[-.3,0]];
+    const rim=(i,r,d)=>at(corners[i][0]*r,corners[i][1]*r,d);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      quad('oak',rim(i,1,.012),rim(j,1,.012),rim(j,.89,.054),rim(i,.89,.054),
+        i===3?[2.4,2,.92]:[1.14,.72,.45],.38,.06);
+      quad('oak',rim(i,.89,.054),rim(j,.89,.054),rim(j,.76,.039),rim(i,.76,.039),
+        i===1?[3,2.1,.62]:[1.82,1.46,.61],.32,.05);
+      triangle('basalt',rim(i,.76,.039),rim(j,.76,.039),at(0,0,.064),
+        i<2?[.09,.26,.4]:[.15,.54,.74],.31,.28);
+    }
+    for(const s of [-1,1]){
+      const wing=(u,h)=>at(s*u,h,.078);
+      quad('plain',wing(0,.18),wing(.156,-.01),wing(.156,-.097),wing(0,.061),s>0?[.12,1.78,2.6]:[.42,2.86,3.3]);
+      triangle('plain',wing(0,.018),wing(.071,-.063),wing(0,-.17),s>0?[.045,.89,1.4]:[.3,1.7,2.5],1,1);
+    }
+    card('aura',a,z-.4*k,.8*k,.8*k,[.33,.38,.55],.088*k);
+  }
+
   // The painted lift faces the camera. Seat crossed iron bars on its two
   // uprights and stand the brass lock proud of both, even on a sloped stair.
   function stairLock(a,cs,sn,{quad,triangle,shadedQuad}){
@@ -1661,6 +1685,7 @@
           const ready=a.ix===g.s.ix&&!g.interactionGuarded('door',a.ix)&&g.nearby()===a;
           rubySetting(a,cs,sn,ready,quiet?0:t,{triangle,card});
         }
+        if(a.act==='return')returnCrest(a,cs,sn,{quad,triangle,card});
         if(a.act==='stair'&&!g.stair)stairLock(a,cs,sn,{quad,triangle,shadedQuad});
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
@@ -1750,6 +1775,16 @@
             card('glare',crest,crest.z-.135,.27,.8,.77,.05);
           }
           if(m.recovery&&!m.casting)return anchor(140,244,423,466);
+        }
+        if(m.key==='beetle'&&m.art==='beetle'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
+          // The action bar can cover the floor cue. Light the two upper
+          // glands on the 363 × 353 painting, following the shell's lean.
+          const r=size*.105,heat=quiet?1:.58+.42*wind;
+          for(const [x,y] of [[121,60],[237,61]]){
+            const at=anchor(x,y,363,353);
+            card('glare',at,at.z-r,r*2,r*2,[2,2.4*heat,4*heat],.022);
+            card('glare',at,at.z-r*.32,r*.64,r*2.8,[2,4*heat,13*heat],.025);
+          }
         }
         if(m.key==='spiderQueen'&&m.wind&&!m.casting){
           for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);

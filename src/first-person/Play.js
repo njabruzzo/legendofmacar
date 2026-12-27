@@ -1188,6 +1188,7 @@
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
+      usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
@@ -1449,7 +1450,16 @@
     for(const item of g.items){
       if(item.ix!==area.ix)continue;
       switch(item.act){
-        case 'return':return area.ix===0?'Arrival lift':'Return lift';
+        case 'return':{
+          const lift=area.ix===0?'Arrival lift':'Return lift';
+          if(area.ix!==g.s.ix)return lift;
+          // The room pin clears at the entrance. Give the last stretch
+          // from the party's position, including lifts behind the player.
+          const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
+          if(!metres)return lift+' · Here';
+          return lift+' · '+metres+' m '+headings[sectorOf(direction)]+
+            ' · '+turns[sectorOf(direction-g.p.yaw)];
+        }
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
           return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
