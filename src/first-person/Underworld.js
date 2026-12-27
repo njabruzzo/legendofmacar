@@ -2142,9 +2142,10 @@
         const offset=error(o);
         return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
       };
-      // Keep the barrel ahead of a rear tooth even if a patrol moves into
-      // view between searches.
-      if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+      // Keep a rear tooth or altar from taking Use while the staves are
+      // in sight, including a repeat after searching.
+      const rearRelic=best?.act==='tooth'||best?.act==='ritual'||best?.act==='smash';
+      if(rearRelic&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
         const cask=this.area.props.find(o=>o.name==='Barrel'&&this.canReachProp(o)&&onStaves(o));
         if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
       }
