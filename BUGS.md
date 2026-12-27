@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Tracking over the reticle and hidden Pounce
+
+At 480×280 and 150% text, tapping the centre could track the Eye Tyrant. Compact targets now use the room title space, keeping Track beside their stats. Giant and Matron framing stay separate. The Fire Beetle now signals Pounce on its shell as well as the floor. The creature can still leave the view near contact, so the text warning remains essential.
+
 ## Last stretch to the lift
 
 On II and X a room pin cleared around 12.4 m from the return platform. The interaction appears only within 2.7 m. A crest now distinguishes these platforms and the local survey gives remaining distance and direction. Ordinary room pins still clear on arrival.
