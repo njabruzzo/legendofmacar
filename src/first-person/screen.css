@@ -1095,12 +1095,15 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
-/* Short landscape screens still need a line between Awaken and the toolbar. */
-@media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 350px){
   .touch:not(.battle) #hint:has(.spent-supply){
     left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
     bottom:calc(var(--action-bottom) + var(--tile) + 24px);font-size:10px;letter-spacing:0
   }
+}
+
+/* Short landscape screens still need a line between Awaken and the toolbar. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
   /* Keep the timed directions and Awaken independently tappable. */
   .touch:not(.battle) #hud:has(#prompt:empty,#prompt > .awaken:only-child):has(#hint .directions){
     /* A pinned room and its distance can use the empty notice column. */
@@ -1192,7 +1195,7 @@ dialog.speech{width:min(570px,94vw)}
     max-width:100%;padding:1px 28px 1px 3px;line-height:1.05;letter-spacing:0;font-size:10px;min-height:44px
   }
   /* A long map pin can use the notice column while it is empty. */
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#hint .directions):has(#notice[hidden]) #compass .bearing{
+  .touch:not(.battle) #hud:has(#prompt:empty, #prompt > .awaken:only-child):has(#hint .directions):has(#notice[hidden]) #compass .bearing{
     margin-right:calc(var(--hud-right) - var(--dial-right));line-height:1.1
   }
   .touch:not(.battle) #hud:has(#hint .directions) #prompt:has(> .awaken:only-child){

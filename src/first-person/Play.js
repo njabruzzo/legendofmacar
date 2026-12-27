@@ -717,7 +717,7 @@
   }
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
-  const shortLandscape=()=>coarse&&globalThis.innerHeight<280&&globalThis.innerWidth>globalThis.innerHeight;
+  const shortLandscape=()=>coarse&&globalThis.innerHeight<350&&globalThis.innerWidth<640&&globalThis.innerWidth>globalThis.innerHeight;
   function guidePrompt(distantKin,nearKin,distantCandle,supplyHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
