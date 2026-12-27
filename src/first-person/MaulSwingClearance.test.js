@@ -1,0 +1,42 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {pose,timing,forearm,upperArmMesh,forearmMesh}=require('./Maul');
+
+// Coarse authored-space sleeve/bracer coverage, not composited pixels.
+// Three target centres span plausible central aiming positions in landscape.
+function contains(x,y,polygon){
+  let inside=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const [a,b]=polygon[i],[c,d]=polygon[j];
+    if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+  }
+  return inside;
+}
+function armPolygons(rig){
+  return rig.grips.flatMap((hand,i)=>{
+    const left=i===0,arm=forearm(hand,left);
+    const end=arm.length*.64,c=Math.cos(arm.angle),s=Math.sin(arm.angle);
+    const plate=[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]]
+      .map(([x,y])=>[hand.x+x*c-y*s,hand.y+x*s+y*c]);
+    return [plate,...[upperArmMesh(arm.elbow,left),forearmMesh(hand,arm.elbow)]
+      .flatMap(mesh=>mesh.faces.map(face=>face.points))];
+  });
+}
+const centres=[480,520,560],peak=[0,0,0],total=[0,0,0];
+for(let ms=0;ms<=570;ms+=5){
+  const polygons=armPolygons(pose({remaining:timing.duration-ms/1000}));
+  centres.forEach((y,i)=>{
+    let covered=0;
+    for(let dx=-48;dx<=48;dx+=8)for(let dy=-48;dy<=48;dy+=8){
+      if(dx*dx+dy*dy<=48*48&&polygons.some(p=>contains(640+dx,y+dy,p)))covered++;
+    }
+    peak[i]=Math.max(peak[i],covered);
+    total[i]+=covered;
+  });
+}
+const peakBudget=[15,60,105],totalBudget=[100,1300,3200];
+centres.forEach((y,i)=>{
+  assert(peak[i]<=peakBudget[i], 'Peak projected arm overlap at y='+y+': '+peak[i]);
+  assert(total[i]<=totalBudget[i], 'Cumulative projected arm overlap at y='+y+': '+total[i]);
+});
+console.log('Swing geometry overlap peak '+peak.join('/')+'; cumulative '+total.join('/'));
