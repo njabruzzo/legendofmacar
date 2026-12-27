@@ -1362,7 +1362,7 @@ async function checkTouchTraining(p){
         }
         console.log('PASS enlarged Chapel objective keeps the stick free after training');
         // Poison can outlast pursuit. Check the actual text bounds at 150%.
-        for(const [width,height] of [[480,280],[540,350],[640,350]]){
+        for(const [width,height] of [[460,250],[460,350],[480,280],[540,350],[640,350]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const hint=document.querySelector('#hint'),saved=[...hint.childNodes];
@@ -1382,7 +1382,8 @@ async function checkTouchTraining(p){
           });
         }
         // A short drag on the upper-right rim used to activate the answering stone.
-        for(const [width,height] of [[480,280],[540,250],[540,350],[540,390]]){
+        // At 460px a left-quarter Sound tap could open Train instead.
+        for(const [width,height] of [[460,250],[460,350],[480,280],[540,250],[540,350],[540,390]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const game=document.querySelector('#game'),original=game.className;
@@ -1393,8 +1394,30 @@ async function checkTouchTraining(p){
                 '<button class="interact" data-cmd="approach"><kbd>B</kbd>Approach</button>';
               for(const rear of [false,true]){
                 game.classList.toggle('behind',rear);
+                if(innerWidth===460){
+                  // A dose expiring between touch down and release must not move either button.
+                  const hint=document.querySelector('#hint'),prior=[...hint.childNodes];
+                  const risk=document.createElement('span');
+                  risk.className='venom-risk';
+                  try{
+                    document.querySelector('#party .captain .hp').append(risk);
+                    hint.textContent='Poisoned · 4 HP at risk · Menu → Make camp';
+                    const top=prompt.getBoundingClientRect().top;
+                    risk.remove();
+                    hint.replaceChildren();
+                    if(prompt.getBoundingClientRect().top!==top)
+                      throw Error('Patrol choices moved when poison expired');
+                  }finally{risk.remove();hint.replaceChildren(...prior);}
+                }
+                const train=document.querySelector('#quest .talent');
+                const t=train.getBoundingClientRect();
+                const actions=document.querySelector('#actions').getBoundingClientRect();
+                if(!t.width||!train.contains(document.elementFromPoint(t.left+t.width/2,t.top+t.height/2)))
+                  throw Error('Crystal and patrol intercept Train at '+innerWidth);
                 for(const button of prompt.children){
                   const r=button.getBoundingClientRect();
+                  if(r.bottom>actions.top||!button.contains(document.elementFromPoint(r.x+r.width/4,r.y+r.height/2)))
+                    throw Error('Unreachable '+button.textContent+' beside Train at '+innerWidth);
                   if(!stick.width||r.left<stick.right||r.right>innerWidth-59||r.width<44||r.height<44||
                      button.scrollWidth>button.clientWidth||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
                     throw Error('Stone and patrol crowd steering '+JSON.stringify({rear,stick,r}));
