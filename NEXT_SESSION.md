@@ -1,3 +1,7 @@
+Pressure plates · codex/compact-disarm-1409 on 003c8a1c · 2026-12-27 UTC
+
+In Floor II Camp, stand beside the plate while facing the goblin chief bodyguard. At 540×250 and 460×270 drag from the reticle to look, then use Disarm once. Check the captain, initiative and incoming cast at 150% text. Next check physical touch accuracy near the action row, including short drags starting on a button. See #1294 for release evidence.
+
 Compact combat · codex/compact-combat on 8c2f2d14 · 2026-12-27 UTC
 
 Check VIII’s Eye Tyrant and II’s goblin shaman at 480×280 with enlarged text. Tap the centre, then Track and Release. Verify both the Slam warning and the Eye’s suppression hint. Look down at the Fire Beetle in The Chimney to see its paired glands light before Pounce. Next test these approaches on hardware, particularly when the beetle closes below the action bar. Release evidence on #1294.

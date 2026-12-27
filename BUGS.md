@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Steam damage from a look gesture
+
+A 48px drag from the reticle on 540×250 rolled Disarm and cost Macar 5 HP in Camp. Short landscape combat moves the button to the right and keeps the target controls above the reticle. Touch combat uses a short visible label with the full accessible name. Dragging entirely inside the button still follows the existing release behavior.
+
 ## Tracking over the reticle and hidden Pounce
 
 At 480×280 and 150% text, tapping the centre could track the Eye Tyrant. Compact targets now use the room title space, keeping Track beside their stats. Giant and Matron framing stay separate. The Fire Beetle now signals Pounce on its shell as well as the floor. The creature can still leave the view near contact, so the text warning remains essential.
