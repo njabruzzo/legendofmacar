@@ -1,3 +1,7 @@
+West Rats pick · codex/steady-tools on 084c3a2a · 2026-12-27 UTC
+
+In Floor II West Rats, crouch near the pick and watch Search tools through the last poison tick. Release Sneak and tap the lower edge. Expect one search, no second reward and no movement of the button. Check both cameras on physical landscape touch hardware with enlarged text.
+
 Floor II patrol stability · codex/steady-patrol on c9fe63d9 · 2026-12-27 UTC
 
 In East Goblins, face the crystal and patrol together. Hold a finger over Sound or Approach through the final poison tick. Release and check the same choice opens. Repeat in both cameras on physical touch hardware at 540×350, 640×350 and 640×390 with large text. Check that the party, warning and action buttons stay clear.
