@@ -9,19 +9,19 @@ const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImage
   drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
   fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
 const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
-let batches;
+let batches,camera;
 const env={
   MacarMaul:{pose:require('./Maul').pose,draw(){}},
   document:{getElementById:()=>el,createElement:()=>el},
   MacarWorld:require('./Underworld'),
-  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){camera=cam;batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
 };
 const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
 load('SkinWolf');load('Creatures');load('Models');load('Stonework');
 env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
 load('View');env.MacarView.prepare();
 
-for(const style of ['Painted','Hybrid'])test(style+' hellhound flares on both sides only while winding up Pounce',()=>{
+for(const style of ['Painted','Hybrid'])test(style+' hellhound flares on both sides only while winding up Pounce',async t=>{
   const g=fresh();
   for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
   const m=g.mobs.find(e=>e.key==='hellHound');
@@ -72,4 +72,23 @@ for(const style of ['Painted','Hybrid'])test(style+' hellhound flares on both si
     {key:'wolf',art:'wolf'},{hp:0},{hp:0,fallenAt:0}]){
     unlit({...m,...changed});
   }
+
+  await t.test('both flare centres stay on screen at 1.65 m in portrait',t=>{
+    const {clientWidth,clientHeight}=el;
+    t.after(()=>{Object.assign(el,{clientWidth,clientHeight});env.MacarView.resize();});
+    Object.assign(el,{clientWidth:390,clientHeight:844});
+    env.MacarView.resize();
+    g.p.y=m.y+1.65;
+    const {glare}=draw(m,false);
+    const {eye,right,up,forward,scale}=camera;
+    assert.equal(glare.length,2*6*8);
+    for(const i of [0,6*8]){
+      const offset=eye.map((v,j)=>(glare[i+j]+glare[i+j+16])/2-v);
+      const dot=axis=>offset.reduce((sum,v,j)=>sum+v*axis[j],0);
+      const depth=dot(forward);
+      assert.ok(depth>0);
+      assert.ok(Math.abs(dot(right)*scale[0]/depth)<1,'within portrait width');
+      assert.ok(Math.abs(dot(up)*scale[1]/depth)<1,'within portrait height');
+    }
+  });
 });
