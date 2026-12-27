@@ -1216,3 +1216,34 @@ test('Opening bounded rubble cache follows batch and rock model replacement',()=
     globalThis.MacarModels=models;check(true,5);
   }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
 });
+
+
+test('Opening rubble cache follows independent vertex and face buffer replacement',()=>{
+  const {Expedition}=require('./Underworld');
+  const original=globalThis.MacarStone,models=globalThis.MacarModels;
+  const model=models.Rock4.slice(),vertices=model[1],faces=model[2];
+  const parts=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ])}];
+  let builds=0;
+  const stone={...original,
+    kinRubbleBounds:()=>{builds++;return [{p:{x:0,y:-1.6},z:.3,r2:4,r:1,yaw:0}];},
+    batches:()=>({model(){},finish:()=>model[1]===vertices&&model[2]===faces?parts:[]})};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  function check(expected,count){
+    assert.equal(typeof aim()==='symbol',expected);
+    assert.equal(typeof aim()==='symbol',expected);
+    assert.equal(builds,count);
+  }
+  try{
+    globalThis.MacarStone=stone;
+    globalThis.MacarModels={...models,Rock4:model};
+    check(true,1);
+    model[2]=[];check(false,2);
+    model[2]=faces;check(true,3);
+    model[1]=[];check(false,4);
+    model[1]=vertices;check(true,5);
+  }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
+});

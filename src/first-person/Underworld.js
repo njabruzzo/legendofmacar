@@ -214,22 +214,24 @@
     if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
     const batches=stone.batches,model=root.MacarModels.Rock4;
+    // Asset components can be replaced independently of their containing tuple.
+    const vertices=model?.[1],faces=model?.[2];
     const ray=openingRubbleRays.get(bodies);
-    if(ray&&ray.stone===stone&&ray.build===build&&ray.batches===batches&&ray.model===model&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+    if(ray&&ray.stone===stone&&ray.build===build&&ray.batches===batches&&ray.model===model&&ray.vertices===vertices&&ray.faces===faces&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
         ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
-    const depth=traceOpeningRubbleDepth(stone,build,batches,model,bodies,eye,z,dx,dy,dz);
+    const depth=traceOpeningRubbleDepth(stone,build,batches,model,vertices,faces,bodies,eye,z,dx,dy,dz);
     // Reuse the single ray record during turns; only the depth changes.
-    if(ray){ray.stone=stone;ray.build=build;ray.batches=batches;ray.model=model;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
-    else openingRubbleRays.set(bodies,{stone,build,batches,model,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    if(ray){ray.stone=stone;ray.build=build;ray.batches=batches;ray.model=model;ray.vertices=vertices;ray.faces=faces;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
+    else openingRubbleRays.set(bodies,{stone,build,batches,model,vertices,faces,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
     return depth;
   }
-  function traceOpeningRubbleDepth(stone,build,batches,model,bodies,eye,z,dx,dy,dz){
+  function traceOpeningRubbleDepth(stone,build,batches,model,vertices,faces,bodies,eye,z,dx,dy,dz){
     // Keep cached batch representations paired with their producing renderer and helper.
     let cached=openingRubbleMeshes.get(bodies);
-    if(!cached||cached.stone!==stone||cached.build!==build||cached.batches!==batches||cached.model!==model){
+    if(!cached||cached.stone!==stone||cached.build!==build||cached.batches!==batches||cached.model!==model||cached.vertices!==vertices||cached.faces!==faces){
       const parts=build.call(stone,bodies);
       const legacy=build!==stone.kinRubbleBounds&&build!==kinRubbleBounds;
-      cached={stone,build,batches,model,parts,bounds:legacy?settledMeshBounds(parts):null};
+      cached={stone,build,batches,model,vertices,faces,parts,bounds:legacy?settledMeshBounds(parts):null};
       openingRubbleMeshes.set(bodies,cached);
     }
     // Preserve the previous helper for mixed-version cached clients.
