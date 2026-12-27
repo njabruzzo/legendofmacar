@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## South beam during first awakening directions
+
+The guide hid the knock cue and intercepted taps. On short landscape phones the reply also covered Knock. The guide now carries the approach cue and yields at reach. SouthKnockHint covers all four first awakenings, both cameras and inputs, map pins, the reply and restoring directions.
+
 ## Supply hints during first awakening directions
 
 The guide hid the room search shortcut and spent-barrel feedback. It now shows the shortcut and yields to Search within reach. SupplyGuide covers pinned and unpinned guidance, one search per room, and Talpor sharing the aim cone with a searched barrel.

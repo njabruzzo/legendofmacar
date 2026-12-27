@@ -1,3 +1,7 @@
+South beam · codex/beam-guide-1424 on 5b02005c · 2026-12-27 UTC
+
+Wake Pordum, pin the Workshop and turn south. Walk up to the beam and tap the left side of Knock. Check the reply above the button, then step back and turn away before directions expire. Next verify on physical touch devices and check other opening landmarks as the guide runs.
+
 Supply guide · codex/supply-guide-1423 on f586b132 · 2026-12-27 UTC
 
 After waking Pordum, aim at the low entrance barrel. Check the shortcut from a distance, Search supplies within reach, and spent feedback after searching. Turn back toward Talpor before the directions expire. Next verify physical touch and the transition to tools in the burial room.
