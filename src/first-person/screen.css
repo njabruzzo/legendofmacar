@@ -1097,6 +1097,26 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Short landscape screens still need a line between Awaken and the toolbar. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
+  /* Keep the timed directions and Awaken independently tappable. */
+  .touch:not(.battle) #hud:has(#prompt:empty,#prompt > .awaken:only-child):has(#hint .directions){
+    & #quest{min-height:34px;font-size:10px;line-height:1;letter-spacing:-.25px}
+    & #prompt{
+      top:auto;bottom:calc(var(--action-bottom) + var(--tile) + 23px);
+      left:calc(var(--stick-x) + 44px);right:calc(50% + 13px);
+      width:auto;max-width:none;transform:none
+    }
+    & #prompt > .awaken{font-size:11px;line-height:1;letter-spacing:0;min-height:44px;padding:0 2px}
+    & .awaken::before,& .awaken::after{display:none}
+    & #hint{
+      left:calc(50% + 18px);right:var(--hud-right);width:auto;max-width:none;transform:none;
+      bottom:calc(var(--action-bottom) + var(--tile) + 22px)
+    }
+    & #hint .directions{
+      font-size:10px;line-height:1;letter-spacing:-.25px;width:100%;padding:2px 16px 2px 2px
+    }
+    & .directions span{right:1px;width:14px}
+    & .directions svg{width:14px;height:14px}
+  }
   .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):not(:has(#hint *)){
     /* Leave the reticle clear even when the home indicator lifts the toolbar. */
     & #prompt{

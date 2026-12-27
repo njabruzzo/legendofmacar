@@ -1,3 +1,7 @@
+Split stone directions · codex/directions-1420 on 6ede1c76 · 2026-12-27 UTC
+
+Check the timed directions and Awaken together at 460×250 in both views on a physical phone. Try a pinned destination and holding Use across guide expiry. Keep the party and stick reachable. See #1294 for test evidence and ownership.
+
 Short landscape insets · codex/awaken-insets-1419 on e23ee4ee · 2026-12-27 UTC
 
 Try Awaken at 480×270 with 59px side and 34px bottom insets and 150% text. The reticle and thumbstick must stay clear. Check the arrival notice at 460×250 and the button when the movement hint expires. Next verify physical hardware and the separate temporary directions panel. See #1294 for release evidence.

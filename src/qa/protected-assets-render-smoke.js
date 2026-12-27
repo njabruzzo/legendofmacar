@@ -932,6 +932,28 @@ async function checkLandscapeStick(p,session){
       await p.tap('#modal.speech button.primary[data-cmd="close"]');
       await p.waitForFunction(()=>document.querySelector('#hint .directions')?.innerText.includes('Split stone')&&
         document.querySelector('#prompt .awaken')?.innerText.includes('Fendur'),{timeout:5000});
+      await p.setViewport({...VP.phone,width:460,height:250,deviceScaleFactor:1});
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+      await p.evaluate(()=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='150%';
+          const guide=document.querySelector('#hint .directions'),wake=document.querySelector('#prompt .awaken');
+          const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+          const obstacles=['#party','.breath','#stick','#actions','#reticle'].map(s=>document.querySelector(s).getBoundingClientRect());
+          if(!guide?.innerText.includes('Split stone')||!wake?.innerText.includes('Fendur')||
+             overlaps(guide.getBoundingClientRect(),wake.getBoundingClientRect()))
+            throw Error('Missing or overlapping directions and Awaken Fendur at 460×250');
+          for(const button of [guide,wake]){
+            const r=button.getBoundingClientRect();
+            if(r.left<59||r.right>innerWidth-59||r.top<0||r.bottom>innerHeight-34||
+               button.scrollHeight>button.clientHeight+1||button.scrollWidth>button.clientWidth+1||
+               obstacles.some(box=>overlaps(r,box))||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Obstructed '+button.innerText+' at 460×250 with 150% text '+JSON.stringify({r,obstacles}));
+          }
+        }finally{style.webkitTextSizeAdjust=previous;}
+      });
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
       // Return to 350px for the original first-tap recruitment check.
       for(const h of [280,350]){
         await p.setViewport({...VP.phone,width,height:h,deviceScaleFactor:1});
