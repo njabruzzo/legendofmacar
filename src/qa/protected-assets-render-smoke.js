@@ -3633,6 +3633,46 @@ async function checkReward(p,level,act,label,room){
   }finally{await p.setViewport(original);}
 }
 
+async function checkBonesAim(p){
+  for(const stage of ['far','close','fire']){
+    const save=await p.evaluate(stage=>{
+      return fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json()).then(book=>{
+        const g=new MacarWorld.Expedition(book,null,()=>.5);
+        for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+        const ix=g.items.find(o=>o.act==='anvil').ix;
+        g.s.ix=ix;
+        g.floor.visited.push(ix);
+        g.floor.cleared.push(ix);
+        g.floor.foes[ix]=[];
+        g.s.focus=1;
+        const bones=g.area.props.find(o=>o.name==='Bones');
+        const target=stage==='fire'?g.area.props.find(o=>o.brazier&&o.x<bones.x):bones;
+        const x=bones.x-.66,y=bones.y-(stage==='close'?2.3:2.4);
+        Object.assign(g.p,{x,y,yaw:Math.atan2(target.x-x,y-target.y),pitch:stage==='fire'?-.07:-.47});
+        return g.s;
+      });
+    },stage);
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    if(stage==='far'){
+      await p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Move closer to examine the bones'));
+      if(await p.$('#prompt [data-cmd="use"]'))throw Error('Distant bones offered another action');
+      await p.keyboard.press('e');
+      await p.waitForSelector('[aria-label="1 of 3 runes"]');
+    }else if(stage==='close'){
+      await p.tap('#prompt [aria-label="Examine bones"]');
+      await p.waitForSelector('#modal.remains[open]');
+      await p.keyboard.press('Escape');
+    }else{
+      await p.tap('#prompt [aria-label="Draw one rune"]');
+      await p.waitForSelector('[aria-label="2 of 3 runes"]');
+    }
+  }
+}
 async function checkFieldForge(p,vp){
   if(vp!=='phone')return;
   const original=p.viewport(),forge='#modal.forge[open]';
@@ -4587,6 +4627,7 @@ async function runExpedition(base,vp,browser){
       await checkReward(p,7,'tooth','Take the tooth','Stone Hall');
       await checkReward(p,8,'hammer','Claim the Holy Hammer','Beholder Lair');
       await checkReward(p,9,'anvil','Claim the Holy Anvil','Dragon Lair');
+      await checkBonesAim(p);
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
