@@ -1200,22 +1200,52 @@ async function checkTouchTraining(p){
         });
         await checkLandscape(480,280,44);
         await checkPin(true);
-        // Spending the last point must not drop Macar into the movement pad.
+        // The long Chapel objective must leave room to steer before and after training.
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
-        for(const [width,height] of [[480,280],[540,250]]){
-          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+        for(const [width,height] of [[480,280],[540,250],[540,350],[640,350],[840,350],[840,459]]){
+          if(height>=350)await checkLandscape(width,height,59);
+          else await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
             try{
               quest.innerHTML='<em>◆</em> Find the tooth in the Chapel of Teeth beyond the Ruby Door &nbsp; 0 / 7';
               const pad=document.querySelector('#stick').getBoundingClientRect();
-              const stamina=document.querySelector('#party .breath').getBoundingClientRect();
-              if(!pad.width||!stamina.height||stamina.bottom+6>pad.top)
-                throw Error('Spent talent leaves too little room to steer '+JSON.stringify({pad,stamina}));
+              function checkPad(){
+                const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+                if(!pad.width||!stamina.height||stamina.bottom+6>pad.top)
+                  throw Error('Too little room to steer '+JSON.stringify({pad,stamina,quest:quest.textContent}));
+              }
+              checkPad();
+              if(innerHeight>=350){
+                quest.append(document.createElement('br'),saved.find(el=>el.matches?.('.talent')));
+                checkPad();
+              }
             }finally{quest.replaceChildren(...saved);}
           });
         }
         console.log('PASS enlarged Chapel objective keeps the stick free after training');
+        // A short drag on the upper-right rim used to activate the answering stone.
+        for(const height of [350,390]){
+          await p.setViewport({...original,width:540,height,deviceScaleFactor:1});
+          await p.evaluate(()=>{
+            const game=document.querySelector('#game'),original=game.className;
+            const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            try{
+              prompt.innerHTML='<button class="interact sound-stone" data-cmd="use"><kbd>E</kbd>Sound</button>'+
+                '<button class="interact" data-cmd="approach"><kbd>B</kbd>Approach</button>';
+              for(const rear of [false,true]){
+                game.classList.toggle('behind',rear);
+                for(const button of prompt.children){
+                  const r=button.getBoundingClientRect();
+                  if(!stick.width||r.left<stick.right||r.right>innerWidth-59||r.width<44||r.height<44||
+                     button.scrollWidth>button.clientWidth||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                    throw Error('Stone and patrol crowd steering '+JSON.stringify({rear,stick,r}));
+                }
+              }
+            }finally{game.className=original;prompt.replaceChildren(...saved);}
+          });
+        }
       }finally{
         await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
       }

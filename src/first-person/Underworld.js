@@ -194,7 +194,8 @@
       const along=Math.max(0,x*dx+y*dy+h*dz);
       if((x*x+y*y+h*h-rock.r2)*speed2>along*along)continue;
       // A padded sphere entirely behind a confirmed hit cannot improve it.
-      if(along-Math.sqrt(rock.r2*speed2)>depth*speed2)continue;
+      const hitAlong=depth*speed2;
+      if(along>hitAlong&&along-Math.sqrt(rock.r2*speed2)>hitAlong)continue;
       if(!rock.meshes){
         const out=stone.batches();
         out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);

@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## A steering drag sounded the Broken pillar
+
+At 540×350 with 150% mobile text and 59/59/34px cutouts, Sound beside Approach covered 13.25px of the stick. A short drag opened The answering stone. Narrow landscape now keeps the pair on the right in both cameras. The protected browser test checks both targets and the movement boundary.
+
+## The captain covered the joystick at 640×350
+
+At 150% mobile text with one point to spend, the Chapel objective pushed Macar over the center of the movement pad. A short drag opened his sheet. The full company now uses a more compact objective and portrait row at 540–840px wide and 350–459px high. The protected browser check measures room for steering with the training button present and after it disappears.
+
 ## Short drags opened Macar after training
 
 After the last point was spent, the full party could move into the upper part of the stick under a long objective. A short drag opened Macar instead of moving. Keep the compact layout for the assembled company after training. The protected browser check measures clearance with enlarged text, including the upper rim.

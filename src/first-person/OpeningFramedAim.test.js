@@ -878,3 +878,20 @@ test('Legacy rubble tracing handles many mesh batches without spreading ray dept
     assert.equal(aim(),null);
   }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Entrance rubble skips square roots until a confirmed closer depth can prune',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,sqrt=Math.sqrt;
+  let roots=0;
+  const rock=(y)=>({p:{x:0,y},z:.3,r2:4,meshes:[{data:new Float32Array([
+    -.3,y,.05,0,0,0,0,0,.3,y,.05,0,0,0,0,0,0,y,.65,0,0,0,0,0
+  ])}]});
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  try{
+    stone.kinRubbleBounds=()=>[rock(-1.6),rock(-1.2)];
+    Math.sqrt=x=>{roots++;return sqrt(x);};
+    assert.equal(typeof Expedition.prototype.openingKinAim.call(g),'symbol');
+    assert.equal(roots,0,'first hit and nearer sphere need no square root');
+  }finally{Math.sqrt=sqrt;stone.kinRubbleBounds=bounds;}
+});
