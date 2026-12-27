@@ -1,3 +1,7 @@
+Hybrid input · codex/hybrid-capture-touch
+
+With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture covers both pointer preferences in the harness. Verify on a touchscreen laptop.
+
 Unfinished dig bearings · codex/dig-bearings on ad19be08 · 2026-12-27 UTC
 
 After pinning an unfinished dig, enter its room. Reopen the map, turn and check the relative bearing again. Stand on the mound for “Here”. Verify on narrow touch hardware, then finish the cache and confirm the note disappears.
