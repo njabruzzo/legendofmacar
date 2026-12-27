@@ -1416,12 +1416,15 @@ async function checkTouchTraining(p){
                         throw Error('Obscured '+button.dataset.cmd+' '+JSON.stringify({r,text,hit:hit?.dataset.cmd}));
                     }
                     risk.remove();
-                    hint.replaceChildren();
-                    for(const {button,r,x,y} of targets){
-                      const after=button.getBoundingClientRect();
-                      if(after.top!==r.top||after.left!==r.left||after.bottom!==r.bottom||after.right!==r.right||
-                         !button.contains(document.elementFromPoint(x,y)))
-                        throw Error('Patrol choices moved when poison expired '+JSON.stringify({r,after,rear}));
+                    // A room hint can replace the warning immediately in rear view.
+                    for(const caption of ['', 'Crystal Trail']){
+                      hint.textContent=caption;
+                      for(const {button,r,x,y} of targets){
+                        const after=button.getBoundingClientRect();
+                        if(after.top!==r.top||after.left!==r.left||after.bottom!==r.bottom||after.right!==r.right||
+                           !button.contains(document.elementFromPoint(x,y)))
+                          throw Error('Patrol choices moved when poison expired '+JSON.stringify({r,after,rear}));
+                      }
                     }
                   }finally{risk.remove();hint.replaceChildren(...prior);}
                 }

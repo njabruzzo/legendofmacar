@@ -1318,7 +1318,7 @@ dialog.speech{width:min(570px,94vw)}
   }
   /* Poison continues to tick while Macar considers a patrol. */
   #game.behind.touch:not(.battle) #prompt:has(> [data-cmd="approach"]):has(~ #hint:not(:empty)){
-    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 44px)
+    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + var(--paired-gap,44px))
   }
   #game.behind.touch:not(.battle) #prompt:has(> .draw-rune,> .sound-stone) > button{
     font-size:14px;padding-inline:.35em;min-height:44px
@@ -1343,10 +1343,10 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep the paired choices in place when poison expires during a tap. */
 @media (460px <= width <= 840px) and (350px <= height < 460px){
   #game.touch:not(.battle) #hud #prompt:has(> [data-cmd="approach"]:not(:only-child)){
-    --search-gap:54px;
-    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + var(--search-gap));
+    --paired-gap:54px;
+    --search-gap:var(--paired-gap);
     @media (min-width:640px){
-      --search-gap:47px;
+      --paired-gap:47px;
       & > .interact{min-height:44px;line-height:1;padding-block:0}
       & > .interact::before,& > .interact::after{display:none}
     }
