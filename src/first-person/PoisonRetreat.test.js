@@ -18,7 +18,17 @@ for(const coarse of [false,true])for(const rations of [0,1]){
     frame();
     assert.match(elements.hint.innerHTML,/Poisoned/);
     assert.match(elements.hint.innerHTML,coarse?/Menu.*Make camp/:/T.*Make camp/);
-    if(coarse){click('menu');click('camp');}
+    if(coarse){
+      click('menu');
+      const menu=elements.modal.innerHTML;
+      assert.equal(menu.match(/data-cmd="camp"/g)?.length,1);
+      assert.match(menu,/Make camp.*poison/i);
+      assert(menu.indexOf('data-cmd="camp"')<menu.indexOf('data-cmd="help"'));
+      assert(menu.includes('Resume'));
+      click('camp');
+      assert.equal(g.s.bag.rations,rations);
+      assert(g.timers.poison>0);
+    }
     else listeners.keydown({key:'t',preventDefault(){}});
     assert.match(elements.modal.innerHTML,/clears poison/);
     click('rest');
@@ -28,3 +38,19 @@ for(const coarse of [false,true])for(const rations of [0,1]){
     assert.doesNotMatch(elements.hint.innerHTML,/Poisoned/);
   });
 }
+
+test('Camp keeps its usual menu position when healthy and stays unavailable in combat',async()=>{
+  for(const combat of [false,true]){
+    const {game:g,elements,listeners}=await boot({coarse:true});
+    if(combat){
+      g.spawn(0,['orc'],false);
+      g.alert(0);
+      g.timers.poison=2;
+    }
+    listeners.click({target:{closest:()=>({dataset:{cmd:'menu'}})},detail:1});
+    const menu=elements.modal.innerHTML;
+    assert(menu.includes('data-cmd="help"'));
+    assert(menu.indexOf('data-cmd="camp"')>menu.indexOf('data-cmd="help"'));
+    assert.equal(menu.match(/<button[^>]*data-cmd="camp"[^>]*>/)[0].includes('disabled'),combat);
+  }
+});
