@@ -960,9 +960,7 @@ dialog.speech{width:min(570px,94vw)}
       font-size:12px;min-height:44px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
     }
     > .interact::before,> .interact::after{display:none}
-  }
-  @media (height < 280px){
-    .touch:not(.battle) #hud #prompt > .seal:only-child{font-size:10px}
+    @media (height < 280px){> .seal:only-child{font-size:10px}}
   }
   @media (width < 540px){
     .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
