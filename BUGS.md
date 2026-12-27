@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Searching the Throne Room barrel could finish the rite
+
+Looking down at the outer hoops could offer Strike on the altar behind Macar. The existing barrel sight test now covers its full assisted width in this case. Search once, repeat Use, then turn back to strike. Level aim keeps the shortcut.
+
 ## Returned teeth were invisible on Floor X
 
 Before preparation the Journal counted the teeth that reached Grond ahead of Macar, but the altar mouth was empty. The two rows now show only returned teeth. Preparing the altar moves the full set to the seven burning sockets.
