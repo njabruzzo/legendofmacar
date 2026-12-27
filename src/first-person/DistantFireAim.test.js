@@ -3,13 +3,17 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const [floor,ix,x,y,act,lateral=false,side=1] of [
+for(const [floor,ix,x,y,act,forward=false,side=1] of [
   [2,2,32.82,52.78,'panel'],
   [2,2,32.8,52.6,'panel',true,-1],
+  [6,5,31.8,38,'trap',true,-1],
+  [6,9,48.5,21.03,'trap',true,-1],
+  [9,6,.6,20.87,'trap',true,-1],
+  [10,5,0,21.75,'trap',true,-1],
   [6,9,47.80,19.35,'trap',true],
   [6,9,48.21,20.17,'trap'],
   [10,5,-.12,19.93,'trap']
-])for(const coarse of [false,true])test('Floor '+floor+' · distant fire leaves '+(lateral?'side ':'rear ')+act+' alone, touch='+coarse,async()=>{
+])for(const coarse of [false,true])test('Floor '+floor+' room '+ix+' · distant fire leaves '+(forward?'forward ':'rear ')+act+' alone, touch='+coarse,async()=>{
   const {game:g,frame,listeners,elements:{hint,prompt}}=await boot({coarse});
   for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=ix;
@@ -27,7 +31,7 @@ for(const [floor,ix,x,y,act,lateral=false,side=1] of [
   Object.assign(g.p,{x,y,yaw:bearing(bowl),pitch:-.12});
   frame(100);
   assert(g.world.free(x,y,.33));
-  assert.equal(Math.cos(bearing(rear)-g.p.yaw)>0,lateral);
+  assert.equal(Math.cos(bearing(rear)-g.p.yaw)>0,forward);
   assert(g.aimedDistantProp(bowl));
   assert.equal(g.approach(),null);
   const hp=g.s.party[0].hp;
