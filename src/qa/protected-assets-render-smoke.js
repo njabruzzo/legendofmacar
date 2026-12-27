@@ -2624,6 +2624,25 @@ async function checkLiftReturn(p){
     return {save:g.s,tooth:g.data.quest.id};
   });
   const id='legendofmacar.underworld.book1.v2';
+  // A room pin clears on arrival. The map must still lead to the mound.
+  const dig=structuredClone(fixture.save);
+  dig.ix=3;
+  delete dig.eye;
+  dig.floors[2].cleared.push(3);
+  dig.floors[2].foes[3]=[];
+  dig.floors[2].dig=2;
+  const digSeed=await p.evaluateOnNewDocument((k,v)=>localStorage.setItem(k,JSON.stringify(v)),id,dig);
+  try{await p.reload({waitUntil:'load',timeout:60000});}
+  finally{await p.removeScriptToEvaluateOnNewDocument(digSeed.identifier);}
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  await p.keyboard.press('m');
+  await p.waitForSelector('#modal.map[open] .maplabel.current[data-arg="3"]',{visible:true});
+  await p.evaluate(()=>{
+    const note=[...document.querySelectorAll('#modal p.sub')].find(el=>el.textContent.includes('Unearth cache'));
+    if(!note||!note.textContent.includes('West Rats · Unearth cache · 2/3 · 3 m southeast · behind right')||
+       note.scrollWidth>note.clientWidth+1)throw Error('Missing or clipped dig bearing: '+note?.textContent);
+  });
+  console.log('PASS unfinished dig bearing in West Rats');
   const seed=await p.evaluateOnNewDocument((key,state)=>localStorage.setItem(key,JSON.stringify(state)),id,fixture.save);
   await p.reload({waitUntil:'load',timeout:60000});
   await p.removeScriptToEvaluateOnNewDocument(seed.identifier);

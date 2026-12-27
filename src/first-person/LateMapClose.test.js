@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const boot=require('./PlayHarness');
+
+for(const coarse of [false,true])test('A late map close cannot drop a new Block or dismiss the pack, touch='+coarse,async()=>{
+  const {game:g,listeners:l,elements:{modal},frame}=await boot({coarse});
+  const key=key=>l.keydown({key,preventDefault(){}});
+  const old={dataset:{cmd:'close'}},current={dataset:{cmd:'close'}};
+  const click=button=>l.click({target:{closest:()=>button},detail:coarse?1:0});
+  frame();
+  key('m');
+  old.isConnected=true;
+  click(old);
+  assert(!modal.open);
+  frame();
+  if(coarse)l.pointerdown({pointerId:5,pointerType:'touch',button:0,target:{closest:()=>({dataset:{cmd:'guard'}})}});
+  else key('2');
+  frame();
+  assert(g.guarding);
+  click(old);
+  frame();frame();
+  assert(g.guarding,'new guard stays raised');
+  key('i');
+  assert(modal.open);
+  old.isConnected=false;
+  click(old);
+  assert(modal.open,'replacement panel stays open');
+  click(current);
+  assert(!modal.open);
+});

@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Delayed dialog dismissal
+
+LateMapClose on codex/late-map-close reproduces a second Close clearing a newly raised Block after map dismissal. Ignore Close when no panel is active or the original button has been detached. Check keyboard and touch guard across a map-to-pack transition.
+
 ## Search tools moved as the poison warning cleared
 
 At 460×350 with enlarged text, changing the button width moved its left edge about 23px. The tool prompt now keeps the same size and clearance through poison expiry and sneaking. West Rats taps worked before the change too. The pick-target browser test compares bounds and checks the bottom edge.

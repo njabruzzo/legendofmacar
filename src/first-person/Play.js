@@ -1489,6 +1489,14 @@
     const count=area.props.filter(prop=>prop.name==='Barrel').length;
     return count>1?'Barrels':count?'Barrel':'';
   }
+  // The room pin clears on entry. Show the remaining distance from the party.
+  function localBearing(item){
+    if(item.ix!==g.s.ix)return '';
+    // Decimal room coordinates can put an exact metre just above the boundary.
+    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item)-1e-9);
+    if(!metres)return ' · Here';
+    return ' · '+metres+' m '+headings[sectorOf(direction)]+' · '+turns[sectorOf(direction-g.p.yaw)];
+  }
   // Use the landmarks currently in the world, including the two substitute
   // return lifts on the final floor. A compass clue alone is not discovery.
   function surveyedRoute(area){
@@ -1498,22 +1506,16 @@
       switch(item.act){
         case 'return':{
           const lift=area.ix===0?'Arrival lift':'Return lift';
-          if(area.ix!==g.s.ix)return lift;
-          // The room pin clears at the entrance. Give the last stretch
-          // from the party's position, including lifts behind the player.
-          const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
-          if(!metres)return lift+' · Here';
-          return lift+' · '+metres+' m '+headings[sectorOf(direction)]+
-            ' · '+turns[sectorOf(direction-g.p.yaw)];
+          return lift+localBearing(item);
         }
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
           return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
-            'Defeat the guard':'Touch the ruby');
+            'Defeat the guard':'Touch the ruby'+localBearing(item));
         }
-        case 'lever':return 'Throw lever';
-        case 'lift':return 'Ruby lift · Descend';
-        case 'stair':return g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement;
+        case 'lever':return 'Throw lever'+localBearing(item);
+        case 'lift':return 'Ruby lift · Descend'+localBearing(item);
+        case 'stair':return (g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement)+localBearing(item);
       }
     }
     return '';
@@ -1600,7 +1602,7 @@
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
-      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3</p>':'')+
+      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
@@ -2761,6 +2763,8 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // A queued close belongs only to the dialog that offered it.
+    if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
     if(menuButtons.has(cmd)&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     // Rune strike shares its command and index between the HUD and Spells.
@@ -2790,6 +2794,8 @@
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
+    // A reopened dialog must receive its own confirmation before replacing progress.
+    if(b.isConnected===false&&['fresh','save','restore','retry'].includes(cmd))return;
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
@@ -3064,7 +3070,8 @@
       pendingGuard.add(e.pointerId);mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    if(cmd==='attack'||document.pointerLockElement===game){
+    // Mouse capture must not turn a touch or stylus gesture into a strike.
+    if(cmd==='attack'||(e.pointerType==='mouse'&&document.pointerLockElement===game)){
       if(attackPointer!=null&&attackPointer!==e.pointerId)return;
       mouse.touchAttack=e.pointerType==='touch';
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
@@ -3203,7 +3210,7 @@
         }
       }
     }
-    if(document.pointerLockElement===game)return;
+    if(e.pointerType==='mouse'&&document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
       sampleStick(e);
       const dot=stick.querySelector('span');
