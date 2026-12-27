@@ -2,7 +2,7 @@
 
 ## Touch directions intercepted looking and attacking
 
-After waking Pordum, the guide could capture a center drag or the first pixel of Strike. With no action prompt it now sits beside the reticle and above the action labels on landscape phones. The browser smoke test checks both sizes with 150% text. Awaken keeps its own placement.
+After waking Pordum, the guide could capture a center drag or the first pixel of Strike. With no action prompt it now sits beside the reticle and above the action labels on landscape phones. The browser smoke test checks all three widths with 150% text. Awaken keeps its own placement.
 
 ## West crystal during first awakening directions
 

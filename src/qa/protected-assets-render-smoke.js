@@ -918,7 +918,7 @@ async function checkLandscapeStick(p,session){
       // A guide over the center swallows look drags. Even its last pixel
       // can dismiss the guide instead of striking at the top of a button.
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
-      for(const [w,h] of [[540,350],[896,414]]){
+      for(const [w,h] of [[460,350],[540,350],[896,414]]){
         await p.setViewport({...VP.phone,width:w,height:h,deviceScaleFactor:1});
         await p.$eval('#hint .directions',guide=>{
           document.documentElement.style.webkitTextSizeAdjust='150%';
