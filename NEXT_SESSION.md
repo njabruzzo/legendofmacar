@@ -1,3 +1,7 @@
+Pinned workshop · codex/compass-1421 on c675048d · 2026-12-27 UTC
+
+Follow the candle’s pin to Froren’s Workshop while Pordum’s directions are up. Check compass distance and Awaken at 460×250 with 150% text. Next verify physical touch and held Use through expiry in both views.
+
 Split stone directions · codex/directions-1420 on 6ede1c76 · 2026-12-27 UTC
 
 Check the timed directions and Awaken together at 460×250 in both views on a physical phone. Try a pinned destination and holding Use across guide expiry. Keep the party and stick reachable. See #1294 for test evidence and ownership.

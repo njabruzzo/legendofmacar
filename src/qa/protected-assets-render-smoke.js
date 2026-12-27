@@ -924,6 +924,7 @@ async function checkLandscapeStick(p,session){
         const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
         proto.nearby=function(...args){
           proto.nearby=nearby;
+          window.guideGame=this;
           const fendur=this.items.find(item=>item.act==='fendur');
           Object.assign(this.p,{x:fendur.x,y:fendur.y+2,yaw:0});
           return nearby.apply(this,args);
@@ -934,7 +935,7 @@ async function checkLandscapeStick(p,session){
         document.querySelector('#prompt .awaken')?.innerText.includes('Fendur'),{timeout:5000});
       await p.setViewport({...VP.phone,width:460,height:250,deviceScaleFactor:1});
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
-      await p.evaluate(()=>{
+      const checkGuide=()=>p.evaluate(()=>{
         const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
         try{
           style.webkitTextSizeAdjust='150%';
@@ -953,6 +954,20 @@ async function checkLandscapeStick(p,session){
           }
         }finally{style.webkitTextSizeAdjust=previous;}
       });
+      await checkGuide();
+      // Froren’s Workshop is the long destination offered by the entrance candle.
+      await p.evaluate(()=>{window.guideGame.command('pin',6);});
+      await p.waitForFunction(()=>document.querySelector('#hint .directions')?.innerText.includes('map pin')&&
+        document.querySelector('#compass .bearing')?.innerText.includes('Froren’s Workshop'),{timeout:5000});
+      await checkGuide();
+      const destination=await p.evaluate(()=>{
+        const game=window.guideGame;
+        delete window.guideGame;
+        game.command('pin',6);
+        return game.guide.name;
+      });
+      await p.waitForFunction(name=>document.querySelector('#hint .directions')?.innerText.includes('Follow the compass diamond next.')&&
+        document.querySelector('#compass .bearing')?.innerText.includes(name),{timeout:5000},destination);
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
       // Return to 350px for the original first-tap recruitment check.
       for(const h of [280,350]){
