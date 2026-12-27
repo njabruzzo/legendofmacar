@@ -927,7 +927,7 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) .captain .bio{gap:1px}
 }
 
-@media (orientation:landscape) and (min-width:460px) and (250px <= height <= 580px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height <= 580px) and ((height < 350px) or (width <= 840px)){
   .touch .interact.opening-stone{width:13em;min-height:44px;max-width:100%}
 }
 
