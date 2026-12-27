@@ -2575,6 +2575,19 @@
       }
       if(m.flee&&m.art==='goblinKing')flightTrail(m);
       if(m.wind&&!m.casting)card('attack',stance,z-.21,.46,size*1.25,.29+anticipation*.8,.13);
+      if(m.key==='hellHound'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
+        // Frame the crouch outside the central Block hint. The embers draw
+        // inward as the hound commits, staying still with reduced motion.
+        const charge=quiet?1:anticipation;
+        for(const side of [-1,1]){
+          const r=side*size*(.55-.07*charge);
+          const at={x:stance.x+cs*r,y:stance.y+sn*r};
+          const h=z+size*.81,w=size*(.18+.06*charge);
+          card('glare',at,h-w*.5,w,w,[2.6,1.1+.8*charge,.55],.08);
+          const tip=(u,v)=>[at.x+cs*side*u*w-sn*.09,at.y+sn*side*u*w+cs*.09,h+v*w];
+          quad('flame',tip(-.28,-.36),tip(.16,-.36),tip(.56,.56),tip(.23,.56),[1.6,1.2,.75]);
+        }
+      }
       if(m.wind&&!m.casting&&modeled?.fangs)for(const at of modeled.fangs)fangLight(at,size,wind);
       if(m.stagger&&!paintedGiant)card('glare',stance,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
