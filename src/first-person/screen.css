@@ -1926,14 +1926,14 @@ dialog.speech{width:min(570px,94vw)}
 
 /* When the caster leaves the sights, use the room title's space for the
    incoming attack. The four tools stay available on the opposite side. */
-@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant) #hud:has(#focus > .warn:only-child) #place{display:none}
   .battle.touch:not(.giant) #focus:has(> .warn:only-child){
     top:max(4px,env(safe-area-inset-top));left:var(--hud-left);transform:none;
-    width:min(300px,100vw - var(--hud-left) - var(--hud-right) - 150px);max-width:none
+    width:min(420px,100vw - var(--hud-left) - var(--hud-right) - 150px);max-width:none
   }
   .battle.touch:not(.giant) #focus > .warn:only-child{
-    width:100%;max-width:none;margin:0;padding:4px 6px 6px;
+    width:100%;max-width:none;margin:0;padding:2px 6px 3px;
     font-size:12px;line-height:1.1;text-wrap:balance
   }
   .battle.touch:not(.giant) #focus > .warn:only-child span{font-size:1em}

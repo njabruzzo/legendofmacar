@@ -66,10 +66,10 @@ async function checkUntargetedSpell(page){
   frame(65);
   assert.equal(g.encounterTarget(),null);
   const session=await page.createCDPSession();
-  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:12,bottom:34}});
   await renderHud(page,elements);
   await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
-  for(const [width,height] of [[460,250],[540,250],[480,280]]){
+  for(const [width,height] of [[460,250],[540,250],[480,280],[640,250],[844,320]]){
     await page.setViewport({width,height,isMobile:true,hasTouch:true});
     const result=await page.evaluate(()=>{
       const warning=document.querySelector('#focus > .warn:only-child');
@@ -79,7 +79,7 @@ async function checkUntargetedSpell(page){
         return w.right<=box.left||w.left>=box.right||w.bottom<=box.top||w.top>=box.bottom;
       };
       return {text:warning.textContent.trim(),clear:clear('#tools')&&clear('#reticle')&&clear('.captain'),
-        readable:w.width>0&&w.height>0&&w.left>=59&&w.right<=innerWidth-59&&w.top>=0&&
+        readable:w.width>0&&w.height>0&&w.left>=59&&w.right<=innerWidth-59&&w.top>=12&&
           w.bottom<=innerHeight-34&&warning.scrollWidth<=warning.clientWidth&&
           getComputedStyle(warning).visibility==='visible'};
     });
