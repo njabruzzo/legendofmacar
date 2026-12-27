@@ -1216,8 +1216,9 @@ dialog.speech{width:min(570px,94vw)}
     }
   }
   #game.touch:not(.battle) #hud:has(#prompt > [data-cmd="approach"]:not(:only-child)){
-    #notice{right:var(--hud-right);max-width:min(28vw,50vw - var(--hud-right) - 86px);padding:2px 4px;line-height:1.05}
-    &:has(#notice:not([hidden])) #compass .bearing{margin-right:calc(28vw + var(--hud-right) + 4px - var(--dial-right))}
+    --notice-width:min(28vw,50vw - var(--hud-right) - 86px);
+    #notice{right:var(--hud-right);max-width:var(--notice-width);padding:2px 4px;line-height:1.05}
+    &:has(#notice:not([hidden])) #compass .bearing{margin-right:calc(var(--notice-width) + var(--hud-right) + 4px - var(--dial-right))}
   }
 }
 
