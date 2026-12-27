@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Sacred forge · codex/sacred-forge-bearing on f0ea0ee3
+
+Pin the Beholder Lair on VIII and Dragon Lair on IX. Check that the map waits for the defenders to fall before giving a bearing. Search the Dragon Lair and verify the north wall clue and Anvil note together. Claim the relics, reload and check that the directions stay gone.
+
 Electrum teeth · codex/electrum-bearing on 719eb18f
 
 In Stone Hall on VII, open the map before and after clearing the defenders. Follow the bearing, take the tooth and check that the note disappears. On I, check that the note waits for the crown choice. On VI, verify the seal clue remains readable alongside it on a narrow phone.

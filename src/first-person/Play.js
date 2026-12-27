@@ -1520,6 +1520,7 @@
     }
     return '';
   }
+  const rewardNames=new Map([['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1547,11 +1548,11 @@
     let explored=0;
     const supplies=[],routes=[];
     // The live altar exposes a tooth only after any crown choice.
-    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&(item.act==='ore'||item.act==='tooth'));
+    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
     let rewardNote='';
     if(reward){
       const guarded=g.interactionGuarded(reward.act,reward.ix);
-      rewardNote=guarded?(reward.act==='ore'?'Seam':'Altar')+' guarded · Clear the hall':
+      rewardNote=guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
         attr(reward.label)+localBearing(reward);
     }
     for(const a of visible){
