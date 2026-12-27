@@ -462,6 +462,26 @@ async function checkCompany(p,vp){
 async function checkOpeningMaul(p){
   const original=p.viewport();
   try{
+    await p.setViewport({...original,width:540,height:250,deviceScaleFactor:1});
+    await p.evaluate(async()=>{
+      await document.fonts.ready;
+      const button=document.querySelector('#prompt > .awaken:only-child');
+      const hint=document.querySelector('#hint'),actions=document.querySelector('#actions');
+      if(!button?.innerText.includes('Pordum')||!hint?.innerText.includes('Left thumb')||
+          !hint.checkVisibility({visibilityProperty:true,opacityProperty:true}))
+        throw Error('Missing Awaken or movement instructions at 540×250');
+      const box=button.getBoundingClientRect(),bar=actions.getBoundingClientRect();
+      if(!button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
+        throw Error('Awaken tap target covered at 540×250');
+      const text=document.createRange();
+      text.selectNodeContents(hint);
+      const lines=text.getClientRects();
+      if(!lines.length||!bar.height)throw Error('Missing movement text or actions at 540×250');
+      for(const line of lines)if(line.top<=box.bottom||line.bottom>=bar.top||line.left<0||line.right>innerWidth)
+        throw Error('Movement hint needs space between Awaken and actions at 540×250 '+
+          JSON.stringify({buttonBottom:box.bottom,line,actionsTop:bar.top}));
+    });
+    console.log('PASS movement hint clears Awaken Pordum and actions at 540×250');
     for(const [width,height] of [[640,320],[844,390]]){
       await p.setViewport({...original,width,height,deviceScaleFactor:1});
       const result=await p.evaluate(async()=>{

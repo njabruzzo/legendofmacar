@@ -189,11 +189,18 @@
           .07+.035*((i+b.origin)%4),i*2.1);
       }
   }
+  // The authored model vertices are immutable; reuse their radius across expeditions.
+  // A different vertex buffer (mixed asset version) gets its own radius.
+  const kinRockRadii=new WeakMap();
   function kinRubbleBounds(bodies){
     const vertices=root.MacarModels.Rock4[1],rocks=[];
-    let radius=0;
-    for(let i=0;i<vertices.length;i+=3)
-      radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2])/4096);
+    let radius=kinRockRadii.get(vertices);
+    if(radius===undefined){
+      radius=0;
+      for(let i=0;i<vertices.length;i+=3)
+        radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2])/4096);
+      kinRockRadii.set(vertices,radius);
+    }
     kinRubble(bodies,(p,z,r,yaw)=>rocks.push({p,z:z-.014,r,yaw,r2:(r*radius+.0001)**2}));
     return rocks;
   }
@@ -2016,11 +2023,11 @@
         z>=.43&&z<=.55&&Math.abs(x-(.283+.55*(z-.48)))<=.02||
         x>=.30&&x<=.37&&z>=.55&&z<=.61;
     }
-    aimedAtBowl(fire,offset){
+    aimedAtBowl(fire,offset,base=1.01){
       const d=dist(this.p,fire);
       if(d*Math.sin(offset)>fire.r)return false;
       const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
-      return z>=1.01&&z<=1.8;
+      return z>=base&&z<=1.8;
     }
     aimedAtSolid(item,offset,radius,top){
       // Test the full depth of the rendered object, including the near
@@ -2330,7 +2337,9 @@
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
       if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
-        const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
+        // A missed stave can otherwise complete the rite behind Macar.
+        const rearAltar=!lateral&&(best.act==='ritual'||best.act==='smash');
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&(rearAltar||error(o)<.15)&&
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
@@ -2407,6 +2416,15 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
+      // Keep a downward look into a spent bowl from selecting a plate
+      // beside or behind Macar. Level aim still offers the Disarm shortcut.
+      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&
+          !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+        const bowl=this.facingBrazier();
+        // Only the coals and flame count here. Aim below the coal bed
+        // (1.18 in Stonework) still allows the nearby plate.
+        if(bowl&&error(bowl)<.15&&this.aimedAtBowl(bowl,error(bowl),1.18))return null;
+      }
       // Repeating Search into a spent barrel must not disarm a nearby plate.
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&

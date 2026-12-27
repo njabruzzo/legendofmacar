@@ -1,5 +1,21 @@
 # Defects and investigations
 
+## Movement instructions crossed Awaken on short phones
+
+At 540×250 the last seven pixels of the Awaken button covered the movement text. A lone Awaken prompt now leaves one line above the toolbar in short landscape views. The dismissal guide and battle overlays keep their own layout.
+
+## Searching the Throne Room barrel could finish the rite
+
+Looking down at the outer hoops could offer Strike on the altar behind Macar. The existing barrel sight test now covers its full assisted width in this case. Search once, repeat Use, then turn back to strike. Level aim keeps the shortcut.
+
+## Returned teeth were invisible on Floor X
+
+Before preparation the Journal counted the teeth that reached Grond ahead of Macar, but the altar mouth was empty. The two rows now show only returned teeth. Preparing the altar moves the full set to the seven burning sockets.
+
+## A second rune press could trigger steam
+
+In a cleared hall, looking down at spent coals could offer a plate beside or behind Macar. Keeping the sights on the fire now leaves the plate armed. Level aim, aiming below the coals and turning to the plate preserve Disarm.
+
 ## Hell Hound Pounce behind the combat HUD
 
 Track and Block can cover the hound’s face on short screens. A pair of embers now frames the wind-up. Check the left tip near Track at point-blank range on hardware.

@@ -1034,3 +1034,32 @@ test('Legacy rubble batches skip triangle reads on a changed ray outside settled
     assert(reads>0,'return to the original ray must trace the cached mesh');
   }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+
+test('Opening rock bounds reuse immutable model radius across expeditions',()=>{
+  const {kinRubbleBounds}=require('./Underworld');
+  const models=globalThis.MacarModels,original=models.Rock4;
+  const vertices=original[1];
+  let reads=0;
+  const proxy=new Proxy(vertices,{get(target,key){
+    if(key!=='length')reads++;
+    return target[key];
+  }});
+  const rock=original.slice();rock[1]=proxy;
+  const bodies=[{origin:1,x:0,y:-2,z:0,burialYaw:.4}];
+  try{
+    const expected=kinRubbleBounds(bodies);
+    models.Rock4=rock;
+    assert.deepEqual(kinRubbleBounds(bodies),expected);
+    const first=reads;assert(first>0,'cold model radius must sample vertices');
+    for(let i=0;i<32;i++)assert.deepEqual(kinRubbleBounds(bodies.map(b=>({...b}))),expected);
+    assert.equal(reads,first,'new expedition must not rescan the same authored model');
+    const replacement=rock.slice();replacement[1]=[0,0,8192];
+    models.Rock4=replacement;
+    const changed=kinRubbleBounds(bodies);
+    assert.equal(changed[0].r2,(changed[0].r*2+.0001)**2);
+    models.Rock4=rock;
+    assert.deepEqual(kinRubbleBounds(bodies),expected);
+    assert.equal(reads,first,'returning to the original model must reuse its radius');
+  }finally{models.Rock4=original;}
+});

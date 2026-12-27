@@ -1,3 +1,19 @@
+Short landscape opening · codex/awaken-1418 on 5e232d1d · 2026-12-27 UTC
+
+Check a fresh 540×250 touch view. Movement text must sit between Awaken Pordum and the actions, with a clear tap target. Baseline overlapped, fixed browser geometry and existing 640×320 and 844×390 maul probes passed locally. Next check real-device insets and the Chief opening draft separately. See #1294 for CI and deployment.
+
+Throne Room barrel · codex/altar-barrel-1417 on 1cf26ff4 · 2026-12-27 UTC
+
+With six teeth shattered, face the side of the barrel behind the altar. Search and press Use again. The last fire should survive until Macar turns to strike. Keyboard and simulated touch passed at three angles. Next check physical touch, close altar framing and uninterrupted campaign play. See #1294 for release evidence.
+
+Returned electrum teeth · codex/returned-1416 on d430d80b · 2026-12-27 UTC
+
+In the Throne Room aim at the mouth from two metres. Compare both rows with the Journal before preparation, then strike once and check for six fires. At close range the toolbar can hide the lower row when looking high. Next check physical touch and the complete ending. See #1294 for release evidence.
+
+Spent braziers · codex/bowl-1415 on c97780e8 · 2026-12-27 UTC
+
+In IX Forge Watch and X Outer Guard, clear the room and look down at the right bowl from beside the plate. Draw a rune. Wait half a second and press Use again without turning. Expect “Rune already drawn.” and no roll. Turn to the plate and verify Disarm. Next check the same input on hardware and recheck the Chief’s opening selection after integration. See #1294 for evidence.
+
 Hell Hound Pounce · codex/hound-1414 on 658d58af · 2026-12-27 UTC
 
 In IX Forge Watch and VI Hound Court track a hound from about two metres. The two embers draw inward during Pounce and vanish on release. Reduced motion keeps the cue steady. Compare Painted and Hybrid with enlarged text, then check ordinary wolves for stray effects. Next verify near-contact visibility on hardware. See #1294 for release evidence.
