@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Last stretch to the lift
+
+On II and X a room pin cleared around 12.4 m from the return platform. The interaction appears only within 2.7 m. A crest now distinguishes these platforms and the local survey gives remaining distance and direction. Ordinary room pins still clear on arrival.
+
 ## Finding a way back
 
 The survey omitted lift locations, including the return in Floor X’s Stair Chamber. Discovered routes now use current landmarks and ordinary compass pins. RoutesMap checks stale clicks, untouched quest state and the final floor. Physical touch testing remains open.

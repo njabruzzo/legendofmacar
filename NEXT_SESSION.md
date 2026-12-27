@@ -1,3 +1,7 @@
+Return lift approach · codex/return-crest on ec87d29f · 2026-12-27 UTC
+
+Walk south from Four Way toward Goblin Warrens. When the room pin clears, look for a turquoise crest. In Lifts and stairs check the distance and facing cue. Repeat from the offset arrivals on VI and IX and the Stair Chamber on X. Check visibility on physical hardware. Next compare the lift and stair silhouettes in a moving approach and review distinctive creature encounters outside ordinary orc melee.
+
 Ruby Door and survey routes · codex/ruby-door on 978f2677 · 2026-12-27 UTC
 
 Open Lifts and stairs after discovering the Ruby Door. Mark it, approach until the ruby responds and check the guard, lever and lift in turn. On X confirm the Stair Chamber offers a return. Check the gem in motion on physical mobile hardware and review arrival lift visibility from the spawn facing. Release evidence on #1294.
