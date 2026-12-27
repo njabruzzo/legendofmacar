@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Damage behind a phone cutout
+
+At 460×250 in Camp, a right cutout could hide the HP cost of steam. Short landscape fights now keep the toolbar and roll inside the safe area and leave room for Sweep. Check the tightest layout with enlarged text on hardware, including the captain below long enemy names.
+
 ## Venom warnings outside the sights
 
 Turning away from the priestess at 460×250 cut off the dodge instruction and obscured the toolbar. The incoming warning now takes the room title’s place during short landscape fights without a selected target. The painted Phase Den spider also signals its wind-up above the action row. Check both views on physical devices.

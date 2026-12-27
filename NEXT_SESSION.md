@@ -1,3 +1,7 @@
+Combat notices · codex/notice-cutouts-1412 on 9a34a476 · 2026-12-27 UTC
+
+In II Camp face the plate while a bodyguard winds up. Tap Rune without focus, then Disarm. Check the roll, damage and defense command with 150% text and a right cutout. Repeat facing away from the V priestess. Next check captain health below a selected enemy on devices with tall top insets. See #1294 for release evidence.
+
 Venom warnings · codex/venom-cues on 946f5244 · 2026-12-27 UTC
 
 In Priestess Shrine turn just far enough to lose the target during a cast. Confirm the direction and defense stay readable, then the title returns. In Phase Den, track a spider in Painted mode and watch its outer crystals as it prepares to pounce. Compare Hybrid and the Spider Queen. Next inspect these tells during movement on hardware. See #1294 for verification.

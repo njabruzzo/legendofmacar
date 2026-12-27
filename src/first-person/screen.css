@@ -1968,7 +1968,7 @@ dialog.speech{width:min(570px,94vw)}
     }
     #hud #prompt:has(> .disarm:only-child) + #notice{
       top:calc(var(--combat-top) + 33px);max-width:146px;font-size:9px;padding:0 1px;
-      border-block-width:0;line-height:min(1em,12px)
+      border-block-width:0;line-height:.89
     }
   }
 }
