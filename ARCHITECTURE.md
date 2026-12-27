@@ -1,5 +1,7 @@
 # Architecture
 
+ReopenedSave on codex/reopened-save-confirmation rejects detached save, restore, retry and reset controls even when a replacement panel offers the same command. Existing snapshot checks still protect against changes in other tabs.
+
 EyeTurnWindow on codex/eye-turn-window uses the pursuit turn time after recovery for the Eye’s body. Its gaze cone stays fixed. Six tests cover exact release and 1 ms of free movement at 30, 60 and 144 Hz.
 
 RetreatWindow on codex/retreat-window applies the same overlapping stagger and recovery clocks to caster and fire giant retreats as to pursuit. Cooldowns still advance for the whole frame. In the 480-encounter matrix only floor IV mixed seeds 508, 642 and 1178 changed, each taking 20 ms longer.
