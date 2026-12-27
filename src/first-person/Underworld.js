@@ -118,8 +118,16 @@
     // for both the active chase camera and its first-person fallback.
     const eye=g.p,{height:z,slope:dz}=g.sightAt(0);
     const dx=Math.sin(eye.yaw),dy=-Math.cos(eye.yaw);
-    if(missesSettledBounds(mesh.bounds,eye.x,eye.y,z,dx,dy,dz))return false;
-    return mesh.parts.some(part=>Number.isFinite(rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    // The stand and its mesh are static. Repeated HUD and Use queries at
+    // an identical camera ray can share the exact hit or miss.
+    const ray=mesh.ray;
+    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+        ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.hit;
+    const hit=!missesSettledBounds(mesh.bounds,eye.x,eye.y,z,dx,dy,dz)&&
+      mesh.parts.some(part=>Number.isFinite(rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+    if(ray){ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.hit=hit;}
+    else mesh.ray={x:eye.x,y:eye.y,z,dx,dy,dz,hit};
+    return hit;
   }
   function openingBodyDepth(body,time,eye,z,dx,dy,dz,anyDetail=false){
     const figures=root.MacarFigures;

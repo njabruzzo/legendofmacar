@@ -895,3 +895,37 @@ test('Entrance rubble skips square roots until a confirmed closer depth can prun
     assert.equal(roots,0,'first hit and nearer sphere need no square root');
   }finally{Math.sqrt=sqrt;stone.kinRubbleBounds=bounds;}
 });
+
+
+test('Opening stand repeat aim reuses the exact hit without stale camera results',()=>{
+  const stone=globalThis.MacarStone,original=stone.batches;
+  let reads=0;
+  try{
+    stone.batches=(...args)=>{
+      const out=original(...args),model=out.model,finish=out.finish;
+      let stand=false;
+      out.model=(name,...rest)=>{if(name==='Candelabrum_tall')stand=true;return model(name,...rest);};
+      out.finish=()=>{const parts=finish();return stand?parts.map(part=>({...part,
+        data:new Proxy(part.data,{get(target,key){
+          if(key!=='length')reads++;
+          return target[key];
+        }})})):parts;};
+      return out;
+    };
+    const g=fresh();g.openingView=false;g.behindMacar=false;
+    g.p.x=29.19442;g.p.y=62.40054;
+    for(let tick=0;tick<120;tick++)g.tick(1/60,{});
+    g.face(.009761036882645-g.p.yaw,-.35-g.p.pitch);
+    assert.equal(g.nearby()?.act,undefined);
+    const first=reads;assert(first>0,'stand geometry must be sampled');
+    assert.equal(g.nearby()?.act,undefined);
+    assert.equal(reads,first,'unchanged ray must not reread stand triangles');
+    g.face(0,-.529-g.p.pitch);
+    assert.equal(g.nearby()?.act,'fendur');
+    g.face(0,-.35-g.p.pitch);
+    assert.equal(g.nearby()?.act,undefined);
+    assert(reads>first,'changed and restored ray must retrace');
+    const xp=g.s.xp;g.command('use');
+    assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
+  }finally{stone.batches=original;}
+});

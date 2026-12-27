@@ -1224,9 +1224,29 @@ async function checkTouchTraining(p){
           });
         }
         console.log('PASS enlarged Chapel objective keeps the stick free after training');
+        // Poison can outlast pursuit. Check the actual text bounds at 150%.
+        for(const [width,height] of [[480,280],[540,350],[640,350]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+          await p.evaluate(()=>{
+            const hint=document.querySelector('#hint'),saved=[...hint.childNodes];
+            const risk=document.createElement('span');
+            risk.className='venom-risk';
+            document.querySelector('#party .captain .hp').append(risk);
+            try{
+              hint.textContent='Poisoned · 4 HP at risk · Menu → Make camp';
+              const range=document.createRange();
+              range.selectNodeContents(hint);
+              const text=range.getBoundingClientRect();
+              const stick=document.querySelector('#stick').getBoundingClientRect();
+              const bar=document.querySelector('#actions').getBoundingClientRect();
+              if(!text.height||!stick.width||text.left<stick.right+4||text.right>innerWidth-59||text.bottom>bar.top)
+                throw Error('Poison warning obscured '+JSON.stringify({text,stick,bar}));
+            }finally{risk.remove();hint.replaceChildren(...saved);}
+          });
+        }
         // A short drag on the upper-right rim used to activate the answering stone.
-        for(const height of [350,390]){
-          await p.setViewport({...original,width:540,height,deviceScaleFactor:1});
+        for(const [width,height] of [[480,280],[540,250],[540,350],[540,390]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const game=document.querySelector('#game'),original=game.className;
             const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
