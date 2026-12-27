@@ -1973,3 +1973,13 @@ dialog.speech{width:min(570px,94vw)}
     }
   }
 }
+
+/* At large text sizes, a second line of enemy names can cover Macar. */
+@media (orientation:landscape) and (min-width:460px) and (270px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #hud:has(#focus .enemy){
+    #focus h2{font-size:11px}
+    #party{top:max(82px,env(safe-area-inset-top) + 58px);row-gap:2px}
+    .captain strong{display:none}
+    .captain{margin-bottom:0}
+  }
+}

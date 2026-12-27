@@ -164,14 +164,14 @@ async function checkCamp(page){
         box.innerHTML=notice;
         box.hidden=false;
       },{prompt:elements.prompt.innerHTML,notice:armed?'<span>Land a strike or guard to recharge your runes.</span>':elements.notice.innerHTML});
-      for(const [width,height] of [[460,250],[480,280],[540,250],[640,250],[740,320],[844,359],[920,250]]){
+      for(const [width,height] of [[460,250],[480,280],[540,250],[640,250],[640,320],[740,320],[844,359],[920,250]]){
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:34,bottom:34}});
         await page.setViewport({width,height,isMobile:true,hasTouch:true});
         const issues=await page.evaluate(({armed,die})=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
           const n=rect('#notice'),errors=[];
           if(!document.querySelector('#focus .warn').textContent.includes('Sweep'))errors.push('attack');
-          if(innerHeight<270&&rect('.captain .hp').top<rect('#focus .enemy').bottom)errors.push('health');
+          if(rect('.captain .hp').top<rect('#focus .enemy').bottom)errors.push('health');
           for(const s of ['#tools','#focus .enemy','#focus .warn','#actions',...(armed?['.disarm']:[])]){
             const r=rect(s);
             if(n.right>r.left&&n.left<r.right&&n.top<r.bottom&&n.bottom>r.top)errors.push(s);
