@@ -1873,13 +1873,18 @@
   }
   function forge(){
     const offer=forgeSupplies();
+    // Both flames share a charge independent of the room's supply search.
+    const {focus,ix}=g.s;
+    const rune=g.room.action==='forge'&&Number.isInteger(focus)&&focus>=0&&focus<3&&
+      g.floor.spentBraziers?.[ix]!==true&&g.area.props.filter(p=>p.brazier).length===2;
+    const hint=rune?'<p class="sub">Both fires share one rune. Face either brazier to draw it.</p>':'';
     const search=offer?simple(offer.cmd,offer.label,offer.arg):
       detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
       'Materials show how many you have / need.';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
+    return search+hint+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
