@@ -28,6 +28,7 @@
   }
   // Conservative sphere around each authored rock, padded for Float32 positions.
   function kinRubbleBounds(bodies){
+    if(root.MacarWorld.kinRubbleBounds)return root.MacarWorld.kinRubbleBounds(bodies);
     const vertices=root.MacarModels.Rock4[1],rocks=[];
     let radius=0;
     for(let i=0;i<vertices.length;i+=3)

@@ -6,6 +6,14 @@ const puppeteer=require('puppeteer-core');
 const boot=require('../first-person/PlayHarness');
 const root=path.resolve(__dirname,'../..');
 
+async function renderHud(page,elements){
+  await page.evaluate(({classes,markup})=>{
+    document.querySelector('#game').className=classes;
+    for(const [id,html] of markup)document.getElementById(id).innerHTML=html;
+  },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass']
+    .map(id=>[id,elements[id].innerHTML])});
+}
+
 async function check(page,width,height,key,name,compact){
   await page.setViewport({width,height,isMobile:true,hasTouch:true});
   const {game:g,elements,frame,listeners}=await boot({coarse:true});
@@ -17,10 +25,9 @@ async function check(page,width,height,key,name,compact){
   for(const locked of [false,true]){
     if(locked)listeners.keydown({key:'z',preventDefault(){}});
     frame(40);
-    const result=await page.evaluate(({classes,markup})=>{
+    await renderHud(page,elements);
+    const result=await page.evaluate(()=>{
       const $=s=>document.querySelector(s);
-      $('#game').className=classes;
-      for(const [id,html] of markup)$('#'+id).innerHTML=html;
       const button=$('#focus [data-cmd="lock"]'),b=button.getBoundingClientRect();
       const rect=s=>$(s).getBoundingClientRect();
       const stats=[...document.querySelectorAll('#focus .numbers span')];
@@ -35,8 +42,7 @@ async function check(page,width,height,key,name,compact){
         stacked:stats[0].getBoundingClientRect().bottom<=stats[1].getBoundingClientRect().top,
         alongside:rect('#focus .numbers').right<=b.left&&b.top<rect('#focus .numbers').bottom,
         clear:b.bottom<rect('#reticle').top};
-    },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass']
-      .map(id=>[id,elements[id].innerHTML])});
+    });
     const label=width+'×'+height+' '+name+' '+result.button;
     assert.equal(result.name,name,label);
     assert.deepEqual(result.stats,['53 / 72 HP','AC 17 · 2.0 m'],label);
@@ -45,6 +51,42 @@ async function check(page,width,height,key,name,compact){
     assert(result.reachable&&result.readable&&result.clear,label+' must be readable, tappable and above the reticle');
     assert.equal(result.stacked,compact,label+' stat layout');
     if(compact)assert(result.alongside,label+' must sit beside the stats');
+  }
+}
+
+async function checkUntargetedSpell(page){
+  const {game:g,elements,frame}=await boot({coarse:true});
+  for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=g.rooms.find(r=>r.name==='Priestess Shrine').ix;
+  g.alert(g.s.ix);
+  Object.assign(g.p,{x:g.area.x,y:g.area.y,yaw:0});
+  // The priestess is outside the target cone, but her bolt is aimed at Macar.
+  const foe=g.floor.foes[g.s.ix].find(m=>m.key==='drowPriestess');
+  Object.assign(foe,{x:g.p.x+2,y:g.p.y-2,aim:-3*Math.PI/4,attack:'Cast',casting:true,wind:.54,duration:.8});
+  frame(65);
+  assert.equal(g.encounterTarget(),null);
+  const session=await page.createCDPSession();
+  await renderHud(page,elements);
+  await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+  for(const [width,height,top=12] of [[460,250],[540,250],[480,280],[640,250],[844,320],[460,250,34],[640,250,34]]){
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top,bottom:34}});
+    await page.setViewport({width,height,isMobile:true,hasTouch:true});
+    const result=await page.evaluate(inset=>{
+      const warning=document.querySelector('#focus > .warn:only-child');
+      const w=warning.getBoundingClientRect();
+      const clear=selector=>{
+        const box=document.querySelector(selector).getBoundingClientRect();
+        return w.right<=box.left||w.left>=box.right||w.bottom<=box.top||w.top>=box.bottom;
+      };
+      return {text:warning.textContent.trim(),clear:clear('#tools')&&clear('#reticle')&&clear('.captain'),
+        readable:w.width>0&&w.height>0&&w.left>=59&&w.right<=innerWidth-59&&w.top>=inset&&
+          w.bottom<=innerHeight-34&&warning.scrollWidth<=warning.clientWidth&&
+          getComputedStyle(warning).visibility==='visible'};
+    },top);
+    const label=width+'×'+height+' Priestess Shrine, top inset '+top;
+    assert.match(result.text,/Front right.*Venom spell.*Block or dodge/,label);
+    assert(result.readable,label+' warning must fit inside the safe area');
+    assert(result.clear,label+' warning must clear the tools, reticle and captain');
   }
 }
 
@@ -61,6 +103,8 @@ async function check(page,width,height,key,name,compact){
     for(const [w,h] of [[460,270],[568,320],[390,844]])await check(page,w,h,'goblinBoss','Goblin chief bodyguard',w>h);
     await check(page,568,320,'firegiant','Fire giant',false);
     await check(page,568,320,'drowMatron','Drow Matron',false);
+    await checkUntargetedSpell(page);
+    console.log('PASS untargeted Priestess Shrine warning with 150% text and cutouts');
     console.log('PASS Track and Release on short landscapes, bosses and portrait');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

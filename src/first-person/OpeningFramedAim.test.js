@@ -985,3 +985,25 @@ test('Pre-aim Stonework exports cannot awaken kin through rendered knee rubble',
     }
   }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Pre-aim Stonework defers rock mesh construction on a cold ray facing away',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  const batches=stone.batches;
+  let built=0;
+  try{
+    delete stone.kinRubbleBounds;delete stone.kinRubbleMeshes;
+    stone.batches=(...args)=>{
+      const out=batches(...args),model=out.model;
+      out.model=(...params)=>{if(params[0]==='Rock4')built++;return model(...params);};
+      return out;
+    };
+    const bodies=Array.from({length:4},(_,i)=>({
+      origin:i+1,x:(i-1.5)*2,y:-2-i*.5,z:0,burialYaw:i*.6
+    }));
+    const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:Math.PI,pitch:.1},eyeZ:.4,
+      area:{props:[]},world:{clear:()=>true},items:[],kinRemains:bodies,time:0};
+    assert.equal(Expedition.prototype.openingKinAim.call(g),null);
+    assert.equal(built,0,'a cold off-ray miss should not build 44 rock meshes');
+  }finally{stone.batches=batches;stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

@@ -1,3 +1,7 @@
+Venom warnings · codex/venom-cues on 946f5244 · 2026-12-27 UTC
+
+In Priestess Shrine turn just far enough to lose the target during a cast. Confirm the direction and defense stay readable, then the title returns. In Phase Den, track a spider in Painted mode and watch its outer crystals as it prepares to pounce. Compare Hybrid and the Spider Queen. Next inspect these tells during movement on hardware. See #1294 for verification.
+
 Pressure plates · codex/compact-disarm-1409 on 003c8a1c · 2026-12-27 UTC
 
 In Floor II Camp, stand beside the plate while facing the goblin chief bodyguard. At 540×250 and 460×270 drag from the reticle to look, then use Disarm once. Check the captain, initiative and incoming cast at 150% text. Next check physical touch accuracy near the action row, including short drags starting on a button. See #1294 for release evidence.

@@ -189,15 +189,18 @@
           .07+.035*((i+b.origin)%4),i*2.1);
       }
   }
-  function legacyOpeningRubbleMeshes(bodies){
-    const out=this.batches();
-    kinRubble(bodies,(p,z,r,yaw)=>out.model('Rock4',p,z-.014,r,yaw));
-    return out.finish();
+  function kinRubbleBounds(bodies){
+    const vertices=root.MacarModels.Rock4[1],rocks=[];
+    let radius=0;
+    for(let i=0;i<vertices.length;i+=3)
+      radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2])/4096);
+    kinRubble(bodies,(p,z,r,yaw)=>rocks.push({p,z:z-.014,r,yaw,r2:(r*radius+.0001)**2}));
+    return rocks;
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
     const stone=root.MacarStone;
     const build=stone?.kinRubbleBounds||stone?.kinRubbleMeshes||
-      (typeof stone?.batches==='function'?legacyOpeningRubbleMeshes:null);
+      (typeof stone?.batches==='function'?kinRubbleBounds:null);
     if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
     const ray=openingRubbleRays.get(bodies);
@@ -217,7 +220,7 @@
       openingRubbleMeshes.set(bodies,cached);
     }
     // Preserve the previous helper for mixed-version cached clients.
-    if(build!==stone.kinRubbleBounds){
+    if(build!==stone.kinRubbleBounds&&build!==kinRubbleBounds){
       const meshes=cached.parts;
       let nearest=Infinity;
       for(const part of meshes)nearest=Math.min(nearest,
@@ -4625,6 +4628,6 @@
       }
     }
   }
-  const api={Expedition,kinRubble,southBrace,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
+  const api={Expedition,kinRubble,kinRubbleBounds,southBrace,forkAnchor,useAngle,roomRoute,strikeCost,dodgeCost,axes,gap,stride,offset,dist,angle,bearing,clamp,turnTowards,locomotion};
   if(typeof module==='object')module.exports=api;else root.MacarWorld=api;
 })(globalThis);
