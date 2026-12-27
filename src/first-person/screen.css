@@ -1340,19 +1340,30 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Keep the paired choices in place when poison expires during a tap. */
+@media (460px <= width <= 840px) and (350px <= height < 460px){
+  #game.touch:not(.battle) #hud #prompt:has(> [data-cmd="approach"]:not(:only-child)){
+    --search-gap:54px;
+    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + var(--search-gap));
+    @media (min-width:640px){
+      --search-gap:47px;
+      & > .interact{min-height:44px;line-height:1;padding-block:0}
+    }
+  }
+}
+
 /* At a narrow cutout the centered pair can turn steering into a stone tap.
    Keep both choices on the action side in either camera. */
 @media (460px <= width < 640px) and (350px <= height < 460px){
   .touch:not(.battle) #hud #prompt:has(> [data-cmd="approach"]:not(:only-child)){
     display:grid;grid-template-columns:3fr 5fr;gap:6px;
     left:59.5vw;right:calc(var(--hud-right) + 2px);width:auto;transform:none;
-    &:has(~ #hint:not(:empty)){--search-gap:54px}
     & > .interact{
       font-size:12px;padding-inline:0;letter-spacing:0;min-height:44px;
       &::before,&::after{display:none}
     }
     @media (width < 540px){
-      left:calc(50vw + 13px);gap:4px;--search-gap:54px;
+      left:calc(50vw + 13px);gap:4px;
       & > .interact{min-width:0;font-size:11px;line-height:1}
     }
   }
