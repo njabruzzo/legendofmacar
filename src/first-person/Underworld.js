@@ -2534,7 +2534,7 @@
           this.say('Buried cache · '+gold+' gold and 1 ironstone.');
         }else this.message=stage===1?'Loose stones shift beneath the dirt.':'A buried chest comes into view.';
       }else if(item.act==='panel'){
-        f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
+        f.open[ix]=true;this.fx.loot=true;this.fx.sealOpened=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
         f.vaults[ix]=true;this.treasure(true);this.xp(150);

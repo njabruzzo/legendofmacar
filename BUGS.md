@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## West seal and vault during first awakening directions
+
+The guide intercepted seal and vault taps. The loot report also overlapped the controls in short landscape views. VaultGuide checks both cameras and inputs, guide dismissal, map pins, delayed access and single rewards. Keep the complete report available to screen readers.
+
 ## South beam during first awakening directions
 
 The guide hid the knock cue and intercepted taps. On short landscape phones the reply also covered Knock. The guide now carries the approach cue and yields at reach. SouthKnockHint covers all four first awakenings, both cameras and inputs, map pins, the reply and restoring directions.
