@@ -60,3 +60,13 @@ for(const smashes of [0,6]){
     assert(!g.floor.searched.includes(altar.ix));
   });
 }
+
+test('Level aim and looking past the barrel keep the altar shortcut',()=>{
+  const {g,cask}=prepare(6);
+  g.p.yaw=bearing(g.p,cask)+.16;
+  g.p.pitch=0;
+  assert.equal(g.nearby()?.act,'smash');
+  g.p.pitch=-.35;
+  g.p.yaw=bearing(g.p,cask)+.3;
+  assert.equal(g.nearby()?.act,'smash');
+});
