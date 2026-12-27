@@ -1489,6 +1489,13 @@
     const count=area.props.filter(prop=>prop.name==='Barrel').length;
     return count>1?'Barrels':count?'Barrel':'';
   }
+  // The room pin clears on entry. Show the remaining distance from the party.
+  function localBearing(item){
+    if(item.ix!==g.s.ix)return '';
+    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
+    if(!metres)return ' · Here';
+    return ' · '+metres+' m '+headings[sectorOf(direction)]+' · '+turns[sectorOf(direction-g.p.yaw)];
+  }
   // Use the landmarks currently in the world, including the two substitute
   // return lifts on the final floor. A compass clue alone is not discovery.
   function surveyedRoute(area){
@@ -1498,13 +1505,7 @@
       switch(item.act){
         case 'return':{
           const lift=area.ix===0?'Arrival lift':'Return lift';
-          if(area.ix!==g.s.ix)return lift;
-          // The room pin clears at the entrance. Give the last stretch
-          // from the party's position, including lifts behind the player.
-          const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
-          if(!metres)return lift+' · Here';
-          return lift+' · '+metres+' m '+headings[sectorOf(direction)]+
-            ' · '+turns[sectorOf(direction-g.p.yaw)];
+          return lift+localBearing(item);
         }
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
@@ -1600,7 +1601,7 @@
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
-      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3</p>':'')+
+      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
