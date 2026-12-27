@@ -2294,15 +2294,16 @@
         if(aimedKin?.act==='candle')return aimedKin;
         // Preserve the actual visible identity for approach text only.
         // The existing reach and action precedence below remain unchanged.
-        if(aimedKin&&dist(p,aimedKin)>kinAwakeningReach)visibleDistantKin=aimedKin;
+        const aimedDistance=aimedKin?dist(p,aimedKin):Infinity;
+        if(aimedKin&&aimedDistance>kinAwakeningReach)visibleDistantKin=aimedKin;
         // When the visible brother is out of reach, a centre hint must
         // not turn that look into an assisted awakening of another brother.
         const assistedAwakening=aimedKin&&best?.dormant&&
-          score<=beyondAngle+1e-9&&dist(p,aimedKin)>kinAwakeningReach;
+          score<=beyondAngle+1e-9&&aimedDistance>kinAwakeningReach;
         if(aimedKin&&(assistedAwakening||!(distant&&distant!==aimedKin&&beyondAngle<.075))){
           // Until exact visible geometry is shared, do not let the approximate
           // envelope override a tightly centred distant brother.
-          if(dist(p,aimedKin)<=kinAwakeningReach)return aimedKin;
+          if(aimedDistance<=kinAwakeningReach)return aimedKin;
           onDistantKin?.(aimedKin);
           return null;
         }

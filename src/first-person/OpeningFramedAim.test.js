@@ -1286,3 +1286,19 @@ test('A fully awakened party no longer needs entrance kin geometry in either cam
   }
   assert.equal(calls,0);
 });
+
+test('Framed kin selection measures the confirmed target once without extending reach',()=>{
+  const {Expedition}=require('./Underworld');
+  for(const distance of [3.349,3.35,3.351]){
+    let reads=0,measuring=false,distant;
+    const body={get x(){if(measuring)reads++;return 0;},
+      y:-distance,ix:0,dormant:true,act:'pordoom'};
+    const g={p:{x:0,y:0,yaw:0,pitch:-.1},s:{ix:0,n:1},
+      items:[body],timers:{},world:{clear:()=>true},
+      openingKinAim(){measuring=true;return body;}};
+    const result=Expedition.prototype.nearby.call(g,b=>{distant=b;});
+    assert.equal(result,distance<=3.35?body:null);
+    assert.equal(distant,distance<=3.35?undefined:body);
+    assert.equal(reads,1,'confirmed target distance should be measured once');
+  }
+});

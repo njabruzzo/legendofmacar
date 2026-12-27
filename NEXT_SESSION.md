@@ -1,3 +1,11 @@
+Cave-In props · codex/cave-props-1430 on 4423fe9d · 2026-12-27 UTC
+
+After waking Pordum, face the bones and open the Deep Seam clue with a left-edge tap. At the tools, tap the bottom edge and check one search with no guard or power. Repeat on a physical phone with large text and a home indicator.
+
+Empty-prompt directions · codex/guide-clearance-1429 on 5d539ded · 2026-12-27 UTC
+
+Close Pordum’s speech, drag from the center at 540×350 and tap the top of Strike at 896×414. Keep directions reachable until dismissed or expired. Verify on hardware with enlarged text, a home indicator and a screen cutout.
+
 West crystal · codex/crystal-guide-1428 on 4ad340c2 · 2026-12-27 UTC
 
 After waking Pordum, walk northwest to the crystal and face west. Tap the left edge of Sound the stone. Check the Crystal trail and the map pin after closing. Still open at 540×350 with enlarged text and wide safe insets, the guide can cover the reticle when no action is present.

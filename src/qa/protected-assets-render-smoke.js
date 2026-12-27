@@ -915,6 +915,41 @@ async function checkLandscapeStick(p,session){
             throw Error('Split stone guide covers '+selector+' at 480×350');
         }
       });
+      // A guide over the center swallows look drags. Even its last pixel
+      // can dismiss the guide instead of striking at the top of a button.
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+      for(const [w,h] of [[460,350],[540,350],[896,414]]){
+        await p.setViewport({...VP.phone,width:w,height:h,deviceScaleFactor:1});
+        await p.$eval('#hint .directions',guide=>{
+          document.documentElement.style.webkitTextSizeAdjust='150%';
+          const r=guide.getBoundingClientRect();
+          const aim=document.querySelector('#reticle').getBoundingClientRect();
+          if(!r.width||!r.height||r.right>innerWidth-59||r.top<0||
+             (r.left<aim.right&&r.right>aim.left&&r.top<aim.bottom&&r.bottom>aim.top))
+            throw Error('Timed guide obscures aim or leaves the safe area at '+innerWidth);
+          for(const action of document.querySelectorAll('#actions button')){
+            const a=action.getBoundingClientRect();
+            if(a.width&&guide.contains(document.elementFromPoint(a.left+a.width/2,a.top+.5)))
+              throw Error('Timed guide intercepts '+action.innerText+' at '+innerWidth);
+          }
+        });
+      }
+      // On a short phone the last row of Search tools used to activate
+      // Guard or Power. Check both edges before reloading the entrance.
+      await p.setViewport({...VP.phone,width:460,height:250,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        document.querySelector('#hint').replaceChildren();
+        const prompt=document.querySelector('#prompt');
+        prompt.innerHTML='<button class="interact tool-search" data-cmd="use"><kbd>E</kbd>Search tools</button>';
+        const button=prompt.firstElementChild,r=button.getBoundingClientRect();
+        const row=document.querySelector('#actions').getBoundingClientRect();
+        if(r.bottom>row.top||r.left<innerWidth/2||r.right>innerWidth-59||r.top<0||r.height<44)
+          throw Error('Search tools outside its safe area at 460×250');
+        for(const x of [r.left+r.width/3,r.right-r.width/3]){
+          if(!button.contains(document.elementFromPoint(x,r.bottom-1)))
+            throw Error('Action intercepts Search tools at 460×250');
+        }
+      });
     }
     if(width===540){
       // Move within reach of Fendur before closing Pordum’s speech so

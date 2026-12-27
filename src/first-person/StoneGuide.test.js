@@ -3,8 +3,15 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
+const routes=[
+  {act:'stone',label:'Sound the stone',forward:28,left:19,dragY:-33.25,ticks:32,
+   direction:/Follow the compass diamond to Fendur/,story:/Crystal trail.*The answering stone.*The Cave-In.*north exit.*loose earth/},
+  {act:'remains',label:'Examine bones',forward:87,left:5,dragY:-33.06,ticks:100,
+   direction:/Follow the compass diamond/,story:/Vault trail.*Among the bones.*The Deep Seam.*south exit.*west wall/}
+];
+for(const route of routes)
 for(const coarse of [false,true])for(const rear of [false,true])for(const pin of [false,true])
-test('West crystal after Pordum, touch='+coarse+', rear='+rear+', pin='+pin,async()=>{
+test(route.label+' after Pordum, touch='+coarse+', rear='+rear+', pin='+pin,async()=>{
   const {game:g,frame,listeners:l,elements:{prompt,hint,modal}}=await boot({coarse,audio:{innerWidth:460,innerHeight:250}});
   const key=(key,down=true)=>l[down?'keydown':'keyup']({key,preventDefault(){}});
   const use=(cmd='use')=>coarse?l.click({target:{closest:()=>({dataset:{cmd}})},detail:1}):key('e');
@@ -20,28 +27,28 @@ test('West crystal after Pordum, touch='+coarse+', rear='+rear+', pin='+pin,asyn
   for(let i=0;i<50&&!modal.open;i++)frame(50);
   assert(modal.open);use('close');
   if(pin)g.command('pin',6);
-  if(coarse){drag(1,85,175,0,-33.25,32);drag(2,85,175,-38,0,19);drag(3,380,140,-277,0);}
-  else{hold('w',28);hold('a',19);hold('ArrowLeft',15);}
+  if(coarse){drag(1,85,175,0,route.dragY,route.ticks);drag(2,85,175,-38,0,route.left);drag(3,380,140,-277,0);}
+  else{hold('w',route.forward);hold('a',route.left);hold('ArrowLeft',15);}
   frame(100);
-  const stone=()=>{
-    assert.equal(g.nearby()?.act,'stone');
-    assert.match(prompt.innerHTML,/data-cmd="use".*Sound the stone/);
+  const checkPrompt=()=>{
+    assert.equal(g.nearby()?.act,route.act);
+    assert.match(prompt.innerHTML,new RegExp('data-cmd="use".*'+route.label));
     assert.equal(hint.innerHTML,'');
   };
-  stone();
+  checkPrompt();
   if(coarse)drag(4,240,140,148,0);else hold('ArrowRight',8);
   frame(100);
   assert.equal(prompt.innerHTML,'');
-  assert.match(hint.innerHTML,pin?/Compass follows your map pin/:/Follow the compass diamond to Fendur/);
+  assert.match(hint.innerHTML,pin?/Compass follows your map pin/:route.direction);
   if(coarse)drag(5,388,140,-148,0);else hold('ArrowLeft',8);
-  frame(100);stone();
+  frame(100);checkPrompt();
   use();frame(100);
   assert(modal.open);
-  assert.match(modal.innerHTML,/Crystal trail.*The answering stone.*The Cave-In.*north exit.*loose earth/);
+  assert.match(modal.innerHTML,route.story);
   use('close');frame(100);
   assert(!modal.open);
   assert.equal(g.floor.pin,pin?6:undefined);
-  assert.match(prompt.innerHTML,/Sound the stone/);
+  assert(prompt.innerHTML.includes(route.label));
   assert.doesNotMatch(hint.innerHTML,/dismissGuide/);
   if(coarse)assert.equal(hint.innerHTML,'');
 });

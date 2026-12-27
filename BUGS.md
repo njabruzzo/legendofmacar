@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Cave-In interaction edges
+
+With enlarged text at 460×250, Search tools overlapped Guard and Power by a pixel. The prompt now clears the action row. Directions also yield to Examine bones while it is in reach. Turning away before reading restores unexpired guidance. Reading the clue ends the guide and keeps the map pin.
+
+## Touch directions intercepted looking and attacking
+
+After waking Pordum, the guide could capture a center drag or the first pixel of Strike. With no action prompt it now sits beside the reticle and above the action labels on landscape phones. The browser smoke test checks all three widths with 150% text. Awaken keeps its own placement.
+
 ## West crystal during first awakening directions
 
 The guide could absorb a tap on Sound the stone in the Cave-In. The opening crystal now takes priority while in reach. Turning away restores unexpired directions. StoneGuide checks both cameras, map pins, touch and keyboard through the crystal story. Other floors keep their sneak hints.
