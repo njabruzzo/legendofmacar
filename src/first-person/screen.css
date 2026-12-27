@@ -436,8 +436,21 @@ dialog{touch-action:pan-y;cursor:auto}
   #game:not(.battle) .captain{margin-bottom:4px}
   #game:not(.battle) #notice{position:static;grid-area:3/3;justify-self:end;max-width:calc(100% - 8px);margin-top:8px}
 }
-/* Keep the rescue reward below the escaping ogress and beside the resting stick. */
+/* Keep rescue feedback and relic controls beside the resting stick. */
 @media (orientation:portrait) and (min-width:320px) and (max-width:430px) and (min-height:568px){
+  /* Leave the left thumb free and the search result above the relic button. */
+  #game.touch:not(.battle) #hud #prompt:has(> .holy-claim:only-child){
+    inset:min(67%,calc(100% - var(--tile) - max(2.35vh,env(safe-area-inset-bottom)) - 132px))
+      max(var(--edge),env(safe-area-inset-right)) auto max(41%,calc(env(safe-area-inset-left) + 110px));
+    width:auto;max-width:none;transform:none
+  }
+  #game.touch:not(.battle) #hud #prompt > .holy-claim:only-child{
+    min-height:44px;min-width:0;padding:1px 6px;font-size:14px;line-height:1.05;text-wrap:balance
+  }
+  #game.touch:not(.battle) #hud .holy-claim::before,#game.touch:not(.battle) #hud .holy-claim::after{display:none}
+  #game.touch:not(.battle) #hud #prompt:has(> .holy-claim:only-child) + #notice{
+    padding:3px 5px;line-height:1.1
+  }
   #game.touch:not(.battle) #hud #notice.rescue{
     position:absolute;grid-area:auto;justify-self:stretch;
     inset:68% max(var(--edge),env(safe-area-inset-right)) auto calc(16% + 54px);

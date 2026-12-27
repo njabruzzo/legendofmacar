@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Portrait pickup · codex/portrait-relic-claim on 461a9f3b
+
+At 320×568 with enlarged text, face the Hammer or Anvil with the full party. Search before taking it. Check that the report stays readable, the Claim button stays beside the stick, and a second finger can claim while walking. Repeat in both cameras.
+
 Sacred forge · codex/sacred-forge-bearing on f0ea0ee3
 
 Pin the Beholder Lair on VIII and Dragon Lair on IX. Check that the map waits for the defenders to fall before giving a bearing. Search the Dragon Lair and verify the north wall clue and Anvil note together. Claim the relics, reload and check that the directions stay gone.

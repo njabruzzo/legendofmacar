@@ -3576,6 +3576,7 @@ async function checkReward(p,level,act,label,room){
     for(const stage of ['guarded','clear','taken']){
       if(stage!=='taken'){
         if(stage==='clear'){
+          if(level>=8)for(const member of save.party)member.up=true;
           save.floors[level].cleared.push(ix);
           save.floors[level].foes[ix]=[];
         }
@@ -3605,6 +3606,25 @@ async function checkReward(p,level,act,label,room){
       await p.waitForSelector('#modal[open]',{hidden:true});
       if(stage==='clear'){
         await p.waitForSelector(use,{visible:true});
+        if(level>=8){
+          await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='125%';});
+          const checkClaim=button=>{
+            const r=button.getBoundingClientRect();
+            if(r.height<44||r.left<innerWidth*.41-1||r.right>innerWidth||
+               !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Portrait relic button outside the tap area');
+            for(const el of document.querySelectorAll('#stick,#notice:not([hidden]),#hint,#actions,#party')){
+              const b=el.getBoundingClientRect();
+              if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)
+                throw Error('Portrait relic button overlaps '+el.id);
+            }
+            return [r.x,r.y,r.width,r.height].join(',');
+          };
+          const before=await p.$eval(use,checkClaim);
+          await p.keyboard.press('f');
+          await p.waitForSelector('#notice.supplies',{visible:true,timeout:5000});
+          if(await p.$eval(use,checkClaim)!==before)throw Error('Search moved the relic button');
+        }
         await p.tap(use);
         await p.waitForSelector(use,{hidden:true});
       }
