@@ -1262,7 +1262,7 @@
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
+    const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&(g.distantBones?.()?'remains':g.distantLandmark?.());
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const distantCandle=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&!landmark&&!distantFire&&g.distantCandle?.();
@@ -1358,6 +1358,7 @@
       landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
       landmark==='smash'?'Move closer to the prepared altar':
       landmark==='hammer'?'Move closer to claim the Holy Hammer':
+      landmark==='remains'?'Move closer to examine the bones':
       landmark==='anvil'?'Move closer to claim the Holy Anvil':
       landmark==='crown'?'Move closer to examine the crown':
       landmark==='tooth'?'Move closer to take the tooth':
