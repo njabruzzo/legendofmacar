@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Poison outlasted the chase and the remedy was below the screen
+
+With 150% text and 59/59/34px cutouts, the warning crossed the steering stick and Make camp was below the visible menu at 480×280 and 540×350. Noncombat poison now puts the remaining risk, camp and resume first. The camp preview takes focus before any rest. Graphics retry restores a safe focus target. The protected browser test checks warning bounds. Check very narrow screens under 480px separately.
+
 ## A steering drag sounded the Broken pillar
 
 At 540×350 with 150% mobile text and 59/59/34px cutouts, Sound beside Approach covered 13.25px of the stick. A short drag opened The answering stone. Narrow landscape now keeps the pair on the right in both cameras. The protected browser test checks both targets and the movement boundary.
