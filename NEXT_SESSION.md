@@ -1,3 +1,7 @@
+Unfinished digs · codex/map-excavation on bae2c14f · 2026-12-27 UTC
+
+In West Rats, search the tools, dig twice, leave and reload. Check the map for Unearth cache · 2/3. Pin West Rats, return and finish digging. The note should disappear and the reward should arrive once. Repeat with enlarged text on a phone.
+
 West Rats pick · codex/steady-tools on 084c3a2a · 2026-12-27 UTC
 
 In Floor II West Rats, crouch near the pick and watch Search tools through the last poison tick. Release Sneak and tap the lower edge. Expect one search, no second reward and no movement of the button. Check both cameras on physical landscape touch hardware with enlarged text.
