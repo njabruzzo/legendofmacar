@@ -934,6 +934,22 @@ async function checkLandscapeStick(p,session){
           }
         });
       }
+      // On a short phone the last row of Search tools used to activate
+      // Guard or Power. Check both edges before reloading the entrance.
+      await p.setViewport({...VP.phone,width:460,height:250,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        document.querySelector('#hint').replaceChildren();
+        const prompt=document.querySelector('#prompt');
+        prompt.innerHTML='<button class="interact tool-search" data-cmd="use"><kbd>E</kbd>Search tools</button>';
+        const button=prompt.firstElementChild,r=button.getBoundingClientRect();
+        const row=document.querySelector('#actions').getBoundingClientRect();
+        if(r.bottom>row.top||r.left<innerWidth/2||r.right>innerWidth-59||r.top<0||r.height<44)
+          throw Error('Search tools outside its safe area at 460×250');
+        for(const x of [r.left+r.width/3,r.right-r.width/3]){
+          if(!button.contains(document.elementFromPoint(x,r.bottom-1)))
+            throw Error('Action intercepts Search tools at 460×250');
+        }
+      });
     }
     if(width===540){
       // Move within reach of Fendur before closing Pordum’s speech so
