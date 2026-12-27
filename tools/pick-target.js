@@ -110,6 +110,46 @@ async function check(browser){
           hud.prompt.innerHTML+' at '+width+'×'+height+'px '+JSON.stringify(gaps));
       }
     }
+
+    // Keep the same tap target as the last dose gives way to sneaking or silence.
+    const snapshot=()=>({party:elements.party.innerHTML,hint:elements.hint.innerHTML,
+      prompt:elements.prompt.innerHTML,classes:elements.game.className});
+    g.timers.poison=.16;
+    frame(80);
+    const poisoned=snapshot();
+    assert.match(poisoned.hint,/2 HP at risk/);
+    assert.match(poisoned.party,/venom-risk/);
+    frame(80);
+    assert.equal(g.timers.poison,0);
+    const quiet=snapshot();
+    assert.match(quiet.hint,/Moving quietly/);
+    listeners.keyup({key:'c',code:'KeyC'});
+    frame(80);
+    const clear=snapshot();
+    assert.equal(clear.hint,'');
+    for(const [width,height] of [[460,350],[540,350],[640,350],[640,390],[840,459]]){
+      await resize({width,height});
+      const rects=await page.evaluate(states=>{
+        document.documentElement.style.webkitTextSizeAdjust='150%';
+        const hint=document.querySelector('#hint');
+        hint.style.fontSize='';
+        return states.map(state=>{
+          document.querySelector('#game').className=state.classes;
+          document.querySelector('#party').innerHTML=state.party;
+          document.querySelector('#prompt').innerHTML=state.prompt;
+          hint.innerHTML=state.hint;
+          const button=document.querySelector('.tool-search');
+          const {left,top,right,bottom}=button.getBoundingClientRect();
+          const hit=document.elementFromPoint(Math.round((left+right)/2),Math.ceil(bottom)-1);
+          if(!button.contains(hit)||bottom-top<44||button.scrollWidth>button.clientWidth||
+             left<innerWidth/2+(innerWidth>=640?80:16)||right>innerWidth-59)
+            throw Error('Search tools edge obstructed at '+innerWidth+'×'+innerHeight);
+          return {left,top,right,bottom};
+        });
+      },[poisoned,quiet,clear]);
+      assert.deepEqual(rects[1],rects[0],'Search moved after poison at '+width);
+      assert.deepEqual(rects[2],rects[0],'Search moved after sneaking at '+width);
+    }
   }finally{await page.close();}
 }
 
