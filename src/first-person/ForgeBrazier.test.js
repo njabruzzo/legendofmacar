@@ -33,6 +33,8 @@ for(const n of [1,3,4,5,6,8,9,10])for(const coarse of [false,true]){
     click('close');
     assert.equal(g.s.focus,1);
     assert(!g.floor.searched.includes(ix));
+    // Exercise both choices for the first draw on each floor.
+    if(coarse)bowls.reverse();
     for(const bowl of bowls){
       Object.assign(g.p,{x:bowl.x,y:bowl.y-1.6,yaw:Math.PI,pitch:0});
       frame(80);
