@@ -1868,7 +1868,8 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant,.matron) #focus:has(.enemy){width:100%;max-width:none;top:max(2px,env(safe-area-inset-top))}
   .battle.touch:not(.giant,.matron) #focus .enemy{
     display:grid;grid-template-columns:1fr auto;
-    width:210px;min-width:0;margin-left:max(4px,env(safe-area-inset-left));
+    width:min(210px,100vw - max(4px,env(safe-area-inset-left)) - max(var(--edge),env(safe-area-inset-right)) - 150px);
+    min-width:0;margin-left:max(4px,env(safe-area-inset-left));
     background:#090c10d9;padding:0 3px
   }
   .battle.touch:not(.giant,.matron) #focus h2{grid-column:1/-1;font-size:13px;letter-spacing:0;line-height:1;margin:0}
