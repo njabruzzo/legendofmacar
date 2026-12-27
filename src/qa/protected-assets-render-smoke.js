@@ -3508,6 +3508,48 @@ async function checkNozShop(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+async function checkFieldForge(p,vp){
+  if(vp!=='phone')return;
+  const original=p.viewport(),forge='#modal.forge[open]';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    for(const n of [2,3]){g.floor.lever=true;g.travel(n);}
+    g.s.ix=13;
+    delete g.s.eye;
+    g.s.focus=2;
+    g.floor.visited.push(13);
+    g.floor.cleared.push(13);
+    g.floor.foes[13]=[];
+    return g.s;
+  });
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#tools [data-cmd="menu"]');
+    await p.tap('#modal [data-cmd="forge"]');
+    const search=forge+' [data-cmd="forgeSearch"][data-arg="3:13"]';
+    await p.waitForSelector(search,{visible:true});
+    const check=()=>p.$eval(forge,dialog=>{
+      const note=[...dialog.querySelectorAll('p')].find(el=>el.textContent.includes('either brazier'));
+      if(!note||!note.offsetHeight||note.scrollWidth>note.clientWidth+1)
+        throw Error('Missing or clipped shared rune hint');
+    });
+    await check();
+    await p.tap(search);
+    await p.waitForSelector(forge+' [role="status"]',{visible:true});
+    if(await p.$(search))throw Error('Forge supplies already searched');
+    await check();
+    await p.tap(forge+' .dismiss');
+    await p.waitForSelector(forge,{hidden:true});
+    console.log('PASS Field Forge rune hint survives the tool search');
+  }finally{await p.setViewport(original);}
+}
 async function checkCloakTap(p,vp){
   if(vp!=='phone')return;
   const id='legendofmacar.underworld.book1.v2',forge='#modal.forge[open]';
@@ -4391,6 +4433,7 @@ async function runExpedition(base,vp,browser){
     await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);
     await checkNozShop(p,vp);
+    await checkFieldForge(p,vp);
     await checkCloakTap(p,vp);
     await checkNarrowTooth(p,vp);
     await checkPoisonPack(p,vp);
