@@ -705,6 +705,8 @@
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
     el.innerHTML=markup(t);
+    // The ogress rescue also emits dig effects while a boulder is being cleared.
+    if(coarse&&fx.dig&&g.clearingRock==null&&t===g.message)el.className='dig-report';
     if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
       el.className='vault-report';
       if(fx.vaultLoot){
@@ -1383,8 +1385,9 @@
     // Keep the timer running while a prop prompt or spent barrel needs the space.
     const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
     if(guideUntil>g.time&&!spentSupply){
-      const toolPrompt=usable&&interact.act==='tools';
-      set('hint',directPrompt||toolPrompt||sealPrompt||lootPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,landmark==='beam'?beamHint:supplyHint));
+      const propPrompt=digStep||directPrompt||sealPrompt||lootPrompt||(usable&&interact.act==='tools');
+      set('hint',propPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,
+        distantCandle,landmark==='beam'?beamHint:supplyHint));
       return;
     }
     set('hint',!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);

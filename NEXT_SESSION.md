@@ -1,3 +1,7 @@
+Cave-In dig · codex/dig-guide-1427 on 9428ea7b · 2026-12-27 UTC
+
+Wake Pordum and walk north before directions expire. Face the loose earth, tap the left side of each dig action and check the cache receipt. Turning away should restore unexpired guidance after the report. Next check physical touch and other early interactions while the guide runs.
+
 Movement tips · codex/movement-tip-1426 on fd3c0281 · 2026-12-27 UTC
 
 Wake Pordum, close the speech and dismiss directions. Check all three tips with the stick at rest and held near the middle of the screen in both cameras. Turn toward an available action and back. Next check physical touch devices and enlarged text in other aspect ratios.

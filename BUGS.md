@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Cave-In dig during first awakening directions
+
+Directions intercepted the left side of all three dig buttons. The guide now yields while the player digs. Compact touch screens show progress and the cache receipt above the controls. At 540×350 and 480×380, check that the button clears health and breath even with no allies. DigGuide covers the walk from Pordum in both cameras with touch and keyboard, map pins, turning away and a single reward.
+
 ## Movement tips after dismissing directions
 
 The early touch tutorial crossed the stick on short landscape screens without an action prompt. The layout now tracks changes in prompt availability even when the words stay the same. MovementTip checks both views, the return to Awaken and changes at steps 9, 21 and 32.
