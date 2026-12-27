@@ -9,6 +9,7 @@ for(const [floor,ix,x,y] of [[9,6,.85,19.69],[10,5,.81,20.51]]){
     const g=fresh(482);
     for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
     g.s.ix=ix;
+    g.passUnseen(ix);
     g.s.focus=1;
     Object.assign(g.p,{x,y});
     assert(g.world.free(x,y,.29));
