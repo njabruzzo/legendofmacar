@@ -1,3 +1,11 @@
+Floor II action row · codex/paired-action-edge on e00176bd · 2026-12-27 UTC
+
+In East Goblins with two talent points, face the crystal beside the patrol. On a phone with large text, tap the bottom edge of Sound and Approach before and after poison expires. Confirm the clue points to West Rats, Approach offers the patrol check, and the potion count stays unchanged. Check the 350px height boundary next.
+
+Floor II crystal and patrol · codex/paired-stone-1433 on 11da5705 · 2026-12-27 UTC
+
+In East Goblins with two talent points, tap the left quarter of Sound beside Approach. Check that the crystal clue opens and Train stays independent. Repeat at 460×250 and 460×350 with enlarged text, poison and both cameras.
+
 Workshop crystal · codex/crystal-directions-1432 on bbcab820 · 2026-12-27 UTC
 
 After Pordum, walk to Froren’s Workshop and face the west crystal. Turning away before reading should restore unexpired guidance. Read the clue to the Cave-In and confirm a pin for another room survives. Check on physical touch hardware.

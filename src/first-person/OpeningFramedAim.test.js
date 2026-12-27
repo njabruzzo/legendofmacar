@@ -1319,3 +1319,18 @@ test('Collinear kin aim retains the nearest identity and reuses scanned distance
     assert.equal(reads,reachable?5:4,'ties should not remeasure the prior item');
   }
 });
+
+
+test('Off-centre seal yields to distant kin using the scanned aim angle',()=>{
+  const {Expedition}=require('./Underworld');
+  for(const yaw of [0,.2,-.2]){
+    let reads=0,distant;
+    const seal={get x(){reads++;return .8;},y:0,ix:0,act:'panel'};
+    const body={x:5*Math.sin(yaw),y:-5*Math.cos(yaw),ix:0,dormant:true,act:'orbo'};
+    const g={p:{x:0,y:0,yaw,pitch:0},s:{ix:0,n:1,combat:true},
+      items:[seal,body],timers:{},world:{clear:()=>true},openingKinAim:()=>null};
+    assert.equal(Expedition.prototype.nearby.call(g,b=>{distant=b;}),null);
+    assert.equal(distant,body);
+    assert.equal(reads,2,'seal coordinates should only be read for the initial range and angle');
+  }
+});

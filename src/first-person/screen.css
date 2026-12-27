@@ -1342,7 +1342,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* At a narrow cutout the centered pair can turn steering into a stone tap.
    Keep both choices on the action side in either camera. */
-@media (540px <= width < 640px) and (350px <= height < 460px){
+@media (460px <= width < 640px) and (350px <= height < 460px){
   .touch:not(.battle) #hud #prompt:has(> [data-cmd="approach"]:not(:only-child)){
     display:grid;grid-template-columns:3fr 5fr;gap:6px;
     left:59.5vw;right:calc(var(--hud-right) + 2px);width:auto;transform:none;
@@ -1350,6 +1350,10 @@ dialog.speech{width:min(570px,94vw)}
     & > .interact{
       font-size:12px;padding-inline:0;letter-spacing:0;min-height:44px;
       &::before,&::after{display:none}
+    }
+    @media (width < 540px){
+      left:calc(50vw + 13px);gap:4px;--search-gap:54px;
+      & > .interact{min-width:0;font-size:11px;line-height:1}
     }
   }
   #game.touch:not(.battle) #hud:has(#prompt > [data-cmd="approach"]:not(:only-child)){
@@ -1361,17 +1365,22 @@ dialog.speech{width:min(570px,94vw)}
 
 /* A spider can poison Macar just before he reaches a door and another
    patrol. Keep both choices stationary when the last dose wears off. */
-@media (480px <= width < 640px) and (250px <= height < 350px){
+@media (460px <= width <= 840px) and (250px <= height < 350px){
   #game.touch:not(.battle) #hud:has(#prompt > [data-cmd="approach"]:not(:only-child)){
     #prompt{
       display:grid;grid-template-columns:2fr 3fr;gap:4px;
       left:min(50vw + 100px,100vw - var(--hud-right) - 116px);right:calc(var(--hud-right) + 2px);
       top:auto;bottom:calc(var(--action-bottom) + var(--tile) + 47px);
-      transform:none;width:auto;max-width:none
+      transform:none;width:auto;max-width:none;
+      @media (width < 480px){
+        left:min(50vw + 100px,100vw - var(--hud-right) - 112px);right:var(--hud-right);
+        grid-template-columns:44px 1fr
+      }
     }
     #prompt > .interact{
       font-size:10px;padding:0;min-height:44px;line-height:1;letter-spacing:-.6px;
       &::before,&::after{display:none}
+      @media (min-width:640px){font-size:12px;letter-spacing:0}
     }
     #prompt + #notice{
       right:var(--hud-right);max-width:min(28vw,50vw - var(--hud-right) - 91px);
@@ -1389,13 +1398,14 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Poison keeps ticking after a retreat. Keep the route to camp readable
    between the stick, the interaction prompt and the action bar. */
-@media (480px <= width <= 840px) and (250px <= height < 460px){
+@media (460px <= width <= 840px) and (250px <= height < 460px){
   #game.touch:not(.battle) #hud:has(#party .venom-risk){
     #hint:not(:has(*)){
       z-index:1;left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
       bottom:calc(var(--action-bottom) + var(--tile) + 24px);
       line-height:1.15;font-size:clamp(10px,2vw + .4px,11px);
-      letter-spacing:clamp(-.05em,.9vw - 5.05px,.04em);word-spacing:min(0px,1.8vw - 10.5px)
+      letter-spacing:clamp(-.05em,.9vw - 5.05px,.04em);word-spacing:min(0px,1.8vw - 10.5px);
+      @media (width < 480px){font-size:9.5px}
     }
     @media (min-height:350px){
       #prompt:has(> .interact){

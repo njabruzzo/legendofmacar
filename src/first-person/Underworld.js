@@ -2252,7 +2252,7 @@
         (Math.abs(diff-score)<=1e-9&&d<otherDistance);
       let beyondAngle=Infinity,distantDistance=Infinity,distant=null,direct=null,aimedPlate=null;
       let visibleDistantKin=null,hasDormantKin=false;
-      let best=null,score=Infinity,bestDistance=Infinity;
+      let best=null,score=Infinity,bestDistance=Infinity,bestAngle=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
         if(item.dormant)hasDormantKin=true;
@@ -2278,14 +2278,14 @@
         // Keep proximity selection when looking between the two rows.
         const v=item.dormant&&diff<.15?diff:d+diff;
         const better=item.dormant&&best?.dormant&&diff<.15?closerAim(v,score,d,bestDistance):v<score;
-        if((d<.96||diff<useAngle)&&better&&this.world.clear(p,item)){best=item;score=v;bestDistance=d;}
+        if((d<.96||diff<useAngle)&&better&&this.world.clear(p,item)){best=item;score=v;bestDistance=d;bestAngle=diff;}
       }
       // Respect a precise opening body aim before the legacy centre assist.
       // A distant brother must still require an approach from Macar's position.
       // Once the last brother is awake, kin-only occlusion must not veto
       // other interactions or trace rubble on every HUD query.
       if(hasDormantKin&&(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
-          Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle))){
+          bestAngle>=useAngle))){
         const competingDistant=!!(best?.dormant&&distant&&beyondAngle<.075&&
           Math.abs(score-beyondAngle)<.02);
         const aimedKin=this.openingKinAim(best?.dormant?best:null,competingDistant);
@@ -2310,7 +2310,7 @@
       }
       // A seal or vault selected by proximity alone must not steal a look at distant kin.
       if(distant&&(!best||best.dormant&&beyondAngle+1e-9<score||
-          (best.act==='panel'||best.act==='vault')&&Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
+          (best.act==='panel'||best.act==='vault')&&bestAngle>=useAngle)){
         // A reachable stand can line up with a brother across the room.
         // Keep the approach hint when aim favors him or the angles tie.
         if(!this.s.combat&&!this.hostile(this.room)){
@@ -2328,7 +2328,7 @@
       const aimedDistantCrystal=()=>p.pitch<-.02&&this.area.crystals?.some(c=>
         this.aimedDistantProp(c,Infinity)&&dist(p,c)*Math.sin(error(c))<=.5&&
         this.sightsStone(c,error(c),0,1.5));
-      const diff=best?error(best):Infinity;
+      const diff=bestAngle;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));
       // The centre assist is not a body hit. A real downward stand hit

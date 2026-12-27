@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Patrol choices could spend a potion
+
+At 640×300 with 150% text and 59px side insets, the bottom pixel of Sound triggered Guard and Approach drank a potion. Paired choices now reserve room above poison and the action row through 840px width on short phones. Check the final interior pixel in both cameras. At 540×350 the pair still shifts when poison expires.
+
+## Sound opened Train beside a patrol
+
+At 460×250 with 150% text, the paired Sound and Approach buttons could stack under Train and touch the action row. The narrow landscape layout now keeps them side by side and reserves space for poison warnings. The browser smoke test checks Train, both left-quarter taps and the action boundary.
+
 ## Crystal prompts outside the entrance
 
 Pordum’s directions could intercept Sound the stone in the Workshop. During the guide timer, usable crystals now take priority in any room. Crystals use the compact placement to clear the movement stick at 460×350. Pillars keep their existing behavior. StoneGuide exercises the entire walk with the movement stick and keyboard.
