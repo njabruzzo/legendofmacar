@@ -1917,3 +1917,9 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant,.matron) #stick{width:60px;height:60px;place-content:center}
   .battle.touch:not(.giant,.matron) #stick span{width:64px;height:64px;scale:.4}
 }
+
+/* Reserve the resting stick's touch area when browser chrome shortens combat. */
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #stick{left:var(--stick-x)}
+  .battle.touch:not(.giant,.matron) #actions{gap:var(--action-gap);transform:var(--action-shift)}
+}
