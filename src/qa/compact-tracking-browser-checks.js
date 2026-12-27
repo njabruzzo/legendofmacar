@@ -66,12 +66,12 @@ async function checkUntargetedSpell(page){
   frame(65);
   assert.equal(g.encounterTarget(),null);
   const session=await page.createCDPSession();
-  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:12,bottom:34}});
   await renderHud(page,elements);
   await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
-  for(const [width,height] of [[460,250],[540,250],[480,280],[640,250],[844,320]]){
+  for(const [width,height,top=12] of [[460,250],[540,250],[480,280],[640,250],[844,320],[460,250,34],[640,250,34]]){
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top,bottom:34}});
     await page.setViewport({width,height,isMobile:true,hasTouch:true});
-    const result=await page.evaluate(()=>{
+    const result=await page.evaluate(inset=>{
       const warning=document.querySelector('#focus > .warn:only-child');
       const w=warning.getBoundingClientRect();
       const clear=selector=>{
@@ -79,11 +79,11 @@ async function checkUntargetedSpell(page){
         return w.right<=box.left||w.left>=box.right||w.bottom<=box.top||w.top>=box.bottom;
       };
       return {text:warning.textContent.trim(),clear:clear('#tools')&&clear('#reticle')&&clear('.captain'),
-        readable:w.width>0&&w.height>0&&w.left>=59&&w.right<=innerWidth-59&&w.top>=12&&
+        readable:w.width>0&&w.height>0&&w.left>=59&&w.right<=innerWidth-59&&w.top>=inset&&
           w.bottom<=innerHeight-34&&warning.scrollWidth<=warning.clientWidth&&
           getComputedStyle(warning).visibility==='visible'};
-    });
-    const label=width+'×'+height+' Priestess Shrine';
+    },top);
+    const label=width+'×'+height+' Priestess Shrine, top inset '+top;
     assert.match(result.text,/Front right.*Venom spell.*Block or dodge/,label);
     assert(result.readable,label+' warning must fit inside the safe area');
     assert(result.clear,label+' warning must clear the tools, reticle and captain');

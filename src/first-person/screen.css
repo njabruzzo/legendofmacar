@@ -1934,7 +1934,8 @@ dialog.speech{width:min(570px,94vw)}
   }
   .battle.touch:not(.giant) #focus > .warn:only-child{
     width:100%;max-width:none;margin:0;padding:2px 6px 3px;
-    font-size:12px;line-height:1.1;text-wrap:balance
+    /* A tall top inset leaves less height above the captain. */
+    font-size:clamp(10px,24px - env(safe-area-inset-top),12px);line-height:1.05;text-wrap:balance
   }
   .battle.touch:not(.giant) #focus > .warn:only-child span{font-size:1em}
 }
