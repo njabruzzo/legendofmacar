@@ -1367,9 +1367,9 @@ dialog.speech{width:min(570px,94vw)}
       max-width:min(220px,100vw - var(--hud-left) - var(--hud-right) - max(30vw,162px) - 4px);
       padding:0 1px;font-size:10px;line-height:1;letter-spacing:-.25px;word-spacing:-.7px
     }
-    @media (height < 280px){#notice.knock{top:calc(16vh + 22px);font-size:9px}}
+    @media (height < 280px){#notice.knock{top:62px;font-size:9px}}
     @media (width < 540px) and (280px <= height < 350px){
-      #notice.knock{font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 192px)}
+      #notice.knock{top:70px;font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 198px)}
     }
     &:has(#hint .directions) #notice.knock{clip-path:inset(50%)}
   }
