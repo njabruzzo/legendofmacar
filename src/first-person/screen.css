@@ -952,6 +952,31 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* A full company and the Chapel objective can reach the stick when
+   mobile text is enlarged. Keep the room type and recruitment layout. */
+@media (540px <= width <= 840px) and (350px <= height < 460px){
+  .touch:not(.battle) #hud:has(#party .member):not(:has(#party .fallen,#hint .directions)){
+    grid-template-rows:max(15vh,67px) auto 1fr;
+    #place small{font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
+    #place h1{margin-top:0}
+    @media (width < 640px){
+      #place .crest{display:none}
+    }
+    .bearing{font-size:10px;line-height:1;letter-spacing:-.3px;word-spacing:-.5px}
+    &:has(.bearing) #quest{min-height:60px}
+    #quest{font-size:11px;line-height:1.05;letter-spacing:0}
+    .talent{min-height:24px;padding:0}
+    #party{margin-top:2px;gap:4px}
+    .captain{margin-bottom:0;gap:8px}
+    .captain strong{display:none}
+    .captain .bio{gap:1px;width:84px}
+    .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
+    .pips{gap:3px}
+    .pips i{width:5px;height:5px}
+    .breath{bottom:-2px;width:84px;left:calc(var(--face)*1.18 + 8px)}
+  }
+}
+
 /* The first-person maul uses a fixed 4:3 canvas. */
 #world #maul.hand{inset:auto auto 0 50%;width:min(100vw,177.778vh);height:auto;aspect-ratio:4/3;transform:translate(-50%,25%);filter:drop-shadow(0 3px 5px #0008);pointer-events:none;transition:none;will-change:auto}
 

@@ -1200,18 +1200,26 @@ async function checkTouchTraining(p){
         });
         await checkLandscape(480,280,44);
         await checkPin(true);
-        // Spending the last point must not drop Macar into the movement pad.
+        // The long Chapel objective must leave room to steer before and after training.
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
-        for(const [width,height] of [[480,280],[540,250]]){
-          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+        for(const [width,height] of [[480,280],[540,250],[540,350],[640,350],[840,350],[840,459]]){
+          if(height>=350)await checkLandscape(width,height,59);
+          else await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
             try{
               quest.innerHTML='<em>◆</em> Find the tooth in the Chapel of Teeth beyond the Ruby Door &nbsp; 0 / 7';
               const pad=document.querySelector('#stick').getBoundingClientRect();
-              const stamina=document.querySelector('#party .breath').getBoundingClientRect();
-              if(!pad.width||!stamina.height||stamina.bottom+6>pad.top)
-                throw Error('Spent talent leaves too little room to steer '+JSON.stringify({pad,stamina}));
+              function checkPad(){
+                const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+                if(!pad.width||!stamina.height||stamina.bottom+6>pad.top)
+                  throw Error('Too little room to steer '+JSON.stringify({pad,stamina,quest:quest.textContent}));
+              }
+              checkPad();
+              if(innerHeight>=350){
+                quest.append(document.createElement('br'),saved.find(el=>el.matches?.('.talent')));
+                checkPad();
+              }
             }finally{quest.replaceChildren(...saved);}
           });
         }
