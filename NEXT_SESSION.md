@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Pressure plates · codex/plate-fire-sight on e2757d27
+
+In cleared Beetle North on VI, face the left brazier from (31.8, 38) with one rune and aim down slightly. Check that Use gives a range hint and leaves the plate armed with no damage. Aim directly at the plate to disarm it. Repeat in both cameras. DistantFireAim also covers IX and X.
+
 Bones beside the fire · codex/bones-before-brazier on 225fe3a3
 
 Clear the Dragon Lair on IX with one rune. Aim down at the bones from 2.49 m beside the left fire. Check that the hint asks you to move closer and Use leaves the fire charged. Step inside 2.4 m to examine the bones, then aim directly at the bowl and draw once. DistantBonesAim covers II, VI, IX and X. Repeat on a physical phone in both camera views.
