@@ -1196,7 +1196,8 @@ dialog.speech{width:min(570px,94vw)}
   }
   /* A long map pin can use the notice column while it is empty. */
   .touch:not(.battle) #hud:has(#prompt:empty, #prompt > .awaken:only-child):has(#hint .directions):has(#notice[hidden]) #compass .bearing{
-    margin-right:calc(var(--hud-right) - var(--dial-right));line-height:1.1
+    margin-right:calc(var(--hud-right) - var(--dial-right));line-height:1.1;
+    @media (width < 540px){font-size:9.5px;word-spacing:-.7px}
   }
   .touch:not(.battle) #hud:has(#hint .directions) #prompt:has(> .awaken:only-child){
     bottom:calc(var(--action-bottom) + var(--tile) + 24px);right:var(--hud-right);left:calc(var(--stick-x) + 52px)
