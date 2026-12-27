@@ -1,5 +1,7 @@
 # Current development state
 
+MapVaultBearing on codex/map-open-vault checks the entrance seal before opening, after reload and after claiming its chest. The map shows a local bearing only while the vault is open and unclaimed. Check enlarged text on a phone.
+
 MapStairBearing on codex/stair-room-bearing adds distance and direction to the current room’s stair entry while keeping the seal requirement visible. Check both states on a narrow phone with enlarged text.
 
 27 December · The map names a visited room with an unfinished dig and shows the next action and progress. It uses the existing dig stage and room pin. Searching tools does not clear the reminder. MapExcavation covers touch and desktop after reload.
