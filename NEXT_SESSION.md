@@ -1,6 +1,6 @@
 Hybrid input · codex/hybrid-capture-touch
 
-With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture covers both pointer preferences in the harness. Verify on a touchscreen laptop.
+With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
 Unfinished dig bearings · codex/dig-bearings on ad19be08 · 2026-12-27 UTC
 
