@@ -10,7 +10,7 @@ async function renderHud(page,elements){
   await page.evaluate(({classes,markup})=>{
     document.querySelector('#game').className=classes;
     for(const [id,html] of markup)document.getElementById(id).innerHTML=html;
-  },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass']
+  },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass','notice']
     .map(id=>[id,elements[id].innerHTML])});
 }
 
@@ -90,6 +90,54 @@ async function checkUntargetedSpell(page){
   }
 }
 
+async function checkCombatNotices(page){
+  const {game:g,elements,frame}=await boot({coarse:true});
+  frame(40);
+  // Pordum's reply may still be visible when combat begins.
+  g.s.party[1].up=true;
+  const tick=g.tick;
+  g.tick=()=>g.chooseRing('macar');
+  frame(16);
+  g.tick=tick;
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y+2,cd:5});
+  g.s.combat={round:0};
+  frame(100);
+  assert.match(elements.game.className,/\bbattle\b/);
+  const session=await page.createCDPSession();
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:34,bottom:34}});
+  await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+  for(const damage of [false,true]){
+    if(damage){
+      g.tick=()=>{g.fx={die:17};g.message='';g.wound(0,7);};
+      frame(16);
+    }
+    await renderHud(page,elements);
+    for(const width of [460,540,640]){
+      await page.setViewport({width,height:250,isMobile:true,hasTouch:true});
+      const result=await page.evaluate(()=>{
+        const notice=document.querySelector('#notice'),tools=document.querySelector('#tools');
+        const safe=el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>0&&r.height>0&&r.left>=59&&r.right<=innerWidth-59&&r.top>=34&&
+            r.bottom<=innerHeight-34&&getComputedStyle(el).visibility==='visible';
+        };
+        const buttons=[...tools.querySelectorAll('button')];
+        return {text:notice.textContent,title:safe(document.querySelector('#place h1')),
+          tools:buttons.length===4&&buttons.every(safe),
+          clear:tools.getBoundingClientRect().bottom<=notice.getBoundingClientRect().top,
+          inside:safe(notice)&&[...notice.querySelectorAll('span,b')].every(safe)&&
+            notice.scrollWidth<=notice.clientWidth&&notice.scrollHeight<=notice.clientHeight};
+      });
+      const label=width+'×250 '+result.text;
+      assert.match(result.text,damage?/17.*−7 HP/:/Pordum.*living hand/,label);
+      assert(result.title&&result.tools,label+' title and tools must stay inside safe edges');
+      assert(result.clear&&result.inside,label+' must fit below tools and inside safe edges');
+    }
+  }
+}
+
 (async()=>{
   const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
   try{
@@ -104,6 +152,8 @@ async function checkUntargetedSpell(page){
     await check(page,568,320,'firegiant','Fire giant',false);
     await check(page,568,320,'drowMatron','Drow Matron',false);
     await checkUntargetedSpell(page);
+    await checkCombatNotices(page);
+    console.log('PASS combat notices inside cutouts with 150% text');
     console.log('PASS untargeted Priestess Shrine warning with 150% text and cutouts');
     console.log('PASS Track and Release on short landscapes, bosses and portrait');
   }finally{await browser.close();}
