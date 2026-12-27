@@ -1388,7 +1388,8 @@
     // Keep the timer running while a prop prompt or spent barrel needs the space.
     const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
     if(guideUntil>g.time&&!spentSupply){
-      const propPrompt=digStep||directPrompt||sealPrompt||lootPrompt||(usable&&interact.act==='tools');
+      const crystal=usable&&interact.act==='stone'&&interact.name!=='Column_Broken';
+      const propPrompt=crystal||digStep||directPrompt||sealPrompt||lootPrompt||(usable&&interact.act==='tools');
       set('hint',propPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,
         distantCandle,landmark==='beam'?beamHint:supplyHint));
       return;

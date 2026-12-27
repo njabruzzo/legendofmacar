@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Crystal prompts outside the entrance
+
+Pordum’s directions could intercept Sound the stone in the Workshop. During the guide timer, usable crystals now take priority in any room. Pillars keep their existing behavior. StoneGuide exercises the entire walk with the movement stick and keyboard.
+
 ## Cave-In crystals during Pordum’s directions
 
 Tapping the left side of Sound the stone could dismiss directions at either Cave-In crystal. Both use the entrance crystal’s prompt layout and temporarily hide directions. StoneGuide covers both walks, both views and the local clue with and without a map pin.
