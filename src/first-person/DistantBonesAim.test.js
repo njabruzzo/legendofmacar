@@ -31,7 +31,7 @@ for(const n of [2,6,9,10])for(const coarse of [false,true]){
     assert(g.world.clear(p,bones));
     assert(g.canReachProp(fire));
     assert.doesNotMatch(elements.prompt.innerHTML,/Draw one rune/);
-    assert.match(elements.hint.textContent,/Move closer to examine the bones/);
+    assert.match(elements.hint.innerHTML,/Move closer to examine the bones/);
     assert(!g.nearby());
     g.command('use');
     assert.equal(g.s.focus,1);
