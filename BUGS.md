@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Supply hints during first awakening directions
+
+The guide hid the room search shortcut and spent-barrel feedback. It now shows the shortcut and yields to Search within reach. SupplyGuide covers pinned and unpinned guidance, one search per room, and Talpor sharing the aim cone with a searched barrel.
+
 ## Entrance candle after Pordum’s reply
 
 The timed directions hid the existing candle approach hint. They now include that cue while the stand is in sight and yield to Read the flames within reach. Turning away restores unexpired directions. CandleApproach covers both views, both input modes and pinned routes.

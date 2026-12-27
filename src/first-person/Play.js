@@ -717,7 +717,8 @@
   }
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
-  function guidePrompt(distantKin,nearKin,distantCandle){
+  const shortLandscape=()=>coarse&&globalThis.innerHeight<280&&globalThis.innerWidth>globalThis.innerHeight;
+  function guidePrompt(distantKin,nearKin,distantCandle,supplyHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const pin=g.floor.pin!=null?'Compass follows your map pin.':'';
@@ -725,6 +726,7 @@
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
       distantCandle?candleHint+'. '+next:
       nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. '+next:
+      supplyHint?supplyHint+'.'+(shortLandscape()?'':' '+next):
       pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
     return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
@@ -1310,6 +1312,7 @@
       set('hint',g.guarding?guardHint+' · Poisoned':shieldHint||poisonHint);
       return;
     }
+    const supplyHint=supply&&!searched?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):'';
     const hintLine=fullRunes?'Runes full · Return here to restore one rune':b?combatHint:
       g.sneak&&g.ambushTarget?(coarse?'Ambush · Tap Strike':'Ambush · Strike now'):
       distantKin?'<span class="kin-approach">Move closer to '+kin.find(k=>k.key===distantKin.act).name+
@@ -1336,8 +1339,8 @@
       usable&&interact.act==='rescue'&&g.clearingRock!=null?'Keep facing the stones':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
-      usedProp||searched&&supply?'Supplies already searched':
-      supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
+      usedProp||searched&&supply?(shortLandscape()?'<span class="spent-supply">Supplies already searched</span>':'Supplies already searched'):
+      supply?supplyHint:
       distantFire?'Move closer to restore a rune':
       distantCandle?candleHint:
       // On short phones passive tips can overlap interaction buttons.
@@ -1354,9 +1357,11 @@
     // Keep an existing guide until release, without reviving a dismissed one.
     if(guideUntil && guideUntil<=g.time && usable && interact.dormant &&
        mouse.promptTap?.button.dataset.cmd==='use' && $('hint').querySelector('.directions'))return;
-    // Let the candle prompt take over at arm’s length without resetting the guide timer.
-    if(guideUntil>g.time){
-      set('hint',candlePrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle));
+    // Keep the timer running while a prop prompt or spent barrel needs the space.
+    const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
+    if(guideUntil>g.time&&!spentSupply){
+      const supplyPrompt=usable&&(interact.act==='barrel'||interact.act==='tools');
+      set('hint',candlePrompt||supplyPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,supplyHint));
       return;
     }
     set('hint',!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
