@@ -1113,6 +1113,14 @@ dialog.speech{width:min(570px,94vw)}
       left:calc(var(--stick-x) + 42px);right:var(--hud-right);transform:none;
       font-size:clamp(10px,1.9vw,11px);letter-spacing:0;word-spacing:normal
     }
+    @media (width < 540px){
+      /* Give the compass name its own column while the arrival notice is up. */
+      &:has(#notice.arrival:not([hidden])){
+        --quest-width:clamp(138px,72vw - var(--hud-left) - var(--hud-right) - 75px,162px);
+        & #quest{max-width:var(--quest-width);font-size:10px;line-height:1;letter-spacing:-.25px;word-spacing:-.5px}
+        & #compass .bearing{margin-left:calc(var(--hud-left) + var(--quest-width) + 4px - var(--dial-left))}
+      }
+    }
     & #notice.arrival{
       /* Four enlarged lines must fit above the button with the home indicator. */
       font-size:clamp(9px,(84vh - var(--action-bottom) - var(--tile) - 94px) / 6,10px);

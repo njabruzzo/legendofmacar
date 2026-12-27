@@ -242,7 +242,7 @@
           'Autosave is paused to protect the original. Save a checkpoint.':'The original save was retained.');
         else if(preserveSave)message=restored?
           'Recovered a backup. Autosave is paused to protect the original. Save a checkpoint.':
-          'Autosave is paused to protect a damaged save. Save a checkpoint for this new expedition.';
+          'New expedition. Damaged save kept. Autosave is paused. Save a checkpoint.';
         else message=restored?'Recovered your saved expedition from a backup.':
           'Save unreadable. Its original data has been retained. A new expedition is open.';
       }else if(restored)message='Recovered your saved expedition from a backup.';
