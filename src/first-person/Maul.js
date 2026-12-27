@@ -6,7 +6,9 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[740,730,-.05],follow=[650,720,-.48],guard=[1180,620,-1.12];
+  // Keep the approved reduced-motion trajectory independent of the normal swing.
+  const quietContact=[670,688,-.05];
   const mix=(a,b,t)=>{
     const weight=smooth(t);
     return [a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight,a[2]+(b[2]-a[2])*weight];
@@ -58,7 +60,7 @@
       else if(elapsed<.28){phase='contact';p=mix(contact,follow,(elapsed-timing.contact)/.08);}
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
-      if(quiet)p=mix(idle,contact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+      if(quiet)p=mix(idle,quietContact,.12*Math.sin(Math.PI*elapsed/timing.duration));
     }else if(casting&&remaining>0&&remaining<timing.cast){
       // Absorb the rune discharge through both grips without crossing the reticle.
       const elapsed=timing.cast-remaining;
