@@ -482,6 +482,34 @@ async function checkOpeningMaul(p){
           JSON.stringify({buttonBottom:box.bottom,line,actionsTop:bar.top}));
     });
     console.log('PASS movement hint clears Awaken Pordum and actions at 540×250');
+    await p.setViewport({...original,width:480,height:270,deviceScaleFactor:1});
+    const session=await p.createCDPSession();
+    try{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+      await p.evaluate(()=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='150%';
+          const button=document.querySelector('#prompt > .awaken:only-child'),hint=document.querySelector('#hint');
+          if(!button?.innerText.includes('Pordum')||!hint?.innerText.includes('Left thumb')||
+              !hint.checkVisibility({visibilityProperty:true,opacityProperty:true}))
+            throw Error('Missing Awaken or movement hint with landscape cutouts');
+          const box=button.getBoundingClientRect(),stick=document.querySelector('#stick').getBoundingClientRect();
+          const aim=document.querySelector('#reticle').getBoundingClientRect();
+          const overlaps=r=>box.left<r.right&&box.right>r.left&&box.top<r.bottom&&box.bottom>r.top;
+          const text=document.createRange();
+          text.selectNodeContents(hint);
+          const lines=[...text.getClientRects()];
+          if(!aim.width||!stick.width||!lines.length||overlaps(aim)||overlaps(stick)||lines.some(overlaps)||
+              !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
+            throw Error('Crowded Awaken at 480×270 with 150% text '+JSON.stringify({box,aim,stick,lines}));
+        }finally{style.webkitTextSizeAdjust=previous;}
+      });
+    }finally{
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+      await session.detach();
+    }
+    console.log('PASS Awaken clears reticle, stick and movement hint with landscape cutouts at 480×270');
     for(const [width,height] of [[640,320],[844,390]]){
       await p.setViewport({...original,width,height,deviceScaleFactor:1});
       const result=await p.evaluate(async()=>{
