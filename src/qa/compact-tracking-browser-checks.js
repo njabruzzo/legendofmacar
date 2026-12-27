@@ -10,7 +10,7 @@ async function renderHud(page,elements){
   await page.evaluate(({classes,markup})=>{
     document.querySelector('#game').className=classes;
     for(const [id,html] of markup)document.getElementById(id).innerHTML=html;
-  },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass']
+  },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass','notice']
     .map(id=>[id,elements[id].innerHTML])});
 }
 
@@ -90,6 +90,105 @@ async function checkUntargetedSpell(page){
   }
 }
 
+async function checkCombatNotices(page){
+  const {game:g,elements,frame}=await boot({coarse:true});
+  frame(40);
+  // Pordum's reply may still be visible when combat begins.
+  g.s.party[1].up=true;
+  const tick=g.tick;
+  g.tick=()=>g.chooseRing('macar');
+  frame(16);
+  g.tick=tick;
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y+2,cd:5});
+  g.s.combat={round:0};
+  frame(100);
+  assert.match(elements.game.className,/\bbattle\b/);
+  const session=await page.createCDPSession();
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:34,bottom:34}});
+  await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+  for(const damage of [false,true]){
+    if(damage){
+      g.tick=()=>{g.fx={die:17};g.message='';g.wound(0,7);};
+      frame(16);
+    }
+    await renderHud(page,elements);
+    for(const width of [460,540,640]){
+      await page.setViewport({width,height:250,isMobile:true,hasTouch:true});
+      const result=await page.evaluate(()=>{
+        const notice=document.querySelector('#notice'),tools=document.querySelector('#tools');
+        const safe=el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>0&&r.height>0&&r.left>=59&&r.right<=innerWidth-59&&r.top>=34&&
+            r.bottom<=innerHeight-34&&getComputedStyle(el).visibility==='visible';
+        };
+        const buttons=[...tools.querySelectorAll('button')];
+        return {text:notice.textContent,title:safe(document.querySelector('#place h1')),
+          tools:buttons.length===4&&buttons.every(safe),
+          clear:tools.getBoundingClientRect().bottom<=notice.getBoundingClientRect().top,
+          inside:safe(notice)&&[...notice.querySelectorAll('span,b')].every(safe)&&
+            notice.scrollWidth<=notice.clientWidth&&notice.scrollHeight<=notice.clientHeight};
+      });
+      const label=width+'×250 '+result.text;
+      assert.match(result.text,damage?/17.*−7 HP/:/Pordum.*living hand/,label);
+      assert(result.title&&result.tools,label+' title and tools must stay inside safe edges');
+      assert(result.clear&&result.inside,label+' must fit below tools and inside safe edges');
+    }
+  }
+}
+
+async function checkCamp(page){
+  await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+  const session=await page.createCDPSession();
+  for(const die of [1,20]){
+    const {game:g,frame,elements,listeners}=await boot({coarse:true});
+    g.floor.lever=true;
+    g.travel(2);
+    g.s.ix=g.rooms.find(r=>r.name==='Camp').ix;
+    const plate=g.area.trap;
+    Object.assign(g.p,{x:plate.x,y:plate.y+1.25,yaw:0,pitch:-.35});
+    g.alert(g.s.ix);
+    const guard=g.mobs.find(m=>m.key==='goblinBoss');
+    Object.assign(guard,{x:g.p.x,y:g.p.y-1.8,aim:Math.PI,attack:'Sweep',wind:.5,duration:.8});
+    frame(65);
+    for(const armed of [true,false]){
+      if(!armed){
+        g.rng=()=>die===1?0:.999;
+        listeners.keydown({key:'e',preventDefault(){}});
+      }
+      await renderHud(page,elements);
+      await page.evaluate(({prompt,notice})=>{
+        document.querySelector('#prompt').innerHTML=prompt;
+        const box=document.querySelector('#notice');
+        box.innerHTML=notice;
+        box.hidden=false;
+      },{prompt:elements.prompt.innerHTML,notice:armed?'<span>Land a strike or guard to recharge your runes.</span>':elements.notice.innerHTML});
+      for(const [width,height] of [[460,250],[480,280],[540,250],[640,250],[640,320],[740,320],[844,359],[920,250]]){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:34,bottom:34}});
+        await page.setViewport({width,height,isMobile:true,hasTouch:true});
+        const issues=await page.evaluate(({armed,die})=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          const n=rect('#notice'),errors=[];
+          if(!document.querySelector('#focus .warn').textContent.includes('Sweep'))errors.push('attack');
+          if(rect('.captain .hp').top<rect('#focus .enemy').bottom)errors.push('health');
+          for(const s of ['#tools','#focus .enemy','#focus .warn','#actions',...(armed?['.disarm']:[])]){
+            const r=rect(s);
+            if(n.right>r.left&&n.left<r.right&&n.top<r.bottom&&n.bottom>r.top)errors.push(s);
+          }
+          if(n.right>innerWidth-59||n.bottom>innerHeight-34||!n.width)errors.push('bounds');
+          if(armed){
+            const d=rect('.disarm');
+            if(d.left<=innerWidth/2+16||d.height<44||d.bottom>rect('#actions').top)errors.push('Disarm');
+          }else if(document.querySelector('#notice .d20 b').textContent!==String(die))errors.push('die');
+          return errors;
+        },{armed,die});
+        assert.deepEqual(issues,[],width+'×'+height+' Camp '+(armed?'Rune before Disarm':'roll '+die));
+      }
+    }
+  }
+}
+
 (async()=>{
   const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
   try{
@@ -104,6 +203,10 @@ async function checkUntargetedSpell(page){
     await check(page,568,320,'firegiant','Fire giant',false);
     await check(page,568,320,'drowMatron','Drow Matron',false);
     await checkUntargetedSpell(page);
+    await checkCombatNotices(page);
+    await checkCamp(page);
+    console.log("PASS Camp Rune, Disarm and Sweep with cutouts");
+    console.log('PASS combat notices inside cutouts with 150% text');
     console.log('PASS untargeted Priestess Shrine warning with 150% text and cutouts');
     console.log('PASS Track and Release on short landscapes, bosses and portrait');
   }finally{await browser.close();}
