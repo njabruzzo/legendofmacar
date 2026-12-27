@@ -915,6 +915,25 @@ async function checkLandscapeStick(p,session){
             throw Error('Split stone guide covers '+selector+' at 480×350');
         }
       });
+      // A guide over the center swallows look drags. Even its last pixel
+      // can dismiss the guide instead of striking at the top of a button.
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+      for(const [w,h] of [[540,350],[896,414]]){
+        await p.setViewport({...VP.phone,width:w,height:h,deviceScaleFactor:1});
+        await p.$eval('#hint .directions',guide=>{
+          document.documentElement.style.webkitTextSizeAdjust='150%';
+          const r=guide.getBoundingClientRect();
+          const aim=document.querySelector('#reticle').getBoundingClientRect();
+          if(!r.width||!r.height||r.right>innerWidth-59||r.top<0||
+             (r.left<aim.right&&r.right>aim.left&&r.top<aim.bottom&&r.bottom>aim.top))
+            throw Error('Timed guide obscures aim or leaves the safe area at '+innerWidth);
+          for(const action of document.querySelectorAll('#actions button')){
+            const a=action.getBoundingClientRect();
+            if(a.width&&guide.contains(document.elementFromPoint(a.left+a.width/2,a.top+.5)))
+              throw Error('Timed guide intercepts '+action.innerText+' at '+innerWidth);
+          }
+        });
+      }
     }
     if(width===540){
       // Move within reach of Fendur before closing Pordum’s speech so
