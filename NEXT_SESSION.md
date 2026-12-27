@@ -1,3 +1,7 @@
+Floor II patrol stability · codex/steady-patrol on c9fe63d9 · 2026-12-27 UTC
+
+In East Goblins, face the crystal and patrol together. Hold a finger over Sound or Approach through the final poison tick. Release and check the same choice opens. Repeat in both cameras on physical touch hardware at 540×350, 640×350 and 640×390 with large text. Check that the party, warning and action buttons stay clear.
+
 Floor II action row · codex/paired-action-edge on e00176bd · 2026-12-27 UTC
 
 In East Goblins with two talent points, face the crystal beside the patrol. On a phone with large text, tap the bottom edge of Sound and Approach before and after poison expires. Confirm the clue points to West Rats, Approach offers the patrol check, and the potion count stays unchanged. Check the 350px height boundary next.
