@@ -3508,6 +3508,55 @@ async function checkNozShop(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+async function checkVeinCut(p){
+  const original=p.viewport();
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const {save,ix}=await p.evaluate(async()=>{
+      const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+      const g=new MacarWorld.Expedition(book,null,()=>.5);
+      for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
+      const ore=g.items.find(i=>i.act==='ore'),ix=ore.ix;
+      g.s.ix=ix;
+      g.floor.visited.push(ix);
+      g.floor.cleared.push(ix);
+      g.floor.foes[ix]=[];
+      g.floor.pin=ix;
+      Object.assign(g.p,MacarWorld.offset(ore,2,0,-2),{yaw:Math.PI,pitch:0});
+      return {save:g.s,ix};
+    });
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    const use='#prompt [data-cmd="use"][aria-label="Mine the seam"]';
+    for(const mined of [false,true]){
+      await p.keyboard.press('m');
+      await p.waitForSelector('#modal.map[open] .maplabel.current[data-arg="'+ix+'"]',{visible:true});
+      await p.evaluate(spent=>{
+        const note=[...document.querySelectorAll('#modal p.sub')].find(el=>el.textContent.includes('Mine the seam'));
+        if(spent?!!note:!note?.textContent.includes('Mine the seam · 2 m south · ahead'))
+          throw Error('Unexpected Vein Cut bearing after mining='+spent+' '+note?.textContent);
+        if(!note)return;
+        note.scrollIntoView({block:'center',behavior:'instant'});
+        const r=note.getBoundingClientRect();
+        if(note.scrollWidth>note.clientWidth+1||!note.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Clipped Vein Cut bearing');
+      },mined);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#modal[open]',{hidden:true});
+      if(!mined){
+        await p.waitForSelector(use,{visible:true});
+        await p.tap(use);
+        await p.waitForSelector(use,{hidden:true});
+      }
+    }
+    console.log('PASS Vein Cut map before and after mining at 320×568');
+  }finally{await p.setViewport(original);}
+}
+
 async function checkFieldForge(p,vp){
   if(vp!=='phone')return;
   const original=p.viewport(),forge='#modal.forge[open]';
@@ -4457,7 +4506,7 @@ async function runExpedition(base,vp,browser){
       await checkGraphicsRecovery(p);
       await checkManualRecovery(p);
       await checkStaleTab(p,ctx,base);
-    }
+    }else await checkVeinCut(p);
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
   }finally{await ctx.close();}
