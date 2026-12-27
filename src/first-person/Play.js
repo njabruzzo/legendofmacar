@@ -592,10 +592,18 @@
   let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
   const beamHint='Move closer to knock on the beam';
   const spentHint='Supplies already searched';
+  const movementTips=['Left thumb to move   ·   Drag to look',
+    'Tap a prompt to interact',
+    'Sneak · Tap the stick, then drag it'];
   function set(id,value){
+    // Turning can change the space available without changing the text.
+    if(id==='hint'){
+      const name=value===spentHint?'spent-supply':value===beamHint?'beam-approach':
+        !visible.prompt&&movementTips.includes(value)?'movement-tip':'';
+      if(visible.hintClass!==name){visible.hintClass=name;$('hint').className=name;}
+    }
     if(visible[id]!==value){
       visible[id]=value;
-      if(id==='hint')$('hint').className=value===spentHint?'spent-supply':value===beamHint?'beam-approach':'';
       html(id,value);
     }
   }
@@ -1364,8 +1372,8 @@
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
-      s.steps<9?(coarse?'Left thumb to move   ·   Drag to look':'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
-      coarse?(s.steps<21?'Tap a prompt to interact':s.steps<32?'Sneak · Tap the stick, then drag it':''):
+      s.steps<9?(coarse?movementTips[0]:'WASD  Move   ·   Click to look   ·   Shift  Sprint   ·   H  Controls'):
+      coarse?(s.steps<21?movementTips[1]:s.steps<32?movementTips[2]:''):
       manualLook?'Drag to look   ·   E  Interact   ·   M  Map':s.steps<21?'E  Interact   ·   F  Search   ·   M  Map   ·   H  Controls':'';
     if(b)guideUntil=0;
     // Expiring directions can move Awaken out from under a held finger.

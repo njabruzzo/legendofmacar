@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Movement tips after dismissing directions
+
+The early touch tutorial crossed the stick on short landscape screens without an action prompt. The layout now tracks changes in prompt availability even when the words stay the same. MovementTip checks both views, the return to Awaken and changes at steps 9, 21 and 32.
+
 ## West seal and vault during first awakening directions
 
 The guide intercepted seal and vault taps. The loot report also overlapped the controls in short landscape views. VaultGuide checks both cameras and inputs, guide dismissal, map pins, delayed access and single rewards. Keep the complete report available to screen readers.
