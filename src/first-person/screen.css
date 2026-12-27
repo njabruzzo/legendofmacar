@@ -1359,7 +1359,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Set the south beam reply between the bearing and the repeat action. */
-@media (orientation:landscape) and (min-width:460px) and (max-height:580px){
+@media (orientation:landscape) and (460px <= width <= 840px) and (250px <= height <= 580px){
   #game.touch:not(.battle) #hud:has(#notice.knock:not([hidden])){
     #compass .bearing{margin-right:calc(var(--hud-right) - var(--dial-right));font-size:9.5px;word-spacing:-.7px;line-height:1}
     #notice.knock{
