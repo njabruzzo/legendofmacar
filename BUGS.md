@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Returned teeth were invisible on Floor X
+
+Before preparation the Journal counted the teeth that reached Grond ahead of Macar, but the altar mouth was empty. The two rows now show only returned teeth. Preparing the altar moves the full set to the seven burning sockets.
+
 ## A second rune press could trigger steam
 
 In a cleared hall, looking down at spent coals could offer a plate beside or behind Macar. Keeping the sights on the fire now leaves the plate armed. Level aim, aiming below the coals and turning to the plate preserve Disarm.

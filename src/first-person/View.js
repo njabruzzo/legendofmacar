@@ -1134,6 +1134,16 @@
       }
     }
   }
+  // Returned teeth rest in the dark mouth of the 416 × 379 altar painting.
+  // Fill the upper jaw beside its painted fang, then the lower ledge.
+  function returnedTeeth(a,count,cs,sn,card){
+    for(let i=0;i<count;i++){
+      const u=180+20*(i<3?i:i-3),v=i<3?194:267;
+      const side=a.h*(u/416-.5),z=a.z-.044+a.h*(1-v/379);
+      const at={x:a.x+cs*side,y:a.y+sn*side};
+      card('tooth',at,z-.05,.10,.078,1.18,.012);
+    }
+  }
   // Follow the seven voussoirs of the painted furnace in billboard space.
   // Each strike leaves a spent socket. The room's rune braziers stay separate.
   function altarFires(a,remaining,t,cs,sn,card){
@@ -1713,6 +1723,7 @@
         }
         if(a.act==='return')returnCrest(a,cs,sn,{quad,triangle,card});
         if(a.act==='stair'&&!g.stair)stairLock(a,cs,sn,{quad,triangle,shadedQuad});
+        if(a.act==='ritual')returnedTeeth(a,g.altarTeeth,cs,sn,card);
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }

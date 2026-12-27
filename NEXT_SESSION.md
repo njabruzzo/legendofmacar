@@ -1,3 +1,7 @@
+Returned electrum teeth · codex/returned-1416 on d430d80b · 2026-12-27 UTC
+
+In the Throne Room aim at the mouth from two metres. Compare both rows with the Journal before preparation, then strike once and check for six fires. At close range the toolbar can hide the lower row when looking high. Next check physical touch and the complete ending. See #1294 for release evidence.
+
 Spent braziers · codex/bowl-1415 on c97780e8 · 2026-12-27 UTC
 
 In IX Forge Watch and X Outer Guard, clear the room and look down at the right bowl from beside the plate. Draw a rune. Wait half a second and press Use again without turning. Expect “Rune already drawn.” and no roll. Turn to the plate and verify Disarm. Next check the same input on hardware and recheck the Chief’s opening selection after integration. See #1294 for evidence.
