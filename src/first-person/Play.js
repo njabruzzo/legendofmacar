@@ -3136,7 +3136,7 @@
   }
   // With another button held, the final drag sample arrives as pointermove.
   function finishChordLook(e){
-    if(e.button!==0||!e.buttons||document.pointerLockElement===game)return;
+    if(e.button!==0||!e.buttons||(e.pointerType==='mouse'&&document.pointerLockElement===game))return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
     if(dragDistance(e)<6)return;
     if(dx||dy)look(dx,dy,false);

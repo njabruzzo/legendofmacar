@@ -47,3 +47,23 @@ for(const pointerType of ['touch','pen'])test('Mouse capture arrives mid-drag on
   assert.ok(Math.abs(g.p.yaw-2*before)<1e-8);
   assert.ok(!g.pendingStrike);
 });
+
+for(const button of [0,-1])test('Captured mouse and pen tip release with barrel held, button='+button,async()=>{
+  const {game:g,listeners:l,document,elements,frame}=await boot();
+  frame();
+  document.pointerLockElement=elements.game;
+  l.pointerlockchange();
+  const contact={pointerType:'pen',pointerId:7,button:0,buttons:1,clientX:500,clientY:250,target:{closest:()=>null}};
+  const start=g.p.yaw;
+  l.pointerdown(contact);
+  l.pointermove({...contact,button:2,buttons:3});
+  l.pointermove({...contact,button,buttons:2,clientX:540});
+  const expected=start+(button===0?40*.00235:0);
+  assert.ok(Math.abs(g.p.yaw-expected)<1e-8);
+  frame();
+  assert.ok(g.guarding);
+  l.pointerup({...contact,type:'pointerup',button:2,buttons:0,clientX:550});
+  frame();
+  assert.ok(!g.guarding&&!g.pendingStrike);
+  assert.ok(Math.abs(g.p.yaw-expected)<1e-8);
+});
