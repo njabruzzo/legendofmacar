@@ -1383,7 +1383,7 @@ async function checkTouchTraining(p){
         }
         // A short drag on the upper-right rim used to activate the answering stone.
         // At 460px a left-quarter Sound tap could open Train instead.
-        for(const [width,height] of [[460,250],[460,350],[480,280],[540,250],[540,350],[540,390],[640,300],[840,300]]){
+        for(const [width,height] of [[460,250],[460,350],[480,280],[540,250],[540,350],[540,390],[640,300],[640,350],[640,390],[840,300]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const game=document.querySelector('#game'),original=game.className;
@@ -1394,7 +1394,7 @@ async function checkTouchTraining(p){
                 '<button class="interact" data-cmd="approach"><kbd>B</kbd>Approach</button>';
               for(const rear of [false,true]){
                 game.classList.toggle('behind',rear);
-                if(innerWidth===460||innerWidth>=640){
+                if(innerHeight>=350||innerWidth===460||innerWidth>=640){
                   // A dose expiring between touch down and release must not move either button.
                   const hint=document.querySelector('#hint'),prior=[...hint.childNodes];
                   const risk=document.createElement('span');
@@ -1402,21 +1402,30 @@ async function checkTouchTraining(p){
                   try{
                     document.querySelector('#party .captain .hp').append(risk);
                     hint.textContent='Poisoned · 4 HP at risk · Menu → Make camp';
-                    const top=prompt.getBoundingClientRect().top;
+                    const targets=[];
                     // The bottom pixel used to trigger Guard or drink a potion.
                     const range=document.createRange();
                     range.selectNodeContents(hint);
                     const text=range.getBoundingClientRect();
                     for(const button of prompt.children){
                       const r=button.getBoundingClientRect();
-                      const hit=document.elementFromPoint(Math.round(r.left+r.width/2),Math.ceil(r.bottom)-1);
+                      const x=Math.round(r.left+r.width/2),y=Math.ceil(r.bottom)-1;
+                      targets.push({button,r,x,y});
+                      const hit=document.elementFromPoint(x,y);
                       if(!button.contains(hit)||!text.height||r.bottom>text.top)
                         throw Error('Obscured '+button.dataset.cmd+' '+JSON.stringify({r,text,hit:hit?.dataset.cmd}));
                     }
                     risk.remove();
-                    hint.replaceChildren();
-                    if(prompt.getBoundingClientRect().top!==top)
-                      throw Error('Patrol choices moved when poison expired');
+                    // A room hint can replace the warning immediately in rear view.
+                    for(const caption of ['', 'Crystal Trail']){
+                      hint.textContent=caption;
+                      for(const {button,r,x,y} of targets){
+                        const after=button.getBoundingClientRect();
+                        if(after.top!==r.top||after.left!==r.left||after.bottom!==r.bottom||after.right!==r.right||
+                           !button.contains(document.elementFromPoint(x,y)))
+                          throw Error('Patrol choices moved when poison expired '+JSON.stringify({r,after,rear}));
+                      }
+                    }
                   }finally{risk.remove();hint.replaceChildren(...prior);}
                 }
                 const train=document.querySelector('#quest .talent');

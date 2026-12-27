@@ -1334,3 +1334,31 @@ test('Off-centre seal yields to distant kin using the scanned aim angle',()=>{
     assert.equal(reads,2,'seal coordinates should only be read for the initial range and angle');
   }
 });
+
+
+test('Distant crystal defers a dig only for an eligible visible sightline, without repeating the angle',()=>{
+  const {Expedition}=require('./Underworld');
+  for(const [x,remote,visible,keepDig,expectedReads,expectedSights] of [
+    [.4,true,true,false,2,1],
+    [.6,true,true,true,2,0],
+    [.4,false,true,true,0,0],
+    [.4,true,false,true,2,1]
+  ]){
+    let reads=0,sights=0;
+    const dig={x:.4,y:-1,ix:0,act:'dig'};
+    const crystal={get x(){reads++;return x;},y:-4};
+    const g={p:{x:0,y:0,yaw:0,pitch:-.1},s:{ix:0,n:1},
+      items:[dig],area:{props:[],crystals:[crystal]},floor:{},timers:{},
+      world:{clear:()=>true},aimedDistantProp:()=>remote,
+      sightsStone(obj,offset,lo,hi){
+        assert.equal(obj,crystal);
+        assert(Math.abs(offset-Math.atan2(x,4))<1e-12);
+        assert.equal(lo,0);assert.equal(hi,1.5);
+        sights++;return visible;
+      },
+      interactionGuarded:()=>false,approach:()=>false,aimedAtSolid:()=>false};
+    assert.equal(Expedition.prototype.nearby.call(g),keepDig?dig:null);
+    assert.equal(sights,expectedSights);
+    assert.equal(reads,expectedReads);
+  }
+});

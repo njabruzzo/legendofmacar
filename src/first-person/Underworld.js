@@ -2325,9 +2325,11 @@
       const error=o=>Math.abs(angle(bearing(p,o)-p.yaw));
       // Don't spend gold on a tooth or risk steam from a nearby plate
       // while looking down at the lit shards across this room.
-      const aimedDistantCrystal=()=>p.pitch<-.02&&this.area.crystals?.some(c=>
-        this.aimedDistantProp(c,Infinity)&&dist(p,c)*Math.sin(error(c))<=.5&&
-        this.sightsStone(c,error(c),0,1.5));
+      const aimedDistantCrystal=()=>p.pitch<-.02&&this.area.crystals?.some(c=>{
+        if(!this.aimedDistantProp(c,Infinity))return false;
+        const offset=error(c);
+        return dist(p,c)*Math.sin(offset)<=.5&&this.sightsStone(c,offset,0,1.5);
+      });
       const diff=bestAngle;
       const lateral=diff<=Math.PI/2;
       const questFallback=best&&(best.dormant||supplyFallbacks.has(best.act));

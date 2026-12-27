@@ -1,8 +1,16 @@
 # Defects and investigations
 
+## Search tools moved as the poison warning cleared
+
+At 460×350 with enlarged text, changing the button width moved its left edge about 23px. The tool prompt now keeps the same size and clearance through poison expiry and sneaking. West Rats taps worked before the change too. The pick-target browser test compares bounds and checks the bottom edge.
+
+## Patrol choices shifted when poison expired
+
+At 540×350, the final poison tick moved Sound and Approach down 23px. At 640×350 they moved 17px. Both choices now keep space for the warning, and the browser test checks each button’s bounds and original bottom tap after the warning clears.
+
 ## Patrol choices could spend a potion
 
-At 640×300 with 150% text and 59px side insets, the bottom pixel of Sound triggered Guard and Approach drank a potion. Paired choices now reserve room above poison and the action row through 840px width on short phones. Check the final interior pixel in both cameras. At 540×350 the pair still shifts when poison expires.
+At 640×300 with 150% text and 59px side insets, the bottom pixel of Sound triggered Guard and Approach drank a potion. Paired choices now reserve room above poison and the action row through 840px width on short phones. Check the final interior pixel in both cameras.
 
 ## Sound opened Train beside a patrol
 
