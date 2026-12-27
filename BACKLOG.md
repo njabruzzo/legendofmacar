@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- ROUTE-01 · RubyRoomBearing on codex/ruby-room-bearing checks the ruby, lever and lift in turn. While a guard lives, the map keeps the combat objective without pointing to the door. Check the current room with enlarged text on a phone.
+
 - CTRL-01 · PenGuardHover on codex/pen-guard-hover checks Block taps followed by hover before the next frame. GuardTaps covers a second contact cancelled with the same pointer ID. Confirm tip and barrel on hardware when available.
 
 - Recovery facing · RecoveryFacing on codex/recovery-facing checks an orc 0.02 radians from attack alignment at 30, 60 and 144 Hz. Verify a sidestep during the last moment of stagger at a pillar.

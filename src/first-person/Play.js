@@ -1492,7 +1492,8 @@
   // The room pin clears on entry. Show the remaining distance from the party.
   function localBearing(item){
     if(item.ix!==g.s.ix)return '';
-    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item));
+    // Decimal room coordinates can put an exact metre just above the boundary.
+    const direction=bearing(g.p,item),metres=Math.ceil(dist(g.p,item)-1e-9);
     if(!metres)return ' · Here';
     return ' · '+metres+' m '+headings[sectorOf(direction)]+' · '+turns[sectorOf(direction-g.p.yaw)];
   }
@@ -1510,10 +1511,10 @@
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
           return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
-            'Defeat the guard':'Touch the ruby');
+            'Defeat the guard':'Touch the ruby'+localBearing(item));
         }
-        case 'lever':return 'Throw lever';
-        case 'lift':return 'Ruby lift · Descend';
+        case 'lever':return 'Throw lever'+localBearing(item);
+        case 'lift':return 'Ruby lift · Descend'+localBearing(item);
         case 'stair':return (g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement)+localBearing(item);
       }
     }
