@@ -1,3 +1,7 @@
+Poison after pursuit · codex/poison-warning on d839f8ad · 2026-12-27 UTC
+
+Lure a Huge Spider south from The Widow’s Walk. After a venomous hit in Old Crossing, sprint into West Cut. Open Menu while the remaining damage ticks down. Check the HP forecast, Make camp and Resume without scrolling. Confirm the preview spends nothing and Rest clears poison with or without a ration. Chromium also covered expiry and reload. Next verify compact phones on hardware and review visible supplies in the spider rooms.
+
 Paired actions · codex/paired-steering on a9e43049 · 2026-12-27 UTC
 
 Floor II, Goblin Warrens, near (12.3, 62.4) facing the Broken pillar and the Divert the swarm patrol. With Sound and Approach visible, drag from (125, 241) to (125, 229) at 540×350 with enlarged text and side cutouts. Check movement, then tap each choice separately in both cameras. Next check the poison caption along the stick rim on hardware.

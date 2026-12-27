@@ -186,6 +186,18 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .company img{width:22%;margin:0 -1%}
 .choices,.resources,.stats{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-items:stretch;margin:10px 0}
 .choice,.row{display:block;width:100%;margin:9px 0 0;border:1px solid #907044;border-radius:4px;background:linear-gradient(#342a21,#201911);color:#f6e1b8;padding:13px 12px;font-size:15px;line-height:1.24;min-height:45px}
+/* Keep both ways out of a poisoned pause visible on short phones. */
+@media (max-height:460px){
+  .menu .inner:has(> .relief){
+    padding-top:12px;
+    > small{padding-inline:32px;letter-spacing:0}
+    h1{font-size:22px}
+    .ornament{display:none}
+    .relief{margin-bottom:0}
+    .relief + p{margin-top:4px}
+    .relief .choice{padding-inline:4px;font-size:15px}
+  }
+}
 .choices>.choice{width:calc(50% - 5px);margin:0}
 .shop .choice[role="status"]{background:none;border-color:transparent;color:var(--ice)}
 .choice.primary{background:linear-gradient(#195055,#0e3134);border-color:#e7b767;font-weight:bold;color:#ffebbd}
@@ -1219,6 +1231,53 @@ dialog.speech{width:min(570px,94vw)}
     --notice-width:min(28vw,50vw - var(--hud-right) - 86px);
     #notice{right:var(--hud-right);max-width:var(--notice-width);padding:2px 4px;line-height:1.05}
     &:has(#notice:not([hidden])) #compass .bearing{margin-right:calc(var(--notice-width) + var(--hud-right) + 4px - var(--dial-right))}
+  }
+}
+
+/* A spider can poison Macar just before he reaches a door and another
+   patrol. Keep both choices stationary when the last dose wears off. */
+@media (480px <= width < 640px) and (250px <= height < 350px){
+  #game.touch:not(.battle) #hud:has(#prompt > [data-cmd="approach"]:not(:only-child)){
+    #prompt{
+      display:grid;grid-template-columns:2fr 3fr;gap:4px;
+      left:min(50vw + 100px,100vw - var(--hud-right) - 116px);right:calc(var(--hud-right) + 2px);
+      top:auto;bottom:calc(var(--action-bottom) + var(--tile) + 47px);
+      transform:none;width:auto;max-width:none
+    }
+    #prompt > .interact{
+      font-size:10px;padding:0;min-height:44px;line-height:1;letter-spacing:-.6px;
+      &::before,&::after{display:none}
+    }
+    #prompt + #notice{
+      right:var(--hud-right);max-width:min(28vw,50vw - var(--hud-right) - 91px);
+      padding:1px 2px;line-height:1;font-size:10px;letter-spacing:-.35px;word-spacing:-.75px
+    }
+    @media (width < 540px){
+      #focus button{padding-inline:4px}
+      @media (height < 275px){
+        #focus h2{font-size:10px;line-height:1;margin:0}
+        #focus .numbers{font-size:10px;padding:0;line-height:1}
+      }
+    }
+  }
+}
+
+/* Poison keeps ticking after a retreat. Keep the route to camp readable
+   between the stick, the interaction prompt and the action bar. */
+@media (480px <= width <= 840px) and (250px <= height < 460px){
+  #game.touch:not(.battle) #hud:has(#party .venom-risk){
+    #hint:not(:has(*)){
+      z-index:1;left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px);
+      line-height:1.15;font-size:clamp(10px,2vw + .4px,11px);
+      letter-spacing:clamp(-.05em,.9vw - 5.05px,.04em);word-spacing:min(0px,1.8vw - 10.5px)
+    }
+    @media (min-height:350px){
+      #prompt:has(> .interact){
+        top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + max(var(--search-gap,0px),47px))
+      }
+      #prompt > .interact:only-child{font-size:12px;line-height:1;padding:0 6px;min-height:44px;letter-spacing:0}
+    }
   }
 }
 
