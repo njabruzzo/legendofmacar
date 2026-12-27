@@ -1,0 +1,63 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const fs=require('node:fs'),vm=require('node:vm');
+const {fresh}=require('./Underworld.test');
+
+// Capture the shared geometry before rasterization, as in PlateView.
+const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},
+  drawImage(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+  fillRect(){},createRadialGradient(){return {addColorStop(){}};}};
+const el={clientWidth:320,clientHeight:180,style:{},getContext:type=>type==='2d'?ctx:null};
+let batches;
+const env={
+  MacarMaul:{pose:require('./Maul').pose,draw(){}},
+  document:{getElementById:()=>el,createElement:()=>el},
+  MacarWorld:require('./Underworld'),
+  MacarSoftware:()=>({soft:true,reset(){},draw(cam,stat,groups){batches=Object.fromEntries(groups.map(g=>[g.key,g.data]));}})
+};
+const load=name=>vm.runInNewContext(fs.readFileSync(require.resolve('./'+name),'utf8'),env);
+load('SkinWolf');load('Creatures');load('Models');load('Stonework');
+env.MacarStone.build=()=>({batches:[],shadows:[],lights:[],dressing:[]});
+load('View');env.MacarView.prepare();
+
+for(const style of ['Painted','Hybrid'])test(style+' hellhound flares on both sides only while winding up Pounce',()=>{
+  const g=fresh();
+  for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+  const m=g.mobs.find(e=>e.key==='hellHound');
+  g.s.ix=m.ix;
+  Object.assign(g.p,{x:m.x,y:m.y+1.94,yaw:0,pitch:-.28});
+
+  function draw(foe=m,quiet=true){
+    const dead=foe.fallenAt!=null;
+    const view=Object.assign(Object.create(g),{items:[],mobs:dead?[]:[foe],corpses:dead?[foe]:[],
+      shots:[],company:[]});
+    env.MacarView.render(view,quiet,style);
+    return batches;
+  }
+  assert.equal(draw().glare,undefined);
+  m.cd=0;
+  for(let i=0;i<90&&!m.wind;i++)g.think(m,1/60);
+  assert.equal(m.attack,'Pounce');
+  assert.equal(m.wind,.52);
+  const floor=g.world.floorAt(m.x,m.y);
+  for(const quiet of [true,false])for(const wind of [m.duration,.16]){
+    const frame=draw({...m,wind},quiet);
+    assert.ok(frame[style==='Painted'?'hound':'pelt']);
+    // Each glare card is six vertices of eight floats. The camera faces north.
+    const {glare}=frame;
+    assert.equal(glare?.length,2*6*8);
+    const sides=[];
+    for(const i of [0,6*8]){
+      const x=(glare[i]+glare[i+16])/2,z=(glare[i+2]+glare[i+18])/2;
+      sides.push(Math.sign(x-m.x));
+      assert.ok(z>floor+.4*m.size&&z<floor+1.1*m.size,'beside the upper body');
+    }
+    assert.deepEqual(sides.sort(),[-1,1]);
+  }
+  // Reduced motion suppresses the separate impact flash during recovery.
+  for(const changed of [{wind:0,recovery:.46},{attack:'Sweep'},{casting:true},
+    {key:'wolf',art:'wolf'},{hp:0},{hp:0,fallenAt:0}]){
+    assert.equal(draw({...m,...changed}).glare,undefined,JSON.stringify(changed));
+  }
+});
