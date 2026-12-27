@@ -39,7 +39,8 @@ test('Pordum’s directions reveal supplies, touch='+coarse+', rear='+behindMaca
   act('use');frame(100);
   assert.equal(g.s.bag.potion,before+1);
   assert.doesNotMatch(prompt.innerHTML,/data-cmd="use"/);
-  assert.match(hint.innerHTML,/Supplies already searched/);
+  assert.equal(hint.innerHTML,'Supplies already searched');
+  assert.equal(hint.className,'spent-supply');
   aim(3.2);
   assert.doesNotMatch(hint.innerHTML,cue);
   assert.match(hint.innerHTML,/Supplies already searched/);
@@ -55,6 +56,7 @@ test('Pordum’s directions reveal supplies, touch='+coarse+', rear='+behindMaca
   frame(100);
   assert.match(hint.innerHTML,/Split stone unlocked/);
   assert.match(hint.innerHTML,/Move closer to Talpor/);
+  assert.equal(hint.className,'');
 });
 
 for(const coarse of [false,true])test('The pick vanishes after the room shortcut, touch='+coarse,async()=>{

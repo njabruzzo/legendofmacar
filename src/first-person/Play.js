@@ -590,8 +590,13 @@
   let resumeHold=0;
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
   let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
+  const spentHint='Supplies already searched';
   function set(id,value){
-    if(visible[id]!==value){visible[id]=value;html(id,value);}
+    if(visible[id]!==value){
+      visible[id]=value;
+      if(id==='hint')$('hint').className=value===spentHint?'spent-supply':'';
+      html(id,value);
+    }
   }
   const sneakHeld=()=>held.has('c')||!!thumb?.sneak;
   function inputs(consumeTaps=false){
@@ -1339,7 +1344,7 @@
       usable&&interact.act==='rescue'&&g.clearingRock!=null?'Keep facing the stones':
       digStep?'':
       usedProp?.brazier?'Both fires share one rune · Already drawn':
-      usedProp||searched&&supply?(shortLandscape()?'<span class="spent-supply">Supplies already searched</span>':'Supplies already searched'):
+      usedProp||searched&&supply?spentHint:
       supply?supplyHint:
       distantFire?'Move closer to restore a rune':
       distantCandle?candleHint:

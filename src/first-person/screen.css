@@ -1096,7 +1096,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 @media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 350px){
-  .touch:not(.battle) #hint:has(.spent-supply){
+  .touch:not(.battle) #hint.spent-supply{
     left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
     bottom:calc(var(--action-bottom) + var(--tile) + 24px);font-size:10px;letter-spacing:0
   }
