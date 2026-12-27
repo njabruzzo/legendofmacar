@@ -1450,8 +1450,11 @@
       if(item.ix!==area.ix)continue;
       switch(item.act){
         case 'return':return area.ix===0?'Arrival lift':'Return lift';
-        case 'door':return g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
-          'Ruby Door · Defeat the guard':'Ruby Door · Touch the ruby';
+        case 'door':{
+          const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
+          return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
+            'Defeat the guard':'Touch the ruby');
+        }
         case 'lever':return 'Throw lever';
         case 'lift':return 'Ruby lift · Descend';
         case 'stair':return g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement;
@@ -1517,7 +1520,7 @@
       if(route){
         if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
         else{
-          const label=action+route+' · '+name+(danger?' · Enemies present':'');
+          const label=action+name+' · '+route+(danger?' · Enemies present':'');
           routes.push(button('mapRoutePin',attr(label),label,'choice',searchRoomId(a.ix)));
         }
       }
