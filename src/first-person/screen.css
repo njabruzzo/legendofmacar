@@ -1878,3 +1878,19 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant,.matron) #focus button{font-size:11px;min-height:36px;padding:2px 3px;width:96px;background:#173739}
   .battle.touch:not(.giant,.matron) #focus .enemy + .warn{font-size:10px;line-height:1}
 }
+
+/* Leave the look gesture and the captain clear when a pressure plate
+   becomes usable in the middle of combat. */
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+  #game.battle.touch #prompt:has(> .disarm:only-child){
+    left:auto;right:var(--hud-right);top:auto;transform:none;width:max-content;max-width:none;
+    bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 47px)
+  }
+  #game.battle.touch #prompt > .disarm:only-child{
+    font-size:12px;min-height:44px;line-height:1;padding:2px 7px;letter-spacing:0
+  }
+  #game.battle.touch #prompt > .disarm::before,#game.battle.touch #prompt > .disarm::after{display:none}
+  #game.battle.touch #prompt:has(> .disarm:only-child) + #notice{
+    right:var(--hud-right);top:44px;max-width:146px;padding:0 4px;line-height:1;font-size:10px
+  }
+}
