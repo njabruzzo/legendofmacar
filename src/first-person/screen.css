@@ -1348,6 +1348,7 @@ dialog.speech{width:min(570px,94vw)}
     @media (min-width:640px){
       --search-gap:47px;
       & > .interact{min-height:44px;line-height:1;padding-block:0}
+      & > .interact::before,& > .interact::after{display:none}
     }
   }
 }
