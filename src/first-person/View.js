@@ -1786,7 +1786,7 @@
             card('glare',at,at.z-r*.32,r*.64,r*2.8,[2,4*heat,13*heat],.025);
           }
         }
-        if(style==='Painted'&&m.key==='phasespider'&&m.art==='amethyst'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
+        if(m.key==='phasespider'&&m.art==='amethyst'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
           // The leg crystals stay above the action bar when the fangs dip behind it.
           const r=size*.078,charge=quiet?1:.65+.35*wind;
           for(const [u,v] of [[118,195],[329,198]]){
