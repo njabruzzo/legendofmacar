@@ -2579,10 +2579,14 @@
         // Frame the crouch outside the central Block hint. The embers draw
         // inward as the hound commits, staying still with reduced motion.
         const charge=quiet?1:anticipation;
+        // Limit the spread at close range so both tips fit on portrait
+        // screens and the left glow stays clear of landscape health bars.
+        const halfView=Math.max(.1,d-.09)/fx;
+        const spread=Math.min(size*.55,halfView*(aspect<1?.72:.37));
         for(const side of [-1,1]){
-          const r=side*size*(.55-.07*charge);
+          const r=side*spread*(1-.095*charge);
           const at={x:stance.x+cs*r,y:stance.y+sn*r};
-          const h=z+size*.81,w=size*(.18+.06*charge);
+          const h=z+size*.76,w=Math.min(size*.24,spread*.48)*(.75+.25*charge);
           card('glare',at,h-w*.5,w,w,[2.6,1.1+.8*charge,.55],.08);
           const tip=(u,v)=>[at.x+cs*side*u*w-sn*.09,at.y+sn*side*u*w+cs*.09,h+v*w];
           quad('flame',tip(-.28,-.36),tip(.16,-.36),tip(.56,.56),tip(.23,.56),[1.6,1.2,.75]);
