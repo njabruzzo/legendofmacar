@@ -697,6 +697,14 @@
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
     el.innerHTML=markup(t);
+    if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
+      el.className='vault-report';
+      if(fx.vaultLoot){
+        const {gp,metal}=fx.vaultLoot;
+        el.innerHTML+='<span class="vault-items" aria-hidden="true">Vault · '+gp+' gold · '+metal+
+          ' starmetal<br>Potion · Rations · Resin<br>2 barley · Ironstone · Timber</span>';
+      }
+    }
     if(fx.search&&coarse&&t===g.message){
       const {bonus,gold}=fx.search,wall=draughtWall(g.area);
       // Keep the full report available to assistive technology at every size.
@@ -1367,8 +1375,8 @@
     // Keep the timer running while a prop prompt or spent barrel needs the space.
     const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
     if(guideUntil>g.time&&!spentSupply){
-      const supplyPrompt=usable&&(interact.act==='barrel'||interact.act==='tools');
-      set('hint',directPrompt||supplyPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,landmark==='beam'?beamHint:supplyHint));
+      const toolPrompt=usable&&interact.act==='tools';
+      set('hint',directPrompt||toolPrompt||sealPrompt||lootPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,landmark==='beam'?beamHint:supplyHint));
       return;
     }
     set('hint',!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
