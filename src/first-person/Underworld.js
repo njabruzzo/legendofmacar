@@ -212,21 +212,21 @@
     if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
     const ray=openingRubbleRays.get(bodies);
-    if(ray&&ray.build===build&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+    if(ray&&ray.stone===stone&&ray.build===build&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
         ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
     const depth=traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz);
     // Reuse the single ray record during turns; only the depth changes.
-    if(ray){ray.build=build;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
-    else openingRubbleRays.set(bodies,{build,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    if(ray){ray.stone=stone;ray.build=build;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
+    else openingRubbleRays.set(bodies,{stone,build,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
     return depth;
   }
   function traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz){
-    // Keep cached batch representations paired with their producing helper.
+    // Keep cached batch representations paired with their producing renderer and helper.
     let cached=openingRubbleMeshes.get(bodies);
-    if(!cached||cached.build!==build){
+    if(!cached||cached.stone!==stone||cached.build!==build){
       const parts=build.call(stone,bodies);
       const legacy=build!==stone.kinRubbleBounds&&build!==kinRubbleBounds;
-      cached={build,parts,bounds:legacy?settledMeshBounds(parts):null};
+      cached={stone,build,parts,bounds:legacy?settledMeshBounds(parts):null};
       openingRubbleMeshes.set(bodies,cached);
     }
     // Preserve the previous helper for mixed-version cached clients.

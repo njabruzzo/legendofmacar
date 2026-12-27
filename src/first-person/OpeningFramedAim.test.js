@@ -1093,3 +1093,34 @@ test('Warm bounded rubble misses inside the sphere skip settled triangle reads',
     assert(reads>0,'a genuine re-aim must trace the mesh');
   }finally{stone.kinRubbleBounds=bounds;}
 });
+
+test('Opening rubble cache follows a replaced renderer sharing the same helper',()=>{
+  const {Expedition}=require('./Underworld');
+  const original=globalThis.MacarStone;
+  const parts=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,
+     .3,-1.6,.05,0,0,0,0,0,
+      0,-1.6,.65,0,0,0,0,0
+  ])}];
+  let builds=0;
+  function shared(){builds++;return this.parts;}
+  const present={...original,kinRubbleBounds:undefined,kinRubbleMeshes:shared,parts};
+  const absent={...present,parts:[]};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    globalThis.MacarStone=present;
+    assert.equal(typeof aim(),'symbol');
+    assert.equal(typeof aim(),'symbol');
+    assert.equal(builds,1);
+    globalThis.MacarStone=absent;
+    assert.equal(aim(),null,'same ray must not reuse the prior renderer hit');
+    assert.equal(aim(),null);
+    assert.equal(builds,2);
+    globalThis.MacarStone=present;
+    g.p.yaw=.03;
+    assert.equal(typeof aim(),'symbol','changed ray must rebuild for the restored renderer');
+    assert.equal(builds,3);
+  }finally{globalThis.MacarStone=original;}
+});
