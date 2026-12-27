@@ -1383,7 +1383,7 @@ async function checkTouchTraining(p){
         }
         // A short drag on the upper-right rim used to activate the answering stone.
         // At 460px a left-quarter Sound tap could open Train instead.
-        for(const [width,height] of [[460,250],[460,350],[480,280],[540,250],[540,350],[540,390]]){
+        for(const [width,height] of [[460,250],[460,350],[480,280],[540,250],[540,350],[540,390],[640,300],[840,300]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const game=document.querySelector('#game'),original=game.className;
@@ -1394,7 +1394,7 @@ async function checkTouchTraining(p){
                 '<button class="interact" data-cmd="approach"><kbd>B</kbd>Approach</button>';
               for(const rear of [false,true]){
                 game.classList.toggle('behind',rear);
-                if(innerWidth===460){
+                if(innerWidth===460||innerWidth>=640){
                   // A dose expiring between touch down and release must not move either button.
                   const hint=document.querySelector('#hint'),prior=[...hint.childNodes];
                   const risk=document.createElement('span');
@@ -1403,6 +1403,16 @@ async function checkTouchTraining(p){
                     document.querySelector('#party .captain .hp').append(risk);
                     hint.textContent='Poisoned · 4 HP at risk · Menu → Make camp';
                     const top=prompt.getBoundingClientRect().top;
+                    // The bottom pixel used to trigger Guard or drink a potion.
+                    const range=document.createRange();
+                    range.selectNodeContents(hint);
+                    const text=range.getBoundingClientRect();
+                    for(const button of prompt.children){
+                      const r=button.getBoundingClientRect();
+                      const hit=document.elementFromPoint(Math.round(r.left+r.width/2),Math.ceil(r.bottom)-1);
+                      if(!button.contains(hit)||!text.height||r.bottom>text.top)
+                        throw Error('Obscured '+button.dataset.cmd+' '+JSON.stringify({r,text,hit:hit?.dataset.cmd}));
+                    }
                     risk.remove();
                     hint.replaceChildren();
                     if(prompt.getBoundingClientRect().top!==top)
