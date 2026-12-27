@@ -1962,8 +1962,13 @@ dialog.speech{width:min(570px,94vw)}
     }
     #notice:has(.d20):not([hidden]){display:block}
     #notice .d20{float:left;margin-right:2px}
-    #prompt:has(> .disarm:only-child) + #notice{
-      top:calc(var(--combat-top) + 33px);max-width:146px;font-size:9px;padding:0 1px
+    /* Two lines below the toolbar need 57px before the warning. */
+    #hud:has(#prompt > .disarm:only-child):has(#notice:not([hidden])) #focus:has(.enemy + .warn){
+      top:var(--combat-top);display:grid;grid-template-rows:minmax(57px,auto) auto;align-items:start
+    }
+    #hud #prompt:has(> .disarm:only-child) + #notice{
+      top:calc(var(--combat-top) + 33px);max-width:146px;font-size:9px;padding:0 1px;
+      border-block-width:0;line-height:min(1em,12px)
     }
   }
 }
