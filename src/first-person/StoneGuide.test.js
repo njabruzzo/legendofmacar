@@ -69,6 +69,7 @@ test((route.name||route.label)+' after Pordum, touch='+coarse+', rear='+rear+', 
     const target=g.nearby();
     assert.equal(target?.act,route.act);
     if(route===workshop)assert.equal(target.ix,6);
+    if(route.act==='stone')assert.match(prompt.innerHTML,/opening-stone/);
     if(route.east!=null){
       assert.equal(target.ix,1);
       assert.equal(target.x>g.p.x,route.east);

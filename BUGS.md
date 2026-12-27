@@ -2,7 +2,7 @@
 
 ## Crystal prompts outside the entrance
 
-Pordum’s directions could intercept Sound the stone in the Workshop. During the guide timer, usable crystals now take priority in any room. Pillars keep their existing behavior. StoneGuide exercises the entire walk with the movement stick and keyboard.
+Pordum’s directions could intercept Sound the stone in the Workshop. During the guide timer, usable crystals now take priority in any room. Crystals use the compact placement to clear the movement stick at 460×350. Pillars keep their existing behavior. StoneGuide exercises the entire walk with the movement stick and keyboard.
 
 ## Cave-In crystals during Pordum’s directions
 

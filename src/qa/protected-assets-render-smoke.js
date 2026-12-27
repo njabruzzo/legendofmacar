@@ -934,6 +934,21 @@ async function checkLandscapeStick(p,session){
           }
         });
       }
+      // A drag beginning near the upper right of the stick must not read a crystal.
+      await p.setViewport({...VP.phone,width:460,height:350,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        document.querySelector('#hint').textContent='Left thumb to move · Drag to look';
+        const prompt=document.querySelector('#prompt');
+        prompt.innerHTML='<button class="interact opening-stone" data-cmd="use"><kbd>E</kbd>Sound the stone</button>';
+        const button=prompt.firstElementChild,r=button.getBoundingClientRect();
+        const stick=document.querySelector('#stick').getBoundingClientRect();
+        const tip=document.createRange();
+        tip.selectNodeContents(document.querySelector('#hint'));
+        if(r.bottom>tip.getBoundingClientRect().top)throw Error('Crystal prompt covers movement tip');
+        if(!stick.width||r.left<stick.right||r.right>innerWidth-59||r.height<44||
+           !button.contains(document.elementFromPoint(r.left+r.width*.15,r.top+r.height/2)))
+          throw Error('Crystal prompt crowds steering at 460×350');
+      });
       // On a short phone the last row of Search tools used to activate
       // Guard or Power. Check both edges before reloading the entrance.
       await p.setViewport({...VP.phone,width:460,height:250,deviceScaleFactor:1});
