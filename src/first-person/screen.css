@@ -1423,7 +1423,7 @@ dialog.speech{width:min(570px,94vw)}
       #prompt:has(> .interact){
         top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + max(var(--search-gap,0px),47px))
       }
-      #prompt > .interact:only-child{font-size:12px;line-height:1;padding:0 6px;min-height:44px;letter-spacing:0}
+      #prompt > .interact:only-child:not(.tool-search){font-size:12px;line-height:1;padding:0 6px;min-height:44px;letter-spacing:0}
     }
   }
 }
@@ -1714,6 +1714,18 @@ dialog.speech{width:min(570px,94vw)}
   }
   .touch #prompt > .tool-search:only-child{
     font-size:clamp(15px,2.3vw,18px);letter-spacing:0;padding:.2em .4em;min-height:44px
+  }
+}
+
+/* Search is positioned by its width. Keep the pick clear and the button
+   stationary when the poison warning gives way to the sneak hint. */
+@media (460px <= width <= 840px) and (350px <= height < 460px){
+  #game.touch:not(.battle) #hud #prompt:has(> .tool-search:only-child){
+    bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 47px);
+    & > .tool-search{
+      font-size:clamp(12px,2.2vw,18px);line-height:1;padding:0 6px;
+      &::before,&::after{display:none}
+    }
   }
 }
 
