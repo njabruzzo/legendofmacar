@@ -2791,6 +2791,8 @@
     const b=e.target.closest('button[data-cmd]');
     if(!b||!g)return;
     const {cmd}=b.dataset;
+    // A reopened dialog must receive its own confirmation before replacing progress.
+    if(b.isConnected===false&&['fresh','save','restore','retry'].includes(cmd))return;
     if(cmd==='use'&&e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||
       !e.pointerType&&mouse.touchUsePending))return;
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
