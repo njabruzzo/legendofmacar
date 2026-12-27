@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## The captain covered the joystick at 640×350
+
+At 150% mobile text with one point to spend, the Chapel objective pushed Macar over the center of the movement pad. A short drag opened his sheet. The full company now uses a more compact objective and portrait row at 540–840px wide and 350–459px high. The protected browser check measures room for steering with the training button present and after it disappears.
+
 ## Short drags opened Macar after training
 
 After the last point was spent, the full party could move into the upper part of the stick under a long objective. A short drag opened Macar instead of moving. Keep the compact layout for the assembled company after training. The protected browser check measures clearance with enlarged text, including the upper rim.

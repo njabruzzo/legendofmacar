@@ -1,3 +1,7 @@
+Landscape steering · codex/landscape-steering on 2957cd63 · 2026-12-27 UTC
+
+In the Deep Seam with all four companions awake and the Chapel objective, use 150% mobile text at 640×350 with 59px side and 34px bottom cutouts. Before and after spending the last point, drag from the center and 30px above it. Verify movement without opening Macar. Check that the first awakening and combat still use their own layouts. Next inspect poison warnings during a drag and repeat on hardware.
+
 Steering after training · codex/spent-stick on 6446161b · 2026-12-26 UTC
 
 In the Deep Seam with all four companions awake, zero points and the Chapel objective, test 150% text at 480×280 and 540×250 with 59px side and 34px bottom cutouts. Drag upward from 30px above stick center. Verify movement, no character panel and unchanged Split stone directions during recruitment. Next check the poison warning against the moving thumb on physical phones.
