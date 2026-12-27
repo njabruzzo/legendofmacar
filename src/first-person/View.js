@@ -1403,7 +1403,10 @@
     function billboard(emit,key,o,z,height,width,tone=1,push=0){
       const x=o.x-sn*push,y=o.y+cs*push;
       const a=cs*width*.5,b=sn*width*.5;
-      emit(key,[x-a,y-b,z],[x+a,y+b,z],[x+a,y+b,z+height],[x-a,y-b,z+height],tone);
+      // Shear only the flame tips, keeping all five bases on their wicks.
+      const draft=key==='flame'&&(o.name==='Candelabrum_tall'?candleDraft(g,o):o.draft);
+      const u=draft?x+draft[0]*height*.62:x,v=draft?y+draft[1]*height*.62:y;
+      emit(key,[x-a,y-b,z],[x+a,y+b,z],[u+a,v+b,z+height],[u-a,v-b,z+height],tone);
     }
     function shadow(o,z,r,s){
       const x=o.x,y=o.y;
@@ -1419,13 +1422,6 @@
       }
     }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
-    // Keep each base on its wick and shear only the tips in world space.
-    function flame(o,z,h,w,tone,draft){
-      if(!draft)return card('flame',o,z,h,w,tone);
-      const a=cs*w*.5,b=sn*w*.5,{x,y}=o;
-      const u=x+draft[0]*h*.62,v=y+draft[1]*h*.62;
-      quad('flame',[x-a,y-b,z],[x+a,y+b,z],[u+a,v+b,z+h],[u-a,v-b,z+h],tone);
-    }
     for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){
       const draft=candleDraft(g,a);
       // All five candles share the stand's one light in both renderers.
@@ -1433,7 +1429,7 @@
       for(const [u,v,dz] of candleWicks){
         const x=a.x+u*c-v*s,y=a.y+u*s+v*c;
         const h=.21+.014*Math.sin(t*11+x*5+y*3);
-        flame({x,y},a.z+dz-.045,h,h*.7,[1.3,1.19,.9],draft);
+        card('flame',{x,y,draft},a.z+dz-.045,h,h*.7,[1.3,1.19,.9]);
       }
     }
     const flameScale=a=>chase&&a.wallTorch?torchScale(ahead(a)+chase.distance):1;
@@ -1441,8 +1437,7 @@
       const scale=flameScale(a);
       if(!scale)continue;
       const size=scale*a.h*(1.04+Math.sin(t*13+a.x)*.058);
-      flame(a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02],
-        a.name==='Candelabrum_tall'?candleDraft(g,a):null);
+      card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17*scale);
       // The pair share one charge. Spending it leaves the fire and its light intact.
       if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
