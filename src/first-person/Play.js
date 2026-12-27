@@ -716,12 +716,15 @@
     return wait;
   }
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
-  function guidePrompt(distantKin,nearKin){
+  const candleHint='Move closer to read the flames';
+  function guidePrompt(distantKin,nearKin,distantCandle){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const pin=g.floor.pin!=null?'Compass follows your map pin.':'';
+    const next=pin||'Follow the compass diamond next.';
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
-      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. '+(pin||'Follow the compass diamond next.'):
+      distantCandle?candleHint+'. '+next:
+      nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. '+next:
       pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
     return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
@@ -1172,6 +1175,7 @@
     const usable=interact&&!guarded;
     const sealPrompt=usable&&interact.act==='panel';
     const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
+    const candlePrompt=usable&&interact.act==='candle';
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
@@ -1333,10 +1337,10 @@
       usedProp||searched&&supply?'Supplies already searched':
       supply?'Move closer to search '+supply+(coarse?'\nor use Menu → Search room':' or press F'):
       distantFire?'Move closer to restore a rune':
-      distantCandle?'Move closer to read the flames':
-      // On short phones passive tips can overlap Approach, seal and loot buttons.
+      distantCandle?candleHint:
+      // On short phones passive tips can overlap interaction buttons.
       // The stick still signals sneak, and warnings above take precedence.
-      (check||lootPrompt||sealPrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
+      (check||lootPrompt||sealPrompt||candlePrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
@@ -1348,7 +1352,12 @@
     // Keep an existing guide until release, without reviving a dismissed one.
     if(guideUntil && guideUntil<=g.time && usable && interact.dormant &&
        mouse.promptTap?.button.dataset.cmd==='use' && $('hint').querySelector('.directions'))return;
-    set('hint',guideUntil>g.time?guidePrompt(distantKin,usable&&interact.dormant?interact:null):!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
+    // Let the candle prompt take over at arm’s length without resetting the guide timer.
+    if(guideUntil>g.time){
+      set('hint',candlePrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle));
+      return;
+    }
+    set('hint',!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);
   }
   const traces=[
     '',
