@@ -1,3 +1,7 @@
+Throne Room barrel · codex/altar-barrel-1417 on 1cf26ff4 · 2026-12-27 UTC
+
+With six teeth shattered, face the side of the barrel behind the altar. Search and press Use again. The last fire should survive until Macar turns to strike. Keyboard and simulated touch passed at three angles. Next check physical touch, close altar framing and uninterrupted campaign play. See #1294 for release evidence.
+
 Returned electrum teeth · codex/returned-1416 on d430d80b · 2026-12-27 UTC
 
 In the Throne Room aim at the mouth from two metres. Compare both rows with the Journal before preparation, then strike once and check for six fires. At close range the toolbar can hide the lower row when looking high. Next check physical touch and the complete ending. See #1294 for release evidence.
