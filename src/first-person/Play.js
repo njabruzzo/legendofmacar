@@ -1202,6 +1202,7 @@
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
+      usable&&interact.act==='beam'?prompt('use','E',interact.label,interact.label,'interact beam-knock'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):

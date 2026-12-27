@@ -948,7 +948,7 @@ dialog.speech{width:min(570px,94vw)}
   }
   /* Reserve the portrait row before sizing an interaction. Dig can remain
      available after training. Search tools has its own offset beside the pick. */
-  .touch:not(.battle) #hud #prompt:has(> .dig:only-child),
+  .touch:not(.battle) #hud #prompt:has(> .dig:only-child, > .beam-knock:only-child),
   .touch:not(.battle) #hud:has(.talent,.member:not(.captain,.fallen)) #prompt:has(> button.interact:only-child:not(.tool-search,.awaken)){
     --search-gap:26px;
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
@@ -1367,7 +1367,10 @@ dialog.speech{width:min(570px,94vw)}
       max-width:min(220px,100vw - var(--hud-left) - var(--hud-right) - max(30vw,162px) - 4px);
       padding:0 1px;font-size:10px;line-height:1;letter-spacing:-.25px;word-spacing:-.7px
     }
-    @media (height < 280px){#notice.knock{font-size:9px}}
+    @media (height < 280px){#notice.knock{top:calc(16vh + 22px);font-size:9px}}
+    @media (width < 540px) and (280px <= height < 350px){
+      #notice.knock{font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 192px)}
+    }
     &:has(#hint .directions) #notice.knock{clip-path:inset(50%)}
   }
 }

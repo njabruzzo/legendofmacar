@@ -27,7 +27,7 @@ for(const coarse of [false,true])test('Approach the collapsed entrance before kn
   Object.assign(g.p,{yaw:Math.PI,y:g.area.y+g.area.size-1.5});
   frame(100);
   assert.doesNotMatch(hint.innerHTML,cue);
-  assert.match(prompt.innerHTML,/data-cmd="use".*Knock on the beam/);
+  assert.match(prompt.innerHTML,/beam-knock.*data-cmd="use".*Knock on the beam/);
   use();
   assert.match(g.message,/Two quick knocks/);
   frame(100);
@@ -67,7 +67,7 @@ test('Beam during '+art+' directions, touch='+coarse+', rear='+rear+', pin='+pin
   g.p.y=g.area.y+g.area.size-1.5;
   frame(100);
   assert.doesNotMatch(hint.innerHTML,/directions/);
-  assert.match(prompt.innerHTML,/data-cmd="use".*Knock on the beam/);
+  assert.match(prompt.innerHTML,/beam-knock.*data-cmd="use".*Knock on the beam/);
   act('use');
   assert.equal(g.fx.knock,true);
   assert(g.message.includes('Turn back and awaken '+next+'.'));
