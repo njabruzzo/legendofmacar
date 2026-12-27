@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Short phones with display cutouts
+
+At 480×270 with 59px side insets and a 34px bottom inset the lone Awaken action intercepted taps on the reticle. Enlarged movement text crossed the stick. The action now sits to the right and the hint uses the free space beside the stick.
+
 ## Movement instructions crossed Awaken on short phones
 
 At 540×250 the last seven pixels of the Awaken button covered the movement text. A lone Awaken prompt now leaves one line above the toolbar in short landscape views. The dismissal guide and battle overlays keep their own layout.
