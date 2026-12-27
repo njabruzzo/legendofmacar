@@ -496,13 +496,15 @@ async function checkOpeningMaul(p){
             throw Error('Missing Awaken or movement hint with landscape cutouts');
           const box=button.getBoundingClientRect(),stick=document.querySelector('#stick').getBoundingClientRect();
           const aim=document.querySelector('#reticle').getBoundingClientRect();
-          const overlaps=r=>box.left<r.right&&box.right>r.left&&box.top<r.bottom&&box.bottom>r.top;
+          const bar=document.querySelector('#actions').getBoundingClientRect();
+          const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
           const text=document.createRange();
           text.selectNodeContents(hint);
           const lines=[...text.getClientRects()];
-          if(!aim.width||!stick.width||!lines.length||overlaps(aim)||overlaps(stick)||lines.some(overlaps)||
+          if(!aim.width||!stick.width||!bar.height||!lines.length||overlaps(box,aim)||overlaps(box,stick)||
+              lines.some(line=>overlaps(line,box)||overlaps(line,stick)||overlaps(line,bar))||
               !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
-            throw Error('Crowded Awaken at 480×270 with 150% text '+JSON.stringify({box,aim,stick,lines}));
+            throw Error('Crowded Awaken at 480×270 with 150% text '+JSON.stringify({box,aim,stick,bar,lines}));
         }finally{style.webkitTextSizeAdjust=previous;}
       });
     }finally{
