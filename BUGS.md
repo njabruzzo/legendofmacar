@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Hidden wall clues and open-looking sealed stairs
+
+At 480×280 with enlarged text, searching the barrels in The Widow’s Walk sent the north wall clue below the action bar. Landscape search reports now lead with the wall and preserve the full announcement. The map lists unsearched supplies in visited rooms and offers the same single roll here or a compass marker elsewhere. Stair Chamber on III previously looked identical before and after defeating the Spider Queen. Crossed iron bars and a brass lock now mark sealed descents. Return lifts stay clear.
+
 ## Poison outlasted the chase and the remedy was below the screen
 
 With 150% text and 59/59/34px cutouts, the warning crossed the steering stick and Make camp was below the visible menu at 480×280 and 540×350. Noncombat poison now puts the remaining risk, camp and resume first. The camp preview takes focus before any rest. Graphics retry restores a safe focus target. The protected browser test checks warning bounds. In Ruby Den, the two actions stay to the right of Track through poison expiry at 480×280. Check very narrow screens under 480px separately.
