@@ -23,6 +23,7 @@
   const openingAimMeshes=new WeakMap();
   const openingRubbleMeshes=new WeakMap();
   const openingRubbleRays=new WeakMap();
+  const openingRockMeshBounds=new WeakMap();
   const blockedKinAim=Symbol('blocked opening kin aim');
   // A kin-only veto must not hide a reachable candle in front of the
   // obstructing geometry. Intersect its authored prop bounds with the
@@ -252,6 +253,14 @@
         out.model('Rock4',rock.p,rock.z,rock.r,rock.yaw);
         rock.meshes=out.finish();
       }
+      // The conservative sphere includes empty space. Reuse actual mesh bounds
+      // to avoid retracing those empty regions on subsequent camera turns.
+      let bounds=openingRockMeshBounds.get(rock.meshes);
+      if(bounds===undefined){
+        bounds=settledMeshBounds(rock.meshes);
+        openingRockMeshBounds.set(rock.meshes,bounds);
+      }
+      if(missesSettledBounds(bounds,eye.x,eye.y,z,dx,dy,dz))continue;
       for(const part of rock.meshes)depth=Math.min(depth,rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
     }
     return depth;

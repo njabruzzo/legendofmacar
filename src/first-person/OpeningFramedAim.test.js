@@ -1063,3 +1063,33 @@ test('Opening rock bounds reuse immutable model radius across expeditions',()=>{
     assert.equal(reads,first,'returning to the original model must reuse its radius');
   }finally{models.Rock4=original;}
 });
+
+test('Warm bounded rubble misses inside the sphere skip settled triangle reads',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let reads=0;
+  const raw=new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ]);
+  const data=new Proxy(raw,{get(target,key){
+    if(key!=='length')reads++;
+    return target[key];
+  }});
+  const rock={p:{x:0,y:-1.6},z:.3,r2:4,meshes:[{data}]};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    stone.kinRubbleBounds=()=>[rock];
+    assert.equal(typeof aim(),'symbol');
+    reads=0;
+    for(let i=0;i<32;i++){
+      g.p.yaw=.35+i*.01;
+      assert.equal(aim(),null);
+    }
+    assert.equal(reads,0,'changed sphere-only misses should not read triangles');
+    g.p.yaw=0;
+    assert.equal(typeof aim(),'symbol');
+    assert(reads>0,'a genuine re-aim must trace the mesh');
+  }finally{stone.kinRubbleBounds=bounds;}
+});
