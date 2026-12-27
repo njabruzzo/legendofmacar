@@ -1106,6 +1106,15 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* The movement pad follows the thumb, which can start anywhere in the left 41%. */
+@media (orientation:landscape) and (460px <= width <= 840px) and (250px <= height <= 380px){
+  .touch:not(.battle) #hint.movement-tip{
+    left:calc(50% + 13px);right:var(--hud-right);width:auto;transform:none;
+    bottom:calc(var(--action-bottom) + var(--tile) + 24px);
+    text-align:right;white-space:normal;line-height:1.02;font-size:9px;letter-spacing:-.35px
+  }
+}
+
 /* Short landscape screens still need a line between Awaken and the toolbar. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
   /* Keep the timed directions and Awaken independently tappable. */

@@ -1,3 +1,7 @@
+Movement tips · codex/movement-tip-1426 on fd3c0281 · 2026-12-27 UTC
+
+Wake Pordum, close the speech and dismiss directions. Check all three tips with the stick at rest and held near the middle of the screen in both cameras. Turn toward an available action and back. Next check physical touch devices and enlarged text in other aspect ratios.
+
 West vault · codex/vault-guide-1425 on a39b29ce · 2026-12-27 UTC
 
 After Pordum awakens, search the entrance and press the west seal. Wait for the stone to slide, then loot the vault. Check the left edge of both buttons and the return of the guide after the loot report. Next check physical touch and later floors with two starmetal.
