@@ -35,29 +35,41 @@ for(const style of ['Painted','Hybrid'])test(style+' hellhound flares on both si
     env.MacarView.render(view,quiet,style);
     return batches;
   }
-  assert.equal(draw().glare,undefined);
+  function unlit(foe){
+    const frame=draw(foe);
+    for(const key of ['glare','flame'])assert.equal(frame[key],undefined,key+' on '+foe.key+' '+foe.attack);
+  }
+  unlit(m);
   m.cd=0;
   for(let i=0;i<90&&!m.wind;i++)g.think(m,1/60);
   assert.equal(m.attack,'Pounce');
   assert.equal(m.wind,.52);
   const floor=g.world.floorAt(m.x,m.y);
-  for(const quiet of [true,false])for(const wind of [m.duration,.16]){
+  function flares(wind,quiet){
     const frame=draw({...m,wind},quiet);
     assert.ok(frame[style==='Painted'?'hound':'pelt']);
-    // Each glare card is six vertices of eight floats. The camera faces north.
-    const {glare}=frame;
+    // Each card is six vertices of eight floats. The camera faces north.
+    const {glare,flame}=frame;
     assert.equal(glare?.length,2*6*8);
+    assert.equal(flame?.length,2*6*8);
     const sides=[];
     for(const i of [0,6*8]){
       const x=(glare[i]+glare[i+16])/2,z=(glare[i+2]+glare[i+18])/2;
-      sides.push(Math.sign(x-m.x));
+      const side=Math.sign(x-m.x);
+      sides.push(side);
+      assert.ok(Math.abs(flame[i]-x)<.15*m.size,'flame starts inside its glow');
+      assert.ok(flame[i+18]>flame[i+2]&&side*(flame[i+16]-flame[i])>0,'tip rises outward');
       assert.ok(z>floor+.4*m.size&&z<floor+1.1*m.size,'beside the upper body');
     }
     assert.deepEqual(sides.sort(),[-1,1]);
+    return {glare:glare.slice(),flame:flame.slice()};
   }
+  assert.deepEqual(flares(m.duration,true),flares(.16,true));
+  const span=({glare})=>Math.abs(glare[48]-glare[0]);
+  assert.ok(span(flares(m.duration,false))>span(flares(.16,false)),'embers draw inward');
   // Reduced motion suppresses the separate impact flash during recovery.
   for(const changed of [{wind:0,recovery:.46},{attack:'Sweep'},{casting:true},
     {key:'wolf',art:'wolf'},{hp:0},{hp:0,fallenAt:0}]){
-    assert.equal(draw({...m,...changed}).glare,undefined,JSON.stringify(changed));
+    unlit({...m,...changed});
   }
 });
