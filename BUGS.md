@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Hell Hound Pounce behind the combat HUD
+
+Track and Block can cover the hound’s face on short screens. A pair of embers now frames the wind-up. Check the left tip near Track at point-blank range on hardware.
+
 ## Candlelight pointed nowhere
 
 The clue described a lean, but every candle burned straight. In the current hall all five tips now follow the first passage to the nearest available rune, or the local brazier pair. Each wick stays anchored. Check upright flames after the last charge.

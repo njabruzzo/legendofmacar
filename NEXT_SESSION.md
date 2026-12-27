@@ -1,3 +1,7 @@
+Hell Hound Pounce · codex/hound-1414 on 658d58af · 2026-12-27 UTC
+
+In IX Forge Watch and VI Hound Court track a hound from about two metres. The two embers draw inward during Pounce and vanish on release. Reduced motion keeps the cue steady. Compare Painted and Hybrid with enlarged text, then check ordinary wolves for stray effects. Next verify near-contact visibility on hardware. See #1294 for release evidence.
+
 Candle direction · codex/candle-lean-1413 on 13ff3fb0 · 2026-12-27 UTC
 
 At The Deep Seam stand west-facing beside the tall candles. Read the flames with another pin set. The first passage stays north for rooms 6, 16 and 15. After all three charges are spent, the wicks return upright. Verify local braziers in II room 23 and the transition during movement on hardware. See #1294 for release checks.
