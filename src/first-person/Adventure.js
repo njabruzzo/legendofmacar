@@ -635,9 +635,11 @@
       const fendur=s.party[2];
       const d=this.roll(20),bonus=fendur.up&&fendur.hp>0?5:2;
       this.fx.die=d;
-      if(d+bonus>=11){
-        b.potion++;b.rations++;b.gp+=5+s.n;b.resin++;b.barley++;
-        this.say('Search · '+d+' + '+bonus+' vs 11. Cache · Potion, rations, barley, resin and '+(5+s.n)+' gold.');
+      const gold=d+bonus>=11?5+s.n:0;
+      this.fx.search={bonus,gold};
+      if(gold){
+        b.potion++;b.rations++;b.gp+=gold;b.resin++;b.barley++;
+        this.say('Search · '+d+' + '+bonus+' vs 11. Cache · Potion, rations, barley, resin and '+gold+' gold.');
       } else {
         b.timber++;this.say('Search · '+d+' + '+bonus+' vs 11. Just a length of sound timber.');
       }
