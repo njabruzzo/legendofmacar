@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pordum’s directions on short screens
+
+With 150% text at 460×250 and 59/59/34 px insets, the directions started 24 px above the screen and covered Awaken Fendur. Keep both controls independently tappable while the guide is visible. The browser regression stages Fendur nearby before closing speech.
+
 ## Short phones with display cutouts
 
 At 480×270 with 59px side insets and a 34px bottom inset the lone Awaken action intercepted taps on the reticle. Enlarged movement text crossed the stick. The action now sits to the right and the hint uses the free space beside the stick.
