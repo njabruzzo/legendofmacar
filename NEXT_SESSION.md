@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Electrum teeth · codex/electrum-bearing on 719eb18f
+
+In Stone Hall on VII, open the map before and after clearing the defenders. Follow the bearing, take the tooth and check that the note disappears. On I, check that the note waits for the crown choice. On VI, verify the seal clue remains readable alongside it on a narrow phone.
+
 Vein Cut · codex/vein-cut-bearing on 1e07e7bf
 
 On VII, pin Vein Cut and walk in. The map should point to the seam after the pin clears, even after a barrel search. Turn and check the relative direction. Mine once, reload and confirm the note stays gone. Check on a narrow phone with enlarged text.
