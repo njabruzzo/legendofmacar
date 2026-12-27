@@ -1,0 +1,66 @@
+'use strict';
+// Run with the same CHROME and puppeteer-core as protected-assets-render-smoke.js.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const puppeteer=require('puppeteer-core');
+const boot=require('../first-person/PlayHarness');
+const root=path.resolve(__dirname,'../..');
+
+async function check(page,width,height,key,name,compact){
+  await page.setViewport({width,height,isMobile:true,hasTouch:true});
+  const {game:g,elements,frame,listeners}=await boot({coarse:true});
+  g.mobs=[];
+  g.spawn(0,['orc'],false);
+  const foe=g.mobs[0];
+  Object.assign(foe,{key,name,x:g.p.x,y:g.p.y-2,hp:53,max:72,ac:17,mode:'chase',cd:5});
+  g.s.combat={round:0};
+  for(const locked of [false,true]){
+    if(locked)listeners.keydown({key:'z',preventDefault(){}});
+    frame(40);
+    const result=await page.evaluate(({classes,markup})=>{
+      const $=s=>document.querySelector(s);
+      $('#game').className=classes;
+      for(const [id,html] of markup)$('#'+id).innerHTML=html;
+      const button=$('#focus [data-cmd="lock"]'),b=button.getBoundingClientRect();
+      const rect=s=>$(s).getBoundingClientRect();
+      const stats=[...document.querySelectorAll('#focus .numbers span')];
+      const readable=[$('#focus h2'),$('#focus .hp'),...stats,button].every(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height&&r.width&&r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
+          el.scrollWidth<=el.clientWidth&&getComputedStyle(el).visibility==='visible';
+      });
+      return {name:$('#focus h2').textContent,stats:stats.map(el=>el.textContent.trim()),readable,
+        pressed:button.getAttribute('aria-pressed'),button:button.textContent,
+        reachable:button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),
+        stacked:stats[0].getBoundingClientRect().bottom<=stats[1].getBoundingClientRect().top,
+        alongside:rect('#focus .numbers').right<=b.left&&b.top<rect('#focus .numbers').bottom,
+        clear:b.bottom<rect('#reticle').top};
+    },{classes:elements.game.className,markup:['place','focus','party','tools','actions','quest','compass']
+      .map(id=>[id,elements[id].innerHTML])});
+    const label=width+'×'+height+' '+name+' '+result.button;
+    assert.equal(result.name,name,label);
+    assert.deepEqual(result.stats,['53 / 72 HP','AC 17 · 2.0 m'],label);
+    assert.equal(result.pressed,String(locked),label);
+    assert.match(result.button,locked?/Release/:/Track/,label);
+    assert(result.reachable&&result.readable&&result.clear,label+' must be readable, tappable and above the reticle');
+    assert.equal(result.stacked,compact,label+' stat layout');
+    if(compact)assert(result.alongside,label+' must sit beside the stats');
+  }
+}
+
+(async()=>{
+  const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage();
+    await page.setViewport({width:460,height:270,isMobile:true,hasTouch:true});
+    // Load the HUD shell without starting the renderer or downloading game assets.
+    const shell=fs.readFileSync(path.join(root,'first-person.html'),'utf8').split('<script')[0];
+    await page.setContent(shell);
+    await page.addStyleTag({path:path.join(root,'src/first-person/screen.css')});
+    await page.evaluate(()=>document.querySelector('#loading').hidden=true);
+    for(const [w,h] of [[460,270],[568,320],[390,844]])await check(page,w,h,'goblinBoss','Goblin chief bodyguard',w>h);
+    await check(page,568,320,'firegiant','Fire giant',false);
+    await check(page,568,320,'drowMatron','Drow Matron',false);
+    console.log('PASS Track and Release on short landscapes, bosses and portrait');
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
