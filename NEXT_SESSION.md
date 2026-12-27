@@ -1,3 +1,7 @@
+Spent braziers · codex/bowl-1415 on c97780e8 · 2026-12-27 UTC
+
+In IX Forge Watch and X Outer Guard, clear the room and look down at the right bowl from beside the plate. Draw a rune. Wait half a second and press Use again without turning. Expect “Rune already drawn.” and no roll. Turn to the plate and verify Disarm. Next check the same input on hardware and recheck the Chief’s opening selection after integration. See #1294 for evidence.
+
 Hell Hound Pounce · codex/hound-1414 on 658d58af · 2026-12-27 UTC
 
 In IX Forge Watch and VI Hound Court track a hound from about two metres. The two embers draw inward during Pounce and vanish on release. Reduced motion keeps the cue steady. Compare Painted and Hybrid with enlarged text, then check ordinary wolves for stray effects. Next verify near-contact visibility on hardware. See #1294 for release evidence.

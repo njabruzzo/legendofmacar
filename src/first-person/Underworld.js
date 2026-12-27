@@ -1785,11 +1785,11 @@
         z>=.43&&z<=.55&&Math.abs(x-(.283+.55*(z-.48)))<=.02||
         x>=.30&&x<=.37&&z>=.55&&z<=.61;
     }
-    aimedAtBowl(fire,offset){
+    aimedAtBowl(fire,offset,base=1.01){
       const d=dist(this.p,fire);
       if(d*Math.sin(offset)>fire.r)return false;
       const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
-      return z>=1.01&&z<=1.8;
+      return z>=base&&z<=1.8;
     }
     aimedAtSolid(item,offset,radius,top){
       // Test the full depth of the rendered object, including the near
@@ -2062,6 +2062,15 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
+      // Keep a downward look into a spent bowl from selecting a plate
+      // beside or behind Macar. Level aim still offers the Disarm shortcut.
+      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&
+          !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
+        const bowl=this.facingBrazier();
+        // Only the coals and flame count here. Aim below the coal bed
+        // (1.18 in Stonework) still allows the nearby plate.
+        if(bowl&&error(bowl)<.15&&this.aimedAtBowl(bowl,error(bowl),1.18))return null;
+      }
       // Repeating Search into a spent barrel must not disarm a nearby plate.
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&
