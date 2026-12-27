@@ -1,5 +1,7 @@
 # Current development state
 
+MapStairBearing on codex/stair-room-bearing adds distance and direction to the current room’s stair entry while keeping the seal requirement visible. Check both states on a narrow phone with enlarged text.
+
 27 December · The map names a visited room with an unfinished dig and shows the next action and progress. It uses the existing dig stage and room pin. Searching tools does not clear the reminder. MapExcavation covers touch and desktop after reload.
 
 21 December · KinStrideWindow on codex/kin-recovery-stride compares whole and split recovery frames for all four brothers. Check the first stride toward a new combat station after a bash. SlamPivot deployed via Pages 50903499341.
