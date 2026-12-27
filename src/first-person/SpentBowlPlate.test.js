@@ -2,9 +2,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
-const {bearing,dist}=require('./Underworld');
+const book=require('../campaign/maps/campaign-levels.json');
+const {Expedition,bearing,dist}=require('./Underworld');
 
-for(const [floor,ix,x,y] of [[9,6,.85,19.69],[10,5,.81,20.51]]){
+for(const [floor,ix,x,y] of [[6,5,32.55,36.14],[9,6,.85,19.69],[10,5,.81,20.51]]){
   function drawRune(){
     const g=fresh(482);
     for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
@@ -33,6 +34,15 @@ for(const [floor,ix,x,y] of [[9,6,.85,19.69],[10,5,.81,20.51]]){
     assert.equal(g.s.focus,2);
     assert.equal(g.nearby(),null);
     assert.match(g.message,/Rune already drawn/);
+  });
+
+  test('Floor '+floor+' · reloading a spent bowl keeps Use off the plate',()=>{
+    const saved=JSON.parse(JSON.stringify(drawRune().s));
+    const g=new Expedition(book,saved,()=>.5);
+    g.command('use');
+    assert.match(g.message,/Rune already drawn/);
+    assert(!g.floor.traps[ix]);
+    assert.equal(g.s.focus,2);
   });
 
   for(const level of [true,false])test('Floor '+floor+' · Disarm after drawing a rune by '+
