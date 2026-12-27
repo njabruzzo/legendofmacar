@@ -1097,7 +1097,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Short landscape screens still need a line between Awaken and the toolbar. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
-  .touch:not(.battle) #prompt:has(> .awaken:only-child):has(~ #hint:not(:empty):not(:has(*))){
+  .touch:not(.battle) #prompt:has(> .awaken:only-child):has(~ #hint:not(:empty)):not(:has(~ #hint *)){
     --search-gap:44px
   }
 }
