@@ -946,9 +946,11 @@ dialog.speech{width:min(570px,94vw)}
     #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
     .talent{min-height:24px;padding:0;letter-spacing:-.3px}
   }
-  /* Reserve the portrait row before sizing an interaction. Dig can remain
+  /* Keep seal and loot clear of Macar’s breath bar even before recruitment.
+     Reserve the portrait row before sizing an interaction. Dig can remain
      available after training. Search tools has its own offset beside the pick. */
-  .touch:not(.battle) #hud #prompt:has(> .dig:only-child),
+  .touch:not(.battle) #hud #prompt:has(> .dig:only-child, > .beam-knock:only-child),
+  .touch:not(.battle) #hud:has(#party .breath) #prompt:has(> :is(.seal,.loot-search):only-child),
   .touch:not(.battle) #hud:has(.talent,.member:not(.captain,.fallen)) #prompt:has(> button.interact:only-child:not(.tool-search,.awaken)){
     --search-gap:26px;
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
@@ -958,6 +960,7 @@ dialog.speech{width:min(570px,94vw)}
       font-size:12px;min-height:44px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
     }
     > .interact::before,> .interact::after{display:none}
+    @media (height < 280px){> .seal:only-child{font-size:10px}}
   }
   @media (width < 540px){
     .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
@@ -1096,7 +1099,8 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 @media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 350px){
-  .touch:not(.battle) #hint.spent-supply{
+  .touch:not(.battle) #hud #hint.beam-approach{text-align:right;font-size:9px;letter-spacing:-.35px}
+  .touch:not(.battle) #hint:is(.spent-supply,.beam-approach){
     left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
     bottom:calc(var(--action-bottom) + var(--tile) + 24px);font-size:10px;letter-spacing:0
   }
@@ -1355,6 +1359,34 @@ dialog.speech{width:min(570px,94vw)}
       }
       #prompt > .interact:only-child{font-size:12px;line-height:1;padding:0 6px;min-height:44px;letter-spacing:0}
     }
+  }
+}
+
+/* Keep the reply between the bearing and the next action. */
+#notice .vault-items{display:none}
+@media (orientation:landscape) and (460px <= width <= 840px) and (250px <= height <= 580px){
+  #game.touch:not(.battle) #hud:is(
+    :has(#notice:is(.knock,.vault-report):not([hidden])),
+    :has(#prompt > .seal:only-child):has(#notice.arrival:not([hidden]))
+  ){
+    #compass .bearing{margin-right:calc(var(--hud-right) - var(--dial-right));font-size:9.5px;word-spacing:-.7px;line-height:1}
+    #notice{
+      top:max(70px,16vh + 23px);right:var(--hud-right);
+      max-width:min(220px,100vw - var(--hud-left) - var(--hud-right) - max(30vw,162px) - 4px);
+      padding:0 1px;font-size:10px;line-height:1;letter-spacing:-.25px;word-spacing:-.7px
+    }
+    @media (height < 280px){#notice{top:62px;font-size:9px}}
+    @media (width < 540px) and (280px <= height < 350px){
+      #notice{top:70px;font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 198px)}
+    }
+    &:has(#notice.vault-report:not([hidden])){
+      #hint .directions{display:none}
+      #notice:has(.vault-items) > span:first-child{
+        position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
+      }
+      #notice .vault-items{display:block}
+    }
+    &:has(#hint .directions) #notice.knock{clip-path:inset(50%)}
   }
 }
 

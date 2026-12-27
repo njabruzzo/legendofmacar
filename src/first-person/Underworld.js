@@ -213,22 +213,23 @@
       (typeof stone?.batches==='function'?kinRubbleBounds:null);
     if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
+    const batches=stone.batches,model=root.MacarModels.Rock4;
     const ray=openingRubbleRays.get(bodies);
-    if(ray&&ray.stone===stone&&ray.build===build&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+    if(ray&&ray.stone===stone&&ray.build===build&&ray.batches===batches&&ray.model===model&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
         ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
-    const depth=traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz);
+    const depth=traceOpeningRubbleDepth(stone,build,batches,model,bodies,eye,z,dx,dy,dz);
     // Reuse the single ray record during turns; only the depth changes.
-    if(ray){ray.stone=stone;ray.build=build;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
-    else openingRubbleRays.set(bodies,{stone,build,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    if(ray){ray.stone=stone;ray.build=build;ray.batches=batches;ray.model=model;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
+    else openingRubbleRays.set(bodies,{stone,build,batches,model,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
     return depth;
   }
-  function traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz){
+  function traceOpeningRubbleDepth(stone,build,batches,model,bodies,eye,z,dx,dy,dz){
     // Keep cached batch representations paired with their producing renderer and helper.
     let cached=openingRubbleMeshes.get(bodies);
-    if(!cached||cached.stone!==stone||cached.build!==build){
+    if(!cached||cached.stone!==stone||cached.build!==build||cached.batches!==batches||cached.model!==model){
       const parts=build.call(stone,bodies);
       const legacy=build!==stone.kinRubbleBounds&&build!==kinRubbleBounds;
-      cached={stone,build,parts,bounds:legacy?settledMeshBounds(parts):null};
+      cached={stone,build,batches,model,parts,bounds:legacy?settledMeshBounds(parts):null};
       openingRubbleMeshes.set(bodies,cached);
     }
     // Preserve the previous helper for mixed-version cached clients.
@@ -2897,7 +2898,7 @@
           this.say('Buried cache · '+gold+' gold and 1 ironstone.');
         }else this.message=stage===1?'Loose stones shift beneath the dirt.':'A buried chest comes into view.';
       }else if(item.act==='panel'){
-        f.open[ix]=true;this.fx.loot=true;this.gate=this.area;this.timers.gate=.82;
+        f.open[ix]=true;this.fx.loot=true;this.fx.sealOpened=true;this.gate=this.area;this.timers.gate=.82;
         this.say('The seal sinks into the wall. A hidden vault opens.');this.xp(120);
       }else if(item.act==='vault'){
         f.vaults[ix]=true;this.treasure(true);this.xp(150);

@@ -590,11 +590,12 @@
   let resumeHold=0;
   let lastSafe,tickAt=0,autosave=0,lastHUD=0,turn=null,thumb=null,lastStep=0,attackPointer,blockPointer;
   let manualLook=false,ignoreUnlock=false,relock=false,blockButton=2;
+  const beamHint='Move closer to knock on the beam';
   const spentHint='Supplies already searched';
   function set(id,value){
     if(visible[id]!==value){
       visible[id]=value;
-      if(id==='hint')$('hint').className=value===spentHint?'spent-supply':'';
+      if(id==='hint')$('hint').className=value===spentHint?'spent-supply':value===beamHint?'beam-approach':'';
       html(id,value);
     }
   }
@@ -691,11 +692,19 @@
     shieldNotice=plain&&!!fx.magic&&t===kin[3].power+' · Enemy attacks blocked.';
     clearTimeout(noticeTimer);
     el.hidden=!t;
-    el.className=t===opening||fx.arrival?'arrival':fx.rescue?'rescue':'';
+    el.className=t===opening||fx.arrival?'arrival':fx.rescue?'rescue':fx.knock?'knock':'';
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
     el.innerHTML=markup(t);
+    if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
+      el.className='vault-report';
+      if(fx.vaultLoot){
+        const {gp,metal}=fx.vaultLoot;
+        el.innerHTML+='<span class="vault-items" aria-hidden="true">Vault · '+gp+' gold · '+metal+
+          ' starmetal<br>Potion · Rations · Resin<br>2 barley · Ironstone · Timber</span>';
+      }
+    }
     if(fx.search&&coarse&&t===g.message){
       const {bonus,gold}=fx.search,wall=draughtWall(g.area);
       // Keep the full report available to assistive technology at every size.
@@ -723,7 +732,7 @@
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
   const shortLandscape=()=>coarse&&globalThis.innerHeight<350&&globalThis.innerWidth<640&&globalThis.innerWidth>globalThis.innerHeight;
-  function guidePrompt(distantKin,nearKin,distantCandle,supplyHint){
+  function guidePrompt(distantKin,nearKin,distantCandle,approachHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
     const pin=g.floor.pin!=null?'Compass follows your map pin.':'';
@@ -731,7 +740,7 @@
     const route=distantKin?'Move closer to '+kin.find(k=>k.key===distantKin.act).name+'.':
       distantCandle?candleHint+'. '+next:
       nearKin?kin.find(k=>k.key===nearKin.act).name+' is within reach. '+next:
-      supplyHint?supplyHint+'.'+(shortLandscape()?'':' '+next):
+      approachHint?approachHint+'.'+(shortLandscape()?'':' '+next):
       pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
     return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
@@ -1183,7 +1192,7 @@
     const usable=interact&&!guarded;
     const sealPrompt=usable&&interact.act==='panel';
     const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
-    const candlePrompt=usable&&interact.act==='candle';
+    const directPrompt=usable&&(interact.act==='candle'||interact.act==='beam');
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.
@@ -1201,6 +1210,7 @@
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
+      usable&&interact.act==='beam'?prompt('use','E',interact.label,interact.label,'interact beam-knock'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
@@ -1328,7 +1338,7 @@
       blocked==='eggs'?'Nest guarded · Clear the hall':
       blocked==='pixie'?'Pixie trapped · Clear the hall':
       blocked==='ore'&&landmark?'Seam guarded · Clear the hall':
-      landmark==='beam'?'Move closer to knock on the beam':
+      landmark==='beam'?beamHint:
       landmark==='hourglass'?'Move closer to read the hourglass':
       landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
       landmark==='smash'?'Move closer to the prepared altar':
@@ -1350,7 +1360,7 @@
       distantCandle?candleHint:
       // On short phones passive tips can overlap interaction buttons.
       // The stick still signals sneak, and warnings above take precedence.
-      (check||lootPrompt||sealPrompt||candlePrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
+      (check||lootPrompt||sealPrompt||directPrompt)&&coarse&&globalThis.innerHeight<=380&&globalThis.innerWidth>globalThis.innerHeight?'':
       g.sneak?'Moving quietly':
       // Leave the contact pose clear of passive controls on short landscape screens.
       t.swing>0&&g.swingKind==='maul'&&globalThis.innerHeight<=580&&globalThis.innerWidth>globalThis.innerHeight?'':
@@ -1365,8 +1375,8 @@
     // Keep the timer running while a prop prompt or spent barrel needs the space.
     const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
     if(guideUntil>g.time&&!spentSupply){
-      const supplyPrompt=usable&&(interact.act==='barrel'||interact.act==='tools');
-      set('hint',candlePrompt||supplyPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,supplyHint));
+      const toolPrompt=usable&&interact.act==='tools';
+      set('hint',directPrompt||toolPrompt||sealPrompt||lootPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,distantCandle,landmark==='beam'?beamHint:supplyHint));
       return;
     }
     set('hint',!urgentGuard&&g.kinCue&&g.kinCue.until>g.time?g.kinCue.caption:hintLine);

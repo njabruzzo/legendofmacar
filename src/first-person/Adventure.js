@@ -623,6 +623,7 @@
       b.gp+=gp;b.rations++;b.potion++;b.resin++;b.barley+=2;b.ironstone++;b.timber++;
       const metal=(this.s.n>=2?1:0)+(vault?1:0);
       if(metal)b.starmetal+=metal;
+      if(vault)this.fx.vaultLoot={gp,metal};
       const source=vault?'Vault looted':'Chest opened';
       this.say(source+' · '+gp+' gold, '+(metal?metal+'\u00a0starmetal, ':'')+
         'a potion, rations, resin, 2 barley, ironstone and timber.');

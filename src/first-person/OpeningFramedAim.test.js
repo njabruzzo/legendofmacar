@@ -1187,3 +1187,32 @@ test('Settled kin cache follows renderer identity and draw replacement',()=>{
     check(present,'pordoom');
   }finally{globalThis.MacarFigures=original;}
 });
+
+
+test('Opening bounded rubble cache follows batch and rock model replacement',()=>{
+  const {Expedition}=require('./Underworld');
+  const original=globalThis.MacarStone,models=globalThis.MacarModels;
+  const parts=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ])}];
+  let builds=0;
+  const stone={...original,kinRubbleBounds:()=>{builds++;return [{p:{x:0,y:-1.6},z:.3,r2:4,r:1,yaw:0}];}};
+  const full=()=>({model(){},finish:()=>globalThis.MacarModels.Rock4===models.Rock4?parts:[]});
+  const empty=()=>({model(){},finish:()=>[]});
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  function check(expected,count){
+    assert.equal(typeof aim()==='symbol',expected);
+    assert.equal(typeof aim()==='symbol',expected);
+    assert.equal(builds,count);
+  }
+  try{
+    globalThis.MacarStone=stone;
+    stone.batches=full;check(true,1);
+    stone.batches=empty;check(false,2);
+    stone.batches=full;check(true,3);
+    globalThis.MacarModels={...models,Rock4:models.Rock4.slice()};check(false,4);
+    globalThis.MacarModels=models;check(true,5);
+  }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
+});
