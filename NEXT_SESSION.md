@@ -1,3 +1,7 @@
+Compact combat · codex/compact-combat on 8c2f2d14 · 2026-12-27 UTC
+
+Check VIII’s Eye Tyrant and II’s goblin shaman at 480×280 with enlarged text. Tap the centre, then Track and Release. Verify both the Slam warning and the Eye’s suppression hint. Look down at the Fire Beetle in The Chimney to see its paired glands light before Pounce. Next test these approaches on hardware, particularly when the beetle closes below the action bar. Release evidence on #1294.
+
 Return lift approach · codex/return-crest on ec87d29f · 2026-12-27 UTC
 
 Walk south from Four Way toward Goblin Warrens. When the room pin clears, look for a turquoise crest. In Lifts and stairs check the distance and facing cue. Repeat from the offset arrivals on VI and IX and the Stair Chamber on X. Check visibility on physical hardware. Next compare the lift and stair silhouettes in a moving approach and review distinctive creature encounters outside ordinary orc melee.
