@@ -1245,8 +1245,8 @@ async function checkTouchTraining(p){
           });
         }
         // A short drag on the upper-right rim used to activate the answering stone.
-        for(const height of [350,390]){
-          await p.setViewport({...original,width:540,height,deviceScaleFactor:1});
+        for(const [width,height] of [[480,280],[540,250],[540,350],[540,390]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(()=>{
             const game=document.querySelector('#game'),original=game.className;
             const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];

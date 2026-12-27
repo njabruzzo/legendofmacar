@@ -2,7 +2,7 @@
 
 ## Poison outlasted the chase and the remedy was below the screen
 
-With 150% text and 59/59/34px cutouts, the warning crossed the steering stick and Make camp was below the visible menu at 480×280 and 540×350. Noncombat poison now puts the remaining risk, camp and resume first. The camp preview takes focus before any rest. Graphics retry restores a safe focus target. The protected browser test checks warning bounds. Check very narrow screens under 480px separately.
+With 150% text and 59/59/34px cutouts, the warning crossed the steering stick and Make camp was below the visible menu at 480×280 and 540×350. Noncombat poison now puts the remaining risk, camp and resume first. The camp preview takes focus before any rest. Graphics retry restores a safe focus target. The protected browser test checks warning bounds. In Ruby Den, the two actions stay to the right of Track through poison expiry at 480×280. Check very narrow screens under 480px separately.
 
 ## A steering drag sounded the Broken pillar
 
