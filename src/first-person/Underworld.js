@@ -2251,10 +2251,11 @@
       const closerAim=(diff,score,d,other)=>diff+1e-9<score||
         (Math.abs(diff-score)<=1e-9&&d<dist(p,other));
       let beyondAngle=Infinity,distant=null,direct=null,aimedPlate=null;
-      let visibleDistantKin=null;
+      let visibleDistantKin=null,hasDormantKin=false;
       let best=null,score=Infinity;
       for(const item of this.items){
         if(item.ix!==this.s.ix||item.spent||item.act==='dug'||item.act==='vault'&&this.timers.gate>.28)continue;
+        if(item.dormant)hasDormantKin=true;
         const d=dist(p,item);
         const reach=item.dormant?kinAwakeningReach:item.act==='panel'?2.4:useReach;
         if(d>reach&&!item.dormant)continue;
@@ -2281,8 +2282,10 @@
       }
       // Respect a precise opening body aim before the legacy centre assist.
       // A distant brother must still require an approach from Macar's position.
-      if(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
-          Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle)){
+      // Once the last brother is awake, kin-only occlusion must not veto
+      // other interactions or trace rubble on every HUD query.
+      if(hasDormantKin&&(!best||best.dormant||((best.act==='panel'||best.act==='vault')&&
+          Math.abs(angle(bearing(p,best)-p.yaw))>=useAngle))){
         const competingDistant=!!(best?.dormant&&distant&&beyondAngle<.075&&
           Math.abs(score-beyondAngle)<.02);
         const aimedKin=this.openingKinAim(best?.dormant?best:null,competingDistant);

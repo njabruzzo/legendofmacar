@@ -1247,3 +1247,42 @@ test('Opening rubble cache follows independent vertex and face buffer replacemen
     model[1]=vertices;check(true,5);
   }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
 });
+
+
+test('Opening kin-only aim stops when no unawakened brother remains in this room',()=>{
+  const {Expedition}=require('./Underworld');
+  const candle={act:'candle'};
+  for(const [items,expected] of [
+    [[],0],
+    [[{x:0,y:10,ix:0,dormant:true,spent:true}],0],
+    [[{x:0,y:10,ix:1,dormant:true}],0],
+    [[{x:0,y:10,ix:0,dormant:true}],1]
+  ]){
+    let calls=0;
+    const g={p:{x:0,y:0,yaw:0,pitch:-.1},s:{ix:0,n:1,focus:null},
+      items,area:{props:[]},floor:{searched:[0]},world:{clear:()=>true},timers:{},
+      openingKinAim(){calls++;return null;},hostile:()=>false,bonesInReach:()=>null,
+      candleInReach:()=>candle,crystalInReach:()=>null};
+    assert.equal(Expedition.prototype.nearby.call(g),candle);
+    assert.equal(calls,expected);
+  }
+});
+
+test('A fully awakened party no longer needs entrance kin geometry in either camera',()=>{
+  const g=fresh();
+  for(const member of g.s.party.slice(1))member.up=true;
+  g.refresh();
+  assert(!g.items.some(item=>item.ix===g.s.ix&&item.dormant&&!item.spent));
+  const aim=g.openingKinAim;
+  let calls=0;
+  g.openingKinAim=function(...args){calls++;return aim.apply(this,args);};
+  g.openingView=true;
+  for(const rear of [false,true]){
+    g.behindMacar=rear;
+    for(const [yaw,pitch] of [[-.43,.075],[.12,-.06],[.39,-.02],[Math.PI,-.15]]){
+      g.face(yaw-g.p.yaw,pitch-g.p.pitch);
+      g.nearby();
+    }
+  }
+  assert.equal(calls,0);
+});

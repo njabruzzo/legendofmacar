@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## West crystal during first awakening directions
+
+The guide could absorb a tap on Sound the stone in the Cave-In. The opening crystal now takes priority while in reach. Turning away restores unexpired directions. StoneGuide checks both cameras, map pins, touch and keyboard through the crystal story. Other floors keep their sneak hints.
+
 ## Cave-In dig during first awakening directions
 
 Directions intercepted the left side of all three dig buttons. The guide now yields while the player digs. Compact touch screens show progress and the cache receipt above the controls. At 540×350 and 480×380, check that the button clears health and breath even with no allies. DigGuide covers the walk from Pordum in both cameras with touch and keyboard, map pins, turning away and a single reward.
