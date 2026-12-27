@@ -3069,7 +3069,8 @@
       pendingGuard.add(e.pointerId);mouse.block=true;blockPointer=e.pointerId;blockButton=e.button===2?2:1;return;
     }
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    if(cmd==='attack'||document.pointerLockElement===game){
+    // Mouse capture must not turn a touch or stylus gesture into a strike.
+    if(cmd==='attack'||(e.pointerType==='mouse'&&document.pointerLockElement===game)){
       if(attackPointer!=null&&attackPointer!==e.pointerId)return;
       mouse.touchAttack=e.pointerType==='touch';
       attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
@@ -3208,7 +3209,7 @@
         }
       }
     }
-    if(document.pointerLockElement===game)return;
+    if(e.pointerType==='mouse'&&document.pointerLockElement===game)return;
     if(e.pointerId===thumb?.id){
       sampleStick(e);
       const dot=stick.querySelector('span');
