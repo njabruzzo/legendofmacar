@@ -3557,27 +3557,27 @@ async function checkVeinCut(p){
   }finally{await p.setViewport(original);}
 }
 
-async function checkStoneHall(p){
+async function checkReward(p,level,act,label,room){
   const original=p.viewport();
   try{
     await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
-    const {save,ix}=await p.evaluate(async()=>{
+    const {save,ix}=await p.evaluate(async(level,act)=>{
       const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
       const g=new MacarWorld.Expedition(book,null,()=>.5);
-      for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
-      const tooth=g.items.find(i=>i.act==='tooth'),ix=tooth.ix;
+      for(let n=2;n<=level;n++){g.floor.lever=true;g.travel(n);}
+      const item=g.items.find(i=>i.act===act),ix=item.ix;
       g.s.ix=ix;
       g.floor.visited.push(ix);
       g.floor.pin=ix;
-      Object.assign(g.p,{x:tooth.x-2,y:tooth.y,yaw:Math.PI/2,pitch:0});
+      Object.assign(g.p,{x:item.x-2,y:item.y,yaw:Math.PI/2,pitch:0});
       return {save:g.s,ix};
-    });
-    const use='#prompt [data-cmd="use"][aria-label="Take the tooth"]';
+    },level,act);
+    const use='#prompt [data-cmd="use"][aria-label="'+label+'"]';
     for(const stage of ['guarded','clear','taken']){
       if(stage!=='taken'){
         if(stage==='clear'){
-          save.floors[7].cleared.push(ix);
-          save.floors[7].foes[ix]=[];
+          save.floors[level].cleared.push(ix);
+          save.floors[level].foes[ix]=[];
         }
         const seed=await p.evaluateOnNewDocument(state=>{
           localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
@@ -3588,18 +3588,19 @@ async function checkStoneHall(p){
       }
       await p.keyboard.press('m');
       await p.waitForSelector('#modal.map[open] .maplabel.current[data-arg="'+ix+'"]',{visible:true});
-      await p.evaluate(stage=>{
-        const notes=[...document.querySelectorAll('#modal p.sub')].filter(el=>/Take the tooth|Altar guarded/.test(el.textContent));
-        const expected=stage==='guarded'?'Altar guarded · Clear the hall':stage==='clear'?'Take the tooth · 2 m east · ahead':'';
+      await p.evaluate((stage,label,room,level)=>{
+        const notes=[...document.querySelectorAll('#modal p.sub')].filter(el=>/Take the tooth|Altar guarded|Relic guarded|Claim the Holy (Hammer|Anvil)/.test(el.textContent));
+        const guard=level===7?'Altar guarded · Clear the hall':'Relic guarded · Clear the hall';
+        const expected=stage==='guarded'?guard:stage==='clear'?label+' · 2 m east · ahead':'';
         if(expected?notes.length!==1||notes[0].textContent!==expected:notes.length)
-          throw Error('Stone Hall '+stage+' '+notes.map(n=>n.textContent));
+          throw Error(room+' '+stage+' '+notes.map(n=>n.textContent));
         if(!expected)return;
         const note=notes[0];
         note.scrollIntoView({block:'center',behavior:'instant'});
         const r=note.getBoundingClientRect();
         if(note.scrollWidth>note.clientWidth+1||!note.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-          throw Error('Clipped Stone Hall note');
-      },stage);
+          throw Error('Clipped '+room+' note');
+      },stage,label,room,level);
       await p.keyboard.press('Escape');
       await p.waitForSelector('#modal[open]',{hidden:true});
       if(stage==='clear'){
@@ -3608,7 +3609,7 @@ async function checkStoneHall(p){
         await p.waitForSelector(use,{hidden:true});
       }
     }
-    console.log('PASS Stone Hall guard, tooth bearing and pickup at 320×568');
+    console.log('PASS '+room+' guard, '+act+' bearing and pickup at 320×568');
   }finally{await p.setViewport(original);}
 }
 
@@ -4563,7 +4564,9 @@ async function runExpedition(base,vp,browser){
       await checkStaleTab(p,ctx,base);
     }else{
       await checkVeinCut(p);
-      await checkStoneHall(p);
+      await checkReward(p,7,'tooth','Take the tooth','Stone Hall');
+      await checkReward(p,8,'hammer','Claim the Holy Hammer','Beholder Lair');
+      await checkReward(p,9,'anvil','Claim the Holy Anvil','Dragon Lair');
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
