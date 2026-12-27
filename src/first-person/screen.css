@@ -946,10 +946,11 @@ dialog.speech{width:min(570px,94vw)}
     #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
     .talent{min-height:24px;padding:0;letter-spacing:-.3px}
   }
-  /* Reserve the portrait row before sizing an interaction. Dig can remain
+  /* Keep seal and loot clear of Macar’s breath bar even before recruitment.
+     Reserve the portrait row before sizing an interaction. Dig can remain
      available after training. Search tools has its own offset beside the pick. */
   .touch:not(.battle) #hud #prompt:has(> .dig:only-child, > .beam-knock:only-child),
-  .touch:not(.battle) #hud #prompt:has(> :is(.seal,.loot-search):only-child):has(+ #notice:is(.arrival,.vault-report,.supplies):not([hidden])),
+  .touch:not(.battle) #hud:has(#party .breath) #prompt:has(> :is(.seal,.loot-search):only-child),
   .touch:not(.battle) #hud:has(.talent,.member:not(.captain,.fallen)) #prompt:has(> button.interact:only-child:not(.tool-search,.awaken)){
     --search-gap:26px;
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
@@ -959,6 +960,9 @@ dialog.speech{width:min(570px,94vw)}
       font-size:12px;min-height:44px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
     }
     > .interact::before,> .interact::after{display:none}
+  }
+  @media (height < 280px){
+    .touch:not(.battle) #hud #prompt > .seal:only-child{font-size:10px}
   }
   @media (width < 540px){
     .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
@@ -1377,7 +1381,6 @@ dialog.speech{width:min(570px,94vw)}
     @media (width < 540px) and (280px <= height < 350px){
       #notice{top:70px;font-size:9px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 198px)}
     }
-    @media (height < 280px){#prompt > .seal:only-child{font-size:10px}}
     &:has(#notice.vault-report:not([hidden])){
       #hint .directions{display:none}
       #notice:has(.vault-items) > span:first-child{
