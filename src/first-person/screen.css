@@ -1203,6 +1203,25 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* At a narrow cutout the centered pair can turn steering into a stone tap.
+   Keep both choices on the action side in either camera. */
+@media (540px <= width < 640px) and (350px <= height < 460px){
+  .touch:not(.battle) #hud #prompt:has(> [data-cmd="approach"]:not(:only-child)){
+    display:grid;grid-template-columns:3fr 5fr;gap:6px;
+    left:59.5vw;right:calc(var(--hud-right) + 2px);width:auto;transform:none;
+    &:has(~ #hint:not(:empty)){--search-gap:54px}
+    & > .interact{
+      font-size:12px;padding-inline:0;letter-spacing:0;min-height:44px;
+      &::before,&::after{display:none}
+    }
+  }
+  #game.touch:not(.battle) #hud:has(#prompt > [data-cmd="approach"]:not(:only-child)){
+    --notice-width:min(28vw,50vw - var(--hud-right) - 86px);
+    #notice{right:var(--hud-right);max-width:var(--notice-width);padding:2px 4px;line-height:1.05}
+    &:has(#notice:not([hidden])) #compass .bearing{margin-right:calc(var(--notice-width) + var(--hud-right) + 4px - var(--dial-right))}
+  }
+}
+
 /* Give the stick its own column. Chrome can snap a touch near Strike to the button. */
 @media (orientation:landscape) and (min-width:320px) and (max-width:440px) and (min-height:240px) and (max-height:340px){
   .touch #stick{left:max(32px,env(safe-area-inset-left) + 24px);top:calc(100% - var(--action-bottom) - 24px);width:48px;height:48px;place-content:center}

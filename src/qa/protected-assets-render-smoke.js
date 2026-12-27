@@ -1224,6 +1224,28 @@ async function checkTouchTraining(p){
           });
         }
         console.log('PASS enlarged Chapel objective keeps the stick free after training');
+        // A short drag on the upper-right rim used to activate the answering stone.
+        for(const height of [350,390]){
+          await p.setViewport({...original,width:540,height,deviceScaleFactor:1});
+          await p.evaluate(()=>{
+            const game=document.querySelector('#game'),original=game.className;
+            const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
+            const stick=document.querySelector('#stick').getBoundingClientRect();
+            try{
+              prompt.innerHTML='<button class="interact sound-stone" data-cmd="use"><kbd>E</kbd>Sound</button>'+
+                '<button class="interact" data-cmd="approach"><kbd>B</kbd>Approach</button>';
+              for(const rear of [false,true]){
+                game.classList.toggle('behind',rear);
+                for(const button of prompt.children){
+                  const r=button.getBoundingClientRect();
+                  if(!stick.width||r.left<stick.right||r.right>innerWidth-59||r.width<44||r.height<44||
+                     button.scrollWidth>button.clientWidth||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                    throw Error('Stone and patrol crowd steering '+JSON.stringify({rear,stick,r}));
+                }
+              }
+            }finally{game.className=original;prompt.replaceChildren(...saved);}
+          });
+        }
       }finally{
         await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
       }

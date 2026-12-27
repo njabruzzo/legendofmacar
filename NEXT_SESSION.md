@@ -1,3 +1,7 @@
+Paired actions · codex/paired-steering on a9e43049 · 2026-12-27 UTC
+
+Floor II, Goblin Warrens, near (12.3, 62.4) facing the Broken pillar and the Divert the swarm patrol. With Sound and Approach visible, drag from (125, 241) to (125, 229) at 540×350 with enlarged text and side cutouts. Check movement, then tap each choice separately in both cameras. Next check the poison caption along the stick rim on hardware.
+
 Landscape steering · codex/landscape-steering on 2957cd63 · 2026-12-27 UTC
 
 In the Deep Seam with all four companions awake and the Chapel objective, use 150% mobile text at 640×350 with 59px side and 34px bottom cutouts. Before and after spending the last point, drag from the center and 30px above it. Verify movement without opening Macar. Check that the first awakening and combat still use their own layouts. Next inspect poison warnings during a drag and repeat on hardware.
