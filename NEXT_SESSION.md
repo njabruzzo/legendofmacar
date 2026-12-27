@@ -1,3 +1,7 @@
+Supply guide · codex/supply-guide-1423 on f586b132 · 2026-12-27 UTC
+
+After waking Pordum, aim at the low entrance barrel. Check the shortcut from a distance, Search supplies within reach, and spent feedback after searching. Turn back toward Talpor before the directions expire. Next verify physical touch and the transition to tools in the burial room.
+
 Entrance candle · codex/interaction-1422 on 41addde0 · 2026-12-27 UTC
 
 The HUD also skips redundant camera and reticle class writes. Check guard and view transitions with HudClassWrites.test.js.

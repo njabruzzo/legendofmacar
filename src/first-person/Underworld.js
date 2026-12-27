@@ -135,8 +135,9 @@
     const figures=root.MacarFigures;
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
-    if(!meshes){
-      meshes={parts:[],bounds:[],ray:null,depths:[]};
+    if(!meshes||meshes.figures!==figures||meshes.draw!==figures.draw){
+      // Renderer replacement invalidates both detail meshes and their ray depths.
+      meshes={figures,draw:figures.draw,parts:[],bounds:[],ray:null,depths:[]};
       openingAimMeshes.set(body,meshes);
     }
     // Share exact per-detail ray depths between selection and veto.

@@ -1155,3 +1155,35 @@ test('Opening stand cache follows renderer, batch helper and model replacement',
     assert.equal(g.nearby()?.act,undefined);assert.equal(builds,4*count);
   }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
 });
+
+
+test('Settled kin cache follows renderer identity and draw replacement',()=>{
+  const original=globalThis.MacarFigures;
+  let draws=0;
+  function shared(...args){
+    draws++;
+    return this.empty?[]:original.draw(...args);
+  }
+  const present={...original,draw:shared,empty:false};
+  const absent={...present,empty:true};
+  const g=fresh();g.openingView=true;g.face(-.43,.075);
+  const aim=()=>g.openingKinAim()?.act;
+  function check(provider,expected){
+    globalThis.MacarFigures=provider;
+    const before=draws;
+    assert.equal(aim(),expected);
+    assert(draws>before,'changed provider must rebuild settled meshes');
+    const after=draws;
+    assert.equal(aim(),expected);
+    assert.equal(draws,after,'stable provider must reuse settled meshes');
+  }
+  try{
+    check(present,'pordoom');
+    check(absent,undefined);
+    check(present,'pordoom');
+    present.draw=()=>shared.apply(absent,[]);
+    check(present,undefined);
+    present.draw=shared;
+    check(present,'pordoom');
+  }finally{globalThis.MacarFigures=original;}
+});
