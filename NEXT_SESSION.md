@@ -1,3 +1,7 @@
+Workshop crystal · codex/crystal-directions-1432 on bbcab820 · 2026-12-27 UTC
+
+After Pordum, walk to Froren’s Workshop and face the west crystal. Turning away before reading should restore unexpired guidance. Read the clue to the Cave-In and confirm a pin for another room survives. Check on physical touch hardware.
+
 Cave-In crystals · codex/cave-crystals-1431 on adff18ec · 2026-12-27 UTC
 
 Walk north from Pordum and approach both crystals in the Cave-In. Turn away to recover unexpired directions. Read the loose earth clue and check that the Workshop pin survives. Repeat on narrow touch hardware with enlarged text.

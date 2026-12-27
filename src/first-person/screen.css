@@ -974,6 +974,7 @@ dialog.speech{width:min(570px,94vw)}
 /* The solo captain’s health and breath still reach the dig button here.
    Keep the taller layout’s vertical spacing. */
 @media (orientation:landscape) and (460px <= width <= 840px) and (350px <= height <= 580px){
+  .touch:not(.battle) #hud #prompt:has(> .opening-stone:only-child):has(~ #hint:not(:empty)){--search-gap:46px}
   .touch:not(.battle) #hud #prompt:has(> :is(.dig,.opening-stone):only-child){
     left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
     width:auto;transform:none;
