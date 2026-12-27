@@ -1786,6 +1786,15 @@
             card('glare',at,at.z-r*.32,r*.64,r*2.8,[2,4*heat,13*heat],.025);
           }
         }
+        if(m.key==='phasespider'&&m.art==='amethyst'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
+          // The leg crystals stay above the action bar when the fangs dip behind it.
+          const r=size*.078,charge=quiet?1:.65+.35*wind;
+          for(const [u,v] of [[118,195],[329,198]]){
+            const at=anchor(u,v,442,444);
+            card('glare',at,at.z-r,2*r,2*r,[.45,2*charge,7*charge],.022);
+            card('glare',at,at.z-r*.24,r*.48,r*2.6,[1.9,4*charge,12*charge],.025);
+          }
+        }
         if(m.key==='spiderQueen'&&m.wind&&!m.casting){
           for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);
         }

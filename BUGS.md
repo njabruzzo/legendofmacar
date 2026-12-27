@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Venom warnings outside the sights
+
+Turning away from the priestess at 460×250 cut off the dodge instruction and obscured the toolbar. The incoming warning now takes the room title’s place during short landscape fights without a selected target. The painted Phase Den spider also signals its wind-up above the action row. Check both views on physical devices.
+
 ## Steam damage from a look gesture
 
 A 48px drag from the reticle on 540×250 rolled Disarm and cost Macar 5 HP in Camp. Short landscape combat moves the button to the right and keeps the target controls above the reticle. Touch combat uses a short visible label with the full accessible name. Dragging entirely inside the button still follows the existing release behavior.
