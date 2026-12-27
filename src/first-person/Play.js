@@ -2970,7 +2970,10 @@
   document.addEventListener('pointerlockerror',freeLook);
   document.addEventListener('pointerlockchange',()=>{
     if(document.pointerLockElement===game){
-      manualLook=false;turn=null;ignoreUnlock=false;$('tip').hidden=true;
+      manualLook=false;
+      // A pending mouse capture may resolve during an independent finger or pen drag.
+      if(!turn?.touch&&!turn?.pen)turn=null;
+      ignoreUnlock=false;$('tip').hidden=true;
       if(panel)release();
     }else{
       clearInput();
@@ -3090,7 +3093,7 @@
     }
     if(turn)return; // An extra contact must not steal the active look gesture.
     // A late mouse lock error cannot turn an existing look gesture into a strike.
-    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',pen:e.pointerType==='pen',
       tapAttack:manualLook||e.pointerType==='mouse'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
