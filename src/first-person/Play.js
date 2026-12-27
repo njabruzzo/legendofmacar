@@ -2553,7 +2553,10 @@
       if(!offer||cmd!==offer.cmd||arg!==offer.arg)return;
     }
     if(panel&&!keep)close();
-    if(cmd==='lock')(turn||mouse).track=null;
+    if(cmd==='lock'){
+      mouse.track=null;
+      if(turn)turn.track=null;
+    }
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
@@ -2940,7 +2943,7 @@
     }
   });
   game.addEventListener('contextmenu',e=>e.preventDefault());
-  function look(dx,dy,touch=false){
+  function look(dx,dy,touch=false,owner=turn||mouse){
     // Reject faulty deltas before they can release a tracked foe.
     if(!Number.isFinite(dx))dx=0;
     if(!Number.isFinite(dy))dy=0;
@@ -2949,9 +2952,8 @@
     if(g.locked){
       // Use net motion within this drag or pointer-lock sweep. A mouse
       // reporting many small deltas must work just like one large delta.
-      const owner=turn||mouse;
       // Only captured mouse sweeps lack an explicit gesture boundary.
-      if(!owner.track||(!turn&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
+      if(!owner.track||(owner===mouse&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
       const drift=owner.track;
       drift.x+=dx;drift.y+=dy;drift.at=g.time;
       if(Math.hypot(drift.x,drift.y)*scale<.055)return;
@@ -2978,7 +2980,7 @@
   });
   document.addEventListener('mousemove',e=>{
     if(!panel&&g&&document.pointerLockElement===game){
-      look(e.movementX,e.movementY);
+      look(e.movementX,e.movementY,false,mouse);
       if(e.movementX||e.movementY)mouse.lookChanged=true;
     }
   });
