@@ -341,7 +341,8 @@ test('Repeated entrance rubble rays reuse exact depth without leaking across pos
       assert(first>0);
       assert.equal(typeof aim(),'symbol');
       assert.equal(reads,first,'identical blocked ray should not reread rubble');
-      g.p.yaw=.3;
+      // Miss the triangle while remaining inside its conservative mesh bounds.
+      g.p.yaw=.16;
       assert.equal(aim(),null);
       const miss=reads;
       assert(miss>first,'changed aim must retrace');
