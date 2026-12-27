@@ -1985,7 +1985,9 @@
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
       if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
-        const cask=this.area.props.find(o=>o.name==='Barrel'&&error(o)<.15&&
+        // A missed stave can otherwise complete the rite behind Macar.
+        const rearAltar=!lateral&&(best.act==='ritual'||best.act==='smash');
+        const cask=this.area.props.find(o=>o.name==='Barrel'&&(rearAltar||error(o)<.15)&&
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
@@ -2142,10 +2144,9 @@
         const offset=error(o);
         return dist(p,o)*Math.sin(offset)<=.338*o.h&&this.sightsStone(o,offset,.08*o.h,.92*o.h);
       };
-      // Keep a rear tooth or altar from taking Use while the staves are
-      // in sight, including a repeat after searching.
-      const rearRelic=best?.act==='tooth'||best?.act==='ritual'||best?.act==='smash';
-      if(rearRelic&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
+      // Keep the barrel ahead of a rear tooth even if a patrol moves into
+      // view between searches.
+      if(best?.act==='tooth'&&!lateral&&p.pitch<0&&!this.s.combat&&!this.hostile(this.room)){
         const cask=this.area.props.find(o=>o.name==='Barrel'&&this.canReachProp(o)&&onStaves(o));
         if(cask)return this.floor.searched.includes(ix)?null:{...cask,ix,act:'barrel',label:'Search supplies'};
       }
