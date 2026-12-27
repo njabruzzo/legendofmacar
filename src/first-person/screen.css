@@ -1097,8 +1097,13 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Short landscape screens still need a line between Awaken and the toolbar. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
-  .touch:not(.battle) #prompt:has(> .awaken:only-child):has(~ #hint:not(:empty)):not(:has(~ #hint *)){
-    --search-gap:44px
+  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#hint:not(:empty)):not(:has(#hint *)){
+    /* Clear the stick at 16vw by its radius plus half the enlarged hint. */
+    & #prompt,& #hint{left:max(50%,16vw + 192px)}
+    & #prompt{--search-gap:44px}
+    & #prompt > .awaken{
+      font-size:16px;min-height:40px;padding:.15em .55em;letter-spacing:0;line-height:1.1
+    }
   }
 }
 
