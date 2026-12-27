@@ -1202,7 +1202,8 @@
     const usable=interact&&!guarded;
     const sealPrompt=usable&&interact.act==='panel';
     const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
-    const openingStone=usable&&interact.act==='stone'&&s.n===1&&s.ix===0;
+    const crystal=usable&&interact.act==='stone'&&interact.name!=='Column_Broken';
+    const openingStone=crystal&&s.n===1&&(s.ix===0||s.ix===1);
     const directPrompt=openingStone||usable&&(interact.act==='candle'||interact.act==='beam'||
       (s.n===1&&s.ix===1&&interact.act==='remains'));
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
@@ -1218,7 +1219,7 @@
       usable&&interact.act==='eggs'&&coarse?prompt('use','E',interact.label,interact.label.replace('the golden ','')):
       usable&&interact.act==='rescue'&&g.clearingRock!=null?
         '<span class="interact">Stone '+(g.floor.rescue+1)+'/3 · '+Math.ceil(g.clearingRock)+'s</span>':
-      openingStone?prompt('use','E',interact.label,interact.label,'interact opening-stone'):
+      crystal?prompt('use','E',interact.label,interact.label,'interact opening-stone'):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
@@ -1388,7 +1389,7 @@
     // Keep the timer running while a prop prompt or spent barrel needs the space.
     const spentSupply=!distantKin&&(usedProp?.name==='Barrel'||searched&&supply);
     if(guideUntil>g.time&&!spentSupply){
-      const propPrompt=digStep||directPrompt||sealPrompt||lootPrompt||(usable&&interact.act==='tools');
+      const propPrompt=crystal||digStep||directPrompt||sealPrompt||lootPrompt||(usable&&interact.act==='tools');
       set('hint',propPrompt?'':guidePrompt(distantKin,usable&&interact.dormant?interact:null,
         distantCandle,landmark==='beam'?beamHint:supplyHint));
       return;

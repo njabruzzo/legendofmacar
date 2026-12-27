@@ -1302,3 +1302,20 @@ test('Framed kin selection measures the confirmed target once without extending 
     assert.equal(reads,1,'confirmed target distance should be measured once');
   }
 });
+
+test('Collinear kin aim retains the nearest identity and reuses scanned distances',()=>{
+  const {Expedition}=require('./Underworld');
+  for(const [distances,reachable] of [[[3,2],true],[[2,3],true],[[2,2],true],
+      [[5,4],false],[[4,5],false],[[4,4],false]]){
+    let reads=0,distant;
+    const items=distances.map((d,i)=>({get x(){reads++;return 0;},y:-d,
+      ix:0,dormant:true,act:i===0?'pordoom':'orbo'}));
+    const g={p:{x:0,y:0,yaw:0,pitch:0},s:{ix:0,n:1,combat:true},
+      items,timers:{},world:{clear:()=>true},openingKinAim:best=>best};
+    const target=Expedition.prototype.nearby.call(g,b=>{distant=b;});
+    const expected=items[distances[1]<distances[0]?1:0];
+    assert.equal(target,reachable?expected:null);
+    assert.equal(distant,reachable?undefined:expected);
+    assert.equal(reads,reachable?5:4,'ties should not remeasure the prior item');
+  }
+});

@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Crystal prompts outside the entrance
+
+Pordum’s directions could intercept Sound the stone in the Workshop. During the guide timer, usable crystals now take priority in any room. Crystals use the compact placement to clear the movement stick at 460×350. Pillars keep their existing behavior. StoneGuide exercises the entire walk with the movement stick and keyboard.
+
+## Cave-In crystals during Pordum’s directions
+
+Tapping the left side of Sound the stone could dismiss directions at either Cave-In crystal. Both use the entrance crystal’s prompt layout and temporarily hide directions. StoneGuide covers both walks, both views and the local clue with and without a map pin.
+
 ## Cave-In interaction edges
 
 With enlarged text at 460×250, Search tools overlapped Guard and Power by a pixel. The prompt now clears the action row. Directions also yield to Examine bones while it is in reach. Turning away before reading restores unexpired guidance. Reading the clue ends the guide and keeps the map pin.
