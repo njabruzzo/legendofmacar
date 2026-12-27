@@ -1156,7 +1156,7 @@
   function candleDraft(g,stand){
     if(g.world.cell(stand.x,stand.y)?.ix!==g.s.ix)return null;
     const spent=g.floor.spentBraziers,old=drafts.get(stand);
-    if(old&&old.spent===spent&&(old.ix===null||!spent?.[old.ix]))return old.direction;
+    if(old&&old.spent===spent&&(old.ix===null||spent?.[old.ix]!==true))return old.direction;
     const {ix}=g.candleClue();
     let direction=null;
     if(ix===g.s.ix){

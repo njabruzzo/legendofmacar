@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Candlelight pointed nowhere
+
+The clue described a lean, but every candle burned straight. In the current hall all five tips now follow the first passage to the nearest available rune, or the local brazier pair. Each wick stays anchored. Check upright flames after the last charge.
+
 ## Damage behind a phone cutout
 
 At 460×250 in Camp, a right cutout could hide the HP cost of steam. At 640px wide, a look drag could also trigger the plate. Short landscape fights now keep the toolbar and roll inside the safe area and leave room for Sweep. Check the tightest layout with enlarged text on hardware, including the captain below long enemy names.

@@ -1,3 +1,7 @@
+Candle direction · codex/candle-lean-1413 on 13ff3fb0 · 2026-12-27 UTC
+
+At The Deep Seam stand west-facing beside the tall candles. Read the flames with another pin set. The first passage stays north for rooms 6, 16 and 15. After all three charges are spent, the wicks return upright. Verify local braziers in II room 23 and the transition during movement on hardware. See #1294 for release checks.
+
 Combat notices · codex/notice-cutouts-1412 on 9a34a476 · 2026-12-27 UTC
 
 In II Camp face the plate while a bodyguard winds up. At 640×250 drag across the sights and confirm the plate stays armed. Tap Rune without focus, then Disarm. Check the roll, damage and defense command with 150% text and a right cutout. Repeat facing away from the V priestess. Next check captain health below a selected enemy on devices with tall top insets. See #1294 for release evidence.
