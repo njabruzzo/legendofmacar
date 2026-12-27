@@ -742,6 +742,31 @@
       face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
     }
   }
+  // Four raised claws surround the painted ruby. Their tips catch fire only
+  // when the same door is in reach and unguarded, matching Touch the ruby.
+  function rubySetting(a,cs,sn,ready,t,{triangle,card}){
+    const z=a.z+1.15;
+    const at=(x,y,d)=>[a.x+cs*(x+.018)-sn*d,a.y+sn*(x+.018)+cs*d,z+y];
+    const shade=[.46,.23,.19],amber=[1.38,.72,.24],rim=[1.96,1.65,.94];
+    for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
+      const p=(r,w,d)=>at(u*(.3+r)-v*w,v*(.39+r)+u*w,d);
+      const tip=p(-.095,0,.056),heel=p(.126,0,.009),peak=p(.019,0,.096);
+      for(const s of [-1,1]){
+        const wing=p(.035,s*.082,.016);
+        triangle('gold',tip,wing,peak,s*u-v>0?rim:amber,.09,.09);
+        triangle('iron',heel,wing,peak,s*u-v>0?amber:shade,.09,.09);
+      }
+      if(ready){
+        const [x,y,h]=p(-.059,0,.083);
+        card('glare',{x,y},h-.11,.22,.22,[2.25,1.3,.48]);
+      }
+    }
+    if(ready){
+      const [x,y,h]=at(0,0,.04),size=.64+.09*Math.sin(t*3);
+      card('glare',{x,y},h-size/2,size,size,[1.8,.78,.42]);
+    }
+  }
+
   // The painted lift faces the camera. Seat crossed iron bars on its two
   // uprights and stand the brass lock proud of both, even on a sloped stair.
   function stairLock(a,cs,sn,{quad,triangle,shadedQuad}){
@@ -1632,6 +1657,10 @@
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
         card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        if(a.act==='door'){
+          const ready=a.ix===g.s.ix&&!g.interactionGuarded('door',a.ix)&&g.nearby()===a;
+          rubySetting(a,cs,sn,ready,quiet?0:t,{triangle,card});
+        }
         if(a.act==='stair'&&!g.stair)stairLock(a,cs,sn,{quad,triangle,shadedQuad});
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
