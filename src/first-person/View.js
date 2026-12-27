@@ -742,6 +742,92 @@
       face('aura',.47*Math.sin(i*4.3+u),.78+u,.071,.33,1.65*Math.sin(u*Math.PI));
     }
   }
+  // Four raised claws surround the painted ruby. Their tips catch fire only
+  // when the same door is in reach and unguarded, matching Touch the ruby.
+  function rubySetting(a,cs,sn,ready,t,{triangle,card}){
+    const z=a.z+1.15;
+    const at=(x,y,d)=>[a.x+cs*(x+.018)-sn*d,a.y+sn*(x+.018)+cs*d,z+y];
+    const shade=[.46,.23,.19],amber=[1.38,.72,.24],rim=[1.96,1.65,.94];
+    for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
+      const p=(r,w,d)=>at(u*(.3+r)-v*w,v*(.39+r)+u*w,d);
+      const tip=p(-.095,0,.056),heel=p(.126,0,.009),peak=p(.019,0,.096);
+      for(const s of [-1,1]){
+        const wing=p(.035,s*.082,.016);
+        triangle('gold',tip,wing,peak,s*u-v>0?rim:amber,.09,.09);
+        triangle('iron',heel,wing,peak,s*u-v>0?amber:shade,.09,.09);
+      }
+      if(ready){
+        const [x,y,h]=p(-.059,0,.083);
+        card('glare',{x,y},h-.11,.22,.22,[2.25,1.3,.48]);
+      }
+    }
+    if(ready){
+      const [x,y,h]=at(0,0,.04),size=.64+.09*Math.sin(t*3);
+      card('glare',{x,y},h-size/2,size,size,[1.8,.78,.42]);
+    }
+  }
+
+  // The painted lift faces the camera. Seat crossed iron bars on its two
+  // uprights and stand the brass lock proud of both, even on a sloped stair.
+  function stairLock(a,cs,sn,{quad,triangle,shadedQuad}){
+    // Clear the landing flame, offset 24 cm from the centre of the lift.
+    const at=(x,h,d)=>[a.x+cs*x-sn*(.24+d),a.y+sn*x+cs*(.24+d),a.z+h];
+    const black=[.12,.14,.19],iron=[.55,.71,.92],edge=[1.43,1.64,1.87];
+    const bronze=[.69,.4,.24],brass=[1.74,1.08,.38],glint=[2.1,1.86,1.2];
+    function bar(s,d){
+      const p=(u,v,b=0)=>at(u-s*.6*v,.66+s*.65*u+v,d+b);
+      const strip=(v,w,b,c,tone)=>quad('iron',p(-.55,v,b),p(.55,v,b),p(.55,w,c),p(-.55,w,c),tone,.89,.1);
+      strip(-.076,-.049,0,.025,black);
+      strip(-.049,.045,.025,.025,iron);
+      strip(.045,.069,.025,0,edge);
+      for(const u of [-.49,.49]){
+        const cap=p(u,0,.048);
+        const rim=i=>p(u+.036*Math.cos(i),.036*Math.sin(i),.026);
+        for(let i=0;i<4;i++){
+          const t=i*Math.PI/2;
+          triangle('gold',rim(t),rim(t+Math.PI/2),cap,i<2?glint:bronze,.08,.06);
+        }
+      }
+    }
+    bar(-1,.014);bar(1,.049);
+
+    // Rounded shackle with a dark inner wall and a polished ridge.
+    for(let i=0;i<10;i++){
+      const p=(j,r,d)=>at(r*Math.cos(j*Math.PI/10),.744+r*Math.sin(j*Math.PI/10),d);
+      const band=(r,s,b,c,tone)=>quad('iron',p(i,r,b),p(i,s,c),p(i+1,s,c),p(i+1,r,b),tone);
+      band(.085,.105,.081,.12,black);
+      band(.105,.144,.12,.12,edge);
+      band(.144,.16,.12,.084,iron);
+    }
+    // Chamfer the corners of the lock case and bevel the lip around its face.
+    const corners=[[-.145,-.14],[.145,-.14],[.183,-.10],[.183,.10],
+      [.145,.14],[-.145,.14],[-.183,.10],[-.183,-.10]];
+    const ring=(i,k,d)=>at(k*corners[i][0],.619+k*corners[i][1],d);
+    for(let i=0;i<8;i++){
+      const j=(i+1)%8;
+      quad('iron',ring(i,1,.087),ring(j,1,.087),ring(j,1,.133),ring(i,1,.133),black);
+      quad('gold',ring(i,1,.133),ring(j,1,.133),ring(j,.83,.16),ring(i,.83,.16),i>=3&&i<=5?glint:bronze);
+    }
+    // Carry one patch of grain over all three parts of the octagonal face.
+    const face=corners.map(([u,v],i)=>[...ring(i,.83,.16),.5+u*2.5,.5-v*3,...brass.map(c=>c*(.87+v*1.6))]);
+    for(const [i,j,k,l] of [[0,1,2,7],[7,2,3,6],[6,3,4,5]]){
+      shadedQuad('honedSteel',face[i],face[j],face[k],face[l]);
+    }
+    for(const u of [-.111,.111]){
+      for(const h of [.548,.69]){
+        const stud=(x,y)=>at(u+x,h+y,.166);
+        const left=stud(-.018,0),right=stud(.018,0);
+        triangle('iron',left,right,stud(0,.018),glint,.05,.05);
+        triangle('iron',right,left,stud(0,-.018),black,.05,.05);
+      }
+    }
+    const hole=(x,h)=>at(x,h,.17);
+    quad('plain',hole(-.036,.535),hole(.036,.535),hole(.016,.634),hole(-.016,.634),black);
+    const lip=j=>hole(.046*Math.cos(j*Math.PI/4),.649+.046*Math.sin(j*Math.PI/4));
+    const key=hole(0,.649);
+    for(let i=0;i<8;i++)triangle('plain',lip(i),lip(i+1),key,black,1,1);
+  }
+
   // The outside edge follows crossesPlate's 0.68 m trigger. The piston
   // drops into its collar when spent, taking the warning teeth with it.
   const treadRing=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
@@ -1571,6 +1657,11 @@
         shadow(a,a.z+.025,k*.74,k*.32);
         if(a.spirit&&miniature(a,a.z+float,Math.atan2(p.x-a.x,a.y-p.y)))continue;
         card(a.spirit?'soul-'+a.art:a.art,a,a.z+float-.044,k*unit,k*unit,a.spirit?[1,1.1,1.2]:1.04);
+        if(a.act==='door'){
+          const ready=a.ix===g.s.ix&&!g.interactionGuarded('door',a.ix)&&g.nearby()===a;
+          rubySetting(a,cs,sn,ready,quiet?0:t,{triangle,card});
+        }
+        if(a.act==='stair'&&!g.stair)stairLock(a,cs,sn,{quad,triangle,shadedQuad});
         if(a.act==='smash')altarFires(a,g.altarTeeth,t,cs,sn,card);
       }
     }

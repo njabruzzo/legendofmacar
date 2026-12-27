@@ -1,3 +1,11 @@
+Ruby Door and survey routes · codex/ruby-door on 978f2677 · 2026-12-27 UTC
+
+Open Lifts and stairs after discovering the Ruby Door. Mark it, approach until the ruby responds and check the guard, lever and lift in turn. On X confirm the Stair Chamber offers a return. Check the gem in motion on physical mobile hardware and review arrival lift visibility from the spawn facing. Release evidence on #1294.
+
+Supplies and stair locks · codex/supply-clues on 26ed4235 · 2026-12-27 UTC
+
+Open the map after visiting The Widow’s Walk. Expand Unsearched supplies, mark a previous room and search the current room. Confirm one roll, a readable north wall clue and no second reward after reload. Check the lock on I before the lever and III before the Spider Queen falls. Confirm the return lift stays open. Next inspect stair readability in motion on hardware and check map access during long surveys.
+
 Poison after pursuit · codex/poison-warning on d839f8ad · 2026-12-27 UTC
 
 Lure a Huge Spider south from The Widow’s Walk. After a venomous hit in Old Crossing, sprint into West Cut. Open Menu while the remaining damage ticks down. Check the HP forecast, Make camp and Resume without scrolling. Confirm the preview spends nothing and Rest clears poison with or without a ration. Chromium also covered expiry and reload. Next verify compact phones on hardware and review visible supplies in the spider rooms.

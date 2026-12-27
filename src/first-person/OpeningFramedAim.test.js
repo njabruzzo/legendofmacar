@@ -929,3 +929,30 @@ test('Opening stand repeat aim reuses the exact hit without stale camera results
     assert.equal(g.allies,0);assert.equal(g.s.xp,xp);
   }finally{stone.batches=original;}
 });
+
+test('Opening rubble cache follows the active mesh helper without leaking stale hits',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  const parts=[{data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ])}];
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  const rock={p:{x:0,y:-1.6},z:.3,r2:4,meshes:parts};
+  try{
+    stone.kinRubbleBounds=()=>[rock];
+    stone.kinRubbleMeshes=undefined;
+    assert.equal(typeof aim(),'symbol','bounds-only client still sees rubble');
+    stone.kinRubbleBounds=undefined;
+    stone.kinRubbleMeshes=()=>[];
+    assert.equal(aim(),null,'legacy helper must not reuse the bounded hit');
+    stone.kinRubbleMeshes=()=>parts;
+    assert.equal(typeof aim(),'symbol','replaced helper must retrace identical camera ray');
+    stone.kinRubbleBounds=()=>[rock];
+    g.p.yaw=.3;
+    assert.equal(aim(),null,'switching representation during a turn must not throw');
+    g.p.yaw=0;
+    assert.equal(typeof aim(),'symbol');
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

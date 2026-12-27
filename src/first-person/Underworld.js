@@ -172,29 +172,34 @@
   }
   function openingRubbleDepth(bodies,eye,z,dx,dy,dz){
     const stone=root.MacarStone;
-    if(!stone?.kinRubbleMeshes||!root.MacarModels)return Infinity;
+    const build=stone?.kinRubbleBounds||stone?.kinRubbleMeshes;
+    if(typeof build!=='function'||!root.MacarModels)return Infinity;
     // Entrance rocks are static, including after a brother awakens.
     const ray=openingRubbleRays.get(bodies);
-    if(ray&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
+    if(ray&&ray.build===build&&ray.x===eye.x&&ray.y===eye.y&&ray.z===z&&
         ray.dx===dx&&ray.dy===dy&&ray.dz===dz)return ray.depth;
-    const depth=traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz);
+    const depth=traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz);
     // Reuse the single ray record during turns; only the depth changes.
-    if(ray){ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
-    else openingRubbleRays.set(bodies,{x:eye.x,y:eye.y,z,dx,dy,dz,depth});
+    if(ray){ray.build=build;ray.x=eye.x;ray.y=eye.y;ray.z=z;ray.dx=dx;ray.dy=dy;ray.dz=dz;ray.depth=depth;}
+    else openingRubbleRays.set(bodies,{build,x:eye.x,y:eye.y,z,dx,dy,dz,depth});
     return depth;
   }
-  function traceOpeningRubbleDepth(stone,bodies,eye,z,dx,dy,dz){
+  function traceOpeningRubbleDepth(stone,build,bodies,eye,z,dx,dy,dz){
+    // Keep cached batch representations paired with their producing helper.
+    let cached=openingRubbleMeshes.get(bodies);
+    if(!cached||cached.build!==build){
+      cached={build,parts:build.call(stone,bodies)};
+      openingRubbleMeshes.set(bodies,cached);
+    }
     // Preserve the previous helper for mixed-version cached clients.
-    if(!stone.kinRubbleBounds){
-      let meshes=openingRubbleMeshes.get(bodies);
-      if(!meshes){meshes=stone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
+    if(build!==stone.kinRubbleBounds){
+      const meshes=cached.parts;
       let nearest=Infinity;
       for(const part of meshes)nearest=Math.min(nearest,
         rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
       return nearest;
     }
-    let rocks=openingRubbleMeshes.get(bodies);
-    if(!rocks){rocks=stone.kinRubbleBounds(bodies);openingRubbleMeshes.set(bodies,rocks);}
+    const rocks=cached.parts;
     const speed2=dx*dx+dy*dy+dz*dz;
     let depth=Infinity;
     for(const rock of rocks){

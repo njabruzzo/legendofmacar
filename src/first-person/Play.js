@@ -691,6 +691,14 @@
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
     el.innerHTML=markup(t);
+    if(fx.search&&coarse&&t===g.message){
+      const {bonus,gold}=fx.search,wall=draughtWall(g.area);
+      // Keep the full report available to assistive technology at every size.
+      el.className='supplies';
+      el.innerHTML+='<span class="finds" aria-hidden="true">'+(wall?'<strong>'+wall+'</strong>':'')+
+        (gold?'Cache · '+gold+' gold<span>Potion · Ration<br>Barley · Resin</span>':'Timber')+
+        '<span>'+fx.die+' + '+bonus+' vs 11</span></span>';
+    }
     if(fx.riposteOffer){
       // Retain simultaneous damage and level feedback when the opening closes.
       const {target,message}=fx.riposteOffer;
@@ -1426,6 +1434,34 @@
     return area.secret&&floor.searched.includes(area.ix)&&!floor.open[area.ix]
       ?cardinal[area.secret.d]+' wall':'';
   }
+  // A surveyed room offers one shared search, even with several barrels.
+  // The compass may know an unvisited room. Its contents are still hidden.
+  function supplySite(area){
+    if(!area||!g.floor.visited.includes(area.ix)||g.floor.searched.includes(area.ix))return '';
+    if(area.tools)return 'Tools';
+    const count=area.props.filter(prop=>prop.name==='Barrel').length;
+    return count>1?'Barrels':count?'Barrel':'';
+  }
+  // Use the landmarks currently in the world, including the two substitute
+  // return lifts on the final floor. A compass clue alone is not discovery.
+  function surveyedRoute(area){
+    if(!area||!g.floor.visited.includes(area.ix))return '';
+    for(const item of g.items){
+      if(item.ix!==area.ix)continue;
+      switch(item.act){
+        case 'return':return area.ix===0?'Arrival lift':'Return lift';
+        case 'door':{
+          const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
+          return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
+            'Defeat the guard':'Touch the ruby');
+        }
+        case 'lever':return 'Throw lever';
+        case 'lift':return 'Ruby lift · Descend';
+        case 'stair':return g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement;
+      }
+    }
+    return '';
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1451,6 +1487,7 @@
     const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
+    const supplies=[],routes=[];
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
       if(known)explored++;
@@ -1479,6 +1516,24 @@
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
         (wall?' · '+wall:'')+(danger?' · Enemies present':'');
+      const route=known&&surveyedRoute(a);
+      if(route){
+        if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
+        else{
+          const label=action+name+' · '+route+(danger?' · Enemies present':'');
+          routes.push(button('mapRoutePin',attr(label),label,'choice',searchRoomId(a.ix)));
+        }
+      }
+      const site=known&&supplySite(a);
+      if(site){
+        const id=searchRoomId(a.ix);
+        const offer=(cmd,label)=>button(cmd,attr(label),label,'choice',id);
+        if(a.ix!==s.ix){
+          supplies.push(offer('mapSupplyPin',description+' · '+site));
+        }else if(!s.combat){
+          supplies.unshift(offer('mapSearch','Search here · '+site+' · '+name+(danger?' · Enemies present':'')));
+        }
+      }
       if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
       labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
@@ -1490,6 +1545,10 @@
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
+        routes.join('')+'</details>':'')+
+      (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
+        '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+supplies.join('')+'</details>':'')+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
       (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
@@ -1777,7 +1836,7 @@
           label,'row',id,owned||!ok);
       }).join('')+simple('pack','View pack');
   }
-  function searchRoomId(){return 'room-'+g.s.n+'-'+g.s.ix;}
+  function searchRoomId(ix=g.s.ix){return 'room-'+g.s.n+'-'+ix;}
   function resetSnapshot(){
     // Read without changing the recovery locks if the player cancels.
     return [saveId,saveId+'.safe'].map(key=>{
@@ -2239,6 +2298,18 @@
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
     }
+    if(cmd==='mapRoutePin'||cmd==='mapSupplyPin'||cmd==='mapSearch'){
+      if(panel!=='map')return;
+      const area=g.world.areas.find(a=>searchRoomId(a.ix)===arg);
+      if(!(cmd==='mapRoutePin'?surveyedRoute(area):supplySite(area)))return;
+      if(cmd==='mapSearch'){
+        if(g.s.combat||area.ix!==g.s.ix)return;
+        cmd='search';arg=undefined;
+      }else{
+        if(area.ix===g.s.ix)return;
+        cmd='pin';arg=area.ix;
+      }
+    }
     // The F shortcut remains available during play. A delayed menu click
     // must never consume the only search roll after the menu closes.
     if(cmd==='search'&&typeof arg==='string'&&arg.startsWith('room-')&&
@@ -2665,7 +2736,8 @@
     if((cmd==='attack'||cmd==='guard'||cmd==='lock')&&e.detail)return;
     const touchClick=e.detail&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
     // On portrait screens the new Use button can occupy Search room's spot.
-    if(touchClick&&panel==='menu'&&cmd==='search'&&b.dataset.arg===searchRoomId()){
+    if(touchClick&&b.dataset.arg===searchRoomId()&&
+      (panel==='menu'&&cmd==='search'||panel==='map'&&cmd==='mapSearch')){
       mouse.rearTap=commitUse(e,()=>activateButton(b),'search');
       return;
     }
