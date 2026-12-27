@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Vein Cut · codex/vein-cut-bearing on 1e07e7bf
+
+On VII, pin Vein Cut and walk in. The map should point to the seam after the pin clears, even after a barrel search. Turn and check the relative direction. Mine once, reload and confirm the note stays gone. Check on a narrow phone with enlarged text.
+
 Unfinished dig bearings · codex/dig-bearings on ad19be08 · 2026-12-27 UTC
 
 After pinning an unfinished dig, enter its room. Reopen the map, turn and check the relative bearing again. Stand on the mound for “Here”. Verify on narrow touch hardware, then finish the cache and confirm the note disappears.
