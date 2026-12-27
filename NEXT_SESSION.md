@@ -1,5 +1,7 @@
 Entrance candle · codex/interaction-1422 on 41addde0 · 2026-12-27 UTC
 
+The HUD also skips redundant camera and reticle class writes. Check guard and view transitions with HudClassWrites.test.js.
+
 After waking Pordum, face the tall candle from 3.2 m. His directions should suggest moving closer. Turn away to resume the original route or approach to read the flames. Check with a map pin and both camera views. Next verify physical touch through the guide timeout.
 
 Pinned workshop · codex/compass-1421 on c675048d · 2026-12-27 UTC

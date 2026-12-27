@@ -1071,8 +1071,9 @@
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
-    game.className=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
+    const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+    if(game.className!==gameClasses)game.className=gameClasses;
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
     const saveLabel=saveWarning||'Legend of Macar';
@@ -1198,7 +1199,8 @@
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
       lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):
       usable?prompt('use','E',interact.label):'');
-    $('reticle').className=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
+    const reticle=$('reticle'),reticleClasses=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
+    if(reticle.className!==reticleClasses)reticle.className=reticleClasses;
     const cue=fieldCue(target);
     shownField=cue?.label;
     if(cue){
