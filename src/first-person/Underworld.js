@@ -180,7 +180,10 @@
     if(!stone.kinRubbleBounds){
       let meshes=openingRubbleMeshes.get(bodies);
       if(!meshes){meshes=stone.kinRubbleMeshes(bodies);openingRubbleMeshes.set(bodies,meshes);}
-      return Math.min(...meshes.map(part=>rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz)));
+      let nearest=Infinity;
+      for(const part of meshes)nearest=Math.min(nearest,
+        rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+      return nearest;
     }
     let rocks=openingRubbleMeshes.get(bodies);
     if(!rocks){rocks=stone.kinRubbleBounds(bodies);openingRubbleMeshes.set(bodies,rocks);}

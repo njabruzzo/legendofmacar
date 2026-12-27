@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Short drags opened Macar after training
+
+After the last point was spent, the full party could move into the upper part of the stick under a long objective. A short drag opened Macar instead of moving. Keep the compact layout for the assembled company after training. The protected browser check measures clearance with enlarged text, including the upper rim.
+
+## Training intercepted portrait taps
+
+At 540×250 through 279px tall in II South East Cleared, the objective crossed the room name and tapping Macar’s portrait hit Train. Extend the exploration grid down to 460×250, keep the full room name and give the party its own row below training. Apply the cutout offset to both the stick and action row so Strike remains reachable. At 150% text a wrapped Lantern Bridge pin and the three excavation buttons could cover Talpor. Reserve space for the pin and move digging beside the party.
+
 ## Search tools on short phones
 
 At 480×280 with 150% text and 59px side and 34px bottom insets, Search tools started 52px left of the reticle and overlapped Moving quietly by 3px. The label now scales with landscape width, keeps its rightward offset and reserves room for the hint. The pick-target check now includes the real pre-search tip at short heights.

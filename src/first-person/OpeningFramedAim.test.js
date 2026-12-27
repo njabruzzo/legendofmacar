@@ -851,3 +851,30 @@ test('Opening rubble ray cache refreshes on a turn and preserves the foreground 
     assert.equal(builds,1,'turns must reuse static rubble meshes');
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Legacy rubble tracing handles many mesh batches without spreading ray depths',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  const empty={data:new Float32Array(0)};
+  const hit={data:new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,
+    .3,-1.6,.05,0,0,0,0,0,
+    0,-1.6,.65,0,0,0,0,0
+  ])};
+  const parts=Array(160000).fill(empty);
+  parts[parts.length-1]=hit;
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    stone.kinRubbleBounds=undefined;
+    stone.kinRubbleMeshes=()=>parts;
+    assert.equal(typeof aim(),'symbol');
+    g.p.yaw=.3;
+    assert.equal(aim(),null);
+    g.kinRemains=[];
+    g.p.yaw=0;
+    stone.kinRubbleMeshes=()=>[];
+    assert.equal(aim(),null);
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

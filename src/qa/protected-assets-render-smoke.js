@@ -1139,25 +1139,29 @@ async function checkTouchTraining(p){
         const stamina=document.querySelector('#party .breath').getBoundingClientRect();
         const party=document.querySelector('#party').getBoundingClientRect();
         if(stick.left<inset)throw Error('Joystick inside display cutout');
+        if(stick.right>document.querySelector('#actions [data-cmd=attack]').getBoundingClientRect().left)
+          throw Error('Joystick overlaps Strike at '+innerWidth);
         if(!stick.width||!stamina.height||Math.max(party.bottom,stamina.bottom)>stick.top)
           throw Error('Party crowds joystick '+JSON.stringify({party,stamina,stick}));
         return {width:innerWidth,height:innerHeight,inset,quest:quest.toJSON(),talent:a.toJSON(),captain:b.toJSON()};
       },inset);
       console.log('PASS landscape talent and five party controls are reachable '+JSON.stringify(landscape));
     }
-    for(const [width,height] of [[640,360],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
+    for(const [width,height] of [[640,360],[460,270],[480,250],[540,279],[480,280],[540,280],[540,300]])await checkLandscape(width,height);
     const session=await p.createCDPSession();
     try{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
-      await checkLandscape(480,280,44);
-      await p.evaluate(()=>{
+      await checkLandscape(460,279,44);
+      await checkLandscape(480,250,44);
+      const checkPin=training=>p.evaluate(training=>{
         const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
         const pin=document.createElement('span');
         pin.className='bearing';
-        pin.textContent='‹ Salamander Chapel 128 m';
+        pin.textContent=training?'Lantern Bridge \u00a0 32 m ›':'‹ Salamander Chapel 128 m';
         const compass=document.querySelector('#compass'),original=[...compass.childNodes];
         try{
           quest.textContent='Descend to floor 2';
+          if(training)quest.append(document.createElement('br'),saved.find(el=>el.matches?.('.talent')));
           compass.replaceChildren(...original.filter(el=>!el.matches?.('.bearing')),pin);
           const label=pin.getBoundingClientRect();
           if(label.left<quest.getBoundingClientRect().right||
@@ -1167,7 +1171,57 @@ async function checkTouchTraining(p){
           compass.replaceChildren(...original);
           quest.replaceChildren(...saved);
         }
+      },training);
+      const previous=await p.evaluate(()=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        style.webkitTextSizeAdjust='150%';
+        return previous;
       });
+      try{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
+        await checkLandscape(540,250,44);
+        await p.evaluate(()=>{
+          const prompt=document.querySelector('#prompt'),saved=[...prompt.childNodes];
+          const button=document.createElement('button'),quest=document.querySelector('#quest'),objective=[...quest.childNodes];
+          try{
+            prompt.replaceChildren(button);
+            for(const [kind,label] of [['dig','Dig loose earth · 1/3'],['seal','Press the glowing seal'],['loot-search','Search supplies']]){
+              // The seal still needs to clear the party after spending the last point.
+              if(kind==='seal')quest.querySelector('.talent').remove();
+              button.className='interact '+kind;
+              button.innerHTML='<kbd>E</kbd>'+label;
+              const party=document.querySelector('#party').getBoundingClientRect(),box=button.getBoundingClientRect();
+              if(box.bottom>document.querySelector('#actions').getBoundingClientRect().top||
+                 box.left<=party.right||box.height<44||box.right>innerWidth-44||button.scrollWidth>button.clientWidth+1||
+                 !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
+                throw Error(label+' crowds the controls or is unreachable');
+            }
+          }finally{prompt.replaceChildren(...saved);quest.replaceChildren(...objective);}
+        });
+        await checkLandscape(480,280,44);
+        await checkPin(true);
+        // Spending the last point must not drop Macar into the movement pad.
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+        for(const [width,height] of [[480,280],[540,250]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+          await p.evaluate(()=>{
+            const quest=document.querySelector('#quest'),saved=[...quest.childNodes];
+            try{
+              quest.innerHTML='<em>◆</em> Find the tooth in the Chapel of Teeth beyond the Ruby Door &nbsp; 0 / 7';
+              const pad=document.querySelector('#stick').getBoundingClientRect();
+              const stamina=document.querySelector('#party .breath').getBoundingClientRect();
+              if(!pad.width||!stamina.height||stamina.bottom+6>pad.top)
+                throw Error('Spent talent leaves too little room to steer '+JSON.stringify({pad,stamina}));
+            }finally{quest.replaceChildren(...saved);}
+          });
+        }
+        console.log('PASS enlarged Chapel objective keeps the stick free after training');
+      }finally{
+        await p.evaluate(value=>{document.documentElement.style.webkitTextSizeAdjust=value;},previous);
+      }
+      await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44}});
+      await checkLandscape(480,280,44);
+      await checkPin(false);
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:34}});
       await checkLandscape(320,240,44);
       // Chromium can redirect a touch to Strike even when elementFromPoint misses it.

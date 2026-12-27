@@ -510,7 +510,13 @@ dialog{touch-action:pan-y;cursor:auto}
   .shop .sheet>.sprite{min-height:0;height:90px;width:100%;object-fit:contain}
   .shop blockquote{font-size:14px;line-height:1.15;margin:0}
   .shop .choice{grid-column:2;min-height:44px;margin:0;padding:4px;font-size:13px;line-height:1.15;align-content:center}
+  .touch #stick{left:var(--stick-x)}
+  @media (max-width:639px){
+    .touch #actions{gap:var(--action-gap);transform:var(--action-shift)}
+  }
+}
 
+@media (orientation:landscape) and (min-width:460px) and (min-height:250px) and (max-height:580px){
   /* Leave room for wrapped objectives and the training button above the party. */
   .touch{
     --landscape-inset:env(safe-area-inset-left,0px);
@@ -518,7 +524,6 @@ dialog{touch-action:pan-y;cursor:auto}
     --hud-left:max(var(--edge),var(--landscape-inset));
     --hud-right:max(var(--edge),env(safe-area-inset-right))
   }
-  .touch #stick{left:var(--stick-x)}
   .touch:not(.battle) #notice.rescue{right:var(--hud-right)}
   /* Keep Strike 16px beyond the 36px stick radius and Dodge clear of
      the right cutout. Allow 260px for six enlarged labels before
@@ -527,8 +532,14 @@ dialog{touch-action:pan-y;cursor:auto}
     .touch #actions{
       --strike-left:calc(var(--stick-x) + 52px);
       --dodge-right:calc(100vw - env(safe-area-inset-right) - 4px);
-      gap:clamp(2px,(var(--dodge-right) - var(--strike-left) - 260px) / 5,8px);
-      transform:translateX(clamp(-50%,var(--strike-left) - 50vw,var(--dodge-right) - 50vw - 100%))
+      --action-gap:clamp(2px,(var(--dodge-right) - var(--strike-left) - 260px) / 5,8px);
+      --action-shift:translateX(clamp(-50%,var(--strike-left) - 50vw,var(--dodge-right) - 50vw - 100%))
+    }
+  }
+  @media (width < 480px) or (height < 280px){
+    .touch:not(.battle) #stick{left:var(--stick-x)}
+    @media (max-width:639px){
+      .touch:not(.battle) #actions{gap:var(--action-gap);transform:var(--action-shift)}
     }
   }
   /* Wrap the destination between the objective and notices. Keep the dial centered. */
@@ -546,7 +557,6 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 
 @media (orientation:landscape) and (min-width:480px) and (min-height:280px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
-  .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
   /* Keep enlarged arrival and recovery text above the lone Awaken button. */
   .touch:not(.battle) #prompt:has(> .awaken:only-child) + #notice.arrival{
     right:var(--hud-right);padding:1px 4px;line-height:1
@@ -557,6 +567,10 @@ dialog{touch-action:pan-y;cursor:auto}
       margin-right:max(0px,50% - 22vw + var(--hud-right) + 4px)
     }
   }
+}
+
+@media (orientation:landscape) and (min-width:460px) and (min-height:250px) and (max-height:580px) and ((width < 540px) or (height < 350px)){
+  .touch:not(.battle) #hud{grid-template-rows:max(15vh,49px) auto 1fr}
   .touch:not(.battle) #quest{font-size:11px;line-height:1.05;max-width:max(30vw,162px);letter-spacing:0}
   .touch:not(.battle) #party{margin-top:2px;gap:4px}
   .touch:not(.battle) #place h1{font-size:14px;letter-spacing:0;margin-top:1px}
@@ -566,6 +580,9 @@ dialog{touch-action:pan-y;cursor:auto}
   .touch:not(.battle) .pips{gap:3px}
   .touch:not(.battle) .pips i{width:5px;height:5px}
   .touch:not(.battle) .captain{gap:8px}
+  @media (width < 480px){
+    .touch:not(.battle) .hot{letter-spacing:-.025em}
+  }
 }
 
 .talent{font:inherit;color:#83fff2;text-shadow:inherit;padding:4px 0}
@@ -840,7 +857,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Keep the title and the moving compass diamond clear of each other and the four tools. */
-@media (orientation:landscape) and (min-width:480px) and (max-width:840px) and (min-height:280px) and (max-height:580px){
+@media (orientation:landscape) and (min-width:460px) and (max-width:840px) and (min-height:250px) and (max-height:580px){
   /* At 640px the crest and a single enlarged room name fit side by side.
      Centre the usual dial where possible, moving it only to clear the title. */
   .touch:not(.battle) #hud{--place-width:224px;--dial-width:max(200px,28vw)}
@@ -880,6 +897,58 @@ dialog.speech{width:min(570px,94vw)}
   .touch:not(.battle) #notice.arrival{right:var(--hud-right)}
   .touch:not(.battle) #hud:has(#notice.arrival:not([hidden])) #compass .bearing{
     margin-right:calc(28vw + var(--hud-right) + 4px - var(--dial-right))
+  }
+}
+
+/* With browser chrome visible, keep HP and focus above the stick. */
+@media (orientation:landscape) and (min-width:460px) and (min-height:250px) and (max-height:580px) and ((height < 280px) or (width < 480px)){
+  .touch:not(.battle) #hud{grid-template-rows:44px auto 1fr}
+  .touch:not(.battle) #place{top:max(1px,env(safe-area-inset-top))}
+  .touch:not(.battle) #place small{font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
+  .touch:not(.battle) #place h1{font-size:10px;margin-top:0;line-height:.95;letter-spacing:-.3px}
+  .touch:not(.battle) #place .crest{display:none}
+  .touch:not(.battle) .bearing{font-size:10px;line-height:1;letter-spacing:-.3px;word-spacing:-.5px}
+  .touch:not(.battle) #hud:has(.bearing) #quest{min-height:60px}
+  /* A pinned destination still needs the space after the last point is spent. */
+  .touch:not(.battle) .captain strong{display:none}
+  .touch:not(.battle) .captain{margin-bottom:0}
+  .touch:not(.battle) .captain .bio{gap:1px}
+}
+
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 350px){
+  /* Keep the party above the pad after training. While recruiting, leave
+     the existing space for directions and Awaken. */
+  .touch:not(.battle) #hud:is(:has(.talent),:has(#party .member):not(:has(#party .fallen,#hint .directions))){
+    @media (min-width:480px) and (min-height:280px){
+      grid-template-rows:58px auto 1fr;
+      .bearing{font-size:10px;line-height:1;letter-spacing:-.3px;word-spacing:-.5px}
+      &:has(.bearing) #quest{min-height:60px}
+      #place{top:max(1px,env(safe-area-inset-top))}
+      #place small{display:block;font-size:8px;line-height:1;word-spacing:-.2em;white-space:nowrap}
+    }
+    .captain strong{display:none}
+    .captain{margin-bottom:0}
+    .captain .bio{gap:1px;width:84px}
+    .captain .bio small{letter-spacing:-.035em;word-spacing:-.32ch;white-space:nowrap}
+    .breath{bottom:-2px;width:84px;left:calc(var(--face)*1.18 + 8px)}
+    #quest{font-size:10px;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
+    .talent{min-height:24px;padding:0;letter-spacing:-.3px}
+  }
+  /* Reserve the portrait row before sizing an interaction. Dig can remain
+     available after training. Search tools has its own offset beside the pick. */
+  .touch:not(.battle) #hud #prompt:has(> .dig:only-child),
+  .touch:not(.battle) #hud:has(.talent,.member:not(.captain,.fallen)) #prompt:has(> button.interact:only-child:not(.tool-search,.awaken)){
+    --search-gap:26px;
+    left:max(55vw,var(--hud-left) + 218px + var(--face));right:calc(var(--hud-right) + 2px);
+    width:auto;transform:none;
+    &:has(~ #hint:not(:empty)){--search-gap:54px}
+    > .interact{
+      font-size:12px;min-height:44px;padding:.18em .25em;line-height:1;letter-spacing:-.025em;white-space:normal
+    }
+    > .interact::before,> .interact::after{display:none}
+  }
+  @media (width < 540px){
+    .touch:not(.battle) #hud #prompt > .tool-search:only-child{font-size:12px;letter-spacing:-.025em;padding-inline:.25em}
   }
 }
 
