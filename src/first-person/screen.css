@@ -1097,7 +1097,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Short landscape screens still need a line between Awaken and the toolbar. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
-  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):has(#hint:not(:empty)):not(:has(#hint *)){
+  .touch:not(.battle) #hud:has(#prompt > .awaken:only-child):not(:has(#hint *)){
     /* Leave the reticle clear even when the home indicator lifts the toolbar. */
     & #prompt{
       --search-gap:44px;
@@ -1113,7 +1113,11 @@ dialog.speech{width:min(570px,94vw)}
       left:calc(var(--stick-x) + 42px);right:var(--hud-right);transform:none;
       font-size:clamp(10px,1.9vw,11px);letter-spacing:0;word-spacing:normal
     }
-    & #notice.arrival{font-size:10px;line-height:1;padding:1px 2px;letter-spacing:-.025em}
+    & #notice.arrival{
+      /* Four enlarged lines must fit above the button with the home indicator. */
+      font-size:clamp(9px,(84vh - var(--action-bottom) - var(--tile) - 94px) / 6,10px);
+      line-height:1;padding:0 2px;letter-spacing:-.04em
+    }
   }
 }
 
