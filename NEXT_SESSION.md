@@ -2,6 +2,10 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
+Bones beside the fire · codex/bones-before-brazier on 225fe3a3
+
+Clear the Dragon Lair on IX with one rune. Aim down at the bones from 2.49 m beside the left fire. Check that the hint asks you to move closer and Use leaves the fire charged. Step inside 2.4 m to examine the bones, then aim directly at the bowl and draw once. DistantBonesAim covers II, VI, IX and X. Repeat on a physical phone in both camera views.
+
 Portrait pickup · codex/portrait-relic-claim on 461a9f3b
 
 At 320×568 with enlarged text, face the Hammer or Anvil with the full party. Search before taking it. Check that the report stays readable, the Claim button stays beside the stick, and a second finger can claim while walking. Repeat in both cameras.
