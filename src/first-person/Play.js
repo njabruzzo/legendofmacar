@@ -2762,6 +2762,8 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // A queued close belongs only to the dialog that offered it.
+    if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
     if(menuButtons.has(cmd)&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
     // Rune strike shares its command and index between the HUD and Spells.
