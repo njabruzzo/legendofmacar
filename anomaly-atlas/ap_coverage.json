@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-26T17:45:12+00:00",
+  "checked_at": "2026-12-27T18:08:41+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-26T17:45:12+00:00",
-      "last_success_at": "2026-12-26T17:45:12+00:00",
+      "checked_at": "2026-12-27T18:08:41+00:00",
+      "last_success_at": "2026-12-27T18:08:41+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,10 +20,18 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-26T17:45:12+00:00",
-      "last_success_at": "2026-12-26T17:45:12+00:00",
+      "checked_at": "2026-12-27T18:08:41+00:00",
+      "last_success_at": "2026-12-27T18:08:41+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-95d7b93b563e38b7cd5f",
+          "category": "cyber",
+          "title": "UK telecommunications company Vodafone says digital business hit by a cyberattack",
+          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNWjR4RTlSQ2N5SDlwcjc3dHMtQkd6QTBudG1pQ2FRWWVDcV8zaVJDNUwwdndQRDVyQ2Z3bXVZaXBFTm1NeHk4TXNOaWlMS0VPeG5aQ3lkNW1sU0M1Vl9ZNlBjVENMcUxVajI5QnpDTXVmUXU1Z0h0d0lCSUN1bW5wcjNuU3QzM3FkcTBLYWMtUlpHdw?oc=5",
+          "indexed_date": "2026-12-27",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-94769069b2f46f864e58",
           "category": "cyber",
@@ -282,15 +290,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 4,
+      "returned_this_check": 5,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-26T17:45:12+00:00",
-      "last_success_at": "2026-12-26T17:45:12+00:00",
+      "checked_at": "2026-12-27T18:08:41+00:00",
+      "last_success_at": "2026-12-27T18:08:41+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-c7c938e0f4267831c1d1",
+          "category": "natural",
+          "title": "Blizzard in Midwest and East Coast storms threaten US holiday travel",
+          "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPY0ZkV3JidjVTWkpvdU04dnVsaXpjWnkxcThUcnk3bWo5QmcxMGJtbVBaaUJTNmNuaVN1cVZ0bjZubW56bElIcU5ZdXVaT0hqRkxVXzJia0k3Y0s2ZFRySlFMbFdLdXc2R3E2bFU1azhVVkp3QVNhS3FFOWgwTVFzbVc5RVlfUVJZaThYRTlJaFQ2OTM2Vm83MGkxbzlXWHg4eF96Z184UmVSclZ2Y3hURk1ybXo1MklhRTlSY3lXZFNZUmZI?oc=5",
+          "indexed_date": "2026-12-24",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-1408225d3aab9c3b08bf",
           "category": "natural",
