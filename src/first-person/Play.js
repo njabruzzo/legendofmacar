@@ -1203,7 +1203,8 @@
     const sealPrompt=usable&&interact.act==='panel';
     const lootPrompt=usable&&(interact.act==='barrel'||interact.act==='chest'||interact.act==='vault');
     const openingStone=usable&&interact.act==='stone'&&s.n===1&&s.ix===0;
-    const directPrompt=openingStone||usable&&(interact.act==='candle'||interact.act==='beam');
+    const directPrompt=openingStone||usable&&(interact.act==='candle'||interact.act==='beam'||
+      (s.n===1&&s.ix===1&&interact.act==='remains'));
     const digStep=usable&&interact.act==='dig'&&!check?interact.stage+1:0;
     // A sentry in sight must not hide a usable stair or trap on touch.
     // Keep the full accessible names on the compact pair of buttons.

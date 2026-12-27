@@ -1,3 +1,7 @@
+Cave-In props · codex/cave-props-1430 on 4423fe9d · 2026-12-27 UTC
+
+After waking Pordum, face the bones and open the Deep Seam clue with a left-edge tap. At the tools, tap the bottom edge and check one search with no guard or power. Repeat on a physical phone with large text and a home indicator.
+
 Empty-prompt directions · codex/guide-clearance-1429 on 5d539ded · 2026-12-27 UTC
 
 Close Pordum’s speech, drag from the center at 540×350 and tap the top of Strike at 896×414. Keep directions reachable until dismissed or expired. Verify on hardware with enlarged text, a home indicator and a screen cutout.
