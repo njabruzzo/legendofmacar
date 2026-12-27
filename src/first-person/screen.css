@@ -1860,3 +1860,19 @@ dialog.speech{width:min(570px,94vw)}
   }
   #game.touch #prompt > .rite-smash:only-child{font-size:14px;min-height:44px;padding:0 1em}
 }
+
+/* On short phones the longer enemy names pushed Track onto the
+   reticle. Use the room title's space and keep the attack above the gaze. */
+@media (orientation:landscape) and (460px <= width < 640px) and (270px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #hud:has(#focus .enemy) #place{display:none}
+  .battle.touch:not(.giant,.matron) #focus:has(.enemy){width:100%;max-width:none;top:max(2px,env(safe-area-inset-top))}
+  .battle.touch:not(.giant,.matron) #focus .enemy{
+    width:210px;min-width:0;margin-left:max(4px,env(safe-area-inset-left));
+    background:#090c10d9;padding:0 3px
+  }
+  .battle.touch:not(.giant,.matron) #focus h2{font-size:14px;letter-spacing:0;line-height:1;margin:0}
+  .battle.touch:not(.giant,.matron) #focus .hp{height:4px}
+  .battle.touch:not(.giant,.matron) #focus .numbers{font-size:10px;line-height:1;gap:4px;padding:1px 0}
+  .battle.touch:not(.giant,.matron) #focus button{font-size:12px;min-height:36px;padding:2px 10px}
+  .battle.touch:not(.giant,.matron) #focus .enemy + .warn{font-size:10px;line-height:1}
+}
