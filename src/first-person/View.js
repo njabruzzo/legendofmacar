@@ -2586,7 +2586,7 @@
         for(const side of [-1,1]){
           const r=side*spread*(1-.095*charge);
           const at={x:stance.x+cs*r,y:stance.y+sn*r};
-          const h=z+size*.76,w=Math.min(size*.24,spread*.48)*(.75+.25*charge);
+          const h=z+size*(aspect<1?.60:.76),w=Math.min(size*.24,spread*.48)*(.75+.25*charge);
           card('glare',at,h-w*.5,w,w,[2.6,1.1+.8*charge,.55],.08);
           const tip=(u,v)=>[at.x+cs*side*u*w-sn*.09,at.y+sn*side*u*w+cs*.09,h+v*w];
           quad('flame',tip(-.28,-.36),tip(.16,-.36),tip(.56,.56),tip(.23,.56),[1.6,1.2,.75]);
