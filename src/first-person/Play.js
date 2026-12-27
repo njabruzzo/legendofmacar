@@ -1546,6 +1546,7 @@
     let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
     const supplies=[],routes=[];
+    const ore=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='ore');
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
       if(known)explored++;
@@ -1601,6 +1602,8 @@
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (ore?'<p class="sub">'+(g.interactionGuarded('ore',ore.ix)?
+        'Seam guarded · Clear the hall':attr(ore.label)+localBearing(ore))+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
