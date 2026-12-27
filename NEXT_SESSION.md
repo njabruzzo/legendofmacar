@@ -1,3 +1,7 @@
+Short landscape opening · codex/awaken-1418 on 5e232d1d · 2026-12-27 UTC
+
+Check a fresh 540×250 touch view. Movement text must sit between Awaken Pordum and the actions, with a clear tap target. Baseline overlapped, fixed browser geometry and existing 640×320 and 844×390 maul probes passed locally. Next check real-device insets and the Chief opening draft separately. See #1294 for CI and deployment.
+
 Throne Room barrel · codex/altar-barrel-1417 on 1cf26ff4 · 2026-12-27 UTC
 
 With six teeth shattered, face the side of the barrel behind the altar. Search and press Use again. The last fire should survive until Macar turns to strike. Keyboard and simulated touch passed at three angles. Next check physical touch, close altar framing and uninterrupted campaign play. See #1294 for release evidence.

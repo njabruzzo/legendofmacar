@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Movement instructions crossed Awaken on short phones
+
+At 540×250 the last seven pixels of the Awaken button covered the movement text. A lone Awaken prompt now leaves one line above the toolbar in short landscape views. The dismissal guide and battle overlays keep their own layout.
+
 ## Searching the Throne Room barrel could finish the rite
 
 Looking down at the outer hoops could offer Strike on the altar behind Macar. The existing barrel sight test now covers its full assisted width in this case. Search once, repeat Use, then turn back to strike. Level aim keeps the shortcut.
