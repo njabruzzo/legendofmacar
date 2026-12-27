@@ -1150,6 +1150,28 @@
     }
   }
   // Local wick tips on the 1.9 m stand, relative to its central light.
+  // Read the same trail as the candle prompt, without changing the map pin.
+  // A charge can only be spent once. Recompute when that destination runs dry.
+  const drafts=new WeakMap();
+  function candleDraft(g,stand){
+    if(g.world.cell(stand.x,stand.y)?.ix!==g.s.ix)return null;
+    const spent=g.floor.spentBraziers,old=drafts.get(stand);
+    if(old&&old.spent===spent&&(old.ix===null||!spent?.[old.ix]))return old.direction;
+    const {ix}=g.candleClue();
+    let direction=null;
+    if(ix===g.s.ix){
+      const pair=g.area.props.filter(o=>o.brazier);
+      let x=0,y=0;
+      for(const fire of pair){x+=fire.x-stand.x;y+=fire.y-stand.y;}
+      const length=Math.hypot(x,y);
+      if(length)direction=[x/length,y/length];
+    }else if(ix!==null){
+      const path=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+      if(path)direction=MacarWorld.axes[g.area.exits.indexOf(path[1])];
+    }
+    drafts.set(stand,{spent,ix,direction});
+    return direction;
+  }
   const candleWicks=[[.392,0,-.21],[-.392,0,-.211],[0,.376,-.199],[0,-.376,-.21]];
   // Settle into the companion’s hovering pose before the party takes over.
   function spiritHeight(floor,actor,t,quiet,progress=1){
@@ -1397,13 +1419,21 @@
       }
     }
     for(const q of mesh.shadows)if(visible(q,19))shadow(q,q.z,q.w*.5,q.h*.5);
+    // Keep each base on its wick and shear only the tips in world space.
+    function flame(o,z,h,w,tone,draft){
+      if(!draft)return card('flame',o,z,h,w,tone);
+      const a=cs*w*.5,b=sn*w*.5,{x,y}=o;
+      const u=x+draft[0]*h*.62,v=y+draft[1]*h*.62;
+      quad('flame',[x-a,y-b,z],[x+a,y+b,z],[u+a,v+b,z+h],[u-a,v-b,z+h],tone);
+    }
     for(const a of lights)if(a.name==='Candelabrum_tall'&&visible(a)){
+      const draft=candleDraft(g,a);
       // All five candles share the stand's one light in both renderers.
       const c=Math.cos(a.angle),s=Math.sin(a.angle);
       for(const [u,v,dz] of candleWicks){
         const x=a.x+u*c-v*s,y=a.y+u*s+v*c;
         const h=.21+.014*Math.sin(t*11+x*5+y*3);
-        card('flame',{x,y},a.z+dz-.045,h,h*.7,[1.3,1.19,.9]);
+        flame({x,y},a.z+dz-.045,h,h*.7,[1.3,1.19,.9],draft);
       }
     }
     const flameScale=a=>chase&&a.wallTorch?torchScale(ahead(a)+chase.distance):1;
@@ -1411,7 +1441,8 @@
       const scale=flameScale(a);
       if(!scale)continue;
       const size=scale*a.h*(1.04+Math.sin(t*13+a.x)*.058);
-      card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
+      flame(a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02],
+        a.name==='Candelabrum_tall'?candleDraft(g,a):null);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17*scale);
       // The pair share one charge. Spending it leaves the fire and its light intact.
       if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
