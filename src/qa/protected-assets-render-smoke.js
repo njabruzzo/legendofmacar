@@ -940,7 +940,7 @@ async function checkLandscapeStick(p,session){
           style.webkitTextSizeAdjust='150%';
           const guide=document.querySelector('#hint .directions'),wake=document.querySelector('#prompt .awaken');
           const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-          const obstacles=['#party','.breath','#stick','#actions','#reticle'].map(s=>document.querySelector(s).getBoundingClientRect());
+          const obstacles=['#party','.breath','#stick','#actions','#reticle','.bearing','#tools'].map(s=>document.querySelector(s).getBoundingClientRect());
           if(!guide?.innerText.includes('Split stone')||!wake?.innerText.includes('Fendur')||
              overlaps(guide.getBoundingClientRect(),wake.getBoundingClientRect()))
             throw Error('Missing or overlapping directions and Awaken Fendur at 460×250');

@@ -1108,11 +1108,12 @@ dialog.speech{width:min(570px,94vw)}
     & #prompt > .awaken{font-size:11px;line-height:1;letter-spacing:0;min-height:44px;padding:0 2px}
     & .awaken::before,& .awaken::after{display:none}
     & #hint{
-      left:calc(50% + 18px);right:var(--hud-right);width:auto;max-width:none;transform:none;
+      left:calc(50% + 13px);right:var(--hud-right);width:auto;max-width:none;transform:none;
       bottom:calc(var(--action-bottom) + var(--tile) + 22px)
     }
     & #hint .directions{
-      font-size:10px;line-height:1;letter-spacing:-.25px;width:100%;padding:2px 16px 2px 2px
+      min-height:44px;font-size:min(10px,3.6vh);line-height:1;letter-spacing:-.25px;
+      width:100%;padding:2px 16px 2px 2px
     }
     & .directions span{right:1px;width:14px}
     & .directions svg{width:14px;height:14px}
