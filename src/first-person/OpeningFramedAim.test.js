@@ -1124,3 +1124,34 @@ test('Opening rubble cache follows a replaced renderer sharing the same helper',
     assert.equal(builds,3);
   }finally{globalThis.MacarStone=original;}
 });
+
+test('Opening stand cache follows renderer, batch helper and model replacement',()=>{
+  const original=globalThis.MacarStone,models=globalThis.MacarModels;
+  const name='Candelabrum_tall',model=models[name];
+  let builds=0;
+  function shared(...args){
+    const out=original.batches(...args),emit=out.model;
+    out.model=(key,...rest)=>{if(key===name)builds++;return emit(key,...rest);};
+    return out;
+  }
+  const first={...original,batches:shared},second={...first};
+  const g=fresh();g.openingView=false;g.behindMacar=false;
+  g.p.x=29.19442;g.p.y=62.40054;
+  for(let tick=0;tick<120;tick++)g.tick(1/60,{});
+  g.face(.009761036882645-g.p.yaw,-.35-g.p.pitch);
+  try{
+    globalThis.MacarStone=first;
+    assert.equal(g.nearby()?.act,undefined);
+    const count=builds;assert(count>0);
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,count);
+    globalThis.MacarStone=second;
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,2*count);
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,2*count);
+    second.batches=(...args)=>shared(...args);
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,3*count);
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,3*count);
+    globalThis.MacarModels={...models,[name]:model.slice()};
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,4*count);
+    assert.equal(g.nearby()?.act,undefined);assert.equal(builds,4*count);
+  }finally{globalThis.MacarStone=original;globalThis.MacarModels=models;}
+});

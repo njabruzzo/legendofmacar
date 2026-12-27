@@ -1,5 +1,13 @@
 # Defects and investigations
 
+## Entrance candle after Pordum’s reply
+
+The timed directions hid the existing candle approach hint. They now include that cue while the stand is in sight and yield to Read the flames within reach. Turning away restores unexpired directions. CandleApproach covers both views, both input modes and pinned routes.
+
+## Pinned destination during recruitment
+
+At 460×250 with enlarged text and 59px side insets, Froren’s Workshop wrapped under Pordum’s directions. The bearing uses the empty notice column during directions. The browser check pins and clears the workshop before recruiting Fendur.
+
 ## Pordum’s directions on short screens
 
 With 150% text at 460×250 and 59/59/34 px insets, the directions started 24 px above the screen and covered Awaken Fendur. Keep both controls independently tappable while the guide is visible. The browser regression stages Fendur nearby before closing speech.

@@ -107,12 +107,13 @@
     const stone=root.MacarStone;
     if(!stone?.batches||!root.MacarModels?.[prop.name])
       return offset<.15&&g.sightsStone(prop,offset,0,prop.h);
+    const batches=stone.batches,model=root.MacarModels[prop.name];
     let mesh=openingStandMeshes.get(prop);
-    if(!mesh){
+    if(!mesh||mesh.stone!==stone||mesh.batches!==batches||mesh.model!==model){
       const out=stone.batches();
       out.model(prop.name,prop,g.area.z,prop.h,prop.angle);
       const parts=out.finish();
-      mesh={parts,bounds:settledMeshBounds(parts)};
+      mesh={stone,batches,model,parts,bounds:settledMeshBounds(parts)};
       openingStandMeshes.set(prop,mesh);
     }
     // Distant props lie ahead of Macar; the ray at his plane accounts

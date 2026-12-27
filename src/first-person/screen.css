@@ -1099,6 +1099,11 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 280px){
   /* Keep the timed directions and Awaken independently tappable. */
   .touch:not(.battle) #hud:has(#prompt:empty,#prompt > .awaken:only-child):has(#hint .directions){
+    /* A pinned room and its distance can use the empty notice column. */
+    &:has(#notice[hidden]) #compass .bearing{
+      margin-right:calc(var(--hud-right) - var(--dial-right));
+      @media (width < 480px){font-size:9.5px;word-spacing:-.7px}
+    }
     & #quest{min-height:34px;font-size:10px;line-height:1;letter-spacing:-.25px}
     & #prompt{
       top:auto;bottom:calc(var(--action-bottom) + var(--tile) + 23px);
