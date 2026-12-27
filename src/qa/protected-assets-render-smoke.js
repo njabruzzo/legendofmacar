@@ -746,7 +746,7 @@ async function checkPausedAwakening(base,browser){
   const ctx=await browser.createBrowserContext();
   try{
     const p=await ctx.newPage(),id='legendofmacar.underworld.book1.v2';
-    const sizes=[[480,280,{right:44,bottom:34}],[480,320],[640,320],
+    const sizes=[[480,280,{right:44,bottom:34}],[460,256,{left:59,right:59,bottom:34},'150%'],[480,320],[640,320],
       [640,349,{right:59,bottom:34}],[640,350,{right:59,bottom:34}],
       [320,450,{top:44,bottom:34}],[320,480],[320,480,{top:44}]];
     const viewport=(width,height)=>({...VP.phone,width,height,deviceScaleFactor:1});
@@ -760,11 +760,11 @@ async function checkPausedAwakening(base,browser){
     const session=await p.createCDPSession();
     await p.goto(base+'/first-person.html',{waitUntil:'domcontentloaded',timeout:60000});
     await p.waitForFunction(()=>document.querySelector('#loading')?.hidden,{timeout:60000});
-    for(const [width,height,insets={}] of sizes){
+    for(const [width,height,insets={},adjust='125%'] of sizes){
       if(p.viewport().width!==width||p.viewport().height!==height)await p.setViewport(viewport(width,height));
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
-      await p.evaluate(inset=>{
-        document.documentElement.style.webkitTextSizeAdjust='125%';
+      await p.evaluate((inset,adjust)=>{
+        document.documentElement.style.webkitTextSizeAdjust=adjust;
         const warning=document.querySelector('#game.touch.behind #notice');
         const use=document.querySelector('#prompt > .awaken:only-child');
         if(!warning?.innerText.includes('Autosave is paused')||!warning.innerText.includes('Save a checkpoint')||!use)
@@ -779,7 +779,7 @@ async function checkPausedAwakening(base,browser){
            warning.scrollWidth>warning.clientWidth+1||warning.scrollHeight>warning.clientHeight+1||blocked||
            !use.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
           throw Error('Obstructed recovery warning or Awaken at '+innerWidth+'×'+innerHeight+
-            ' with 125% text and insets '+JSON.stringify(inset)+' (warning ends at '+box.bottom+', button starts at '+button.top+')');
+            ' with '+adjust+' text and insets '+JSON.stringify(inset)+' (warning ends at '+box.bottom+', button starts at '+button.top+')');
         const hint=document.querySelector('#hint'),actions=document.querySelector('#actions').getBoundingClientRect();
         if(hint?.innerText&&hint.checkVisibility({visibilityProperty:true})){
           const text=document.createRange();
@@ -788,13 +788,13 @@ async function checkPausedAwakening(base,browser){
             throw Error('Movement hint overlaps actions at '+innerWidth+'×'+innerHeight+
               ' (text ends at '+line.bottom+', actions start at '+actions.top+')');
         }
-      },insets);
+      },insets,adjust);
     }
     await p.tap('#prompt > .awaken');
     await p.waitForFunction(()=>document.querySelectorAll('#party .member.fallen').length===3);
     if(!await p.evaluate(key=>localStorage.getItem(key)==='broken'&&localStorage.getItem(key+'.recovery')==='older',id))
       throw Error('Awakening overwrote a protected save');
-    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 640×349, 640×350, 320×450 and 320×480 with 125% text');
+    console.log('PASS paused autosave warning and movement hint at 480×280, 480×320, 640×320, 640×349, 640×350, 320×450 and 320×480 with 125% text and 460×256 at 150%');
     await checkLandscapeStick(p,session);
     const headers=[
       [480,280],[480,350],[540,280],[540,350],[639,280],[639,350],[540,280,{right:59}],

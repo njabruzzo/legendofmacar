@@ -1123,7 +1123,7 @@ dialog.speech{width:min(570px,94vw)}
     }
     & #notice.arrival{
       /* Four enlarged lines must fit above the button with the home indicator. */
-      font-size:clamp(9px,(84vh - var(--action-bottom) - var(--tile) - 94px) / 6,10px);
+      font-size:clamp(9px,(84vh - var(--action-bottom) - var(--tile) - 94px) / 6,min(10px,1.95vw));
       line-height:1;padding:0 2px;letter-spacing:-.04em
     }
   }
