@@ -691,6 +691,14 @@
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
     el.innerHTML=markup(t);
+    if(fx.search&&coarse&&t===g.message){
+      const {bonus,gold}=fx.search,wall=draughtWall(g.area);
+      // Keep the full report available to assistive technology at every size.
+      el.className='supplies';
+      el.innerHTML+='<span class="finds" aria-hidden="true">'+(wall?'<strong>'+wall+'</strong>':'')+
+        (gold?'Cache · '+gold+' gold<span>Potion · Ration<br>Barley · Resin</span>':'Timber')+
+        '<span>'+fx.die+' + '+bonus+' vs 11</span></span>';
+    }
     if(fx.riposteOffer){
       // Retain simultaneous damage and level feedback when the opening closes.
       const {target,message}=fx.riposteOffer;
