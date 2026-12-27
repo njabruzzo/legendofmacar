@@ -1007,3 +1007,29 @@ test('Pre-aim Stonework defers rock mesh construction on a cold ray facing away'
     assert.equal(built,0,'a cold off-ray miss should not build 44 rock meshes');
   }finally{stone.batches=batches;stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
 });
+
+test('Legacy rubble batches skip triangle reads on a changed ray outside settled bounds',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds,meshes=stone.kinRubbleMeshes;
+  let reads=0;
+  const data=new Proxy(new Float32Array([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ]),{get(target,key){if(key!=='length')reads++;return target[key];}});
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    stone.kinRubbleBounds=undefined;
+    stone.kinRubbleMeshes=()=>[{data}];
+    assert.equal(typeof aim(),'symbol');
+    reads=0;
+    for(let i=0;i<32;i++){
+      g.p.yaw=.6+i*.02;
+      assert.equal(aim(),null);
+    }
+    assert.equal(reads,0,'changed off-mesh rays should skip triangle reads');
+    g.p.yaw=0;
+    assert.equal(typeof aim(),'symbol');
+    assert(reads>0,'return to the original ray must trace the cached mesh');
+  }finally{stone.kinRubbleBounds=bounds;stone.kinRubbleMeshes=meshes;}
+});

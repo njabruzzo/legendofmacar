@@ -216,11 +216,14 @@
     // Keep cached batch representations paired with their producing helper.
     let cached=openingRubbleMeshes.get(bodies);
     if(!cached||cached.build!==build){
-      cached={build,parts:build.call(stone,bodies)};
+      const parts=build.call(stone,bodies);
+      const legacy=build!==stone.kinRubbleBounds&&build!==kinRubbleBounds;
+      cached={build,parts,bounds:legacy?settledMeshBounds(parts):null};
       openingRubbleMeshes.set(bodies,cached);
     }
     // Preserve the previous helper for mixed-version cached clients.
     if(build!==stone.kinRubbleBounds&&build!==kinRubbleBounds){
+      if(missesSettledBounds(cached.bounds,eye.x,eye.y,z,dx,dy,dz))return Infinity;
       const meshes=cached.parts;
       let nearest=Infinity;
       for(const part of meshes)nearest=Math.min(nearest,
