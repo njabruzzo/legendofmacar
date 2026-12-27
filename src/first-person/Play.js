@@ -1442,6 +1442,26 @@
     const count=area.props.filter(prop=>prop.name==='Barrel').length;
     return count>1?'Barrels':count?'Barrel':'';
   }
+  // Use the landmarks currently in the world, including the two substitute
+  // return lifts on the final floor. A compass clue alone is not discovery.
+  function surveyedRoute(area){
+    if(!area||!g.floor.visited.includes(area.ix))return '';
+    for(const item of g.items){
+      if(item.ix!==area.ix)continue;
+      switch(item.act){
+        case 'return':return area.ix===0?'Arrival lift':'Return lift';
+        case 'door':{
+          const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
+          return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
+            'Defeat the guard':'Touch the ruby');
+        }
+        case 'lever':return 'Throw lever';
+        case 'lift':return 'Ruby lift · Descend';
+        case 'stair':return g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement;
+      }
+    }
+    return '';
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1467,7 +1487,7 @@
     const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
-    const supplies=[];
+    const supplies=[],routes=[];
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
       if(known)explored++;
@@ -1496,6 +1516,14 @@
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
         (wall?' · '+wall:'')+(danger?' · Enemies present':'');
+      const route=known&&surveyedRoute(a);
+      if(route){
+        if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
+        else{
+          const label=action+name+' · '+route+(danger?' · Enemies present':'');
+          routes.push(button('mapRoutePin',attr(label),label,'choice',searchRoomId(a.ix)));
+        }
+      }
       const site=known&&supplySite(a);
       if(site){
         const id=searchRoomId(a.ix);
@@ -1517,6 +1545,8 @@
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
+        routes.join('')+'</details>':'')+
       (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
         '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+supplies.join('')+'</details>':'')+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
@@ -2268,10 +2298,10 @@
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
     }
-    if(cmd==='mapSupplyPin'||cmd==='mapSearch'){
+    if(cmd==='mapRoutePin'||cmd==='mapSupplyPin'||cmd==='mapSearch'){
       if(panel!=='map')return;
       const area=g.world.areas.find(a=>searchRoomId(a.ix)===arg);
-      if(!supplySite(area))return;
+      if(!(cmd==='mapRoutePin'?surveyedRoute(area):supplySite(area)))return;
       if(cmd==='mapSearch'){
         if(g.s.combat||area.ix!==g.s.ix)return;
         cmd='search';arg=undefined;
