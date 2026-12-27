@@ -3249,8 +3249,9 @@
     }
     sceneLost=false;
     if(graphicsRetry){
-      const warning=panel==='pack'&&modal.querySelector('#pack-poison');
-      modal.querySelector(warning?'#dialog-title':'[data-cmd="close"]')?.focus({preventScroll:true});
+      const warning=panel==='pack'&&modal.querySelector('#pack-poison')||panel==='camp'&&g.timers.poison>0;
+      const relief=panel==='menu'&&modal.querySelector('.relief [data-cmd="camp"]');
+      (relief||modal.querySelector(warning?'#dialog-title':'[data-cmd="close"]'))?.focus({preventScroll:true});
     }
     graphicsRetry=false;
   }

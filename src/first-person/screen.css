@@ -193,6 +193,8 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
     > small{padding-inline:32px;letter-spacing:0}
     h1{font-size:22px}
     .ornament{display:none}
+    .relief{margin-bottom:0}
+    .relief + p{margin-top:4px}
     .relief .choice{padding-inline:4px;font-size:15px}
   }
 }
@@ -1229,6 +1231,25 @@ dialog.speech{width:min(570px,94vw)}
     --notice-width:min(28vw,50vw - var(--hud-right) - 86px);
     #notice{right:var(--hud-right);max-width:var(--notice-width);padding:2px 4px;line-height:1.05}
     &:has(#notice:not([hidden])) #compass .bearing{margin-right:calc(var(--notice-width) + var(--hud-right) + 4px - var(--dial-right))}
+  }
+}
+
+/* Poison keeps ticking after a retreat. Keep the route to camp readable
+   between the stick, the interaction prompt and the action bar. */
+@media (480px <= width <= 840px) and (250px <= height < 460px){
+  #game.touch:not(.battle) #hud:has(#party .venom-risk){
+    #hint:not(:has(*)){
+      left:calc(var(--stick-x) + 42px);right:var(--hud-right);width:auto;transform:none;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px);
+      line-height:1.15;font-size:clamp(10px,2vw + .4px,11px);
+      letter-spacing:clamp(-.05em,.9vw - 5.05px,.04em);word-spacing:min(0px,1.8vw - 10.5px)
+    }
+    @media (min-height:350px){
+      #prompt:has(> .interact){
+        top:auto;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + max(var(--search-gap,0px),47px))
+      }
+      #prompt > .interact:only-child{font-size:12px;line-height:1;padding:0 6px;min-height:44px;letter-spacing:0}
+    }
   }
 }
 

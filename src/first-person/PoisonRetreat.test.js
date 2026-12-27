@@ -22,14 +22,14 @@ for(const coarse of [false,true])for(const rations of [0,1]){
       click('menu');
       const menu=elements.modal.innerHTML;
       assert.equal(menu.match(/data-cmd="camp"/g)?.length,1);
-      assert.match(menu,/Make camp.*poison/i);
+      assert.match(menu,/2 HP at risk/);
+      assert.match(menu,/Make camp.*Rest clears poison/);
       assert(menu.indexOf('data-cmd="camp"')<menu.indexOf('data-cmd="help"'));
       assert(menu.includes('Resume'));
       click('camp');
       assert.equal(g.s.bag.rations,rations);
       assert(g.timers.poison>0);
-    }
-    else listeners.keydown({key:'t',preventDefault(){}});
+    }else listeners.keydown({key:'t',preventDefault(){}});
     assert.match(elements.modal.innerHTML,/clears poison/);
     click('rest');
     frame();
@@ -53,4 +53,35 @@ test('Camp keeps its usual menu position when healthy and stays unavailable in c
     assert(menu.indexOf('data-cmd="camp"')>menu.indexOf('data-cmd="help"'));
     assert.equal(menu.match(/<button[^>]*data-cmd="camp"[^>]*>/)[0].includes('disabled'),combat);
   }
+});
+
+test('Opening poisoned camp focuses the preview before a ration can be spent',async()=>{
+  const {game:g,elements:{modal},listeners,document}=await boot();
+  g.timers.poison=3;
+  const title={focus(){document.activeElement=this;}};
+  const rest={focus(){document.activeElement=this;}};
+  modal.querySelector=selector=>selector==='#dialog-title'?title:selector==='.primary:not(:disabled)'?rest:null;
+  listeners.keydown({key:'t',preventDefault(){}});
+  assert.equal(document.activeElement,title);
+  assert.equal(title.tabIndex,-1);
+});
+
+test('Graphics retry does not leave Resume focused during a poisoned pause',async()=>{
+  const {game:g,elements:{modal,scene},view,listeners}=await boot();
+  g.timers.poison=3;
+  let focused;
+  modal.querySelector=selector=>({
+    insertAdjacentHTML(){},remove(){},focus(){focused=selector;}
+  });
+  const click=cmd=>listeners.click({detail:0,target:{closest:()=>({dataset:{cmd}})}});
+  click('menu');
+  const prepare=view.prepare;
+  scene.events.webglcontextlost({preventDefault(){}});
+  view.prepare=()=>{throw Error('Device unavailable');};
+  scene.events.webglcontextrestored();
+  assert.equal(focused,'[data-cmd="retryGraphics"]');
+  view.prepare=prepare;
+  click('retryGraphics');
+  assert.equal(focused,'.relief [data-cmd="camp"]');
+  assert.equal(g.timers.poison,3);
 });
