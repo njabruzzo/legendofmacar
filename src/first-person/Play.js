@@ -1514,7 +1514,7 @@
         }
         case 'lever':return 'Throw lever';
         case 'lift':return 'Ruby lift · Descend';
-        case 'stair':return g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement;
+        case 'stair':return (g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement)+localBearing(item);
       }
     }
     return '';
