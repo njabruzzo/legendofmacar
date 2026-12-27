@@ -1510,10 +1510,10 @@
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
           return prefix+(g.floor.foes[area.ix]?.some(m=>m.guard&&m.hp>0)?
-            'Defeat the guard':'Touch the ruby');
+            'Defeat the guard':'Touch the ruby'+localBearing(item));
         }
-        case 'lever':return 'Throw lever';
-        case 'lift':return 'Ruby lift · Descend';
+        case 'lever':return 'Throw lever'+localBearing(item);
+        case 'lift':return 'Ruby lift · Descend'+localBearing(item);
         case 'stair':return (g.stair?'Stair · Descend':'Stair sealed · '+g.stairRequirement)+localBearing(item);
       }
     }
