@@ -2101,7 +2101,7 @@
           if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
               p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
               !this.approach())return inspect(pile);
-          if(aimedDistantCrystal()&&!this.approach())return null;
+          if((aimedDistantCrystal()||p.pitch<-.02&&this.area.props.some(distantBowl))&&!this.approach())return null;
         }
         return questTarget();
       }
