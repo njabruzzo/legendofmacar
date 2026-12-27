@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## A second rune press could trigger steam
+
+In a cleared hall, looking down at spent coals could offer a plate beside or behind Macar. Keeping the sights on the fire now leaves the plate armed. Level aim, aiming below the coals and turning to the plate preserve Disarm.
+
 ## Hell Hound Pounce behind the combat HUD
 
 Track and Block can cover the hound’s face on short screens. A pair of embers now frames the wind-up. Check the left tip near Track at point-blank range on hardware.
