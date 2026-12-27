@@ -138,6 +138,57 @@ async function checkCombatNotices(page){
   }
 }
 
+async function checkCamp(page){
+  await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+  const session=await page.createCDPSession();
+  for(const die of [1,20]){
+    const {game:g,frame,elements,listeners}=await boot({coarse:true});
+    g.floor.lever=true;
+    g.travel(2);
+    g.s.ix=g.rooms.find(r=>r.name==='Camp').ix;
+    const plate=g.area.trap;
+    Object.assign(g.p,{x:plate.x,y:plate.y+1.25,yaw:0,pitch:-.35});
+    g.alert(g.s.ix);
+    const guard=g.mobs.find(m=>m.key==='goblinBoss');
+    Object.assign(guard,{x:g.p.x,y:g.p.y-1.8,aim:Math.PI,attack:'Sweep',wind:.5,duration:.8});
+    frame(65);
+    for(const armed of [true,false]){
+      if(!armed){
+        g.rng=()=>die===1?0:.999;
+        listeners.keydown({key:'e',preventDefault(){}});
+      }
+      await renderHud(page,elements);
+      await page.evaluate(({prompt,notice})=>{
+        document.querySelector('#prompt').innerHTML=prompt;
+        const box=document.querySelector('#notice');
+        box.innerHTML=notice;
+        box.hidden=false;
+      },{prompt:elements.prompt.innerHTML,notice:armed?'<span>Land a strike or guard to recharge your runes.</span>':elements.notice.innerHTML});
+      for(const [width,height] of [[460,250],[480,280],[540,250],[640,250],[740,320],[844,359],[920,250]]){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:34,bottom:34}});
+        await page.setViewport({width,height,isMobile:true,hasTouch:true});
+        const issues=await page.evaluate(({armed,die})=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          const n=rect('#notice'),errors=[];
+          if(!document.querySelector('#focus .warn').textContent.includes('Sweep'))errors.push('attack');
+          if(innerHeight<270&&rect('.captain .hp').top<rect('#focus .enemy').bottom)errors.push('health');
+          for(const s of ['#tools','#focus .enemy','#focus .warn','#actions',...(armed?['.disarm']:[])]){
+            const r=rect(s);
+            if(n.right>r.left&&n.left<r.right&&n.top<r.bottom&&n.bottom>r.top)errors.push(s);
+          }
+          if(n.right>innerWidth-59||n.bottom>innerHeight-34||!n.width)errors.push('bounds');
+          if(armed){
+            const d=rect('.disarm');
+            if(d.left<=innerWidth/2+16||d.height<44||d.bottom>rect('#actions').top)errors.push('Disarm');
+          }else if(document.querySelector('#notice .d20 b').textContent!==String(die))errors.push('die');
+          return errors;
+        },{armed,die});
+        assert.deepEqual(issues,[],width+'×'+height+' Camp '+(armed?'Rune before Disarm':'roll '+die));
+      }
+    }
+  }
+}
+
 (async()=>{
   const browser=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
   try{
@@ -153,6 +204,8 @@ async function checkCombatNotices(page){
     await check(page,568,320,'drowMatron','Drow Matron',false);
     await checkUntargetedSpell(page);
     await checkCombatNotices(page);
+    await checkCamp(page);
+    console.log("PASS Camp Rune, Disarm and Sweep with cutouts");
     console.log('PASS combat notices inside cutouts with 150% text');
     console.log('PASS untargeted Priestess Shrine warning with 150% text and cutouts');
     console.log('PASS Track and Release on short landscapes, bosses and portrait');

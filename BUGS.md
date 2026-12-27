@@ -2,7 +2,7 @@
 
 ## Damage behind a phone cutout
 
-At 460×250 in Camp, a right cutout could hide the HP cost of steam. Short landscape fights now keep the toolbar and roll inside the safe area and leave room for Sweep. Check the tightest layout with enlarged text on hardware, including the captain below long enemy names.
+At 460×250 in Camp, a right cutout could hide the HP cost of steam. At 640px wide, a look drag could also trigger the plate. Short landscape fights now keep the toolbar and roll inside the safe area and leave room for Sweep. Check the tightest layout with enlarged text on hardware, including the captain below long enemy names.
 
 ## Venom warnings outside the sights
 

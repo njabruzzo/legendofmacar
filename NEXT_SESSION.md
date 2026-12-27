@@ -1,6 +1,6 @@
 Combat notices · codex/notice-cutouts-1412 on 9a34a476 · 2026-12-27 UTC
 
-In II Camp face the plate while a bodyguard winds up. Tap Rune without focus, then Disarm. Check the roll, damage and defense command with 150% text and a right cutout. Repeat facing away from the V priestess. Next check captain health below a selected enemy on devices with tall top insets. See #1294 for release evidence.
+In II Camp face the plate while a bodyguard winds up. At 640×250 drag across the sights and confirm the plate stays armed. Tap Rune without focus, then Disarm. Check the roll, damage and defense command with 150% text and a right cutout. Repeat facing away from the V priestess. Next check captain health below a selected enemy on devices with tall top insets. See #1294 for release evidence.
 
 Venom warnings · codex/venom-cues on 946f5244 · 2026-12-27 UTC
 
