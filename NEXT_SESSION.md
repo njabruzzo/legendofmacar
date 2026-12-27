@@ -1,3 +1,7 @@
+Unfinished dig bearings · codex/dig-bearings on ad19be08 · 2026-12-27 UTC
+
+After pinning an unfinished dig, enter its room. Reopen the map, turn and check the relative bearing again. Stand on the mound for “Here”. Verify on narrow touch hardware, then finish the cache and confirm the note disappears.
+
 Unfinished digs · codex/map-excavation on bae2c14f · 2026-12-27 UTC
 
 In West Rats, search the tools, dig twice, leave and reload. Check the map for Unearth cache · 2/3. Pin West Rats, return and finish digging. The note should disappear and the reward should arrive once. Repeat with enlarged text on a phone.

@@ -51,7 +51,16 @@ for(const coarse of [false,true])test('West Rats map remembers unfinished digs, 
     const html=map(restored);
     const status=stage===1?'Clear rubble':stage===2?'Unearth cache':'';
     if(status){
-      assert(html.includes('West Rats · '+status+' · '+stage+'/3'));
+      const note='West Rats · '+status+' · '+stage+'/3';
+      assert(html.includes(note+'</p>'));
+      const local=await reload();
+      local.game.s.ix=3;
+      Object.assign(local.game.p,{x:mound.x,y:mound.y+2,yaw:Math.PI/2});
+      assert(map(local).includes(note+' · 2 m north · left</p>'));
+      const here=await reload();
+      here.game.s.ix=3;
+      Object.assign(here.game.p,{x:mound.x,y:mound.y});
+      assert(map(here).includes(note+' · Here</p>'));
       const hidden=await reload();
       hidden.game.floor.visited=hidden.game.floor.visited.filter(ix=>ix!==3);
       assert.doesNotMatch(map(hidden),/West Rats|Clear rubble|Unearth cache/);
