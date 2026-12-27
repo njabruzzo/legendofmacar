@@ -1393,7 +1393,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Keep attack directions between Macar's health and the combat notice.
    A left cutout pushes the entire party toward the center. */
-@media (orientation:landscape) and (min-width:460px) and (max-width:639px) and (min-height:270px) and (max-height:580px){
+@media (orientation:landscape) and (min-width:460px) and (min-height:270px) and ((max-width:639px) or (height < 360px)) and (max-height:580px){
   .battle.touch:not(.giant,.matron) #focus .enemy + .warn{
     width:128px;margin-top:1px;padding:0 3px 3px;text-wrap:balance;font-size:11px;line-height:11px;
     translate:max(0px,env(safe-area-inset-left) + 193px - 50vw) 0
@@ -1863,7 +1863,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* On short phones the longer enemy names pushed Track onto the
    reticle. Use the room title's space and keep the attack above the gaze. */
-@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron) #hud:has(#focus .enemy) #place{display:none}
   .battle.touch:not(.giant,.matron) #focus:has(.enemy){width:100%;max-width:none;top:max(2px,env(safe-area-inset-top))}
   .battle.touch:not(.giant,.matron) #focus .enemy{
@@ -1881,7 +1881,7 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Leave the look gesture and the captain clear when a pressure plate
    becomes usable in the middle of combat. */
-@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   #game.battle.touch #prompt:has(> .disarm:only-child){
     left:auto;right:var(--hud-right);top:auto;transform:none;width:max-content;max-width:none;
     bottom:max(41vh - 44px,var(--action-bottom) + var(--tile) + 47px)
@@ -1899,7 +1899,7 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Browser chrome can leave only 250px for a landscape fight. */
-@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 270px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 270px){
   .battle.touch:not(.giant,.matron) #focus h2{font-size:11px}
   .battle.touch:not(.giant,.matron) #focus .enemy + .warn{
     width:128px;margin-top:1px;padding:0 3px 3px;text-wrap:balance;font-size:10px;line-height:1;
@@ -1910,6 +1910,7 @@ dialog.speech{width:min(570px,94vw)}
     display:grid;grid-template-columns:repeat(4,max-content);gap:5px 4px;top:78px;--face:20px
   }
   .battle.touch:not(.giant,.matron) .captain{grid-column:1/-1;margin-bottom:0}
+  .battle.touch:not(.giant,.matron) #hud:has(#focus .enemy) #party{top:max(78px,env(safe-area-inset-top) + 58px);row-gap:2px}
   .battle.touch:not(.giant,.matron) .captain strong{display:none}
   .battle.touch:not(.giant,.matron) .captain .bio{gap:2px}
   .battle.touch:not(.giant,.matron) .member:not(.captain) .portrait{width:24px}
@@ -1954,7 +1955,7 @@ dialog.speech{width:min(570px,94vw)}
     #notice .d20 b{font-size:12px}
   }
 }
-@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   #game.battle.touch:not(.giant,.matron){
     #hud:has(#focus .enemy + .warn) #notice{
       max-width:min(146px,100vw - var(--hud-right) - max(50vw + 68px,env(safe-area-inset-left) + 261px));
