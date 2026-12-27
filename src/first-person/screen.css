@@ -1939,3 +1939,18 @@ dialog.speech{width:min(570px,94vw)}
   }
   .battle.touch:not(.giant) #focus > .warn:only-child span{font-size:1em}
 }
+
+/* Keep combat feedback below the four tools and inside the right cutout. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron){
+    --combat-top:max(3vh,env(safe-area-inset-top));
+    #place,#tools{top:var(--combat-top)}
+    #place{max-width:min(36vw,100vw - var(--hud-left) - var(--hud-right) - 150px)}
+    #notice{
+      right:var(--hud-right);top:calc(var(--combat-top) + 36px);max-width:146px;
+      font-size:10px;line-height:1.08;padding:2px 4px;gap:3px;overflow-wrap:anywhere
+    }
+    #notice .d20{width:22px}
+    #notice .d20 b{font-size:12px}
+  }
+}
