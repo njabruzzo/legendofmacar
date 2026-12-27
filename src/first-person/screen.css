@@ -1303,7 +1303,7 @@ dialog.speech{width:min(570px,94vw)}
       }
     }
     @media (height < 275px){
-      .finds span:not(:last-child){display:none}
+      #notice.supplies .finds span:not(:last-child){display:none}
     }
     &:has(#prompt > [data-cmd="approach"]) .finds span:not(:last-child){display:none}
   }
