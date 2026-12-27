@@ -1892,6 +1892,15 @@
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
+    distantBones(){
+      const p=this.p;
+      if(p.pitch>=-.02||this.s.combat||this.hostile(this.room))return false;
+      const pile=this.area.props.find(o=>o.name==='Bones');
+      if(!pile)return false;
+      const d=dist(p,pile),offset=Math.abs(angle(bearing(p,pile)-p.yaw));
+      return d>2.4&&d<=4&&offset<.15&&d*Math.sin(offset)<=pile.h&&
+        this.sightsStone(pile,offset,0,pile.h)&&this.world.clear(p,pile);
+    }
     distantBrazier(){
       return this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b));
     }
@@ -2262,7 +2271,7 @@
         // The two bowls share one charge. Keep the level shortcut, but
         // don't drain both when the reticle passes beside the nearer bowl.
         if(!best&&canInspect&&error(fire)>=.15&&!this.aimedAtBowl(fire,error(fire))&&
-            aimedDistantCrystal())return null;
+            (aimedDistantCrystal()||this.distantBones()))return null;
         return drawTarget(fire);
       }
       if((rearTrap||best?.act==='panel')&&canInspect&&
