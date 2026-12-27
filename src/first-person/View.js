@@ -1776,6 +1776,16 @@
           }
           if(m.recovery&&!m.casting)return anchor(140,244,423,466);
         }
+        if(m.key==='beetle'&&m.art==='beetle'&&m.attack==='Pounce'&&m.wind>0&&!m.casting){
+          // The action bar can cover the floor cue. Light the two upper
+          // glands on the 363 × 353 painting, following the shell's lean.
+          const r=size*.105,heat=quiet?1:.58+.42*wind;
+          for(const [x,y] of [[121,60],[237,61]]){
+            const at=anchor(x,y,363,353);
+            card('glare',at,at.z-r,r*2,r*2,[2,2.4*heat,4*heat],.022);
+            card('glare',at,at.z-r*.32,r*.64,r*2.8,[2,4*heat,13*heat],.025);
+          }
+        }
         if(m.key==='spiderQueen'&&m.wind&&!m.casting){
           for(const u of [.48,.59])fangLight(anchor(u,.61,1,1),size,wind);
         }
