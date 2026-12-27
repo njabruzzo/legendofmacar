@@ -88,7 +88,7 @@
     return record(m)&&(m.key==null||typeof m.key==='string')&&
       (m.name==null||typeof m.name==='string');
   }
-  const roomMaps=['open','vaults','traps','awake'];
+  const roomMaps=['open','vaults','traps','awake','spentBraziers'];
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
