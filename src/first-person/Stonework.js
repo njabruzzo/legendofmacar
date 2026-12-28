@@ -444,6 +444,19 @@
       9:[1.25,.61,.45], // dragon blood
       10:[1.22,1.32,1.01] // temple gold
     }[g.s.n];
+    // Paired lift banners carry the floor's colors back to the arrival hall.
+    // Rise at the outer edge, quarter and center, in half-widths.
+    const liftHem={
+      2:[0,.78,.24], // split bronze teeth
+      3:[.8,.7,0], // silk taper
+      4:[0,0,.9], // broad forks
+      5:[.25,0,.85], // swept wings
+      6:[.95,.12,.55], // tongues of flame
+      7:[.8,0,0], // chamfered stone
+      8:[0,.95,0], // twin notches
+      9:[.42,.88,0], // fangs
+      10:[1,.46,.26] // shield
+    }[g.s.n];
     const pens={'moved-wargs-deep':'claw','moved-wargs-mid':'cross','moved-wargs-east':'rust'};
     for(const a of areas){
       ({quad,finish,model}=section());
@@ -636,7 +649,17 @@
           }else if(a.hall||!a.cave){
             const banner=Math.min((hi-lo)*.29,.86);
             const id=g.rooms[a.ix].id;
-            if(thread&&(id==='forge'||id==='chest')){
+            if(a.ix===0&&liftHem){
+              const top=H-.89,rows=Math.ceil((top-1.49)/.86);
+              const hem=i=>pos(u+(i-2)*banner/2,k-.098,1.49+banner*liftHem[2-Math.abs(i-2)]);
+              // A bright woven selvedge follows the cut without adding an overlapping surface.
+              const trim=i=>{const p=hem(i);p[2]+=.085;return p;};
+              const head=i=>pos(u+(i-2)*banner/2,k-.098,top);
+              for(let i=0;i<4;i++){
+                quad('cloth',hem(i),hem(i+1),trim(i+1),trim(i),[3.4,2.5,1.5],.25,.025,i/4,.975,1);
+                quad('cloth',trim(i),trim(i+1),head(i+1),head(i),thread,.25,.975,i/4,0,rows);
+              }
+            }else if(thread&&(id==='forge'||id==='chest')){
               const hem=1.49,cut=banner*.54;
               const edge=id==='forge'?hem+cut:hem,center=id==='forge'?hem:hem+cut;
               const at=(x,height)=>pos(x,k-.098,height);

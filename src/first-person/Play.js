@@ -704,7 +704,8 @@
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
-    el.innerHTML=markup(t);
+    const chasedLift=useNotice==='guarded'&&fleeingPatrol()&&g.nearby()?.act==='return';
+    el.innerHTML=markup(chasedLift?'Lose your pursuers first.':t);
     // The ogress rescue also emits dig effects while a boulder is being cleared.
     if(coarse&&fx.dig&&g.clearingRock==null&&t===g.message)el.className='dig-report';
     if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
@@ -1510,7 +1511,9 @@
       switch(item.act){
         case 'return':{
           const lift=area.ix===0?'Arrival lift':'Return lift';
-          return lift+localBearing(item);
+          const blocked=item.ix===g.s.ix&&g.interactionGuarded('return');
+          return lift+localBearing(item)+(blocked?
+            fleeingPatrol()?' · Lose your pursuers first':' · Clear the hall first':'');
         }
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
@@ -1605,7 +1608,8 @@
       if(route){
         if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
         else{
-          const label=action+name+' · '+route+(danger?' · Enemies present':'');
+          const escape=routeHint(a.ix);
+          const label=action+name+' · '+route+(escape?' · '+escape:'')+(danger?' · Enemies present':'');
           routes.push(button('mapRoutePin',attr(label),label,'choice',searchRoomId(a.ix)));
         }
       }
