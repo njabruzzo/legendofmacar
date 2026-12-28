@@ -36,8 +36,8 @@ for(let ms=0;ms<=570;ms+=5){
     total[i]+=covered;
   });
 }
-const peakBudget=[1,3,8,20,30,50,70,90,104];
-const totalBudget=[1,10,50,220,470,800,1550,2200,3000];
+const peakBudget=[1,3,4,12,20,38,55,70,95];
+const totalBudget=[1,10,20,100,290,650,1100,1700,2700];
 centres.forEach(([x,y],i)=>{
   assert(peak[i]<=peakBudget[i], 'Peak projected arm overlap at '+x+','+y+': '+peak[i]);
   assert(total[i]<=totalBudget[i], 'Cumulative projected arm overlap at '+x+','+y+': '+total[i]);
@@ -94,8 +94,8 @@ for(let ms=0;ms<=570;ms+=10){
     movingTotal[i]+=covered;
   });
 }
-const movingPeakBudget=[23,24,26,34,38,37,45,46,47,45];
-const movingTotalBudget=[169,163,175,320,320,360,600,640,786,610];
+const movingPeakBudget=[23,24,26,34,34,36,44,45,45,43];
+const movingTotalBudget=[169,163,175,300,300,340,500,550,740,520];
 movingPeakBudget.forEach((limit,i)=>{
   assert(movingPeak[i]<=limit,'Full silhouette peak overlap at sample '+i);
   assert(movingTotal[i]<=movingTotalBudget[i],'Full silhouette cumulative overlap at sample '+i);
