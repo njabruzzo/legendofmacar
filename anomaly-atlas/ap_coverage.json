@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-27T18:08:41+00:00",
+  "checked_at": "2026-12-28T22:43:31+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-27T18:08:41+00:00",
-      "last_success_at": "2026-12-27T18:08:41+00:00",
+      "checked_at": "2026-12-28T22:43:31+00:00",
+      "last_success_at": "2026-12-28T22:43:31+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-27T18:08:41+00:00",
-      "last_success_at": "2026-12-27T18:08:41+00:00",
+      "checked_at": "2026-12-28T22:43:31+00:00",
+      "last_success_at": "2026-12-28T22:43:31+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -290,13 +290,13 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 5,
+      "returned_this_check": 4,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-27T18:08:41+00:00",
-      "last_success_at": "2026-12-27T18:08:41+00:00",
+      "checked_at": "2026-12-28T22:43:31+00:00",
+      "last_success_at": "2026-12-28T22:43:31+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -337,6 +337,14 @@
           "title": "Ecuador searches for the missing after heavy rains turbocharged by El Niño unleash deadly flooding",
           "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNeGFacUlLbUtvYmRhU2NlcHRyaDNobGd1dGRnU2EwYnhQTUVERlhPOEhTT2ZVUEJKSkxmb0pBelkyakMxdl9kanBTbHdmM0tMR3cza05MU3h3eXF5VnJuS1d1QXFUc25HU0U1YU9Id3g3VVBGcVZZQ0F2cFNjVzdGZFBOam0wNjlrR2VTdEJSb0h6bF9jby1jeFk0Y2FwRFVTUS1DcU9PaWxBUDE2?oc=5",
           "indexed_date": "2026-12-19",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-f514a0e1bced5e9d6079",
+          "category": "natural",
+          "title": "Japan warns of possible major earthquake after magnitude 7.4 quake off Hokkaido",
+          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPZUJLRUJBMGhwZjBOWmFLZTQ5dWt6aUs1alRLMWprcmw1ekJjd2pEMGZaYkZvUkNVRG5XVTE3VnZPRV8tUWRCY2pndmpoY2ZUMkVod0g2dUFycHAxYzdyNlNHSi1lMU1mWXVTYWRGcks1OHEwZ2ctbTJlNG42OWlEZUZMTTBvU2RzZTdweElrdm5GUQ?oc=5",
+          "indexed_date": "2026-12-18",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         },
         {
@@ -845,7 +853,7 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 8,
+      "returned_this_check": 7,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     }
   }
