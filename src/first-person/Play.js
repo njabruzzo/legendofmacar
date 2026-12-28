@@ -2912,12 +2912,15 @@
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
     // During a drag, clear a lost action or update an approach cue. Keep
     // action-to-action swaps subject to the second-finger Use check.
-    const dragged=mouse.dragChanged;
-    mouse.dragChanged=false;
+    const dragged=mouse.dragChanged,looked=mouse.lookChanged;
+    mouse.dragChanged=mouse.lookChanged=false;
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
     // A short step or turn can change the target before the next prompt refresh.
-    else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||mouse.lookChanged))hud();
+    else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||looked))hud();
     else if(dragged&&dragPromptChanged())hud();
+    // A turn can bring the first usable object into view between HUD ticks.
+    else if(!visible.prompt&&!approachingTarget&&!g.s.combat&&
+        (input.turn||input.tilt||looked||dragged)&&g.nearby())hud();
     // Clear stale cooldown labels immediately when the action becomes usable.
     else if((runeWait&&!g.strikeDelay)||(drinkWait&&!g.timers.brew))hud();
     // The Rune countdown is absent when focus is empty or suppressed.

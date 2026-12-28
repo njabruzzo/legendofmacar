@@ -1,3 +1,7 @@
+West Rats · codex/turn-prompt
+
+Turn toward the crystal in the cleared room on II. Sound the stone should appear as soon as it becomes usable. AcquirePrompt checks a short keyboard turn, captured mouse and a held swipe. On a phone, keep one finger on the view while tapping Use with another.
+
 Widow’s Walk and Xorn West · codex/plate-barrel
 
 On Floor I, stand just north of the steam plate and aim down at the far barrel. Use should leave the plate armed and Macar unharmed. Turn back to disarm it. RearPlateReach covers fresh and searched supplies on both control layouts. ForwardPlateReach checks the same risk when looking over a plate on VII. Check the transition on a phone while walking toward the barrel.
