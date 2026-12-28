@@ -1700,7 +1700,8 @@
           travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
           walking:false,next:0};
       }
-      if(a.guide!==guide||this.time>=a.next){
+      const refresh=a.guide!==guide||this.time>=a.next;
+      if(refresh){
         a.next=this.time+.19;a.guide=guide;
         const step=dist(p,goal),target=guide.ix===s.ix?goal:this.area;
         const direction=target===goal?bearing(p,goal):bearing(target,goal);
@@ -1745,7 +1746,10 @@
         pivot=plantForTurn(a,x,y,dt,guideTurn);
         a.walking=tookStep(moved,dt)&&pivot===undefined;
         if(pace>.0001&&!tookStep(moved,dt)&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
-          a.x=p.x;a.y=p.y;a.next=0;
+          // Retry a stale waypoint once before moving a visible guide back to Macar.
+          const blockedByProp=!refresh&&w.clear(a,p)&&w.cell?.(x,y)?.props?.some(o=>o.r&&dist(a,o)<o.r+.28+pace);
+          if(!blockedByProp){a.x=p.x;a.y=p.y;}
+          a.next=0;
         }
       }else a.pivoting=false;
       const facing=pivot!==undefined?pivot:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
