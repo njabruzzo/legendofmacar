@@ -1934,7 +1934,13 @@
     distantSupply(){
       const {tools,props}=this.area;
       // The pick disappears after searching, but the barrels remain.
-      if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
+      if(tools&&!this.floor.searched.includes(this.s.ix)){
+        if(this.aimedDistantProp(tools))return 'tools';
+        // Beyond four metres, only a hit on the painted pick or timber
+        // should take priority over a nearby chest.
+        if(this.room.action==='chest'&&this.p.pitch<-.02&&
+            this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
+      }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
       return altarPickups.has(this.room.action)&&this.farAltarCask()?'supplies':null;
     }
