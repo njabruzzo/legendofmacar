@@ -1942,7 +1942,9 @@
             this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
       }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      return (this.room.action==='chest'||this.room.action==='door'||this.area.trap||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
+      const sealed=this.area.secret&&!this.floor.open[this.s.ix];
+      return (sealed||this.area.trap||this.room.action==='chest'||this.room.action==='door'||
+        altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
     }
     sightsCandle(o){
       // The branches spread wider than the stand's collision radius.
@@ -2165,7 +2167,7 @@
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&
             this.canReachProp(o)&&this.lookingIntoCask(o))&&!this.approach())return null;
-      const aimedDistantCask=b=>b.name==='Barrel'&&this.aimedDistantProp(b,best?.act==='trap'?6:4)&&
+      const aimedDistantCask=b=>b.name==='Barrel'&&this.aimedDistantProp(b,6)&&
         this.aimedAtCask(b,error(b));
       // Test only when the seal would win. Nearby clues keep their priority.
       const pastSeal=()=>best.act==='panel'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&

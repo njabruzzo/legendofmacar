@@ -1,3 +1,7 @@
+Goblin Warrens · codex/seal-barrel
+
+On II, face away from the blue seal and look down at the barrel just over four metres away. Check the supply hint before and after Search room. Turn back to open the vault. SealBarrelReach covers both control layouts and the level shortcut. Check the sightline while walking on a phone.
+
 West Rats · codex/turn-prompt
 
 Turn toward the crystal in the cleared room on II. Sound the stone should appear as soon as it becomes usable. AcquirePrompt checks a short keyboard turn, captured mouse and a held swipe. On a phone, keep one finger on the view while tapping Use with another.
