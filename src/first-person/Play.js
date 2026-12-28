@@ -1555,6 +1555,13 @@
     return s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
       g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
   }
+  function draughtLine(wall){
+    const seal=g.items.find(item=>item.ix===g.s.ix&&item.act==='panel');
+    const guarded=g.interactionGuarded('panel');
+    const hint=guarded?(fleeingPatrol()?'Lose your pursuers first':'Clear the hall first'):
+      seal?'Blue seal'+localBearing(seal):'Look for a blue seal';
+    return line('Draught · '+wall,hint);
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1672,7 +1679,7 @@
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
       (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · '+warning:vault.label)+localBearing(vault)+'</p>':'')+
-      (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
+      (wallHere?draughtLine(wallHere):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
@@ -1965,7 +1972,7 @@
     const wall=draughtWall(g.area);
     const s=g.s,[name,hint,progress]=g.objective();
     return '<div class="goal"><small>Current quest</small><h2>'+name+'</h2>'+hint+' '+(progress||'')+'</div>'+
-      (wall?line('Draught · '+wall,'Press the blue seal'):'')+
+      (wall?draughtLine(wall):'')+
       (g.floor.pin==null?'':'<p class="sub">Compass marker · '+attr(mapName(g.floor.pin))+'</p>'+
         simple('pin','Track quest',s.ix))+
       (g.galleryStrike?'<p><strong>'+lightningCue().label+'</strong>. Strike the Matron when she lands.</p>':
@@ -3022,7 +3029,8 @@
   function repeatDialogClick(e){
     const prior=mouse.dialogTap;
     mouse.dialogTap=null;
-    const windowMs=e.detail>1?500:250;
+    // Only shop and crafting transitions need the longer native double-click guard.
+    const windowMs=prior?.panel!=='stone'&&e.detail>1?500:250;
     return prior&&e.detail&&panel===prior.panel&&e.timeStamp>=prior.at&&
       e.timeStamp-prior.at<=windowMs&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12;
   }

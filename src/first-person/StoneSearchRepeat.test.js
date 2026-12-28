@@ -17,12 +17,12 @@ async function openPillar(){
   assert.equal(g.nearby()?.name,'Column_Broken');
 
   const button=(cmd,arg)=>({dataset:{cmd,arg},closest(){return this;}});
-  function tap(cmd,id,at,offset=0){
+  function tap(cmd,id,at,offset=0,clickCount=1){
     const target=button(cmd,cmd==='stoneSearch'?String(room.ix):'0');
     document.elementFromPoint=()=>target;
     for(const type of ['pointerdown','pointerup','click']){
       listeners[type]({type,target,pointerType:'touch',pointerId:id,isPrimary:true,isTrusted:true,
-        button:0,clientX:114+offset,clientY:496,detail:type==='click'?1:0,
+        button:0,clientX:114+offset,clientY:496,detail:type==='click'?clickCount:0,
         timeStamp:at+(type==='pointerdown'?0:8)});
     }
   }
@@ -73,5 +73,17 @@ for(const cmd of ['hero','use']){
     keyboard(cmd);
     assert(modal.open);
     assert.equal(modal.className,panel);
+  });
+}
+
+for(const cmd of ['close','stoneSearch']){
+  test('A counted touch double tap on '+cmd+' uses the stone’s 250 ms window',async()=>{
+    for(const delay of [250,300,251]){
+      const {g,room,modal,tap}=await openPillar();
+      // Chromium may still report click count 2 after the next deliberate tap.
+      tap(cmd,2,600+delay,0,2);
+      assert.equal(modal.open,delay<=250,'Second tap after '+delay+' ms');
+      assert.deepEqual([...g.floor.searched],cmd==='stoneSearch'&&delay>250?[room.ix]:[]);
+    }
   });
 }

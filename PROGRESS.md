@@ -2,7 +2,7 @@
 
 Supply clues · codex/stone-supply-bearing
 
-When a pillar or crystal finds supplies in this room, it gives the map bearing to the tools or nearest barrel. Search this room still works directly. StoneSupplyBearing and StoneSearchRepeat cover single searches, stale controls and rapid taps. On a physical phone try the Broken Watch west crystal after digging and the pillar before digging.
+When a pillar or crystal finds supplies in this room, it gives the map bearing to the tools or nearest barrel. Search this room still works directly. StoneSupplyBearing and StoneSearchRepeat cover single searches, stale controls and rapid taps. With the blue seal guidance from #1501, the stone dialog ignores a repeated tap within 250 ms and accepts a deliberate tap at 300 ms even when the browser counts it as a double click. On a physical phone try the Broken Watch west crystal after digging and the pillar before digging.
 
 Crystal directions · codex/crystal-last-steps
 
