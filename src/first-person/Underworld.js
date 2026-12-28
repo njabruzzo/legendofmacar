@@ -1942,7 +1942,7 @@
             this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
       }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      return altarPickups.has(this.room.action)&&this.farAltarCask()?'supplies':null;
+      return (this.room.action==='chest'||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
     }
     sightsCandle(o){
       // The branches spread wider than the stand's collision radius.
@@ -2074,6 +2074,8 @@
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
+        // Keep the lid selectable if it blocks the sightline to the cask.
+        if(best.act==='chest'&&this.farAltarCask()&&!this.aimedAtSolid(best,diff,.676,1))return null;
         if(altarPickups.has(best.act)&&this.farAltarCask()){
           // A nearer altar can cover the barrel, including in chase view.
           const d=dist(p,best),depth=d*Math.cos(diff);
