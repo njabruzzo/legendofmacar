@@ -1,3 +1,7 @@
+Strongroom barrels · codex/strongroom-barrel
+
+On III, look down at the small barrel from across the Strongroom. Move closer to search it, or use Search room. A spent barrel still tells you the room was searched. StrongroomBarrel covers misses, level shortcuts and deliberate chest use. On a phone, check the prompt while walking past the four-metre mark in both camera views.
+
 Ruby Den · codex/ruby-candle
 
 In Ruby Den on II, aim down at the candle across the room to see how to reach it. Walk up to read the flames. Level aim near the ruby still summons its guardians. RubyCandle tests both input layouts, a near miss and intentional combat. On a phone, check the switch between the hints while turning and approaching the stand.
