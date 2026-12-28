@@ -54,3 +54,20 @@ test('Completed startup removes the timer and error listener',()=>{
   h.fail('SCRIPT');
   assert(h.retry.hidden&&!h.startup.failed);
 });
+
+test('A queued retry cannot interrupt a slow start that finished successfully',()=>{
+  const h=start();
+  h.wait();
+  const activate=h.retry.click;
+  h.startup.finish();
+  activate();
+  assert.equal(h.reloads(),0);
+  assert(h.retry.hidden);
+});
+
+test('Reload remains available during a slow start',()=>{
+  const h=start();
+  h.wait();
+  h.retry.click();
+  assert.equal(h.reloads(),1);
+});

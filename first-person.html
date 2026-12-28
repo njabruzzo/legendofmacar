@@ -44,7 +44,9 @@ window.MacarStartup = (function(){
   const screen=document.getElementById('loading');
   const status=screen.querySelector('[role="status"]');
   const retry=document.getElementById('reload-game');
-  retry.addEventListener('click',()=>location.reload());
+  retry.addEventListener('click',()=>{
+    if(!retry.hidden)location.reload();
+  });
   let failed=false;
   const slow=setTimeout(()=>{
     status.textContent='Still loading. You can wait or reload the game.';
@@ -52,6 +54,7 @@ window.MacarStartup = (function(){
   },15000);
   function finish(){
     clearTimeout(slow);
+    retry.hidden=true;
     window.removeEventListener('error',missing,true);
   }
   function missing(event){
