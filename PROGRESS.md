@@ -1,5 +1,9 @@
 # Current development state
 
+Guide selection · codex/restore-solo-choice
+
+GuideSelectionRecovery checks all four spirits and Walk alone through two saves. A padded zero previously summoned the company during a restored fight. Keep blank and malformed choices on the existing fallback path.
+
 Pillar pursuit · codex/pillar-pair
 
 After Macar sidesteps behind either western entrance pillar, the trailing orc now follows the edge toward its last sighting. PostPair failed all 12 cases before the fix and passed at 30, 60 and 144 Hz. Check both pursuers in motion on a phone.
