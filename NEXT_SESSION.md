@@ -1,3 +1,7 @@
+Arrival pillars · codex/arrival-pillar
+
+On V and VIII, look down at the broken pillar from just outside reach. Use no longer opens the seal behind Macar. Step closer to sound the pillar, or turn back to press the seal for 120 XP. PillarArrival covers both inputs and the level shortcut. Local Chromium and a 5,940-pose comparison found no change to forward seals. Next test stale lift choices after restoring a manual checkpoint.
+
 Mam’s ring on short screens · codex/ring-landscape
 
 Pordum’s first speech now keeps the permanent-choice warning above both armor bonuses in landscape. Decide later leaves the ring in the journal. Chromium at 320×240 through 568×320 showed all three choices without scrolling. Check a physical phone with browser controls visible. Next investigate the unseen seal behind the player when looking down at the broken pillar on V and VIII.

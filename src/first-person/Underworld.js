@@ -2379,9 +2379,11 @@
           const pillar=this.area.props.find(o=>o.name==='Column_Broken');
           if(pillar){
             const shaft=error(pillar),anchor=forkAnchor(pillar);
-            const onShaft=p.pitch<0&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h)&&this.canReachProp(pillar);
-            if(onShaft||tilted&&this.sightsFork(pillar,anchor,error(anchor))&&this.canReachProp(pillar,anchor))
+            const onShaft=p.pitch<0&&shaft<.15&&this.sightsStone(pillar,shaft,0,pillar.h);
+            if(onShaft&&this.canReachProp(pillar)||tilted&&this.sightsFork(pillar,anchor,error(anchor))&&this.canReachProp(pillar,anchor))
               return {...pillar,ix,act:'stone',label:'Sound the pillar'};
+            // Just outside reach, keep a downward look at the shaft off the seal behind Macar.
+            if(onShaft&&lookingPast()&&this.aimedDistantProp(pillar)&&dist(p,pillar)*Math.sin(shaft)<=pillar.r)return null;
           }
         }
         if(!crystal&&best.act==='panel'&&aimedBeyondReach()&&!this.approach())return null;
