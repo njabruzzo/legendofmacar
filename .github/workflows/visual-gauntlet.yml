@@ -6,12 +6,17 @@ on:
         description: "Full SHA of the trusted comparison commit"
         required: true
         default: "18c6c36f7765a46b358fd5a686c33b4ed0b17361"
+      release_reference:
+        description: "Full SHA of separately verified deployed release"
+        required: true
+        default: "32638361425b42d3049bb0f9d90d5721c0c1b032"
   pull_request:
     paths:
       - '.github/workflows/visual-gauntlet.yml'
       - 'tools/gauntlet.js'
       - 'src/first-person/Maul.js'
       - 'tools/maul-motion-review.js'
+      - 'tools/maul-release-gate.js'
 permissions:
   contents: read
 jobs:
@@ -53,6 +58,15 @@ jobs:
       - name: Capture isolated weapon motion clips
         run: |
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/maul-motion-review.js "$RUNNER_TEMP/gauntlet-output"
+      - name: Check maul visibility against verified deployed release
+        env:
+          RELEASE_SHA: ${{ inputs.release_reference || '32638361425b42d3049bb0f9d90d5721c0c1b032' }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$RELEASE_SHA^{commit}"
+          git worktree add --detach "$RUNNER_TEMP/gauntlet-release" "$RELEASE_SHA"
+          NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/maul-release-gate.js "$RUNNER_TEMP/gauntlet-release" "$RUNNER_TEMP/gauntlet-head" "$RUNNER_TEMP/gauntlet-output/release-coverage.json"
       - name: Upload anonymous review frames
         if: ${{ !cancelled() && steps.poses.outcome == 'success' }}
         uses: actions/upload-artifact@v4
@@ -69,5 +83,6 @@ jobs:
           path: |
             ${{ runner.temp }}/gauntlet-output/key.json
             ${{ runner.temp }}/gauntlet-output/motion-evidence.json
+            ${{ runner.temp }}/gauntlet-output/release-coverage.json
           if-no-files-found: error
           retention-days: 7
