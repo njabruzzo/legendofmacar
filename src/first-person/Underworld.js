@@ -1938,8 +1938,18 @@
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
       return altarPickups.has(this.room.action)&&this.farAltarCask()?'supplies':null;
     }
+    sightsCandle(o){
+      // The branches spread wider than the stand's collision radius.
+      const p=this.p,offset=Math.abs(angle(bearing(p,o)-p.yaw)),d=dist(p,o),side=d*Math.sin(offset);
+      if(!this.sightsStone(o,offset,0,o.h))return false;
+      return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
+    }
     distantCandle(aimed,limit=4){
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
+      // In the Chapel the stand can be visible across the altar. Give
+      // the same hint beyond four metres only for a downward hit.
+      const chapel=!aimed&&this.room.action==='crown'&&this.p.pitch<-.02;
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,chapel?6:limit)&&
+        (aimed?aimed(o):!chapel||dist(this.p,o)<=limit||this.sightsCandle(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBones(){
@@ -2078,14 +2088,10 @@
         const top=best.act==='vault'?1:best.act==='bronze'?best.h-.044:best.h;
         return this.sightAt(depth).height-best.z>top;
       };
-      // Looking at a candle across the hall should leave either tooth
-      // alone. The branches spread wider than the stand's collision radius.
-      const pastTooth=(best?.act==='bronze'||best?.act==='tooth')&&lookingPast();
-      if(pastTooth&&this.distantCandle(o=>{
-        const offset=error(o),d=dist(p,o),side=d*Math.sin(offset);
-        if(!this.sightsStone(o,offset,0,o.h))return false;
-        return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
-      },6))return null;
+      // A crown behind Macar can still cover the stand in chase view.
+      const pastAltar=(best?.act==='bronze'||best?.act==='tooth'||best?.act==='crown')&&lookingPast()&&
+        (best.act!=='crown'||!this.aimedAtCrown(best,diff));
+      if(pastAltar&&this.distantCandle(o=>this.sightsCandle(o),6))return null;
       if(best?.act==='vault'&&lookingPast()&&this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
       if(best&&pillarConflicts.has(best.act)&&lookingPast()){
         for(const prop of this.area.props){

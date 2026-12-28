@@ -1,3 +1,7 @@
+Chapel flames · codex/chapel-candle
+
+Look down at the candle stand across the Chapel of Teeth to see the approach hint. Raise your view for the nearby crown or walk up to the stand to read the flames. CrownCandle checks guard warnings, both inputs and close use. On a phone, check Behind Macar while sneaking and confirm the crown stays available when it covers the stand.
+
 Chapel barrel · codex/chapel-cask
 
 In the Chapel of Teeth, looking down at the distant barrel now gives supply guidance before either crown choice. Level aim still offers the crown. CrownCask covers the two distances. On a phone, check the reticle and supply prompt in both camera views, then turn to the crown and choose whether to wear it or break it.
