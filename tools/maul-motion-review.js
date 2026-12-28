@@ -50,6 +50,49 @@ function profileMaul(draws,now=()=>performance.now()){
     builds:Object.fromEntries(labels.map(label=>[label,{...timingSummary(samples[label]),rounds:byRound[label]}]))};
 }
 
+// Count occupied pixels of the transparent weapon layer, not the backdrop.
+function targetAlpha(image,cx,cy,radius,threshold=128){
+  const {data,width,height}=image;
+  let covered=0,samples=0;
+  for(let y=Math.max(0,Math.ceil(cy-radius));y<=Math.min(height-1,Math.floor(cy+radius));y++){
+    for(let x=Math.max(0,Math.ceil(cx-radius));x<=Math.min(width-1,Math.floor(cx+radius));x++){
+      if((x-cx)**2+(y-cy)**2>radius**2)continue;
+      samples++;
+      if(data[(y*width+x)*4+3]>=threshold)covered++;
+    }
+  }
+  return {covered,samples};
+}
+function targetCoverage(createCanvas,maul){
+  const hand=createCanvas(1280,960),results={};
+  const profiles={steady:ms=>({}),steering:ms=>({walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}),
+    reduced:ms=>({quiet:true})};
+  for(const [name,width,height] of [['landscape',480,270],['portrait',320,568]]){
+    const canvas=createCanvas(width,height),ctx=canvas.getContext('2d');
+    const placement=layout(width,height,height>width),targets=[0,16,32].flatMap(dy=>
+      [-24,0,24].map(dx=>[width/2+dx,height/2+dy]));
+    results[name]={viewport:[width,height],placement,targets,profiles:{}};
+    for(const [profile,input] of Object.entries(profiles)){
+      const rows=targets.map(([x,y])=>({x,y,samples:0,peak:0,total:0,contact:0}));
+      for(let ms=0;ms<=570;ms+=5){
+        const state={time:ms/1000,remaining:Math.max(0,maul.timing.duration-ms/1000),...input(ms)};
+        maul.draw(hand,maul.pose(state));
+        ctx.clearRect(0,0,width,height);
+        ctx.drawImage(hand,...placement);
+        const pixels=ctx.getImageData(0,0,width,height);
+        for(const row of rows){
+          const {covered,samples}=targetAlpha(pixels,row.x,row.y,16);
+          row.samples=samples;row.peak=Math.max(row.peak,covered);row.total+=covered;
+          if(ms===200)row.contact=covered;
+        }
+      }
+      results[name].profiles[profile]=rows;
+    }
+  }
+  return {protocol:'native-isolated-alpha-v1',radius:16,threshold:128,stepMs:5,frames:115,contactMs:200,
+    limitation:'Transparent hand layer at motion-review layout; no game HUD, opponent depth, browser or physical-device acceptance',results};
+}
+
 async function main(){
   const output=path.resolve(process.argv[2]);
   const key=JSON.parse(fs.readFileSync(path.join(output,'key.json'),'utf8'));
@@ -103,10 +146,10 @@ async function main(){
       }finally{fs.rmSync(frames,{recursive:true,force:true});}
     }
     assert.equal(cleanRevision(root),sha);
-    evidence.builds[label]={sha,hashes};
+    evidence.builds[label]={sha,hashes,targetCoverage:targetCoverage(createCanvas,maul)};
   }
   assert.deepEqual(Object.keys(evidence.builds.A.hashes),Object.keys(evidence.builds.B.hashes));
   fs.writeFileSync(path.join(output,'motion-evidence.json'),JSON.stringify(evidence,null,2));
 }
-module.exports={fps,frameCount,viewports,sampleState,layout,timingSummary,profileMaul};
+module.exports={fps,frameCount,viewports,sampleState,layout,timingSummary,profileMaul,targetAlpha,targetCoverage};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
