@@ -1,3 +1,7 @@
+Unfinished digs · codex/dig-return-pin
+
+After digging once or twice, leave the room and open Map. Mark the dig beneath its progress note to follow the compass back. DigReturn covers switching and removing a marker on VII and rejecting stale controls. On a phone, leave Xorn West after searching the barrels, reload at The Crossing and take the west exit back to the mound.
+
 Unclaimed vaults · codex/vault-return-pin
 
 Open a seal and leave the treasure behind. From another room, use Map → Unclaimed vaults to mark the way back. VaultReturn checks the south exit to The Deep Seam, stale clicks, removal and looting on both layouts. Chromium checks covered touch and keyboard. On a phone, try leaving a vault near a return lift, reload, then follow the marker back and claim it.

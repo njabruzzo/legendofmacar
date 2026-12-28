@@ -1553,6 +1553,28 @@
       seal?'Blue seal'+localBearing(seal):'Look for a blue seal';
     return line('Draught · '+wall,hint);
   }
+  // The mound is independent of the room's supply search. Only a started
+  // dig leaves a trail when the party moves to another room.
+  function mappedDig(){
+    const {s,floor}=g;
+    return g.items.find(item=>item.act==='dig'&&floor.visited.includes(item.ix)&&
+      (item.stage>0||item.ix===s.ix&&digClues.get(floor)===item.ix));
+  }
+  function digEntry(warning){
+    const dig=mappedDig();
+    if(!dig)return '';
+    const {ix,stage}=dig;
+    const name=mapName(ix),progress=stage+'/3';
+    const local=ix===g.s.ix;
+    const hint=local&&g.interactionGuarded('dig')?'Dig '+progress+' · '+warning:dig.label+' · '+progress;
+    const note='<p class="sub">'+attr(name+' · '+hint)+localBearing(dig)+'</p>';
+    if(local)return note;
+    const marked=g.floor.pin===ix;
+    const route=marked?'':routeHint(ix);
+    const label=(marked?'Remove compass marker · ':'Mark ')+name+
+      (route?' · '+route:'')+(defenders(ix)?' · Enemies present':'');
+    return note+button('mapDigPin',attr(label),label,'choice',searchRoomId(ix));
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1658,12 +1680,6 @@
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
     const vault=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='vault');
-    // The mound is independent of the room's one supply search.
-    // A crystal can point out untouched earth once we reach the named room.
-    const dig=g.items.find(item=>item.act==='dig'&&here(item.ix)&&
-      (item.stage>0||item.ix===s.ix&&digClues.get(floor)===item.ix));
-    const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
-      'Dig '+dig.stage+'/3 · '+warning:dig.label+' · '+dig.stage+'/3');
     // The room pin clears on entry. Keep the candle's last clue local to this floor.
     let fire;
     if(candleTrails.get(floor)===s.ix&&s.focus<3&&floor.spentBraziers?.[s.ix]!==true){
@@ -1677,7 +1693,7 @@
       (fire?'<p class="sub">Brazier'+localBearing({...fire,ix:s.ix})+' · One shared rune</p>':'')+
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
-      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
+      digEntry(warning)+
       (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · '+warning:vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?draughtLine(wallHere):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
@@ -2536,6 +2552,12 @@
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
     }
+    if(cmd==='mapDigPin'){
+      if(panel!=='map')return;
+      const dig=mappedDig();
+      if(!dig||dig.ix===g.s.ix||searchRoomId(dig.ix)!==arg)return;
+      cmd='pin';arg=dig.ix;
+    }
     if(cmd==='mapVaultPin'){
       if(panel!=='map')return;
       const area=g.world.areas.find(a=>searchRoomId(a.ix)===arg);
@@ -2961,7 +2983,7 @@
     if(button.isConnected===false&&(
       Object.hasOwn(actionPanel,cmd)||arg==='pack'||['pin','retryVictory','search','backNoz','forge'].includes(cmd)))return;
     // A tap from the previous map could undo the new marker.
-    if(cmd==='mapVaultPin'&&button.isConnected===false)return;
+    if((cmd==='mapVaultPin'||cmd==='mapDigPin')&&button.isConnected===false)return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
