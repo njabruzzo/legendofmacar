@@ -6,7 +6,7 @@ const id='legendofmacar.underworld.book1.v2';
 
 test('Legacy counters stay numeric after walking, camping and reloading',async()=>{
   const {game}=await boot();
-  for(const [input,expected] of [[undefined,0],[null,0],[-3,0],[1.25,0],['broken',0],['17',17],[21,21]]){
+  for(const [input,expected] of [[undefined,0],[null,0],[-3,0],[1.25,0],['broken',0],['17',17],[' 017\t',17],['1 7',0],[' 1e2 ',0],[21,21]]){
     const state={...game.s,days:input,steps:input,kills:input};
     const data=new Map([[id,JSON.stringify(state)]]);
     const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
@@ -25,13 +25,13 @@ test('Legacy counters stay numeric after walking, camping and reloading',async()
   }
 });
 
-test('A decimal day string cannot reset the dragon’s daily breath limit',async()=>{
+for(const day of ['17',' 17 '])test('A decimal day string cannot reset the dragon’s daily breath limit, day='+JSON.stringify(day),async()=>{
   const {game}=await boot();
   for(let n=2;n<=9;n++){
     game.floor.lever=true;
     game.travel(n);
   }
-  game.s.days='17';
+  game.s.days=day;
   Object.assign(game.dragon,{breathDay:17,breathsUsed:3,breathCooldown:0});
   const raw=JSON.stringify(game.s);
   const {game:g}=await boot({localStorage:{getItem:k=>k===id?raw:null,setItem(){}}});

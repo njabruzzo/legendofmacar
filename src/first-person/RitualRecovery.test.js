@@ -26,7 +26,7 @@ test('A partial primary or checkpoint cannot strand the final rite past the seve
   const state=await preparedRite();
   for(const slot of [saveId,saveId+'.checkpoint']){
     for(const [saved,expected] of [[7,6],[14,6],[3.4,3],[-1,0],[undefined,0],[null,0],['broken',0],
-      ['06',6],['7',6],['14',6],['2.5',0],['1e2',0],[true,0],[[3],0],
+      ['06',6],[' 06\t',6],[' 1e2 ',0],[' 2 5 ',0],['7',6],['14',6],['2.5',0],['1e2',0],[true,0],[[3],0],
       ...Array.from({length:7},(_,n)=>[String(n),n]),
       ...Array.from({length:7},(_,n)=>[n,n])]){
       const bytes=JSON.stringify({...state,smashes:saved});
