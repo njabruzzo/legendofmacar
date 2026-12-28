@@ -1525,7 +1525,7 @@
     return '';
   }
   // The optional trade tooth only gets a bearing after reading the king’s clue this session.
-  const bronzeClues=new WeakSet();
+  const bronzeClues=new WeakSet(),candleTrails=new WeakMap();
   const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['bronze','Bronze tooth'],['hammer','Relic'],['anvil','Relic']]);
   function defenders(ix){
     return g.floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
@@ -1638,9 +1638,17 @@
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
     const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
       'Dig '+dig.stage+'/3 · '+warning:dig.label+' · '+dig.stage+'/3');
+    // The room pin clears on entry. Keep the candle's last clue local to this floor.
+    let fire;
+    if(candleTrails.get(floor)===s.ix&&s.focus<3&&floor.spentBraziers?.[s.ix]!==true){
+      for(const prop of g.area.props){
+        if(prop.brazier&&(!fire||dist(p,prop)<dist(p,fire)))fire=prop;
+      }
+    }
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (fire?'<p class="sub">Brazier'+localBearing({...fire,ix:s.ix})+' · One shared rune</p>':'')+
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
@@ -2439,7 +2447,10 @@
       if(fx.stone.kind==='bronze')bronzeClues.add(g.floor);
       guideUntil=0;show('stone',fx.stone);
     }
-    else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
+    else if(fx.candle){
+      candleTrails.set(g.floor,fx.candle.ix);
+      guideUntil=0;show('candle',fx.candle);
+    }
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);

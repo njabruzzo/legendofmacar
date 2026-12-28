@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Candle trail arrival
+
+On codex/candle-arrival, CandleArrival follows a candle clue to Froren’s Workshop. With room for a rune, open the map after the pin clears. Check the nearest brazier and turn toward either bowl. Drawing once spends both fires. The bearing follows the latest candle read on each floor during this play session and does not change saved progress. Check portrait touch controls on a physical phone.
+
 ## Finding the bronze tooth buyer
 
 On codex/bronze-buyer, NozRoute follows the sale from Hourglass Vault to Camp. The pack gives a price and a clue before discovery. After visiting Camp, check the first exit, replace an existing marker explicitly and follow the local bearing after arrival. The sale must pay once and remove the directions. On another floor, check the return advice and confirm the current marker stays intact.
