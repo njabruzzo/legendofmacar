@@ -1629,11 +1629,11 @@
 
   let mapStartScroll=0;
   function locatePlayer(opening){
+    const room=modal.querySelector('.maplabel.current');
+    if(!room)return;
     const reading=!opening&&(Math.abs(modal.scrollTop-mapStartScroll)>1||
       modal.querySelector('details[open]')||(modal.contains(document.activeElement)&&
       document.activeElement!==modal&&!document.activeElement.matches('.dismiss')));
-    const room=modal.querySelector('.maplabel.current');
-    if(!room)return;
     const player=modal.querySelector('.atlas .player');
     // Text enlargement can wrap a room name beyond its grid cell. Measure
     // the actual buttons because mobile text scaling need not resize em units.
@@ -1667,7 +1667,7 @@
     mapStartScroll=modal.scrollTop;
     // Keep the full survey heading when the player and the room name already fit.
     const top=modal.getBoundingClientRect().top+modal.clientTop,bottom=top+modal.clientHeight;
-    if(room.getBoundingClientRect().bottom<=bottom&&marker.bottom<=bottom)return;
+    if(room.getBoundingClientRect().bottom<=bottom&&player.getBoundingClientRect().bottom<=bottom)return;
     modal.classList.add('locate');
     // Near an exit the arrow can be almost a cell away from its label.
     // Centre both below the sticky heading, leaving keyboard focus on Close.
