@@ -82,6 +82,11 @@
     if(flag==='true'||flag==='1'||flag===1)return true;
     return value;
   }
+  function savedRank(value){
+    if(typeof value!=='string')return value;
+    const digit=value.trim();
+    return /^[0-3]$/.test(digit)?Number(digit):0;
+  }
   function recoverHealthLimits(state){
     // A damaged cap must never turn healing into damage. Preserve current HP.
     // Macar is always recruited. Never infer recruitment for his brothers.
@@ -379,12 +384,12 @@
         state.kills=savedCount(state.kills);
         // HUD, spells and fire bowls share the same three integer slots.
         // Preserve legacy digit strings but never refill unreadable charges.
-        const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
+        const power=savedRank(state.focus);
         state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
         // Decode saved ranks before both health recovery and point accounting.
         for(const key of ['might','vigor','lore']){
           const rank=state.talents?.[key];
-          if(typeof rank==='string'&&/^[0-3]$/.test(rank))state.talents[key]=Number(rank);
+          if(typeof rank==='string')state.talents[key]=savedRank(rank);
         }
         recoverHealthLimits(state);
         // Victory and its XP belong to the last strike. A damaged counter
