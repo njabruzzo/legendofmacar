@@ -625,7 +625,7 @@
     // before pointerup. Its native click may arrive after play resumes.
     if(mouse.promptTap)rememberTouch(mouse.promptTap.id);
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.restTap=null;mouse.rearTap=null;mouse.rearClick=null;
+    mouse.track=null;mouse.shopTap=null;mouse.restTap=null;mouse.rearTap=null;mouse.rearClick=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -1986,6 +1986,10 @@
     const barrels=g.area.props.filter(o=>o.name==='Barrel').length;
     return barrels?{cmd:'forgeBarrel',label:barrels===1?'Search barrel':'Search barrels',arg}:null;
   }
+  function canReturnToNoz(){
+    return detail?.nozRoom===searchRoomId()&&!g.s.combat&&
+      !g.interactionGuarded('noz')&&g.nearby()?.act==='noz';
+  }
   function forge(){
     const offer=forgeSupplies();
     // Both flames share a charge independent of the room's supply search.
@@ -1999,7 +2003,8 @@
       'Materials show how many you have / need.';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return search+hint+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
+    const back=canReturnToNoz()?simple('backNoz','Back to Noz',detail.nozRoom):'';
+    return back+search+hint+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;
@@ -2485,7 +2490,14 @@
     if(!g||sceneLost)return;
     // Late HUD activations must leave the current decision paused.
     if(panel&&(cmd==='attack'||cmd==='guard'||cmd==='lock'||cmd==='dodge'||cmd==='use'))return;
-    if(cmd==='forge'&&arg==='shop'&&panel!=='shop')return;
+    if(cmd==='forge'&&arg==='shop'){
+      if(panel!=='shop')return;
+      arg={nozRoom:searchRoomId(),toothSale:detail?.toothSale};
+    }
+    if(cmd==='backNoz'){
+      if(panel!=='forge'||arg!==detail?.nozRoom||!canReturnToNoz())return;
+      show('shop',{toothSale:detail.toothSale});return;
+    }
     if(cmd==='camp'&&arg==='pack'&&panel!=='pack')return;
     if(cmd==='pack'&&arg==='camp'&&(panel!=='camp'||detail!=='pack'))return;
     // A delayed activation must still belong to the open encounter.
@@ -2715,7 +2727,7 @@
     // The HUD notice sits behind the dialog. Keep the search clue above
     // the pack counts and show the latest recipe result in the hint line.
     if(searchForge)detail={forgeResult:g.message};
-    if(cmd==='craft')detail={forgeResult:detail?.forgeResult,craftResult:g.message};
+    if(cmd==='craft')detail={...detail,craftResult:g.message};
     if(startingDodge&&g.timers.evade){
       mouse.stride=null;
       if(thumb)thumb.sampled=true;
@@ -2914,8 +2926,9 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
-    // Room numbers repeat across floors and dialogs.
-    if((cmd==='pin'||cmd==='retryVictory'||cmd==='search')&&button.isConnected===false)return;
+    // A queued purchase or craft must belong to the current dialog.
+    if(button.isConnected===false&&(
+      Object.hasOwn(actionPanel,cmd)||arg==='pack'||['pin','retryVictory','search','backNoz','forge'].includes(cmd)))return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
@@ -2959,6 +2972,9 @@
       mouse.rearTap=commitUse(e,()=>activateButton(b),'search');
       return;
     }
+    if(mouse.shopTap&&(b.disabled||b.isConnected===false))return;
+    if(repeatShopClick(e))return;
+    const shopping=e.detail&&(cmd==='forge'&&b.dataset.arg==='shop'||cmd==='backNoz');
     const touchRest=panel==='camp'&&cmd==='rest'&&touchClick;
     // Replacing the prompt can restart the native click count at one.
     const prior=mouse.rearClick;
@@ -2976,6 +2992,8 @@
       return;
     }
     activateButton(b);
+    if(shopping&&panel===(cmd==='forge'?'forge':'shop'))
+      mouse.shopTap={panel,x:e.clientX,y:e.clientY,at:e.timeStamp};
     if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
@@ -2984,8 +3002,16 @@
   modal.addEventListener('close',()=>{
     if(panel&&!modal.open)modal.showModal();
   });
+  // The new dialog can put a recipe or the backdrop under the same finger.
+  function repeatShopClick(e){
+    const prior=mouse.shopTap;
+    mouse.shopTap=null;
+    const windowMs=e.detail>1?500:250;
+    return prior&&e.detail&&panel===prior.panel&&e.timeStamp>=prior.at&&
+      e.timeStamp-prior.at<=windowMs&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12;
+  }
   modal.addEventListener('click',e=>{
-    if(e.target!==modal||followsCommittedTouch(e))return;
+    if(e.target!==modal||followsCommittedTouch(e)||repeatShopClick(e))return;
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });

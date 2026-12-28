@@ -1,5 +1,9 @@
 # Current development state
 
+Noz · codex/noz-forge-return
+
+In Noz’s shop on Floor II, open Field crafting and choose Back to Noz after checking a recipe or brewing. The bronze tooth receipt stays until the visit ends. NozForgeReturn checks stale offers, rapid repeats, trade costs and returning only while the trader is in reach. Try double taps and the return trip on a physical phone next.
+
 Map · codex/map-exit-insets
 
 Close stays visible while scrolling the survey, inside the phone’s safe area. Staged Chromium checks at all ten arrivals covered the room label, player marker and exit on 480×270 with 59 px side insets and a 34 px bottom inset. Verify on physical devices with a pinned room next.
