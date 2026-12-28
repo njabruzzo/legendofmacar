@@ -52,7 +52,7 @@
   }
   function pose({rite=false,remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
     const idle=rite?mix(rest,altarRest,rite):rest;
-    let p=idle,phase='idle';
+    let p=idle,phase='idle',leadTuck=0;
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
       if(elapsed<.12){phase='windup';p=mix(idle,raised,elapsed/.12);}
@@ -61,6 +61,7 @@
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
       if(quiet)p=mix(idle,quietContact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+      else leadTuck=smooth(elapsed/.12)*smooth((timing.duration-elapsed)/.29);
     }else if(casting&&remaining>0&&remaining<timing.cast){
       // Absorb the rune discharge through both grips without crossing the reticle.
       const elapsed=timing.cast-remaining;
@@ -88,6 +89,10 @@
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const onShaft=y=>({x:rig.x+0*c-y*s,y:rig.y+0*s+y*c});
     rig.grips=[onShaft(-215),onShaft(-100)];
+    // Tuck the leading elbow during the normal stroke. Preserve the rear
+    // arm's loaded bend at impact, and fade the tuck into guard and rest.
+    leadTuck*=1-smooth(Number(blocking)||0);
+    if(leadTuck)rig.grips[0].leadTuck=leadTuck;
     // Tuck the rear elbow as guard rises so the pommel clears the bracer.
     if(blocking)rig.grips[1].guard=smooth(Number(blocking));
     rig.head=onShaft(-390);rig.pommel=onShaft(0);
@@ -156,7 +161,8 @@
     // Keep the rear elbow visibly bent when the hand crosses the body.
     // Ease the pole upward without moving the wrist or shoulder anchors.
     const across=left?0:smooth((900-hand.x)/370);
-    const px=left?-1:1-.5*guard,py=.65-.45*across,pz=.6+.65*edge;
+    const tuck=left?(hand.leadTuck||0):0;
+    const px=(left?-1:1-.5*guard)*(1-.1*tuck),py=.65-.45*across+.25*tuck,pz=.6+.65*edge+.1*tuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);

@@ -36,10 +36,20 @@ for(let ms=0;ms<=570;ms+=5){
     total[i]+=covered;
   });
 }
-const peakBudget=[4,15,16,38,60,65,95,105,107];
-const totalBudget=[8,100,100,600,1300,1100,2500,3200,3300];
+const peakBudget=[1,3,8,25,38,52,80,94,104];
+const totalBudget=[1,10,50,360,700,925,2050,2400,3000];
 centres.forEach(([x,y],i)=>{
   assert(peak[i]<=peakBudget[i], 'Peak projected arm overlap at '+x+','+y+': '+peak[i]);
   assert(total[i]<=totalBudget[i], 'Cumulative projected arm overlap at '+x+','+y+': '+total[i]);
 });
 console.log('Swing geometry overlap peak '+peak.join('/')+'; cumulative '+total.join('/'));
+
+// The leading elbow tucks independently of the rigid shaft. The rear
+// arm retains its existing impact bend; other pose families stay unchanged.
+const contact=pose({remaining:timing.duration-timing.contact});
+assert(contact.grips[0].leadTuck>0);
+assert.equal(contact.grips[1].leadTuck,undefined);
+for(const state of [{},{quiet:true,remaining:.37},{blocking:1,remaining:.37},
+  {casting:true,remaining:.37},{digging:.2}]){
+  assert(pose(state).grips.every(hand=>hand.leadTuck===undefined));
+}
