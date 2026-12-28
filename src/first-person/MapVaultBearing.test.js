@@ -23,3 +23,20 @@ for(const coarse of [false,true])test('Map guides only to an opened, unclaimed l
   seed.floor.vaults[0]=true;
   assert.doesNotMatch(await render(),/Loot the secret vault/);
 });
+
+for(const coarse of [false,true])test('Living guards take priority over vault loot on the map, touch='+coarse,async()=>{
+  const {game:seed}=await boot();
+  const ix=seed.rooms.find(r=>r.id==='goblin-post').ix;
+  seed.s.ix=ix;
+  seed.floor.visited.push(ix);
+  seed.floor.cleared.push(ix);
+  seed.floor.open[ix]=true;
+  Object.assign(seed.p,{x:seed.area.x,y:seed.area.y});
+  const raw=JSON.stringify(seed.s);
+  const {game:g,listeners,elements}=await boot({coarse,localStorage:{getItem:k=>k===id?raw:null,setItem(){}}});
+  assert.ok(g.interactionGuarded('vault'));
+  listeners.keydown({key:'m',preventDefault(){}});
+  assert.match(elements.modal.innerHTML,/Vault · Clear the hall first · [0-9]+ m/);
+  assert.doesNotMatch(elements.modal.innerHTML,/Loot the secret vault/);
+  assert.ok(!g.floor.vaults[ix]);
+});
