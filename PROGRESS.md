@@ -1,5 +1,9 @@
 # Current development state
 
+Room search · codex/room-search-reach
+
+Touch players can search beside Resume in the pause menu. Poison keeps Make camp first. Close stays in reach while scrolling. MenuSearchReach checks repeat, stale and disabled searches. Chromium touch emulation covered narrow portrait and short landscape. Check large text and safe areas on physical phones next.
+
 Eye Tyrant · codex/distant-hammer-cask
 
 DragonCaskAim checks the barrel at 4.66 m. Looking down at the barrel no longer claims the Holy Hammer beside Macar. Turn toward the relic to collect it.
