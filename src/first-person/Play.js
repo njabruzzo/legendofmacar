@@ -1601,6 +1601,8 @@
           supplies.push(offer('mapSupplyPin',description+' · '+site));
         }else if(!s.combat){
           supplies.unshift(offer('mapSearch','Search here · '+site+' · '+name+(danger?' · Enemies present':'')));
+        }else{
+          supplies.unshift(line('Here · '+attr(site)+' · '+attr(name),'Lose your pursuers first.'));
         }
       }
       if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
