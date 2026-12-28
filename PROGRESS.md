@@ -1,5 +1,9 @@
 # Current development state
 
+Dragon Lair · codex/distant-anvil-cask
+
+DragonCaskAim checks the barrel at 4.28 m. Looking down at the barrel no longer claims the Holy Anvil beside Macar. Turn toward the relic to collect it.
+
 Guide selection · codex/restore-solo-choice
 
 GuideSelectionRecovery checks all four spirits and Walk alone through two saves. A padded zero previously summoned the company during a restored fight. Keep blank and malformed choices on the existing fallback path.
