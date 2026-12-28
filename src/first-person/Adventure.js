@@ -82,6 +82,11 @@
     if(flag==='true'||flag==='1'||flag===1)return true;
     return value;
   }
+  function savedRank(value){
+    if(typeof value!=='string')return value;
+    const digit=value.trim();
+    return /^[0-3]$/.test(digit)?Number(digit):0;
+  }
   function recoverHealthLimits(state){
     // A damaged cap must never turn healing into damage. Preserve current HP.
     // Macar is always recruited. Never infer recruitment for his brothers.
@@ -101,7 +106,7 @@
   // A legacy text level can support one missing cap only if every
   // remaining brother independently agrees. Macar may have trained Vigor.
   function confirmTextLevel(state){
-    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv))return false;
+    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv.trim()))return false;
     const gain=(Number(state.lv)-3)*brotherHPGain;
     if(state.party.filter(member=>member.max==null||member.max===0).length>1)return false;
     return state.party.every((member,i)=>!i||member.max==null||member.max===0||
@@ -134,7 +139,7 @@
     // XP can include a pending award that still needs to raise everyone's HP.
     if(confirmTextLevel(state))state.lv=Number(state.lv);
     const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
-    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp.trim())?Number(state.xp):state.xp;
     const rosterLevel=levelFromBrothers(state,xp);
     const level=validLevel?state.lv:rosterLevel;
     const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
@@ -148,7 +153,7 @@
   }
   const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
   function savedCount(value,minimum=0){
-    const count=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+    const count=typeof value==='string'&&/^\d+$/.test(value.trim())?Number(value):value;
     return Number.isSafeInteger(count)&&count>=minimum?count:minimum;
   }
   function recoverBag(bag){
@@ -249,7 +254,7 @@
         if(!Array.isArray(ids))continue;
         const seen=new Set();
         floor[field]=ids.flatMap(value=>{
-          const id=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+          const id=typeof value==='string'&&/^\d+$/.test(value.trim())?Number(value):value;
           if(!Number.isInteger(id)||id<0||id>=maps[n].length)return [value];
           if(seen.has(id))return [];
           seen.add(id);
@@ -290,8 +295,17 @@
         // Resolve omitted identities before trusting a stale victory marker.
         // Only the campaign boss in its own hall can contradict that marker.
         const bossName=boss==='beholder'?'The Eye Tyrant':name;
-        if(group.some(m=>m?.key===boss||
-          m&&m.key!==null&&typeof m.key!=='string'&&typeof m.art==='string'&&m.art.trim()===C.art[boss]&&m.name===bossName)){
+        const matchesBoss=m=>m?.key===boss||
+          m&&m.key!==null&&typeof m.key!=='string'&&typeof m.art==='string'&&m.art.trim()===C.art[boss]&&m.name===bossName;
+        // Camp reads the hoard before the party returns to IX. A pending
+        // death can precede the living dragon, so keep each record's counts.
+        if(boss==='redDragon')for(const dragon of group){
+          if(dragon?.key===undefined&&matchesBoss(dragon))dragon.key=boss;
+          if(dragon?.key!==boss)continue;
+          if(typeof dragon.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay);
+          if(typeof dragon.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed);
+        }
+        if(group.some(matchesBoss)){
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
@@ -372,12 +386,12 @@
         state.kills=savedCount(state.kills);
         // HUD, spells and fire bowls share the same three integer slots.
         // Preserve legacy digit strings but never refill unreadable charges.
-        const power=typeof state.focus==='string'&&/^[0-3]$/.test(state.focus)?Number(state.focus):state.focus;
+        const power=savedRank(state.focus);
         state.focus=Number.isFinite(power)?Math.min(3,Math.max(0,Math.floor(power))):0;
         // Decode saved ranks before both health recovery and point accounting.
         for(const key of ['might','vigor','lore']){
           const rank=state.talents?.[key];
-          if(typeof rank==='string'&&/^[0-3]$/.test(rank))state.talents[key]=Number(rank);
+          if(typeof rank==='string')state.talents[key]=savedRank(rank);
         }
         recoverHealthLimits(state);
         // Victory and its XP belong to the last strike. A damaged counter

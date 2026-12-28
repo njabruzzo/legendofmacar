@@ -88,7 +88,7 @@
     return record(m)&&(m.key==null||typeof m.key==='string')&&
       (m.name==null||typeof m.name==='string');
   }
-  const roomMaps=['open','vaults','traps','awake'];
+  const roomMaps=['open','vaults','traps','awake','spentBraziers'];
   function valid(s){
     if(!record(s)||s.version!==1||!Number.isInteger(s.n)||s.n<1||s.n>10||
       !Number.isInteger(s.ix)||s.ix<0||s.ix>=Chambers.layout(s.n,book).length||
@@ -1610,12 +1610,14 @@
     const vault=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='vault');
     // The mound is independent of the room's one supply search.
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
+    const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
+      'Dig '+dig.stage+'/3 · Clear the hall first':dig.label+' · '+dig.stage+'/3');
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
-      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
+      (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
       (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · Clear the hall first':vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
@@ -2230,7 +2232,6 @@
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
   function replace(state,checkpointGame=null){
-    resumeHold=0;
     panel='';modal.close();clearInput();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     applyCamera(state);
@@ -2250,11 +2251,17 @@
     else if(checkpointGame&&preserveSave)notice='Checkpoint loaded. Autosave is still paused.';
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(checkpointGame)notice=ringReminder();
-    notify(notice,{story:true});hud();
+    notify(notice,{story:true});hud(resumeThreat());
     // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(rescue){show(rescue);relock=resumeLook;}
     drawScene();
+  }
+  // Pause once on entry without extending the saved attack timer.
+  function resumeThreat(){
+    const threat=g.incoming();
+    resumeHold=threat&&!threat.spell&&threat.seconds<.2 ? .45 : 0;
+    return threat;
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
@@ -2592,7 +2599,10 @@
       if(!offer||cmd!==offer.cmd||arg!==offer.arg)return;
     }
     if(panel&&!keep)close();
-    if(cmd==='lock')(turn||mouse).track=null;
+    if(cmd==='lock'){
+      mouse.track=null;
+      if(turn)turn.track=null;
+    }
     const firstHoardVisit=cmd==='travel'&&arg===9&&!g.s.floors[9];
     const startingDodge=cmd==='dodge'&&g.canDodge;
     const saleStart=cmd==='trade'&&arg==='bronze'&&g.s.flags.bronze?g.s.bag.gp:null;
@@ -2983,7 +2993,7 @@
     }
   });
   game.addEventListener('contextmenu',e=>e.preventDefault());
-  function look(dx,dy,touch=false){
+  function look(dx,dy,touch=false,owner=turn||mouse){
     // Reject faulty deltas before they can release a tracked foe.
     if(!Number.isFinite(dx))dx=0;
     if(!Number.isFinite(dy))dy=0;
@@ -2992,9 +3002,8 @@
     if(g.locked){
       // Use net motion within this drag or pointer-lock sweep. A mouse
       // reporting many small deltas must work just like one large delta.
-      const owner=turn||mouse;
       // Only captured mouse sweeps lack an explicit gesture boundary.
-      if(!owner.track||(!turn&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
+      if(!owner.track||(owner===mouse&&g.time-owner.track.at>.2))owner.track={x:0,y:0};
       const drift=owner.track;
       drift.x+=dx;drift.y+=dy;drift.at=g.time;
       if(Math.hypot(drift.x,drift.y)*scale<.055)return;
@@ -3011,7 +3020,10 @@
   document.addEventListener('pointerlockerror',freeLook);
   document.addEventListener('pointerlockchange',()=>{
     if(document.pointerLockElement===game){
-      manualLook=false;turn=null;ignoreUnlock=false;$('tip').hidden=true;
+      manualLook=false;
+      // A pending mouse capture may resolve during an independent finger or pen drag.
+      if(!turn?.touch&&!turn?.pen)turn=null;
+      ignoreUnlock=false;$('tip').hidden=true;
       if(panel)release();
     }else{
       clearInput();
@@ -3021,7 +3033,7 @@
   });
   document.addEventListener('mousemove',e=>{
     if(!panel&&g&&document.pointerLockElement===game){
-      look(e.movementX,e.movementY);
+      look(e.movementX,e.movementY,false,mouse);
       if(e.movementX||e.movementY)mouse.lookChanged=true;
     }
   });
@@ -3131,7 +3143,7 @@
     }
     if(turn)return; // An extra contact must not steal the active look gesture.
     // A late mouse lock error cannot turn an existing look gesture into a strike.
-    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',
+    turn={id:e.pointerId,x,y,amount:0,touch:e.pointerType==='touch',pen:e.pointerType==='pen',
       tapAttack:manualLook||e.pointerType==='mouse'};
     if(e.pointerType==='mouse'&&!manualLook){
       capture();
@@ -3174,7 +3186,7 @@
   }
   // With another button held, the final drag sample arrives as pointermove.
   function finishChordLook(e){
-    if(e.button!==0||!e.buttons||document.pointerLockElement===game)return;
+    if(e.button!==0||!e.buttons||(e.pointerType==='mouse'&&document.pointerLockElement===game))return;
     const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
     if(dragDistance(e)<6)return;
     if(dx||dy)look(dx,dy,false);
@@ -3439,11 +3451,7 @@
     loadingAssets=false;
     V.prepare();
     const recovery=resume(applyCamera);
-    // Let the player read an imminent melee warning on first paint.
-    // Pause the whole simulation once, without extending the saved attack.
-    const threat=g.incoming();
-    if(threat&&!threat.spell&&threat.seconds<.2)resumeHold=.45;
-    hud(threat);V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
+    hud(resumeThreat());V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
     // Legacy saves can have zero recorded steps even during a fight.

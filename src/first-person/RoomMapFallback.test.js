@@ -19,7 +19,7 @@ async function load(slots){
   return boot({localStorage});
 }
 
-for(const [key,value] of Object.entries({open:false,vaults:1,traps:'bad',awake:0})){
+for(const [key,value] of Object.entries({open:false,vaults:1,traps:'bad',awake:0,spentBraziers:'broken'})){
   test('Recover a damaged '+key+' map only when no intact save exists',async()=>{
     const raw=slot(91,{[key]:value}),slots={[id]:raw};
     const {game:g,listeners}=await load(slots);
@@ -93,4 +93,13 @@ test('A claimed vault stays empty after safe-slot recovery and reload',async()=>
     assert.equal(slots[archive],raw);
     assert.equal(JSON.parse(slots[id]).floors[1].vaults[room.ix],true);
   }
+});
+
+test('An intact safe slot preserves used forge flames when the main map is corrupt',async()=>{
+  const raw=slot(91,{spentBraziers:1});
+  const slots={[id]:raw,[safe]:slot(42,{spentBraziers:{3:true}})};
+  const {game}=await load(slots);
+  assert.equal(game.s.steps,42);
+  assert.equal(game.floor.spentBraziers[3],true);
+  assert.equal(slots[archive],raw);
 });

@@ -1,5 +1,25 @@
 # Defects and investigations
 
+## Dragon breath history on older checkpoints
+
+DragonCounterText on codex/dragon-identity-recovery covers the camp warning on VIII and the daily limit on IX. Check missing and blank identities and a dead dragon preceding the living one. Leave explicit unknown identities alone and allow a fresh breath after dawn.
+
+## Saved room numbers with surrounding whitespace
+
+RoomHistory reproduced a second search payout and HammerRestore lost the Holy Hammer quest entry despite equipped gear and recorded loot. On codex/room-number-whitespace, trim outer whitespace before validating decimal room IDs. Preserve unknown entries and reject blank IDs. Both regressions passed locally.
+
+## Pick beside the open vault
+
+DistantPickVault on codex/pick-before-vault checks floor I room 13 from (69.035, 16.2). A downward look at distant tools could spend the vault interaction behind Macar. Keep level proximity and direct vault aim available in both cameras.
+
+## Forge charge recovery
+
+RoomMapFallback on codex/forge-map-recovery covers a malformed spentBraziers map. Preserve the damaged bytes using the existing recovery archive and prefer an intact slot before repairing a lone autosave. Missing maps and indexed arrays remain supported.
+
+## Dragon breath counters
+
+DragonCounterText on codex/dragon-breath-counts checks daily use across two reloads on VIII and IX. Decimal text in the dragon record could hide the camp warning and allow another breath before dawn.
+
 ## Delayed dialog dismissal
 
 LateMapClose on codex/late-map-close reproduces a second Close clearing a newly raised Block after map dismissal. Ignore Close when no panel is active or the original button has been detached. Check keyboard and touch guard across a map-to-pack transition.

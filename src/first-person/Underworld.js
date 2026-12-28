@@ -318,7 +318,7 @@
   const useAngle=.67,useReach=2.7;
   const pillarConflicts=new Set(['bronze','door','ritual','smash','hammer']);
   const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
-  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
+  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','vault','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -900,7 +900,7 @@
     reload(){
       const s=this.s,f=this.floor;
       // Zero means Walk alone. Restore the choice before building any actors.
-      if(typeof s.scout==='string'&&/^[0-4]$/.test(s.scout))s.scout=Number(s.scout);
+      if(typeof s.scout==='string'&&/^[0-4]$/.test(s.scout.trim()))s.scout=Number(s.scout);
       // Combat defers automatic guide changes, but the pause menu reads the
       // selection immediately. Never expose an invalid roster index to it.
       if(s.scout!=null&&s.scout!==0&&(!Number.isInteger(s.scout)||!s.party[s.scout]?.up))
@@ -1986,7 +1986,8 @@
           travelled:from?.travelled??0,yaw:from?.yaw??bearing(p,goal),phase:from?.phase,pivoting:from?.pivoting,
           walking:false,next:0};
       }
-      if(a.guide!==guide||this.time>=a.next){
+      const refresh=a.guide!==guide||this.time>=a.next;
+      if(refresh){
         a.next=this.time+.19;a.guide=guide;
         const step=dist(p,goal),target=guide.ix===s.ix?goal:this.area;
         const direction=target===goal?bearing(p,goal):bearing(target,goal);
@@ -2016,11 +2017,25 @@
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28,true);
+        // A barrel can block one axis as the guide clips a pillar corner.
+        // Clear the near face before resuming the route to the waypoint.
+        if(a.x===x&&a.y===y&&pace>.0001&&d>1&&dist(p,a)>1.5&&w.clear(a,p)){
+          for(const post of w.cell?.(x,y)?.posts||[]){
+            const rx=x-post.x,ry=y-post.y,h=post.r+.28;
+            if(Math.abs(rx+Math.sin(dir)*pace)>=h||Math.abs(ry-Math.cos(dir)*pace)>=h)continue;
+            if(Math.abs(rx)>=h&&Math.abs(ry)>post.r)this.slide(a,0,Math.sign(ry)*pace,.28);
+            else if(Math.abs(ry)>=h&&Math.abs(rx)>post.r)this.slide(a,Math.sign(rx)*pace,0,.28);
+            break;
+          }
+        }
         const moved=Math.hypot(x-a.x,y-a.y);
         pivot=plantForTurn(a,x,y,dt,guideTurn);
         a.walking=tookStep(moved,dt)&&pivot===undefined;
         if(pace>.0001&&!tookStep(moved,dt)&&dist(p,a)>1.5&&(!w.clear(a,p)||d>1)){
-          a.x=p.x;a.y=p.y;a.next=0;
+          // Retry a stale waypoint once before moving a visible guide back to Macar.
+          const blockedByProp=!refresh&&w.clear(a,p)&&w.cell?.(x,y)?.props?.some(o=>o.r&&dist(a,o)<o.r+.28+pace);
+          if(!blockedByProp){a.x=p.x;a.y=p.y;}
+          a.next=0;
         }
       }else a.pivoting=false;
       const facing=pivot!==undefined?pivot:a.walking?undefined:dist(p,goal)<3?bearing(a,p):bearing(a,goal);
@@ -2171,7 +2186,7 @@
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      const altar=this.room.action==='tooth'||this.room.action==='crown'&&this.s.flags.crownChoice;
+      const altar=this.room.action==='anvil'||this.room.action==='tooth'||this.room.action==='crown'&&this.s.flags.crownChoice;
       return altar&&this.farAltarCask()?'supplies':null;
     }
     distantCandle(aimed,limit=4){
@@ -2399,14 +2414,15 @@
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
-      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
+      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
+          (best.act!=='vault'||!this.aimedAtSolid(best,diff,.59,1))&&!this.interactionGuarded(best.act)&&!this.approach()){
         // A missed stave can otherwise complete the rite behind Macar.
         const rearAltar=!lateral&&(best.act==='ritual'||best.act==='smash');
         const cask=this.area.props.find(o=>o.name==='Barrel'&&(rearAltar||error(o)<.15)&&
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
-        if(best.act==='tooth'&&this.farAltarCask()){
+        if((best.act==='tooth'||best.act==='anvil')&&this.farAltarCask()){
           // A nearer altar can cover the barrel, including in chase view.
           const d=dist(p,best),depth=d*Math.cos(diff);
           if(d*Math.sin(diff)>best.h/2)return null;
@@ -2468,7 +2484,7 @@
       // Include the outer rubble and the exposed lid at every dig stage.
       if(best?.act==='dig'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
-      if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
+      if(best?.act==='vault'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtSolid(best,diff,.59,1))return null;
       // Keep the Holy Hammer and field forge selectable across their full
       // painted cards. A downward look past them can land on distant shards,
@@ -3991,14 +4007,16 @@
       const x=m.x,y=m.y;
       let stepX=vx*k,stepY=vy*k;
       // A sight line can skim a square post while the pursuer's body cannot.
-      // Follow the near face until the shoulder clears the visible edge.
-      if(goal===p&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<pillarApproach){
+      // A last sighting can be just inside the edge after a sidestep.
+      // Follow that side of the post without consulting the hidden player.
+      if((goal===p||goal===m.last)&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<pillarApproach){
         for(const post of w.cell?.(x,y)?.posts||[]){
           const rx=x-post.x,ry=y-post.y,h=post.r+.35;
+          const edge=goal===p?post.r:post.r*.5;
           if(Math.abs(rx+stepX)>=h||Math.abs(ry+stepY)>=h)continue;
-          if(Math.abs(rx)>=h&&Math.abs(ry)>post.r&&ry*(p.y-post.y)>0){
+          if(Math.abs(rx)>=h&&Math.abs(ry)>edge&&ry*(goal.y-post.y)>0){
             stepX=0;stepY=Math.sign(ry)*strideLength;
-          }else if(Math.abs(ry)>=h&&Math.abs(rx)>post.r&&rx*(p.x-post.x)>0){
+          }else if(Math.abs(ry)>=h&&Math.abs(rx)>edge&&rx*(goal.x-post.x)>0){
             stepY=0;stepX=Math.sign(rx)*strideLength;
           }
           break;

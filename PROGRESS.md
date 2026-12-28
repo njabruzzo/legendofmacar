@@ -1,10 +1,28 @@
 # Current development state
 
+Dragon Lair · codex/distant-anvil-cask
+
+DragonCaskAim checks the barrel at 4.28 m. Looking down at the barrel no longer claims the Holy Anvil beside Macar. Turn toward the relic to collect it.
+
+Guide selection · codex/restore-solo-choice
+
+GuideSelectionRecovery checks all four spirits and Walk alone through two saves. A padded zero previously summoned the company during a restored fight. Keep blank and malformed choices on the existing fallback path.
+
+Pillar pursuit · codex/pillar-pair
+
+After Macar sidesteps behind either western entrance pillar, the trailing orc now follows the edge toward its last sighting. PostPair failed all 12 cases before the fix and passed at 30, 60 and 144 Hz. Check both pursuers in motion on a phone.
+
+MapDigGuard on codex/guarded-dig-map keeps progress and direction visible while West Rats is hostile. After the fight, check that Clear rubble or Unearth cache returns without spending a dig action. Pages 52209777451 deployed forge map recovery and independent aim tracking.
+
+ExperienceRecovery on codex/preserve-text-xp tests 18,000 XP and level IV with outer whitespace. A primary or checkpoint with one missing companion health cap must still reach level V on the next point and award health once.
+
 MapVaultBearing on codex/map-open-vault checks the entrance seal before opening, after reload and after claiming its chest. The map shows a local bearing only while the vault is open and unclaimed. Check enlarged text on a phone.
 
 MapStairBearing on codex/stair-room-bearing adds distance and direction to the current room’s stair entry while keeping the seal requirement visible. Check both states on a narrow phone with enlarged text.
 
 27 December · The map names a visited room with an unfinished dig and shows the next action and progress. It uses the existing dig stage and room pin. Searching tools does not clear the reminder. MapExcavation covers touch and desktop after reload.
+
+HybridTracking on codex/independent-aim-drift keeps mouse and stylus or finger motion separate during target tracking. A deliberate sweep releases the target using only that device’s movement.
 
 21 December · KinStrideWindow on codex/kin-recovery-stride compares whole and split recovery frames for all four brothers. Check the first stride toward a new combat station after a bash. SlamPivot deployed via Pages 50903499341.
 

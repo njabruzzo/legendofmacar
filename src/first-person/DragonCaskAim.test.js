@@ -4,9 +4,10 @@ const test=require('node:test');
 const boot=require('./PlayHarness');
 
 for(const [ix,act,x,y,pitch] of [
+  [3,'anvil',34.14,-.714,-.23],
   [3,'anvil',33.723,-1.176,-.312],
   [8,'chest',31.683,31.025,-.343]
-])for(const coarse of [false,true])test('Floor IX · aiming at distant supplies preserves the '+act+', touch='+coarse,async()=>{
+])for(const coarse of [false,true])test('Floor IX · aiming at distant supplies preserves the '+act+' at x='+x+', touch='+coarse,async()=>{
   const {game:g,frame,listeners,elements:{hint,prompt}}=await boot({coarse});
   for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
   g.s.ix=ix;
