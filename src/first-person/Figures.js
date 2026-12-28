@@ -529,6 +529,23 @@
     }
     return draw(m,z,g.time,quiet,p.yaw,low,armed);
   }
+  function matchesSettled(buf,m,z,time,quiet,yaw){
+    const settled=buf.settledAt;
+    return buf.batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
+      (quiet||time-m.fallenAt>=fallDuration)&&
+      settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
+      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt&&
+      settled.burialYaw===m.burialYaw;
+  }
+  // Borrow only the already-rendered, fully settled entrance detail.
+  // Snapshot the stream: later renderer updates must not mutate aim geometry.
+  function copySettledKin(m,z,time,yaw,low){
+    if(root.MacarFigures.draw!==draw||!Number.isFinite(m.burialYaw))return null;
+    const buf=actors.get(m);
+    if(!buf||buf.model!==cache.get(m.art+(low?'-low':''))||
+      !matchesSettled(buf,m,z,time,true,yaw))return null;
+    return [{data:buf.batch.data.slice()},{data:buf.rear.data.slice()}];
+  }
   function draw(m,z,time,quiet,yaw,low=false,heroWeapon){
     const key=m.art;
     if(!Object.hasOwn(catalog,key)&&!Object.hasOwn(prototypeCatalog,key)){
@@ -566,14 +583,8 @@
       cached.hit===clamp((m.flash||0)/.32))return [batch,rear];
     // A settled corpse can be reused only at the same world transform.
     // A revival or restored actor must never inherit a frozen corpse mesh.
-    const settled=buf.settledAt;
     // Reduced motion settles immediately; normal motion may still be mid-fall.
-    if(batch.settled&&m.fallenAt!=null&&m.risingAt==null&&settled&&
-      (quiet||time-m.fallenAt>=fallDuration)&&
-      settled.x===m.x&&settled.y===m.y&&settled.z===z&&settled.yaw===yaw&&
-      settled.size===(m.size||m.h)&&settled.spirit===m.spirit&&settled.fallenAt===m.fallenAt&&
-      settled.burialYaw===m.burialYaw)
-      return [batch,rear];
+    if(matchesSettled(buf,m,z,time,quiet,yaw))return [batch,rear];
     const baseYaw=yaw;
     const {joints,fall,hit,lift}=pose(m,time,quiet,heroWeapon);
     if(heroWeapon===false){
@@ -662,5 +673,5 @@
       spirit:m.spirit,fallenAt:m.fallenAt,burialYaw:m.burialYaw}:null;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,hero,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,copySettledKin,hero,contact:m=>actors.get(m)?.contact};
 })(globalThis);

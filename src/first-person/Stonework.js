@@ -3,6 +3,39 @@
 (function(root){
   'use strict';
   const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
+  // Shared authored knee-rubble placement for rendering and opening aim.
+  function legacyKinRubble(bodies,emit){
+    for(const b of bodies||[]){
+        if(!Number.isFinite(b.burialYaw))continue; // Earlier cached world scripts lack the pose.
+        const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
+        const side=b.origin%2?1:-1;
+        function debris(u,v,r,angle){
+          const p={x:b.x+sn*v-cs*u,y:b.y-cs*v-sn*u};
+          emit(p,b.z,r,angle);
+        }
+        debris(.15*side,.28,.4+.028*b.origin,b.origin);
+        debris(-.18*side,.41,.32,2.1*b.origin);
+        debris(.39*side,.12,.26,1.1*b.origin);
+        for(let i=0;i<8;i++)debris(.54*Math.cos(i*4+b.origin),.3+.4*Math.sin(i*5),
+          .07+.035*((i+b.origin)%4),i*2.1);
+      }
+  }
+  const kinRubble=root.MacarWorld.kinRubble||legacyKinRubble;
+  function kinRubbleMeshes(bodies){
+    const out=batches();
+    kinRubble(bodies,(p,z,r,yaw)=>out.model('Rock4',p,z-.014,r,yaw));
+    return out.finish();
+  }
+  // Conservative sphere around each authored rock, padded for Float32 positions.
+  function kinRubbleBounds(bodies){
+    if(root.MacarWorld.kinRubbleBounds)return root.MacarWorld.kinRubbleBounds(bodies);
+    const vertices=root.MacarModels.Rock4[1],rocks=[];
+    let radius=0;
+    for(let i=0;i<vertices.length;i+=3)
+      radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2])/4096);
+    kinRubble(bodies,(p,z,r,yaw)=>rocks.push({p,z:z-.014,r,yaw,r2:(r*radius+.0001)**2}));
+    return rocks;
+  }
   function batches(masonry=false){
     const groups=new Map();
     function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
@@ -276,21 +309,10 @@
         .065+.036*(i%5),i);
       // The slide split around Macar. Follow each body's own axis so the
       // knees lie under broken stone while the beard and helm stay exposed.
-      for(const b of g.kinRemains||[]){
-        if(!Number.isFinite(b.burialYaw))continue; // Earlier cached world scripts lack the pose.
-        const sn=Math.sin(b.burialYaw),cs=Math.cos(b.burialYaw);
-        const side=b.origin%2?1:-1;
-        function debris(u,v,r,angle){
-          const p={x:b.x+sn*v-cs*u,y:b.y-cs*v-sn*u};
-          model('Rock4',p,z-.014,r,angle);
-          if(r>.18)shadows.push({...p,z:z+.022,w:r*2.2,h:r*2.1});
-        }
-        debris(.15*side,.28,.4+.028*b.origin,b.origin);
-        debris(-.18*side,.41,.32,2.1*b.origin);
-        debris(.39*side,.12,.26,1.1*b.origin);
-        for(let i=0;i<8;i++)debris(.54*Math.cos(i*4+b.origin),.3+.4*Math.sin(i*5),
-          .07+.035*((i+b.origin)%4),i*2.1);
-      }
+      kinRubble(g.kinRemains,(p,z,r,angle)=>{
+        model('Rock4',p,z-.014,r,angle);
+        if(r>.18)shadows.push({...p,z:z+.022,w:r*2.2,h:r*2.1});
+      });
     }
     function pier(p,z,r,h,tex='ashlar',fancy=true){
       slab(tex,p.x,p.y,z,r*.78,r*.78,h,.93);
@@ -589,7 +611,8 @@
           quad('flag',pos(-w,k,0),pos(w,k,0),pos(w,j,0),pos(-w,j,0),.8);
           quad('basalt',pos(-w,k,h),pos(w,k,h),pos(w,j,h),pos(-w,j,h),.65);
           for(const s of [-1,1])panel('ashlar',t(s*w,k),t(s*w,j),z,z+h,.62);
-          panel('iron',t(-w,j),t(w,j),z,z+h,.74);
+          // Solid masonry, not a second iron seal at the back of the vault.
+          panel('ashlar',t(-w,j),t(w,j),z,z+h,.74);
           fire(t(.79,j-.18),z+2.14,true,.65);
         }
         if(!w&&!buried){
@@ -764,5 +787,5 @@
     const scene={lights,dressing,shadows,hourglasses};
     return defer?{...scene,visible}:{...scene,batches:visible()};
   }
-  root.MacarStone={batches,build,point};
+  root.MacarStone={batches,build,point,kinRubbleMeshes,kinRubbleBounds};
 })(globalThis);
