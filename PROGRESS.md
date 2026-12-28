@@ -1,5 +1,9 @@
 # Current development state
 
+Buried cache · codex/crystal-mound
+
+After a crystal points to loose earth, open the map in the named room to see the direction before digging. The initial hint lasts for the session. Partial digs retain their saved progress. CrystalMound follows the West Rats clue through three digs and checks the reward leaves the room search available. Try the route on a physical phone next.
+
 Noz · codex/noz-forge-return
 
 In Noz’s shop on Floor II, open Field crafting and choose Back to Noz after checking a recipe or brewing. The bronze tooth receipt stays until the visit ends. NozForgeReturn checks stale offers, rapid repeats, trade costs and returning only while the trader is in reach. Try double taps and the return trip on a physical phone next.
