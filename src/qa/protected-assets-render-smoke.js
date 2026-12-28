@@ -2645,6 +2645,45 @@ async function checkWarrensMap(p,roomCount,width=1280,height=500){
         if(Math.abs(document.querySelector('#modal').scrollTop-before)>1)
           throw Error('Rotation reset the reader’s map position');
       },scrolled);
+      // Follow keyboard focus through reflow, then deliberately scroll away.
+      const openList=async name=>{
+        for(let i=0;i<=roomCount+1;i++){
+          await p.keyboard.press('Tab');
+          if(await p.evaluate(group=>document.activeElement.matches('#modal .'+group+' summary'),name))break;
+        }
+        const summary=await p.evaluateHandle(()=>document.activeElement);
+        if(!await p.evaluate((el,group)=>el.matches('#modal .'+group+' summary'),summary,name))
+          throw Error('Could not tab to map list '+name);
+        await resize(height,width);
+        await p.evaluate(el=>{
+          const map=document.querySelector('#modal'),r=el.getBoundingClientRect();
+          if(el!==document.activeElement||!el.matches('#modal summary:focus-visible')||
+             r.top<map.querySelector('h1').getBoundingClientRect().bottom||
+             r.bottom>map.getBoundingClientRect().bottom||
+             !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            throw Error('Rotation hid the keyboard-selected Warrens map list');
+        },summary);
+        await p.keyboard.press('Enter');
+        await p.evaluate(el=>{
+          if(!el.parentElement.open)throw Error('Warrens map list did not open');
+        },summary);
+        await resize(width,height);
+        await summary.dispose();
+      };
+      await openList('routes');
+      await openList('supplies');
+      await openList('destinations');
+      const summary=await p.evaluateHandle(()=>document.activeElement);
+      await p.evaluate(()=>{
+        document.querySelector('#modal').scrollTop=0;
+      });
+      await resize(height,width);
+      await p.evaluate(el=>{
+        if(el!==document.activeElement||document.querySelectorAll('#modal details[open]').length!==3||
+           document.querySelector('#modal').scrollTop>1)
+          throw Error('Rotation moved a reader back to the open Warrens list');
+      },summary);
+      await summary.dispose();
     }
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
