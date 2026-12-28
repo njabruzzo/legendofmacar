@@ -1362,3 +1362,43 @@ test('Distant crystal defers a dig only for an eligible visible sightline, witho
     assert.equal(reads,expectedReads);
   }
 });
+
+test('Rendered settled kin snapshots do not mutate or cross detail levels',()=>{
+  const figures=globalThis.MacarFigures;
+  const body={art:'orbo',x:3,y:-2,z:0,size:1.54,h:1.54,yaw:.65,
+    burialYaw:-2.2,fallDir:.65,fallenAt:-2};
+  assert.equal(figures.copySettledKin(body,0,0,body.yaw,false),null);
+  const drawn=figures.draw(body,0,0,false,body.yaw,false);
+  const snapshot=figures.copySettledKin(body,0,0,body.yaw,false);
+  assert(snapshot);
+  assert.deepEqual(snapshot.map(p=>p.data),drawn.map(p=>p.data));
+  assert.notEqual(snapshot[0].data,drawn[0].data);
+  assert.equal(figures.copySettledKin(body,0,0,body.yaw,true),null);
+  body.x+=1;
+  assert.equal(figures.copySettledKin(body,0,0,body.yaw,false),null);
+  const original=snapshot[0].data.slice();
+  figures.draw(body,0,0,false,body.yaw,false);
+  assert.deepEqual(snapshot[0].data,original);
+  body.risingAt=0;
+  assert.equal(figures.copySettledKin(body,0,0,body.yaw,false),null);
+});
+test('A rendered high-detail miss avoids a new low-detail mesh across turns',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,copy=figures.copySettledKin;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  const body={origin:1,art:'orbo',x:3,y:-2,z:0,size:1.54,h:1.54,yaw:.65,
+    burialYaw:-2.2,fallDir:.65,fallenAt:-2,dormant:true,ix:0,act:'orbo'};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  figures.draw(body,0,0,false,body.yaw,false);
+  const details=[];
+  try{
+    figures.copySettledKin=(...args)=>{details.push(args[4]);return copy(...args);};
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(Expedition.prototype.openingKinAim.call(g),null);
+    assert.deepEqual(details,[false]);
+    g.p.yaw=-.2;
+    assert.equal(Expedition.prototype.openingKinAim.call(g),null);
+    assert.deepEqual(details,[false]);
+  }finally{figures.copySettledKin=copy;stone.kinRubbleBounds=bounds;}
+});

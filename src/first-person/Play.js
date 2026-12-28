@@ -1607,6 +1607,7 @@
       labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
+    const vault=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='vault');
     // The mound is independent of the room's one supply search.
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
     const directions=routeHint(floor.pin);
@@ -1615,6 +1616,7 @@
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
+      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · Clear the hall first':vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
@@ -1627,9 +1629,13 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  let mapStartScroll=0;
   function locatePlayer(opening){
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
+    const reading=!opening&&(Math.abs(modal.scrollTop-mapStartScroll)>1||
+      modal.querySelector('details[open]')||(modal.contains(document.activeElement)&&
+      document.activeElement!==modal&&!document.activeElement.matches('.dismiss')));
     const player=modal.querySelector('.atlas .player');
     // Text enlargement can wrap a room name beyond its grid cell. Measure
     // the actual buttons because mobile text scaling need not resize em units.
@@ -1653,17 +1659,24 @@
       button.style.marginTop='0';
       button.style.transform='translate(-50%,'+(south?'0':'-100%')+')';
     }
-    // Preserve the reader's scroll position when rotating a phone or resizing.
-    if(!opening)return;
+    // Reframe an untouched survey on rotation. Leave a reader's scroll,
+    // expanded lists and keyboard navigation alone.
+    if(reading)return;
+    if(!opening){
+      modal.classList.remove('locate');
+      modal.scrollTop=0;
+    }
+    mapStartScroll=modal.scrollTop;
     // Keep the full survey heading when the player and the room name already fit.
     const top=modal.getBoundingClientRect().top+modal.clientTop,bottom=top+modal.clientHeight;
-    if(room.getBoundingClientRect().bottom<=bottom&&marker.bottom<=bottom)return;
+    if(room.getBoundingClientRect().bottom<=bottom&&player.getBoundingClientRect().bottom<=bottom)return;
     modal.classList.add('locate');
     // Near an exit the arrow can be almost a cell away from its label.
     // Centre both below the sticky heading, leaving keyboard focus on Close.
     const label=room.getBoundingClientRect(),arrow=player.getBoundingClientRect();
     const middle=(Math.min(label.top,arrow.top)+Math.max(label.bottom,arrow.bottom))/2;
     modal.scrollTop=middle-(top+bottom+modal.querySelector('h1').offsetHeight)/2;
+    mapStartScroll=modal.scrollTop;
   }
 
   function aimedRune(){

@@ -151,13 +151,29 @@
       else meshes.ray={x:eye.x,y:eye.y,z,dx,dy,dz};
       meshes.depths.length=0;
     }
+    // If the visible full mesh is already settled, test it first. A miss
+    // proves the dual-detail selection false without building the low mesh.
+    // Cold and mixed-version renderers retain the original low-first path.
+    let first=0;
+    if(!anyDetail&&!meshes.parts[0]){
+      if(!meshes.parts[1]){
+        const rendered=figures.copySettledKin?.(body,body.z,time,body.yaw,false);
+        if(rendered){
+          meshes.parts[1]=rendered;
+          meshes.bounds[1]=settledMeshBounds(rendered);
+        }
+      }
+      if(meshes.parts[1])first=1;
+    }
     let depth=anyDetail?Infinity:0;
-    for(let i=0;i<2;i++){
+    for(let step=0;step<2;step++){
+      const i=first^step;
       let nearest=meshes.depths[i];
       if(nearest===undefined){
         let parts=meshes.parts[i];
         if(!parts){
-          parts=figures.draw({...body},body.z,time,true,body.yaw,i===0);
+          parts=figures.copySettledKin?.(body,body.z,time,body.yaw,i===0)||
+            figures.draw({...body},body.z,time,true,body.yaw,i===0);
           if(!parts)return Infinity;
           meshes.parts[i]=parts;
           meshes.bounds[i]=settledMeshBounds(parts);
@@ -2418,9 +2434,6 @@
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
         this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
-      // A chest within arm's reach should wait while Macar sights a charged bowl.
-      if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
-          !this.interactionGuarded('chest')&&!this.approach())return null;
       // Only a downward look at the visible pick should defer a shortcut.
       // Searching the room removes its card and restores normal proximity use.
       const aimedDistantPick=()=>{
@@ -2428,6 +2441,12 @@
         return tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
           this.sightsStone(tools,error(tools),0,.96);
       };
+      // The pick can line up beyond a nearby chest. Keep the chest
+      // selectable on its lid, but let a look above it reach the tools.
+      if(best?.act==='chest'&&p.pitch<-.02&&
+          (diff>=.15&&this.area.props.some(distantBowl)||
+           aimedDistantPick()&&!this.aimedAtSolid(best,diff,.676,1))&&
+          !this.interactionGuarded('chest')&&!this.approach())return null;
       // Include the outer rubble and the exposed lid at every dig stage.
       if(best?.act==='dig'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;

@@ -1,3 +1,11 @@
+Tools near chests · codex/pick-before-chest on 45ad1f77
+
+In Supply Niche on I, face the pick from (1.8, 31.2). Use should leave the chest behind you closed until you turn to it. From (0.5, 31.55), look over the lid at the pick, then lower the reticle onto the lid. Step closer to search the tools separately. Repeat in both cameras and in the cleared Sealed Treasury. DistantPickChest covers both rooms.
+
+Map rotation · codex/rotation-survey on 4e588ce2
+
+With 150% text in the Goblin Warrens, open the fully surveyed map at 320×568 and rotate to 568×320. Check that the current room and player arrow stay visible and Close keeps focus. Scroll to another room and rotate back. Verify the map leaves your scroll position alone. Repeat on a physical phone with a room list open.
+
 Surveyed rooms · codex/survey-room-spacing on 4d7a729e
 
 At 320×568 with 150% text, open a fully surveyed Goblin Warrens map. From Ruby Den, tap the upper edge of West Bodyguard and verify the compass points there. Rotate and return to portrait. Check the player arrow and the marked room against the floor plan. Repeat on a physical phone. Chromium caught overlapping buttons on the old layout and passed with measured rows.
