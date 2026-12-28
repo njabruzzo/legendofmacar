@@ -1942,7 +1942,7 @@
             this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
       }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      return (this.room.action==='chest'||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
+      return (this.room.action==='chest'||this.room.action==='door'||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
     }
     sightsCandle(o){
       // The branches spread wider than the stand's collision radius.
@@ -2104,7 +2104,7 @@
       if(best&&pillarConflicts.has(best.act)&&lookingPast()){
         for(const prop of this.area.props){
           if((best.act==='bronze'||best.act==='door')&&prop.name==='Barrel'&&
-              this.aimedDistantProp(prop,best.act==='bronze'?6:4)&&this.aimedAtCask(prop,error(prop)))return null;
+              this.aimedDistantProp(prop,6)&&this.aimedAtCask(prop,error(prop)))return null;
           if(prop.name!=='Column_Broken')continue;
           // The bronze fork sits off the shaft and has its own sightline.
           const shaft=error(prop);
