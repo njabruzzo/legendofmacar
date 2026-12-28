@@ -1221,6 +1221,7 @@
         '<span class="interact">Stone '+(g.floor.rescue+1)+'/3 · '+Math.ceil(g.clearingRock)+'s</span>':
       crystal?prompt('use','E',interact.label,interact.label,'interact opening-stone'):
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
+      usable&&(interact.act==='hammer'||interact.act==='anvil')?prompt('use','E',interact.label,interact.label,'interact holy-claim'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
       usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
@@ -1261,7 +1262,7 @@
       (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
-    const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&g.distantLandmark?.();
+    const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&(g.distantBones?.()?'remains':g.distantLandmark?.());
     const distantFire=inspect&&!spent&&!distantKin&&!usedProp&&!supply&&!landmark&&
       Number.isInteger(s.focus)&&s.focus>=0&&s.focus<3&&g.distantBrazier?.();
     const distantCandle=inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&!landmark&&!distantFire&&g.distantCandle?.();
@@ -1357,6 +1358,7 @@
       landmark==='ritual'?g.altarPrompt('Move closer to prepare the altar'):
       landmark==='smash'?'Move closer to the prepared altar':
       landmark==='hammer'?'Move closer to claim the Holy Hammer':
+      landmark==='remains'?'Move closer to examine the bones':
       landmark==='anvil'?'Move closer to claim the Holy Anvil':
       landmark==='crown'?'Move closer to examine the crown':
       landmark==='tooth'?'Move closer to take the tooth':
@@ -1520,6 +1522,7 @@
     }
     return '';
   }
+  const rewardNames=new Map([['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1546,6 +1549,14 @@
     let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
     const supplies=[],routes=[];
+    // The live altar exposes a tooth only after any crown choice.
+    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
+    let rewardNote='';
+    if(reward){
+      const guarded=g.interactionGuarded(reward.act,reward.ix);
+      rewardNote=guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
+        attr(reward.label)+localBearing(reward);
+    }
     for(const a of visible){
       const r=g.rooms[a.ix],x=locate(a.x),y=locate(a.y),known=here(a.ix);
       if(known)explored++;
@@ -1601,6 +1612,7 @@
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
@@ -1873,13 +1885,18 @@
   }
   function forge(){
     const offer=forgeSupplies();
+    // Both flames share a charge independent of the room's supply search.
+    const {focus,ix}=g.s;
+    const rune=g.room.action==='forge'&&Number.isInteger(focus)&&focus>=0&&focus<3&&
+      g.floor.spentBraziers?.[ix]!==true&&g.area.props.filter(p=>p.brazier).length===2;
+    const hint=rune?'<p class="sub">Both fires share one rune. Face either brazier to draw it.</p>':'';
     const search=offer?simple(offer.cmd,offer.label,offer.arg):
       detail?.forgeResult?'<p role="status">'+attr(detail.forgeResult)+'</p>':'';
     const feedback=detail?.craftResult?'<span role="status">'+attr(detail.craftResult)+'</span>':
       'Materials show how many you have / need.';
     const labels={healing_potion:'Healing Potion',marrow_draught:'Marrow Draught · 2 potions',cave_ale:'Cave Ale · 2 flasks',star_hammer:'Star-Peen Hammer +1',hide_cloak:'Hide Cloak · +1 AC'};
     const {potion,ale}=g.s.bag;
-    return search+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
+    return search+hint+'<p class="sub">In pack · Potions '+potion+' · Ale '+ale+'<br>'+feedback+'</p>'+
       recipeIds.map(id=>{
         const r=CraftingEngine.get(id),owned=g.s.gear.includes(id);
         const ok=CraftingEngine.canCraft(id,g.craftBridge()).ok;

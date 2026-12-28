@@ -3508,6 +3508,213 @@ async function checkNozShop(p,vp){
   }finally{await p.setViewport(VP.phone);}
 }
 
+async function checkVeinCut(p){
+  const original=p.viewport();
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const {save,ix}=await p.evaluate(async()=>{
+      const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+      const g=new MacarWorld.Expedition(book,null,()=>.5);
+      for(let n=2;n<=7;n++){g.floor.lever=true;g.travel(n);}
+      const ore=g.items.find(i=>i.act==='ore'),ix=ore.ix;
+      g.s.ix=ix;
+      g.floor.visited.push(ix);
+      g.floor.cleared.push(ix);
+      g.floor.foes[ix]=[];
+      g.floor.pin=ix;
+      Object.assign(g.p,MacarWorld.offset(ore,2,0,-2),{yaw:Math.PI,pitch:0});
+      return {save:g.s,ix};
+    });
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    const use='#prompt [data-cmd="use"][aria-label="Mine the seam"]';
+    for(const mined of [false,true]){
+      await p.keyboard.press('m');
+      await p.waitForSelector('#modal.map[open] .maplabel.current[data-arg="'+ix+'"]',{visible:true});
+      await p.evaluate(spent=>{
+        const note=[...document.querySelectorAll('#modal p.sub')].find(el=>el.textContent.includes('Mine the seam'));
+        if(spent?!!note:!note?.textContent.includes('Mine the seam · 2 m south · ahead'))
+          throw Error('Unexpected Vein Cut bearing after mining='+spent+' '+note?.textContent);
+        if(!note)return;
+        note.scrollIntoView({block:'center',behavior:'instant'});
+        const r=note.getBoundingClientRect();
+        if(note.scrollWidth>note.clientWidth+1||!note.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Clipped Vein Cut bearing');
+      },mined);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#modal[open]',{hidden:true});
+      if(!mined){
+        await p.waitForSelector(use,{visible:true});
+        await p.tap(use);
+        await p.waitForSelector(use,{hidden:true});
+      }
+    }
+    console.log('PASS Vein Cut map before and after mining at 320×568');
+  }finally{await p.setViewport(original);}
+}
+
+async function checkReward(p,level,act,label,room){
+  const original=p.viewport();
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const {save,ix}=await p.evaluate(async(level,act)=>{
+      const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+      const g=new MacarWorld.Expedition(book,null,()=>.5);
+      for(let n=2;n<=level;n++){g.floor.lever=true;g.travel(n);}
+      const item=g.items.find(i=>i.act===act),ix=item.ix;
+      g.s.ix=ix;
+      g.floor.visited.push(ix);
+      g.floor.pin=ix;
+      Object.assign(g.p,{x:item.x-2,y:item.y,yaw:Math.PI/2,pitch:0});
+      return {save:g.s,ix};
+    },level,act);
+    const use='#prompt [data-cmd="use"][aria-label="'+label+'"]';
+    for(const stage of ['guarded','clear','taken']){
+      if(stage!=='taken'){
+        if(stage==='clear'){
+          if(level>=8)for(const member of save.party)member.up=true;
+          save.floors[level].cleared.push(ix);
+          save.floors[level].foes[ix]=[];
+        }
+        const seed=await p.evaluateOnNewDocument(state=>{
+          localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+        },save);
+        try{await p.reload({waitUntil:'load',timeout:60000});}
+        finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+        await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+      }
+      await p.keyboard.press('m');
+      await p.waitForSelector('#modal.map[open] .maplabel.current[data-arg="'+ix+'"]',{visible:true});
+      await p.evaluate((stage,label,room,level)=>{
+        const notes=[...document.querySelectorAll('#modal p.sub')].filter(el=>/Take the tooth|Altar guarded|Relic guarded|Claim the Holy (Hammer|Anvil)/.test(el.textContent));
+        const guard=level===7?'Altar guarded · Clear the hall':'Relic guarded · Clear the hall';
+        const expected=stage==='guarded'?guard:stage==='clear'?label+' · 2 m east · ahead':'';
+        if(expected?notes.length!==1||notes[0].textContent!==expected:notes.length)
+          throw Error(room+' '+stage+' '+notes.map(n=>n.textContent));
+        if(!expected)return;
+        const note=notes[0];
+        note.scrollIntoView({block:'center',behavior:'instant'});
+        const r=note.getBoundingClientRect();
+        if(note.scrollWidth>note.clientWidth+1||!note.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Clipped '+room+' note');
+      },stage,label,room,level);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#modal[open]',{hidden:true});
+      if(stage==='clear'){
+        await p.waitForSelector(use,{visible:true});
+        if(level>=8){
+          await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='125%';});
+          const checkClaim=button=>{
+            const r=button.getBoundingClientRect();
+            if(r.height<44||r.left<innerWidth*.41-1||r.right>innerWidth||
+               !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Portrait relic button outside the tap area');
+            for(const el of document.querySelectorAll('#stick,#notice:not([hidden]),#hint,#actions,#party')){
+              const b=el.getBoundingClientRect();
+              if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)
+                throw Error('Portrait relic button overlaps '+el.id);
+            }
+            return [r.x,r.y,r.width,r.height].join(',');
+          };
+          const before=await p.$eval(use,checkClaim);
+          await p.keyboard.press('f');
+          await p.waitForSelector('#notice.supplies',{visible:true,timeout:5000});
+          if(await p.$eval(use,checkClaim)!==before)throw Error('Search moved the relic button');
+        }
+        await p.tap(use);
+        await p.waitForSelector(use,{hidden:true});
+      }
+    }
+    console.log('PASS '+room+' guard, '+act+' bearing and pickup at 320×568');
+  }finally{await p.setViewport(original);}
+}
+
+async function checkBonesAim(p){
+  for(const stage of ['far','close','fire']){
+    const save=await p.evaluate(stage=>{
+      return fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json()).then(book=>{
+        const g=new MacarWorld.Expedition(book,null,()=>.5);
+        for(let n=2;n<=9;n++){g.floor.lever=true;g.travel(n);}
+        const ix=g.items.find(o=>o.act==='anvil').ix;
+        g.s.ix=ix;
+        g.floor.visited.push(ix);
+        g.floor.cleared.push(ix);
+        g.floor.foes[ix]=[];
+        g.s.focus=1;
+        const bones=g.area.props.find(o=>o.name==='Bones');
+        const target=stage==='fire'?g.area.props.find(o=>o.brazier&&o.x<bones.x):bones;
+        const x=bones.x-.66,y=bones.y-(stage==='close'?2.3:2.4);
+        Object.assign(g.p,{x,y,yaw:Math.atan2(target.x-x,y-target.y),pitch:stage==='fire'?-.07:-.47});
+        return g.s;
+      });
+    },stage);
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    if(stage==='far'){
+      await p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Move closer to examine the bones'));
+      if(await p.$('#prompt [data-cmd="use"]'))throw Error('Distant bones offered another action');
+      await p.keyboard.press('e');
+      await p.waitForSelector('[aria-label="1 of 3 runes"]');
+    }else if(stage==='close'){
+      await p.tap('#prompt [aria-label="Examine bones"]');
+      await p.waitForSelector('#modal.remains[open]');
+      await p.keyboard.press('Escape');
+    }else{
+      await p.tap('#prompt [aria-label="Draw one rune"]');
+      await p.waitForSelector('[aria-label="2 of 3 runes"]');
+    }
+  }
+}
+async function checkFieldForge(p,vp){
+  if(vp!=='phone')return;
+  const original=p.viewport(),forge='#modal.forge[open]';
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    for(const n of [2,3]){g.floor.lever=true;g.travel(n);}
+    g.s.ix=13;
+    delete g.s.eye;
+    g.s.focus=2;
+    g.floor.visited.push(13);
+    g.floor.cleared.push(13);
+    g.floor.foes[13]=[];
+    return g.s;
+  });
+  try{
+    await p.setViewport({...VP.phone,width:320,height:568,deviceScaleFactor:1});
+    const seed=await p.evaluateOnNewDocument(state=>{
+      localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+    },save);
+    try{await p.reload({waitUntil:'load',timeout:60000});}
+    finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+    await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+    await p.tap('#tools [data-cmd="menu"]');
+    await p.tap('#modal [data-cmd="forge"]');
+    const search=forge+' [data-cmd="forgeSearch"][data-arg="3:13"]';
+    await p.waitForSelector(search,{visible:true});
+    const check=()=>p.$eval(forge,dialog=>{
+      const note=[...dialog.querySelectorAll('p')].find(el=>el.textContent.includes('either brazier'));
+      if(!note||!note.offsetHeight||note.scrollWidth>note.clientWidth+1)
+        throw Error('Missing or clipped shared rune hint');
+    });
+    await check();
+    await p.tap(search);
+    await p.waitForSelector(forge+' [role="status"]',{visible:true});
+    if(await p.$(search))throw Error('Forge supplies already searched');
+    await check();
+    await p.tap(forge+' .dismiss');
+    await p.waitForSelector(forge,{hidden:true});
+    console.log('PASS Field Forge rune hint survives the tool search');
+  }finally{await p.setViewport(original);}
+}
 async function checkCloakTap(p,vp){
   if(vp!=='phone')return;
   const id='legendofmacar.underworld.book1.v2',forge='#modal.forge[open]';
@@ -4391,6 +4598,7 @@ async function runExpedition(base,vp,browser){
     await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);
     await checkNozShop(p,vp);
+    await checkFieldForge(p,vp);
     await checkCloakTap(p,vp);
     await checkNarrowTooth(p,vp);
     await checkPoisonPack(p,vp);
@@ -4414,6 +4622,12 @@ async function runExpedition(base,vp,browser){
       await checkGraphicsRecovery(p);
       await checkManualRecovery(p);
       await checkStaleTab(p,ctx,base);
+    }else{
+      await checkVeinCut(p);
+      await checkReward(p,7,'tooth','Take the tooth','Stone Hall');
+      await checkReward(p,8,'hammer','Claim the Holy Hammer','Beholder Lair');
+      await checkReward(p,9,'anvil','Claim the Holy Anvil','Dragon Lair');
+      await checkBonesAim(p);
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));

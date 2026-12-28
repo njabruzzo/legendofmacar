@@ -2144,6 +2144,15 @@
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
+    distantBones(){
+      const p=this.p;
+      if(p.pitch>=-.02||this.s.combat||this.hostile(this.room))return false;
+      const pile=this.area.props.find(o=>o.name==='Bones');
+      if(!pile)return false;
+      const d=dist(p,pile),offset=Math.abs(angle(bearing(p,pile)-p.yaw));
+      return d>2.4&&d<=4&&offset<.15&&d*Math.sin(offset)<=pile.h&&
+        this.sightsStone(pile,offset,0,pile.h)&&this.world.clear(p,pile);
+    }
     distantBrazier(){
       return this.area.props.some(b=>b.brazier&&this.aimedDistantProp(b));
     }
@@ -2436,6 +2445,8 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
+      // Aiming down at distant bones should not roll Disarm on a nearby plate.
+      if(best?.act==='trap'&&diff>=.15&&this.distantBones()&&!this.approach())return null;
       // Keep a downward look into a spent bowl from selecting a plate
       // beside or behind Macar. Level aim still offers the Disarm shortcut.
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&
@@ -2464,7 +2475,7 @@
           if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
               p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
               !this.approach())return inspect(pile);
-          if(aimedDistantCrystal()&&!this.approach())return null;
+          if((aimedDistantCrystal()||p.pitch<-.02&&this.area.props.some(distantBowl))&&!this.approach())return null;
         }
         return questTarget();
       }
@@ -2634,7 +2645,7 @@
         // The two bowls share one charge. Keep the level shortcut, but
         // don't drain both when the reticle passes beside the nearer bowl.
         if(!best&&canInspect&&error(fire)>=.15&&!this.aimedAtBowl(fire,error(fire))&&
-            aimedDistantCrystal())return null;
+            (aimedDistantCrystal()||this.distantBones()))return null;
         return drawTarget(fire);
       }
       if((rearTrap||best?.act==='panel')&&canInspect&&
