@@ -1,3 +1,7 @@
+First frame recovery · codex/startup-graphics
+
+If graphics fail before the menu opens, try the other graphics mode on the loading screen. This retry keeps the saved preference. Use Menu to change it for future visits. StartupGraphics checks both directions, existing links and blocked history edits. File viewers that restrict history changes may keep the override until the original file is reopened.
+
 Graphics after reload · codex/graphics-choice
 
 If turns stutter, open Menu, set Graphics after reload to Software and reload once your progress is saved. Select Auto and reload to restore the normal renderer choice. A graphics retry during the same session keeps the current renderer. VictorySave checks that save updates on blur leave Retry graphics available. Check both modes on a physical phone.

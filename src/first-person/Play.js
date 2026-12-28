@@ -260,8 +260,6 @@
   // may enter the menu markup or the renderer/input mode selectors.
   if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
   if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
-  // A canvas cannot change context type until the document is reloaded.
-  const software=opts.software===true;
   const graphicsLabel=()=>'Graphics after reload · '+(opts.software===true?'Software':'Auto');
   const cameraLabel=()=>opts.behindMacar?'Camera · Behind Macar':'Camera · First person';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
@@ -3655,14 +3653,31 @@
     graphicsRetry=false;
   }
   $('scene').addEventListener('webglcontextrestored',restoreScene);
-  let loadingAssets=true;
+  // A canvas cannot change context type until the document is reloaded.
+  function startupGraphics(){
+    const preferred=opts.software===true;
+    if(!window.location?.search)return preferred;
+    const url=new URL(window.location.href);
+    const mode=url.searchParams.get('graphicsOnce');
+    if(mode!=='software'&&mode!=='auto')return preferred;
+    url.searchParams.delete('graphicsOnce');
+    try{history.replaceState(history.state,'',url);}catch{} // Some file viewers restrict history.
+    return mode==='software';
+  }
+  const software=startupGraphics();
+  let loadingAssets=true,startingGraphics=false;
   async function boot(){
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
-    loadingAssets=false;
+    loadingAssets=false;startingGraphics=true;
     V.prepare(software);
+    startingGraphics=false;
     const recovery=resume(applyCamera);
-    hud(resumeThreat());V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
+    hud(resumeThreat());
+    startingGraphics=true;
+    V.render(g,opts.quiet,opts.creatures);
+    startingGraphics=false;
+    $('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
     // Legacy saves can have zero recorded steps even during a fight.
@@ -3684,5 +3699,17 @@
     const message=loadingAssets?'The map or artwork could not load.':'The dungeon view could not start.';
     if(startup)startup.fail(message);
     else $('loading').textContent=message+' Reload the page to try again.';
+    // A fresh document can switch canvas context even without storage access.
+    const retry=$('retry-software');
+    if(startingGraphics&&retry){
+      retry.textContent=software?'Try automatic graphics':'Try software graphics';
+      retry.hidden=false;
+      retry.addEventListener('click',()=>{
+        if(retry.hidden)return;
+        const url=new URL(location.href);
+        url.searchParams.set('graphicsOnce',software?'auto':'software');
+        location.replace(url);
+      });
+    }
   });
 })();
