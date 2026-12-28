@@ -32,7 +32,7 @@
   const useAngle=.67,useReach=2.7;
   const pillarConflicts=new Set(['bronze','door','ritual','smash','hammer']);
   const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
-  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','ritual','smash']);
+  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','vault','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1993,7 +1993,8 @@
       const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
-      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&!this.interactionGuarded(best.act)&&!this.approach()){
+      if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
+          (best.act!=='vault'||!this.aimedAtSolid(best,diff,.59,1))&&!this.interactionGuarded(best.act)&&!this.approach()){
         // A missed stave can otherwise complete the rite behind Macar.
         const rearAltar=!lateral&&(best.act==='ritual'||best.act==='smash');
         const cask=this.area.props.find(o=>o.name==='Barrel'&&(rearAltar||error(o)<.15)&&

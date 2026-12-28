@@ -1,5 +1,7 @@
 # Prioritized backlog
 
+- CTRL-01 · DistantCaskVault on codex/cask-before-vault checks the open Widow’s Walk vault behind Macar while looking down at a barrel. Verify spent and unsearched barrels from (16.1, −5.165) in both cameras.
+
 - ROUTE-01 · RubyRoomBearing on codex/ruby-room-bearing checks the ruby, lever and lift in turn. While a guard lives, the map keeps the combat objective without pointing to the door. Check the current room with enlarged text on a phone.
 
 - CTRL-01 · PenGuardHover on codex/pen-guard-hover checks Block taps followed by hover before the next frame. GuardTaps covers a second contact cancelled with the same pointer ID. Confirm tip and barrel on hardware when available.
