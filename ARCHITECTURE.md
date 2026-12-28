@@ -1,5 +1,7 @@
 # Architecture
 
+CheckpointReaction on codex/checkpoint-slam-warning uses the opening reaction window for manual loads and retries too. Pause simulation for up to 450 ms when a restored melee hit is less than 200 ms away. Input resumes play immediately. The saved windup is unchanged.
+
 ReopenedSave on codex/reopened-save-confirmation rejects detached save, restore, retry and reset controls even when a replacement panel offers the same command. Existing snapshot checks still protect against changes in other tabs.
 
 EyeTurnWindow on codex/eye-turn-window uses the pursuit turn time after recovery for the Eye’s body. Its gaze cone stays fixed. Six tests cover exact release and 1 ms of free movement at 30, 60 and 144 Hz.
