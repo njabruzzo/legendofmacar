@@ -2135,6 +2135,7 @@
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
         title='The Bone Crown';t='<div class="talisman">'+pic('crown')+'</div><p>The jaws of the altar are locked beneath a crown of bone. A voice promises you a servant if you wear it.</p>'+
+          '<p class="sub">This choice lasts for the rest of the expedition.</p>'+
           simple('chooseCrown','Wear it · 2 extra damage per attack','wear')+simple('chooseCrown','Break it · Gain 1,200 XP','break');break;
       case 'shop':
         title='Noz the trader';eyebrow=s.bag.gp+' gold';

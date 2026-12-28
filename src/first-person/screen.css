@@ -633,6 +633,26 @@ dialog{touch-action:pan-y;cursor:auto}
 .mixer output{color:#addcd7;text-align:right;font-variant-numeric:tabular-nums}
 
 /* Keep the exchange short enough to see both answers together. */
+@media (max-height:480px) and (orientation:landscape){
+  dialog.crown{width:min(590px,96vw);max-height:96dvh;max-width:96vw}
+  .crown .inner{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:6px 12px 10px}
+  .crown .inner>small,.crown .ornament{display:none}
+  .crown .dismiss{top:0;right:0;width:44px;height:44px}
+  .crown .inner h1{grid-column:1/-1;font-size:24px;padding-inline:36px;line-height:34px}
+  .crown .talisman{grid-column:1/-1;grid-row:2;z-index:1;align-self:center;justify-self:start}
+  .crown .talisman img{display:block;width:min(22vw,30dvh,110px)}
+  .crown .inner p{grid-column:1/-1;margin:0;line-height:1.2;font-size:16px}
+  .crown .talisman+p{grid-row:2;align-self:center;text-align:left;padding-left:calc(min(22vw,30dvh,110px) + 9px)}
+  .crown .inner p.sub{color:#ffe1a1;font-size:14px}
+  .crown .choice{margin:0;padding:6px;min-height:44px;font-size:15px}
+}
+@media (max-height:285px) and (orientation:landscape){
+  .crown .inner{padding:4px 8px 7px;gap:4px 6px}
+  .crown .inner h1{font-size:20px;line-height:32px}
+  .crown .inner p{font-size:14px}
+  .crown .inner p.sub,.crown .choice{font-size:13px}
+  .crown .choice{padding:4px}
+}
 dialog.speech{width:min(570px,94vw)}
 .speech .inner{padding:clamp(16px,3vh,28px) clamp(18px,3vw,34px)}
 .speech .sheet{margin:4px 0}

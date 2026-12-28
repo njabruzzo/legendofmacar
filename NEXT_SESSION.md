@@ -1,3 +1,7 @@
+The Bone Crown · codex/crown-landscape
+
+Compare both rewards and see that the decision lasts for the expedition before wearing or breaking the crown. Close leaves it for later. In short landscape the crown now sits beside the story. Both actions remain visible together at 320×240. CrownDecision checks dismissal, reopening, saved choice, XP and access to the tooth. Check a physical phone with browser controls visible.
+
 Arrival pillars · codex/arrival-pillar
 
 On V and VIII, look down at the broken pillar from just outside reach. Use no longer opens the seal behind Macar. Step closer to sound the pillar, or turn back to press the seal for 120 XP. PillarArrival covers both inputs and the level shortcut. Local Chromium and a 5,940-pose comparison found no change to forward seals. Next test stale lift choices after restoring a manual checkpoint.
