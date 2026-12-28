@@ -610,12 +610,12 @@
     const room=world.cell?.(m.x,m.y);
     if(!room?.exits||room===home)return home;
     if(room.exits.includes(m.ix)){
-      // Line up with the opening when entering from the side. Once facing
-      // the exit, stay on that side of the room to avoid doubling back into props.
+      // Turn toward the centre only when approaching from the side and
+      // entirely outside the doorway. Leave room for escorts to pass.
       const dx=Math.abs(m.x-room.x),dy=Math.abs(m.y-room.y);
       const lateral=room.x===home.x?dx:dy;
       const along=room.x===home.x?dy:dx;
-      return lateral>Math.max(along,gap-.35)?room:home;
+      return lateral>Math.max(along,gap+.35)?room:home;
     }
     // A pursuit can round a corner. On tied routes prefer the nearer passage.
     let via;
