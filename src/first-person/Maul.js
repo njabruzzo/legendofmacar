@@ -635,12 +635,29 @@
         [halfWidth(outer),outer],[-halfWidth(outer),outer]],shadow,null);
     }
   }
+  // Camera-space depth staging for the complete two-hand assembly. The
+  // shoulder and grip geometry is solved first; apply one common projection
+  // so the hands cannot slide along the shaft. The crop cap keeps both
+  // grip centres within the established landscape silhouette budget.
+  function swingProjection(rig){
+    const pivotX=1240,pivotY=960;
+    const tuck=rig.grips[0].leadTuck||0;
+    let amount=.15*tuck;
+    for(const hand of rig.grips){
+      if(hand.y>=676){amount=0;break;}
+      amount=Math.min(amount,(676-hand.y)/(pivotY-hand.y));
+    }
+    const scale=1-amount;
+    return {scale,x:pivotX*amount,y:pivotY*amount};
+  }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
     if(!ctx||ctx.isContextLost?.())return false;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
+    const projection=swingProjection(rig);
+    if(projection.scale!==1){ctx.translate(projection.x,projection.y);ctx.scale(projection.scale,projection.scale);}
     const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
     arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
@@ -724,7 +741,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,swingProjection,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 
