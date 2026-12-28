@@ -1832,26 +1832,6 @@
       (dispersed&&!s.combat?simple('camp','Make camp'):'')+
       (s.combat?'':simple('pack','View pack'));
   }
-  function knownBuyer(){
-    if(g.s.flags.bronze)return g.items.find(o=>o.act==='noz'&&g.floor.visited.includes(o.ix));
-  }
-  function bronzeTrade(){
-    const {s,floor}=g;
-    if(!s.flags.bronze)return '';
-    const title=line('Bronze tooth','Trade with Noz · 50 gold');
-    const note=text=>title+'<p class="sub">'+attr(text)+'</p>';
-    if(s.n!==2)return note(s.n===1?'Descend to Floor II.':
-      Object.hasOwn(s.floors,2)?'Take the arrival lift to Floor II.':'Find Noz on Floor II.');
-    const buyer=knownBuyer();
-    // A clue or compass pin alone does not reveal an unexplored merchant.
-    if(!buyer)return note('Read the king’s hourglass for directions.');
-    if(buyer.ix===s.ix)return note(g.interactionGuarded('noz')?
-      (fleeingPatrol()?'Lose your pursuers first.':'Clear the hall first.'):buyer.label+localBearing(buyer));
-    const pinned=floor.pin===buyer.ix;
-    const route=note((pinned?'Camp marked':'Camp')+' · '+routeHint(buyer.ix));
-    if(pinned||s.combat)return route;
-    return route+simple('pin',floor.pin==null?'Mark Camp':'Replace compass marker · Camp',buyer.ix);
-  }
   function pack(){
     const s=g.s,b=s.bag,waiting=g.timers.brew>0;
     const missing=s.party[0].max-s.party[0].hp;
@@ -1891,6 +1871,26 @@
       line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
       bronzeTrade()+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+  }
+  function knownBuyer(){
+    if(g.s.flags.bronze)return g.items.find(o=>o.act==='noz'&&g.floor.visited.includes(o.ix));
+  }
+  function bronzeTrade(){
+    const {s,floor}=g;
+    if(!s.flags.bronze)return '';
+    const title=line('Bronze tooth','Trade with Noz · 50 gold');
+    const note=text=>title+'<p class="sub">'+attr(text)+'</p>';
+    if(s.n!==2)return note(s.n===1?'Descend to Floor II.':
+      Object.hasOwn(s.floors,2)?'Take the arrival lift to Floor II.':'Find Noz on Floor II.');
+    const buyer=knownBuyer();
+    // A clue or compass pin alone does not reveal an unexplored merchant.
+    if(!buyer)return note('Read the king’s hourglass for directions.');
+    if(buyer.ix===s.ix)return note(g.interactionGuarded('noz')?
+      (fleeingPatrol()?'Lose your pursuers first.':'Clear the hall first.'):buyer.label+localBearing(buyer));
+    const pinned=floor.pin===buyer.ix;
+    const route=note((pinned?'Camp marked':'Camp')+' · '+routeHint(buyer.ix));
+    if(pinned||s.combat)return route;
+    return route+simple('pin',floor.pin==null?'Mark Camp':'Replace compass marker · Camp',buyer.ix);
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
