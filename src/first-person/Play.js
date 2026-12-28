@@ -1528,7 +1528,7 @@
     return '';
   }
   // The optional trade tooth only gets a bearing after reading the king’s clue this session.
-  const bronzeClues=new WeakSet(),candleTrails=new WeakMap();
+  const bronzeClues=new WeakSet(),candleTrails=new WeakMap(),digClues=new WeakMap();
   const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['bronze','Bronze tooth'],['hammer','Relic'],['anvil','Relic']]);
   function defenders(ix){
     return g.floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
@@ -1639,7 +1639,9 @@
     }
     const vault=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='vault');
     // The mound is independent of the room's one supply search.
-    const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
+    // A crystal can point out untouched earth once we reach the named room.
+    const dig=g.items.find(item=>item.act==='dig'&&here(item.ix)&&
+      (item.stage>0||item.ix===s.ix&&digClues.get(floor)===item.ix));
     const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
       'Dig '+dig.stage+'/3 · '+warning:dig.label+' · '+dig.stage+'/3');
     // The room pin clears on entry. Keep the candle's last clue local to this floor.
@@ -2463,6 +2465,7 @@
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
     else if(fx.stone){
       if(fx.stone.kind==='bronze')bronzeClues.add(g.floor);
+      if(fx.stone.kind==='dig')digClues.set(g.floor,fx.stone.ix);
       guideUntil=0;show('stone',fx.stone);
     }
     else if(fx.candle){
