@@ -1,3 +1,7 @@
+Distant picks · codex/pick-chest
+
+In The Strongroom and South East Cleared on II, aim down at the pick shaft from across the room. The hint offers Search room. Raise your view for the nearby chest. PickChest covers the shaft, misses, guards, and separate search and loot actions. PickPanel checks nearby seals on I and II. On a phone, check the switch between pick and chest while turning in Behind Macar.
+
 Chapel flames · codex/chapel-candle
 
 Look down at the candle stand across the Chapel of Teeth to see the approach hint. Raise your view for the nearby crown or walk up to the stand to read the flames. CrownCandle checks guard warnings, both inputs and close use. On a phone, check Behind Macar while sneaking and confirm the crown stays available when it covers the stand.
