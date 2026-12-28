@@ -10,7 +10,9 @@ On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while c
 
 ## Patrols returning around corners
 
-On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. A stranded West Cut rat recovered on reload. A pre-update Floor VI save with a beetle near (21.49, 42.51) still stalled near (19.46, 42.51) after 45 seconds, though the return to Strongroom was safe. Some adjacent-room starts still stall in isolated simulations. Reproduce those with normal movement before widening the fix.
+On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. A stranded West Cut rat recovered on reload.
+
+On codex/burning-halls-return, BeetleReturn restores a Floor VI beetle behind the north barrels in Burning Halls. With Macar out of sight, the beetle should reach Beetle North through Strongroom within 45 seconds. A player waiting in Strongroom can still be spotted. Some simulated corner starts remain stalled on both builds. Check those with full patrols before changing movement further.
 
 ## Chest bearings after a room search
 
