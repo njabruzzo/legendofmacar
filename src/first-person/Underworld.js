@@ -2165,6 +2165,8 @@
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.searched.includes(ix)&&
           !this.s.combat&&!this.hostile(this.room)&&this.area.props.some(o=>o.name==='Barrel'&&
             this.canReachProp(o)&&this.lookingIntoCask(o))&&!this.approach())return null;
+      const aimedDistantCask=b=>b.name==='Barrel'&&this.aimedDistantProp(b,best?.act==='trap'?6:4)&&
+        this.aimedAtCask(b,error(b));
       // Test only when the seal would win. Nearby clues keep their priority.
       const pastSeal=()=>best.act==='panel'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
         !this.interactionGuarded('panel')&&!this.approach();
@@ -2180,6 +2182,9 @@
           if(pile&&error(pile)<.15&&dist(p,pile)<dist(p,best)&&
               p.pitch<=Math.atan2(this.area.z+pile.h-this.eyeZ,dist(p,pile)+.08)&&
               !this.approach())return inspect(pile);
+          // A far barrel can sit above a plate in the forward use cone.
+          if(p.pitch<-.02&&this.area.props.some(aimedDistantCask)&&
+              !this.aimedAtSolid(best,diff,.68,.136)&&!this.approach())return null;
           if((aimedDistantCrystal()||p.pitch<-.02&&this.area.props.some(distantBowl))&&!this.approach())return null;
         }
         return questTarget();
@@ -2198,8 +2203,7 @@
         if(!barrel)return best;
       }
       // Preserve level Use for plates and seals beside or behind Macar.
-      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>b.name==='Barrel'?
-        this.aimedDistantProp(b,best.act==='trap'?6:4)&&this.aimedAtCask(b,error(b)):distantBowl(b));
+      const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>aimedDistantCask(b)||distantBowl(b));
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should

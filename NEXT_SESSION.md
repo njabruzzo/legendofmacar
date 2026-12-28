@@ -1,6 +1,6 @@
-Widow’s Walk · codex/plate-barrel
+Widow’s Walk and Xorn West · codex/plate-barrel
 
-On Floor I, stand just north of the steam plate and aim down at the far barrel. Use should leave the plate armed and Macar unharmed. Turn back to disarm it. RearPlateReach covers fresh and searched supplies on both control layouts. Check the transition on a phone while walking toward the barrel.
+On Floor I, stand just north of the steam plate and aim down at the far barrel. Use should leave the plate armed and Macar unharmed. Turn back to disarm it. RearPlateReach covers fresh and searched supplies on both control layouts. ForwardPlateReach checks the same risk when looking over a plate on VII. Check the transition on a phone while walking toward the barrel.
 
 Ruby room barrels · codex/ruby-barrel
 
