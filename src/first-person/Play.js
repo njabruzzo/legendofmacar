@@ -1599,11 +1599,19 @@
         const id=searchRoomId(a.ix);
         const offer=(cmd,label)=>button(cmd,attr(label),label,'choice',id);
         if(a.ix!==s.ix){
-          supplies.push(offer('mapSupplyPin',description+' · '+site));
-        }else if(!s.combat){
-          supplies.unshift(offer('mapSearch','Search here · '+site+' · '+name+(danger?' · Enemies present':'')));
+          const path=MacarWorld.roomRoute(g.rooms,s.ix,a.ix);
+          const hops=path?path.length-1:Infinity;
+          const distance=path?' · '+hops+(hops===1?' passage':' passages'):'';
+          supplies.push({hops,html:offer('mapSupplyPin',description+' · '+site+distance)});
         }else{
-          supplies.unshift(line('Here · '+attr(site)+' · '+attr(name),'Lose your pursuers first.'));
+          // The compass pin clears on entry. Point to the nearest barrel or tool pile
+          // while keeping one search for the entire room.
+          const target=a.tools||a.props.filter(o=>o.name==='Barrel').reduce((near,o)=>
+            dist(p,o)<dist(p,near)?o:near);
+          const label=site+' · '+name+localBearing({...target,ix:a.ix});
+          const html=s.combat?line('Here · '+attr(label),'Lose your pursuers first.'):
+            offer('mapSearch','Search here · '+label+(danger?' · Enemies present':''));
+          supplies.push({hops:0,html});
         }
       }
       if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
@@ -1628,7 +1636,8 @@
       (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
         routes.join('')+'</details>':'')+
       (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
-        '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+supplies.join('')+'</details>':'')+
+        '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+
+        supplies.sort((a,b)=>a.hops-b.hops).map(row=>row.html).join('')+'</details>':'')+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
       (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
