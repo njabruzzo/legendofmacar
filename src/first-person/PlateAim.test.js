@@ -95,3 +95,33 @@ for(const mode of ['hostile','combat','cleared']){
     assert(!g.floor.dig);
   });
 }
+
+for(const [floor,ix,x,y,offset,side] of [
+  [2,13,48.75,51.01,0,'forward'],
+  [2,13,48.25,50.63,0,'side'],
+  [3,8,63.61,20.35,-.14,'rear']
+])test('Distant bones leave the '+side+' plate armed',()=>{
+  const g=new Expedition(book,null,()=>.5);
+  for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+  g.s.ix=ix;
+  g.passUnseen(ix);
+  const pile=g.area.props.find(o=>o.name==='Bones'),plate=g.area.trap;
+  Object.assign(g.p,{x,y,yaw:bearing({x,y},pile)+offset,pitch:0});
+  assert(g.world.free(x,y,.33)&&dist(g.p,plate)>.68);
+  const turn=Math.acos(Math.cos(bearing(g.p,plate)-g.p.yaw));
+  assert.equal(turn<.67?'forward':turn<Math.PI/2?'side':'rear',side);
+  assert.equal(g.nearby()?.act,'trap');
+  g.p.pitch=Math.atan2(g.area.z+pile.h/2-g.eyeZ,dist(g.p,pile));
+  assert(g.distantBones()&&!g.approach());
+  const hp=g.s.party[0].hp;
+  g.roll=()=>1;
+  g.command('use');
+  assert.equal(g.s.party[0].hp,hp);
+  assert(!g.floor.traps[ix]);
+  g.p.yaw=bearing(g.p,plate);
+  assert.equal(g.nearby()?.act,'trap');
+  g.roll=()=>20;
+  g.command('use');
+  assert(g.floor.traps[ix]);
+  assert.equal(g.s.party[0].hp,hp);
+});
