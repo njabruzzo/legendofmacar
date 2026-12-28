@@ -1396,10 +1396,19 @@ test('A rendered high-detail miss avoids a new low-detail mesh across turns',()=
     figures.copySettledKin=(...args)=>{details.push(args[4]);return copy(...args);};
     stone.kinRubbleBounds=()=>[];
     assert.equal(Expedition.prototype.openingKinAim.call(g),null);
-    assert.deepEqual(details,[false]);
+    assert.deepEqual(details,[],'off-box ray must not snapshot the rendered stream');
+    assert.equal(Expedition.prototype.openingKinAim.call(g),null);
+    assert.deepEqual(details,[],'unchanged ray must keep the cached miss');
     g.p.yaw=-.2;
     assert.equal(Expedition.prototype.openingKinAim.call(g),null);
-    assert.deepEqual(details,[false]);
+    assert.deepEqual(details,[],'turning outside the rendered box must not snapshot');
+    // A ray through the actual rendered box still uses the exact triangles.
+    const box=figures.settledKinBounds(body,0,0,body.yaw,false);
+    const centre=box.lo.map((v,i)=>(v+box.hi[i])*.5);
+    g.p.yaw=Math.atan2(centre[0],-centre[1]);
+    g.p.pitch=Math.atan2(centre[2]-g.eyeZ,Math.hypot(centre[0],centre[1]));
+    Expedition.prototype.openingKinAim.call(g);
+    assert.equal(details[0],false,'a possible rendered hit must use the full mesh');
   }finally{figures.copySettledKin=copy;stone.kinRubbleBounds=bounds;}
 });
 
@@ -1545,4 +1554,32 @@ test('Settled rubble behind a nearer hit avoids redundant triangle reads',()=>{
       assert(reads>second,'turning past the near rock must still trace the far rock');
     }
   }finally{stone.kinRubbleBounds=bounds;}
+});
+
+test('Unique settled vertex bounds contain every rendered kin triangle and follow pose changes',()=>{
+  const figures=globalThis.MacarFigures;
+  for(const art of ['pordoom','orbo','fendur','talpor']){
+    const body={art,x:3,y:-2,z:.1,size:1.54,h:1.54,yaw:.65,
+      burialYaw:-2.2,fallDir:.65,fallenAt:-2};
+    for(const low of [false,true]){
+      assert.equal(figures.settledKinBounds(body,body.z,0,body.yaw,low),null);
+      const batches=figures.draw(body,body.z,0,false,body.yaw,low);
+      const box=figures.settledKinBounds(body,body.z,0,body.yaw,low);
+      assert(box,'settled rendered actor must expose a conservative box');
+      assert.equal(figures.settledKinBounds(body,body.z,1,body.yaw,low),box);
+      for(const {data} of batches)for(let i=0;i<data.length;i+=8)
+        for(let axis=0;axis<3;axis++)
+          assert(data[i+axis]>=box.lo[axis]&&data[i+axis]<=box.hi[axis],art+' bounds');
+      assert.equal(figures.settledKinBounds(body,body.z,0,body.yaw,!low),null);
+      body.x+=.25;
+      assert.equal(figures.settledKinBounds(body,body.z,0,body.yaw,low),null);
+      figures.draw(body,body.z,0,false,body.yaw,low);
+      const moved=figures.settledKinBounds(body,body.z,0,body.yaw,low);
+      assert.notEqual(moved,box);
+      assert(moved.lo[0]>box.lo[0]&&moved.hi[0]>box.hi[0]);
+      body.risingAt=0;
+      assert.equal(figures.settledKinBounds(body,body.z,0,body.yaw,low),null);
+      delete body.risingAt;
+    }
+  }
 });

@@ -539,12 +539,39 @@
   }
   // Borrow only the already-rendered, fully settled entrance detail.
   // Snapshot the stream: later renderer updates must not mutate aim geometry.
-  function copySettledKin(m,z,time,yaw,low){
+  function settledKinBuffer(m,z,time,yaw,low){
     if(root.MacarFigures.draw!==draw||!Number.isFinite(m.burialYaw))return null;
     const buf=actors.get(m);
     if(!buf||buf.model!==cache.get(m.art+(low?'-low':''))||
       !matchesSettled(buf,m,z,time,true,yaw))return null;
-    return [{data:buf.batch.data.slice()},{data:buf.rear.data.slice()}];
+    return buf;
+  }
+  function copySettledKin(m,z,time,yaw,low){
+    const buf=settledKinBuffer(m,z,time,yaw,low);
+    return buf?[{data:buf.batch.data.slice()},{data:buf.rear.data.slice()}]:null;
+  }
+  // Derive a conservative settled box from unique transformed vertices.
+  // Avoid allocating and scanning the expanded render stream on cold misses.
+  function settledKinBounds(m,z,time,yaw,low){
+    const buf=settledKinBuffer(m,z,time,yaw,low);
+    if(!buf)return null;
+    const settled=buf.settledAt;
+    if(settled.bounds!==undefined)return settled.bounds;
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    const points=buf.points,length=points.length,raise=settled.raise;
+    for(let i=0;i<length;i+=3){
+      const x=points[i],y=points[i+1],z=Math.fround(points[i+2]+raise);
+      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))
+        return settled.bounds=null;
+      if(x<lo[0])lo[0]=x;if(x>hi[0])hi[0]=x;
+      if(y<lo[1])lo[1]=y;if(y>hi[1])hi[1]=y;
+      if(z<lo[2])lo[2]=z;if(z>hi[2])hi[2]=z;
+    }
+    if(lo[0]!==Infinity)for(let axis=0;axis<3;axis++){
+      const pad=1e-6*Math.max(1,Math.abs(lo[axis]),Math.abs(hi[axis]));
+      lo[axis]-=pad;hi[axis]+=pad;
+    }
+    return settled.bounds={lo,hi};
   }
   function draw(m,z,time,quiet,yaw,low=false,heroWeapon){
     const key=m.art;
@@ -670,8 +697,8 @@
     rear.revision=batch.revision=(batch.revision||0)+1;
     rear.settled=batch.settled=fall===1&&m.risingAt==null;
     buf.settledAt=batch.settled?{x:m.x,y:m.y,z,yaw:baseYaw,size:m.size||m.h,
-      spirit:m.spirit,fallenAt:m.fallenAt,burialYaw:m.burialYaw}:null;
+      spirit:m.spirit,fallenAt:m.fallenAt,burialYaw:m.burialYaw,raise}:null;
     return [batch,rear];
   }
-  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,copySettledKin,hero,contact:m=>actors.get(m)?.contact};
+  root.MacarFigures={catalog,prototypeCatalog,sculpt,pose,draw,copySettledKin,settledKinBounds,hero,contact:m=>actors.get(m)?.contact};
 })(globalThis);
