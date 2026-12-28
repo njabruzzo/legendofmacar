@@ -1,3 +1,7 @@
+Graphics after reload · codex/graphics-choice
+
+If turns stutter, open Menu, set Graphics after reload to Software and reload once your progress is saved. Select Auto and reload to restore the normal renderer choice. A graphics retry during the same session keeps the current renderer. VictorySave checks that save updates on blur leave Retry graphics available. Check both modes on a physical phone.
+
 North East Goblins · codex/pick-plate
 
 Look down at the timber beside the pick on II. A failed Disarm could cost three HP while facing away from the plate. Use Search room to clear the tools, then turn back to the plate. PlatePickReach and PickBeyondLoot cover deliberate actions, misses and distant tools near seals, a vault and a dig.

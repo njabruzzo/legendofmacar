@@ -260,6 +260,9 @@
   // may enter the menu markup or the renderer/input mode selectors.
   if(!['Hybrid','Painted','Prototype'].includes(opts.creatures))opts.creatures='Hybrid';
   if(!['Normal','Fast','Slow'].includes(opts.speed))opts.speed='Normal';
+  // A canvas cannot change context type until the document is reloaded.
+  const software=opts.software===true;
+  const graphicsLabel=()=>'Graphics after reload · '+(opts.software===true?'Software':'Auto');
   const cameraLabel=()=>opts.behindMacar?'Camera · Behind Macar':'Camera · First person';
   const channels={music:'Music',ambience:'Ambience',effects:'Effects'};
   const buses={};
@@ -290,8 +293,8 @@
     score.update(MacarScore.theme(g));
   }
   let settingsWarning='',showingSettingsWarning=false;
-  function saveOptions(){
-    settingsWarning=store(tools,opts)?'':'Settings not saved. Changes last until reload.';
+  function saveOptions(warning='Settings not saved. Changes last until reload.'){
+    settingsWarning=store(tools,opts)?'':warning;
     const status=panel==='menu'&&modal.querySelector('[data-settings-status]');
     if(status&&status.textContent!==settingsWarning)status.textContent=settingsWarning;
     if(!panel&&settingsWarning)notify(settingsWarning,{settings:true});
@@ -2180,7 +2183,7 @@
           (poisoned?'':quickSearch?'<div class="choices">'+resume+search+'</div>':resume)+
           '<div class="choices">'+simple('help','How to play')+simple('hero','Talents · '+g.points,0)+simple('map','Map')+simple('journal','Journal')+
           (poisoned?'':simple('camp','Make camp','','',!!s.combat))+simple('forge','Craft','','',!!s.combat)+simple('rally',coarse?'Gather company':'Gather company · X','','',!g.allies||!!s.combat)+simple('scout',guideAction,null,'',next==null)+(quickSearch?'':search)+simple('full','Fullscreen')+simple('camera',cameraLabel())+simple('style','Creatures · '+(opts.creatures||'Hybrid'))+simple('speed','Look speed · '+(opts.speed||'Normal'))+simple('sound','Sound '+(opts.sound?'on':'off'))+simple('save','Save checkpoint','','',blocked)+simple('load','Load checkpoint','','',!readable)+
-          simple('motion','Motion '+(opts.quiet?'reduced':'full'))+'</div>'+
+          simple('motion','Motion '+(opts.quiet?'reduced':'full'))+simple('graphics',graphicsLabel())+'</div>'+
           mixer()+simple('reset','New expedition')+'<p class="sub">3D creatures and props by Quaternius · CC0</p>'+(window.MACAR_BOOK?'':'<a class="choice" href="index.html?classic=1">Play the original edition</a>');break;}
       case 'help':
         title='How to play';
@@ -2605,6 +2608,18 @@
     // Refresh the displayed name before committing a changed awakening,
     // disarm, gathering or clue interaction between HUD frames.
     if(cmd==='use'&&useTargetChanged(lastUseTarget)){hud();return;}
+    if(cmd==='graphics'&&panel==='menu'){
+      const previous=opts.software;
+      opts.software=opts.software!==true;
+      saveOptions('Graphics setting could not be saved. Your previous choice still applies.');
+      if(settingsWarning)opts.software=previous;
+      const control=modal.querySelector('[data-cmd="graphics"]');
+      if(control){
+        control.textContent=graphicsLabel();
+        control.setAttribute('aria-label',control.textContent);
+      }else show('menu');
+      return;
+    }
     if(cmd==='sound'){
       // Apply a first mute before unlocking audio. Keep the focused button
       // or slider in place so the next Enter cannot activate Resume.
@@ -2978,7 +2993,7 @@
       return false;
     }
   }
-  const menuButtons=new Set(['scout','rally','camera','style','sound','speed','motion']);
+  const menuButtons=new Set(['scout','rally','camera','style','sound','speed','motion','graphics']);
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
@@ -3591,6 +3606,7 @@
     if(saved&&confirming)detail[0]=expectedSave;
     if(checkVictory&&(saveConflict||failed!==failedWrites.has(saveId))){
       show('won',saved?'saved':undefined);
+      if(sceneLost&&graphicsRetry)offerGraphicsRetry();
     }
   }
   function pause(){
@@ -3624,7 +3640,7 @@
     if(!sceneLost)return;
     modal.querySelector('[data-recovery]')?.remove();
     try{
-      V.prepare();
+      V.prepare(software);
       if(g)V.render(g,opts.quiet,opts.creatures);
     }catch(error){
       offerGraphicsRetry();
@@ -3644,7 +3660,7 @@
     const maps=window.MACAR_BOOK||fetch('src/campaign/maps/campaign-levels.json').then(r=>r.json());
     [book]=await Promise.all([maps,...Array.from($('art').querySelectorAll('img'),im=>im.decode())]);
     loadingAssets=false;
-    V.prepare();
+    V.prepare(software);
     const recovery=resume(applyCamera);
     hud(resumeThreat());V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');

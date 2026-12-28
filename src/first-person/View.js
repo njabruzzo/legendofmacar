@@ -148,7 +148,10 @@
       atlas.set(name,[im,(i%2)*s+4,(i%4>=2?s:0)+4,s-8,s-8]);
     }
     atlas.set('flame',[$('sheet-hands'),285,0,365,265]);
-    renderer=gpu()||MacarSoftware(scene,texture);
+  }
+  function prepareScene(software=false){
+    prepare();
+    renderer=(!software&&gpu())||MacarSoftware(scene,texture);
     resize();
   }
   function picture(key,cl=''){
@@ -2865,5 +2868,5 @@
     render(g,quiet,style);
     return true;
   }
-  root.MacarView={prepare,picture,resize,render,adapt,gallery};
+  root.MacarView={prepare:prepareScene,picture,resize,render,adapt,gallery};
 })(globalThis);

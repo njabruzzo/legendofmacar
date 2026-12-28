@@ -6,7 +6,7 @@ const options='legendofmacar.underworld.book1.v2.options';
 
 for(const [cmd,key,expected] of [
   ['style','creatures','Painted'],['sound','sound',false],
-  ['speed','speed','Fast'],['motion','quiet',true]
+  ['speed','speed','Fast'],['motion','quiet',true],['graphics','software',true]
 ]){
   test('Dismissing the menu rejects delayed '+cmd+' changes until a fresh activation',async()=>{
     const data=new Map();

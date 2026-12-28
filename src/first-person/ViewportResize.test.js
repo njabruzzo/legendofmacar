@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 // Expose only closure state in an isolated test context, without starting WebGL.
 const source=fs.readFileSync(path.join(__dirname,'View.js'),'utf8');
-const anchor='root.MacarView={prepare,picture,resize,render,adapt,gallery};';
+const anchor='root.MacarView={prepare:prepareScene,picture,resize,render,adapt,gallery};';
 assert.equal(source.split(anchor).length,2);
 const instrumented=source.replace(anchor,anchor+
   'root.inspectResize=soft=>{renderer={soft};resize();return [w,h,scene.width,scene.height];};');

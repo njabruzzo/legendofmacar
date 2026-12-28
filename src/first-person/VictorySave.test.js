@@ -157,3 +157,58 @@ for(const coarse of [false,true])for(const issue of ['quota','conflict','late co
     }
   });
 }
+for(const issue of ['blocked','recovered','conflict','post-save conflict']){
+  test('Retry graphics survives a victory save status change on blur · '+issue,async()=>{
+    const initial=await lastTooth(),db=new Map([[id,initial],[slot,initial],[id+'.safe',initial]]);
+    const foreign=JSON.stringify({...JSON.parse(initial),days:42});
+    let denied=issue!=='post-save conflict';
+    const {game:g,frame,view,listeners,elements:{modal}}=await boot({
+      audio:{console:{error(){}}},
+      localStorage:{getItem:k=>db.get(k)??null,setItem(k,v){
+        if(k===id&&denied)throw Error('Quota exceeded');
+        db.set(k,v);
+      }}
+    });
+    const graphics=/data-cmd="retryGraphics"/;
+    const title={focus(){},insertAdjacentHTML(position,html){modal.innerHTML+=html;}};
+    modal.querySelector=selector=>selector==='#dialog-title'?title:
+      selector==='[data-cmd="retryGraphics"]'&&graphics.test(modal.innerHTML)?{focus(){}}:
+      selector==='[data-recovery]'?{remove(){modal.innerHTML=modal.innerHTML.replace(/<small data-recovery>.*?<\/small>/,'');}}:null;
+    const click=cmd=>listeners.click({detail:1,target:{closest:()=>({dataset:{cmd}})}});
+    frame(100);
+    listeners.keydown({key:'e',preventDefault(){}});
+    assert(g.s.won&&modal.open);
+    assert.equal(retry.test(modal.innerHTML),denied);
+    const render=view.render;
+    view.render=()=>{throw Error('Graphics unavailable');};
+    listeners.resize();
+    view.render=render;
+    assert.match(modal.innerHTML,graphics);
+    const conflict=issue.endsWith('conflict');
+    if(conflict)db.set(id,foreign);
+    denied=issue==='blocked';
+    listeners.blur();
+    assert.equal(modal.className,'won');
+    assert.equal(retry.test(modal.innerHTML),denied);
+    if(conflict)assert.match(modal.innerHTML,/Another tab changed/);
+    if(issue==='recovered')assert.match(modal.innerHTML,/Victory saved/);
+    click('reset');
+    assert.equal(modal.className,'won');
+    assert.match(modal.innerHTML,graphics);
+    click('retryGraphics');
+    assert.doesNotMatch(modal.innerHTML,graphics);
+    assert.equal(modal.className,'won');
+    assert(g.s.won&&modal.open);
+    if(denied){
+      denied=false;
+      click('retryVictory');
+      assert.match(modal.innerHTML,/Victory saved/);
+    }
+    click('reset');
+    assert.equal(modal.className,'reset');
+    if(conflict)assert.equal(db.get(id),foreign);
+    else assert(JSON.parse(db.get(id)).won);
+    assert.equal(db.get(slot),initial);
+    assert.equal(db.get(id+'.safe'),initial);
+  });
+}
