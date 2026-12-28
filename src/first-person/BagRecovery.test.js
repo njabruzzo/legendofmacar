@@ -6,7 +6,7 @@ const id='legendofmacar.underworld.book1.v2';
 
 test('Partial inventories keep one-time search rewards across primary and checkpoint reloads',async()=>{
   const {game:g}=await boot();
-  const bytes=JSON.stringify({...g.s,bag:{ale:7,barley:'20',resin:null,token:'kept'}});
+  const bytes=JSON.stringify({...g.s,bag:{ale:' 7 ',barley:'20',resin:null,token:'kept'}});
   for(const slot of [id,id+'.checkpoint']){
     const data=new Map([[slot,bytes]]);
     if(slot===id)data.set(id+'.safe',JSON.stringify(g.s));
@@ -33,7 +33,7 @@ test('Partial inventories keep one-time search rewards across primary and checkp
 
 test('Only whole nonnegative stock counts survive damage without a starter refill',async()=>{
   const {game:g}=await boot();
-  for(const [value,expected] of [[0,0],[71,71],['004',4],[undefined,0],[null,0],[-5,0],
+  for(const [value,expected] of [[0,0],[71,71],['004',4],[' 004\t',4],['4 2',0],[' 5e2 ',0],[' ',0],[undefined,0],[null,0],[-5,0],
     [1.5,0],[true,0],['-3',0],['5e2',0],[{},0],[[8],0],[1e30,0]]){
     const bag=Object.fromEntries(Object.keys(g.s.bag).map(key=>[key,value]));
     const bytes=JSON.stringify({...g.s,bag});
