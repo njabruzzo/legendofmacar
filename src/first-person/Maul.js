@@ -89,6 +89,10 @@
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const onShaft=y=>({x:rig.x+0*c-y*s,y:rig.y+0*s+y*c});
     rig.grips=[onShaft(-215),onShaft(-100)];
+    // A steady, lower leading elbow keeps the quiet stance clear without
+    // adding animation or moving either grip. Apply throughout quiet mode
+    // so attack and guard transitions do not snap between elbow poles.
+    if(quiet)rig.grips[0].quiet=true;
     // Tuck the leading elbow during the normal stroke. Preserve the rear
     // arm's loaded bend at impact, and fade the tuck into guard and rest.
     leadTuck*=1-smooth(Number(blocking)||0);
@@ -165,7 +169,10 @@
     const tuck=left?(hand.leadTuck||0):0;
     // Rotate the leading elbow into depth during the stroke, not by moving
     // either grip or shortening the fixed skeletal segments.
-    const px=(left?-1:1-.5*guard)*(1-.35*tuck),py=.65-.45*across+.8*tuck,pz=.6+.65*edge+2.5*tuck;
+    const quietTuck=left&&hand.quiet?1:0;
+    const px=(left?-1:1-.5*guard)*(1-.35*tuck);
+    const py=.65-.45*across+.8*tuck+quietTuck;
+    const pz=.6+.65*edge+2.5*tuck+2*quietTuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);

@@ -81,10 +81,10 @@ const inside=(p,poly)=>poly.every((a,i)=>cross(a,poly[(i+1)%poly.length],p)>=0);
 const targetSamples=[[61.805,3.647,356.391,267.281],[40.75,-28.875,398.5,298.875]]
   .flatMap(([x,y,w,h])=>[0,16,32].flatMap(dy=>[-24,0,24].flatMap(dx=>
     [-8,0,8].flatMap(a=>[-8,0,8].map(b=>[(240+dx+a-x)*1280/w,(135+dy+b-y)*960/h])))));
-function limbCoverage(steering){
+function limbCoverage(steering,quiet=false){
   let covered=0;
   for(let ms=0;ms<=570;ms+=10){
-    const p=pose({time:ms/1000,remaining:Math.max(0,.57-ms/1000),
+    const p=pose({quiet,time:ms/1000,remaining:Math.max(0,.57-ms/1000),
       ...(steering?{walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}:{})});
     const arms=swingArms(p,swingProjection(p));
     const outlines=arms.flatMap(({arm,target},i)=>{
@@ -101,3 +101,11 @@ const steadyCoverage=limbCoverage(false),steeringCoverage=limbCoverage(true);
 assert.ok(steadyCoverage<=260,'Steady limb coverage: '+steadyCoverage);
 assert.ok(steeringCoverage<=242,'Steering limb coverage: '+steeringCoverage);
 console.log('Projected limb silhouette samples:',steadyCoverage,steeringCoverage);
+
+// Reduced motion retains its stationary weapon trajectory. Its leading
+// arm must also avoid the measured landscape target area. Geometry only;
+// the unchanged native raster gate remains mandatory for release.
+const quietCoverage=limbCoverage(false,true);
+assert.ok(quietCoverage<=200,'Reduced-motion limb coverage: '+quietCoverage);
+assert.equal(limbCoverage(true,true),quietCoverage,'Quiet stance must ignore walk and steering');
+console.log('Reduced-motion projected limb silhouette samples:',quietCoverage);
