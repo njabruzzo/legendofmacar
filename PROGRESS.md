@@ -1,5 +1,9 @@
 # Current development state
 
+Supply clues · codex/stone-supply-bearing
+
+When a pillar or crystal finds supplies in this room, it gives the map bearing to the tools or nearest barrel. Search this room still works directly. StoneSupplyBearing and StoneSearchRepeat cover single searches, stale controls and rapid taps. On a physical phone try the Broken Watch west crystal after digging and the pillar before digging.
+
 Crystal directions · codex/crystal-last-steps
 
 Sound a crystal in the cache room for the distance, bearing and next digging step. The map counts finished digs. A pursuit from another hall now explains why Use cannot dig. XornCache covers mining at Vein Cut, Xorn West through reload, and a single reward on Floor VII. Check that the clue and Leave are readable on a physical phone next.

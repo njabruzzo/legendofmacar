@@ -625,7 +625,7 @@
     // before pointerup. Its native click may arrive after play resumes.
     if(mouse.promptTap)rememberTouch(mouse.promptTap.id);
     mouse.stride=null;mouse.promptTap=null;mouse.padTap=null;stick.className='';
-    mouse.track=null;mouse.shopTap=null;mouse.restTap=null;mouse.rearTap=null;mouse.rearClick=null;
+    mouse.track=null;mouse.dialogTap=null;mouse.dismissTap=null;mouse.rearTap=null;mouse.rearClick=null;
     mouse.cancelPortraitDrag?.();
     turn=thumb=attackPointer=blockPointer=null;pad.forward=pad.side=0;
     stick.style.removeProperty('left');stick.style.removeProperty('top');stick.style.transform='';stick.querySelector('span')?.style.removeProperty('transform');
@@ -1444,12 +1444,17 @@
     // In the named room, match the next Use prompt instead of sending players back to the map.
     const mound=here&&kind==='dig'&&!guarded&&g.items.find(item=>item.ix===ix&&item.act==='dig');
     const name=attr(mapName(ix));
+    const supplies=kind==='supplies'&&g.world.areas[ix];
+    const site=supplies&&supplyType(supplies);
     const hint=kind==='bronze'?'Pry the bronze tooth from the stone jaws. Noz pays 50 gold for it.':
       kind==='noz'?'Find Noz at camp and sell him the bronze tooth for 50 gold.':
       kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
       mound?'<span class="dig-hint">The mound of loose earth'+localBearing(mound)+'<br>Step '+(mound.stage+1)+'/3 · '+attr(mound.label)+'</span>':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
-      kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
+      site&&here?(site==='Barrels'?'Nearest barrel':site)+supplyBearing(supplies):
+      site==='Tools'?'Search the tools by the east wall.':
+      site==='Barrel'?'Search the barrel for supplies.':
+      kind==='supplies'?'Search the barrels for supplies.':
       candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
       open?'The passage in the '+wall+' wall is open. The chest is still inside.':
       reader==='Pordum'?'Pordum traces a mason’s mark. “Hollow stone. Try the '+wall+' wall.”':
@@ -1493,9 +1498,18 @@
   // The compass may know an unvisited room. Its contents are still hidden.
   function supplySite(area){
     if(!area||!g.floor.visited.includes(area.ix)||g.floor.searched.includes(area.ix))return '';
+    return supplyType(area);
+  }
+  function supplyType(area){
     if(area.tools)return 'Tools';
     const count=area.props.filter(prop=>prop.name==='Barrel').length;
     return count>1?'Barrels':count?'Barrel':'';
+  }
+  // The map and the answering stone point to the same supply, even in rooms with several barrels.
+  function supplyBearing(area){
+    const target=area.tools||area.props.filter(o=>o.name==='Barrel').reduce((near,o)=>
+      dist(g.p,o)<dist(g.p,near)?o:near);
+    return localBearing({...target,ix:area.ix});
   }
   // The room pin clears on entry. Show the remaining distance from the party.
   function localBearing(item){
@@ -1626,11 +1640,7 @@
           const distance=path?' · '+(s.combat?routeHint(a.ix,path):hops+(hops===1?' passage':' passages')):'';
           supplies.push({hops,html:offer('mapSupplyPin',description+' · '+site+distance)});
         }else{
-          // The compass pin clears on entry. Point to the nearest barrel or tool pile
-          // while keeping one search for the entire room.
-          const target=a.tools||a.props.filter(o=>o.name==='Barrel').reduce((near,o)=>
-            dist(p,o)<dist(p,near)?o:near);
-          const label=site+' · '+name+localBearing({...target,ix:a.ix});
+          const label=site+' · '+name+supplyBearing(a);
           const html=s.combat?line('Here · '+attr(label),'Lose your pursuers first.'):
             offer('mapSearch','Search here · '+label+(danger?' · Enemies present':''));
           supplies.push({hops:0,html});
@@ -2934,7 +2944,7 @@
     let {cmd,arg}=button.dataset;
     // A queued purchase or craft must belong to the current dialog.
     if(button.isConnected===false&&(
-      Object.hasOwn(actionPanel,cmd)||arg==='pack'||['pin','retryVictory','search','backNoz','forge'].includes(cmd)))return;
+      Object.hasOwn(actionPanel,cmd)||arg==='pack'||['pin','retryVictory','search','stoneSearch','backNoz','forge'].includes(cmd)))return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
@@ -2978,10 +2988,10 @@
       mouse.rearTap=commitUse(e,()=>activateButton(b),'search');
       return;
     }
-    if(mouse.shopTap&&(b.disabled||b.isConnected===false))return;
-    if(repeatShopClick(e))return;
+    if(mouse.dialogTap&&(b.disabled||b.isConnected===false))return;
+    if(repeatDialogClick(e))return;
     const shopping=e.detail&&(cmd==='forge'&&b.dataset.arg==='shop'||cmd==='backNoz');
-    const touchRest=panel==='camp'&&cmd==='rest'&&touchClick;
+    const touchExit=touchClick&&(panel==='camp'&&cmd==='rest'||panel==='stone'&&cmd==='stoneSearch');
     // Replacing the prompt can restart the native click count at one.
     const prior=mouse.rearClick;
     mouse.rearClick=null;
@@ -2999,8 +3009,8 @@
     }
     activateButton(b);
     if(shopping&&panel===(cmd==='forge'?'forge':'shop'))
-      mouse.shopTap={panel,x:e.clientX,y:e.clientY,at:e.timeStamp};
-    if(touchRest&&!panel)mouse.restTap={x:e.clientX,y:e.clientY,at:e.timeStamp};
+      mouse.dialogTap={panel,x:e.clientX,y:e.clientY,at:e.timeStamp};
+    if(touchExit&&!panel)mouse.dismissTap={cmd,floor:g.s.n,ix:g.s.ix,x:e.clientX,y:e.clientY,at:e.timeStamp};
   });
   modal.addEventListener('cancel',e=>{e.preventDefault();close();});
   // A second native dismissal can ignore preventDefault and hide the ending
@@ -3008,16 +3018,16 @@
   modal.addEventListener('close',()=>{
     if(panel&&!modal.open)modal.showModal();
   });
-  // The new dialog can put a recipe or the backdrop under the same finger.
-  function repeatShopClick(e){
-    const prior=mouse.shopTap;
-    mouse.shopTap=null;
+  // A new dialog can put a different action or the backdrop under the same finger.
+  function repeatDialogClick(e){
+    const prior=mouse.dialogTap;
+    mouse.dialogTap=null;
     const windowMs=e.detail>1?500:250;
     return prior&&e.detail&&panel===prior.panel&&e.timeStamp>=prior.at&&
       e.timeStamp-prior.at<=windowMs&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12;
   }
   modal.addEventListener('click',e=>{
-    if(e.target!==modal||followsCommittedTouch(e)||repeatShopClick(e))return;
+    if(e.target!==modal||followsCommittedTouch(e)||repeatDialogClick(e))return;
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
@@ -3176,8 +3186,8 @@
   });
   document.addEventListener('pointerdown',e=>{
     rearKey=null;
-    const dismissed=mouse.restTap,prior=mouse.rearTap;
-    mouse.restTap=null;mouse.rearTap=null;
+    const dismissed=mouse.dismissTap,prior=mouse.rearTap;
+    mouse.dismissTap=null;mouse.rearTap=null;
     mouse.anonymousUseClick=false;
     if(e.pointerId===mouse.usedTouch)mouse.usedTouch=null;
     // A different finger can press before the previous contact's click arrives.
@@ -3208,8 +3218,13 @@
     if(thumb)thumb.canTap=false;
     const button=e.target.closest('[data-cmd]'),cmd=button?.dataset.cmd;
     if(e.pointerType!=='mouse'||e.button!==0||(cmd!=='use'&&cmd!=='approach'))mouse.rearClick=null;
+    // The closing dialog can expose a HUD control directly under a double tap.
+    const repeatExit=dismissed&&e.isPrimary&&cmd&&dismissed.floor===g.s.n&&dismissed.ix===g.s.ix&&
+      (cmd==='use'||dismissed.cmd==='stoneSearch')&&
+      e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
+      Math.hypot(e.clientX-dismissed.x,e.clientY-dismissed.y)<=12;
     if(e.pointerType!=='touch')mouse.touchUsePending=false;
-    else if(cmd==='approach'&&repeatApproach(prior,e)){
+    else if(repeatExit||cmd==='approach'&&repeatApproach(prior,e)){
       rememberTouch(e.pointerId);
       mouse.usedTouch=e.pointerId;
       mouse.anonymousUseClick=true;
@@ -3223,10 +3238,6 @@
         mouse.anonymousUseClick=true;
         return;
       }
-      // A double tap on Rest can land on Use as the dialog disappears.
-      // Ignore only the next press at the same spot, never a chain of Uses.
-      if(dismissed&&e.isPrimary&&e.timeStamp>=dismissed.at&&e.timeStamp-dismissed.at<=250&&
-        Math.hypot(e.clientX-dismissed.x,e.clientY-dismissed.y)<=12)return;
     }
     // A second finger can tap actions while the first steers or holds sneak.
     if(e.pointerType==='touch'&&(cmd==='use'||e.isPrimary===false&&
@@ -3441,6 +3452,9 @@
           mouse.usedTouch=tap.id;
           mouse.anonymousUseClick=true;
           mouse.rearTap=commitUse(e,()=>activateButton(hit));
+          // The new Search or Leave button can appear where the stone prompt was.
+          if(panel==='stone'&&detail?.kind==='supplies')
+            mouse.dialogTap={panel,x:e.clientX,y:e.clientY,at:e.timeStamp};
         }else if(cmd==='dodge'&&tap.direction){
           // Only the stick has lifted. Keep keyboard movement live until Dodge commits.
           const {side,forward}=inputs();
