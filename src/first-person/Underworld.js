@@ -618,10 +618,20 @@
       return lateral>Math.max(along,gap+.35)?room:home;
     }
     // A pursuit can round a corner. On tied routes prefer the nearer passage.
-    let via;
+    let via,other;
     for(const ix of room.exits){
       const next=world.areas[ix];
-      if(next?.exits?.includes(m.ix)&&(!via||dist(m,next)<dist(m,via)))via=next;
+      if(!next?.exits?.includes(m.ix))continue;
+      if(!via||dist(m,next)<dist(m,via)){other=via;via=next;}
+      else other=next;
+    }
+    // At a corner the wall stops forward motion. If a barrel or post also
+    // blocks the slide toward the nearer doorway, leave by the other passage.
+    if(other){
+      const vertical=via.x===room.x;
+      const across=vertical?{x:room.x,y:m.y}:{x:m.x,y:room.y};
+      const edge=vertical?Math.abs(m.y-room.y):Math.abs(m.x-room.x);
+      if(edge>=room.size-.7&&dist(m,across)>gap&&!world.clear(m,across,.35))return other;
     }
     return via||home;
   }
