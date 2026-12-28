@@ -2063,7 +2063,7 @@
       // Include the outer rubble and the exposed lid at every dig stage.
       if(best?.act==='dig'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
-      if(best?.act==='vault'&&diff>=.15&&aimedDistantCrystal()&&
+      if(best?.act==='vault'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('vault')&&!this.approach()&&!this.aimedAtSolid(best,diff,.59,1))return null;
       // Keep the Holy Hammer and field forge selectable across their full
       // painted cards. A downward look past them can land on distant shards,
