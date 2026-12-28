@@ -6,6 +6,8 @@ MapStairBearing on codex/stair-room-bearing adds distance and direction to the c
 
 27 December · The map names a visited room with an unfinished dig and shows the next action and progress. It uses the existing dig stage and room pin. Searching tools does not clear the reminder. MapExcavation covers touch and desktop after reload.
 
+HybridTracking on codex/independent-aim-drift keeps mouse and stylus or finger motion separate during target tracking. A deliberate sweep releases the target using only that device’s movement.
+
 21 December · KinStrideWindow on codex/kin-recovery-stride compares whole and split recovery frames for all four brothers. Check the first stride toward a new combat station after a bash. SlamPivot deployed via Pages 50903499341.
 
 21 December · SlamPivot on codex/finish-slam-turn checks both 60° return paths after a rear turn interrupted by a close Slam. Tests at 30, 60 and 144 Hz verify the first return stride and turning limit. Check the transition at a doorway.
