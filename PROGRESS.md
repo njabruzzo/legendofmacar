@@ -1,5 +1,9 @@
 # Current development state
 
+Camp · codex/camp-exit-reach
+
+Camp keeps the day, ration count and Close visible while scrolling on small screens and touch devices. In Chromium at 480×270 with side and bottom insets, Close and Rest both took taps at the bottom. Closing preserved the day and supplies. Verify long stories on a physical phone with enlarged text next.
+
 Room search · codex/room-search-reach
 
 Touch players can search beside Resume in the pause menu. Poison keeps Make camp first. Close stays in reach while scrolling. MenuSearchReach checks repeat, stale and disabled searches. Chromium touch emulation covered narrow portrait and short landscape. Check large text and safe areas on physical phones next.
