@@ -1,3 +1,7 @@
+Surveyed rooms · codex/survey-room-spacing on 4d7a729e
+
+At 320×568 with 150% text, open a fully surveyed Goblin Warrens map. From Ruby Den, tap the upper edge of West Bodyguard and verify the compass points there. Rotate and return to portrait. Check the player arrow and the marked room against the floor plan. Repeat on a physical phone. Chromium caught overlapping buttons on the old layout and passed with measured rows.
+
 Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
