@@ -32,3 +32,31 @@ for(const rear of [false,true])for(const [mode,pitch,key,rolls] of [
     }else if(key==='e')assert.match(prompt,/Search supplies/);
   });
 }
+
+for(const rear of [false,true]){
+  test('Cave-In tools wait for level aim, rear='+rear,async()=>{
+    const {game:g,listeners,frame,elements}=await boot();
+    g.s.ix=1;
+    g.floor.visited.push(1);
+    g.refresh();
+    g.openingView=false;
+    g.behindMacar=rear;
+    Object.assign(g.p,{x:35.4065,y:47.1569,yaw:.70989,pitch:1.05});
+    assert(g.world.free(g.p.x,g.p.y,.29));
+    const use=()=>{
+      frame(100);
+      listeners.keydown({key:'e',preventDefault(){}});
+      listeners.keyup({key:'e'});
+    };
+    use();
+    assert.doesNotMatch(elements.prompt.innerHTML,/Search tools/);
+    assert.deepEqual([...g.floor.searched],[]);
+    g.p.pitch=0;
+    use();
+    assert.deepEqual([...g.floor.searched],[1]);
+    g.p.pitch=1.05;
+    g.message='';
+    use();
+    assert.doesNotMatch(g.message,/Supplies already searched/);
+  });
+}

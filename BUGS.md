@@ -1,8 +1,8 @@
 # Defects and investigations
 
-## Looking above a barrel
+## Looking above supplies
 
-On codex/ceiling-cask, CeilingCask covers the Deep Seam barrel with Talpor behind Macar. Above 45 degrees the proximity shortcut yields to direct aim. Level Use and room-wide F still work. Check touch release after tilting up in both cameras on a phone.
+On codex/ceiling-cask, CeilingCask covers the Deep Seam barrel with Talpor behind Macar and the tools in The Cave-In. Above 45 degrees the proximity shortcut yields to direct aim. Level Use and room-wide F still work. Check touch release after tilting up in both cameras on a phone.
 
 ## Unsearched supplies during combat
 

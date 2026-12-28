@@ -1925,17 +1925,16 @@
       const t=(prop.r+.03)/d;
       return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
     }
-    lookingOverCask(cask){
-      // Keep level aim forgiving. Above 45 degrees only a direct hit
-      // on the cask can spend the room's shared search.
-      return this.p.pitch>Math.PI/4&&
-        !this.aimedAtCask(cask,Math.abs(angle(bearing(this.p,cask)-this.p.yaw)));
+    lookingOverSupplies(prop){
+      // Above 45 degrees, drop the proximity assist. Keep a direct rim hit.
+      return this.p.pitch>Math.PI/4&&(prop===this.area.tools||
+        !this.aimedAtCask(prop,Math.abs(angle(bearing(this.p,prop)-this.p.yaw))));
     }
     spentSupplyInReach(){
       if(!this.floor.searched.includes(this.s.ix))return false;
       const {tools,props}=this.area;
-      return !!tools&&this.canReachProp(tools)||
-        props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop)&&!this.lookingOverCask(prop));
+      return !!tools&&this.canReachProp(tools)&&!this.lookingOverSupplies(tools)||
+        props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop)&&!this.lookingOverSupplies(prop));
     }
     facingBrazier(){
       return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
@@ -2209,7 +2208,7 @@
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
-          if(pastSupply(tools,.57))return null;
+          if(this.lookingOverSupplies(tools)||pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
         // The seal's jambs and iron collars project .445 m from the wall.
@@ -2229,7 +2228,7 @@
             if(!this.aimedAtCask(cask,error(cask)))continue;
           }
           // Decline the shortcut here so a rear target cannot inherit Use.
-          if(this.lookingOverCask(cask)||pastSupply(cask,cask.r))return null;
+          if(this.lookingOverSupplies(cask)||pastSupply(cask,cask.r))return null;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
