@@ -1631,10 +1631,18 @@
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
     const player=modal.querySelector('.atlas .player');
+    // Text enlargement can wrap a room name beyond its grid cell. Measure
+    // the actual buttons because mobile text scaling need not resize em units.
+    const labels=Array.from(modal.querySelectorAll('.maplabel'));
+    const atlas=room.parentElement,rows=player.ownerSVGElement.viewBox.baseVal.height/100;
+    const pitch=Math.max(...labels.map(label=>label.offsetHeight))+3;
+    player.ownerSVGElement.setAttribute('preserveAspectRatio','none');
+    atlas.style.minHeight=rows*pitch+'px';
+    atlas.style.marginBlock='max(38px,3em,'+Math.ceil(pitch*.65)+'px)';
     // A wrapped label can reach back into this room. Move the entire run
     // beyond the arrow together so the next two labels cannot collide.
     const south=g.p.y>g.area.y,marker=player.getBoundingClientRect();
-    const beyond=Array.from(modal.querySelectorAll('.maplabel')).filter(button=>{
+    const beyond=labels.filter(button=>{
       const area=g.world.areas[button.dataset.arg];
       return nearPlayerColumn(area.x)&&(south?area.y>g.area.y:area.y<g.area.y);
     });
