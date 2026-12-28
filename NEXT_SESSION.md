@@ -1,3 +1,7 @@
+Ruby Den · codex/ruby-candle
+
+In Ruby Den on II, aim down at the candle across the room to see how to reach it. Walk up to read the flames. Level aim near the ruby still summons its guardians. RubyCandle tests both input layouts, a near miss and intentional combat. On a phone, check the switch between the hints while turning and approaching the stand.
+
 Distant picks · codex/pick-chest
 
 In The Strongroom and South East Cleared on II, aim down at the pick shaft from across the room. The hint offers Search room. Raise your view for the nearby chest. PickChest covers the shaft, misses, guards, and separate search and loot actions. PickPanel checks nearby seals on I and II. On a phone, check the switch between pick and chest while turning in Behind Macar.
