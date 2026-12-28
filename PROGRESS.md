@@ -1,5 +1,9 @@
 # Current development state
 
+Pillar pursuit · codex/pillar-pair
+
+After Macar sidesteps behind either western entrance pillar, the trailing orc now follows the edge toward its last sighting. PostPair failed all 12 cases before the fix and passed at 30, 60 and 144 Hz. Check both pursuers in motion on a phone.
+
 MapDigGuard on codex/guarded-dig-map keeps progress and direction visible while West Rats is hostile. After the fight, check that Clear rubble or Unearth cache returns without spending a dig action. Pages 52209777451 deployed forge map recovery and independent aim tracking.
 
 ExperienceRecovery on codex/preserve-text-xp tests 18,000 XP and level IV with outer whitespace. A primary or checkpoint with one missing companion health cap must still reach level V on the next point and award health once.
