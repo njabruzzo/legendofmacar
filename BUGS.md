@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Finding the bronze tooth buyer
+
+On codex/bronze-buyer, NozRoute follows the sale from Hourglass Vault to Camp. The pack gives a price and a clue before discovery. After visiting Camp, check the first exit, replace an existing marker explicitly and follow the local bearing after arrival. The sale must pay once and remove the directions. On another floor, check the return advice and confirm the current marker stays intact.
+
 ## Hourglass Vault arrival
 
 On codex/hourglass-arrival, BronzeMap follows the hourglass clue north from King Hall. The optional clue lasts for this session. When the marker clears, check the local direction to the bronze tooth. Searching the barrel must leave the bearing in place. Taking the tooth removes it, and selling it to Noz must leave the altar empty.
