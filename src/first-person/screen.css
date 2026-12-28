@@ -126,7 +126,7 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 
 dialog{color:#f2e6d1;padding:0;background:linear-gradient(137deg,#1d2224 1%,#0c171a 48%,#161113 100%) padding-box,var(--frame) border-box;border:3px solid transparent;width:min(550px,94vw);max-height:89dvh;border-radius:9px;box-shadow:0 0 0 3px #0d0d0c,0 0 0 4px #ba884a,0 18px 55px #000b,inset 0 0 70px #050509b5;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826542 #171411}
 dialog::backdrop{background:#03030aab;backdrop-filter:blur(5px)}
-dialog.forge,dialog.shop,dialog.camp,dialog.pack,
+dialog.stone,dialog.forge,dialog.shop,dialog.camp,dialog.pack,
 dialog.menu,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
   left:env(safe-area-inset-left);right:env(safe-area-inset-right);
   width:min(550px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
@@ -149,7 +149,7 @@ dialog.map{
   .pack .inner>small,.pack .ornament{display:none}
   .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
 }
-dialog.map,dialog.camp,dialog.menu,dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
+dialog.stone,dialog.map,dialog.camp,dialog.menu,dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
   top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);
   max-height:min(89dvh,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)
 }
@@ -2201,4 +2201,19 @@ dialog.speech{width:min(570px,94vw)}
   .menu .inner:has(> .relief)>small{display:block;padding-inline:44px;margin:0}
   .menu .inner p.sub{margin:7px 0}
   .menu .choice{padding-inline:5px}
+}
+
+/* Put the bearing and next action above the crystal's story on short screens. */
+@media (max-height:420px){
+  .stone:has(.dig-hint) .dismiss{width:44px;height:44px;top:0;right:0}
+  .stone .inner:has(.dig-hint){
+    display:flex;flex-direction:column;padding:0 10px 8px;
+    & small,& .ornament{display:none}
+    & h1{font-size:18px;padding:6px 36px 0}
+    & h2{font-size:20px;margin:4px 36px}
+    & p{font-size:16px;line-height:1.18;margin:4px 0}
+    & p:first-of-type{order:1;color:#d6cabb}
+    & .choices{margin:4px 0}
+    & .choice{padding:6px}
+  }
 }

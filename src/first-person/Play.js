@@ -1447,7 +1447,7 @@
     const hint=kind==='bronze'?'Pry the bronze tooth from the stone jaws. Noz pays 50 gold for it.':
       kind==='noz'?'Find Noz at camp and sell him the bronze tooth for 50 gold.':
       kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
-      mound?'The mound of loose earth'+localBearing(mound)+'<br>Step '+(mound.stage+1)+'/3 · '+attr(mound.label):
+      mound?'<span class="dig-hint">The mound of loose earth'+localBearing(mound)+'<br>Step '+(mound.stage+1)+'/3 · '+attr(mound.label)+'</span>':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
       kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
       candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':
