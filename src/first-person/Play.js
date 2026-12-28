@@ -1523,7 +1523,9 @@
     }
     return '';
   }
-  const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
+  // The optional trade tooth only gets a bearing after reading the king’s clue this session.
+  const bronzeClues=new WeakSet();
+  const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['bronze','Bronze tooth'],['hammer','Relic'],['anvil','Relic']]);
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1551,7 +1553,8 @@
     let explored=0;
     const supplies=[],routes=[];
     // The live altar exposes a tooth only after any crown choice.
-    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
+    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act)&&
+      (item.act!=='bronze'||bronzeClues.has(floor)));
     const defenders=ix=>floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
     const fleeing=s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
       g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
@@ -2405,7 +2408,10 @@
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
-    else if(fx.stone){guideUntil=0;show('stone',fx.stone);}
+    else if(fx.stone){
+      if(fx.stone.kind==='bronze')bronzeClues.add(g.floor);
+      guideUntil=0;show('stone',fx.stone);
+    }
     else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);

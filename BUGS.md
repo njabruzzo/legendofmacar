@@ -1,12 +1,16 @@
 # Defects and investigations
 
+## Hourglass Vault arrival
+
+On codex/hourglass-arrival, BronzeMap follows the hourglass clue north from King Hall. The optional clue lasts for this session. When the marker clears, check the local direction to the bronze tooth. Searching the barrel must leave the bearing in place. Taking the tooth removes it, and selling it to Noz must leave the altar empty.
+
 ## Directions while pursued
 
 On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Search stays unavailable until combat ends.
 
 ## Patrols returning around corners
 
-On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. Older saves with a stranded rat also need a reload check. Some adjacent-room starts still stall in isolated simulations. Reproduce those with normal movement before widening the fix.
+On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. A stranded West Cut rat recovered on reload. A pre-update Floor VI save with a beetle near (21.49, 42.51) still stalled near (19.46, 42.51) after 45 seconds, though the return to Strongroom was safe. Some adjacent-room starts still stall in isolated simulations. Reproduce those with normal movement before widening the fix.
 
 ## Chest bearings after a room search
 
