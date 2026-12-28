@@ -1,3 +1,7 @@
+North East Goblins · codex/pick-plate
+
+Look down at the timber beside the pick on II. A failed Disarm could cost three HP while facing away from the plate. Use Search room to clear the tools, then turn back to the plate. PlatePickReach and PickBeyondLoot cover deliberate actions, misses and distant tools near seals, a vault and a dig.
+
 Goblin Warrens · codex/seal-barrel
 
 On II, face away from the blue seal and look down at the barrel just over four metres away. Check the supply hint before and after Search room. Turn back to open the vault. SealBarrelReach covers both control layouts and the level shortcut. Check the sightline while walking on a phone.

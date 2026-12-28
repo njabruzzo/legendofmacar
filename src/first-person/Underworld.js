@@ -1933,17 +1933,18 @@
     }
     distantSupply(){
       const {tools,props}=this.area;
+      const sealed=this.area.secret&&!this.floor.open[this.s.ix];
+      const shortcut=sealed||this.area.trap||this.room.action==='chest';
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)){
         if(this.aimedDistantProp(tools))return 'tools';
         // Beyond four metres, only a hit on the painted pick or timber
-        // should take priority over a nearby chest.
-        if(this.room.action==='chest'&&this.p.pitch<-.02&&
+        // should take priority over a nearby chest, seal or plate.
+        if(shortcut&&this.p.pitch<-.02&&
             this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
       }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      const sealed=this.area.secret&&!this.floor.open[this.s.ix];
-      return (sealed||this.area.trap||this.room.action==='chest'||this.room.action==='door'||
+      return (shortcut||this.room.action==='door'||
         altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
     }
     sightsCandle(o){
@@ -2169,6 +2170,9 @@
             this.canReachProp(o)&&this.lookingIntoCask(o))&&!this.approach())return null;
       const aimedDistantCask=b=>b.name==='Barrel'&&this.aimedDistantProp(b,6)&&
         this.aimedAtCask(b,error(b));
+      // Keep a plate under the reticle selectable even when tools line up behind it.
+      const pickBeyondPlate=()=>aimedDistantPick()&&this.aimedAtPickEdge(this.area.tools)&&
+        !this.aimedAtSolid(best,diff,.68,.136);
       // Test only when the seal would win. Nearby clues keep their priority.
       const pastSeal=()=>best.act==='panel'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
         !this.interactionGuarded('panel')&&!this.approach();
@@ -2187,7 +2191,7 @@
           // A far barrel can sit above a plate in the forward use cone.
           if(p.pitch<-.02&&this.area.props.some(aimedDistantCask)&&
               !this.aimedAtSolid(best,diff,.68,.136)&&!this.approach())return null;
-          if((aimedDistantCrystal()||p.pitch<-.02&&this.area.props.some(distantBowl))&&!this.approach())return null;
+          if((pickBeyondPlate()||aimedDistantCrystal()||p.pitch<-.02&&this.area.props.some(distantBowl))&&!this.approach())return null;
         }
         return questTarget();
       }
@@ -2215,7 +2219,7 @@
           if(bowl&&Math.abs(angle(bearing(p,bowl)-p.yaw))<.15&&!this.approach())return drawTarget(bowl);
           const pile=this.bonesInReach();
           if(pile&&Math.abs(angle(bearing(p,pile)-p.yaw))<.15&&!this.approach())return inspect(pile);
-          if((aimedBeyondReach()||aimedDistantCrystal())&&!this.approach())return null;
+          if((aimedBeyondReach()||aimedDistantCrystal()||pickBeyondPlate())&&!this.approach())return null;
         }
         return best;
       }
