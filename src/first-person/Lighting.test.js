@@ -13,6 +13,26 @@ require('./Software');
 const game=new MacarWorld.Expedition(require('../campaign/maps/campaign-levels.json'),null,()=>.7);
 const mesh=MacarStone.build(game);
 const opening=mesh.batches.filter(o=>o.ix===0&&o.other==null);
+
+// Check the upper rubble at each grave. Keep cold reflected light near
+// the blue inlay and warm torchlight along the outer edge of the slide.
+{
+  const basalt=opening.find(b=>b.key==='basalt').data;
+  assert.equal(game.kinRemains.length,4);
+  for(const body of game.kinRemains){
+    let red=0,blue=0,count=0;
+    for(let i=0;i<basalt.length;i+=8){
+      if(basalt[i+2]<body.z+.2||Math.hypot(basalt[i]-body.x,basalt[i+1]-body.y)>.9)continue;
+      red+=basalt[i+5];
+      blue+=basalt[i+7];
+      count++;
+    }
+    assert(count>0&&red>blue*.8,body.art+' rubble needs warm reflected light');
+    assert(red<count*2.4&&blue<count*2.4,body.art+' rubble should not outshine the armor');
+    if(Math.abs(body.x-game.area.x)<1)assert(blue>red,'Keep a cool edge beside the inlay');
+  }
+}
+
 let warm=0,cold=0;
 for(const {data:v} of opening){
   assert(v.every(Number.isFinite));
