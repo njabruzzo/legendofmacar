@@ -1477,6 +1477,7 @@
     if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
     if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
     if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
+    if(panel==='pack')return !g.s.combat&&ix!==g.s.ix&&ix!==g.floor.pin&&ix===knownBuyer()?.ix;
     return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
   function draughtWall(area){
@@ -1526,6 +1527,14 @@
   // The optional trade tooth only gets a bearing after reading the king’s clue this session.
   const bronzeClues=new WeakSet();
   const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['bronze','Bronze tooth'],['hammer','Relic'],['anvil','Relic']]);
+  function defenders(ix){
+    return g.floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
+  }
+  function fleeingPatrol(){
+    const {s}=g;
+    return s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
+      g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1555,9 +1564,7 @@
     // The live altar exposes a tooth only after any crown choice.
     const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act)&&
       (item.act!=='bronze'||bronzeClues.has(floor)));
-    const defenders=ix=>floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
-    const fleeing=s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
-      g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
+    const fleeing=fleeingPatrol();
     const warning=fleeing?'Lose your pursuers first':'Clear the hall first';
     let rewardNote='';
     if(reward){
@@ -1863,7 +1870,27 @@
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
       line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
-      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+      bronzeTrade()+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+  }
+  function knownBuyer(){
+    if(g.s.flags.bronze)return g.items.find(o=>o.act==='noz'&&g.floor.visited.includes(o.ix));
+  }
+  function bronzeTrade(){
+    const {s,floor}=g;
+    if(!s.flags.bronze)return '';
+    const title=line('Bronze tooth','Trade with Noz · 50 gold');
+    const note=text=>title+'<p class="sub">'+attr(text)+'</p>';
+    if(s.n!==2)return note(s.n===1?'Descend to Floor II.':
+      Object.hasOwn(s.floors,2)?'Take the arrival lift to Floor II.':'Find Noz on Floor II.');
+    const buyer=knownBuyer();
+    // A clue or compass pin alone does not reveal an unexplored merchant.
+    if(!buyer)return note('Read the king’s hourglass for directions.');
+    if(buyer.ix===s.ix)return note(g.interactionGuarded('noz')?
+      (fleeingPatrol()?'Lose your pursuers first.':'Clear the hall first.'):buyer.label+localBearing(buyer));
+    const pinned=floor.pin===buyer.ix;
+    const route=note((pinned?'Camp marked':'Camp')+' · '+routeHint(buyer.ix));
+    if(pinned||s.combat)return route;
+    return route+simple('pin',floor.pin==null?'Mark Camp':'Replace compass marker · Camp',buyer.ix);
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
@@ -2855,6 +2882,8 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // Room numbers repeat across floors and dialogs.
+    if(cmd==='pin'&&button.isConnected===false)return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
