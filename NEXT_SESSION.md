@@ -1,3 +1,7 @@
+Scout movement · codex/scout-post-corner
+
+ScoutCorner covers the entrance barrel beside the pillar at 30, 60 and 144 Hz. Follow the scout past the corner after combat. A separate approach between two barrels at 335 degrees still needs investigation.
+
 Progress counters · codex/progress-count-text
 
 CounterRecovery and RitualRecovery check padded decimal day, step, kill and altar records. Confirm the dragon stays out of breath until dawn and the seventh strike grants XP exactly once after reload.
