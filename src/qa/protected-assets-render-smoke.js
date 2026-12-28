@@ -2645,6 +2645,32 @@ async function checkWarrensMap(p,roomCount,width=1280,height=500){
         if(Math.abs(document.querySelector('#modal').scrollTop-before)>1)
           throw Error('Rotation reset the reader’s map position');
       },scrolled);
+      // Follow keyboard focus through reflow, then deliberately scroll away.
+      for(let i=0;i<=roomCount;i++){
+        await p.keyboard.press('Tab');
+        if(await p.evaluate(()=>document.activeElement.matches('#modal summary')))break;
+      }
+      const summary=await p.evaluateHandle(()=>document.activeElement);
+      await resize(height,width);
+      await p.evaluate(el=>{
+        const map=document.querySelector('#modal'),r=el.getBoundingClientRect();
+        if(el!==document.activeElement||!el.matches('#modal summary:focus-visible')||
+           r.top<map.querySelector('h1').getBoundingClientRect().bottom||
+           r.bottom>map.getBoundingClientRect().bottom||
+           !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Rotation hid the keyboard-selected Warrens map list');
+      },summary);
+      await p.keyboard.press('Enter');
+      await p.evaluate(el=>{
+        if(!el.parentElement.open)throw Error('Warrens map list did not open');
+        document.querySelector('#modal').scrollTop=0;
+      },summary);
+      await resize(width,height);
+      await p.evaluate(el=>{
+        if(el!==document.activeElement||!el.parentElement.open||document.querySelector('#modal').scrollTop>1)
+          throw Error('Rotation moved a reader back to the open Warrens list');
+      },summary);
+      await summary.dispose();
     }
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
