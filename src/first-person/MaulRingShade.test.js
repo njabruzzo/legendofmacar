@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,forearm,upperArmMesh,forearmMesh,aimPose,draw}=require('./Maul');
+const {pose,timing,swingArms,swingProjection,upperArmMesh,forearmMesh,aimPose,draw}=require('./Maul');
 const project=([x,y,z])=>[640+900*x/z,480+900*y/z];
 let count=0;
 for(const quiet of [false,true])for(let i=0;i<=32;i++){
@@ -19,7 +19,7 @@ for(const quiet of [false,true])for(let i=0;i<=32;i++){
     draw({width:1280,height:960,getContext:()=>ctx},rig);
     const expected=[];
     for(let j=0;j<2;j++){
-      const hand=rig.grips[j],left=j===0,{elbow}=forearm(hand,left);
+      const {target:hand,arm:{elbow}}=swingArms(rig,swingProjection(rig))[j],left=j===0;
       for(const ring of [upperArmMesh(elbow,left).rings[1],forearmMesh(hand,elbow).rings[2]])
         expected.push([...project(ring[0]),...project(ring[6])]);
     }

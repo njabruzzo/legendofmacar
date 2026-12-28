@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,draw,forearm}=require('./Maul');
+const {pose,timing,draw,swingArms,swingProjection}=require('./Maul');
 let cases=0;
 for(const quiet of [false,true])for(const rite of [false,true])for(let i=0;i<=60;i++){
   const t=i/60;
@@ -19,7 +19,7 @@ for(const quiet of [false,true])for(const rite of [false,true])for(let i=0;i<=60
     assert.equal(marks.length,4,'Two batched wear paths per bracer');
     assert.equal(bevels.length,4,'Two depth faces per bracer');
     for(let side=0;side<2;side++){
-      const end=forearm(rig.grips[side],side===0).length*.64,sign=side===0?-1:1;
+      const end=swingArms(rig,swingProjection(rig))[side].local.length*.64,sign=side===0?-1:1;
       for(const [color,points] of marks.slice(side*2,side*2+2)){
         assert.equal(points.length,8);
         for(const [x,y] of points){

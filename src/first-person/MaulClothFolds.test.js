@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,draw,forearm,forearmMesh,swingProjection}=require('./Maul');
+const {pose,draw,swingArms,forearmMesh,swingProjection}=require('./Maul');
 
 // Record the compound crease paths before the wrist artwork. This checks
 // the parts below the viewport too, without depending on a native canvas.
@@ -45,11 +45,9 @@ function check(state,index,displace=false){
   const rig=pose(state),batches=creases(rig);
   assert.equal(batches.length,4,'Two fills per arm');
   assert.deepEqual(creases(rig),batches);
-  const hand=rig.grips[index],{elbow}=forearm(hand,index===0);
+  const {target:hand,arm:{elbow}}=swingArms(rig,swingProjection(rig))[index];
   const {faces,centers:[,near,far]}=forearmMesh(hand,elbow);
-  // Compare recorded canvas coordinates to the same projected sleeve space.
-  const {scale,x,y}=swingProjection?swingProjection(rig):{scale:1,x:0,y:0};
-  const projected=faces.map(face=>({...face,points:face.points.map(([u,v])=>[u*scale+x,v*scale+y])}));
+  // Sleeve meshes are already in camera space.
   const [shadow,light]=batches.slice(index*2,index*2+2);
   assert.notEqual(shadow.tone,light.tone);
   assert.equal(shadow.path.length,light.path.length);
@@ -61,10 +59,10 @@ function check(state,index,displace=false){
       const t=j/8,s=1-t;
       const p=a.map((x,i)=>s*s*s*x+3*s*s*t*u[i]+3*s*t*t*v[i]+t*t*t*d[i]);
       if(displace)p[0]+=10000;
-      assert.ok(projected.some(face=>onFace(p,face)),'Fold left the visible padding');
+      assert.ok(faces.some(face=>onFace(p,face)),'Fold left the visible padding');
     }
   }
-  return relief/(scale*Math.hypot(far[0]-near[0],far[1]-near[1]));
+  return relief/(Math.hypot(far[0]-near[0],far[1]-near[1]));
 }
 for(const state of [{},{remaining:.37},{digging:.25},{rite:true},{remaining:.2,quiet:true}]){
   for(const i of [0,1])assert.ok(check(state,i)>0);
