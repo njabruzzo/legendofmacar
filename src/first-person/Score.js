@@ -336,6 +336,9 @@
         const t=when+.08*i,duration=complete&&i===3?1.55:.76;
         try{
           scheduleSignal(ctx,bus,t,t+duration+.03,(o,gain)=>{
+            // A soft triangular string voice gives the reunion answer a warmer
+            // overtone than the default sine, without adding voices or changing timing.
+            o.type='triangle';
             o.frequency.setValueAtTime(pitch,t);
             gain.setValueAtTime(0,t);
             gain.linearRampToValueAtTime(volume*(i===3?.24:.35),t+.014);
