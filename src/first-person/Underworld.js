@@ -2445,8 +2445,10 @@
         const z=this.sightAt(d*Math.cos(diff)).height-best.z;
         return z>=-.044&&z<=best.h-.044?best:null;
       };
-      // Aiming down at distant bones should not roll Disarm on a nearby plate.
-      if(best?.act==='trap'&&diff>=.15&&this.distantBones()&&!this.approach())return null;
+      // A nearby plate can share the bones' bearing. Keep Disarm on the
+      // raised plate itself, including the vent slots, but not above it.
+      if(best?.act==='trap'&&this.distantBones()&&!this.aimedAtSolid(best,diff,.68,.136)&&
+          !this.approach())return null;
       // Keep a downward look into a spent bowl from selecting a plate
       // beside or behind Macar. Level aim still offers the Disarm shortcut.
       if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&

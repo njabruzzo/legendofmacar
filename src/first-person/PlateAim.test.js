@@ -125,3 +125,29 @@ for(const [floor,ix,x,y,offset,side] of [
   assert(g.floor.traps[ix]);
   assert.equal(g.s.party[0].hp,hp);
 });
+
+test('Aiming over the Sacked Den plate leaves it armed',()=>{
+  const g=new Expedition(book,null,()=>.5);
+  g.floor.lever=true;g.travel(2);
+  g.s.ix=13;g.passUnseen(13);
+  const pile=g.area.props.find(o=>o.name==='Bones'),plate=g.area.trap;
+  Object.assign(g.p,{x:49,y:51.8,pitch:0});
+  g.p.yaw=bearing(g.p,pile);
+  assert(g.world.free(49,51.8,.33)&&dist(g.p,plate)>.68);
+  assert(Math.abs(bearing(g.p,plate)-g.p.yaw)<.15);
+  assert.equal(g.nearby()?.act,'trap');
+  g.p.pitch=Math.atan2(g.area.z+pile.h/2-g.eyeZ,dist(g.p,pile));
+  assert(g.distantBones()&&!g.approach());
+  const hp=g.s.party[0].hp;
+  g.roll=()=>1;
+  g.command('use');
+  assert.equal(g.s.party[0].hp,hp);
+  assert(!g.floor.traps[13]);
+  g.p.pitch=Math.atan2(g.area.z+.13-g.eyeZ,dist(g.p,plate));
+  assert(!g.distantBones());
+  assert.equal(g.nearby()?.act,'trap');
+  g.roll=()=>20;
+  g.command('use');
+  assert(g.floor.traps[13]);
+  assert.equal(g.s.party[0].hp,hp);
+});

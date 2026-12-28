@@ -2583,10 +2583,29 @@ async function checkGraphicsRecovery(p){
   console.log('PASS Chrome WebGL loss, protected pause, restore and deliberate resume');
 }
 // Reuse the lift fixture to exercise the densest completed floor map.
-async function checkWarrensMap(p,roomCount){
+async function checkPhoneWarrensMap(p){
+  const save=await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const g=new MacarWorld.Expedition(book,null,()=>.5);
+    g.floor.lever=true;
+    g.travel(2);
+    g.floor.visited=g.rooms.map(r=>r.ix);
+    return g.s;
+  });
+  const seed=await p.evaluateOnNewDocument(state=>{
+    localStorage.setItem('legendofmacar.underworld.book1.v2',JSON.stringify(state));
+  },save);
+  try{await p.reload({waitUntil:'load',timeout:60000});}
+  finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  await p.evaluate(()=>{document.documentElement.style.webkitTextSizeAdjust='150%';});
+  try{await checkWarrensMap(p,26,320,568);}
+  finally{await p.evaluate(()=>document.documentElement.style.removeProperty('-webkit-text-size-adjust'));}
+}
+async function checkWarrensMap(p,roomCount,width=1280,height=500){
   const viewport=p.viewport();
   try{
-    await p.setViewport({...viewport,width:1280,height:500});
+    await p.setViewport({...viewport,width,height});
     await p.keyboard.press('m');
     await p.waitForSelector('#modal.map[open] .maplabel',{visible:true});
     await p.evaluate(count=>{
@@ -2609,7 +2628,7 @@ async function checkWarrensMap(p,roomCount){
     },roomCount);
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
-    console.log('PASS surveyed Warrens map at 1280×500');
+    console.log('PASS surveyed Warrens map at '+width+'×'+height);
   }finally{await p.setViewport(viewport);}
 }
 async function checkLiftReturn(p){
@@ -4628,6 +4647,7 @@ async function runExpedition(base,vp,browser){
       await checkReward(p,8,'hammer','Claim the Holy Hammer','Beholder Lair');
       await checkReward(p,9,'anvil','Claim the Holy Anvil','Dragon Lair');
       await checkBonesAim(p);
+      await checkPhoneWarrensMap(p);
     }
     if(errors.length)throw Error(errors.join(' | '));
     console.log('PASS expedition '+vp+' '+JSON.stringify(state));
