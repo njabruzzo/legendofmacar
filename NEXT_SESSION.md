@@ -1,3 +1,7 @@
+Blue seals · codex/seal-bearing
+
+Search a room with a hidden vault. The Map and Journal now show the distance and turn to its blue seal. Clear the room or lose pursuers to see the bearing. SealBearing checks that opening the passage retires the hint. On a phone, follow the bones from Broken Watch to Ruby Watch on VIII, search, then open and loot the vault.
+
 Slow startup · codex/late-reload
 
 StartupRecovery simulates a queued Reload game activation arriving after a slow start succeeds. On a throttled connection, confirm that Reload game remains available after 15 seconds and disappears when play begins.
