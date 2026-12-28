@@ -6,7 +6,7 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[710,740,-.05],follow=[620,730,-.48],guard=[1180,620,-1.12];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[710,740,-.05],follow=[620,733,-.48],guard=[1180,620,-1.12];
   // Keep the approved reduced-motion trajectory independent of the normal swing.
   const quietContact=[670,688,-.05];
   const mix=(a,b,t)=>{
