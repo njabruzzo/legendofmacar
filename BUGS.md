@@ -2,7 +2,7 @@
 
 ## Keyboard navigation on the survey map
 
-On codex/map-focus-rotation, the Floor II browser check tabs to Lifts and stairs at 150% text, rotates to landscape, opens the list and scrolls away. Rotation keeps keyboard focus in view until the reader scrolls. Check the same sequence with an external keyboard on a phone.
+On codex/map-focus-rotation, the Floor II browser check tabs through all three lists at 150% text, rotates each time, opens the lists and scrolls away. Rotation keeps keyboard focus in view until the reader scrolls. Check the same sequence with an external keyboard on a phone.
 
 ## Dragon breath history on older checkpoints
 

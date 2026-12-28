@@ -1635,6 +1635,12 @@
   modal.addEventListener('focusin',()=>{
     mapFocusScroll=panel==='map'?modal.scrollTop:null;
   });
+  // Closing a long list can clamp scrollTop without any reader input.
+  modal.addEventListener('toggle',e=>{
+    if(panel==='map'&&e.target.matches('details:not([open])')&&
+       document.activeElement?.parentElement===e.target&&mapFocusScroll!==null)
+      mapFocusScroll=Math.min(mapFocusScroll,modal.scrollHeight-modal.clientHeight);
+  },true);
   function locatePlayer(opening){
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
