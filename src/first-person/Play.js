@@ -1505,6 +1505,11 @@
     if(!metres)return ' · Here';
     return ' · '+metres+' m '+headings[sectorOf(direction)]+' · '+turns[sectorOf(direction-g.p.yaw)];
   }
+  function remoteVault(area){
+    const {floor}=g;
+    return area?.secret&&area.ix!==g.s.ix&&floor.visited.includes(area.ix)&&
+      floor.open[area.ix]&&!floor.vaults[area.ix];
+  }
   // Use the landmarks currently in the world, including the two substitute
   // return lifts on the final floor. A compass clue alone is not discovery.
   function surveyedRoute(area){
@@ -1573,7 +1578,7 @@
     const columnStyle='margin-top:'+(above?-15:15)/cols+'%;transform:translate(-50%,'+(above?'-100%':'0')+');';
     let halls='',rooms='',labels='',choices='',wallHere='',hasDraught=false;
     let explored=0;
-    const supplies=[],routes=[];
+    const supplies=[],routes=[],vaults=[];
     // The live altar exposes a tooth only after any crown choice.
     const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act)&&
       (item.act!=='bronze'||bronzeClues.has(floor)));
@@ -1614,6 +1619,11 @@
       const action=a.ix===s.ix?'Track quest · ':a.ix===floor.pin?'Remove compass marker · ':'Mark ';
       const description=action+(name==='?'?exitLabel(r):name)+
         (wall?' · '+wall:'')+(danger?' · Enemies present':'');
+      if(remoteVault(a)){
+        const path=routeHint(a.ix);
+        const label=action+name+' · Open vault'+(path?' · '+path:'')+(danger?' · Enemies present':'');
+        vaults.push(button('mapVaultPin',attr(label),label,'choice',searchRoomId(a.ix)));
+      }
       const route=known&&surveyedRoute(a);
       if(route){
         if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
@@ -1672,6 +1682,8 @@
       (wallHere?draughtLine(wallHere):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
+      (vaults.length?'<details class="vaults"><summary class="choice">Unclaimed vaults · '+vaults.length+'</summary>'+
+        vaults.join('')+'</details>':'')+
       (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
         routes.join('')+'</details>':'')+
       (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
@@ -2524,6 +2536,12 @@
       const revisit=panel==='travel'&&arg!==g.s.n&&Object.hasOwn(g.s.floors,arg);
       if(!descend&&!revisit)return;
     }
+    if(cmd==='mapVaultPin'){
+      if(panel!=='map')return;
+      const area=g.world.areas.find(a=>searchRoomId(a.ix)===arg);
+      if(!remoteVault(area))return;
+      cmd='pin';arg=area.ix;
+    }
     if(cmd==='mapRoutePin'||cmd==='mapSupplyPin'||cmd==='mapSearch'){
       if(panel!=='map')return;
       const area=g.world.areas.find(a=>searchRoomId(a.ix)===arg);
@@ -2942,6 +2960,8 @@
     // A queued purchase or craft must belong to the current dialog.
     if(button.isConnected===false&&(
       Object.hasOwn(actionPanel,cmd)||arg==='pack'||['pin','retryVictory','search','backNoz','forge'].includes(cmd)))return;
+    // A tap from the previous map could undo the new marker.
+    if(cmd==='mapVaultPin'&&button.isConnected===false)return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
