@@ -1438,3 +1438,45 @@ test('Settled kin skips disjoint material batches without losing a later hit',()
     assert(reads>first,'a new sightline must still trace that material');
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('Settled kin skips materials behind a confirmed hit but retains later closer hits',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  function triangle(y,x=0,w=.3){
+    return new Float32Array([
+      x-w,y,.05,0,0,0,0,0,
+      x+w,y,.05,0,0,0,0,0,
+      x,y,.65,0,0,0,0,0
+    ]);
+  }
+  try{
+    stone.kinRubbleBounds=()=>[];
+    for(const reverse of [false,true]){
+      let reads=0;
+      const far=new Proxy(triangle(-2.3,.15,.85),{get(target,key){
+        if(key==='length')return target.length;
+        reads++;
+        return target[key];
+      }});
+      const parts=[{data:triangle(-1.6)},{data:far}];
+      if(reverse)parts.reverse();
+      figures.draw=()=>parts;
+      const body={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g);
+      assert.equal(aim(),body);
+      const first=reads;
+      assert(first>0,'the bounds must inspect the far material');
+      g.p.yaw=.03;
+      assert.equal(aim(),body);
+      if(!reverse)assert.equal(reads,first,'a material behind a confirmed hit must not be traced again');
+      else assert(reads>first,'the far material may be encountered first');
+      const second=reads;
+      g.p.yaw=.25;
+      assert.equal(aim(),body);
+      assert(reads>second,'when the nearer material misses, the farther material can still be selected');
+    }
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});

@@ -86,10 +86,10 @@
     }
     return {lo,hi};
   }
-  function missesSettledBounds(bounds,x,y,z,dx,dy,dz){
+  function missesSettledBounds(bounds,x,y,z,dx,dy,dz,limit=Infinity){
     if(!bounds)return false;
     if(bounds.lo[0]===Infinity)return true;
-    let enter=0,exit=Infinity;
+    let enter=0,exit=limit;
     for(let axis=0;axis<3;axis++){
       const o=axis===0?x:axis===1?y:z,d=axis===0?dx:axis===1?dy:dz;
       const lo=bounds.lo[axis],hi=bounds.hi[axis];
@@ -197,7 +197,8 @@
         nearest=Infinity;
         if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
           for(let j=0;j<parts.length;j++){
-            if(missesSettledBounds(meshes.partBounds[i]?.[j],eye.x,eye.y,z,dx,dy,dz))continue;
+            // A padded material box wholly beyond a confirmed hit cannot improve it.
+            if(missesSettledBounds(meshes.partBounds[i]?.[j],eye.x,eye.y,z,dx,dy,dz,nearest))continue;
             nearest=Math.min(nearest,rayMeshDepth(parts[j].data,eye.x,eye.y,z,dx,dy,dz));
           }
         meshes.depths[i]=nearest;
