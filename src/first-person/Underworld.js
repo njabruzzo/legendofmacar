@@ -32,8 +32,8 @@
   const useAngle=.67,useReach=2.7;
   const pillarConflicts=new Set(['bronze','door','ritual','smash','hammer']);
   const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
-  const altarPickups=new Set(['tooth','hammer','anvil']);
-  const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','vault','ritual','smash']);
+  const altarPickups=new Set(['crown','tooth','hammer','anvil']);
+  const caskConflicts=new Set(['eggs',...altarPickups,'chest','vault','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
@@ -1835,6 +1835,13 @@
       const z=this.sightAt(d*Math.cos(offset)).height-this.area.z;
       return z>=base&&z<=1.8;
     }
+    aimedAtCrown(item,offset){
+      // The prompt height doesn't cover both cards drawn by View.
+      const d=dist(this.p,item),side=d*Math.sin(offset),depth=d*Math.cos(offset);
+      if(side>.64||depth<0&&(!this.behindMacar||!this.rearViewClear(this.behindCamera())))return false;
+      const z=this.sightAt(depth).height-item.z;
+      return z>=-.044&&z<=1.236||side<=.415&&z>=.87&&z<=1.70;
+    }
     aimedAtSolid(item,offset,radius,top){
       // Test the full depth of the rendered object, including the near
       // edge visible when sneaking. Item heights only locate prompts.
@@ -1929,8 +1936,7 @@
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      const altar=altarPickups.has(this.room.action)||this.room.action==='crown'&&this.s.flags.crownChoice;
-      return altar&&this.farAltarCask()?'supplies':null;
+      return altarPickups.has(this.room.action)&&this.farAltarCask()?'supplies':null;
     }
     distantCandle(aimed,limit=4){
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,limit)&&(!aimed||aimed(o)))&&
@@ -2044,6 +2050,7 @@
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
       if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
+          (best.act!=='crown'||!this.aimedAtCrown(best,diff))&&
           (best.act!=='vault'||!this.aimedAtSolid(best,diff,.59,1))&&!this.interactionGuarded(best.act)&&!this.approach()){
         // A missed stave can otherwise complete the rite behind Macar.
         const rearAltar=!lateral&&(best.act==='ritual'||best.act==='smash');
