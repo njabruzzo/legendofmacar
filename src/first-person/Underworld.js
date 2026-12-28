@@ -607,6 +607,34 @@
     }
     return null;
   }
+  function returnWaypoint(world,m,home){
+    const room=world.cell?.(m.x,m.y);
+    if(!room?.exits||room===home)return home;
+    if(room.exits.includes(m.ix)){
+      // Turn toward the centre only when approaching from the side and
+      // entirely outside the doorway. Leave room for escorts to pass.
+      const dx=Math.abs(m.x-room.x),dy=Math.abs(m.y-room.y);
+      const lateral=room.x===home.x?dx:dy;
+      const along=room.x===home.x?dy:dx;
+      return lateral>Math.max(along,gap+.35)?room:home;
+    }
+    // A pursuit can round a corner. On tied routes prefer the nearer passage.
+    let via,other;
+    for(const ix of room.exits){
+      const next=world.areas[ix];
+      if(!next?.exits?.includes(m.ix))continue;
+      if(!via||dist(m,next)<dist(m,via)){other=via;via=next;}
+      else other=next;
+    }
+    // Only divert in the corner facing both exits. A patrol behind a
+    // supply stack there cannot slide along the wall to the closer door.
+    if(other&&(m.x-room.x)*(home.x-room.x)>0&&(m.y-room.y)*(home.y-room.y)>0){
+      const side=via.x===room.x?'x':'y',forward=side==='x'?'y':'x';
+      if(room.props.some(o=>o.r&&Math.abs(o[forward]-m[forward])<o.r+.35&&
+        (m[side]-o[side])*(o[side]-room[side])>0))return other;
+    }
+    return via||home;
+  }
   class Expedition extends Game{
     constructor(book,state,rng){
       super(book,state,rng);
@@ -1926,10 +1954,16 @@
       const t=(prop.r+.03)/d;
       return this.world.clear(p,{x:prop.x+(p.x-prop.x)*t,y:prop.y+(p.y-prop.y)*t});
     }
+    lookingOverSupplies(prop){
+      // Above 45 degrees, drop the proximity assist. Keep a direct rim hit.
+      return this.p.pitch>Math.PI/4&&(prop===this.area.tools||
+        !this.aimedAtCask(prop,Math.abs(angle(bearing(this.p,prop)-this.p.yaw))));
+    }
     spentSupplyInReach(){
       if(!this.floor.searched.includes(this.s.ix))return false;
       const {tools,props}=this.area;
-      return !!tools&&this.canReachProp(tools)||props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop));
+      return !!tools&&this.canReachProp(tools)&&!this.lookingOverSupplies(tools)||
+        props.some(prop=>prop.name==='Barrel'&&this.canReachProp(prop)&&!this.lookingOverSupplies(prop));
     }
     facingBrazier(){
       return this.area.props.find(b=>b.brazier&&this.canReachProp(b))||null;
@@ -2097,9 +2131,9 @@
       // raised plate itself, including the vent slots, but not above it.
       if(best?.act==='trap'&&this.distantBones()&&!this.aimedAtSolid(best,diff,.68,.136)&&
           !this.approach())return null;
-      // Keep a downward look into a spent bowl from selecting a plate
+      // Keep a downward look into a full or spent rune bowl from selecting a plate
       // beside or behind Macar. Level aim still offers the Disarm shortcut.
-      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&
+      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&(this.s.focus===3||this.floor.spentBraziers?.[ix]===true)&&
           !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
         const bowl=this.facingBrazier();
         // Only the coals and flame count here. Aim below the coal bed
@@ -2203,7 +2237,7 @@
           // A sentry down the passage can share the prompt with a directly
           // aimed pick in a safe room. Keep proximity targets and wider aim intact.
           if(this.approach()&&(best||error(tools)>=.15||this.hostile(this.room)))return best;
-          if(pastSupply(tools,.57))return null;
+          if(this.lookingOverSupplies(tools)||pastSupply(tools,.57))return null;
           return {...tools,act:'tools',label:'Search tools'};
         }
         // The seal's jambs and iron collars project .445 m from the wall.
@@ -2222,7 +2256,8 @@
             if(best||this.hostile(this.room))return best;
             if(!this.aimedAtCask(cask,error(cask)))continue;
           }
-          if(pastSupply(cask,cask.r))return null;
+          // Decline the shortcut here so a rear target cannot inherit Use.
+          if(this.lookingOverSupplies(cask)||pastSupply(cask,cask.r))return null;
           return {...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         }
       }
@@ -3553,7 +3588,7 @@
           // Re-evaluating the route on the way out can reverse every step.
           if(!m.crossedHall){
             if(dist(m,home)<=home.size*.53||dist(m,goal)<=2)m.crossedHall=true;
-            else goal=home;
+            else goal=returnWaypoint(w,m,home);
           }
         }else goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;

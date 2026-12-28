@@ -4,6 +4,14 @@ Eye Tyrant · codex/distant-hammer-cask
 
 DragonCaskAim checks the barrel at 4.66 m. Looking down at the barrel no longer claims the Holy Hammer beside Macar. Turn toward the relic to collect it.
 
+Arrival halls · codex/arrival-halls
+
+Floors II–X carry the local forge colors on paired lift banners with distinct hems. ArrivalBanners checks the north passage and deferred mesh. ArrivalPursuit follows the West Rats back to the Goblin Warrens lift. Open Lifts and stairs to see the first exit and distance to a visited route. At the lift, check the warning until pursuit ends. Compare silhouettes at phone size and check native WebGL frame times.
+
+Supply map · codex/supply-distances
+
+SupplyMap covers passage counts and local bearings after a pin clears. Walk to a marked room, turn toward the nearest barrel or tools and check the one shared search on a phone.
+
 Dragon Lair · codex/distant-anvil-cask
 
 DragonCaskAim checks the barrel at 4.28 m. Looking down at the barrel no longer claims the Holy Anvil beside Macar. Turn toward the relic to collect it.

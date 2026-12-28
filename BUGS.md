@@ -1,5 +1,51 @@
 # Defects and investigations
 
+## Final strike storage failure
+
+On codex/victory-save-retry, VictorySave covers blocked storage at the seventh strike, a successful retry and changes in another tab. The ending now shows the save result above the story. Restore write access and retry before leaving. An unreadable or changed primary stays protected. On a phone, verify returning from a background tab updates the status and keeps the six-strike checkpoint intact.
+
+## Candle trail arrival
+
+On codex/candle-arrival, CandleArrival follows a candle clue to Froren’s Workshop. With room for a rune, open the map after the pin clears. Check the nearest brazier and turn toward either bowl. Drawing once spends both fires. The bearing follows the latest candle read on each floor during this play session and does not change saved progress. Check portrait touch controls on a physical phone.
+
+## Finding the bronze tooth buyer
+
+On codex/bronze-buyer, NozRoute follows the sale from Hourglass Vault to Camp. The pack gives a price and a clue before discovery. After visiting Camp, check the first exit, replace an existing marker explicitly and follow the local bearing after arrival. The sale must pay once and remove the directions. On another floor, check the return advice and confirm the current marker stays intact.
+
+## Hourglass Vault arrival
+
+On codex/hourglass-arrival, BronzeMap follows the hourglass clue north from King Hall. The optional clue lasts for this session. When the marker clears, check the local direction to the bronze tooth. Searching the barrel must leave the bearing in place. Taking the tooth removes it, and selling it to Noz must leave the altar empty.
+
+## Directions while pursued
+
+On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Search stays unavailable until combat ends.
+
+## Patrols returning around corners
+
+On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. A stranded West Cut rat recovered on reload.
+
+On codex/burning-halls-return, BeetleReturn restores a Floor VI beetle behind the north barrels in Burning Halls. With Macar out of sight, the beetle should reach Beetle North through Strongroom within 45 seconds. A player waiting in Strongroom can still be spotted. Some simulated corner starts remain stalled on both builds. Check those with full patrols before changing movement further.
+
+## Chest bearings after a room search
+
+On codex/local-chest-bearing, ChestMap distinguishes ordinary chests from the room search. In Supply Niche, search the tools and check that the map still points to the chest until opened. In Sealed Treasury, clear the defenders before following the bearing.
+
+## Looking above supplies
+
+On codex/ceiling-cask, CeilingCask covers the Deep Seam barrel with Talpor behind Macar and the tools in The Cave-In. Above 45 degrees the proximity shortcut yields to direct aim. Level Use and room-wide F still work. Check touch release after tilting up in both cameras on a phone.
+
+## Unsearched supplies during combat
+
+On codex/combat-map-supplies, the map counts the current room during pursuit. SupplyMap tests the blocked row, remote pin and return of Search here once safe. Check the warning on a phone while marking a second room.
+
+## Keyboard navigation on the survey map
+
+On codex/map-focus-rotation, the Floor II browser check tabs through all three lists at 150% text, rotates each time, opens the lists and scrolls away. Rotation keeps keyboard focus in view until the reader scrolls. Check the same sequence with an external keyboard on a phone.
+
+## Dragon breath history on older checkpoints
+
+DragonCounterText on codex/dragon-identity-recovery covers the camp warning on VIII and the daily limit on IX. Check missing and blank identities and a dead dragon preceding the living one. Leave explicit unknown identities alone and allow a fresh breath after dawn.
+
 ## Saved room numbers with surrounding whitespace
 
 RoomHistory reproduced a second search payout and HammerRestore lost the Holy Hammer quest entry despite equipped gear and recorded loot. On codex/room-number-whitespace, trim outer whitespace before validating decimal room IDs. Preserve unknown entries and reject blank IDs. Both regressions passed locally.

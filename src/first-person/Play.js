@@ -704,7 +704,8 @@
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
-    el.innerHTML=markup(t);
+    const chasedLift=useNotice==='guarded'&&fleeingPatrol()&&g.nearby()?.act==='return';
+    el.innerHTML=markup(chasedLift?'Lose your pursuers first.':t);
     // The ogress rescue also emits dig effects while a boulder is being cleared.
     if(coarse&&fx.dig&&g.clearingRock==null&&t===g.message)el.className='dig-report';
     if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
@@ -1259,7 +1260,8 @@
     const searched=inspect&&g.floor.searched.includes(s.ix);
     const glass=inspect&&!distantKin&&g.distantHourglass?.();
     const usedProp=!glass&&(spent||searched)&&g.area.props.find(prop=>
-      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
+      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop)&&
+      (prop.name!=='Barrel'||!g.lookingOverSupplies?.(prop)));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&(g.distantBones?.()?'remains':g.distantLandmark?.());
@@ -1418,9 +1420,9 @@
     const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
     return room.name+' · '+(west?'West':east?'East':'Central');
   }
-  function routeHint(ix){
+  function routeHint(ix,path){
     if(ix==null||ix===g.s.ix)return '';
-    const path=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+    path??=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
     if(!path)return '';
     const direction=cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase();
     const count=path.length-1;
@@ -1476,6 +1478,7 @@
     if(!Number.isInteger(ix)||!g.world.areas[ix])return false;
     if(panel==='map')return mapVisible(g.world.areas[ix],id=>id>=0&&g.floor.visited.includes(id));
     if(panel==='journal')return ix===g.s.ix&&g.floor.pin!=null;
+    if(panel==='pack')return !g.s.combat&&ix!==g.s.ix&&ix!==g.floor.pin&&ix===knownBuyer()?.ix;
     return (panel==='candle'||panel==='remains'||panel==='stone')&&ix===detail?.ix&&ix!==g.s.ix&&ix!==g.floor.pin;
   }
   function draughtWall(area){
@@ -1508,7 +1511,9 @@
       switch(item.act){
         case 'return':{
           const lift=area.ix===0?'Arrival lift':'Return lift';
-          return lift+localBearing(item);
+          const blocked=item.ix===g.s.ix&&g.interactionGuarded('return');
+          return lift+localBearing(item)+(blocked?
+            fleeingPatrol()?' · Lose your pursuers first':' · Clear the hall first':'');
         }
         case 'door':{
           const prefix=mapName(area.ix)==='The Ruby Door'?'':'Ruby Door · ';
@@ -1522,7 +1527,17 @@
     }
     return '';
   }
-  const rewardNames=new Map([['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
+  // The optional trade tooth only gets a bearing after reading the king’s clue this session.
+  const bronzeClues=new WeakSet(),candleTrails=new WeakMap();
+  const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['bronze','Bronze tooth'],['hammer','Relic'],['anvil','Relic']]);
+  function defenders(ix){
+    return g.floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
+  }
+  function fleeingPatrol(){
+    const {s}=g;
+    return s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
+      g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
+  }
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);
@@ -1550,11 +1565,15 @@
     let explored=0;
     const supplies=[],routes=[];
     // The live altar exposes a tooth only after any crown choice.
-    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
+    const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act)&&
+      (item.act!=='bronze'||bronzeClues.has(floor)));
+    const fleeing=fleeingPatrol();
+    const warning=fleeing?'Lose your pursuers first':'Clear the hall first';
     let rewardNote='';
     if(reward){
       const guarded=g.interactionGuarded(reward.act,reward.ix);
-      rewardNote=guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
+      rewardNote=fleeing?rewardNames.get(reward.act)+' · '+warning:
+        guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
         attr(reward.label)+localBearing(reward);
     }
     for(const a of visible){
@@ -1571,7 +1590,7 @@
         if(a.secret&&floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
       const guided=a.ix===g.guide?.ix;
-      const danger=known&&(floor.foes[a.ix]?.some(m=>m.hp>0)??g.hostile(r));
+      const danger=known&&defenders(a.ix);
       const marker=(guided?'◆ ':'')+(danger?'⚠ ':'');
       const name=known||guided?mapName(a.ix):'?';
       // A room search reveals the wall, never the vault contents.
@@ -1589,7 +1608,8 @@
       if(route){
         if(a.ix===s.ix)routes.unshift(line('Here · '+attr(name),attr(route)));
         else{
-          const label=action+name+' · '+route+(danger?' · Enemies present':'');
+          const escape=routeHint(a.ix);
+          const label=action+name+' · '+route+(escape?' · '+escape:'')+(danger?' · Enemies present':'');
           routes.push(button('mapRoutePin',attr(label),label,'choice',searchRoomId(a.ix)));
         }
       }
@@ -1598,9 +1618,19 @@
         const id=searchRoomId(a.ix);
         const offer=(cmd,label)=>button(cmd,attr(label),label,'choice',id);
         if(a.ix!==s.ix){
-          supplies.push(offer('mapSupplyPin',description+' · '+site));
-        }else if(!s.combat){
-          supplies.unshift(offer('mapSearch','Search here · '+site+' · '+name+(danger?' · Enemies present':'')));
+          const path=MacarWorld.roomRoute(g.rooms,s.ix,a.ix);
+          const hops=path?path.length-1:Infinity;
+          const distance=path?' · '+(s.combat?routeHint(a.ix,path):hops+(hops===1?' passage':' passages')):'';
+          supplies.push({hops,html:offer('mapSupplyPin',description+' · '+site+distance)});
+        }else{
+          // The compass pin clears on entry. Point to the nearest barrel or tool pile
+          // while keeping one search for the entire room.
+          const target=a.tools||a.props.filter(o=>o.name==='Barrel').reduce((near,o)=>
+            dist(p,o)<dist(p,near)?o:near);
+          const label=site+' · '+name+localBearing({...target,ix:a.ix});
+          const html=s.combat?line('Here · '+attr(label),'Lose your pursuers first.'):
+            offer('mapSearch','Search here · '+label+(danger?' · Enemies present':''));
+          supplies.push({hops:0,html});
         }
       }
       if(coarse)choices+=button('pin',attr(description),description,'choice',a.ix);
@@ -1611,27 +1641,46 @@
     // The mound is independent of the room's one supply search.
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
     const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
-      'Dig '+dig.stage+'/3 · Clear the hall first':dig.label+' · '+dig.stage+'/3');
+      'Dig '+dig.stage+'/3 · '+warning:dig.label+' · '+dig.stage+'/3');
+    // The room pin clears on entry. Keep the candle's last clue local to this floor.
+    let fire;
+    if(candleTrails.get(floor)===s.ix&&s.focus<3&&floor.spentBraziers?.[s.ix]!==true){
+      for(const prop of g.area.props){
+        if(prop.brazier&&(!fire||dist(p,prop)<dist(p,fire)))fire=prop;
+      }
+    }
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
+      (fire?'<p class="sub">Brazier'+localBearing({...fire,ix:s.ix})+' · One shared rune</p>':'')+
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
-      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · Clear the hall first':vault.label)+localBearing(vault)+'</p>':'')+
+      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · '+warning:vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
         routes.join('')+'</details>':'')+
       (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
-        '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+supplies.join('')+'</details>':'')+
+        '<p class="sub">One search per room.'+(s.combat?'':' Mark a room to follow the compass.')+'</p>'+
+        supplies.sort((a,b)=>a.hops-b.hops).map(row=>row.html).join('')+'</details>':'')+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
-      (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
+      (s.combat?'<p class="sub">Compass hidden in combat. Mark a room and reopen the map for directions.</p>':
+        floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
-  let mapStartScroll=0;
+  let mapStartScroll=0,mapFocusScroll=null;
+  modal.addEventListener('focusin',()=>{
+    mapFocusScroll=panel==='map'?modal.scrollTop:null;
+  });
+  // Closing a long list can clamp scrollTop without any reader input.
+  modal.addEventListener('toggle',e=>{
+    if(panel==='map'&&e.target.matches('details:not([open])')&&
+       document.activeElement?.parentElement===e.target&&mapFocusScroll!==null)
+      mapFocusScroll=Math.min(mapFocusScroll,modal.scrollHeight-modal.clientHeight);
+  },true);
   function locatePlayer(opening){
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
@@ -1661,9 +1710,20 @@
       button.style.marginTop='0';
       button.style.transform='translate(-50%,'+(south?'0':'-100%')+')';
     }
-    // Reframe an untouched survey on rotation. Leave a reader's scroll,
-    // expanded lists and keyboard navigation alone.
-    if(reading)return;
+    // Tab scrolls the control into view before focusin. If the reader has
+    // scrolled since then, leave their chosen position alone on rotation.
+    if(reading){
+      if(mapFocusScroll===null||Math.abs(modal.scrollTop-mapFocusScroll)>1)return;
+      const focus=modal.querySelector('button:focus-visible:not(.dismiss),summary:focus-visible');
+      if(!focus)return;
+      const box=focus.getBoundingClientRect(),start=modal.getBoundingClientRect().top+modal.clientTop;
+      const edge=modal.classList.contains('locate')?Math.max(start,modal.querySelector('h1').getBoundingClientRect().bottom):start;
+      const end=start+modal.clientHeight,pad=box.height+12<=end-edge?6:0;
+      if(box.top<edge+pad)modal.scrollTop+=box.top-edge-pad;
+      else if(box.bottom>end-pad&&box.height<=end-edge)modal.scrollTop+=box.bottom-end+pad;
+      mapFocusScroll=modal.scrollTop;
+      return;
+    }
     if(!opening){
       modal.classList.remove('locate');
       modal.scrollTop=0;
@@ -1822,7 +1882,27 @@
         simple('camp','Make camp','pack')+simple('forge','Field crafting')+'</div>')+
       line('Holy Anvil',s.flags.set?'On the altar':s.found.includes('holy_anvil')?'Carried':'Unclaimed')+
       (s.flags.crownChoice?line('Bone Crown',s.flags.crownChoice==='wear'?'Worn':'Shattered'):'')+
-      (s.flags.bronze?line('Bronze tooth','Trade with Noz'):'')+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+      bronzeTrade()+(s.flags.dust?line('Pixie dust',!s.combat?'First failed attack roll each fight':s.combat.dust?'Reroll ready':'Spent this fight'):'');
+  }
+  function knownBuyer(){
+    if(g.s.flags.bronze)return g.items.find(o=>o.act==='noz'&&g.floor.visited.includes(o.ix));
+  }
+  function bronzeTrade(){
+    const {s,floor}=g;
+    if(!s.flags.bronze)return '';
+    const title=line('Bronze tooth','Trade with Noz · 50 gold');
+    const note=text=>title+'<p class="sub">'+attr(text)+'</p>';
+    if(s.n!==2)return note(s.n===1?'Descend to Floor II.':
+      Object.hasOwn(s.floors,2)?'Take the arrival lift to Floor II.':'Find Noz on Floor II.');
+    const buyer=knownBuyer();
+    // A clue or compass pin alone does not reveal an unexplored merchant.
+    if(!buyer)return note('Read the king’s hourglass for directions.');
+    if(buyer.ix===s.ix)return note(g.interactionGuarded('noz')?
+      (fleeingPatrol()?'Lose your pursuers first.':'Clear the hall first.'):buyer.label+localBearing(buyer));
+    const pinned=floor.pin===buyer.ix;
+    const route=note((pinned?'Camp marked':'Camp')+' · '+routeHint(buyer.ix));
+    if(pinned||s.combat)return route;
+    return route+simple('pin',floor.pin==null?'Mark Camp':'Replace compass marker · Camp',buyer.ix);
   }
   function ringChoiceOpen(){
     return (panel==='journal'||panel==='speech'&&detail?.brother===1)&&g.canChooseRing;
@@ -2115,8 +2195,14 @@
       }
       case 'won':{
         const saved=loadState(decode(rawRead(checkpoint)))?.s;
+        // The terminal dialog covers the HUD and pauses periodic autosaves.
+        const status=saveConflict?'<p role="alert">Victory not saved. Another tab changed your progress.</p>':
+          pausedRead||preserveSave||unread.has(saveId)?'<p role="alert">Victory not saved. Autosave paused to protect your previous save.</p>':
+          failedWrites.has(saveId)?'<p role="alert">Victory not saved. Allow browser storage or free space, then retry before leaving.</p>'+
+            simple('retryVictory','Retry saving victory'):
+          arg==='saved'?'<p role="status">Victory saved.</p>':'';
         title='The curse is broken';eyebrow='Book I · Journey’s end';
-        t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
+        t=status+'<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
           line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
             saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
@@ -2367,8 +2453,14 @@
     }
     if(s.dead||s.won){show(s.dead?'dead':'won');return;}
     if(fx.speech&&!fx.awaken){guideUntil=0;show('speech',fx.speech);}
-    else if(fx.stone){guideUntil=0;show('stone',fx.stone);}
-    else if(fx.candle){guideUntil=0;show('candle',fx.candle);}
+    else if(fx.stone){
+      if(fx.stone.kind==='bronze')bronzeClues.add(g.floor);
+      guideUntil=0;show('stone',fx.stone);
+    }
+    else if(fx.candle){
+      candleTrails.set(g.floor,fx.candle.ix);
+      guideUntil=0;show('candle',fx.candle);
+    }
     else if(fx.remains){guideUntil=0;show('remains',fx.remains);}
     else if(fx.panel)show(fx.panel);
     else if(fx.travel)show('descend',fx.travel);
@@ -2524,6 +2616,14 @@
       preserveSave=pausedRead=false;storageOK=true;
       try{replace(null);}
       finally{if(expectedSave===undefined)expectedSave=previous;}
+      return;
+    }
+    if(cmd==='retryVictory'){
+      if(panel==='won'&&g.s.won&&failedWrites.has(saveId)&&!saveConflict&&!pausedRead&&!preserveSave&&!unread.has(saveId)){
+        const saved=store(saveId,g.s);
+        show('won',saved?'saved':undefined);
+        hud();
+      }
       return;
     }
     if(cmd==='checkCheckpoint'){
@@ -2811,6 +2911,8 @@
   function activateButton(button){
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
+    // Room numbers repeat across floors and dialogs.
+    if((cmd==='pin'||cmd==='retryVictory')&&button.isConnected===false)return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
@@ -3396,7 +3498,13 @@
   document.addEventListener('pointerout',e=>{releaseLostPointer(e);hoveredHint=null;$('tip').hidden=true;});
   function saveOnLeave(){
     const confirming=panel==='reset'&&detail[0]===expectedSave;
-    if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
+    const checkVictory=panel==='won'&&!saveConflict;
+    const failed=failedWrites.has(saveId);
+    const saved=store(saveId,g.s);
+    if(saved&&confirming)detail[0]=expectedSave;
+    if(checkVictory&&(saveConflict||failed!==failedWrites.has(saveId))){
+      show('won',saved?'saved':undefined);
+    }
   }
   function pause(){
     if(!g)return;

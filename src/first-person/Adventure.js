@@ -290,19 +290,22 @@
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
         normalizeRoleKey(group,boss);
-        // Camp reads the hoard even while the company is on another floor.
-        if(boss==='redDragon'){
-          const dragon=group.find(m=>m?.key===boss);
-          if(typeof dragon?.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay);
-          if(typeof dragon?.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed);
-        }
         // Whitespace carries no identity. Keep explicit null for unknown foes.
         for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
         // Resolve omitted identities before trusting a stale victory marker.
         // Only the campaign boss in its own hall can contradict that marker.
         const bossName=boss==='beholder'?'The Eye Tyrant':name;
-        if(group.some(m=>m?.key===boss||
-          m&&m.key!==null&&typeof m.key!=='string'&&typeof m.art==='string'&&m.art.trim()===C.art[boss]&&m.name===bossName)){
+        const matchesBoss=m=>m?.key===boss||
+          m&&m.key!==null&&typeof m.key!=='string'&&typeof m.art==='string'&&m.art.trim()===C.art[boss]&&m.name===bossName;
+        // Camp reads the hoard before the party returns to IX. A pending
+        // death can precede the living dragon, so keep each record's counts.
+        if(boss==='redDragon')for(const dragon of group){
+          if(dragon?.key===undefined&&matchesBoss(dragon))dragon.key=boss;
+          if(dragon?.key!==boss)continue;
+          if(typeof dragon.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay);
+          if(typeof dragon.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed);
+        }
+        if(group.some(matchesBoss)){
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;

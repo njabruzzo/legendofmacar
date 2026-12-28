@@ -19,6 +19,47 @@ async function fixture(coarse){
 }
 
 for(const coarse of [false,true]){
+  test('Supply list follows passage distance and preserves pin actions, touch='+coarse,async()=>{
+    const {g,click,supplies}=await fixture(coarse);
+    g.floor.visited.push(1,2,4,6);
+    const list=supplies();
+    const ids=[...list.matchAll(/data-arg="room-1-(\d+)"/g)].map(m=>Number(m[1]));
+    assert.deepEqual(ids,[0,1,4,6,2]);
+    assert.match(list,/The Cave-In · Tools · 1 passage(?!s)/);
+    assert.match(list,/West Cut[^<]* · 3 passages/);
+    click('mapSupplyPin','room-1-2');
+    assert.equal(g.floor.pin,2);
+    assert.match(supplies(),/Remove compass marker · West Cut/);
+    click('mapSupplyPin','room-1-2');
+    assert.equal(g.floor.pin,undefined);
+    assert.deepEqual([...g.floor.searched],[]);
+  });
+
+  test('Map bearings follow the nearest local supplies after arrival, touch='+coarse,async()=>{
+    const {g,click,supplies}=await fixture(coarse);
+    g.floor.visited.push(1);
+    const [tall,low]=g.area.props.filter(p=>p.name==='Barrel');
+    Object.assign(g.p,{x:low.x,y:low.y+2,yaw:0});
+    const list=supplies();
+    assert.match(list,/Search here · Barrels[^<]*2 m north · ahead/);
+    assert.doesNotMatch(list,/The Cave-In[^<]* m /);
+    click('close');
+    Object.assign(g.p,{x:tall.x-2,y:tall.y});
+    assert.match(supplies(),/Barrels[^<]*2 m east · right/);
+    click('mapSupplyPin','room-1-1');
+    assert.equal(g.floor.pin,1);
+    g.s.ix=1;
+    const {x,y}=g.area.tools;
+    Object.assign(g.p,{x:x-3,y,yaw:0});
+    g.guidance();
+    assert.equal(g.floor.pin,undefined);
+    assert.match(supplies(),/Search here · Tools[^<]*3 m east · right/);
+    click('close');
+    g.p.yaw=Math.PI/2;
+    assert.match(supplies(),/Tools[^<]*3 m east · ahead/);
+    assert.deepEqual([...g.floor.searched],[]);
+  });
+
   test('Map supplies show visited, unsearched tools and barrels only, touch='+coarse,async()=>{
     const {g,click,supplies,modal}=await fixture(coarse);
     g.floor.visited.push(1,2,7);
@@ -78,6 +119,32 @@ for(const coarse of [false,true]){
     g.floor.searched.push(1);
     supplies();
     assert.doesNotMatch(modal.innerHTML,/class="supplies"/);
+  });
+
+  test('Combat keeps unsearched supplies visible without spending a roll, touch='+coarse,async()=>{
+    const {g,click,supplies,modal}=await fixture(coarse);
+    g.s.combat=true;
+    const here=supplies();
+    assert.match(here,/Unsearched supplies · 1/);
+    assert.match(here,/Here · Barrels · The Deep Seam.*Lose your pursuers first/);
+    assert.doesNotMatch(here,/data-cmd/);
+    click('mapSearch','room-1-0');
+    assert(modal.open);
+    assert.deepEqual([...g.floor.searched],[]);
+    click('close');
+    g.floor.visited.push(1);
+    const fighting=supplies();
+    assert.match(fighting,/Unsearched supplies · 2/);
+    assert.match(fighting,/data-cmd="mapSupplyPin" data-arg="room-1-1"/);
+    click('mapSupplyPin','room-1-1');
+    assert.equal(g.floor.pin,1);
+    g.s.combat=false;
+    const safe=supplies();
+    assert.match(safe,/Unsearched supplies · 2/);
+    assert.match(safe,/Search here · Barrels/);
+    click('mapSearch','room-1-0');
+    assert.deepEqual([...g.floor.searched],[0]);
+    assert.match(supplies(),/Unsearched supplies · 1/);
   });
 
   test('Combat and rooms without physical supplies cannot offer a map search, touch='+coarse,async()=>{

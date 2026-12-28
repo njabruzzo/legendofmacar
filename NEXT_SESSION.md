@@ -1,3 +1,7 @@
+Slow startup · codex/late-reload
+
+StartupRecovery simulates a queued Reload game activation arriving after a slow start succeeds. On a throttled connection, confirm that Reload game remains available after 15 seconds and disappears when play begins.
+
 Scout movement · codex/scout-post-corner
 
 ScoutCorner covers the entrance barrel beside the pillar at 30, 60 and 144 Hz. Follow the scout past the corner after combat. A separate approach between two barrels at 335 degrees still needs investigation.
