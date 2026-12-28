@@ -188,3 +188,22 @@ test('Earned XP and three intact brothers prevent a duplicate level award after 
     assert.deepEqual(Array.from(second.s.party,m=>m.max),limits);
   }
 });
+
+for(const slot of [saveId,checkpoint])for(const missingCap of [false,true]){
+  test('Outer whitespace preserves the next level award, '+slot+', missing cap='+missingCap,async()=>{
+    const {game}=await bootPlay();
+    game.xp(18000-game.s.xp);
+    const state=JSON.parse(JSON.stringify(game.s));
+    state.lv=' 4 ';
+    state.xp=' 18000\t';
+    if(missingCap)delete state.party[2].max;
+    const restored=await resume(state,slot);
+    assert.equal(restored.s.lv,4);
+    assert.equal(restored.s.xp,18000);
+    assert.equal(restored.s.party[2].max,game.s.party[2].max);
+    restored.xp(1);
+    game.xp(1);
+    assert.equal(restored.s.lv,5);
+    for(const [i,member] of game.s.party.entries())assert.equal(restored.s.party[i].max,member.max);
+  });
+}

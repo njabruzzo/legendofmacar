@@ -101,7 +101,7 @@
   // A legacy text level can support one missing cap only if every
   // remaining brother independently agrees. Macar may have trained Vigor.
   function confirmTextLevel(state){
-    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv))return false;
+    if(typeof state.lv!=='string'||!/^(?:[3-9]|10)$/.test(state.lv.trim()))return false;
     const gain=(Number(state.lv)-3)*brotherHPGain;
     if(state.party.filter(member=>member.max==null||member.max===0).length>1)return false;
     return state.party.every((member,i)=>!i||member.max==null||member.max===0||
@@ -134,7 +134,7 @@
     // XP can include a pending award that still needs to raise everyone's HP.
     if(confirmTextLevel(state))state.lv=Number(state.lv);
     const validLevel=Number.isInteger(state.lv)&&state.lv>=3&&state.lv<=10;
-    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp)?Number(state.xp):state.xp;
+    const xp=typeof state.xp==='string'&&/^\d+$/.test(state.xp.trim())?Number(state.xp):state.xp;
     const rosterLevel=levelFromBrothers(state,xp);
     const level=validLevel?state.lv:rosterLevel;
     const threshold=Table.FIGHTER_XP['F'+level]??startingXP;
