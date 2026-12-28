@@ -16,7 +16,7 @@ const a=fixture(),b=fixture();
 assert.deepEqual(compareCoverage(a,b),{passed:true,comparisons:324,regressions:[]});
 const right=b.results['landscape-measured-inset'].profiles.reduced[8];
 right.contact=11;right.total=99;
-b.results['landscape-measured-zero'].profiles.steady[0].total=0;
+b.results['landscape-measured-zero'].profiles.steady[0].total=99;
 const result=compareCoverage(a,b);
 assert.equal(result.passed,false);
 assert.equal(result.regressions.length,1);
@@ -29,3 +29,20 @@ assert.throws(()=>compareCoverage(a,b),/Unmatched.*placement/);
 b.results['landscape-measured-zero'].placement[0]--;
 b.frames=114;assert.throws(()=>compareCoverage(a,b),/Unmatched coverage protocol/);
 console.log('Release comparison: 324 matched budgets; single lateral contact regression rejected');
+
+/* Matched but incomplete or impossible reports must never promote a rig. */
+const rejectBoth=(mutate,reason)=>{
+  const before=fixture(),after=fixture();
+  mutate(before);mutate(after);
+  assert.throws(()=>compareCoverage(before,after),reason);
+};
+rejectBoth(r=>{delete r.results['portrait-css'];},/Unmatched coverage views/);
+rejectBoth(r=>{r.frames=114;},/Unmatched coverage protocol/);
+rejectBoth(r=>{delete r.results['landscape-measured-inset'].profiles.reduced;},/Unmatched coverage profiles/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].placement[0]++;},/Unmatched.*placement/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].targets[0][0]++;},/Unmatched.*targets/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].samples=796;},/Unmatched target/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].peak=798;},/Impossible coverage counts/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].contact=21;},/Impossible coverage counts/);
+rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].total=2301;},/Impossible coverage counts/);
+console.log('Nine malformed matching evidence cases rejected');

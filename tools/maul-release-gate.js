@@ -2,6 +2,7 @@
 // Compare against a separately verified deployed release, not the stacked PR parent.
 const {targetCoverage,combatPlacement}=require('./maul-motion-review');
 const profiles=['steady','steering','reduced'],metrics=['contact','peak','total'];
+const protocol=Object.freeze({protocol:'native-isolated-alpha-v1',radius:16,threshold:128,stepMs:5,frames:115,contactMs:200});
 function releaseViews(){
   return [
     {name:'landscape-measured-zero',width:480,height:270,placement:[61.805,3.647,356.391,267.281],
@@ -16,27 +17,44 @@ function releaseViews(){
 }
 // No improvement in another target can mask a regression in this target.
 function compareCoverage(reference,candidate){
-  for(const key of ['protocol','radius','threshold','stepMs','frames','contactMs']){
-    if(reference[key]!==candidate[key])throw new Error('Unmatched coverage protocol: '+key);
+  for(const [key,value] of Object.entries(protocol)){
+    if(reference[key]!==value||candidate[key]!==value)throw new Error('Unmatched coverage protocol: '+key);
   }
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  if(!equal(Object.keys(reference.results),Object.keys(candidate.results)))
+  const expectedViews=releaseViews();
+  const names=expectedViews.map(view=>view.name);
+  if(!equal(Object.keys(reference.results),names)||!equal(Object.keys(candidate.results),names))
     throw new Error('Unmatched coverage views');
+  // All configured discs have integer centres and lie inside the viewport.
+  // Count their exact lattice samples, rather than accepting a pair of
+  // identically truncated reports as complete evidence.
+  let discSamples=0;
+  for(let y=-protocol.radius;y<=protocol.radius;y++)for(let x=-protocol.radius;x<=protocol.radius;x++)
+    if(x*x+y*y<=protocol.radius*protocol.radius)discSamples++;
   const regressions=[];
   let comparisons=0;
-  for(const [name,a] of Object.entries(reference.results)){
-    const b=candidate.results[name];
+  for(const {name,width,height,placement} of expectedViews){
+    const a=reference.results[name],b=candidate.results[name];
+    const targets=[0,16,32].flatMap(dy=>[-24,0,24].map(dx=>[width/2+dx,height/2+dy]));
+    const expected={viewport:[width,height],placement,targets};
     for(const key of ['viewport','placement','targets']){
-      if(!equal(a[key],b[key]))throw new Error('Unmatched '+name+' '+key);
+      if(!equal(a[key],expected[key])||!equal(b[key],expected[key]))throw new Error('Unmatched '+name+' '+key);
     }
+    if(!equal(Object.keys(a.profiles),profiles)||!equal(Object.keys(b.profiles),profiles))
+      throw new Error('Unmatched coverage profiles: '+name);
     for(const profile of profiles){
       const before=a.profiles[profile],after=b.profiles[profile];
       if(!before||!after||before.length!==9||after.length!==9)
         throw new Error('Missing coverage targets: '+name+' '+profile);
       before.forEach((row,i)=>{
         const next=after[i];
-        if(row.x!==next.x||row.y!==next.y||row.samples!==next.samples||row.samples<=0)
+        const [x,y]=targets[i];
+        if([row,next].some(r=>r.x!==x||r.y!==y||r.samples!==discSamples))
           throw new Error('Unmatched target: '+name+' '+profile+' '+i);
+        for(const r of [row,next]){
+          if(r.contact>r.peak||r.peak>discSamples||r.total<r.peak||r.total>protocol.frames*r.peak)
+            throw new Error('Impossible coverage counts: '+name+' '+profile+' '+i);
+        }
         for(const metric of metrics){
           const prior=row[metric],value=next[metric];
           if(!Number.isSafeInteger(prior)||!Number.isSafeInteger(value)||prior<0||value<0)

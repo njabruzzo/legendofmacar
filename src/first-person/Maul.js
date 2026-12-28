@@ -84,12 +84,7 @@
       p=mix(p,guard,Number(blocking));
       if(remaining<=0)phase='guard';
     }
-    // A reduced-motion carry starts below the combat sightline instead of
-    // hiding the weapon or sweeping it upward at the beginning of an attack.
-    // Blend into the established full guard position without moving either grip
-    // independently of the shaft. Both arm solves use the resulting anchors.
-    const quietCarry=quiet?200*(1-smooth(Number(blocking)||0)):0;
-    const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+quietCarry+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
+    const rig={x:p[0]+(quiet?0:sway*7),y:p[1]+(quiet?0:walk*5+Math.sin(time*1.5)*2),angle:p[2],phase};
     // All four shaft anchors share the same rigid transform.
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const onShaft=y=>({x:rig.x+0*c-y*s,y:rig.y+0*s+y*c});

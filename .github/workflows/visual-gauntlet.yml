@@ -9,7 +9,7 @@ on:
       release_reference:
         description: "Full SHA of separately verified deployed release"
         required: true
-        default: "32638361425b42d3049bb0f9d90d5721c0c1b032"
+        default: "44b9e44d3cde3eee4d9366167e4a8a85812fd0e4"
   pull_request:
     paths:
       - '.github/workflows/visual-gauntlet.yml'
@@ -60,7 +60,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/gauntlet-deps/node_modules" node tools/maul-motion-review.js "$RUNNER_TEMP/gauntlet-output"
       - name: Check maul visibility against verified deployed release
         env:
-          RELEASE_SHA: ${{ inputs.release_reference || '32638361425b42d3049bb0f9d90d5721c0c1b032' }}
+          RELEASE_SHA: ${{ inputs.release_reference || '44b9e44d3cde3eee4d9366167e4a8a85812fd0e4' }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
