@@ -1730,6 +1730,17 @@
         const pace=Math.min(d,dt*(this.running?7.4:4.45));
         const x=a.x,y=a.y;
         this.slide(a,Math.sin(dir)*pace,-Math.cos(dir)*pace,.28,true);
+        // A barrel can block one axis as the guide clips a pillar corner.
+        // Clear the near face before resuming the route to the waypoint.
+        if(a.x===x&&a.y===y&&pace>.0001&&d>1&&dist(p,a)>1.5&&w.clear(a,p)){
+          for(const post of w.cell?.(x,y)?.posts||[]){
+            const rx=x-post.x,ry=y-post.y,h=post.r+.28;
+            if(Math.abs(rx+Math.sin(dir)*pace)>=h||Math.abs(ry-Math.cos(dir)*pace)>=h)continue;
+            if(Math.abs(rx)>=h&&Math.abs(ry)>post.r)this.slide(a,0,Math.sign(ry)*pace,.28);
+            else if(Math.abs(ry)>=h&&Math.abs(rx)>post.r)this.slide(a,Math.sign(rx)*pace,0,.28);
+            break;
+          }
+        }
         const moved=Math.hypot(x-a.x,y-a.y);
         pivot=plantForTurn(a,x,y,dt,guideTurn);
         a.walking=tookStep(moved,dt)&&pivot===undefined;
