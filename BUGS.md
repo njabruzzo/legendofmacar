@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Dragon breath history on older checkpoints
+
+DragonCounterText on codex/dragon-identity-recovery covers the camp warning on VIII and the daily limit on IX. Check missing and blank identities and a dead dragon preceding the living one. Leave explicit unknown identities alone and allow a fresh breath after dawn.
+
 ## Saved room numbers with surrounding whitespace
 
 RoomHistory reproduced a second search payout and HammerRestore lost the Holy Hammer quest entry despite equipped gear and recorded loot. On codex/room-number-whitespace, trim outer whitespace before validating decimal room IDs. Preserve unknown entries and reject blank IDs. Both regressions passed locally.
