@@ -625,13 +625,12 @@
       if(!via||dist(m,next)<dist(m,via)){other=via;via=next;}
       else other=next;
     }
-    // At a corner the wall stops forward motion. If a barrel or post also
-    // blocks the slide toward the nearer doorway, leave by the other passage.
-    if(other){
-      const vertical=via.x===room.x;
-      const across=vertical?{x:room.x,y:m.y}:{x:m.x,y:room.y};
-      const edge=vertical?Math.abs(m.y-room.y):Math.abs(m.x-room.x);
-      if(edge>=room.size-.7&&dist(m,across)>gap&&!world.clear(m,across,.35))return other;
+    // Only divert in the corner facing both exits. A patrol behind a
+    // supply stack there cannot slide along the wall to the closer door.
+    if(other&&(m.x-room.x)*(home.x-room.x)>0&&(m.y-room.y)*(home.y-room.y)>0){
+      const side=via.x===room.x?'x':'y',forward=side==='x'?'y':'x';
+      if(room.props.some(o=>o.r&&Math.abs(o[forward]-m[forward])<o.r+.35&&
+        (m[side]-o[side])*(o[side]-room[side])>0))return other;
     }
     return via||home;
   }

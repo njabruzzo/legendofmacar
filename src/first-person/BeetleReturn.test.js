@@ -27,8 +27,8 @@ function verifyReturn(g,hz){
   assert(Math.hypot(beetle.x-beetle.sx,beetle.y-beetle.sy)<2);
 }
 
-for(const hz of [30,60,120]){
-  test('Reloaded patrol clears the north corner in Burning Halls, '+hz+' Hz',()=>{
+for(const x of [21.379,19.462])for(const hz of [30,60,120]){
+  test('Reloaded patrol clears the north corner in Burning Halls from x='+x+', '+hz+' Hz',()=>{
     const game=fresh();
     for(let n=2;n<=6;n++){game.floor.lever=true;game.travel(n);}
     const saved=JSON.parse(JSON.stringify(game.s));
@@ -38,9 +38,22 @@ for(const hz of [30,60,120]){
     saved.floors[6].visited.push(12,5,refuge.ix);
     Object.assign(saved.eye,{x:refuge.x,y:refuge.y});
     Object.assign(saved.floors[6].foes[5][1],{mode:'return',crossedHall:false,
-      x:hz===60?19.462:21.379,y:42.506,yaw:-.6});
+      x,y:42.506,yaw:-.6});
     const g=new Expedition(book,saved,()=>.5);
     assert.equal(g.s.ix,refuge.ix);
     verifyReturn(g,hz);
   });
 }
+test('A goblin against the opposite wall keeps its passage around the posts',()=>{
+  const saved=JSON.parse(JSON.stringify(fresh().s));
+  saved.floors[1].visited.push(9,7);
+  Object.assign(saved.floors[1].foes[7][0],{
+    x:59.42,y:36.75,yaw:-.6,mode:'return',crossedHall:false
+  });
+  const g=new Expedition(book,saved,()=>.5);
+  const goblin=g.floor.foes[7][0];
+  assert.equal(g.world.cell(goblin.x,goblin.y).ix,9);
+  for(let i=0;i<45*30;i++)g.tick(1/30,{});
+  assert.equal(goblin.mode,'idle');
+  assert.equal(g.world.cell(goblin.x,goblin.y).ix,7);
+});
