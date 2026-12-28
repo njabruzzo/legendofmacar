@@ -162,7 +162,9 @@
     // Ease the pole upward without moving the wrist or shoulder anchors.
     const across=left?0:smooth((900-hand.x)/370);
     const tuck=left?(hand.leadTuck||0):0;
-    const px=(left?-1:1-.5*guard)*(1-.1*tuck),py=.65-.45*across+.25*tuck,pz=.6+.65*edge+.1*tuck;
+    // Rotate the leading elbow into depth during the stroke, not by moving
+    // either grip or shortening the fixed skeletal segments.
+    const px=(left?-1:1-.5*guard)*(1-.1*tuck),py=.65-.45*across+.25*tuck,pz=.6+.65*edge+tuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
