@@ -1,3 +1,7 @@
+Chapel barrel · codex/chapel-cask
+
+In the Chapel of Teeth, looking down at the distant barrel now gives supply guidance before either crown choice. Level aim still offers the crown. CrownCask covers the two distances. On a phone, check the reticle and supply prompt in both camera views, then turn to the crown and choose whether to wear it or break it.
+
 Unfinished digs · codex/dig-return-pin
 
 After digging once or twice, leave the room and open Map. Mark the dig beneath its progress note to follow the compass back. DigReturn covers switching and removing a marker on VII and rejecting stale controls. On a phone, leave Xorn West after searching the barrels, reload at The Crossing and take the west exit back to the mound.
