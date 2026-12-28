@@ -653,6 +653,29 @@ dialog.speech{width:min(570px,94vw)}
   .speech .inner h3{font-size:17px;margin:4px auto 0}
   .speech .vow{margin-top:4px;padding:4px 9px;gap:8px}
   .speech .choice{margin-top:6px;padding:6px;min-height:36px}
+  /* Keep the permanent choice warning above both ring options. */
+  .speech h3 + p.sub{display:block;margin:2px auto;color:#ffe1a1;font-size:13px;line-height:1.15}
+}
+@media(max-height:320px) and (orientation:landscape){
+  .speech .inner:has(.vow){padding:4px 10px 6px}
+  .speech:has(.vow) .dismiss{top:0;right:1px}
+  .speech:has(.vow) .sheet{margin:2px 0;gap:2%}
+  .speech:has(.vow) .sheet blockquote{font-size:14px;line-height:1.15}
+  .speech:has(.vow) .inner h1{font-size:20px}
+  .speech:has(.vow) .inner h3{margin:0;font-size:16px}
+  .speech .vow{font-size:13px;line-height:1.15;padding:2px 8px;min-height:38px;margin-top:3px}
+  .speech .vow b{font-size:14px}
+  .speech .vow + .choice{margin-top:4px}
+}
+@media(max-height:260px) and (orientation:landscape){
+  dialog.speech:has(.vow){width:98vw;max-width:98vw;max-height:96dvh}
+  .speech .inner:has(.vow){padding:2px 7px 3px}
+  .speech:has(.vow) .sheet blockquote{font-size:13px;line-height:1.1}
+  .speech:has(.vow) .inner h1{font-size:18px}
+  .speech:has(.vow) .inner h3{float:left;width:32%;margin:0;font-size:15px;line-height:28px}
+  .speech h3 + p.sub{margin:3px 0 2px 33%;font-size:12px;line-height:1.15;text-wrap:balance}
+  .speech .vow{clear:both;min-height:36px;padding-block:1px}
+  .speech .vow + .choice{margin-top:3px}
 }
 #hint .directions{position:relative;padding:8px 40px 8px 14px;max-width:90vw;white-space:normal;line-height:1.5;border-block:1px solid #daaa6480;background:linear-gradient(90deg,#0b1518cf,#0c1c20eb,#0b1518cf)}
 .directions b{color:var(--ice)}
