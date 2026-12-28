@@ -2608,7 +2608,7 @@ async function checkWarrensMap(p,roomCount,width=1280,height=500){
     await p.setViewport({...viewport,width,height});
     await p.keyboard.press('m');
     await p.waitForSelector('#modal.map[open] .maplabel',{visible:true});
-    await p.evaluate(count=>{
+    const checkSurvey=count=>{
       const labels=[...document.querySelectorAll('#modal .maplabel')];
       if(labels.length!==count)throw Error('Missing surveyed rooms in the Goblin Warrens');
       const modal=document.querySelector('#modal'),bounds=modal.getBoundingClientRect();
@@ -2616,7 +2616,7 @@ async function checkWarrensMap(p,roomCount,width=1280,height=500){
         const el=modal.querySelector(selector),r=el?.getBoundingClientRect();
         if(!r||r.top<bounds.top||r.bottom>bounds.bottom||
            !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-          throw Error('Not visible on opening the Warrens map: '+selector);
+          throw Error('Not visible on the Warrens map: '+selector);
       }
       const boxes=labels.map(el=>el.getBoundingClientRect());
       for(const [i,label] of labels.entries()){
@@ -2625,7 +2625,27 @@ async function checkWarrensMap(p,roomCount,width=1280,height=500){
            boxes.some((b,j)=>i!==j&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom))
           throw Error('Crowded room marker: '+label.innerText);
       }
-    },roomCount);
+    };
+    await p.evaluate(checkSurvey,roomCount);
+    if(width<height){
+      const resize=async(w,h)=>{
+        await p.setViewport({...viewport,width:w,height:h});
+        await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+      };
+      await resize(height,width);
+      await p.evaluate(checkSurvey,roomCount);
+      const scrolled=await p.evaluate(()=>{
+        const map=document.querySelector('#modal');
+        if(!document.activeElement.matches('.dismiss'))throw Error('Map lost Close focus after rotation');
+        map.scrollTop=60;
+        return map.scrollTop;
+      });
+      await resize(width,height);
+      await p.evaluate(before=>{
+        if(Math.abs(document.querySelector('#modal').scrollTop-before)>1)
+          throw Error('Rotation reset the reader’s map position');
+      },scrolled);
+    }
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open);
     console.log('PASS surveyed Warrens map at '+width+'×'+height);

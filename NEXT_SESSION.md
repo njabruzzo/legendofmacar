@@ -1,3 +1,7 @@
+Map rotation · codex/rotation-survey on 4e588ce2
+
+With 150% text in the Goblin Warrens, open the fully surveyed map at 320×568 and rotate to 568×320. Check that the current room and player arrow stay visible and Close keeps focus. Scroll to another room and rotate back. Verify the map leaves your scroll position alone. Repeat on a physical phone with a room list open.
+
 Surveyed rooms · codex/survey-room-spacing on 4d7a729e
 
 At 320×568 with 150% text, open a fully surveyed Goblin Warrens map. From Ruby Den, tap the upper edge of West Bodyguard and verify the compass points there. Rotate and return to portrait. Check the player arrow and the marked room against the floor plan. Repeat on a physical phone. Chromium caught overlapping buttons on the old layout and passed with measured rows.
