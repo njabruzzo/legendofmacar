@@ -2232,7 +2232,6 @@
     return canDrinkFromPack('potion')||canDrinkFromPack('ale')?'pack':'';
   }
   function replace(state,checkpointGame=null){
-    resumeHold=0;
     panel='';modal.close();clearInput();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     applyCamera(state);
@@ -2252,11 +2251,17 @@
     else if(checkpointGame&&preserveSave)notice='Checkpoint loaded. Autosave is still paused.';
     else if(!saved)notice='Expedition not saved. Try Save checkpoint before leaving.';
     else if(checkpointGame)notice=ringReminder();
-    notify(notice,{story:true});hud();
+    notify(notice,{story:true});hud(resumeThreat());
     // Keep the pending choice open if drawing the restored scene fails.
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(rescue){show(rescue);relock=resumeLook;}
     drawScene();
+  }
+  // Pause once on entry without extending the saved attack timer.
+  function resumeThreat(){
+    const threat=g.incoming();
+    resumeHold=threat&&!threat.spell&&threat.seconds<.2 ? .45 : 0;
+    return threat;
   }
   function ringReminder(){
     // A save can capture recruitment before Pordum finishes rising.
@@ -3446,11 +3451,7 @@
     loadingAssets=false;
     V.prepare();
     const recovery=resume(applyCamera);
-    // Let the player read an imminent melee warning on first paint.
-    // Pause the whole simulation once, without extending the saved attack.
-    const threat=g.incoming();
-    if(threat&&!threat.spell&&threat.seconds<.2)resumeHold=.45;
-    hud(threat);V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
+    hud(resumeThreat());V.render(g,opts.quiet,opts.creatures);$('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
     // Legacy saves can have zero recorded steps even during a fight.
