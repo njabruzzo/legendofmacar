@@ -57,3 +57,16 @@ for(const coarse of [false,true])test('Dismissed ring choices cannot commit a pe
   click('ring','kin');
   assert.equal(game.s.flags.ring,'kin');
 });
+
+test('Landscape speech keeps the permanent choice warning above the ring buttons',async()=>{
+  const {listeners,elements,frame}=await boot({coarse:true});
+  frame();
+  listeners.click({target:{closest:()=>({dataset:{cmd:'use'}})},detail:1});
+  for(let i=0;i<34&&!elements.modal.open;i++)frame();
+  assert.equal(elements.modal.className,'speech');
+  assert.match(elements.modal.innerHTML,/<h3>Mam’s ring<\/h3>\s*<p class="sub">This choice lasts for the rest of the expedition\.<\/p>\s*<button [^>]*data-cmd="ring"/);
+  // Compact speech hides secondary text by default. The warning must override it.
+  const css=require('node:fs').readFileSync(__dirname+'/screen.css','utf8');
+  const compact=css.slice(css.lastIndexOf('.speech .sub{display:none}'));
+  assert.match(compact,/\.speech h3\s*\+\s*p\.sub\s*\{[^}]*display:\s*block/);
+});

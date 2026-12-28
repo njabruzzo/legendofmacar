@@ -1,3 +1,7 @@
+Mam’s ring on short screens · codex/ring-landscape
+
+Pordum’s first speech now keeps the permanent-choice warning above both armor bonuses in landscape. Decide later leaves the ring in the journal. Chromium at 320×240 through 568×320 showed all three choices without scrolling. Check a physical phone with browser controls visible. Next investigate the unseen seal behind the player when looking down at the broken pillar on V and VIII.
+
 First frame recovery · codex/startup-graphics
 
 If graphics fail before the menu opens, try the other graphics mode on the loading screen. This retry keeps the saved preference. Use Menu to change it for future visits. StartupGraphics checks both directions, existing links and blocked history edits. File viewers that restrict history changes may keep the override until the original file is reopened.
