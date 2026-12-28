@@ -1553,7 +1553,8 @@
     // The live altar exposes a tooth only after any crown choice.
     const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
     const defenders=ix=>floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
-    const fleeing=s.combat&&!defenders(s.ix)&&!g.hostile(g.room);
+    const fleeing=s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
+      g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
     const warning=fleeing?'Lose your pursuers first':'Clear the hall first';
     let rewardNote='';
     if(reward){

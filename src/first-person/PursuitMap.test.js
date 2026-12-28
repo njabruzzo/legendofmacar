@@ -30,6 +30,8 @@ for(const coarse of [false,true]){
 
     g.s.ix=5;
     g.refresh();
+    const rat=g.floor.foes[8][0];
+    rat.mode='chase';
     const refuge=map();
     assert.match(refuge,/Chest · Lose your pursuers first/);
     assert.doesNotMatch(refuge,/Chest guarded|Open chest|data-cmd="mapSearch"/);
