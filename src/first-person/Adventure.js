@@ -156,7 +156,8 @@
     // replenishes the party or loses a later reward to undefined arithmetic.
     const restored={...bag};
     for(const key of Object.keys(startingBag)){
-      restored[key]=savedCount(restored[key]);
+      const value=restored[key];
+      restored[key]=savedCount(typeof value==='string'?value.trim():value);
     }
     return restored;
   }

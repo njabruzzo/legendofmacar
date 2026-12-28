@@ -1,3 +1,7 @@
+Inventory recovery · codex/padded-inventory-counts
+
+BagRecovery checks padded decimal text in primary and checkpoint inventories. Verify retained stock after a room search and reload. Internal spaces, exponents and blanks remain invalid. Unknown items stay untouched.
+
 Tools near chests · codex/pick-before-chest on 45ad1f77
 
 In Supply Niche on I, face the pick from (1.8, 31.2). Use should leave the chest behind you closed until you turn to it. From (0.5, 31.55), look over the lid at the pick, then lower the reticle onto the lid. Step closer to search the tools separately. Repeat in both cameras and in the cleared Sealed Treasury. DistantPickChest covers both rooms.
