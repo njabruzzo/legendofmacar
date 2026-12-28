@@ -1480,3 +1480,28 @@ test('Settled kin skips materials behind a confirmed hit but retains later close
     }
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+
+test('Settled kin mesh scans read each immutable stream length only once per pass',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let lengthReads=0;
+  const vertices=new Float32Array(24*32);
+  for(let i=0;i<vertices.length;i+=24)vertices.set([
+    -.3,-1.6,.05,0,0,0,0,0,.3,-1.6,.05,0,0,0,0,0,0,-1.6,.65,0,0,0,0,0
+  ],i);
+  const data=new Proxy(vertices,{get(target,key){
+    if(key==='length')lengthReads++;
+    return target[key];
+  }});
+  const body={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  try{
+    figures.draw=()=>[{data}];
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(Expedition.prototype.openingKinAim.call(g),body);
+    assert(lengthReads<=8,'mesh length must not be reread per vertex or triangle');
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});

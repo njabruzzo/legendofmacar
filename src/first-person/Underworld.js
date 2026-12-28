@@ -50,7 +50,7 @@
   }
   function rayMeshDepth(data,x,y,z,dx,dy,dz){
     let nearest=Infinity;
-    for(let i=0;i<data.length;i+=24){
+    for(let i=0,length=data.length;i<length;i+=24){
       const ax=data[i],ay=data[i+1],az=data[i+2];
       const ux=data[i+8]-ax,uy=data[i+9]-ay,uz=data[i+10]-az;
       const vx=data[i+16]-ax,vy=data[i+17]-ay,vz=data[i+18]-az;
@@ -72,12 +72,15 @@
   // Pad each slab for rounding at grazing rays; invalid geometry falls back to tracing.
   function settledMeshBounds(parts){
     const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
-    for(const {data} of parts)for(let i=0;i<data.length;i+=8){
-      const x=data[i],y=data[i+1],z=data[i+2];
-      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return null;
-      lo[0]=Math.min(lo[0],x);hi[0]=Math.max(hi[0],x);
-      lo[1]=Math.min(lo[1],y);hi[1]=Math.max(hi[1],y);
-      lo[2]=Math.min(lo[2],z);hi[2]=Math.max(hi[2],z);
+    for(const {data} of parts){
+      const length=data.length;
+      for(let i=0;i<length;i+=8){
+        const x=data[i],y=data[i+1],z=data[i+2];
+        if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return null;
+        if(x<lo[0])lo[0]=x;if(x>hi[0])hi[0]=x;
+        if(y<lo[1])lo[1]=y;if(y>hi[1])hi[1]=y;
+        if(z<lo[2])lo[2]=z;if(z>hi[2])hi[2]=z;
+      }
     }
     // Pad once, when the immutable settled mesh is cached.
     if(lo[0]!==Infinity)for(let axis=0;axis<3;axis++){
