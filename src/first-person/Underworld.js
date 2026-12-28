@@ -32,6 +32,7 @@
   const useAngle=.67,useReach=2.7;
   const pillarConflicts=new Set(['bronze','door','ritual','smash','hammer']);
   const candleConflicts=new Set(['door','panel','hammer','anvil','ritual','smash']);
+  const altarPickups=new Set(['tooth','hammer','anvil']);
   const caskConflicts=new Set(['eggs','tooth','hammer','anvil','chest','vault','ritual','smash']);
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
@@ -1900,7 +1901,7 @@
       // The pick disappears after searching, but the barrels remain.
       if(tools&&!this.floor.searched.includes(this.s.ix)&&this.aimedDistantProp(tools))return 'tools';
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      const altar=this.room.action==='anvil'||this.room.action==='tooth'||this.room.action==='crown'&&this.s.flags.crownChoice;
+      const altar=altarPickups.has(this.room.action)||this.room.action==='crown'&&this.s.flags.crownChoice;
       return altar&&this.farAltarCask()?'supplies':null;
     }
     distantCandle(aimed,limit=4){
@@ -2016,7 +2017,7 @@
           this.canReachProp(o)&&this.aimedAtCask(o,error(o)));
         if(cask)return this.floor.searched.includes(this.s.ix)?null:{...cask,ix:this.s.ix,act:'barrel',label:'Search supplies'};
         if(this.area.props.some(o=>o.name==='Barrel'&&this.aimedDistantProp(o)&&this.aimedAtCask(o,error(o))))return null;
-        if((best.act==='tooth'||best.act==='anvil')&&this.farAltarCask()){
+        if(altarPickups.has(best.act)&&this.farAltarCask()){
           // A nearer altar can cover the barrel, including in chase view.
           const d=dist(p,best),depth=d*Math.cos(diff);
           if(d*Math.sin(diff)>best.h/2)return null;

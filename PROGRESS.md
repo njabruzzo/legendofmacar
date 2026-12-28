@@ -1,5 +1,9 @@
 # Current development state
 
+Eye Tyrant · codex/distant-hammer-cask
+
+DragonCaskAim checks the barrel at 4.66 m. Looking down at the barrel no longer claims the Holy Hammer beside Macar. Turn toward the relic to collect it.
+
 Dragon Lair · codex/distant-anvil-cask
 
 DragonCaskAim checks the barrel at 4.28 m. Looking down at the barrel no longer claims the Holy Anvil beside Macar. Turn toward the relic to collect it.
