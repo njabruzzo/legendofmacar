@@ -165,7 +165,7 @@
     const tuck=left?(hand.leadTuck||0):0;
     // Rotate the leading elbow into depth during the stroke, not by moving
     // either grip or shortening the fixed skeletal segments.
-    const px=(left?-1:1-.5*guard)*(1-.35*tuck),py=.65-.45*across+.45*tuck,pz=.6+.65*edge+1.65*tuck;
+    const px=(left?-1:1-.5*guard)*(1-.35*tuck),py=.65-.45*across+.8*tuck,pz=.6+.65*edge+2.5*tuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);

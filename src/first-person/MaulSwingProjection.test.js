@@ -59,3 +59,45 @@ for(const remaining of [0,.55,.46,.37,.29,.15,.005]){
   near(shafts[0],map(p.pommel));
 }
 console.log('1380 projected poses and seven actual draw transforms preserve anchored shoulders and rigid grip spacing');
+
+// Coarse projected limb silhouette samples at the two measured landscape
+// placements. This is a geometry guard, not the native alpha-pixel release gate.
+const {forearmMesh}=require('./Maul');
+const projectRing=([x,y,z])=>[640+900*x/z,480+900*y/z];
+const cross=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]);
+function hull(points){
+  const sorted=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const half=order=>{
+    const out=[];
+    for(const p of order){
+      while(out.length>1&&cross(out.at(-2),out.at(-1),p)<=0)out.pop();
+      out.push(p);
+    }
+    return out.slice(0,-1);
+  };
+  return half(sorted).concat(half(sorted.slice().reverse()));
+}
+const inside=(p,poly)=>poly.every((a,i)=>cross(a,poly[(i+1)%poly.length],p)>=0);
+const targetSamples=[[61.805,3.647,356.391,267.281],[40.75,-28.875,398.5,298.875]]
+  .flatMap(([x,y,w,h])=>[0,16,32].flatMap(dy=>[-24,0,24].flatMap(dx=>
+    [-8,0,8].flatMap(a=>[-8,0,8].map(b=>[(240+dx+a-x)*1280/w,(135+dy+b-y)*960/h])))));
+function limbCoverage(steering){
+  let covered=0;
+  for(let ms=0;ms<=570;ms+=10){
+    const p=pose({time:ms/1000,remaining:Math.max(0,.57-ms/1000),
+      ...(steering?{walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}:{})});
+    const arms=swingArms(p,swingProjection(p));
+    const outlines=arms.flatMap(({arm,target},i)=>{
+      assert.ok(Number.isFinite(arm.elbow.z),'No projected skeletal fallback');
+      return [upperArmMesh(arm.elbow,i===0),forearmMesh(target,arm.elbow)]
+        .map(mesh=>hull(mesh.rings.flat().map(projectRing)));
+    });
+    covered+=targetSamples.filter(p=>outlines.some(poly=>inside(p,poly))).length;
+  }
+  return covered;
+}
+const steadyCoverage=limbCoverage(false),steeringCoverage=limbCoverage(true);
+// Prior rig: 282/264. Leave a small numerical margin without accepting it.
+assert.ok(steadyCoverage<=260,'Steady limb coverage: '+steadyCoverage);
+assert.ok(steeringCoverage<=242,'Steering limb coverage: '+steeringCoverage);
+console.log('Projected limb silhouette samples:',steadyCoverage,steeringCoverage);
