@@ -2,9 +2,9 @@ Hybrid input · codex/hybrid-capture-touch
 
 With mouse capture active, use the touchscreen to walk and turn without striking. Check that left click still swings the maul. HybridCapture and PenCapture cover both pointer preferences. Drag the stylus to turn, hold its barrel to Block, then return to mouse look. Verify on a touchscreen laptop.
 
-Bones near plates · codex/plate-bones-sight on 892de39c
+Bones near plates · codex/plate-height-sight on b87b9cce
 
-In the cleared Sacked Den on II, aim down at the bones just outside 2.4 m beside the plate. Use should leave the plate armed and HP unchanged. Step toward the bones to examine them. Aim directly at the plate for Disarm. PlateAim checks forward, side and rear positions. Verify on a phone in both cameras.
+In the cleared Sacked Den on II, aim down at the bones just outside 2.4 m beside the plate. Use should leave the plate armed and HP unchanged. Walk around the plate to examine the bones. From (49, 51.8), look over the plate at the bones and then lower the reticle to the plate without turning. Aim directly at the plate for Disarm. PlateAim checks forward, side and rear positions. Verify on a phone in both cameras.
 
 Pressure plates · codex/plate-fire-sight on e2757d27
 
