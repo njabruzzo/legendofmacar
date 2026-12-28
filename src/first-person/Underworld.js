@@ -1951,11 +1951,11 @@
       return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
     }
     distantCandle(aimed,limit=4){
-      // In the Chapel the stand can be visible across the altar. Give
-      // the same hint beyond four metres only for a downward hit.
-      const chapel=!aimed&&this.room.action==='crown'&&this.p.pitch<-.02;
-      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,chapel?6:limit)&&
-        (aimed?aimed(o):!chapel||dist(this.p,o)<=limit||this.sightsCandle(o)))&&
+      // Across the crown altar or ruby door, extend the hint beyond
+      // four metres only for a downward hit on the stand.
+      const farHint=!aimed&&this.p.pitch<-.02&&(this.room.action==='crown'||this.room.action==='door');
+      return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,farHint?6:limit)&&
+        (aimed?aimed(o):!farHint||dist(this.p,o)<=limit||this.sightsCandle(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
     distantBones(){
@@ -2095,9 +2095,9 @@
         return this.sightAt(depth).height-best.z>top;
       };
       // A crown behind Macar can still cover the stand in chase view.
-      const pastAltar=(best?.act==='bronze'||best?.act==='tooth'||best?.act==='crown')&&lookingPast()&&
+      const pastLandmark=(best?.act==='door'||best?.act==='bronze'||best?.act==='tooth'||best?.act==='crown')&&lookingPast()&&
         (best.act!=='crown'||!this.aimedAtCrown(best,diff));
-      if(pastAltar&&this.distantCandle(o=>this.sightsCandle(o),6))return null;
+      if(pastLandmark&&this.distantCandle(o=>this.sightsCandle(o),6))return null;
       if(best?.act==='vault'&&lookingPast()&&this.distantCandle(o=>this.sightsStone(o,error(o),0,o.h)))return null;
       if(best&&pillarConflicts.has(best.act)&&lookingPast()){
         for(const prop of this.area.props){
