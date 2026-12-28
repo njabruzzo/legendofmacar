@@ -1,3 +1,7 @@
+Progress counters · codex/progress-count-text
+
+CounterRecovery and RitualRecovery check padded decimal day, step, kill and altar records. Confirm the dragon stays out of breath until dawn and the seventh strike grants XP exactly once after reload.
+
 Inventory recovery · codex/padded-inventory-counts
 
 BagRecovery checks padded decimal text in primary and checkpoint inventories. Verify retained stock after a room search and reload. Internal spaces, exponents and blanks remain invalid. Unknown items stay untouched.

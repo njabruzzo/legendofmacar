@@ -148,7 +148,7 @@
   }
   const startingBag={gp:18,potion:3,ale:2,rations:4,barley:2,resin:1,hide:0,silk:0,bone:0,starmetal:0,ironstone:2,timber:1};
   function savedCount(value,minimum=0){
-    const count=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+    const count=typeof value==='string'&&/^\d+$/.test(value.trim())?Number(value):value;
     return Number.isSafeInteger(count)&&count>=minimum?count:minimum;
   }
   function recoverBag(bag){
@@ -156,8 +156,7 @@
     // replenishes the party or loses a later reward to undefined arithmetic.
     const restored={...bag};
     for(const key of Object.keys(startingBag)){
-      const value=restored[key];
-      restored[key]=savedCount(typeof value==='string'?value.trim():value);
+      restored[key]=savedCount(restored[key]);
     }
     return restored;
   }
@@ -289,8 +288,8 @@
         // Camp reads the hoard even while the company is on another floor.
         if(boss==='redDragon'){
           const dragon=group.find(m=>m?.key===boss);
-          if(typeof dragon?.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay.trim());
-          if(typeof dragon?.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed.trim());
+          if(typeof dragon?.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay);
+          if(typeof dragon?.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed);
         }
         // Whitespace carries no identity. Keep explicit null for unknown foes.
         for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
