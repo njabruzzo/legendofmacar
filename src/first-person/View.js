@@ -2518,6 +2518,9 @@
             quad('plain',reverse,rear[i],rear[k],reverse,facet);
           }
           if(m.casting&&m.wind)return {x:gem[0],y:gem[1],z:gem[2]};
+          // Keep the melee burst on the visible striking half of the gold shaft.
+          const [x,y,z]=at(grip(.08));
+          weaponContact={x,y,z};
         }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
