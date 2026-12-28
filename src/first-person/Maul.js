@@ -143,9 +143,10 @@
   function forearm(hand,left){
     const shoulderX=((left?450:1240)-armCenterX)/armLens;
     const shoulderY=(1080-armCenterY)/armLens;
-    const wristX=(hand.x-armCenterX)*1.3/armLens;
-    const wristY=(hand.y-armCenterY)*1.3/armLens;
-    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=1.3-1;
+    const depth=hand.depth??1.3;
+    const wristX=(hand.x-armCenterX)*depth/armLens;
+    const wristY=(hand.y-armCenterY)*depth/armLens;
+    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=depth-1;
     const reach=Math.hypot(dx,dy,dz),upper=.62,lower=.58;
     if(reach<=Math.abs(upper-lower)+1e-6||reach>=upper+lower-1e-6)
       return projectedForearm(hand,left);
@@ -226,7 +227,7 @@
   // as the skeletal upper arm. The final ring overlaps the elbow cap.
   const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
   function forearmMesh(hand,elbow,includeNormals=true,outlineSlot){
-    return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
+    return limbMesh(unprojectArm(hand,hand.depth??1.3),unprojectArm(elbow,elbow.z??1.35),
       forearmProfile,1.3,1.3,includeNormals,outlineSlot);
   }
   // Four bounded caches retain recently visible topology, never stale
@@ -445,7 +446,7 @@
     const width=Math.hypot(edgePoint[0]-a[0],edgePoint[1]-a[1])*(left?1:-1);
     // At full extension the sleeve is under tension. Use camera-space reach
     // so turning toward the viewer alone cannot deepen the creases.
-    const reach=Math.hypot(...sub3(unprojectArm(hand,1.3),unprojectArm(shoulderAnchor(left),1)));
+    const reach=Math.hypot(...sub3(unprojectArm(hand,hand.depth??1.3),unprojectArm(shoulderAnchor(left),1)));
     const relief=span*(1-.56*smooth((reach-.76)/.44));
     for(const light of [false,true]){
       ctx.beginPath();
@@ -505,7 +506,7 @@
     ctx.closePath();ctx.clip('evenodd');
     paintWeapon(ctx);ctx.restore();
   }
-  function arm(ctx,hand,left,{elbow,length,angle}){
+  function arm(ctx,hand,left,{elbow,length,angle},scale=1){
     drawUpperArm(ctx,elbow,left);
     const padding=forearmMesh(hand,elbow,false,left?2:3);
     const cloth=ringShade(ctx,padding.rings[2],
@@ -517,7 +518,8 @@
     ctx.save();ctx.clip();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     clothFolds(ctx,padding,hand,left);
     ctx.restore();
-    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);ctx.scale(scale,scale);
+    length/=scale;
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
@@ -635,10 +637,8 @@
         [halfWidth(outer),outer],[-halfWidth(outer),outer]],shadow,null);
     }
   }
-  // Camera-space depth staging for the complete two-hand assembly. The
-  // shoulder and grip geometry is solved first; apply one common projection
-  // so the hands cannot slide along the shaft. The crop cap keeps both
-  // grip centres within the established landscape silhouette budget.
+  // Project the rigid weapon to depth before solving the arms. Cap depth
+  // at the crop and reach boundaries; the shoulders stay in camera space.
   function swingProjection(rig){
     const pivotX=1240,pivotY=960;
     const tuck=rig.grips[0].leadTuck||0;
@@ -647,8 +647,34 @@
       if(hand.y>=676){amount=0;break;}
       amount=Math.min(amount,(676-hand.y)/(pivotY-hand.y));
     }
+    const reachable=a=>rig.grips.every((hand,i)=>{
+      const scale=1-a,depth=1.3/scale;
+      const x=hand.x*scale+pivotX*a,y=hand.y*scale+pivotY*a;
+      const shoulder=shoulderAnchor(i===0);
+      return Math.hypot(...sub3(unprojectArm({x,y},depth),unprojectArm(shoulder,1)))<1.199;
+    });
+    if(amount&&!reachable(amount)){
+      let low=0,high=amount;
+      for(let i=0;i<12;i++){
+        const mid=(low+high)/2;
+        if(reachable(mid))low=mid;else high=mid;
+      }
+      amount=low;
+    }
     const scale=1-amount;
     return {scale,x:pivotX*amount,y:pivotY*amount};
+  }
+  // The arm solver consumes actual projected wrist targets. Convert its
+  // result back to shaft-local canvas coordinates only for fist and mask art.
+  function swingArms(rig,projection){
+    const {scale,x,y}=projection;
+    return rig.grips.map((hand,i)=>{
+      const target=scale===1?hand:{...hand,x:hand.x*scale+x,y:hand.y*scale+y,depth:1.3/scale};
+      const arm=forearm(target,i===0);
+      const local=scale===1?arm:{...arm,length:arm.length/scale,
+        elbow:{...arm.elbow,x:(arm.elbow.x-x)/scale,y:(arm.elbow.y-y)/scale}};
+      return {target,arm,local};
+    });
   }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
@@ -657,12 +683,12 @@
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
     const projection=swingProjection(rig);
+    const [left,right]=swingArms(rig,projection);
+    arm(ctx,left.target,true,left.arm,projection.scale);arm(ctx,right.target,false,right.arm,projection.scale);
     if(projection.scale!==1){ctx.translate(projection.x,projection.y);ctx.scale(projection.scale,projection.scale);}
-    const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
-    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
-    paintOccludedWeapon(ctx,rig,right);
-    fist(ctx,rig,0,left);fist(ctx,rig,1,right);
+    paintOccludedWeapon(ctx,rig,right.local);
+    fist(ctx,rig,0,left.local);fist(ctx,rig,1,right.local);
     ctx.restore();ctx.restore();
     return !ctx.isContextLost?.();
   }
@@ -741,7 +767,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,swingProjection,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,swingProjection,swingArms,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 
