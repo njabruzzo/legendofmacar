@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Pick beside the open vault
+
+DistantPickVault on codex/pick-before-vault checks floor I room 13 from (69.035, 16.2). A downward look at distant tools could spend the vault interaction behind Macar. Keep level proximity and direct vault aim available in both cameras.
+
 ## Forge charge recovery
 
 RoomMapFallback on codex/forge-map-recovery covers a malformed spentBraziers map. Preserve the damaged bytes using the existing recovery archive and prefer an intact slot before repairing a lone autosave. Missing maps and indexed arrays remain supported.
