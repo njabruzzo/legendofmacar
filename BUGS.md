@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Final strike storage failure
+
+On codex/victory-save-retry, VictorySave covers blocked storage at the seventh strike, a successful retry and changes in another tab. The ending now shows the save result above the story. Restore write access and retry before leaving. An unreadable or changed primary stays protected. On a phone, verify returning from a background tab updates the status and keeps the six-strike checkpoint intact.
+
 ## Candle trail arrival
 
 On codex/candle-arrival, CandleArrival follows a candle clue to Froren’s Workshop. With room for a rune, open the map after the pin clears. Check the nearest brazier and turn toward either bowl. Drawing once spends both fires. The bearing follows the latest candle read on each floor during this play session and does not change saved progress. Check portrait touch controls on a physical phone.

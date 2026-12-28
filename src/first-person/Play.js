@@ -2191,8 +2191,14 @@
       }
       case 'won':{
         const saved=loadState(decode(rawRead(checkpoint)))?.s;
+        // The terminal dialog covers the HUD and pauses periodic autosaves.
+        const status=saveConflict?'<p role="alert">Victory not saved. Another tab changed your progress.</p>':
+          pausedRead||preserveSave||unread.has(saveId)?'<p role="alert">Victory not saved. Autosave paused to protect your previous save.</p>':
+          failedWrites.has(saveId)?'<p role="alert">Victory not saved. Allow browser storage or free space, then retry before leaving.</p>'+
+            simple('retryVictory','Retry saving victory'):
+          arg==='saved'?'<p role="status">Victory saved.</p>':'';
         title='The curse is broken';eyebrow='Book I · Journey’s end';
-        t='<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
+        t=status+'<div class="company">'+kin.map((k,i)=>s.party[i].up?pic(k.key):'').join('')+'</div><p>The last fire goes out. For the first time in centuries the mountain is quiet. '+(g.ring?.end||'You tap the anvil twice, then once. Far above the Deep Seam, a hammer answers.')+'</p>'+
           line('Days beneath the mountain',s.days)+line('Foes defeated',s.kills)+line('Teeth shattered',s.smashes)+line('Experience',s.xp.toLocaleString())+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
             saved&&!saved.dead&&!saved.won?simple('load','Load checkpoint'):'')+
@@ -2608,6 +2614,14 @@
       finally{if(expectedSave===undefined)expectedSave=previous;}
       return;
     }
+    if(cmd==='retryVictory'){
+      if(panel==='won'&&g.s.won&&failedWrites.has(saveId)&&!saveConflict&&!pausedRead&&!preserveSave&&!unread.has(saveId)){
+        const saved=store(saveId,g.s);
+        show('won',saved?'saved':undefined);
+        hud();
+      }
+      return;
+    }
     if(cmd==='checkCheckpoint'){
       if(panel==='dead'&&g.s.dead)show('dead');
       else if(panel==='won'&&g.s.won)show('won');
@@ -2894,7 +2908,7 @@
     if(button.disabled)return;
     let {cmd,arg}=button.dataset;
     // Room numbers repeat across floors and dialogs.
-    if(cmd==='pin'&&button.isConnected===false)return;
+    if((cmd==='pin'||cmd==='retryVictory')&&button.isConnected===false)return;
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
@@ -3480,7 +3494,13 @@
   document.addEventListener('pointerout',e=>{releaseLostPointer(e);hoveredHint=null;$('tip').hidden=true;});
   function saveOnLeave(){
     const confirming=panel==='reset'&&detail[0]===expectedSave;
-    if(store(saveId,g.s)&&confirming)detail[0]=expectedSave;
+    const checkVictory=panel==='won'&&!saveConflict;
+    const failed=failedWrites.has(saveId);
+    const saved=store(saveId,g.s);
+    if(saved&&confirming)detail[0]=expectedSave;
+    if(checkVictory&&(saveConflict||failed!==failedWrites.has(saveId))){
+      show('won',saved?'saved':undefined);
+    }
   }
   function pause(){
     if(!g)return;
