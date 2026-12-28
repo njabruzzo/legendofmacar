@@ -130,79 +130,120 @@ async function checkMaul(p,vp){
       throw Error('Hidden maul layer');
     const {contact}=MacarMaul.timing;
     const phases=[];
-    function sample(quiet=false){
+    let drawnRig=null;
+    const draw=MacarMaul.draw;
+    // Observe the actual rig submitted to the retained canvas, including
+    // mining aim, walk and sway. A cache hit retains the last successful draw.
+    function captureDraw(target,rig){
+      const result=draw.call(this,target,rig);
+      if(target===canvas)drawnRig=result===false?null:rig;
+      return result;
+    }
+    function probeCoordinates(rig,center,span,side,projection,width){
+      const x=center.x+span*side*Math.cos(rig.angle);
+      const y=center.y+span*side*Math.sin(rig.angle);
+      const backingScale=width/1280;
+      return {x:(projection.x+x*projection.scale)*backingScale,
+        y:(projection.y+y*projection.scale)*backingScale};
+    }
+    function sample(quiet=false,negativeControl=false){
       MacarView.render(g,quiet);
+      // The nominal pose remains the reference for simulation continuity.
       const rig=MacarMaul.pose({blocking:g.guardPose,remaining:g.timers.swing,time:g.time,
         digging:g.timers.dig,interruptedDig:g.interruptedDig,casting:g.swingKind==='rune',quiet});
+      if(!drawnRig)throw Error('No successful maul draw captured');
+      const projection=MacarMaul.swingProjection(drawnRig);
       function check(center,span,label){
         for(const side of [-1,1]){
-          const x=center.x+span*side*Math.cos(rig.angle),y=center.y+span*side*Math.sin(rig.angle);
+          const {x,y}=probeCoordinates(drawnRig,center,span,side,projection,canvas.width);
           const screenX=box.left+x*box.width/canvas.width,screenY=box.top+y*box.height/canvas.height;
           if(screenX<0||screenX>=innerWidth||screenY<0||screenY>=innerHeight)
             throw Error(label+' outside viewport during '+rig.phase);
-          const pixels=ctx.getImageData(Math.round(x)-2,Math.round(y)-2,5,5).data;
+          const left=Math.round(x)-2,top=Math.round(y)-2;
+          const pixels=ctx.getImageData(left,top,5,5).data;
           let opaque=0;
           for(let i=3;i<pixels.length;i+=4)if(pixels[i]>200)opaque++;
           if(opaque<20)throw Error('Missing '+label+' during '+rig.phase);
         }
       }
-      check(rig.grips[0],20,'upper hand');
-      check(rig.grips[1],20,'lower hand');
-      check(rig.head,54,'maul head');
+      const parts=[[drawnRig.grips[0],20,'upper hand'],
+        [drawnRig.grips[1],20,'lower hand'],[drawnRig.head,54,'maul head']];
+      for(const [center,span,label] of parts){
+        check(center,span,label);
+        if(negativeControl){
+          const {x,y}=probeCoordinates(drawnRig,center,span,-1,projection,canvas.width);
+          const left=Math.round(x)-2,top=Math.round(y)-2;
+          const saved=ctx.getImageData(left,top,5,5);
+          let rejected=false;
+          try{
+            ctx.clearRect(left,top,5,5);
+            try{check(center,span,label);}
+            catch(error){
+              if(error.message!=='Missing '+label+' during '+rig.phase)throw error;
+              rejected=true;
+            }
+          }finally{ctx.putImageData(saved,left,top);}
+          if(!rejected)throw Error('Missing negative control rejection for '+label);
+          check(center,span,label);
+        }
+      }
       phases.push(rig.phase);
       return rig.head;
     }
-    for(let i=0;i<6;i++)g.tick(.02,{block:true});
-    const start=sample();
-    g.command('attack');
-    const release=sample();
-    if(Math.hypot(start.x-release.x,start.y-release.y)>.01)throw Error('Maul snapped on release');
-    for(let i=1;i<=20;i++){
-      g.tick(.02,{});
-      if(i===3||i===6||i===Math.round(contact/.02)||i===20)sample();
-    }
-    if(!phases.includes('windup')||!phases.includes('contact')||!phases.includes('recovery'))
-      throw Error('Incomplete guarded attack '+phases.join(', '));
-    for(let n=0;n<30;n++)g.tick(.02,{});
-    const site=g.items.find(item=>item.act==='dig'),area=g.world.areas[site.ix];
-    g.s.ix=site.ix;
-    Object.assign(g.p,{x:area.x,y:area.y,yaw:MacarWorld.bearing(area,site)});
-    g.command('use');
-    for(let n=0;n<15;n++)g.tick(.01,{});
-    if(!g.timers.dig)throw Error('Dig failed to start');
-    const before=[sample(),sample(true)];
-    g.command('attack');
-    if(g.timers.dig||!g.timers.swing)throw Error('Attack failed to interrupt dig');
-    for(const quiet of [false,true]){
-      const a=before[Number(quiet)],b=sample(quiet);
-      if(Math.hypot(a.x-b.x,a.y-b.y)>.01)throw Error('Maul snapped out of dig');
-    }
-    for(let i=0;i<30;i++)g.tick(.02,{});
-    g.s.party[3].up=true;
-    g.command('power',3);
-    if(g.swingKind!=='rune')throw Error('Shield wall failed to start');
-    const rest=sample(true);
-    for(let i=0;i<8;i++)g.tick(.02,{});
-    const full=sample(),reduced=sample(true);
-    const travel=head=>Math.hypot(head.x-rest.x,head.y-rest.y);
-    if(travel(full)<35||travel(reduced)>6||!phases.includes('brace'))
-      throw Error('Rune brace motion mismatch');
-    g.dodge(1,0);
-    g.tick(.02);
-    const beforeSave=sample(true),original=g;
-    g=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(original.s)));
-    const resumed=sample(true);
-    if(g.swingKind!=='rune'||g.canDodge||!g.timers.evade||!g.timers.regen||
-        Math.hypot(resumed.x-beforeSave.x,resumed.y-beforeSave.y)>.01)
-      throw Error('Reload interrupted the rune brace or dodge');
-    for(let step=0;step<40;step++){
+    MacarMaul.draw=captureDraw;
+    try{
+      for(let i=0;i<6;i++)g.tick(.02,{block:true});
+      const start=sample(false,true);
+      g.command('attack');
+      const release=sample();
+      if(Math.hypot(start.x-release.x,start.y-release.y)>.01)throw Error('Maul snapped on release');
+      for(let i=1;i<=20;i++){
+        g.tick(.02,{});
+        if(i===3||i===6||i===Math.round(contact/.02)||i===20)sample();
+      }
+      if(!phases.includes('windup')||!phases.includes('contact')||!phases.includes('recovery'))
+        throw Error('Incomplete guarded attack '+phases.join(', '));
+      for(let n=0;n<30;n++)g.tick(.02,{});
+      const site=g.items.find(item=>item.act==='dig'),area=g.world.areas[site.ix];
+      g.s.ix=site.ix;
+      Object.assign(g.p,{x:area.x,y:area.y,yaw:MacarWorld.bearing(area,site)});
+      g.command('use');
+      for(let n=0;n<15;n++)g.tick(.01,{});
+      if(!g.timers.dig)throw Error('Dig failed to start');
+      const before=[sample(),sample(true)];
+      g.command('attack');
+      if(g.timers.dig||!g.timers.swing)throw Error('Attack failed to interrupt dig');
+      for(const quiet of [false,true]){
+        const a=before[Number(quiet)],b=sample(quiet);
+        if(Math.hypot(a.x-b.x,a.y-b.y)>.01)throw Error('Maul snapped out of dig');
+      }
+      for(let i=0;i<30;i++)g.tick(.02,{});
+      g.s.party[3].up=true;
+      g.command('power',3);
+      if(g.swingKind!=='rune')throw Error('Shield wall failed to start');
+      const rest=sample(true);
+      for(let i=0;i<8;i++)g.tick(.02,{});
+      const full=sample(),reduced=sample(true);
+      const travel=head=>Math.hypot(head.x-rest.x,head.y-rest.y);
+      if(travel(full)<35||travel(reduced)>6||!phases.includes('brace'))
+        throw Error('Rune brace motion mismatch');
+      g.dodge(1,0);
       g.tick(.02);
-      original.tick(.02);
-      if(['swing','regen','evade'].some(k=>g.timers[k]!==original.timers[k])||
-          g.p.stamina!==original.p.stamina||Math.hypot(g.p.x-original.p.x,g.p.y-original.p.y)>.001)
-        throw Error('Reload diverged during dodge recovery at step '+step);
-    }
-    return phases;
+      const beforeSave=sample(true),original=g;
+      g=new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(original.s)));
+      const resumed=sample(true);
+      if(g.swingKind!=='rune'||g.canDodge||!g.timers.evade||!g.timers.regen||
+          Math.hypot(resumed.x-beforeSave.x,resumed.y-beforeSave.y)>.01)
+        throw Error('Reload interrupted the rune brace or dodge');
+      for(let step=0;step<40;step++){
+        g.tick(.02);
+        original.tick(.02);
+        if(['swing','regen','evade'].some(k=>g.timers[k]!==original.timers[k])||
+            g.p.stamina!==original.p.stamina||Math.hypot(g.p.x-original.p.x,g.p.y-original.p.y)>.001)
+          throw Error('Reload diverged during dodge recovery at step '+step);
+      }
+      return phases;
+    }finally{MacarMaul.draw=draw;}
   });
   console.log('PASS '+vp+' restored rune brace and dodge recovery');
   console.log('PASS '+vp+' two-handed rune brace in both motion settings');
