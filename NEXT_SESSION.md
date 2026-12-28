@@ -1,3 +1,7 @@
+Unclaimed vaults · codex/vault-return-pin
+
+Open a seal and leave the treasure behind. From another room, use Map → Unclaimed vaults to mark the way back. VaultReturn checks the south exit to The Deep Seam, stale clicks, removal and looting on both layouts. Chromium checks covered touch and keyboard. On a phone, try leaving a vault near a return lift, reload, then follow the marker back and claim it.
+
 Blue seals · codex/seal-bearing
 
 Search a room with a hidden vault. The Map and Journal now show the distance and turn to its blue seal. Clear the room or lose pursuers to see the bearing. SealBearing checks that opening the passage retires the hint. On a phone, follow the bones from Broken Watch to Ruby Watch on VIII, search, then open and loot the vault.
