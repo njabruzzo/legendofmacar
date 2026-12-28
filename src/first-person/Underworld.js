@@ -3586,14 +3586,16 @@
       const x=m.x,y=m.y;
       let stepX=vx*k,stepY=vy*k;
       // A sight line can skim a square post while the pursuer's body cannot.
-      // Follow the near face until the shoulder clears the visible edge.
-      if(goal===p&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<pillarApproach){
+      // A last sighting can be just inside the edge after a sidestep.
+      // Follow that side of the post without consulting the hidden player.
+      if((goal===p||goal===m.last)&&!obstructed&&Math.min(Math.abs(vx),Math.abs(vy))<pillarApproach){
         for(const post of w.cell?.(x,y)?.posts||[]){
           const rx=x-post.x,ry=y-post.y,h=post.r+.35;
+          const edge=goal===p?post.r:post.r*.5;
           if(Math.abs(rx+stepX)>=h||Math.abs(ry+stepY)>=h)continue;
-          if(Math.abs(rx)>=h&&Math.abs(ry)>post.r&&ry*(p.y-post.y)>0){
+          if(Math.abs(rx)>=h&&Math.abs(ry)>edge&&ry*(goal.y-post.y)>0){
             stepX=0;stepY=Math.sign(ry)*strideLength;
-          }else if(Math.abs(ry)>=h&&Math.abs(rx)>post.r&&rx*(p.x-post.x)>0){
+          }else if(Math.abs(ry)>=h&&Math.abs(rx)>edge&&rx*(goal.x-post.x)>0){
             stepY=0;stepX=Math.sign(rx)*strideLength;
           }
           break;
