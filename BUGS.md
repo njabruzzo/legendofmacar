@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Forge charge recovery
+
+RoomMapFallback on codex/forge-map-recovery covers a malformed spentBraziers map. Preserve the damaged bytes using the existing recovery archive and prefer an intact slot before repairing a lone autosave. Missing maps and indexed arrays remain supported.
+
 ## Delayed dialog dismissal
 
 LateMapClose on codex/late-map-close reproduces a second Close clearing a newly raised Block after map dismissal. Ignore Close when no panel is active or the original button has been detached. Check keyboard and touch guard across a map-to-pack transition.
