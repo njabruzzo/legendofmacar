@@ -131,12 +131,15 @@ dialog.menu,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,
   left:env(safe-area-inset-left);right:env(safe-area-inset-right);
   width:min(550px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
 }
-dialog.map{width:min(670px,94vw)}
+dialog.map{
+  left:env(safe-area-inset-left);right:env(safe-area-inset-right);
+  width:min(670px,94vw - env(safe-area-inset-left) - env(safe-area-inset-right))
+}
 /* Keep the floor name and Close in reach when the survey opens partway down. */
 #modal.map{overflow-anchor:none}
-.map.locate{scroll-padding-top:54px}
-.map.locate .dismiss{position:sticky;z-index:3;top:0;right:0;width:44px;height:44px;margin:0 0 -44px auto;outline-offset:-4px}
-.map.locate .inner>small{padding-inline:44px}
+.map.locate{scroll-padding-top:80px}
+.map .dismiss{position:sticky;z-index:3;top:0;right:0;width:44px;height:44px;margin:0 0 -44px auto;outline-offset:-4px}
+.map .inner>small{padding-inline:44px}
 .map.locate h1{position:sticky;top:0;z-index:2;display:grid;align-items:center;min-height:46px;padding-inline:44px;margin-inline:-15px;font-size:clamp(18px,6vw,32px);background:#101b1e;box-shadow:24px 0 0 #101b1e,-24px 0 0 #101b1e;border-bottom:1px solid #826542}
 @media(max-width:359px){.map.locate h1{margin-inline:-6px}}
 @media (max-width:600px),(max-height:580px){
@@ -146,7 +149,7 @@ dialog.map{width:min(670px,94vw)}
   .pack .inner>small,.pack .ornament{display:none}
   .pack .inner h1{position:sticky;top:0;z-index:1;margin:0 -15px;display:grid;align-items:center;min-height:44px;padding:0 46px;font-size:21px;background:#101b1e;border-bottom:1px solid #826542}
 }
-dialog.camp,dialog.menu,dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
+dialog.map,dialog.camp,dialog.menu,dialog.shop,dialog.won,dialog.dead,dialog.reset,dialog.load,dialog.resetChanged,dialog.checkpointChanged{
   top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);
   max-height:min(89dvh,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)
 }

@@ -1,5 +1,9 @@
 # Current development state
 
+Map · codex/map-exit-insets
+
+Close stays visible while scrolling the survey, inside the phone’s safe area. Staged Chromium checks at all ten arrivals covered the room label, player marker and exit on 480×270 with 59 px side insets and a 34 px bottom inset. Verify on physical devices with a pinned room next.
+
 Camp · codex/camp-exit-reach
 
 Camp keeps the day, ration count and Close visible while scrolling on small screens and touch devices. In Chromium at 480×270 with side and bottom insets, Close and Rest both took taps at the bottom. Closing preserved the day and supplies. Verify long stories on a physical phone with enlarged text next.
