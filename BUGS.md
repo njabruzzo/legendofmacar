@@ -8,6 +8,10 @@ DistantPickVault on codex/pick-before-vault checks floor I room 13 from (69.035,
 
 RoomMapFallback on codex/forge-map-recovery covers a malformed spentBraziers map. Preserve the damaged bytes using the existing recovery archive and prefer an intact slot before repairing a lone autosave. Missing maps and indexed arrays remain supported.
 
+## Dragon breath counters
+
+DragonCounterText on codex/dragon-breath-counts checks daily use across two reloads on VIII and IX. Decimal text in the dragon record could hide the camp warning and allow another breath before dawn.
+
 ## Delayed dialog dismissal
 
 LateMapClose on codex/late-map-close reproduces a second Close clearing a newly raised Block after map dismissal. Ignore Close when no panel is active or the original button has been detached. Check keyboard and touch guard across a map-to-pack transition.

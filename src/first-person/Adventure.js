@@ -286,6 +286,12 @@
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
         normalizeRoleKey(group,boss);
+        // Camp reads the hoard even while the company is on another floor.
+        if(boss==='redDragon'){
+          const dragon=group.find(m=>m?.key===boss);
+          if(typeof dragon?.breathDay==='string')dragon.breathDay=savedCount(dragon.breathDay.trim());
+          if(typeof dragon?.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed.trim());
+        }
         // Whitespace carries no identity. Keep explicit null for unknown foes.
         for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
         // Resolve omitted identities before trusting a stale victory marker.
