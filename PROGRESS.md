@@ -1,5 +1,7 @@
 # Current development state
 
+MapDigGuard on codex/guarded-dig-map keeps progress and direction visible while West Rats is hostile. After the fight, check that Clear rubble or Unearth cache returns without spending a dig action. Pages 52209777451 deployed forge map recovery and independent aim tracking.
+
 MapVaultBearing on codex/map-open-vault checks the entrance seal before opening, after reload and after claiming its chest. The map shows a local bearing only while the vault is open and unclaimed. Check enlarged text on a phone.
 
 MapStairBearing on codex/stair-room-bearing adds distance and direction to the current room’s stair entry while keeping the seal requirement visible. Check both states on a narrow phone with enlarged text.
