@@ -1523,7 +1523,7 @@
     }
     return '';
   }
-  const rewardNames=new Map([['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
+  const rewardNames=new Map([['chest','Chest'],['ore','Seam'],['tooth','Altar'],['hammer','Relic'],['anvil','Relic']]);
   function mapView(){
     const {s,p,world,floor}=g;
     const locate=v=>100*(v/stride+.5),visited=new Set(floor.visited),here=v=>v>=0&&visited.has(v);

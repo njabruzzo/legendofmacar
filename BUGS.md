@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Chest bearings after a room search
+
+On codex/local-chest-bearing, ChestMap distinguishes ordinary chests from the room search. In Supply Niche, search the tools and check that the map still points to the chest until opened. In Sealed Treasury, clear the defenders before following the bearing.
+
 ## Looking above supplies
 
 On codex/ceiling-cask, CeilingCask covers the Deep Seam barrel with Talpor behind Macar and the tools in The Cave-In. Above 45 degrees the proximity shortcut yields to direct aim. Level Use and room-wide F still work. Check touch release after tilting up in both cameras on a phone.
