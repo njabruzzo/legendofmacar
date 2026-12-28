@@ -1259,7 +1259,8 @@
     const searched=inspect&&g.floor.searched.includes(s.ix);
     const glass=inspect&&!distantKin&&g.distantHourglass?.();
     const usedProp=!glass&&(spent||searched)&&g.area.props.find(prop=>
-      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop));
+      (spent&&prop.brazier||searched&&prop.name==='Barrel')&&g.canReachProp(prop)&&
+      (prop.name!=='Barrel'||!g.lookingOverCask?.(prop)));
     const fullRunes=inspect&&!spent&&s.focus===3&&g.brazierInReach?.();
     const supply=inspect&&!distantKin&&!usedProp&&!fullRunes&&g.distantSupply?.();
     const landmark=glass?'hourglass':inspect&&!distantKin&&!usedProp&&!fullRunes&&!supply&&(g.distantBones?.()?'remains':g.distantLandmark?.());
