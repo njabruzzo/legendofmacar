@@ -52,7 +52,11 @@ function compareCoverage(reference,candidate){
         if([row,next].some(r=>r.x!==x||r.y!==y||r.samples!==discSamples))
           throw new Error('Unmatched target: '+name+' '+profile+' '+i);
         for(const r of [row,next]){
-          if(r.contact>r.peak||r.peak>discSamples||r.total<r.peak||r.total>protocol.frames*r.peak)
+          // Contact is one sampled frame. A higher peak must occur on a
+          // different frame; all other frames can contribute at most peak.
+          const minTotal=r.peak+(r.contact<r.peak?r.contact:0);
+          const maxTotal=(protocol.frames-1)*r.peak+r.contact;
+          if(r.contact>r.peak||r.peak>discSamples||r.total<minTotal||r.total>maxTotal)
             throw new Error('Impossible coverage counts: '+name+' '+profile+' '+i);
         }
         for(const metric of metrics){

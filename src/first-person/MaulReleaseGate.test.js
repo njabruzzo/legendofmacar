@@ -46,3 +46,12 @@ rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].peak=79
 rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].contact=21;},/Impossible coverage counts/);
 rejectBoth(r=>{r.results['landscape-measured-inset'].profiles.reduced[0].total=2301;},/Impossible coverage counts/);
 console.log('Nine malformed matching evidence cases rejected');
+
+const insetRow=r=>r.results['landscape-measured-inset'].profiles.reduced[0];
+for(const total of [20,2300])rejectBoth(r=>{insetRow(r).total=total;},/Impossible coverage counts/);
+for(const [contact,peak,total] of [[10,20,30],[10,20,2290],[20,20,20],[20,20,2300],[0,20,20],[0,20,2280],[0,0,0]]){
+  const left=fixture(),right=fixture();
+  for(const report of [left,right])Object.assign(insetRow(report),{contact,peak,total});
+  assert.deepEqual(compareCoverage(left,right),{passed:true,comparisons:324,regressions:[]});
+}
+console.log('Contact-aware bounds: two impossible totals rejected; seven valid boundaries accepted');
