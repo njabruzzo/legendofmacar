@@ -201,7 +201,8 @@
       // Only whole scoops advance the cache. Keep unreadable records
       // closed to prevent duplicate rewards.
       if(floor.dig!=null){
-        const stage=typeof floor.dig==='object'?NaN:Number(floor.dig);
+        const blank=typeof floor.dig==='string'&&!floor.dig.trim();
+        const stage=blank||typeof floor.dig==='object'?NaN:Number(floor.dig);
         floor.dig=Number.isFinite(stage)?Math.max(0,Math.min(3,Math.floor(stage))):3;
       }
       if(n===5&&typeof floor.gallerySpent==='string')floor.gallerySpent=recoverFlag(floor.gallerySpent);

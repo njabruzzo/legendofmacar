@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Blank cache progress · codex/blank-cache-progress
+
+A whitespace-only excavation record was treated as zero and reopened the reward. CacheProgress keeps unreadable records closed while accepting explicit zero, legacy booleans and numeric text. Missing records still start untouched.
+
 ## Final strike storage failure
 
 On codex/victory-save-retry, VictorySave covers blocked storage at the seventh strike, a successful retry and changes in another tab. The ending now shows the save result above the story. Restore write access and retry before leaving. An unreadable or changed primary stays protected. On a phone, verify returning from a background tab updates the status and keeps the six-strike checkpoint intact.
