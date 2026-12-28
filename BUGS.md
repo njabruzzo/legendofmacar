@@ -2,7 +2,11 @@
 
 ## Directions while pursued
 
-On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Separately, a rat returning from West Cut can stick near (11.49, 29.87) for 60 seconds and restart pursuit. Check return steering through the nearer connecting room before changing movement.
+On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Search stays unavailable until combat ends.
+
+## Patrols returning around corners
+
+On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. Older saves with a stranded rat also need a reload check. Some adjacent-room starts still stall in isolated simulations. Reproduce those with normal movement before widening the fix.
 
 ## Chest bearings after a room search
 
