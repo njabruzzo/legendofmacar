@@ -713,7 +713,7 @@
     quad=finish=model=null;
     // Bake a local diffuse field once per room. Every surface samples the same
     // flame positions, including lamps outside the eight live specular slots.
-    const zones=new Map();
+    const zones=new Map(),firstFloor=g.s.n===1;
     function bake(batch){
       const a=areas[batch.ix],b=areas[batch.other];
       const key=b?a.ix+'-'+b.ix:a.ix;
@@ -722,6 +722,7 @@
         zones.set(key,lights.filter(l=>(l.x-x)**2+(l.y-y)**2<(b?7:10)**2));
       }
       const local=zones.get(key),v=batch.data;
+      const entrance=firstFloor&&a.ix===0&&!b;
       for(let i=0;i<v.length;i+=8){
         const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
         let amber=0,frost=0;
@@ -730,6 +731,22 @@
           if(d>=22)continue;
           const k=l.h*(1-d/22)/(1+.79*d);
           if(l.ice)frost+=k;else amber+=k;
+        }
+        // The gate torches rake across the slide. Let the cold light from
+        // the centre stone catch the broken edges above the floor.
+        if(entrance&&h<.72){
+          const u=Math.abs(x-a.x),north=a.y-y;
+          const falloff=Math.min(1,(.72-h)*4);
+          const spill=Math.max(0,1-((u-2.47)**2*.36+(north-3.25)**2*.13));
+          amber+=.32*spill*spill*falloff;
+          const seam=Math.max(0,1-(u*u*.15+(north-.45)**2*.5));
+          frost+=.20*seam*seam*falloff;
+          if(batch.key==='basalt'){
+            const facet=Math.min(1,Math.max(0,h*4))*falloff;
+            const lift=Math.max(0,1-Math.abs(north-1.1)*.66)*facet*Math.max(0,Math.min(1,4-u));
+            amber+=.38*lift;
+            frost+=.09*lift;
+          }
         }
         // Recesses at the foot and crown of a wall, cool overhead fill and
         // a warmer indirect bounce on the stone around each torch bracket.

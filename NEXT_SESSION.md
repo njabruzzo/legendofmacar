@@ -1,3 +1,7 @@
+Deep Seam entrance · codex/deep-seam-light
+
+Warm spill from the gate meets a cool reflection around the central inlay and the rockfall. Only low entrance vertex colors change. The ten-floor comparison found identical positions, UVs, assets, lamps and shadows. All 24 awakening orders passed. Compare the matched opening frames before grip work. Maul pose and original kin are unchanged. Keep #1450 held. Next review enemy contact outside the assigned orc work.
+
 The Bone Crown · codex/crown-landscape
 
 Compare both rewards and see that the decision lasts for the expedition before wearing or breaking the crown. Close leaves it for later. In short landscape the crown now sits beside the story. Both actions remain visible together at 320×240. CrownDecision checks dismissal, reopening, saved choice, XP and access to the tooth. Check a physical phone with browser controls visible.
