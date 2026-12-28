@@ -131,13 +131,31 @@
     else mesh.ray={x:eye.x,y:eye.y,z,dx,dy,dz,hit};
     return hit;
   }
+  // Material batches can occupy disjoint regions of a settled body.
+  // Compute each bound once, then union the padded boxes without rescanning vertices.
+  function cacheOpeningBodyParts(meshes,i,parts){
+    meshes.parts[i]=parts;
+    if(parts.length<=1){
+      meshes.bounds[i]=settledMeshBounds(parts);
+      return;
+    }
+    const boxes=parts.map(part=>settledMeshBounds([part]));
+    meshes.partBounds[i]=boxes;
+    if(boxes.some(box=>!box)){meshes.bounds[i]=null;return;}
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(const box of boxes)for(let axis=0;axis<3;axis++){
+      lo[axis]=Math.min(lo[axis],box.lo[axis]);
+      hi[axis]=Math.max(hi[axis],box.hi[axis]);
+    }
+    meshes.bounds[i]={lo,hi};
+  }
   function openingBodyDepth(body,time,eye,z,dx,dy,dz,anyDetail=false){
     const figures=root.MacarFigures;
     if(!body||!figures?.draw)return Infinity;
     let meshes=openingAimMeshes.get(body);
     if(!meshes||meshes.figures!==figures||meshes.draw!==figures.draw){
       // Renderer replacement invalidates both detail meshes and their ray depths.
-      meshes={figures,draw:figures.draw,parts:[],bounds:[],ray:null,depths:[]};
+      meshes={figures,draw:figures.draw,parts:[],bounds:[],partBounds:[],ray:null,depths:[]};
       openingAimMeshes.set(body,meshes);
     }
     // Share exact per-detail ray depths between selection and veto.
@@ -159,8 +177,7 @@
       if(!meshes.parts[1]){
         const rendered=figures.copySettledKin?.(body,body.z,time,body.yaw,false);
         if(rendered){
-          meshes.parts[1]=rendered;
-          meshes.bounds[1]=settledMeshBounds(rendered);
+          cacheOpeningBodyParts(meshes,1,rendered);
         }
       }
       if(meshes.parts[1])first=1;
@@ -175,13 +192,14 @@
           parts=figures.copySettledKin?.(body,body.z,time,body.yaw,i===0)||
             figures.draw({...body},body.z,time,true,body.yaw,i===0);
           if(!parts)return Infinity;
-          meshes.parts[i]=parts;
-          meshes.bounds[i]=settledMeshBounds(parts);
+          cacheOpeningBodyParts(meshes,i,parts);
         }
         nearest=Infinity;
         if(!missesSettledBounds(meshes.bounds[i],eye.x,eye.y,z,dx,dy,dz))
-          for(const part of parts)nearest=Math.min(nearest,
-            rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
+          for(let j=0;j<parts.length;j++){
+            if(missesSettledBounds(meshes.partBounds[i]?.[j],eye.x,eye.y,z,dx,dy,dz))continue;
+            nearest=Math.min(nearest,rayMeshDepth(parts[j].data,eye.x,eye.y,z,dx,dy,dz));
+          }
         meshes.depths[i]=nearest;
       }
       depth=anyDetail?Math.min(depth,nearest):Math.max(depth,nearest);

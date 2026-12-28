@@ -1402,3 +1402,39 @@ test('A rendered high-detail miss avoids a new low-detail mesh across turns',()=
     assert.deepEqual(details,[false]);
   }finally{figures.copySettledKin=copy;stone.kinRubbleBounds=bounds;}
 });
+
+test('Settled kin skips disjoint material batches without losing a later hit',()=>{
+  const {Expedition}=require('./Underworld');
+  const figures=globalThis.MacarFigures,draw=figures.draw;
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  let reads=0;
+  function triangle(x){
+    return new Float32Array([
+      x-.3,-1.6,.05,0,0,0,0,0,
+      x+.3,-1.6,.05,0,0,0,0,0,
+      x,-1.6,.65,0,0,0,0,0
+    ]);
+  }
+  const side=new Proxy(triangle(.9),{get(target,key){
+    if(key==='length')return target.length;
+    reads++;
+    return target[key];
+  }});
+  const body={origin:1,x:0,y:-1.8,z:0,burialYaw:0,size:1.54,dormant:true,ix:0,act:'pordoom'};
+  const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:0,pitch:.1},eyeZ:.1,
+    area:{props:[]},world:{clear:()=>true},items:[body],kinRemains:[body],time:0};
+  const aim=()=>Expedition.prototype.openingKinAim.call(g);
+  try{
+    figures.draw=()=>[{data:triangle(0)},{data:side}];
+    stone.kinRubbleBounds=()=>[];
+    assert.equal(aim(),body);
+    const first=reads;
+    assert(first>0,'bounds must read the material once');
+    g.p.yaw=.03;
+    assert.equal(aim(),body);
+    assert.equal(reads,first,'off-ray material triangles must not be read again');
+    g.p.yaw=.51;
+    assert.equal(aim(),body);
+    assert(reads>first,'a new sightline must still trace that material');
+  }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
+});
