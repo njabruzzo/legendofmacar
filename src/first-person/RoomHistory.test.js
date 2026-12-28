@@ -3,13 +3,16 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const boot=require('./PlayHarness');
 
-test('Decimal room ids cannot reopen a searched cache across two reloads',async()=>{
+for(const padded of [false,true])test('Decimal room ids cannot reopen a searched cache across two reloads, padded='+padded,async()=>{
   const id='legendofmacar.underworld.book1.v2';
   const {game}=await boot();
   game.floor.searched=['0'];
   game.floor.visited=[0,'0','01',1];
   game.floor.looted=['2',2];
   game.floor.cleared=['3',3];
+  if(padded)for(const field of ['searched','visited','looted','cleared']){
+    game.floor[field]=game.floor[field].map(id=>`\t ${id} \n`);
+  }
   const data=new Map([[id,JSON.stringify(game.s)]]);
   const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
   for(let i=0;i<2;i++){

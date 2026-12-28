@@ -254,7 +254,7 @@
         if(!Array.isArray(ids))continue;
         const seen=new Set();
         floor[field]=ids.flatMap(value=>{
-          const id=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+          const id=typeof value==='string'&&/^\d+$/.test(value.trim())?Number(value):value;
           if(!Number.isInteger(id)||id<0||id>=maps[n].length)return [value];
           if(seen.has(id))return [];
           seen.add(id);

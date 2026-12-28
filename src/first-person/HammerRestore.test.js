@@ -27,6 +27,7 @@ for(const worn of [true,false]){
     if(worn)s.gear=s.gear.filter(id=>id!==hammer);
     else g.command('equip','iron');
     s.found=s.found.filter(id=>id!==hammer);
+    if(worn)s.floors[8].looted=s.floors[8].looted.map(ix=>` 0${ix} \t`);
     const raw=JSON.stringify(s);
     const resumed=await bootPlay({localStorage:{
       getItem:key=>key==='legendofmacar.underworld.book1.v2'?raw:null,setItem(){}
