@@ -1627,7 +1627,11 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
+  let mapStartScroll=0;
   function locatePlayer(opening){
+    const reading=!opening&&(Math.abs(modal.scrollTop-mapStartScroll)>1||
+      modal.querySelector('details[open]')||(modal.contains(document.activeElement)&&
+      document.activeElement!==modal&&!document.activeElement.matches('.dismiss')));
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
     const player=modal.querySelector('.atlas .player');
@@ -1653,8 +1657,14 @@
       button.style.marginTop='0';
       button.style.transform='translate(-50%,'+(south?'0':'-100%')+')';
     }
-    // Preserve the reader's scroll position when rotating a phone or resizing.
-    if(!opening)return;
+    // Reframe an untouched survey on rotation. Leave a reader's scroll,
+    // expanded lists and keyboard navigation alone.
+    if(reading)return;
+    if(!opening){
+      modal.classList.remove('locate');
+      modal.scrollTop=0;
+    }
+    mapStartScroll=modal.scrollTop;
     // Keep the full survey heading when the player and the room name already fit.
     const top=modal.getBoundingClientRect().top+modal.clientTop,bottom=top+modal.clientHeight;
     if(room.getBoundingClientRect().bottom<=bottom&&marker.bottom<=bottom)return;
@@ -1664,6 +1674,7 @@
     const label=room.getBoundingClientRect(),arrow=player.getBoundingClientRect();
     const middle=(Math.min(label.top,arrow.top)+Math.max(label.bottom,arrow.bottom))/2;
     modal.scrollTop=middle-(top+bottom+modal.querySelector('h1').offsetHeight)/2;
+    mapStartScroll=modal.scrollTop;
   }
 
   function aimedRune(){
