@@ -1419,9 +1419,9 @@
     const west=matches.every(r=>r.x>=room.x),east=matches.every(r=>r.x<=room.x);
     return room.name+' · '+(west?'West':east?'East':'Central');
   }
-  function routeHint(ix){
+  function routeHint(ix,path){
     if(ix==null||ix===g.s.ix)return '';
-    const path=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
+    path??=MacarWorld.roomRoute(g.rooms,g.s.ix,ix);
     if(!path)return '';
     const direction=cardinal[g.rooms[g.s.ix].exits.indexOf(path[1])].toLowerCase();
     const count=path.length-1;
@@ -1552,10 +1552,15 @@
     const supplies=[],routes=[];
     // The live altar exposes a tooth only after any crown choice.
     const reward=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&rewardNames.has(item.act));
+    const defenders=ix=>floor.foes[ix]?.some(m=>m.hp>0)??g.hostile(g.rooms[ix]);
+    const fleeing=s.combat&&!defenders(s.ix)&&!g.hostile(g.room)&&
+      g.mobs.some(m=>m.hp>0&&m.mode==='chase'&&m.ix!==s.ix);
+    const warning=fleeing?'Lose your pursuers first':'Clear the hall first';
     let rewardNote='';
     if(reward){
       const guarded=g.interactionGuarded(reward.act,reward.ix);
-      rewardNote=guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
+      rewardNote=fleeing?rewardNames.get(reward.act)+' · '+warning:
+        guarded?rewardNames.get(reward.act)+' guarded · Clear the hall':
         attr(reward.label)+localBearing(reward);
     }
     for(const a of visible){
@@ -1572,7 +1577,7 @@
         if(a.secret&&floor.open[a.ix])rooms+='<circle cx="'+locate(a.secret.x)+'" cy="'+locate(a.secret.y)+'" r="5" fill="#62e7ce"/>';
       }
       const guided=a.ix===g.guide?.ix;
-      const danger=known&&(floor.foes[a.ix]?.some(m=>m.hp>0)??g.hostile(r));
+      const danger=known&&defenders(a.ix);
       const marker=(guided?'◆ ':'')+(danger?'⚠ ':'');
       const name=known||guided?mapName(a.ix):'?';
       // A room search reveals the wall, never the vault contents.
@@ -1601,7 +1606,7 @@
         if(a.ix!==s.ix){
           const path=MacarWorld.roomRoute(g.rooms,s.ix,a.ix);
           const hops=path?path.length-1:Infinity;
-          const distance=path?' · '+hops+(hops===1?' passage':' passages'):'';
+          const distance=path?' · '+(s.combat?routeHint(a.ix,path):hops+(hops===1?' passage':' passages')):'';
           supplies.push({hops,html:offer('mapSupplyPin',description+' · '+site+distance)});
         }else{
           // The compass pin clears on entry. Point to the nearest barrel or tool pile
@@ -1622,24 +1627,25 @@
     // The mound is independent of the room's one supply search.
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
     const digLabel=dig&&(dig.ix===s.ix&&g.interactionGuarded('dig')?
-      'Dig '+dig.stage+'/3 · Clear the hall first':dig.label+' · '+dig.stage+'/3');
+      'Dig '+dig.stage+'/3 · '+warning:dig.label+' · '+dig.stage+'/3');
     const directions=routeHint(floor.pin);
     const player='<path class="player" transform="translate('+locate(p.x)+' '+locate(p.y)+') rotate('+p.yaw*180/Math.PI+')" d="M0 -12 L8 8 L0 4 L-8 8Z" stroke="#002224" stroke-width="2" fill="#7cfff3"/>';
     return '<p class="sub">'+cardinal[s.dir]+' &nbsp; · &nbsp; '+explored+' / '+g.rooms.length+' explored &nbsp; · &nbsp; '+s.steps+' paces</p>'+
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(digLabel)+localBearing(dig)+'</p>':'')+
-      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · Clear the hall first':vault.label)+localBearing(vault)+'</p>':'')+
+      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · '+warning:vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
       (routes.length?'<details class="routes"><summary class="choice">Lifts and stairs · '+routes.length+'</summary>'+
         routes.join('')+'</details>':'')+
       (supplies.length?'<details class="supplies"><summary class="choice">Unsearched supplies · '+supplies.length+'</summary>'+
-        '<p class="sub">One search per room. Mark a room to follow the compass.</p>'+
+        '<p class="sub">One search per room.'+(s.combat?'':' Mark a room to follow the compass.')+'</p>'+
         supplies.sort((a,b)=>a.hops-b.hops).map(row=>row.html).join('')+'</details>':'')+
       (coarse?'<details class="destinations"><summary class="choice">Choose from room list</summary>'+choices+'</details>':'')+
-      (floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
+      (s.combat?'<p class="sub">Compass hidden in combat. Mark a room and reopen the map for directions.</p>':
+        floor.pin!=null?'<p class="sub">Select the marked room or your room to track the quest again.</p>':
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 

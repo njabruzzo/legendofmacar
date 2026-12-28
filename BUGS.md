@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Directions while pursued
+
+On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Separately, a rat returning from West Cut can stick near (11.49, 29.87) for 60 seconds and restart pursuit. Check return steering through the nearer connecting room before changing movement.
+
 ## Chest bearings after a room search
 
 On codex/local-chest-bearing, ChestMap distinguishes ordinary chests from the room search. In Supply Niche, search the tools and check that the map still points to the chest until opened. In Sealed Treasury, clear the defenders before following the bearing.
