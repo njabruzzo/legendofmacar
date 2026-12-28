@@ -1433,24 +1433,50 @@ async function checkBossSteering(p,fire){
   console.log('PASS native steering with side insets against '+(fire?'Fire giant':'Undying King'));
 }
 
-// At 320 × 568 the resting knob crosses the forward fingers 280 ms into a
-// swing. Probe the live stacking order without replacing the game's canvas.
+// Find a painted near-rim overlap during a real authored swing, rather than
+// assuming a particular grip centre intersects the knob at exactly 280 ms.
+// Render only into scratch canvases; the live game's layers stay intact.
 async function checkPortraitStickLayers(p){
-  await p.evaluate(()=>{
+  const witness=await p.evaluate(()=>{
     const stick=document.querySelector('#stick'),knob=stick.querySelector('span');
     const maul=document.querySelector('#maul'),scene=document.querySelector('#scene');
     const pad=knob.getBoundingClientRect(),box=maul.getBoundingClientRect();
-    const rig=MacarMaul.pose({remaining:MacarMaul.timing.duration-.28});
     const x=pad.left+pad.width/2,y=pad.top+pad.height/2;
-    const dx=box.left+rig.grips[0].x*box.width/maul.width-x;
-    const dy=box.top+rig.grips[0].y*box.height/maul.height-y;
     const border=parseFloat(getComputedStyle(knob).borderTopWidth);
     const radius=(pad.width-border)/2;
-    const distance=Math.hypot(dx,dy);
-    if(!(border>0&&Math.abs(distance-radius)<4))
-      throw Error('Missing portrait knob and finger crossing');
-    // Sample just inside the rim to avoid rounding off the circular hit area.
-    const t=(radius-1)/distance;
+    if(!(border>0&&radius>3&&pad.height>0&&box.width>0&&box.height>0&&maul.width>0&&maul.height>0))
+      throw Error('Missing portrait knob or weapon canvas geometry');
+    const frame=document.createElement('canvas');
+    frame.width=maul.width;frame.height=maul.height;
+    const sample=document.createElement('canvas');
+    sample.width=Math.ceil(pad.width);sample.height=Math.ceil(pad.height);
+    const ink=sample.getContext('2d',{willReadFrequently:true});
+    if(!ink)throw Error('Missing portrait overlap sample context');
+    const sx=maul.width/box.width,sy=maul.height/box.height;
+    const duration=MacarMaul.timing.duration;
+    // Start with the historical witness, then cover the complete swing.
+    const times=[280,...Array.from({length:Math.floor(duration*1000/5)+1},(_,i)=>5*i)];
+    let hit;
+    for(const ms of times){
+      if(!MacarMaul.draw(frame,MacarMaul.pose({remaining:Math.max(0,duration-ms/1000)})))
+        throw Error('Unable to paint portrait overlap witness');
+      ink.clearRect(0,0,sample.width,sample.height);
+      ink.drawImage(frame,(pad.left-box.left)*sx,(pad.top-box.top)*sy,
+        pad.width*sx,pad.height*sy,0,0,sample.width,sample.height);
+      const pixels=ink.getImageData(0,0,sample.width,sample.height).data;
+      for(let row=0;row<sample.height&&!hit;row++)for(let col=0;col<sample.width;col++){
+        const px=pad.left+(col+.5)*pad.width/sample.width;
+        const py=pad.top+(row+.5)*pad.height/sample.height;
+        const distance=Math.hypot(px-x,py-y);
+        const alpha=pixels[4*(row*sample.width+col)+3];
+        // Require real opaque weapon-layer ink just inside the rounded rim.
+        if(distance>=radius-3&&distance<=radius-1&&alpha>=128){
+          hit={x:px,y:py,ms,alpha};break;
+        }
+      }
+      if(hit)break;
+    }
+    if(!hit)throw Error('Missing painted portrait knob and maul crossing');
     // These three painted layers normally pass pointer events through.
     const layers=[maul,knob,scene],saved=layers.map(el=>el.style.pointerEvents);
     const original=stick.className;
@@ -1458,7 +1484,7 @@ async function checkPortraitStickLayers(p){
       for(const el of layers)el.style.pointerEvents='auto';
       for(const mode of ['','active','sneak']){
         stick.className=mode;
-        const hits=document.elementsFromPoint(x+dx*t,y+dy*t).filter(el=>layers.includes(el));
+        const hits=document.elementsFromPoint(hit.x,hit.y).filter(el=>layers.includes(el));
         const expected=mode?[knob,maul,scene]:[maul,knob,scene];
         if(expected.some((el,i)=>el!==hits[i]))
           throw Error('Unexpected '+(mode||'resting')+' joystick order '+hits.map(el=>el.id||el.tagName));
@@ -1467,8 +1493,9 @@ async function checkPortraitStickLayers(p){
       stick.className=original;
       layers.forEach((el,i)=>{el.style.pointerEvents=saved[i];});
     }
+    return hit;
   });
-  console.log('PASS portrait maul clears the resting knob and preserves active and sneak feedback');
+  console.log('PASS portrait maul clears the resting knob and preserves active and sneak feedback',JSON.stringify(witness));
 }
 
 async function checkPartyStick(p,vp){
