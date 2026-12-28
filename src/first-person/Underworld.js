@@ -1942,7 +1942,7 @@
             this.aimedDistantProp(tools,6)&&this.aimedAtPickEdge(tools))return 'tools';
       }
       if(props.some(b=>b.name==='Barrel'&&this.aimedDistantProp(b)))return 'supplies';
-      return (this.room.action==='chest'||this.room.action==='door'||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
+      return (this.room.action==='chest'||this.room.action==='door'||this.area.trap||altarPickups.has(this.room.action))&&this.farAltarCask()?'supplies':null;
     }
     sightsCandle(o){
       // The branches spread wider than the stand's collision radius.
@@ -2199,7 +2199,7 @@
       }
       // Preserve level Use for plates and seals beside or behind Macar.
       const aimedBeyondReach=()=>p.pitch<-.02&&this.area.props.some(b=>b.name==='Barrel'?
-        this.aimedDistantProp(b)&&this.aimedAtCask(b,error(b)):distantBowl(b));
+        this.aimedDistantProp(b,best.act==='trap'?6:4)&&this.aimedAtCask(b,error(b)):distantBowl(b));
       const drawTarget=bowl=>({...bowl,ix,act:'brazier',label:'Draw one rune'});
       if(lateral&&!questFallback&&best.act!=='panel'){
         // A deliberate look at a fire or bones in a cleared room should

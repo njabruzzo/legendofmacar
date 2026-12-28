@@ -1,3 +1,7 @@
+Widow’s Walk · codex/plate-barrel
+
+On Floor I, stand just north of the steam plate and aim down at the far barrel. Use should leave the plate armed and Macar unharmed. Turn back to disarm it. RearPlateReach covers fresh and searched supplies on both control layouts. Check the transition on a phone while walking toward the barrel.
+
 Ruby room barrels · codex/ruby-barrel
 
 In Ruby Court on IV, stand just ahead of the ruby and look down at the far barrel. Move closer to search supplies, or use Search room. Turn back to summon the guard. RubyBarrel covers all ten floors with keyboard and touch inputs. Check a phone in Behind Macar view where the ruby still fills the foreground.
