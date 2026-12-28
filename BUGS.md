@@ -1,5 +1,17 @@
 # Defects and investigations
 
+## Directions while pursued
+
+On codex/pursuit-map-guidance, PursuitMap covers first exits in Supplies while combat hides the compass. Flee Rat Run south to Supply Niche and compare the chest warning with the guarded Sealed Treasury. Search stays unavailable until combat ends.
+
+## Patrols returning around corners
+
+On codex/west-cut-return, ReturnPassage follows the Rat Run patrol through Supply Niche to West Cut. Wait for pursuit to end, then walk back and search once without restarting combat. A second check keeps skeletons from reversing into the entrance floor’s paired barrels. Older saves with a stranded rat also need a reload check. Some adjacent-room starts still stall in isolated simulations. Reproduce those with normal movement before widening the fix.
+
+## Chest bearings after a room search
+
+On codex/local-chest-bearing, ChestMap distinguishes ordinary chests from the room search. In Supply Niche, search the tools and check that the map still points to the chest until opened. In Sealed Treasury, clear the defenders before following the bearing.
+
 ## Looking above supplies
 
 On codex/ceiling-cask, CeilingCask covers the Deep Seam barrel with Talpor behind Macar and the tools in The Cave-In. Above 45 degrees the proximity shortcut yields to direct aim. Level Use and room-wide F still work. Check touch release after tilting up in both cameras on a phone.

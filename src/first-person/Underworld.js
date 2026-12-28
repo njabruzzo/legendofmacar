@@ -303,7 +303,8 @@
         bounds=settledMeshBounds(rock.meshes);
         openingRockMeshBounds.set(rock.meshes,bounds);
       }
-      if(missesSettledBounds(bounds,eye.x,eye.y,z,dx,dy,dz))continue;
+      // A padded mesh box beyond a confirmed nearer rock cannot improve the hit.
+      if(missesSettledBounds(bounds,eye.x,eye.y,z,dx,dy,dz,depth))continue;
       for(const part of rock.meshes)depth=Math.min(depth,rayMeshDepth(part.data,eye.x,eye.y,z,dx,dy,dz));
     }
     return depth;
@@ -895,6 +896,25 @@
       }
     }
     return null;
+  }
+  function returnWaypoint(world,m,home){
+    const room=world.cell?.(m.x,m.y);
+    if(!room?.exits||room===home)return home;
+    if(room.exits.includes(m.ix)){
+      // Turn toward the centre only when approaching from the side and
+      // entirely outside the doorway. Leave room for escorts to pass.
+      const dx=Math.abs(m.x-room.x),dy=Math.abs(m.y-room.y);
+      const lateral=room.x===home.x?dx:dy;
+      const along=room.x===home.x?dy:dx;
+      return lateral>Math.max(along,gap+.35)?room:home;
+    }
+    // A pursuit can round a corner. On tied routes prefer the nearer passage.
+    let via;
+    for(const ix of room.exits){
+      const next=world.areas[ix];
+      if(next?.exits?.includes(m.ix)&&(!via||dist(m,next)<dist(m,via)))via=next;
+    }
+    return via||home;
   }
   class Expedition extends Game{
     constructor(book,state,rng){
@@ -3969,7 +3989,7 @@
           // Re-evaluating the route on the way out can reverse every step.
           if(!m.crossedHall){
             if(dist(m,home)<=home.size*.53||dist(m,goal)<=2)m.crossedHall=true;
-            else goal=home;
+            else goal=returnWaypoint(w,m,home);
           }
         }else goal={x:m.sx+Math.sin(t*.68+m.phase)*.71,y:m.sy+Math.cos(t*.47+m.phase)*.87};
         velocity=m.mode==='return'?1.55:.44;

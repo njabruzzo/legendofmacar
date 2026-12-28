@@ -1505,3 +1505,44 @@ test('Settled kin mesh scans read each immutable stream length only once per pas
     assert(lengthReads<=8,'mesh length must not be reread per vertex or triangle');
   }finally{figures.draw=draw;stone.kinRubbleBounds=bounds;}
 });
+
+test('Settled rubble behind a nearer hit avoids redundant triangle reads',()=>{
+  const {Expedition}=require('./Underworld');
+  const stone=globalThis.MacarStone,bounds=stone.kinRubbleBounds;
+  function triangle(y,w){
+    return new Float32Array([
+      -w,y,.05,0,0,0,0,0,w,y,.05,0,0,0,0,0,0,y,.65,0,0,0,0,0
+    ]);
+  }
+  try{
+    for(const reverse of [false,true]){
+      let reads=0;
+      const data=new Proxy(triangle(-2.3,1.5),{get(target,key){
+        if(key!=='length')reads++;
+        return target[key];
+      }});
+      // Wide conservative spheres overlap, so only the settled mesh bounds
+      // can reject the distant rock after the nearer triangle is confirmed.
+      const rocks=[
+        {p:{x:0,y:-1.6},z:.3,r2:4,meshes:[{data:triangle(-1.6,.3)}]},
+        {p:{x:0,y:-2.3},z:.3,r2:4,meshes:[{data}]}
+      ];
+      if(reverse)rocks.reverse();
+      stone.kinRubbleBounds=()=>rocks;
+      const g={s:{n:1,ix:0},p:{x:0,y:0,yaw:.25,pitch:.1},eyeZ:.1,
+        area:{props:[]},world:{clear:()=>true},items:[],kinRemains:[],time:0};
+      const aim=()=>Expedition.prototype.openingKinAim.call(g);
+      assert.equal(typeof aim(),'symbol');
+      assert(reads>0,'initial miss of the near triangle must trace the far rock');
+      g.p.yaw=0;
+      const first=reads;
+      assert.equal(typeof aim(),'symbol');
+      if(!reverse)assert.equal(reads,first,'far rock must not be traced behind the confirmed near hit');
+      else assert(reads>first,'far rock may be visited first');
+      const second=reads;
+      g.p.yaw=.25;
+      assert.equal(typeof aim(),'symbol');
+      assert(reads>second,'turning past the near rock must still trace the far rock');
+    }
+  }finally{stone.kinRubbleBounds=bounds;}
+});
