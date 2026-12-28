@@ -1,3 +1,7 @@
+Ruby room barrels · codex/ruby-barrel
+
+In Ruby Court on IV, stand just ahead of the ruby and look down at the far barrel. Move closer to search supplies, or use Search room. Turn back to summon the guard. RubyBarrel covers all ten floors with keyboard and touch inputs. Check a phone in Behind Macar view where the ruby still fills the foreground.
+
 Strongroom barrels · codex/strongroom-barrel
 
 On III, look down at the small barrel from across the Strongroom. Move closer to search it, or use Search room. A spent barrel still tells you the room was searched. StrongroomBarrel covers misses, level shortcuts and deliberate chest use. On a phone, check the prompt while walking past the four-metre mark in both camera views.
