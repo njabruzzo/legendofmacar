@@ -704,8 +704,8 @@
     if(!t)return;
     const die=(fx.die?'<span class="d20">'+svg('die')+'<b>'+fx.die+'</b></span>' :'');
     const markup=text=>die+'<span>'+attr(text)+'</span>';
-    const chasedLift=useNotice==='guarded'&&fleeingPatrol()&&g.nearby()?.act==='return';
-    el.innerHTML=markup(chasedLift?'Lose your pursuers first.':t);
+    const chased=useNotice==='guarded'&&fleeingPatrol()&&['return','dig'].includes(g.nearby()?.act);
+    el.innerHTML=markup(chased?'Lose your pursuers first.':t);
     // The ogress rescue also emits dig effects while a boulder is being cleared.
     if(coarse&&fx.dig&&g.clearingRock==null&&t===g.message)el.className='dig-report';
     if(coarse&&(fx.sealOpened||fx.vaultLoot)&&t===g.message){
@@ -1441,10 +1441,13 @@
     const act=candle||kind==='supplies'?null:kind||(open?'vault':'panel');
     const guarded=known&&act&&g.interactionGuarded?.(act,ix);
     const warning=here?'Clear the hall first.':'When you arrive, clear the hall first.';
+    // In the named room, match the next Use prompt instead of sending players back to the map.
+    const mound=here&&kind==='dig'&&!guarded&&g.items.find(item=>item.ix===ix&&item.act==='dig');
     const name=attr(mapName(ix));
     const hint=kind==='bronze'?'Pry the bronze tooth from the stone jaws. Noz pays 50 gold for it.':
       kind==='noz'?'Find Noz at camp and sell him the bronze tooth for 50 gold.':
       kind==='ore'?'Look for starmetal in the south wall. Choose “Mine the seam” to free it.':
+      mound?'<span class="dig-hint">The mound of loose earth'+localBearing(mound)+'<br>Step '+(mound.stage+1)+'/3 · '+attr(mound.label)+'</span>':
       kind==='dig'?'Find the mound of loose earth and dig until the cache breaks open.':
       kind==='supplies'?(g.world.areas[ix].tools?'Search the tools by the east wall.':'Search the barrels for supplies.'):
       candle?'Draw one rune from either brazier when you have room. The two flames share a charge.':

@@ -1,5 +1,9 @@
 # Current development state
 
+Crystal directions · codex/crystal-last-steps
+
+Sound a crystal in the cache room for the distance, bearing and next digging step. The map counts finished digs. A pursuit from another hall now explains why Use cannot dig. XornCache covers mining at Vein Cut, Xorn West through reload, and a single reward on Floor VII. Check that the clue and Leave are readable on a physical phone next.
+
 Buried cache · codex/crystal-mound
 
 After a crystal points to loose earth, open the map in the named room to see the direction before digging. The initial hint lasts for the session. Partial digs retain their saved progress. CrystalMound follows the West Rats clue through three digs and checks the reward leaves the room search available. Try the route on a physical phone next.
