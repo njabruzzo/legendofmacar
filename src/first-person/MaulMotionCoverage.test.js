@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {targetAlpha,targetCoverage}=require('../../tools/maul-motion-review');
+const {targetAlpha,targetCoverage,combatPlacement,combatCoverageViews}=require('../../tools/maul-motion-review');
 const data=new Uint8ClampedArray(7*7*4),image={data,width:7,height:7};
 const alpha=(x,y,a)=>{data[(y*7+x)*4+3]=a;};
 alpha(3,3,255);alpha(4,3,128);alpha(2,3,127);alpha(0,0,255);
@@ -27,3 +27,30 @@ for(const view of Object.values(evidence.results))for(const rows of Object.value
 }
 assert.equal(state.remaining,0);
 console.log('Alpha threshold, clipping and 690 deterministic coverage frames passed');
+
+const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const landscape=combatPlacement(480,270);
+[61.8,3.634,356.4,267.3].forEach((n,i)=>near(landscape[i],n));
+[61.8,2.7,356.4,267.3].forEach((n,i)=>near(combatPlacement(480,270,24)[i],n));
+assert.deepEqual(combatPlacement(320,568),[-80,268,400,300]);
+assert.throws(()=>combatPlacement(480,270,-1),RangeError);
+const combatViews=combatCoverageViews();
+assert.equal(combatViews.length,3);
+assert.equal(combatViews[1].source.safeBottom,24);
+assert.equal(combatViews[0].source.kind,'css-derived');
+// Exercise measured-placement forwarding separately, without claiming the
+// rectangle below is an actual browser measurement.
+let drawnRect;
+const fixture={name:'fixture',width:32,height:48,placement:[-2,4,20,15],
+  source:{kind:'test-fixture'}};
+function fixtureCanvas(width,height){
+  return {getContext:()=>({clearRect(){},drawImage(hand,...rect){drawnRect=rect;},
+    getImageData(){return {data:new Uint8ClampedArray(width*height*4),width,height};}})};
+}
+const measured=targetCoverage(fixtureCanvas,api,[fixture]).results.fixture;
+assert.deepEqual(drawnRect,fixture.placement);
+assert.deepEqual(measured.placement,fixture.placement);
+assert.deepEqual(measured.source,fixture.source);
+assert.equal(measured.profiles.steering.length,9);
+assert.throws(()=>targetCoverage(fixtureCanvas,api,[{...fixture,placement:[0,0,0,1]}]),RangeError);
+console.log('Combat CSS rectangles, safe area and supplied placement coverage passed');
