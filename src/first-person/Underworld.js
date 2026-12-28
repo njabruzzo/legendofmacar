@@ -2046,9 +2046,6 @@
       const canDraw=Number.isInteger(focus)&&focus>=0&&focus<3;
       const distantBowl=b=>b.brazier&&canDraw&&this.floor.spentBraziers?.[ix]!==true&&
         this.aimedDistantProp(b)&&this.aimedAtBowl(b,error(b));
-      // A chest within arm's reach should wait while Macar sights a charged bowl.
-      if(best?.act==='chest'&&diff>=.15&&p.pitch<-.02&&this.area.props.some(distantBowl)&&
-          !this.interactionGuarded('chest')&&!this.approach())return null;
       // Only a downward look at the visible pick should defer a shortcut.
       // Searching the room removes its card and restores normal proximity use.
       const aimedDistantPick=()=>{
@@ -2056,6 +2053,12 @@
         return tools&&p.pitch<-.02&&this.distantSupply()==='tools'&&
           this.sightsStone(tools,error(tools),0,.96);
       };
+      // The pick can line up beyond a nearby chest. Keep the chest
+      // selectable on its lid, but let a look above it reach the tools.
+      if(best?.act==='chest'&&p.pitch<-.02&&
+          (diff>=.15&&this.area.props.some(distantBowl)||
+           aimedDistantPick()&&!this.aimedAtSolid(best,diff,.676,1))&&
+          !this.interactionGuarded('chest')&&!this.approach())return null;
       // Include the outer rubble and the exposed lid at every dig stage.
       if(best?.act==='dig'&&diff>=.15&&(aimedDistantCrystal()||aimedDistantPick())&&
           !this.interactionGuarded('dig')&&!this.approach()&&!this.aimedAtSolid(best,diff,1.01,.51))return null;
