@@ -23,6 +23,14 @@ for(const [floor,ix,side,x,y] of cases){
     assert(dist(g.p,plate)>.68&&dist(g.p,plate)<.96);
     g.s.focus=3;
     assert.equal(g.nearby().act,'trap');
+    // A deliberate look into the coals should never disarm a rear plate.
+    g.p.pitch=Math.atan2(g.area.z+1.34-g.eyeZ,dist(g.p,bowl));
+    assert.ok(g.aimedAtBowl(bowl,0,1.18));
+    assert.equal(g.nearby(),null);
+    g.command('use');
+    assert.equal(g.message,'Runes full.');
+    assert.ok(!g.floor.traps[ix]);
+    g.p.pitch=0;
     g.s.focus=1;
     g.p.yaw+=.2;
     assert.equal(g.nearby().act,'trap');
