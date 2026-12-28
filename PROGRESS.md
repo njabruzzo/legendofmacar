@@ -1,5 +1,9 @@
 # Current development state
 
+Supply map · codex/supply-distances
+
+SupplyMap covers passage counts and local bearings after a pin clears. Walk to a marked room, turn toward the nearest barrel or tools and check the one shared search on a phone.
+
 Dragon Lair · codex/distant-anvil-cask
 
 DragonCaskAim checks the barrel at 4.28 m. Looking down at the barrel no longer claims the Holy Anvil beside Macar. Turn toward the relic to collect it.
