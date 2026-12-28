@@ -178,6 +178,14 @@
     let first=0;
     if(!anyDetail&&!meshes.parts[0]){
       if(!meshes.parts[1]){
+        // A rendered high-detail bounds miss proves dual-detail selection
+        // false without copying its full stream or constructing the low mesh.
+        if(meshes.depths[1]===Infinity)return Infinity;
+        const bounds=figures.settledKinBounds?.(body,body.z,time,body.yaw,false);
+        if(missesSettledBounds(bounds,eye.x,eye.y,z,dx,dy,dz)){
+          meshes.depths[1]=Infinity;
+          return Infinity;
+        }
         const rendered=figures.copySettledKin?.(body,body.z,time,body.yaw,false);
         if(rendered){
           cacheOpeningBodyParts(meshes,1,rendered);
