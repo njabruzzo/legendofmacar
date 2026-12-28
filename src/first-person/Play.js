@@ -1607,6 +1607,7 @@
       labels+=button('pin',marker+name+arrow,description,'maplabel'+(a.ix===s.ix?' current':''),a.ix)
         .replace('<button ','<button style="top:'+(y-y0)/rows+'%;left:'+(x-x0)/cols+'%;width:'+92/cols+'%;'+offset+'" ');
     }
+    const vault=here(s.ix)&&g.items.find(item=>item.ix===s.ix&&item.act==='vault');
     // The mound is independent of the room's one supply search.
     const dig=g.items.find(item=>item.act==='dig'&&item.stage>0&&here(item.ix));
     const directions=routeHint(floor.pin);
@@ -1615,6 +1616,7 @@
       (rewardNote?'<p class="sub">'+rewardNote+'</p>':'')+
       (directions?line('◆ '+attr(mapName(floor.pin)),directions):'')+
       (dig?'<p class="sub">'+attr(mapName(dig.ix))+' · '+attr(dig.label)+' · '+dig.stage+'/3'+localBearing(dig)+'</p>':'')+
+      (vault?'<p class="sub">'+attr(g.interactionGuarded('vault')?'Vault · Clear the hall first':vault.label)+localBearing(vault)+'</p>':'')+
       (wallHere?line('Draught · '+wallHere,'Look for a blue seal'):
         hasDraught?'<p class="sub">Arrows beside room names point to walls where you felt a draught.</p>':'')+
       '<div class="atlas" style="aspect-ratio:'+cols+'/'+rows+';width:'+atlasWidth+'"><svg viewBox="'+x0+' '+y0+' '+100*cols+' '+100*rows+'">'+halls+rooms+player+'</svg>'+labels+'</div>'+
