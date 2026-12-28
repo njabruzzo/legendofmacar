@@ -1,5 +1,9 @@
 # Defects and investigations
 
+## Keyboard navigation on the survey map
+
+On codex/map-focus-rotation, the Floor II browser check tabs through all three lists at 150% text, rotates each time, opens the lists and scrolls away. Rotation keeps keyboard focus in view until the reader scrolls. Check the same sequence with an external keyboard on a phone.
+
 ## Dragon breath history on older checkpoints
 
 DragonCounterText on codex/dragon-identity-recovery covers the camp warning on VIII and the daily limit on IX. Check missing and blank identities and a dead dragon preceding the living one. Leave explicit unknown identities alone and allow a fresh breath after dawn.

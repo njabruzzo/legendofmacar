@@ -1631,7 +1631,16 @@
         '<p class="sub">Choose a room to mark it on the compass. Select your room to track the quest again.</p>');
   }
 
-  let mapStartScroll=0;
+  let mapStartScroll=0,mapFocusScroll=null;
+  modal.addEventListener('focusin',()=>{
+    mapFocusScroll=panel==='map'?modal.scrollTop:null;
+  });
+  // Closing a long list can clamp scrollTop without any reader input.
+  modal.addEventListener('toggle',e=>{
+    if(panel==='map'&&e.target.matches('details:not([open])')&&
+       document.activeElement?.parentElement===e.target&&mapFocusScroll!==null)
+      mapFocusScroll=Math.min(mapFocusScroll,modal.scrollHeight-modal.clientHeight);
+  },true);
   function locatePlayer(opening){
     const room=modal.querySelector('.maplabel.current');
     if(!room)return;
@@ -1661,9 +1670,20 @@
       button.style.marginTop='0';
       button.style.transform='translate(-50%,'+(south?'0':'-100%')+')';
     }
-    // Reframe an untouched survey on rotation. Leave a reader's scroll,
-    // expanded lists and keyboard navigation alone.
-    if(reading)return;
+    // Tab scrolls the control into view before focusin. If the reader has
+    // scrolled since then, leave their chosen position alone on rotation.
+    if(reading){
+      if(mapFocusScroll===null||Math.abs(modal.scrollTop-mapFocusScroll)>1)return;
+      const focus=modal.querySelector('button:focus-visible:not(.dismiss),summary:focus-visible');
+      if(!focus)return;
+      const box=focus.getBoundingClientRect(),start=modal.getBoundingClientRect().top+modal.clientTop;
+      const edge=modal.classList.contains('locate')?Math.max(start,modal.querySelector('h1').getBoundingClientRect().bottom):start;
+      const end=start+modal.clientHeight,pad=box.height+12<=end-edge?6:0;
+      if(box.top<edge+pad)modal.scrollTop+=box.top-edge-pad;
+      else if(box.bottom>end-pad&&box.height<=end-edge)modal.scrollTop+=box.bottom-end+pad;
+      mapFocusScroll=modal.scrollTop;
+      return;
+    }
     if(!opening){
       modal.classList.remove('locate');
       modal.scrollTop=0;
