@@ -52,3 +52,9 @@ async function awaken(order,coarse,ringChoice=null){
 }
 for(const coarse of [false,true])for(const order of orders)test('Reunion after '+order.join(', ')+' — touch '+coarse,()=>awaken(order,coarse));
 for(const coarse of [false,true])for(const ring of ['kin','macar'])test('Pordum last, ring '+ring+' — touch '+coarse,()=>awaken(['fendur','orbo','talpor','pordoom'],coarse,ring));
+
+test('Speech headings reserve space beside Close for the reunion count',()=>{
+  const css=require('node:fs').readFileSync(__dirname+'/screen.css','utf8');
+  // Close is 36px wide and inset 10px. The short speech sheet already has 18px padding.
+  assert.match(css,/\.speech \.inner h1\s*\{[^}]*padding-right:\s*34px/);
+});
