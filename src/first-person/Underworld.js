@@ -2096,9 +2096,9 @@
       // raised plate itself, including the vent slots, but not above it.
       if(best?.act==='trap'&&this.distantBones()&&!this.aimedAtSolid(best,diff,.68,.136)&&
           !this.approach())return null;
-      // Keep a downward look into a spent bowl from selecting a plate
+      // Keep a downward look into a full or spent rune bowl from selecting a plate
       // beside or behind Macar. Level aim still offers the Disarm shortcut.
-      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&this.floor.spentBraziers?.[ix]===true&&
+      if(best?.act==='trap'&&diff>=useAngle&&p.pitch<-.02&&(this.s.focus===3||this.floor.spentBraziers?.[ix]===true)&&
           !this.s.combat&&!this.hostile(this.room)&&!this.approach()){
         const bowl=this.facingBrazier();
         // Only the coals and flame count here. Aim below the coal bed
