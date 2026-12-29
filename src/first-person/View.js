@@ -2811,9 +2811,9 @@
         if(!scale)continue;
         for(let i=0;i<6;i++){
           const u=(t*(.44+i*.047)+a.x*1.33+i*.193)%1;
-          const pt={x:a.x+Math.sin(4*u+2*i)*u*.29,y:a.y+Math.cos(8*u+i)*u*.23};
+          const pt={x:a.x+Math.sin(4*u+2*i)*u*.29*scale,y:a.y+Math.cos(8*u+i)*u*.23*scale};
           const size=scale*.038*(1-u*.72);
-          card(a.ice?'aura':'glare',pt,a.z+.14+u*.98,size,size,2.7);
+          card(a.ice?'aura':'glare',pt,a.z+.14*scale+u*.98*scale,size,size,2.7);
         }
       }
     }
