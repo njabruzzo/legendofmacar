@@ -3,14 +3,15 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const bootPlay=require('./PlayHarness');
 
-for(const [hammer,anvil,label,route] of [
+for(const [hammer,anvil,label,route,coarse=false] of [
   [false,false,'Altar · Need both relics','Take the lift to floors 8 and 9 for both relics'],
   [true,false,'Altar · Need Holy Anvil','Take the lift to floor 9 for the Holy Anvil'],
   [false,true,'Altar · Need Holy Hammer','Take the lift to floor 8 for the Holy Hammer'],
-  [true,true,'Prepare the altar',null]
+  [true,true,'Prepare the altar',null],
+  [true,true,'Prepare the altar',null,true]
 ]){
-  test('Floor X altar prompt and Use: '+label,async()=>{
-    const {game:g,listeners,frame,elements}=await bootPlay();
+  test('Floor X altar prompt and Use: '+label+', touch='+coarse,async()=>{
+    const {game:g,listeners,frame,elements}=await bootPlay({coarse});
     function face(act){
       const item=g.items.find(o=>o.act===act);
       assert.ok(item,act);
@@ -41,7 +42,15 @@ for(const [hammer,anvil,label,route] of [
       checkPrompt(label);
     }else{
       assert.equal(g.s.flags.set,true);
-      checkPrompt('Strike with the Holy Hammer');
+      if(coarse){
+        // The toolbar's Strike is an ordinary attack, even at the altar.
+        assert.match(elements.actions.innerHTML,/data-cmd="attack"[^]*?Strike/);
+        assert.match(elements.prompt.innerHTML,/data-cmd="use"[^>]*aria-label="Smash tooth with the Holy Hammer"/);
+        assert.match(elements.prompt.innerHTML,/<\/kbd>Smash tooth<\/button>/);
+        listeners.click({detail:1,target:{closest:()=>({dataset:{cmd:'use'},isConnected:true})}});
+        assert.equal(g.s.smashes,1);
+        assert.equal(g.altarTeeth,6);
+      }else checkPrompt('Strike with the Holy Hammer');
     }
   });
 }

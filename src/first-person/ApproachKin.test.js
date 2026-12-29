@@ -314,7 +314,9 @@ for(const coarse of [false,true])test('Floor X altar guides the approach without
   g.refresh();
   for(const [hint,label] of [
     ['Move closer to prepare the altar',/Prepare the altar/],
-    ['Move closer to the prepared altar',/Strike with the Holy Hammer/]
+    ['Move closer to the prepared altar',coarse?
+      /aria-label="Smash tooth with the Holy Hammer"><kbd>E<\/kbd>Smash tooth<\/button>/:
+      /aria-label="Strike with the Holy Hammer"><kbd>E<\/kbd>Strike with the Holy Hammer<\/button>/]
   ]){
     face(2.71);
     assert.equal(elements.hint.innerHTML,hint);

@@ -1,3 +1,7 @@
+Final altar · codex/altar-touch-1229
+
+On touchscreens the prepared altar now says Smash tooth. Strike on the toolbar remains the normal attack. AltarPrompt checks the separate actions and first tooth. Check the final rite on a physical phone, including the seventh tap and victory after reload. The desktop campaign reached Floor VI with five teeth. The optional tooth route on IV was hard to find after enabling the lift.
+
 Combat sights · codex/open-reticle-1229
 
 Inside melee range, the red diamond stays centered and leaves its middle clear. Guard keeps its filled cyan centre. Check the leader faces on a physical phone with the reticle over the nose. The unseeded desktop save reached Floor II, Goblin Warrens, with all four brothers and the first tooth after reload. Continue north toward King Hall. Full-route and physical device checks remain open. Keep the maul raster and reunion listening holds separate.
