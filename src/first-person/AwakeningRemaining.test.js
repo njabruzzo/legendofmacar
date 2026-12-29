@@ -1,6 +1,15 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+// Exercise the actual presentation branch; viewport and native controls still require browser QA.
+const source=fs.readFileSync(path.join(__dirname,'Play.js'),'utf8');
+const start=source.indexOf("      case 'speech':");
+const end=source.indexOf("      case 'crown':",start);
+assert.ok(start>=0&&end>start);
+const renderSpeech=new Function('arg','g','kin','coarse','pic','keepsake','simple','attr',
+  'let title,eyebrow,t; switch("speech"){'+source.slice(start,end)+'} return t;');
 require('../campaign/CampaignTable');
 require('../campaign/ExitRules');
 for(let n=2;n<=10;n++)require('../campaign/L'+n);
@@ -30,6 +39,15 @@ for(const order of orders(brothers))test('Awakening names only remaining brother
     const expected=waiting.length?power+' Still to awaken: '+waiting.join(', ')+'.':
       power+' All four spirits stand with you. '+g.objective()[1]+'.';
     assert.equal(g.fx.speech.tail,expected);
+    const guidance=expected.slice(power.length+1);
+    assert.equal(g.fx.speech.guidance,guidance);
+    for(const coarse of [false,true]){
+      const markup=renderSpeech(g.fx.speech,g,global.Chambers.kin,coarse,
+        ()=>'',()=>'<div class="vow"></div>',()=>'<button>Continue</button>',String);
+      assert.ok(markup.includes('<p class="kin-guidance">'+guidance+'</p>'));
+      assert.ok(markup.includes('<blockquote>'+g.fx.speech.text+'</blockquote>'));
+      assert.equal(markup.split(guidance).length,2,'Show guidance once');
+    }
     g=new Game(book,JSON.parse(JSON.stringify(g.s)),()=>.7);
     assert.equal(g.allies,step+1);
     g.use({act,origin});
