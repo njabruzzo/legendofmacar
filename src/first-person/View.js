@@ -2603,6 +2603,21 @@
       }
       return weaponContact;
     }
+    // The curved blade can drop below the action bar or leave a narrow
+    // viewport sideways. Project the card after its inset and camera push.
+    function goblinContact(m,tip,z,size){
+      if(!tip||chase)return tip;
+      const hit=m.outcome==='hit',push=hit?.05:0;
+      const x=tip.x-eye[0],y=tip.y-eye[1],dz=tip.z-eye[2];
+      const along=x*sn-y*cs-push/.84,depth=along*ch+dz*sh;
+      const vertical=(dz*ch-along*sh)*fy,bottom=hit?clamp(1-140/h,.52,.75):1;
+      if(Math.abs(x*cs+y*sn)*fx<depth&&vertical<depth&&vertical>=-bottom*depth)return tip;
+      // A flanking goblin can reach into view while its hood stays outside.
+      const dx=m.x-eye[0],dy=m.y-eye[1],hood=z+size*.85;
+      const forward=dx*sn-dy*cs-push/.64,hoodDepth=forward*ch+(hood-eye[2])*sh;
+      if(Math.abs(dx*cs+dy*sn)*fx>=hoodDepth||Math.abs((hood-eye[2])*ch-forward*sh)*fy>=hoodDepth)return tip;
+      return {x:m.x,y:m.y,z:hood,inset:.36};
+    }
     for(const m of g.corpses||[])if(visible(m)){
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
@@ -2727,10 +2742,12 @@
           const reach=Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
-          const pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          let pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          if(modeled&&m.art==='goblin'&&m.attack==='Sweep')
+            pt=goblinContact(m,pt,z,size);
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
-          const inset=m.muzzle ? .075 : proceduralContact?.inset??.16;
+          const inset=m.muzzle ? .075 : pt?.inset??.16;
           impact=pt?{x:pt.x+(p.x-pt.x)*inset,y:pt.y+(p.y-pt.y)*inset,z:pt.z+(Z-pt.z)*inset}:
             {x:m.x+dx/d*reach-cs*offset,y:m.y+dy/d*reach-sn*offset,z:z+bodyHeight};
           impact.hit=m.hits;
