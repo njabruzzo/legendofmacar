@@ -69,3 +69,17 @@ test('Compact Pordum choices retain a visible guidance row through 390px landsca
   assert.doesNotMatch(guidance[1],/display:none|visibility:hidden/);
   assert.match(compact[1],/\.speech \.vow\{[^}]*min-height:36px/);
 });
+
+
+test('Roomier compact landscape restores dialogue reading sizes without changing short layout',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const compact=css.match(/@media\(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  assert.ok(compact&&roomy,'Keep tight layout and restore type only in roomier landscape');
+  assert.ok(roomy.index>compact.index,'Restore type after compact declarations');
+  assert.match(roomy[1],/\.speech:has\(\.vow\) \.sheet blockquote\{font-size:16px;line-height:1\.37\}/);
+  assert.match(roomy[1],/\.speech \.inner:has\(\.vow\) p\.kin-guidance\{font-size:13px;line-height:1\.2\}/);
+  assert.match(roomy[1],/\.speech h3 \+ p\.sub\{font-size:13px\}/);
+  assert.match(roomy[1],/\.speech:has\(\.vow\) \.inner h1\{font-size:23px\}/);
+  assert.doesNotMatch(roomy[1],/min-height:|display:none|visibility:hidden|padding/);
+});
