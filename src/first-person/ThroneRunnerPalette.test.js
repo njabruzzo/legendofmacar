@@ -5,15 +5,15 @@ const vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('./Stonework'),'utf8');
 
 // A minimal closed room exercises the real baked mesh, not a screenshot proxy.
-const world={gap:1.2,offset(p,d,u,v){
-  const c=[1,0,-1,0][d],s=[0,1,0,-1][d];
-  return {x:p.x+c*u-s*v,y:p.y+s*u+c*v};
+const world={gap:1.72,offset(p,d,u,v){
+  const x=[0,1,0,-1][d],y=[-1,0,1,0][d];
+  return {x:p.x-y*u+x*v,y:p.y+x*u+y*v};
 }};
-function room(scene,defer){
+function room(scene,defer,boss=true){
   const root={MacarWorld:world};
   vm.runInNewContext(source,root);
   const area={x:0,y:0,z:0,size:5,roof:4.5,scene,seed:1,ix:0,props:[],posts:[],
-    anchor:{d:0},exits:[-1,-1,-1,-1],boss:true};
+    anchor:{d:0},exits:[-1,-1,-1,-1],boss};
   const result=root.MacarStone.build({world:{areas:[area]},s:{n:7},rooms:[{id:'room'}]},defer);
   const batches=defer?result.visible():result.batches;
   function floor(key){
@@ -29,6 +29,8 @@ function room(scene,defer){
 for(const defer of [false,true]){
   const throne=room('throne',defer),chapel=room('chapel',defer),
     palace=room('palace',defer),forge=room('forge',defer);
+  const ordinary=room('throne',defer,false);
+  assert.deepEqual(ordinary.cloth,chapel.cloth,'non-boss throne-theme rooms retain warm runners');
   assert(throne.cloth.length>0,'runner geometry');
   assert.equal(throne.cloth.length,chapel.cloth.length);
   assert.deepEqual(throne.gold,chapel.gold,'gold border preserved');
