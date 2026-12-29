@@ -18,6 +18,8 @@ const g=fresh(482);
 for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
 const tooth=g.items.find(i=>i.act==='tooth');
 assert.equal(g.rooms[tooth.ix].id,'hall-of-names');
+g.floor.guard=true;g.refresh();
+assert.equal(g.guide.goal.act,'lever','guard must be cleared before lift lever');
 g.floor.lever=true;g.refresh();
 assert(g.objective()[1].includes(clue));
 assert.equal(g.guide.goal.act,'lift','optional clue does not redirect compass');
