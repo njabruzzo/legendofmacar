@@ -1991,6 +1991,38 @@ async function checkReticle(p,vp){
   console.log('PASS '+vp+' open attack reticle and filled guard and interaction cues');
 }
 
+// Keep the dragon's face below the pre-combat panel clear on short phones.
+async function checkApproachTrack(p){
+  const original=p.viewport();
+  try{
+    for(const [width,height] of [[640,350],[640,360],[840,459]]){
+      await p.setViewport({...original,width,height,deviceScaleFactor:1});
+      await p.evaluate(()=>{
+        const game=document.querySelector('#game'),focus=document.querySelector('#focus');
+        const classes=game.className,nodes=[...focus.childNodes];
+        try{
+          game.className='touch';
+          focus.innerHTML='<div class="enemy"><h2>Red Dragon</h2><div class="hp"><i></i></div>'+
+            '<div class="numbers"><span>66 / 66 HP</span><span> AC 21 · 9.0 m</span></div>'+
+            '<button data-cmd="lock">Tap · Track</button></div>';
+          const button=focus.querySelector('button');
+          for(const label of ['Tap · Track','Tap · Release']){
+            button.textContent=label;
+            const panel=focus.getBoundingClientRect(),r=button.getBoundingClientRect();
+            const hp=focus.querySelector('.hp').getBoundingClientRect();
+            if(!hp.width||!hp.height||r.right>panel.right+1||panel.bottom>innerHeight*.034+110||
+               hp.right>r.left||panel.height>46||r.width<44||r.height<44||
+               !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              throw Error('Obstructed approach '+label+' '+JSON.stringify({panel,r,hp}));
+          }
+        }finally{
+          game.className=classes;focus.replaceChildren(...nodes);
+        }
+      });
+    }
+  }finally{await p.setViewport(original);}
+}
+
 // Measure the rendered warnings without racing the stun and parry timers.
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
@@ -4674,6 +4706,7 @@ async function runExpedition(base,vp,browser){
     await checkRemainingKin(p,vp);
     await checkPackCraft(p,vp);
     await checkReticle(p,vp);
+    if(vp==='phone')await checkApproachTrack(p);
     await checkGuardCaption(p,vp);
     await checkPartyStick(p,vp);
     await checkRecovery(p,vp);

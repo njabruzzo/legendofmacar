@@ -1225,7 +1225,8 @@
       digStep?prompt('use','E',interact.label+', dig '+digStep+' of 3',interact.label+' · '+digStep+'/3','interact dig'):
       usable&&(interact.act==='hammer'||interact.act==='anvil')?prompt('use','E',interact.label,interact.label,'interact holy-claim'):
       usable&&(interact.act==='tooth'||interact.act==='bronze')?prompt('use','E',interact.label,interact.label,'interact relic'):
-      usable&&interact.act==='smash'?prompt('use','E',interact.label,coarse?'Strike':interact.label,'interact rite-smash'):
+      usable&&interact.act==='smash'?prompt('use','E',coarse?'Smash tooth with the Holy Hammer':interact.label,
+        coarse?'Smash tooth':interact.label,'interact rite-smash'):
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
       usable&&interact.act==='beam'?prompt('use','E',interact.label,interact.label,'interact beam-knock'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
