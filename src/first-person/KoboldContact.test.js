@@ -58,9 +58,9 @@ for(const outcome of ['hit','block','parry']){
       assert(Math.hypot(x+sn*push-expected[0],y-cs*push-expected[1],z-expected[2])<1e-9,
         'Detached from guard '+label);
     }else{
-      // Keep the fallback centered on the upper body. The same inset applies
+      // Keep the fallback centered on the upper body. Inset by 36% to clear the helmet
       // before the hit card moves another .05 m toward the camera.
-      const depth=.84*d-push,height=.84*m.size*.85+.16*1.46;
+      const depth=.64*d-push,height=.64*m.size*.85+.36*1.46;
       assert(Math.hypot(x-sn*depth,y+cs*depth,z-height)<1e-9,
         'Off-center fallback '+label);
     }

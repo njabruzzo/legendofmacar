@@ -2612,7 +2612,7 @@
       const modeled=animal(m,z+.015)||miniature(m,z+.015,m.yaw??Math.atan2(dx,-dy));
       const stance=modeled?.stance||m;
       shadow(stance,z+.032,size*.57,size*.28);
-      let proceduralContact,castingHand,paintedGiant=false,bodyHeight=size*.53;
+      let proceduralContact,castingHand,paintedGiant=false,bodyHeight=size*.53,contactInset=.16;
       if(!modeled){
         if((m.key==='xorn'&&m.art==='hulk'||m.key==='earthElemental12'&&m.art==='stone')&&style!=='Painted'){
           proceduralContact=mineralBody(m,z,m.yaw??Math.atan2(dx,-dy),quad,triangle,camera,
@@ -2633,8 +2633,10 @@
             const vertical=(dz*ch-along*sh)*fy,bottom=clamp(1-140/h,.52,.75);
             if(Math.abs(x*cs+y*sn)*fx>.93*depth||vertical>.93*depth||vertical< -bottom*depth){
               // Centre the cue on the short kobold when its blade leaves view.
-              if(m.art==='kobold')proceduralContact={x:m.x,y:m.y,z:z+size*.85};
-              else{
+              if(m.art==='kobold'){
+                proceduralContact={x:m.x,y:m.y,z:z+size*.85};
+                contactInset=.36; // Clear the helmet even at arm's length.
+              }else{
                 proceduralContact=null;
                 // Keep the upper shield clear of Block on short screens.
                 if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
@@ -2699,7 +2701,7 @@
           const pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
-          const inset=m.muzzle?.075:.16;
+          const inset=m.muzzle?.075:contactInset;
           impact=pt?{x:pt.x+(p.x-pt.x)*inset,y:pt.y+(p.y-pt.y)*inset,z:pt.z+(Z-pt.z)*inset}:
             {x:m.x+dx/d*reach-cs*offset,y:m.y+dy/d*reach-sn*offset,z:z+bodyHeight};
           impact.hit=m.hits;
