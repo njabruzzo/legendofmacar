@@ -1,3 +1,7 @@
+Goblin King · codex/watchdog-king-scepter-1228
+
+Prototype Sweep and Slam now nominate the existing gold scepter shaft for the recovery contact cue. Cast still returns the ruby. GoblinKingScepterContact checks the geometry, frozen first-hit recovery cue, new-hit refresh and suppressed reduced motion. Focused exact-source checks pass; matched browser gameplay and exact-head CI are required before release. No mesh, damage, timing or asset changes. Keep the held grip/kin/audio branches separate.
+
 Deep Seam entrance · codex/deep-seam-light
 
 Warm spill from the gate meets a cool reflection around the central inlay and the rockfall. Only low entrance vertex colors change. The ten-floor comparison found identical positions, UVs, assets, lamps and shadows. All 24 awakening orders passed. Compare the matched opening frames before grip work. Maul pose and original kin are unchanged. Keep #1450 held. Next review enemy contact outside the assigned orc work.
