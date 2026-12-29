@@ -125,3 +125,19 @@ test('Roomier landscape choice speech retains reading sizes, warnings and scroll
   assert.match(css,/dialog\.speech:has\(\.vow\)\{overflow-y:auto;touch-action:auto\}/);
   assert.doesNotMatch(css,/#game:has\([^}]+\)\s*\{[^}]*touch-action:[^}]*pinch-zoom/,'Do not enable unsafe gameplay-ancestor pinch trial');
 });
+
+test('Pordum choice provides native larger-text control without altering viewport',()=>{
+  const arg={brother:1,name:'Pordum',art:'pordoom',text:'Awake',guidance:'Still to awaken: Fendur.'};
+  const kin={1:{job:'Brother',power:'Guard',info:'Info'},2:{job:'Brother',power:'Strike',info:'Info'}};
+  const render=(brother,canChooseRing)=>renderSpeech({...arg,brother},{allies:1,canChooseRing},kin,true,()=>'',()=>'<div class="vow"></div>',()=>'<button>Continue</button>',String);
+  const markup=render(1,true);
+  assert.match(markup,/<label class="speech-reading-size"><input type="checkbox"> Larger text<\/label>/);
+  assert.match(markup,/<p class="kin-guidance">Still to awaken: Fendur\.<\/p>/);
+  assert.doesNotMatch(render(1,false),/speech-reading-size/);
+  assert.doesNotMatch(render(2,true),/speech-reading-size/);
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  assert.match(css,/\.speech-reading-size\{[^}]*min-height:36px/);
+  assert.match(css,/\.speech:has\(\.speech-reading-size input:checked\) \.sheet blockquote\{font-size:max\(22px,1\.5vw\)/);
+  assert.match(css,/\.speech:has\(\.speech-reading-size input:checked\) \.choice\{font-size:18px/);
+  assert.doesNotMatch(css,/#game:has\([^}]+\)\s*\{[^}]*touch-action:[^}]*pinch-zoom/);
+});
