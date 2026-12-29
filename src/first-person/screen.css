@@ -743,10 +743,25 @@ dialog.speech:has(.vow){overflow-y:auto;touch-action:auto}
 
 
 /* Enlarge choice dialogue without changing the gameplay viewport or pinch state. */
-.speech-guidance-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px}
-.speech-guidance-controls .kin-guidance{flex:1 1 180px}
+/* Share the title row with the reading control and close button. Keep the
+   guidance full width, and center the modal within the usable safe area. */
+dialog.speech:has(.speech-reading-size){
+  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+  max-height:min(89dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px));
+  scroll-padding:6px
+}
+@media(max-height:580px) and (orientation:landscape){
+  dialog.speech:has(.speech-reading-size){max-height:min(96dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px))}
+}
+@media(min-height:581px) and (max-height:820px) and (orientation:landscape){
+  dialog.speech:has(.speech-reading-size){max-height:min(95dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px))}
+}
+.speech-heading{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:4px;align-items:center}
+.speech .inner .speech-heading h1{padding:0;margin:0;overflow-wrap:anywhere;text-align:left}
+.speech .speech-heading .dismiss{position:static;width:36px;height:36px;outline-offset:-3px}
 .speech-reading-size{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding-inline:5px;font-size:13px;color:#ffe1a1;cursor:pointer}
-.speech-reading-size input{width:17px;height:17px;accent-color:#e1ae5e}
+.speech-reading-size input{width:17px;height:17px;accent-color:#e1ae5e;margin:0;flex:none}
 .speech-reading-size:focus-within{outline:2px solid var(--ice);outline-offset:2px}
 .speech:has(.speech-reading-size input:checked) .sheet blockquote{font-size:max(22px,1.5vw);line-height:1.35}
 .speech:has(.speech-reading-size input:checked) .inner p.kin-guidance,

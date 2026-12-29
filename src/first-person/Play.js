@@ -2074,7 +2074,7 @@
   function show(kind,arg){
     if(kind==='close'){close();return;}
     const s=g.s;
-    let title,t='',eyebrow='The Legend of Macar';
+    let title,t='',eyebrow='The Legend of Macar',readingControl='';
     if(!panel)relock=document.pointerLockElement===game;
     release();panel=kind;detail=arg;
     switch(kind){
@@ -2129,10 +2129,10 @@
           if(g.allies===4)title+=' · 4/4 spirits';
           const reply=choice?'Decide later in the journal':arg.brother===4?'“Talpor.”':'Continue';
           eyebrow=k.job+' · '+k.power;
+          if(choice)readingControl='<label class="speech-reading-size"><input type="checkbox"> Larger text</label>';
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
-            (choice?'<div class="speech-guidance-controls">':'')+
             '<p class="kin-guidance">'+attr(arg.guidance)+'</p>'+
-            (choice?'<label class="speech-reading-size"><input type="checkbox"> Larger text</label></div>'+keepsake():'')+
+            (choice?keepsake():'')+
             simple('close',coarse?reply:reply+' · E','','primary')+
             (g.allies===4||choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
@@ -2266,7 +2266,11 @@
     $('tip').hidden=true;
     const canClose=kind!=='dead'&&kind!=='won';
     modal.className=kind;
-    modal.innerHTML=(canClose?button('close',svg('close'),'Close','dismiss'):'')+'<div class="inner"><small>'+eyebrow+'</small><h1 id="dialog-title">'+title+'</h1><div class="ornament"></div>'+t+'</div>';
+    const dismiss=canClose?button('close',svg('close'),'Close','dismiss'):'';
+    const heading='<h1 id="dialog-title">'+title+'</h1>';
+    modal.innerHTML=(readingControl?'':dismiss)+'<div class="inner"><small>'+eyebrow+'</small>'+
+      (readingControl?'<div class="speech-heading">'+heading+readingControl+dismiss+'</div>':heading)+
+      '<div class="ornament"></div>'+t+'</div>';
     if(!modal.open)modal.showModal();
     if(kind==='hero'){
       const figure=modal.querySelector('.turntable');
@@ -2331,6 +2335,11 @@
       const camp=modal.querySelector('[data-cmd="camp"]');
       camp?.focus();
       camp?.scrollIntoView?.({block:'nearest'});
+      return;
+    }
+    // The ring decision is optional; start on the visible, non-committing reading control.
+    if(readingControl){
+      modal.querySelector('.speech-reading-size input')?.focus({preventScroll:true});
       return;
     }
     (modal.querySelector('.primary:not(:disabled)')||modal.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});

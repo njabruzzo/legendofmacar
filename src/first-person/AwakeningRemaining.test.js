@@ -9,7 +9,7 @@ const start=source.indexOf("      case 'speech':");
 const end=source.indexOf("      case 'crown':",start);
 assert.ok(start>=0&&end>start);
 const renderSpeech=new Function('arg','g','kin','coarse','pic','keepsake','simple','attr',
-  'let title,eyebrow,t; switch("speech"){'+source.slice(start,end)+'} return t;');
+  'let title,eyebrow,t,readingControl=""; switch("speech"){'+source.slice(start,end)+'} return readingControl+t;');
 require('../campaign/CampaignTable');
 require('../campaign/ExitRules');
 for(let n=2;n<=10;n++)require('../campaign/L'+n);
@@ -140,4 +140,19 @@ test('Pordum choice provides native larger-text control without altering viewpor
   assert.match(css,/\.speech:has\(\.speech-reading-size input:checked\) \.sheet blockquote\{font-size:max\(22px,1\.5vw\)/);
   assert.match(css,/\.speech:has\(\.speech-reading-size input:checked\) \.choice\{font-size:18px/);
   assert.doesNotMatch(css,/#game:has\([^}]+\)\s*\{[^}]*touch-action:[^}]*pinch-zoom/);
+});
+
+test('Choice heading holds reading and dismiss controls above the dialogue and respects safe insets',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  assert.match(source,/readingControl\?'<div class="speech-heading">'\+heading\+readingControl\+dismiss/);
+  assert.doesNotMatch(source,/speech-guidance-controls/);
+  assert.match(source,/if\(readingControl\)\{\s*modal\.querySelector\('\.speech-reading-size input'\)\?\.focus\(\{preventScroll:true\}\);\s*return;/);
+  assert.match(css,/\.speech-heading\{display:grid;grid-template-columns:minmax\(0,1fr\) auto 36px/);
+  assert.match(css,/\.speech \.inner \.speech-heading h1\{padding:0;margin:0/);
+  assert.match(css,/\.speech \.speech-heading \.dismiss\{position:static;width:36px;height:36px/);
+  const safe=css.match(/dialog\.speech:has\(\.speech-reading-size\)\{([^}]+)\}/);
+  assert.ok(safe);
+  assert.match(safe[1],/inset:env\(safe-area-inset-top\) env\(safe-area-inset-right\) env\(safe-area-inset-bottom\) env\(safe-area-inset-left\)/);
+  assert.match(safe[1],/max-width:calc\(100vw - env\(safe-area-inset-left\) - env\(safe-area-inset-right\) - 12px\)/);
+  assert.match(safe[1],/max-height:min\(89dvh,calc\(100dvh - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\) - 8px\)\)/);
 });
