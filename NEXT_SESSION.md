@@ -1,3 +1,7 @@
+Combat sights · codex/open-reticle-1229
+
+Inside melee range, the red diamond stays centered and leaves its middle clear. Guard keeps its filled cyan centre. Check the leader faces on a physical phone with the reticle over the nose. The unseeded desktop save reached Floor II, Goblin Warrens, with all four brothers and the first tooth after reload. Continue north toward King Hall. Full-route and physical device checks remain open. Keep the maul raster and reunion listening holds separate.
+
 Prototype leaders · codex/leader-faces-1229
 
 The sergeant’s swept ears and the kobold’s rust-colored snout follow each head through attacks and falls. LeaderFace checks local shape, eyes and yaw. GuardVisibility now includes the final billboard push at 1031×580. Check the reticle over the nose on a physical device and revisit the contrast of the bare arms against torchlight.
