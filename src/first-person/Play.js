@@ -2130,8 +2130,9 @@
           const reply=choice?'Decide later in the journal':arg.brother===4?'“Talpor.”':'Continue';
           eyebrow=k.job+' · '+k.power;
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
+            (choice?'<div class="speech-guidance-controls">':'')+
             '<p class="kin-guidance">'+attr(arg.guidance)+'</p>'+
-            (choice?keepsake():'')+
+            (choice?'<label class="speech-reading-size"><input type="checkbox"> Larger text</label></div>'+keepsake():'')+
             simple('close',coarse?reply:reply+' · E','','primary')+
             (g.allies===4||choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
