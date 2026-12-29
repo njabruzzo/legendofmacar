@@ -1,3 +1,7 @@
+Deep Seam north gate · codex/seam-threshold-1229
+
+The light on the flagstones now carries through the doorway to the Cave-In. DeepSeamGate compares both floor meshes and the shaded jambs. Check both cameras when crossing the threshold on a physical phone. The upper lintel and the passage beyond remain dim. The maul study is still held.
+
 Dragon approach · codex/dragon-sight-1229
 
 On landscape touchscreens 640–840px wide and 350–459px tall, Track and Release sit beside enemy health before combat. Check the Red Dragon’s face at nine metres. Narrower phones still need space for a full party and long names. Verify with a physical phone and browser controls visible. An unseeded desktop run reached Journey’s End across sessions using authored maps. Reload preserved 3/7 strikes and the completed rite.
