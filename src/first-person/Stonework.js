@@ -3,6 +3,7 @@
 (function(root){
   'use strict';
   const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
+  const passageFloor=.83,passageSky=.16;
   function batches(masonry=false){
     const groups=new Map();
     function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
@@ -316,7 +317,7 @@
         (g.rooms[a.ix].id==='north-cut'||g.rooms[b.ix].id==='north-cut');
       const floor=bridge?'oak':'flag',rock=a.cave||b.cave?'basalt':'ashlar';
       quad(floor,p(-gap,start,0),p(gap,start,0),p(gap,end,0),p(-gap,end,0),
-        lanternBridge?[.89,.78,.66]:.83,1,length/3.3);
+        lanternBridge?[.89,.78,.66]:passageFloor,1,length/3.3);
       quad(rock,p(-gap,start,3.76),p(gap,start,3.76),p(gap,end,3.76),p(-gap,end,3.76),.48,1,length/3.4);
       for(const sign of [-1,1]){
         const x=gap*sign;
@@ -762,8 +763,15 @@
         // a warmer indirect bounce on the stone around each torch bracket.
         const edge=Math.max(Math.abs(x-a.x),Math.abs(y-a.y));
         const corner=b?0:Math.max(0,1-Math.abs(edge-a.size)*.71);
-        const occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
-        const sky=b?.16:Math.max(0,1-edge/a.size)*.42;
+        let occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
+        let sky=b?passageSky:Math.max(0,1-edge/a.size)*.42;
+        // The north exit has no wall to cast a shadow across the path.
+        // Match the passage floor at the sill and retain shade beside the posts.
+        if(entrance&&batch.key==='flag'&&h===0&&corner&&y<a.y){
+          const opening=corner*Math.min(1,Math.max(0,(gap-Math.abs(x-a.x))/.5));
+          occlusion+=(passageFloor-occlusion)*opening;
+          sky+=(passageSky-sky)*opening;
+        }
         v[i+5]*=(.52+sky*.52+amber*2.82+frost*.07)*occlusion;
         v[i+6]*=(.70+sky*.87+amber*1.27+frost*1.37)*occlusion;
         v[i+7]*=(.99+sky+amber*.30+frost*2.23)*occlusion;
