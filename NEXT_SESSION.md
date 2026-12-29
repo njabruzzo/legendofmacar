@@ -1,3 +1,7 @@
+Goblin Sweep · codex/goblin-sweep-1229
+
+The curved blade can sweep below the frame at close range. First-person Hybrid and Prototype now place low hit flashes over the hood when the blade enters the bottom band reserved for controls. When the tip leaves the side of a portrait screen the hood can also carry Block or parry. Keep the blade if the hood leaves view. GoblinSweep checks the actual sculpt, visible tips, Block, parry and recoil. Next check a physical phone and watch for clearance beside the action bar. The distant procedural head study was dropped.
+
 Kobold face and Sweep · codex/kobold-sweep-1229
 
 The ordinary Prototype kobold has short ear fins, a copper muzzle and amber eyes under its iron cap. KoboldFace checks the face through recoil and collapse. Prototype now places the strike flash near the blade guard. When the blade falls below the action bar, the flash stays centred on the kobold. KoboldContact checks hit, block, parry, recoil and reduced motion. Next verify close combat on a physical phone. The maul study and ordinary orc remain separate.
