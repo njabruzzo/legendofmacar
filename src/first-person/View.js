@@ -2021,7 +2021,7 @@
       const directions=fighterDirections[N];
       const giant=m.art==='giant';
       const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:
-        m.art==='chieftain'?[.305,.132,.088]:[.36,.49,.24];
+        m.art==='kobold'?[.405,.187,.12]:m.art==='chieftain'?[.305,.132,.088]:[.36,.49,.24];
       const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
       function project(x,y,h){
         const d=y*fallCos+h*fallSin;
@@ -2312,6 +2312,35 @@
           }
         }
       }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal,m.art==='goblinKing');
+      if(m.art==='kobold'){
+        // Small ear fins and a short copper muzzle under the plain iron cap.
+        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const hide=tint([.405,.187,.12]),ridge=tint([.615,.342,.208]);
+        const fold=tint([.23,.082,.065]),dark=tint([.045,.019,.014]),eye=tint([1.65,.82,.1]);
+        const brow=face(0,.113,.942),bridge=face(0,.119,.866),chin=face(0,.113,.767);
+        for(const side of [-1,1]){
+          const f=(x,y,h)=>face(side*x,y,h);
+          const tip=f(.16,-.031,.932),rim=f(.127,.016,.882),base=f(.096,.035,.827);
+          quad('plain',base,rim,tip,base,fold);
+          quad('plain',f(.092,.044,.926),tip,rim,base,ridge);
+          const temple=f(.087,.084,.938),cheek=f(.083,.089,.818);
+          quad('plain',brow,temple,cheek,chin,hide);
+          quad('plain',temple,f(.116,.01,.92),f(.108,.023,.788),cheek,fold);
+          quad('plain',f(.011,.118,.911),f(.085,.094,.922),f(.069,.104,.866),f(.019,.118,.872),dark);
+          quad('plain',f(.023,.119,.901),f(.071,.105,.91),f(.061,.11,.886),f(.03,.12,.881),eye);
+          if(!renderer.soft){
+            // Fine brow ridges, slit pupils and paired ivory teeth.
+            quad('plain',f(.008,.12,.914),f(.09,.095,.926),f(.082,.09,.94),f(.012,.119,.93),ridge);
+            quad('plain',f(.044,.118,.903),f(.052,.116,.904),f(.05,.118,.886),f(.046,.119,.886),dark);
+            quad('plain',f(.034,.138,.81),f(.05,.135,.81),f(.046,.135,.785),f(.043,.136,.785),tint([.95,.74,.44]));
+          }
+          const lip=f(.051,.133,.808);
+          quad('plain',bridge,f(.068,.105,.863),lip,face(0,.144,.827),side>0?hide:ridge);
+          quad('plain',f(.068,.105,.863),cheek,chin,lip,fold);
+        }
+        quad('plain',face(-.051,.133,.808),face(0,.144,.827),face(.051,.133,.808),chin,hide);
+        quad('plain',face(-.029,.139,.843),face(.029,.139,.843),face(.017,.148,.819),face(-.017,.148,.819),dark);
+      }
       if(m.art==='sergeant'||m.art==='chieftain'){
         // The sergeant has long swept ears and a hooked nose. The kobold
         // wears shorter ear fins above a broad, red, toothy muzzle.
@@ -2564,7 +2593,7 @@
         }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
-          if(m.art==='sergeant'||m.art==='chieftain'){
+          if(m.art==='sergeant'||m.art==='chieftain'||m.art==='kobold'){
             // Keep the burst on the blade, close enough to the guard for short thrusts.
             const [x,y,z]=at(hand.map((v,i)=>v+.06*(tip[i]-v)));
             weaponContact={x,y,z};
@@ -2623,7 +2652,7 @@
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
           // Keep the body cue when the thrust leaves the frame or drops
           // into the action bar. Reserve extra space on short screens.
-          if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain')){
+          if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain'||m.art==='kobold')){
             const x=proceduralContact.x-eye[0],y=proceduralContact.y-eye[1],dz=proceduralContact.z-eye[2];
             // The hit card moves another .05 toward the camera after
             // the 16% inset. Test its final centre on compact screens.
@@ -2632,10 +2661,15 @@
             const along=x*sn-y*cs-push,depth=along*ch+dz*sh;
             const vertical=(dz*ch-along*sh)*fy,bottom=clamp(1-140/h,.52,.75);
             if(Math.abs(x*cs+y*sn)*fx>.93*depth||vertical>.93*depth||vertical< -bottom*depth){
-              proceduralContact=null;
-              // On short screens the belt can also sit behind Block. Use
-              // the upper shield, keeping taller guards at belt height.
-              if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              // Centre the cue on the short kobold when its blade leaves view.
+              if(m.art==='kobold'){
+                // Clear the helmet even at close range.
+                proceduralContact={x:m.x,y:m.y,z:z+size*.85,inset:.36};
+              }else{
+                proceduralContact=null;
+                // Keep the upper shield clear of Block on short screens.
+                if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              }
             }
           }
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;
@@ -2696,7 +2730,7 @@
           const pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
-          const inset=m.muzzle?.075:.16;
+          const inset=m.muzzle ? .075 : proceduralContact?.inset??.16;
           impact=pt?{x:pt.x+(p.x-pt.x)*inset,y:pt.y+(p.y-pt.y)*inset,z:pt.z+(Z-pt.z)*inset}:
             {x:m.x+dx/d*reach-cs*offset,y:m.y+dy/d*reach-sn*offset,z:z+bodyHeight};
           impact.hit=m.hits;
