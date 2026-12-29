@@ -693,7 +693,8 @@ dialog.speech{width:min(570px,94vw)}
   .speech .vow b{font-size:14px}
   .speech .vow + .choice{margin-top:4px}
 }
-@media(max-height:260px) and (orientation:landscape){
+@media(max-height:270px) and (orientation:landscape){
+  .speech .inner:has(.vow) p.kin-guidance{margin:0;font-size:12px;line-height:1.1}
   dialog.speech:has(.vow){width:98vw;max-width:98vw;max-height:96dvh}
   .speech .inner:has(.vow){padding:2px 7px 3px}
   .speech:has(.vow) .sheet blockquote{font-size:13px;line-height:1.1}
