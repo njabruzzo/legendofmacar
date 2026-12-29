@@ -741,6 +741,23 @@ dialog.speech:has(.vow){overflow-y:auto;touch-action:auto}
   .speech:has(.vow) .choice{margin-top:6px;padding:6px;min-height:36px}
 }
 
+
+/* Enlarge choice dialogue without changing the gameplay viewport or pinch state. */
+.speech-guidance-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px}
+.speech-guidance-controls .kin-guidance{flex:1 1 180px}
+.speech-reading-size{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding-inline:5px;font-size:13px;color:#ffe1a1;cursor:pointer}
+.speech-reading-size input{width:17px;height:17px;accent-color:#e1ae5e}
+.speech-reading-size:focus-within{outline:2px solid var(--ice);outline-offset:2px}
+.speech:has(.speech-reading-size input:checked) .sheet blockquote{font-size:max(22px,1.5vw);line-height:1.35}
+.speech:has(.speech-reading-size input:checked) .inner p.kin-guidance,
+.speech:has(.speech-reading-size input:checked) h3 + p.sub,
+.speech:has(.speech-reading-size input:checked) .vow,
+.speech:has(.speech-reading-size input:checked) .vow b,
+.speech:has(.speech-reading-size input:checked) .choice{font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.speech:has(.speech-reading-size input:checked) .inner h1{font-size:max(26px,1.8vw)}
+.speech:has(.speech-reading-size input:checked) .inner h3{float:none;width:auto;font-size:20px;line-height:1.3}
+.speech:has(.speech-reading-size input:checked) h3 + p.sub{margin-inline:0}
+
 #hint .directions{position:relative;padding:8px 40px 8px 14px;max-width:90vw;white-space:normal;line-height:1.5;border-block:1px solid #daaa6480;background:linear-gradient(90deg,#0b1518cf,#0c1c20eb,#0b1518cf)}
 .directions b{color:var(--ice)}
 .directions span{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
