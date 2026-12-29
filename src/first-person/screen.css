@@ -1965,6 +1965,18 @@ dialog.speech{width:min(570px,94vw)}
     #game:not(.battle) #hud:has(#focus .enemy) #party{top:auto}
   }
 }
+/* Keep distant faces visible as Track appears beneath the compass. */
+@media (640px <= width <= 840px) and (350px <= height < 460px){
+  #game.touch:not(.battle) #focus:has(.enemy button){width:min(38vw,272px)}
+  #game.touch:not(.battle) #focus:has(.enemy button) .enemy{
+    display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:4px;
+    padding:0 0 0 4px;min-width:0;background:#090c10cf
+  }
+  #game.touch:not(.battle) #focus:has(.enemy button) :is(h2,.hp,.numbers){grid-column:1;margin:0}
+  #game.touch:not(.battle) #focus:has(.enemy button) h2{font-size:15px;line-height:1.05}
+  #game.touch:not(.battle) #focus:has(.enemy button) .numbers{font-size:11px;gap:4px;padding:0}
+  #game.touch:not(.battle) #focus:has(.enemy button) button{grid-area:1/2/4;min-height:44px;padding:2px 5px;font-size:13px;background:#173739}
+}
 @media (orientation:landscape) and (min-width:480px) and (max-width:567px){
   #game.touch:not(.battle) #focus .enemy{min-width:0;padding-inline:4px}
   #game.touch:not(.battle) #focus .numbers{font-size:11px;gap:4px}
