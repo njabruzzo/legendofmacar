@@ -368,7 +368,9 @@
             // Set into the post, leaving clearance for the camera near plane.
             const q=dir(sign*(gap-.12),k);
             slab('iron',q.x,q.y,y+1.4,d%2 ? .14 : .055,d%2 ? .055 : .14,.26,1,true);
-            fire(dir(sign*(gap-.19),k),y+1.92,sign===1&&a.seed%2===0,.77);
+            const post=dir(sign*(gap-.19),k);
+            if(bridge)post.wallTorch=true;
+            fire(post,y+1.92,sign===1&&a.seed%2===0,.77);
           }
           if(sign===1)continue;
           const centre=dir(0,k);
