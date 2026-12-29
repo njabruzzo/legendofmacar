@@ -2593,7 +2593,7 @@
               proceduralContact=null;
               // On short screens the belt can also sit behind Block. Use
               // the upper shield, keeping taller guards at belt height.
-              if(!chase&&h<=320)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              if(!chase&&h<=580)bodyHeight=clamp(1.3,bodyHeight,size*.66);
             }
           }
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;

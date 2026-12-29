@@ -1,6 +1,6 @@
 Short-screen contacts · codex/short-contact-1229
 
-When the Prototype sergeant or chief sword drops out of view, the flash now clears Block at level aim on 480×270 and 568×320. GuardVisibility checks both heights, aimed blade contact and desktop placement. Next check the same strikes on a physical phone with browser controls visible and assess the 321–390 px range. Maul, kin, ordinary orc and music holds remain separate.
+When the Prototype sergeant or chief sword drops out of view, the flash now clears Block at level aim on 480×270 and 568×320. GuardVisibility checks the compact screen cutoff at 580 CSS pixels, aimed blade contact and desktop placement. Next check the same strikes on a physical phone with browser controls visible. Maul, kin, ordinary orc and music holds remain separate.
 
 Sword contact · codex/leader-blade-1229
 

@@ -28,6 +28,7 @@ for(const art of ['orc','guard','warlord','sergeant','chieftain']){
   // Close thrust below the frame, upward look, wide guard, then visible thrusts.
   for(const [size,d,pitch,visible,w=480,h=270] of [[1.95,1.6,0,false],[1.95,2.1,.12,false],
     [1.95,1.8,0,false],[1.95,1.8,0,false,568,320],[1.95,1.8,0,false,568,321],
+    [1.95,1.8,0,false,640,360],[1.95,1.8,0,false,1031,580],[1.95,1.8,0,false,1031,581],
     [1.95,1.8,0,false,1280,720],[1.95,1.8,-.05,false],[2.7,1.6,0,false],
     [1.95,2.1,0,false],[1.95,2.21,0,false],[1.95,2.21,-.27,true],[1.95,1.8,-.4,true],[2.7,2.1,0,true]]){
     Object.assign(m,{size,x:sn*d,y:-cs*d,hits:m.hits+1});
@@ -43,7 +44,7 @@ for(const art of ['orc','guard','warlord','sergeant','chieftain']){
     assert.equal(cards.length,1,label);
     const leader=art==='sergeant'||art==='chieftain';
     const blade=visible&&leader;
-    const raised=leader&&!blade&&size===1.95&&h<=320;
+    const raised=leader&&!blade&&size===1.95&&h<=580;
     const range=d-Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
     const expected=blade?caps[0].map((v,i)=>.84*(v+.06*(caps[1][i]-v))+(i===2?.16*1.46:0)):
       [sn*range-cs*offset,-cs*range-sn*offset,size*(raised?.66:.53)];
