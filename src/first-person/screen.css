@@ -704,6 +704,15 @@ dialog.speech{width:min(570px,94vw)}
   .speech .vow{clear:both;min-height:36px;padding-block:1px}
   .speech .vow + .choice{margin-top:3px}
 }
+/* Restore reading size when compact landscape has room for it. Keep the
+   tighter layout on shorter or narrower screens and preserve response sizes. */
+@media(min-width:480px) and (min-height:360px) and (max-height:390px) and (orientation:landscape){
+  .speech:has(.vow) .sheet blockquote{font-size:16px;line-height:1.37}
+  .speech .inner:has(.vow) p.kin-guidance{font-size:13px;line-height:1.2}
+  .speech h3 + p.sub{font-size:13px}
+  .speech:has(.vow) .inner h1{font-size:23px}
+}
+
 #hint .directions{position:relative;padding:8px 40px 8px 14px;max-width:90vw;white-space:normal;line-height:1.5;border-block:1px solid #daaa6480;background:linear-gradient(90deg,#0b1518cf,#0c1c20eb,#0b1518cf)}
 .directions b{color:var(--ice)}
 .directions span{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
