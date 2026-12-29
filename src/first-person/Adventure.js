@@ -725,13 +725,11 @@
         s.party[i].up=true;
         const origin=body?.origin??s.ix;
         if(!f.looted.includes(origin))f.looted.push(origin);
-        let tail=roster[i].power+' is now available in combat.';
-        if(this.allies<4){
-          const waiting=roster.filter((_,i)=>i>0&&!s.party[i].up).map(k=>k.name);
-          tail+=' Still to awaken: '+waiting.join(', ')+'.';
-        }
-        if(this.allies===4)tail+=' All four spirits stand with you. '+this.objective()[1]+'.';
-        this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,brother:i};
+        const waiting=roster.filter((_,i)=>i>0&&!s.party[i].up).map(k=>k.name);
+        const guidance=waiting.length?'Still to awaken: '+waiting.join(', ')+'.':
+          'All four spirits stand with you. '+this.objective()[1]+'.';
+        const tail=roster[i].power+' is now available in combat. '+guidance;
+        this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,guidance,brother:i};
         this.note(roster[i].name+' · '+voices[i]);
         this.say(roster[i].name+'’s spirit joins the company.');this.xp(250);return;
       }
