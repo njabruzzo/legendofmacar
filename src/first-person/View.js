@@ -2526,6 +2526,11 @@
         }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
+          if(m.art==='sergeant'||m.art==='chieftain'){
+            // Keep the burst on the blade, close enough to the guard for short thrusts.
+            const [x,y,z]=at(hand.map((v,i)=>v+.06*(tip[i]-v)));
+            weaponContact={x,y,z};
+          }
           part([hand[0]-.08,hand[1],hand[2]],[hand[0]+.08,hand[1],hand[2]],.025,.025,'gold',metal);
         }
       }
@@ -2578,6 +2583,14 @@
         }else if(rigged(m)){
           proceduralContact=fighter(m,z+.018,0,quiet?0:coil,quiet?0:impact,hit,
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
+          // Keep the body cue when the thrust leaves the frame or drops
+          // into the action bar. Reserve extra space on short screens.
+          if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain')){
+            const x=proceduralContact.x-eye[0],y=proceduralContact.y-eye[1],dz=proceduralContact.z-eye[2];
+            const along=x*sn-y*cs,depth=along*ch+dz*sh;
+            const vertical=(dz*ch-along*sh)*fy,bottom=clamp(1-140/h,.52,.75);
+            if(Math.abs(x*cs+y*sn)*fx>.93*depth||vertical>.93*depth||vertical< -bottom*depth)proceduralContact=null;
+          }
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;
           if(m.roar>0||m.blessed>0){
             // Clear the prototype mesh's solid breastplate.

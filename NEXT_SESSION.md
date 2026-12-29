@@ -1,3 +1,7 @@
+Sword contact · codex/leader-blade-1229
+
+Prototype goblin sergeants and kobold chiefs now flash at the sword guard. The existing body cue stays available when the blade leaves the frame or drops toward the action bar. Check a level view from 2.2 units, then step closer and repeat while looking down. Keep the ordinary orc, maul and audio holds separate.
+
 Spirit light · codex/rising-light-1229
 
 The light starts low over each fallen brother and rises with him. RisingLight checks the four awakenings, reduced motion and the transition to the guide. The original dwarves, camera and 1.4 second timing stay intact. Next check standing headroom and overlapping companions in real play. Keep #1342, #1450 and #1487 separate.
