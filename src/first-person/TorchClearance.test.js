@@ -60,4 +60,23 @@ test('Rear wall flame and sparks clear the lens without extinguishing the light'
   assert.ok(Math.abs(draw(.515)-full/2)<1e-5);
   assert.equal(draw(.082,false),full);
   assert.equal(draw(.082,true,false),full);
+
+  // At half clearance, the whole spark plume contracts around its lamp,
+  // not just the size of each spark. Both warm and cold lamps use it.
+  for(const ice of [false,true]){
+    fire.ice=ice;
+    const key=ice?'aura':'glare';
+    draw(.515,true,false,false);
+    const fullSparks=cards[key].slice(-6*48);
+    draw(.515,true,true,false);
+    const halfSparks=cards[key].slice(-6*48);
+    assert.equal(fullSparks.length,288);
+    assert.equal(halfSparks.length,288);
+    const origin=[fire.x,fire.y,fire.z];
+    for(let i=0;i<288;i+=8)for(let axis=0;axis<3;axis++){
+      const expected=origin[axis]+(fullSparks[i+axis]-origin[axis])*.5;
+      assert.ok(Math.abs(halfSparks[i+axis]-expected)<1e-5,'spark travel scales with flame');
+    }
+  }
+  delete fire.ice;
 });
