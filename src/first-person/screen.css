@@ -762,7 +762,24 @@ dialog.speech:has(.speech-reading-size){
 .speech .speech-heading .dismiss{position:static;width:36px;height:36px;outline-offset:-3px}
 .speech-reading-size{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding-inline:5px;font-size:13px;color:#ffe1a1;cursor:pointer}
 .speech-reading-size input{width:17px;height:17px;accent-color:#e1ae5e;margin:0;flex:none}
-.speech-reading-size:focus-within{outline:2px solid var(--ice);outline-offset:2px}
+.speech-reading-size:focus-within{outline:2px solid var(--ice);outline-offset:-2px}
+/* Short landscape default: share a row between the two ring choices.
+   Keep speech and guidance full width, preserve the warning, and leave
+   enlarged reading in the original scrollable single-column layout. */
+@media(min-width:440px) and (max-height:280px) and (orientation:landscape){
+  .speech:has(.speech-reading-size input:not(:checked)) .inner{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px;align-items:center
+  }
+  .speech:has(.speech-reading-size input:not(:checked)) .inner>:is(.speech-heading,.sheet,.kin-guidance,.choice){grid-column:1/-1}
+  .speech:has(.speech-reading-size input:not(:checked)) .inner h3{float:none;width:auto;line-height:1.15}
+  .speech:has(.speech-reading-size input:not(:checked)) h3 + p.sub{margin:0}
+  .speech:has(.speech-reading-size input:not(:checked)) .sheet{margin-block:0}
+  .speech:has(.speech-reading-size input:not(:checked)) .sheet>.sprite{max-height:16vh}
+  .speech:has(.speech-reading-size input:not(:checked)) .vow{margin:0;min-height:36px;min-width:0;gap:4px;padding-inline:4px;align-self:stretch}
+  .speech:has(.speech-reading-size input:not(:checked)) .vow span{min-width:0;overflow-wrap:anywhere}
+  .speech:has(.speech-reading-size input:not(:checked)) .vow kbd{padding-inline:4px;flex:none}
+  .speech:has(.speech-reading-size input:not(:checked)) .vow + .choice{margin-top:0;min-height:36px}
+}
 .speech:has(.speech-reading-size input:checked) .sheet blockquote{font-size:max(22px,1.5vw);line-height:1.35}
 .speech:has(.speech-reading-size input:checked) .inner p.kin-guidance,
 .speech:has(.speech-reading-size input:checked) h3 + p.sub,

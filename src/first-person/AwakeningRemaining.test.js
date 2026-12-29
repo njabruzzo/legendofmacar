@@ -156,3 +156,20 @@ test('Choice heading holds reading and dismiss controls above the dialogue and r
   assert.match(safe[1],/max-width:calc\(100vw - env\(safe-area-inset-left\) - env\(safe-area-inset-right\) - 12px\)/);
   assert.match(safe[1],/max-height:min\(89dvh,calc\(100dvh - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\) - 8px\)\)/);
 });
+
+
+test('Short landscape default shares the ring row without changing enlarged reading or target sizes',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const short=css.match(/@media\(min-width:440px\) and \(max-height:280px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  assert.ok(short);
+  const rules=short[1];
+  assert.match(rules,/\.speech:has\(\.speech-reading-size input:not\(:checked\)\) \.inner\{\s*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(rules,/\.inner>:is\(\.speech-heading,\.sheet,\.kin-guidance,\.choice\)\{grid-column:1\/-1\}/);
+  assert.match(rules,/\.inner h3\{float:none;width:auto;line-height:1\.15\}/);
+  assert.match(rules,/h3 \+ p\.sub\{margin:0\}/);
+  assert.match(rules,/\.vow\{[^}]*min-height:36px[^}]*align-self:stretch/);
+  assert.match(rules,/\.vow \+ \.choice\{margin-top:0;min-height:36px\}/);
+  assert.match(rules,/\.vow span\{min-width:0;overflow-wrap:anywhere\}/);
+  assert.doesNotMatch(rules,/display:none|visibility:hidden|font-size:|overflow:hidden/);
+  assert.match(css,/\.speech-reading-size:focus-within\{outline:2px solid var\(--ice\);outline-offset:-2px\}/);
+});
