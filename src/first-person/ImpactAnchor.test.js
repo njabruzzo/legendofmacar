@@ -6,7 +6,7 @@ function resolve(source){
   const end=source.indexOf('        const h=impact.z;',start);
   if(start<0||end<0)throw Error('Missing impact block');
   return new Function('modeled','style','m','root','contacts','p','Z','d','size','dx','dy','cs','sn','z','proceduralContact',
-    source.slice(start,end)+';return impact;');
+    'const bodyHeight=size*.53;'+source.slice(start,end)+';return impact;');
 }
 function fixture(source,modeled,muzzle=false,style='Hybrid'){
   const m={x:0,y:0,hits:1,...(muzzle?{muzzle:{x:40,y:60,z:5}}:{})};
