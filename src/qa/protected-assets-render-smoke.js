@@ -1967,6 +1967,30 @@ async function checkThumbRelease(p,thumb,x,y){
   }
 }
 
+async function checkReticle(p,vp){
+  await p.evaluate(()=>{
+    const aim=document.querySelector('#reticle'),original=aim.className;
+    try{
+      for(const state of ['','ready','hostile','inrange','inrange guard','guard','ready guard','hostile guard']){
+        aim.className=state;
+        const frame=getComputedStyle(aim),dot=getComputedStyle(aim,'::after');
+        const open=state==='inrange',guard=state.includes('guard');
+        if((dot.content==='none')!==open||(!open&&dot.backgroundColor!==frame.color))
+          throw Error('Wrong reticle centre for '+state);
+        if(open||guard){
+          const color=guard?'rgb(154, 255, 255)':'rgb(255, 110, 78)';
+          const side=guard?'24px':'15px';
+          if(frame.borderTopColor!==color||frame.borderTopStyle!=='solid'||
+              (open&&frame.borderTopWidth!=='2px')||
+              frame.width!==side||frame.height!==side)
+            throw Error('Missing combat outline for '+state);
+        }
+      }
+    }finally{aim.className=original;}
+  });
+  console.log('PASS '+vp+' open attack reticle and filled guard and interaction cues');
+}
+
 // Measure the rendered warnings without racing the stun and parry timers.
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
@@ -4649,6 +4673,7 @@ async function runExpedition(base,vp,browser){
     await checkFirstAwakening(p,vp);
     await checkRemainingKin(p,vp);
     await checkPackCraft(p,vp);
+    await checkReticle(p,vp);
     await checkGuardCaption(p,vp);
     await checkPartyStick(p,vp);
     await checkRecovery(p,vp);
