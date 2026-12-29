@@ -2328,6 +2328,12 @@
           quad('plain',temple,f(.116,.01,.92),f(.108,.023,.788),cheek,fold);
           quad('plain',f(.011,.118,.911),f(.085,.094,.922),f(.069,.104,.866),f(.019,.118,.872),dark);
           quad('plain',f(.023,.119,.901),f(.071,.105,.91),f(.061,.11,.886),f(.03,.12,.881),eye);
+          if(!renderer.soft){
+            // Fine brow ridges, slit pupils and paired ivory teeth.
+            quad('plain',f(.008,.12,.914),f(.09,.095,.926),f(.082,.09,.94),f(.012,.119,.93),ridge);
+            quad('plain',f(.044,.118,.903),f(.052,.116,.904),f(.05,.118,.886),f(.046,.119,.886),dark);
+            quad('plain',f(.034,.138,.81),f(.05,.135,.81),f(.046,.135,.785),f(.043,.136,.785),tint([.95,.74,.44]));
+          }
           const lip=f(.051,.133,.808);
           quad('plain',bridge,f(.068,.105,.863),lip,face(0,.144,.827),side>0?hide:ridge);
           quad('plain',f(.068,.105,.863),cheek,chin,lip,fold);
