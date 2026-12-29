@@ -713,6 +713,14 @@ dialog.speech{width:min(570px,94vw)}
   .speech:has(.vow) .inner h1{font-size:23px}
 }
 
+/* Preserve readable type and all three responses when text is enlarged on
+   narrow landscape screens; tighten leading only within choice speech. */
+@media(min-width:480px) and (max-width:639px) and (min-height:360px) and (max-height:390px) and (orientation:landscape){
+  .speech:has(.vow) .sheet{margin-block:2px}
+  .speech:has(.vow) .sheet blockquote{line-height:1.15}
+  .speech .vow,.speech .vow b,.speech .vow span{line-height:1.18}
+}
+
 #hint .directions{position:relative;padding:8px 40px 8px 14px;max-width:90vw;white-space:normal;line-height:1.5;border-block:1px solid #daaa6480;background:linear-gradient(90deg,#0b1518cf,#0c1c20eb,#0b1518cf)}
 .directions b{color:var(--ice)}
 .directions span{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
