@@ -1,3 +1,11 @@
+Prototype leaders · codex/leader-faces-1229
+
+The sergeant’s swept ears and the kobold’s rust-colored snout follow each head through attacks and falls. LeaderFace checks local shape, eyes and yaw. GuardVisibility now includes the final billboard push at 1031×580. Check the reticle over the nose on a physical device and revisit the contrast of the bare arms against torchlight.
+
+Short-screen contacts · codex/short-contact-1229
+
+When the Prototype sergeant or chief sword drops out of view, the flash now clears Block at level aim on 480×270 and 568×320. GuardVisibility checks the compact screen cutoff at 580 CSS pixels, aimed blade contact and desktop placement. Next check the same strikes on a physical phone with browser controls visible. Maul, kin, ordinary orc and music holds remain separate.
+
 Sword contact · codex/leader-blade-1229
 
 Prototype goblin sergeants and kobold chiefs now flash at the sword guard. The existing body cue stays available when the blade leaves the frame or drops toward the action bar. Check a level view from 2.2 units, then step closer and repeat while looking down. Keep the ordinary orc, maul and audio holds separate.
