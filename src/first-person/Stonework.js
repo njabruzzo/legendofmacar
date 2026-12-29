@@ -473,6 +473,7 @@
       ({quad,finish,model}=section());
       const {x,y,z,size:k,roof:H,scene,seed}=a;
       const pen=g.s.n===4&&pens[g.rooms[a.ix].id];
+      const eyeHall=g.s.n===8&&scene==='palace'&&a.boss&&g.rooms[a.ix].id==='beholder-lair';
       const ground=(u,v,h=0)=>[x+u,y+v,z+h];
       const material=a.cave?'basalt':scene==='forge'||scene==='vault'?'iron':scene==='hold'?'oak':'ashlar';
       const wood=a.cave||scene==='mine'||scene==='hold';
@@ -542,7 +543,7 @@
         for(const s of [-1,1]){
           const at=(u,v)=>ground(a.pool?u*.71:u,v,.018);
           quad('cloth',at(-1.06,1.2*s),at(1.06,1.2*s),at(1.06,k*s),at(-1.06,k*s),
-            scene==='palace'?[1.53,.51,1.28]:scene==='throne'&&a.boss?[.66,.86,1.19]:[1.28,.73,.53],1,1.55);
+            eyeHall?[.62,1.12,.72]:scene==='palace'?[1.53,.51,1.28]:scene==='throne'&&a.boss?[.66,.86,1.19]:[1.28,.73,.53],1,1.55);
           for(const j of [-1,1]){
             const t1=j*1.06,t2=j*1.17;
             quad('gold',at(t1,1.2*s),at(t2,1.2*s),at(t2,k*s),at(t1,k*s),.95,.15,3);
@@ -679,7 +680,7 @@
               const rows=Math.ceil((top-hem)/.86);
               quad('cloth',at(left,edge),at(u,center),at(u,top),at(left,top),thread,.5,1,0,0,rows);
               quad('cloth',at(u,center),at(right,edge),at(right,top),at(u,top),thread,.5,1,.5,0,rows);
-            }else span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?(a.boss?[.72,.87,1.06]:[1.55,.4,.48]):scene==='crystal'&&g.s.n===7?[.65,.82,.97]:.87);
+            }else span('cloth',u-banner,u+banner,1.49,H-.89,.098,eyeHall?[.69,1.16,.76]:scene==='palace'?[1.45,.47,1.3]:scene==='throne'?(a.boss?[.72,.87,1.06]:[1.55,.4,.48]):scene==='crystal'&&g.s.n===7?[.65,.82,.97]:.87);
             box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
           }
           // Keep the mining face clear of the torch bracket and loose stones.
