@@ -2609,9 +2609,12 @@
       if(!tip||chase)return tip;
       const x=tip.x-eye[0],y=tip.y-eye[1],dz=tip.z-eye[2];
       const along=x*sn-y*cs-.05/.84,depth=along*ch+dz*sh;
-      if((dz*ch-along*sh)*fy < -clamp(1-140/h,.52,.75)*depth)
-        return {x:m.x,y:m.y,z:z+size*.85,inset:.36};
-      return tip;
+      if((dz*ch-along*sh)*fy>=-clamp(1-140/h,.52,.75)*depth)return tip;
+      // A flanking goblin can reach into view while its hood stays outside.
+      const dx=m.x-eye[0],dy=m.y-eye[1],hood=z+size*.85;
+      const hoodDepth=(dx*sn-dy*cs-.05/.64)*ch+(hood-eye[2])*sh;
+      if(Math.abs(dx*cs+dy*sn)*fx>=hoodDepth)return tip;
+      return {x:m.x,y:m.y,z:hood,inset:.36};
     }
     for(const m of g.corpses||[])if(visible(m)){
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
