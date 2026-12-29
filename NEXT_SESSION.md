@@ -1,6 +1,6 @@
 Combat sights · codex/open-reticle-1229
 
-Inside melee range, the red diamond stays centered and leaves its middle clear. Guard keeps its filled cyan centre. Check the leader faces on a physical phone with the reticle over the nose. Continue the fresh campaign past The Cave-In toward the Chapel of Teeth. Keep the maul raster and reunion listening holds separate.
+Inside melee range, the red diamond stays centered and leaves its middle clear. Guard keeps its filled cyan centre. Check the leader faces on a physical phone with the reticle over the nose. The unseeded desktop save reached Floor II, Goblin Warrens, with all four brothers and the first tooth after reload. Continue north toward King Hall. Full-route and physical device checks remain open. Keep the maul raster and reunion listening holds separate.
 
 Prototype leaders · codex/leader-faces-1229
 

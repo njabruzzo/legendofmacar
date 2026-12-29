@@ -1967,12 +1967,11 @@ async function checkThumbRelease(p,thumb,x,y){
   }
 }
 
-// Measure the rendered warnings without racing the stun and parry timers.
 async function checkReticle(p,vp){
   await p.evaluate(()=>{
     const aim=document.querySelector('#reticle'),original=aim.className;
     try{
-      for(const state of ['','ready','hostile','inrange','inrange guard','guard']){
+      for(const state of ['','ready','hostile','inrange','inrange guard','guard','ready guard','hostile guard']){
         aim.className=state;
         const frame=getComputedStyle(aim),dot=getComputedStyle(aim,'::after');
         const open=state==='inrange',guard=state.includes('guard');
@@ -1982,6 +1981,7 @@ async function checkReticle(p,vp){
           const color=guard?'rgb(154, 255, 255)':'rgb(255, 110, 78)';
           const side=guard?'24px':'15px';
           if(frame.borderTopColor!==color||frame.borderTopStyle!=='solid'||
+              (open&&frame.borderTopWidth!=='2px')||
               frame.width!==side||frame.height!==side)
             throw Error('Missing combat outline for '+state);
         }
@@ -1991,6 +1991,7 @@ async function checkReticle(p,vp){
   console.log('PASS '+vp+' open attack reticle and filled guard and interaction cues');
 }
 
+// Measure the rendered warnings without racing the stun and parry timers.
 async function checkGuardCaption(p,vp){
   if(vp!=='phone')return;
   try{
