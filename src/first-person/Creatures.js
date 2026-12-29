@@ -286,46 +286,11 @@
     return blend*1.60*smooth((2.84-distance)/2.42);
   }
   let warg,queen;
-  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw){
-    const spec=clips[m.key];
-    if(!spec)return;
-    const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
-      m.key==='spiderQueen'?(queen??=queenMesh(read('Spider'))):read(spec.model);
-    const {mat,stride,tri,xyz,bone,weight}=model;
-    const coat=model.coat??=markings(model,spec);
-    let buf=buffers.get(m);
-    // A repaired or replaced creature key may use a different mesh, palette,
-    // or tint. Never reuse the preceding variant's buffers or pose cache.
-    if(!buf||buf.key!==m.key){
-      buf={key:m.key,points:new Float32Array(xyz.length),palette:new Float32Array(stride),
-        batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
-      if(model.fangSockets)buf.batch.fangs=model.fangSockets.map(()=>({}));
-      buffers.set(m,buf);
-      // Render-only state must stay out of encounter saves.
-      Object.defineProperty(m,'muzzle',{value:{},configurable:true});
-    }
-    const [key,u]=animation(m,time,quiet);
-    const hit=key==='Death'?0:clamp((m.flash||0)/.32);
-    // Cool grazing light separates distant spider legs from the stone floor.
-    // Keep the eyes, impact flash and fallen bodies in their original colors.
-    const rim=m.key==='spider'&&key!=='Death'&&Number.isFinite(distance)&&Number.isFinite(viewYaw)
-      ?smooth((distance-3)/7)*(1-hit):0;
-    // Reduced motion fixes living actors at the idle pose. Reuse the
-    // mesh until its transform, tint, rim lighting or brace changes.
-    const fixed=quiet&&key==='Idle',cached=buf.quietAt;
-    if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
-      cached.yaw===yaw&&cached.size===m.size&&cached.hit===hit&&
-      cached.rim===rim&&(!rim||cached.viewYaw===viewYaw)&&
-      (!model.hooks||cached.distance===distance&&cached.viewYaw===viewYaw))
-      return buf.batch;
-    // A settled mesh is reusable only for the same corpse transform and death.
-    const settled=buf.settledAt;
-    if(key==='Death'&&u===1&&settled&&settled.x===m.x&&settled.y===m.y&&
-      settled.z===z&&settled.yaw===yaw&&settled.size===m.size&&
-      settled.fallenAt===m.fallenAt)return buf.batch;
+  function skin(m,z,yaw,model,spec,buf,key,u,hit,quiet,distance,viewYaw){
+    const {mat,stride,xyz,bone,weight}=model;
     const [start,n]=model.clips[key],frame=start+(n-1)*u;
     const k=Math.min(start+n-2,Math.floor(frame)),a=k*stride,alpha=frame-k;
-    const pts=buf.points,M=buf.palette,out=buf.batch.data;
+    const pts=buf.points,M=buf.palette;
     for(let i=0;i<stride;i++)M[i]=mat[a+i]+(mat[a+stride+i]-mat[a+i])*alpha;
     const sz=m.size*spec.height,sn=Math.sin(yaw),cs=Math.cos(yaw);
     const flinch=quiet?0:smooth((1-hit)/.2)*smooth(hit/.8);
@@ -346,7 +311,8 @@
     const room=strikeDistance-reach-(wolf?.55:.38);
     // Crest at contact, then settle the paws as the neck folds.
     // Only the rendered jump changes. Combat uses the original timers.
-    const jump=m.key==='wolf'&&m.attack==='Pounce'
+    const pounce=m.key==='wolf'&&m.attack==='Pounce';
+    const jump=pounce
       ?.58*(launch+1-smooth(((1-recovery)/.70)**2))
       :(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
     // Give the viewer room to read the hooks. Pull back along the line
@@ -362,7 +328,8 @@
     }
     const thrust=drive*Math.max(-.25,Math.min(.39,room))-.16*coil-.19*bounce;
     const retreat=.17*flinch;
-    const sway=.09*flinch*(m.hitSide||.45)+.1*bounce;
+    // Lead with one shoulder so the guard marker sits between the eyes.
+    const sway=.09*flinch*(m.hitSide||.45)+.1*bounce+(pounce?.04*drive:0);
     if(wolf&&(coil||bounce||flinch)){
       wolfPose(M,.15*coil+.055*bounce,.16*coil+.73*bounce+.61*flinch*(m.hitSide||.45));
     }
@@ -402,6 +369,62 @@
       for(let i=2;i<pts.length;i+=3)floor=Math.min(floor,pts[i]);
       const air=floor-z,correction=clamp(air/.12)*.12-air;
       for(let i=2;i<pts.length;i+=3)pts[i]+=correction;
+    }
+  }
+  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw){
+    const spec=clips[m.key];
+    if(!spec)return;
+    const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
+      m.key==='spiderQueen'?(queen??=queenMesh(read('Spider'))):read(spec.model);
+    const {stride,tri,xyz}=model;
+    const coat=model.coat??=markings(model,spec);
+    let buf=buffers.get(m);
+    // A repaired or replaced creature key may use a different mesh, palette,
+    // or tint. Never reuse the preceding variant's buffers or pose cache.
+    if(!buf||buf.key!==m.key){
+      buf={key:m.key,points:new Float32Array(xyz.length),palette:new Float32Array(stride),
+        batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
+      if(model.fangSockets)buf.batch.fangs=model.fangSockets.map(()=>({}));
+      buffers.set(m,buf);
+      // Render-only state must stay out of encounter saves.
+      Object.defineProperty(m,'muzzle',{value:{},configurable:true});
+    }
+    const [key,u]=animation(m,time,quiet);
+    const hit=key==='Death'?0:clamp((m.flash||0)/.32);
+    // Cool grazing light separates distant spider legs from the stone floor.
+    // Keep the eyes, impact flash and fallen bodies in their original colors.
+    const rim=m.key==='spider'&&key!=='Death'&&Number.isFinite(distance)&&Number.isFinite(viewYaw)
+      ?smooth((distance-3)/7)*(1-hit):0;
+    // Reduced motion fixes living actors at the idle pose. Reuse the
+    // mesh until its transform, tint, rim lighting or brace changes.
+    const fixed=quiet&&key==='Idle',cached=buf.quietAt;
+    if(fixed&&cached&&cached.x===m.x&&cached.y===m.y&&cached.z===z&&
+      cached.yaw===yaw&&cached.size===m.size&&cached.hit===hit&&
+      cached.rim===rim&&(!rim||cached.viewYaw===viewYaw)&&
+      (!model.hooks||cached.distance===distance&&cached.viewYaw===viewYaw))
+      return buf.batch;
+    // A settled mesh is reusable only for the same corpse transform and death.
+    const settled=buf.settledAt;
+    if(key==='Death'&&u===1&&settled&&settled.x===m.x&&settled.y===m.y&&
+      settled.z===z&&settled.yaw===yaw&&settled.size===m.size&&
+      settled.fallenAt===m.fallenAt)return buf.batch;
+    const pts=buf.points,out=buf.batch.data;
+    const age=time-m.fallenAt;
+    // Reconstruct the last leap even if the wolf was off camera. The live
+    // and fallen meshes are drawn .015 and .045 m above the same floor.
+    if(key==='Death'&&m.key==='wolf'&&m.pounce&&!quiet&&age<.18){
+      const old=buf.leap;
+      if(!old||old.phase!==m.pounce||old.x!==m.x||old.y!==m.y||old.z!==z||old.yaw!==yaw||old.size!==m.size){
+        const wolf={...m.pounce,key:'wolf',attack:'Pounce',x:m.x,y:m.y,size:m.size};
+        const [clip,t]=animation(wolf,time,false);
+        skin(wolf,z-.03,yaw,model,spec,buf,clip,t,clamp((wolf.flash||0)/.32),false,distance,yaw);
+        buf.leap={phase:m.pounce,x:m.x,y:m.y,z,yaw,size:m.size,points:pts.slice()};
+      }
+    }else buf.leap=null;
+    skin(m,z,yaw,model,spec,buf,key,u,hit,quiet,distance,viewYaw);
+    if(buf.leap){
+      const from=buf.leap.points,weight=smooth(age/.18);
+      for(let i=0;i<pts.length;i++)pts[i]=from[i]+weight*(pts[i]-from[i]);
     }
     if(model.fangSockets)for(let i=0;i<model.fangSockets.length;i++){
       const at=model.fangSockets[i],socket=buf.batch.fangs[i];

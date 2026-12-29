@@ -1,6 +1,6 @@
-Wolf contact study · codex/wolf-pounce-contact-1229
+Wolf contact study · codex/wolf-pounce-contact-1229 · draft #1545
 
-The wolf now reaches the top of its pounce at the bite. Check hit, block and parry at 1.6 m on a physical phone through 100 ms and recovery before releasing. Verify the higher eye against the reticle, the quiet pose behind the action bar and the transition to a grounded death when struck midair.
+The wolf leads with one shoulder at the crest. A lethal hit carries the airborne pose into the first 180 ms of the fall. Saved remains and reduced motion still use the settled body. WolfFall.test.js covers the maul tie, prior flinch, Deadeye, Orbo and reload. Keep the physical phone hold. Check both eyes at 1.6 m through hit, guard and parry at 0/50/100 ms, downward aim during recoil, the quiet pose behind the action bar and a kill at the crest. See #1294 for evidence and release order.
 
 Rapid pack reopening · codex/closed-dialog-tab-1229
 
