@@ -1,6 +1,6 @@
-Kobold Sweep · codex/kobold-sweep-1229
+Kobold face and Sweep · codex/kobold-sweep-1229
 
-Prototype now places the strike flash near the blade guard. When the blade falls below the action bar, the flash stays centred on the kobold. KoboldContact checks hit, block, parry, recoil and reduced motion. Next verify close combat on a physical phone. The maul study and ordinary orc remain separate.
+The ordinary Prototype kobold has short ear fins, a copper muzzle and amber eyes under its iron cap. KoboldFace checks the face through recoil and collapse. Prototype now places the strike flash near the blade guard. When the blade falls below the action bar, the flash stays centred on the kobold. KoboldContact checks hit, block, parry, recoil and reduced motion. Next verify close combat on a physical phone. The maul study and ordinary orc remain separate.
 
 Deep Seam north gate · codex/seam-threshold-1229
 

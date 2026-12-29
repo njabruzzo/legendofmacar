@@ -2021,7 +2021,7 @@
       const directions=fighterDirections[N];
       const giant=m.art==='giant';
       const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:
-        m.art==='chieftain'?[.305,.132,.088]:[.36,.49,.24];
+        m.art==='kobold'?[.405,.187,.12]:m.art==='chieftain'?[.305,.132,.088]:[.36,.49,.24];
       const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
       function project(x,y,h){
         const d=y*fallCos+h*fallSin;
@@ -2312,6 +2312,29 @@
           }
         }
       }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal,m.art==='goblinKing');
+      if(m.art==='kobold'){
+        // Small ear fins and a short copper muzzle under the plain iron cap.
+        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const hide=tint([.405,.187,.12]),ridge=tint([.615,.342,.208]);
+        const fold=tint([.23,.082,.065]),dark=tint([.045,.019,.014]),eye=tint([1.65,.82,.1]);
+        const brow=face(0,.113,.942),bridge=face(0,.119,.866),chin=face(0,.113,.767);
+        for(const side of [-1,1]){
+          const f=(x,y,h)=>face(side*x,y,h);
+          const tip=f(.16,-.031,.932),rim=f(.127,.016,.882),base=f(.096,.035,.827);
+          quad('plain',base,rim,tip,base,fold);
+          quad('plain',f(.092,.044,.926),tip,rim,base,ridge);
+          const temple=f(.087,.084,.938),cheek=f(.083,.089,.818);
+          quad('plain',brow,temple,cheek,chin,hide);
+          quad('plain',temple,f(.116,.01,.92),f(.108,.023,.788),cheek,fold);
+          quad('plain',f(.011,.118,.911),f(.085,.094,.922),f(.069,.104,.866),f(.019,.118,.872),dark);
+          quad('plain',f(.023,.119,.901),f(.071,.105,.91),f(.061,.11,.886),f(.03,.12,.881),eye);
+          const lip=f(.051,.133,.808);
+          quad('plain',bridge,f(.068,.105,.863),lip,face(0,.144,.827),side>0?hide:ridge);
+          quad('plain',f(.068,.105,.863),cheek,chin,lip,fold);
+        }
+        quad('plain',face(-.051,.133,.808),face(0,.144,.827),face(.051,.133,.808),chin,hide);
+        quad('plain',face(-.029,.139,.843),face(.029,.139,.843),face(.017,.148,.819),face(-.017,.148,.819),dark);
+      }
       if(m.art==='sergeant'||m.art==='chieftain'){
         // The sergeant has long swept ears and a hooked nose. The kobold
         // wears shorter ear fins above a broad, red, toothy muzzle.
