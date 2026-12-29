@@ -58,10 +58,28 @@ for(const soft of [false,true]){
       assert(!solids.some(batch=>blocked(batch,centre)),a.act+' light obscured from spawn');
     assert(Math.abs(Math.hypot(x-a.x,y-a.y)-.75)<1e-8&&Math.abs(z-a.z-.215)<1e-8);
     assert(Math.abs(MacarWorld.bearing(game.p,{x,y})-MacarWorld.bearing(game.p,a))<1e-8);
-    const moved={x:game.p.x+.4,y:game.p.y-.8,yaw:.55};
-    const still=markers(a,moved,true);
-    assert.deepEqual(still,markers(a,moved,true,1.2));
-    for(const next of [still,markers(a,moved,false,1.2)])for(let i=0;i<2;i++)
-      assert(Math.hypot(...sub(cards[i].centre,next[i].centre))<1e-8,'Light moved with camera');
+  }
+}
+// At these approach angles a fixed offset can point at a different brother.
+for(const [x,y] of [[32,63.735],[32,64.64],[31.662,64.502],[33.09,66.45]]){
+  const p=game.p;
+  Object.assign(p,{x,y,yaw:0});
+  for(const a of bodies){
+    const still=markers(a,p,true);
+    const distance=MacarWorld.dist(p,a),offset=Math.min(.75,.35*distance);
+    const bearing=MacarWorld.bearing(p,a);
+    p.yaw=bearing;
+    const target=game.nearby();
+    if(distance<=3.35)assert.equal(target?.act,a.act);
+    const turned=markers(a,p,true,1.2);
+    for(let i=0;i<2;i++){
+      const [x,y]=turned[i].centre;
+      assert(Math.hypot(...sub(still[i].centre,turned[i].centre))<1e-8,'Light moved on turn');
+      assert.equal(still[i].tone,turned[i].tone);
+      assert(Math.abs(Math.hypot(x-a.x,y-a.y)-offset)<1e-8,'Near-body offset '+a.act);
+      p.yaw=MacarWorld.bearing(p,{x,y});
+      assert(Math.abs(p.yaw-bearing)<1e-8,'Light strayed from '+a.act);
+      assert.equal(game.nearby()?.act,target?.act);
+    }
   }
 }
