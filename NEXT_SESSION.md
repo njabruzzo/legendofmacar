@@ -1,3 +1,7 @@
+Opening light · codex/deep-seam-candle-sills-1229
+
+The five-flame stands retain brass and wax detail near the wicks. The three thresholds out of the Deep Seam now blend with the adjoining floors. Compare the starting first-person and rear views and cross to the toy and forge. Check brightness on a physical phone in landscape.
+
 Deep Seam awakening lights · codex/seam-beacons-1229
 
 Blue lights now sit just clear of each fallen brother and the cave-in. SeamBeacons checks both layers against the actual meshes at spawn and checks targeting from several approach angles. Selection, reach and the rising spirit remain unchanged. Check Fendur beside the health bar on a physical phone in landscape.
