@@ -678,7 +678,7 @@
               const rows=Math.ceil((top-hem)/.86);
               quad('cloth',at(left,edge),at(u,center),at(u,top),at(left,top),thread,.5,1,0,0,rows);
               quad('cloth',at(u,center),at(right,edge),at(right,top),at(u,top),thread,.5,1,.5,0,rows);
-            }else span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:.87);
+            }else span('cloth',u-banner,u+banner,1.49,H-.89,.098,scene==='palace'?[1.45,.47,1.3]:scene==='throne'?[1.55,.4,.48]:scene==='crystal'&&g.s.n===7?[.65,.82,.97]:.87);
             box('gold',u,k-.14,banner+.15,.12,H-.88,.15,1,true);
           }
           // Keep the mining face clear of the torch bracket and loose stones.
