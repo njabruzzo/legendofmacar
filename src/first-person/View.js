@@ -2603,6 +2603,16 @@
       }
       return weaponContact;
     }
+    // A short goblin can sweep below the action bar. Test the final
+    // hit centre, including the inset and the card's camera offset.
+    function goblinHit(m,tip,z,size){
+      if(!tip||chase)return tip;
+      const x=tip.x-eye[0],y=tip.y-eye[1],dz=tip.z-eye[2];
+      const along=x*sn-y*cs-.05/.84,depth=along*ch+dz*sh;
+      if((dz*ch-along*sh)*fy < -clamp(1-140/h,.52,.75)*depth)
+        return {x:m.x,y:m.y,z:z+size*.85,inset:.36};
+      return tip;
+    }
     for(const m of g.corpses||[])if(visible(m)){
       const u=quiet?1:Math.min(1,Math.max(0,(g.time-m.fallenAt)/.72));
       const fall=Math.PI*.5*u*u*(3-2*u);
@@ -2727,10 +2737,12 @@
           const reach=Math.min(.76,d*.4),offset=Math.min(.31,size*.16);
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
-          const pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          let pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          if(modeled&&m.art==='goblin'&&m.outcome==='hit'&&m.attack==='Sweep')
+            pt=goblinHit(m,pt,z,size);
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
-          const inset=m.muzzle ? .075 : proceduralContact?.inset??.16;
+          const inset=m.muzzle ? .075 : pt?.inset??.16;
           impact=pt?{x:pt.x+(p.x-pt.x)*inset,y:pt.y+(p.y-pt.y)*inset,z:pt.z+(Z-pt.z)*inset}:
             {x:m.x+dx/d*reach-cs*offset,y:m.y+dy/d*reach-sn*offset,z:z+bodyHeight};
           impact.hit=m.hits;
