@@ -2130,10 +2130,10 @@
           const reply=choice?'Decide later in the journal':arg.brother===4?'“Talpor.”':'Continue';
           eyebrow=k.job+' · '+k.power;
           t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote></div></div>'+
+            '<p class="kin-guidance">'+attr(arg.guidance)+'</p>'+
             (choice?keepsake():'')+
             simple('close',coarse?reply:reply+' · E','','primary')+
-            (g.allies===4?'<p class="sub">All four spirits stand with you. '+attr(g.objective()[1])+'.</p>':
-              choice?'':'<p class="sub">'+k.info+'</p>');
+            (g.allies===4||choice?'':'<p class="sub">'+k.info+'</p>');
         }else t='<div class="sheet">'+pic(arg.art)+'<div><blockquote>'+arg.text+'</blockquote><p>'+arg.tail+'</p></div></div>'+simple('close','Continue','','primary');break;
       case 'crown':
         title='The Bone Crown';t='<div class="talisman">'+pic('crown')+'</div><p>The jaws of the altar are locked beneath a crown of bone. A voice promises you a servant if you wear it.</p>'+
