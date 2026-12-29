@@ -56,11 +56,11 @@ for(const order of orders(brothers))test('Awakening names only remaining brother
   }
 });
 
-test('Compact Pordum choices retain a visible guidance row through 390px landscape',()=>{
+test('Compact Pordum choices retain a visible guidance row through the existing landscape band',()=>{
   // CSS contract only: independent real-layout QA must still check the buttons on first paint.
   const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
-  const compact=css.match(/@media\(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
-  assert.ok(compact,'Apply compact layout through tested 360px and 390px boundary');
+  const compact=css.match(/@media\(max-height:580px\) and \(orientation:landscape\)\{(\n  \.speech \.inner:has\(\.vow\) p\.kin-guidance[\s\S]*?)\n\}/);
+  assert.ok(compact,'Apply compact layout from 360px through 580px');
   const guidance=compact[1].match(/\.speech \.inner:has\(\.vow\) p\.kin-guidance\{([^}]+)\}/);
   assert.ok(guidance,'Only compact choice speech gets the reduced guidance spacing');
   assert.match(guidance[1],/margin:0(?:;|$)/);
@@ -73,13 +73,13 @@ test('Compact Pordum choices retain a visible guidance row through 390px landsca
 
 test('Roomier compact landscape restores dialogue reading sizes without changing short layout',()=>{
   const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
-  const compact=css.match(/@media\(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
-  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  const compact=css.match(/@media\(max-height:580px\) and \(orientation:landscape\)\{(\n  \.speech \.inner:has\(\.vow\) p\.kin-guidance[\s\S]*?)\n\}/);
+  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:580px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
   assert.ok(compact&&roomy,'Keep tight layout and restore type only in roomier landscape');
   assert.ok(roomy.index>compact.index,'Restore type after compact declarations');
   assert.match(roomy[1],/\.speech:has\(\.vow\) \.sheet blockquote\{font-size:16px;line-height:1\.37\}/);
   assert.match(roomy[1],/\.speech \.inner:has\(\.vow\) p\.kin-guidance\{font-size:13px;line-height:1\.2\}/);
-  assert.match(roomy[1],/\.speech h3 \+ p\.sub\{font-size:13px\}/);
+  assert.match(roomy[1],/\.speech:has\(\.vow\) h3 \+ p\.sub\{font-size:13px\}/);
   assert.match(roomy[1],/\.speech:has\(\.vow\) \.inner h1\{font-size:23px\}/);
   assert.doesNotMatch(roomy[1],/min-height:|display:none|visibility:hidden|padding/);
 });
@@ -87,12 +87,26 @@ test('Roomier compact landscape restores dialogue reading sizes without changing
 
 test('Narrow roomy landscape reduces choice leading without shrinking restored text',()=>{
   const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
-  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
-  const narrow=css.match(/@media\(min-width:480px\) and \(max-width:639px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:580px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  const narrow=css.match(/@media\(min-width:480px\) and \(max-width:639px\) and \(min-height:360px\) and \(max-height:580px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
   assert.ok(roomy&&narrow,'Limit enlarged-text spacing changes to narrow roomy landscape');
   assert.ok(narrow.index>roomy.index,'Override leading after restoring type');
   assert.match(narrow[1],/\.speech:has\(\.vow\) \.sheet\{margin-block:2px\}/);
   assert.match(narrow[1],/\.speech:has\(\.vow\) \.sheet blockquote\{line-height:1\.15\}/);
   assert.match(narrow[1],/\.speech \.vow,\.speech \.vow b,\.speech \.vow span\{line-height:1\.18\}/);
   assert.doesNotMatch(narrow[1],/font-size:|min-height:|display:none|visibility:hidden|overflow:|padding/);
+});
+
+
+test('Choice speech retains scroll and native zoom across adjacent landscape heights',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const dialog=css.match(/dialog\.speech:has\(\.vow\)\{([^}]+)\}/);
+  assert.ok(dialog,'Scope native touch and overflow to choice speech');
+  assert.match(dialog[1],/overflow-y:auto(?:;|$)/);
+  assert.match(dialog[1],/touch-action:auto(?:;|$)/);
+  const choices=css.match(/@media\(max-height:580px\) and \(orientation:landscape\)\{(\n  \.speech \.inner:has\(\.vow\) p\.kin-guidance[\s\S]*?)\n\}/);
+  assert.ok(choices,'Keep compact choice layout at 391 and 411px');
+  assert.match(choices[1],/\.speech:has\(\.vow\) \.sheet\{margin-block:2px\}/);
+  assert.match(choices[1],/\.speech:has\(\.vow\) h3 \+ p\.sub\{/);
+  assert.doesNotMatch(css,/@media\(max-height:390px\) and \(orientation:landscape\)\{\n  \.speech \.inner:has\(\.vow\) p\.kin-guidance/);
 });
