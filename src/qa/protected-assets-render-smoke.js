@@ -505,6 +505,21 @@ async function checkOpeningMaul(p){
               lines.some(line=>overlaps(line,box)||overlaps(line,stick)||overlaps(line,bar))||
               !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
             throw Error('Crowded Awaken at 480×270 with 150% text '+JSON.stringify({box,aim,stick,bar,lines}));
+          const party=document.querySelector('#party').getBoundingClientRect();
+          const quest=document.querySelector('#quest').getBoundingClientRect();
+          if(!party.height||party.top-quest.bottom<4||party.bottom>=stick.top)
+            throw Error('Crowded first party at 480×270 with 150% text '+JSON.stringify({party,quest,stick}));
+          const label=document.querySelector('.captain .bio small'),originalHP=label.textContent;
+          try{
+            // Stress the maximum health width without changing the saved character.
+            for(const value of [originalHP,'116 / 116']){
+              label.textContent=value;
+              text.selectNodeContents(label);
+              const hp=text.getBoundingClientRect(),pip=document.querySelector('.captain .pips i').getBoundingClientRect();
+              if(!hp.width||!pip.width||text.getClientRects().length!==1||pip.left-hp.right<4)
+                throw Error('Crowded HP and runes at 150% text '+JSON.stringify({value,hp,pip}));
+            }
+          }finally{label.textContent=originalHP;}
         }finally{style.webkitTextSizeAdjust=previous;}
       });
     }finally{
