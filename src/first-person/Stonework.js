@@ -310,8 +310,13 @@
       const dir=(u,v)=>offset(a,d,u,v),start=a.size,end=stride-b.size;
       const p=(x,y,h)=>point(dir(x,y),a.z+(b.z-a.z)*(y-start)/(end-start)+h);
       const length=end-start,bridge=a.scene==='bridge'||b.scene==='bridge';
+      // The Lantern Bridge's worn oak recedes into the rock and its cool
+      // exposed rail catches the lantern light, without changing the deck.
+      const lanternBridge=bridge&&g.s.n===1&&
+        (g.rooms[a.ix].id==='north-cut'||g.rooms[b.ix].id==='north-cut');
       const floor=bridge?'oak':'flag',rock=a.cave||b.cave?'basalt':'ashlar';
-      quad(floor,p(-gap,start,0),p(gap,start,0),p(gap,end,0),p(-gap,end,0),.83,1,length/3.3);
+      quad(floor,p(-gap,start,0),p(gap,start,0),p(gap,end,0),p(-gap,end,0),
+        lanternBridge?[.89,.78,.66]:.83,1,length/3.3);
       quad(rock,p(-gap,start,3.76),p(gap,start,3.76),p(gap,end,3.76),p(-gap,end,3.76),.48,1,length/3.4);
       for(const sign of [-1,1]){
         const x=gap*sign;
@@ -336,10 +341,13 @@
           for(const z of [.08,.87]){
             const u=x-sign*.078,v=x+sign*.1;
             for(const edge of [u,v]){
-              quad('oak',p(edge,start,z),p(edge,end,z),p(edge,end,z+.19),p(edge,start,z+.19),.88,length/2,.26);
+              quad('oak',p(edge,start,z),p(edge,end,z),p(edge,end,z+.19),p(edge,start,z+.19),
+                lanternBridge?[.91,.83,.71]:.88,length/2,.26);
             }
-            quad('iron',p(u,start,z+.19),p(v,start,z+.19),p(v,end,z+.19),p(u,end,z+.19),1.16,.18,length/2.1);
-            quad('oak',p(u,start,z),p(v,start,z),p(v,end,z),p(u,end,z),.58,.18,length/2);
+            quad('iron',p(u,start,z+.19),p(v,start,z+.19),p(v,end,z+.19),p(u,end,z+.19),
+              lanternBridge?[1.10,1.19,1.28]:1.16,.18,length/2.1);
+            quad('oak',p(u,start,z),p(v,start,z),p(v,end,z),p(u,end,z),
+              lanternBridge?[.59,.53,.45]:.58,.18,length/2);
           }
           for(let n=1;n<length/.57;n++){
             const k=start+n*.57,t=dir(x,k);
