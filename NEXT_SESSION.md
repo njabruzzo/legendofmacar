@@ -1,6 +1,6 @@
 Goblin Sweep · codex/goblin-sweep-1229
 
-The curved blade can sweep below the frame at close range. First-person Hybrid and Prototype now place low hit flashes over the hood when the blade enters the bottom band reserved for controls. GoblinSweep checks the actual sculpt, visible tips, Block, parry and recoil. Next check a physical phone and watch for clearance beside the action bar. The distant procedural head study was dropped.
+The curved blade can sweep below the frame at close range. First-person Hybrid and Prototype now place low hit flashes over the hood when the blade enters the bottom band reserved for controls. When the tip leaves the side of a portrait screen the hood can also carry Block or parry. Keep the blade if the hood leaves view. GoblinSweep checks the actual sculpt, visible tips, Block, parry and recoil. Next check a physical phone and watch for clearance beside the action bar. The distant procedural head study was dropped.
 
 Kobold face and Sweep · codex/kobold-sweep-1229
 

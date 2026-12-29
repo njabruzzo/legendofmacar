@@ -2603,17 +2603,19 @@
       }
       return weaponContact;
     }
-    // A short goblin can sweep below the action bar. Test the final
-    // hit centre, including the inset and the card's camera offset.
-    function goblinHit(m,tip,z,size){
+    // The curved blade can drop below the action bar or leave a narrow
+    // viewport sideways. Project the card after its inset and camera push.
+    function goblinContact(m,tip,z,size){
       if(!tip||chase)return tip;
+      const hit=m.outcome==='hit',push=hit?.05:0;
       const x=tip.x-eye[0],y=tip.y-eye[1],dz=tip.z-eye[2];
-      const along=x*sn-y*cs-.05/.84,depth=along*ch+dz*sh;
-      if((dz*ch-along*sh)*fy>=-clamp(1-140/h,.52,.75)*depth)return tip;
+      const along=x*sn-y*cs-push/.84,depth=along*ch+dz*sh;
+      const vertical=(dz*ch-along*sh)*fy,bottom=hit?clamp(1-140/h,.52,.75):1;
+      if(Math.abs(x*cs+y*sn)*fx<depth&&vertical<depth&&vertical>=-bottom*depth)return tip;
       // A flanking goblin can reach into view while its hood stays outside.
       const dx=m.x-eye[0],dy=m.y-eye[1],hood=z+size*.85;
-      const hoodDepth=(dx*sn-dy*cs-.05/.64)*ch+(hood-eye[2])*sh;
-      if(Math.abs(dx*cs+dy*sn)*fx>=hoodDepth)return tip;
+      const forward=dx*sn-dy*cs-push/.64,hoodDepth=forward*ch+(hood-eye[2])*sh;
+      if(Math.abs(dx*cs+dy*sn)*fx>=hoodDepth||Math.abs((hood-eye[2])*ch-forward*sh)*fy>=hoodDepth)return tip;
       return {x:m.x,y:m.y,z:hood,inset:.36};
     }
     for(const m of g.corpses||[])if(visible(m)){
@@ -2741,8 +2743,8 @@
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
           let pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
-          if(modeled&&m.art==='goblin'&&m.outcome==='hit'&&m.attack==='Sweep')
-            pt=goblinHit(m,pt,z,size);
+          if(modeled&&m.art==='goblin'&&m.attack==='Sweep')
+            pt=goblinContact(m,pt,z,size);
           // Pull the sprite just clear of thick metal along the sightline.
           // Its projected position stays on the material at any camera pitch.
           const inset=m.muzzle ? .075 : pt?.inset??.16;

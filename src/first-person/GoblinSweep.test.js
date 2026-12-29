@@ -29,7 +29,8 @@ for(const yaw of [0,1.3])for(const outcome of ['hit','block','parry']){
   for(const [d,pitch,w,h,low,flank=false] of [
     [1.3,hurt,480,270,true],[1.64,0,640,360,true],[1.5,hurt,960,540,true],
     [1.5,-.38,480,270,false],[2.2,hurt,640,360,false],[1.3,hurt,1280,720,true],[1.8,hurt,1280,720,false],
-    [1.3,-.18,640,360,true,true]
+    [1.3,-.18,640,360,true,true],
+    [1.3,0,320,568,false],[1.3,-.38,320,568,false],[1.8,-.38,320,568,false]
   ]){
     const p={x:0,y:0,yaw,pitch,w,h},label=JSON.stringify({style,soft,yaw,outcome,d,pitch,w,h,flank});
     const bearing=yaw+(flank?.8:0);
@@ -48,19 +49,24 @@ for(const yaw of [0,1.3])for(const outcome of ['hit','block','parry']){
       const along=sn*x-cs*y,dz=z-1.46,c=Math.cos(pitch),s=Math.sin(pitch);
       return h*.5*(1-fy*(dz*c-along*s)/(along*c+dz*s));
     }
-    const fallback=outcome==='hit'&&low&&!flank;
+    const screenX=([x,y,z])=>w/2+h/2*fy*(cs*x+sn*y)/
+      ((sn*x-cs*y)*Math.cos(pitch)+(z-1.46)*Math.sin(pitch));
+    const outside=screenX(blade)<0||screenX(blade)>w||screenY(blade)<0||screenY(blade)>h;
+    if(w<h){
+      assert.equal(fy,.88,'Portrait field of view');
+      assert.equal(screenX(blade)>w,d===1.3,'Portrait blade '+label);
+    }
+    const fallback=!flank&&(outside||outcome==='hit'&&low);
     if(flank&&outcome==='hit'){
       // The committed swing reaches back into view, but the camera push
       // takes the hood centre just beyond the right edge.
-      const screenX=([x,y,z])=>w/2+h/2*fy*(cs*x+sn*y)/
-        ((sn*x-cs*y)*Math.cos(pitch)+(z-1.46)*Math.sin(pitch));
       const hood=[.64*m.x-sn*push,.64*m.y+cs*push,.64*m.size*.85+.36*1.46];
       assert(screenX(hood)>w&&screenX(blade)>0&&screenX(blade)<w&&screenY(blade)<h,label);
     }
     if(outcome==='hit')assert.equal(screenY(blade)>h-70,low,'Blade projection '+label);
     const expected=fallback?[sn*(.64*d-push),-cs*(.64*d-push),.64*m.size*.85+.36*1.46]:blade;
     assert(cards[0].every((v,i)=>Math.abs(v-expected[i])<1e-8),'Sweep centre '+label);
-    if(fallback)assert(screenY(cards[0])<h-70,'Clear actions '+label);
+    if(fallback)assert(screenX(cards[0])>0&&screenX(cards[0])<w&&screenY(cards[0])<h-70,'Clear actions '+label);
     const first=cache.get(m);
     assert.equal(first.hit,m.hits);
     m.recovery=.34;
