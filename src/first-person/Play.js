@@ -3138,7 +3138,9 @@
     const k=digit?e.code.slice(-1):e.key.toLowerCase();
     // Shift+Tab enters HUD navigation. Keep plain Tab as the pack shortcut
     // until focus reaches a control, then allow movement in both directions.
-    if(!panel&&k==='tab'&&(e.shiftKey||e.target?.matches?.('button[data-cmd]:focus-visible')))return;
+    // A closed dialog can retain focus until the browser delivers its close event.
+    if(!panel&&k==='tab'&&(e.shiftKey||
+      (e.target?.matches?.('button[data-cmd]:focus-visible')&&!modal.contains?.(e.target))))return;
     // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
     // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
     if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){

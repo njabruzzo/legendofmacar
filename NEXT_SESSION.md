@@ -1,3 +1,7 @@
+Rapid pack reopening · codex/closed-dialog-tab-1229
+
+If Tab arrives before the closed dialog releases focus, Macar opens the pack. Shift+Tab still reaches the HUD and Tab still navigates active controls. Check Escape then Tab after recovering a backup, followed by pack and crafting shortcuts.
+
 Opening light · codex/deep-seam-candle-sills-1229
 
 The five-flame stands retain brass and wax detail near the wicks. The three thresholds out of the Deep Seam now blend with the adjoining floors. Compare the starting first-person and rear views and cross to the toy and forge. Check brightness on a physical phone in landscape.
