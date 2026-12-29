@@ -1,3 +1,7 @@
+Deep Seam awakening lights · codex/seam-beacons-1229
+
+Blue lights now sit just clear of each fallen brother and the cave-in. SeamBeacons checks both layers against the actual meshes at spawn and checks targeting from several approach angles. Selection, reach and the rising spirit remain unchanged. Check Fendur beside the health bar on a physical phone in landscape.
+
 Goblin Sweep · codex/goblin-sweep-1229
 
 The curved blade can sweep below the frame at close range. First-person Hybrid and Prototype now place low hit flashes over the hood when the blade enters the bottom band reserved for controls. When the tip leaves the side of a portrait screen the hood can also carry Block or parry. Keep the blade if the hood leaves view. GoblinSweep checks the actual sculpt, visible tips, Block, parry and recoil. Next check a physical phone and watch for clearance beside the action bar. The distant procedural head study was dropped.

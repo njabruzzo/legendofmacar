@@ -1638,11 +1638,15 @@
       }
       if(a.dormant){
         // Mark the fallen body from the entrance without revealing the spirit yet.
-        const near=clamp((6-dist(p,a))/3.3,0,1);
-        // Keep both layers at the body, not at a standing spirit's height.
+        const distance=dist(p,a),near=clamp((6-distance)/3.3,0,1);
+        // Clear the rubble along the same bearing that Use tests. Limit
+        // the offset at close range so the light stays beside the dwarf.
+        const scale=Math.min(.35,.75/Math.max(distance,.01));
+        const edge=Number.isFinite(a.burialYaw)?
+          {x:a.x+(p.x-a.x)*scale,y:a.y+(p.y-a.y)*scale}:a;
         const pulse=quiet?0:Math.sin(t*2.6);
-        card('aura',a,a.z+.035,.24,1.12,.35+.18*near);
-        card('aura',a,a.z+.12,.16,.22,.8+.4*near+.12*pulse);
+        card('aura',edge,a.z+.035,.24,.86,.35+.18*near);
+        card('aura',edge,a.z+.14,.15,.22,.8+.4*near+.12*pulse);
         continue;
       }
       const k=a.h;
