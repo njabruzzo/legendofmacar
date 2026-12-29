@@ -1112,7 +1112,7 @@
     const available=points+' talent '+(points===1?'point':'points');
     const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
       'Train Macar · '+available,'talent',0):'';
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Follow the blue lights to Pordum and his brothers':hint)+(pro?' &nbsp; '+pro:'')+training);
+    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Blue lights: awaken Pordum or any brother in reach.':hint)+(pro?' &nbsp; '+pro:'')+training);
     const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+'.'+shownDoses+
       (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
