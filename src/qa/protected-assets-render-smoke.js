@@ -522,6 +522,28 @@ async function checkOpeningMaul(p){
           }finally{label.textContent=originalHP;}
         }finally{style.webkitTextSizeAdjust=previous;}
       });
+      // A tap on Macar must never spend the first awakening.
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280]]){
+        await p.setViewport({...original,width,height,deviceScaleFactor:1});
+        await p.evaluate(async()=>{
+          const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+          try{
+            style.webkitTextSizeAdjust='150%';
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
+            for(const button of [hero,awaken]){
+              const rect=button.getBoundingClientRect();
+              if(!rect.width||!rect.height||!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+                throw Error('Covered opening control at '+innerWidth+'×'+innerHeight+' '+button.outerHTML);
+            }
+            const use=awaken.getBoundingClientRect(),aim=document.querySelector('#reticle').getBoundingClientRect();
+            const stick=document.querySelector('#stick').getBoundingClientRect(),actions=document.querySelector('#actions').getBoundingClientRect();
+            if(use.height<44||use.left<=Math.max(aim.right,hero.getBoundingClientRect().right)||stick.right>=actions.left||stick.bottom>innerHeight-34)
+              throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
+          }finally{style.webkitTextSizeAdjust=previous;}
+        });
+      }
+      console.log('PASS Macar and Awaken have separate targets on narrow landscape phones');
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();

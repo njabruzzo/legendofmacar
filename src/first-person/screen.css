@@ -2290,3 +2290,65 @@ dialog.speech{width:min(570px,94vw)}
     .captain .bio small{word-spacing:-.32ch;white-space:nowrap;padding-right:28px}
   }
 }
+
+/* Between the small phone and landscape layouts, keep the first awakening
+   beside the reticle and above the movement hint, clear of Macar's sheet. */
+@media (440px < width < 640px) and (240px <= height < 350px) and
+    ((width < 460px) or (height < 250px) or ((width < 480px) and (height >= 280px))){
+  #game.first-kin.touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(.talent)):is(:has(#prompt:empty),:not(:has(#hint .directions))){
+    --start:max(10px,env(safe-area-inset-left));
+    --end:max(10px,env(safe-area-inset-right));
+    display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
+    #place,#quest,#party,#notice.arrival{position:relative;inset:auto;left:var(--start);grid-column:1}
+    #place{grid-row:1;margin-block:2px 4px;max-width:120px}
+    #place small{display:block;text-transform:none;font-size:8px;line-height:1;letter-spacing:0;white-space:nowrap}
+    #place h1{font-size:11px;line-height:1;margin-top:0;letter-spacing:0}
+    .crest,.captain strong,#compass .tick{display:none}
+    #compass{left:calc(var(--start) + 128px);right:calc(var(--end) + 150px);width:auto;transform:none}
+    #compass b{top:24px}
+    #compass .wind{font-size:13px}
+    .bearing{font-size:10px;line-height:1;letter-spacing:0;margin-left:40px;margin-right:-146px;text-align:left}
+    #quest,#notice.arrival{
+      grid-row:2;max-width:164px;width:auto;margin:0;padding:0;line-height:1.04;
+      font-size:10px;letter-spacing:0;text-align:left
+    }
+    &:has(#notice.arrival:not([hidden])) #quest{visibility:hidden}
+    #party{grid-row:3;margin-top:4px;gap:4px}
+    .captain{gap:7px;margin:0}
+    .captain .bio{gap:1px;width:71px;min-width:max-content}
+    .captain .bio small{letter-spacing:0;word-spacing:-.32ch;white-space:nowrap;padding-right:28px}
+    .pips{gap:3px}
+    .pips i{width:5px;height:5px}
+    .breath{width:71px;left:calc(var(--face)*1.18 + 7px);bottom:-3px}
+    #stick{left:max(16vw,var(--start) + 36px);top:min(72%,100% - var(--action-bottom) - 36px)}
+    #actions{left:max(16vw + 52px,var(--start) + 88px);right:var(--end);transform:none;gap:3px;justify-content:space-between}
+    .hot{letter-spacing:-.025em;font-size:clamp(9px,calc((100vw - var(--start) - var(--end) - 88px) / 26),10px)}
+    /* Leave both character sheets reachable while the first guide is speaking. */
+    #hint:has(> .directions:only-child){
+      left:calc(50% + 13px);right:var(--end);transform:none;width:auto;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px)
+    }
+    .directions{
+      width:100%;min-height:44px;padding:2px 16px 2px 2px;line-height:1.05;
+      font-size:min(10px,3.6vh);letter-spacing:-.25px
+    }
+    .directions span{right:1px;width:14px}
+    .directions svg{width:14px;height:14px}
+    &:has(#prompt > .awaken:only-child){
+      #prompt{
+        left:calc(50% + 18px);right:max(14px,env(safe-area-inset-right) + 8px);
+        width:auto;transform:none;--search-gap:46px
+      }
+      #prompt > .awaken{
+        min-height:44px;max-width:100%;padding:0 4px;font-size:12px;
+        letter-spacing:0;line-height:1.05;text-wrap:balance
+      }
+      .awaken::before,.awaken::after{display:none}
+      #hint{
+        left:max(16vw + 42px,env(safe-area-inset-left) + 78px);right:max(8px,env(safe-area-inset-right));
+        width:auto;transform:none;white-space:normal;font-size:10px;letter-spacing:0;word-spacing:normal;
+        bottom:calc(var(--action-bottom) + var(--tile) + 24px)
+      }
+    }
+  }
+}
