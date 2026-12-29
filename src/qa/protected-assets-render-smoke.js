@@ -1995,7 +1995,7 @@ async function checkReticle(p,vp){
 async function checkApproachTrack(p){
   const original=p.viewport();
   try{
-    for(const [width,height] of [[640,350],[640,360],[844,390]]){
+    for(const [width,height] of [[640,350],[640,360],[840,459]]){
       await p.setViewport({...original,width,height,deviceScaleFactor:1});
       await p.evaluate(()=>{
         const game=document.querySelector('#game'),focus=document.querySelector('#focus');

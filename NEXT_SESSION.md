@@ -1,6 +1,6 @@
 Dragon approach · codex/dragon-sight-1229
 
-On landscape touchscreens at least 640px wide and 350–480px tall, Track and Release sit beside enemy health before combat. Check the Red Dragon’s face at nine metres. Narrower phones still need space for a full party and long names. Verify with a physical phone and browser controls visible. An unseeded desktop run reached Journey’s End across sessions using authored maps. Reload preserved 3/7 strikes and the completed rite.
+On landscape touchscreens 640–840px wide and 350–459px tall, Track and Release sit beside enemy health before combat. Check the Red Dragon’s face at nine metres. Narrower phones still need space for a full party and long names. Verify with a physical phone and browser controls visible. An unseeded desktop run reached Journey’s End across sessions using authored maps. Reload preserved 3/7 strikes and the completed rite.
 
 Final altar · codex/altar-touch-1229
 
