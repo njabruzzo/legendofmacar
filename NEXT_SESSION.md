@@ -1,3 +1,7 @@
+Kobold Sweep · codex/kobold-sweep-1229
+
+Prototype now places the strike flash near the blade guard. When the blade falls below the action bar, the flash stays centred on the kobold. KoboldContact checks hit, block, parry, recoil and reduced motion. Next verify close combat on a physical phone. The maul study and ordinary orc remain separate.
+
 Deep Seam north gate · codex/seam-threshold-1229
 
 The light on the flagstones now carries through the doorway to the Cave-In. DeepSeamGate compares both floor meshes and the shaded jambs. Check both cameras when crossing the threshold on a physical phone. The upper lintel and the passage beyond remain dim. The maul study is still held.

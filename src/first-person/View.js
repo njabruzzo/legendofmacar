@@ -2564,7 +2564,7 @@
         }else if(side===1){
           const tip=[hand[0]+.15-.32*strike,hand[1]+(.13+.28*strike)*fallCos,hand[2]+.46-.52*strike];
           part(hand,tip,.035,.018,'iron',[1.5,1.4,1.2]);
-          if(m.art==='sergeant'||m.art==='chieftain'){
+          if(m.art==='sergeant'||m.art==='chieftain'||m.art==='kobold'){
             // Keep the burst on the blade, close enough to the guard for short thrusts.
             const [x,y,z]=at(hand.map((v,i)=>v+.06*(tip[i]-v)));
             weaponContact={x,y,z};
@@ -2623,7 +2623,7 @@
             fighterGait(m,quiet),fighterGait(m,quiet,m.moveSide??0),quiet);
           // Keep the body cue when the thrust leaves the frame or drops
           // into the action bar. Reserve extra space on short screens.
-          if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain')){
+          if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain'||m.art==='kobold')){
             const x=proceduralContact.x-eye[0],y=proceduralContact.y-eye[1],dz=proceduralContact.z-eye[2];
             // The hit card moves another .05 toward the camera after
             // the 16% inset. Test its final centre on compact screens.
@@ -2632,10 +2632,13 @@
             const along=x*sn-y*cs-push,depth=along*ch+dz*sh;
             const vertical=(dz*ch-along*sh)*fy,bottom=clamp(1-140/h,.52,.75);
             if(Math.abs(x*cs+y*sn)*fx>.93*depth||vertical>.93*depth||vertical< -bottom*depth){
-              proceduralContact=null;
-              // On short screens the belt can also sit behind Block. Use
-              // the upper shield, keeping taller guards at belt height.
-              if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              // Centre the cue on the short kobold when its blade leaves view.
+              if(m.art==='kobold')proceduralContact={x:m.x,y:m.y,z:z+size*.85};
+              else{
+                proceduralContact=null;
+                // Keep the upper shield clear of Block on short screens.
+                if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              }
             }
           }
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;
