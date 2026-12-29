@@ -40,6 +40,10 @@
       const palette={Rock:[1.28,1.19,1.13],Steel:[1.5,1.48,1.5],DarkSteel:[.71,.68,.57],Wood:[1.28,1.05,.95],
         Lining:[.52,.39,.32],Gold:[1.66,1.22,.72],Bones:[.88,.79,.56],Blue:[.02,.6,1.18],Candle:[1,.79,.6],Black:[.1,.08,.07],
         Ink:[.24,.12,.05],Paper:[1,.89,.69],Cover:[.62,.21,.08],Cork:[.66,.59,.42]};
+      // Five flames share a strong amber bake. Leave headroom for the
+      // brass facets and let light through the wax nearest each wick.
+      const stand=name==='Candelabrum_tall';
+      if(stand)palette.Gold=[.94,.86,.62];
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
@@ -54,6 +58,13 @@
         const shade=.74+.39*(nz*.82+ny*.36-nx*.37)/l;
         const i1=Math.abs(nx)>Math.abs(ny)?1:0,i2=Math.abs(nz)>.69*l?1-i1:2;
         for(const v of [a,b,c]){
+          if(stand&&m==='Candle'){
+            const centre=(v[0]-o.x)**2+(v[1]-o.y)**2<(.1*h)**2;
+            const depth=(centre?.98:.895)-(v[2]-z)/h;
+            const glow=Math.max(0,1-Math.max(0,depth)*9);
+            out.push(...v,v[i1]/h*.65,v[i2]/h*.65,shade*(.39+.22*glow),shade*(.41+.15*glow),shade*(.36+.08*glow));
+            continue;
+          }
           out.push(...v,v[i1]/h*.65,v[i2]/h*.65,shade*col[0],shade*col[1],shade*col[2]);
         }
       }
@@ -735,6 +746,7 @@
       }
       const local=zones.get(key),v=batch.data;
       const entrance=firstFloor&&a.ix===0&&!b;
+      const landing=firstFloor&&a.ix===areas[0].exits[0]&&!b;
       for(let i=0;i<v.length;i+=8){
         const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
         let amber=0,frost=0;
@@ -766,10 +778,14 @@
         const corner=b?0:Math.max(0,1-Math.abs(edge-a.size)*.71);
         let occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
         let sky=b?passageSky:Math.max(0,1-edge/a.size)*.42;
-        // The north exit has no wall to cast a shadow across the path.
-        // Match the passage floor at the sill and retain shade beside the posts.
-        if(entrance&&batch.key==='flag'&&h===0&&corner&&y<a.y){
-          const opening=corner*Math.min(1,Math.max(0,(gap-Math.abs(x-a.x))/.5));
+        // Continue the passage light through the first ramp and both
+        // side doors of the Cave-In. Keep the northern oak bridge shaded.
+        if((entrance||landing)&&batch.key==='flag'&&Math.abs(h)<1e-5&&corner){
+          const dx=Math.abs(x-a.x),dy=y-a.y;
+          const side=dx>Math.abs(dy);
+          const open=side?landing:(entrance?dy<0:dy>0);
+          const across=side?Math.abs(dy):dx;
+          const opening=open?corner*Math.min(1,Math.max(0,(gap-across)/.5)):0;
           occlusion+=(passageFloor-occlusion)*opening;
           sky+=(passageSky-sky)*opening;
         }
