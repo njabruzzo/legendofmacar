@@ -83,3 +83,16 @@ test('Roomier compact landscape restores dialogue reading sizes without changing
   assert.match(roomy[1],/\.speech:has\(\.vow\) \.inner h1\{font-size:23px\}/);
   assert.doesNotMatch(roomy[1],/min-height:|display:none|visibility:hidden|padding/);
 });
+
+
+test('Narrow roomy landscape reduces choice leading without shrinking restored text',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const roomy=css.match(/@media\(min-width:480px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  const narrow=css.match(/@media\(min-width:480px\) and \(max-width:639px\) and \(min-height:360px\) and \(max-height:390px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  assert.ok(roomy&&narrow,'Limit enlarged-text spacing changes to narrow roomy landscape');
+  assert.ok(narrow.index>roomy.index,'Override leading after restoring type');
+  assert.match(narrow[1],/\.speech:has\(\.vow\) \.sheet\{margin-block:2px\}/);
+  assert.match(narrow[1],/\.speech:has\(\.vow\) \.sheet blockquote\{line-height:1\.15\}/);
+  assert.match(narrow[1],/\.speech \.vow,\.speech \.vow b,\.speech \.vow span\{line-height:1\.18\}/);
+  assert.doesNotMatch(narrow[1],/font-size:|min-height:|display:none|visibility:hidden|overflow:|padding/);
+});
