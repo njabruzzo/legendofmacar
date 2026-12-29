@@ -1,3 +1,7 @@
+Dragon approach · codex/dragon-sight-1229
+
+On landscape touchscreens at least 640px wide and 350–480px tall, Track and Release sit beside enemy health before combat. Check the Red Dragon’s face at nine metres. Narrower phones still need space for a full party and long names. Verify with a physical phone and browser controls visible. An unseeded desktop run reached Journey’s End across sessions using authored maps. Reload preserved 3/7 strikes and the completed rite.
+
 Final altar · codex/altar-touch-1229
 
 On touchscreens the prepared altar now says Smash tooth. Strike on the toolbar remains the normal attack. AltarPrompt checks the separate actions and first tooth. Check the final rite on a physical phone, including the seventh tap and victory after reload. The desktop campaign reached Floor VI with five teeth. The optional tooth route on IV was hard to find after enabling the lift.
