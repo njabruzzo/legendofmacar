@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-28T22:43:31+00:00",
+  "checked_at": "2026-12-29T20:10:26+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-28T22:43:31+00:00",
-      "last_success_at": "2026-12-28T22:43:31+00:00",
+      "checked_at": "2026-12-29T20:10:26+00:00",
+      "last_success_at": "2026-12-29T20:10:26+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-28T22:43:31+00:00",
-      "last_success_at": "2026-12-28T22:43:31+00:00",
+      "checked_at": "2026-12-29T20:10:26+00:00",
+      "last_success_at": "2026-12-29T20:10:26+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -290,15 +290,23 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 4,
+      "returned_this_check": 3,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-28T22:43:31+00:00",
-      "last_success_at": "2026-12-28T22:43:31+00:00",
+      "checked_at": "2026-12-29T20:10:26+00:00",
+      "last_success_at": "2026-12-29T20:10:26+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-a2506952b0627915c063",
+          "category": "natural",
+          "title": "Fountain of lava pours from Hawaii’s Kilauea volcano",
+          "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPdGtFZDhCY2dmVTdoa2VkR0pJLXhybk4xMlZ3WmhKdFF5SFlKYUp2Y1A2N2hERjBfeEhfSXNLVE04dEYtQ0JqYjZUWi1yZ1NwQWl1SnVfbXc3NnRWTXI1dUt4UjdvV2NBVTJ6eHFtVERhdTZRM0dHN3QzT3BUejJZbm9pNkVfenBiYmR5UUhwYlI2UDV0TEVibjdsZWdCY3o5dW9KS1o0QnJXVHA5Zmc?oc=5",
+          "indexed_date": "2026-12-28",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-c7c938e0f4267831c1d1",
           "category": "natural",
@@ -849,6 +857,14 @@
           "title": "Displaced families in Gaza endure a difficult night as heavy rain floods tents and shelters",
           "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQMTR0aVMxZVlMVng2bkYweTltU3c5SlZFbXVoMEZaRzlDdW1Bang2Tl81QnBla3ZyTDBtTDZJTURWTXdBLTAyYThKUURRdHBsaVJ5UlZKM1NVV3FmZDVWd3dQbndyTm9HOHhJMXh1UV93dVdIZFZqQmxIRlh3ZlFvTnRROHFXbXgyYkppbjBrNXU2MVMzTEExVkpkSU81ejVlZThzSFRfU0NLYk90MDFOUmFiUTdJNXJ1MDFRaUZseDhZUmtRR3NLaTgyWGR3LXAyWnc3ZW10eGo2Z1BOQUYySDZMOA?oc=5",
           "indexed_date": "2026-11-07",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-c5d0d48093601dbb127b",
+          "category": "natural",
+          "title": "Today in History: December 26, massive earthquake triggers Asian Tsunami",
+          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE8wcUNOZWl4c1dVWnI1U1pudzRQcEFaWnVEa2dmNjRLdHIzeEpRYUd5QnZPVEFhczhvV2hiOXpOSm1BVVlVUlFsMWN2ZEt0eFNaNTJ5SDZWMEdvRTg?oc=5",
+          "indexed_date": "2024-09-29",
           "discovered_via": "Google News RSS publisher index (AP story link)"
         }
       ],
