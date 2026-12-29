@@ -110,3 +110,18 @@ test('Choice speech retains scroll and native zoom across adjacent landscape hei
   assert.match(choices[1],/\.speech:has\(\.vow\) h3 \+ p\.sub\{/);
   assert.doesNotMatch(css,/@media\(max-height:390px\) and \(orientation:landscape\)\{\n  \.speech \.inner:has\(\.vow\) p\.kin-guidance/);
 });
+
+
+test('Roomier landscape choice speech retains reading sizes, warnings and scroll fallback',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const band=css.match(/@media\(min-height:581px\) and \(max-height:820px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  assert.ok(band,'Do not revert immediately to a narrow modal at 581px');
+  assert.match(band[1],/dialog\.speech:has\(\.vow\)\{width:min\(720px,95vw\);max-height:95dvh\}/);
+  assert.match(band[1],/\.speech:has\(\.vow\) \.sheet\{margin-block:2px\}/);
+  assert.match(band[1],/\.speech:has\(\.vow\) \.sheet blockquote\{font-size:16px\}/);
+  assert.match(band[1],/\.speech:has\(\.vow\) h3 \+ p\.sub\{display:block[^}]*font-size:13px/);
+  assert.match(band[1],/\.speech \.vow\{[^}]*min-height:36px/);
+  assert.match(band[1],/\.speech:has\(\.vow\) \.choice\{[^}]*min-height:36px/);
+  assert.match(css,/dialog\.speech:has\(\.vow\)\{overflow-y:auto;touch-action:auto\}/);
+  assert.doesNotMatch(css,/#game:has\([^}]+\)\s*\{[^}]*touch-action:[^}]*pinch-zoom/,'Do not enable unsafe gameplay-ancestor pinch trial');
+});
