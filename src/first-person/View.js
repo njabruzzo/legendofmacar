@@ -2020,7 +2020,8 @@
       const N=m.art==='skeleton'?(renderer.soft?4:6):(renderer.soft?6:8);
       const directions=fighterDirections[N];
       const giant=m.art==='giant';
-      const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:[.36,.49,.24];
+      const skin=m.art==='skeleton'?[.55,.49,.42]:m.art==='duergar'?[.51,.38,.31]:giant?[.76,.35,.21]:
+        m.art==='chieftain'?[.305,.132,.088]:[.36,.49,.24];
       const metal=giant?[.69,.48,.32]:[.83,.76,.64], leather=[.55,.34,.21];
       function project(x,y,h){
         const d=y*fallCos+h*fallSin;
@@ -2311,6 +2312,43 @@
           }
         }
       }else part([0,chest[1],.94-drop],[0,chest[1],1.04-drop],.13,.12,'iron',metal,m.art==='goblinKing');
+      if(m.art==='sergeant'||m.art==='chieftain'){
+        // The sergeant has long swept ears and a hooked nose. The kobold
+        // wears shorter ear fins above a broad, red, toothy muzzle.
+        const kobold=m.art==='chieftain';
+        const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
+        const hide=tint(kobold?[.405,.187,.12]:[.29,.34,.12]);
+        const ridge=tint(kobold?[.615,.342,.208]:[.61,.63,.23]);
+        const fold=tint(kobold?[.23,.082,.065]:[.16,.19,.054]);
+        const eye=tint(kobold?[1.78,.47,.07]:[1.65,.82,.1]);
+        const dark=tint([.045,.019,.014]),ivory=tint([.89,.75,.48]);
+        const nose=face(0,kobold?.154:.15,kobold?.853:.839);
+        for(const side of [-1,1]){
+          const f=(x,y,h)=>face(side*x,y,h);
+          const tip=kobold?f(.178,-.05,1.016):f(.216,-.046,.955);
+          const root=f(.092,.039,.93),rim=f(.139,.026,.906),base=f(.102,.025,.841);
+          quad('plain',base,rim,tip,base,fold);
+          quad('plain',root,tip,rim,base,ridge);
+          const temple=f(.074,.095,.934),cheek=f(.073,.098,.777);
+          quad('plain',f(0,.108,.94),temple,cheek,f(0,.11,.766),hide);
+          quad('plain',temple,f(.12,0,.921),f(.117,.007,.784),cheek,fold);
+          quad('plain',cheek,f(.117,.007,.784),f(.072,.02,.736),f(0,.088,.734),hide);
+          quad('plain',f(0,.13,.804),f(.06,.12,.813),cheek,f(0,.088,.734),side>0?fold:hide);
+          quad('plain',f(.01,.113,.9),f(.089,.098,.921),f(.073,.107,.869),f(.023,.113,.873),dark);
+          quad('plain',f(.028,.116,.893),f(.065,.11,.905),f(.059,.113,.887),f(.034,.116,.882),eye);
+          quad('plain',f(0,.114,.896),f(.091,.1,.918),f(.08,.093,.941),f(.019,.111,.93),ridge);
+          const lip=f(kobold?.078:.042,.123,.845);
+          quad('plain',f(0,.116,.907),lip,f(kobold?.057:.013,.14,.836),nose,side>0?hide:ridge);
+          quad('plain',f(0,.132,.843),lip,f(.054,.117,.805),f(0,.127,.796),dark);
+          quad('plain',f(.035,.14,.84),f(.057,.133,.84),f(.043,.139,kobold?.792:.811),f(.035,.14,.84),ivory);
+          if(!renderer.soft){
+            quad('plain',f(.012,.139,.841),f(.027,.139,.84),f(.018,.14,.824),f(.012,.139,.841),ivory);
+            quad('plain',f(.054,.113,.873),f(.099,.074,.899),f(.091,.081,.857),lip,ridge);
+            quad('plain',f(.043,.117,.899),f(.05,.117,.901),f(.048,.117,.886),f(.044,.117,.886),dark);
+            quad('plain',f(.009,.149,.852),f(.024,.143,.86),f(.022,.145,.851),f(.011,.15,.847),fold);
+          }
+        }
+      }
       if(m.art==='goblinKing'){
         // Attach the entire scowl to the head so it follows hits and falls.
         const face=(x,y,h)=>project(x,chest[1]+y,h-drop);
@@ -2587,13 +2625,17 @@
           // into the action bar. Reserve extra space on short screens.
           if(proceduralContact&&m.recovery&&(m.art==='sergeant'||m.art==='chieftain')){
             const x=proceduralContact.x-eye[0],y=proceduralContact.y-eye[1],dz=proceduralContact.z-eye[2];
-            const along=x*sn-y*cs,depth=along*ch+dz*sh;
+            // The hit card moves another .05 toward the camera after
+            // the 16% inset. Test its final centre on compact screens.
+            const compact=!chase&&h<=580;
+            const push=compact&&(!m.outcome||m.outcome==='hit') ? .05/.84 : 0;
+            const along=x*sn-y*cs-push,depth=along*ch+dz*sh;
             const vertical=(dz*ch-along*sh)*fy,bottom=clamp(1-140/h,.52,.75);
             if(Math.abs(x*cs+y*sn)*fx>.93*depth||vertical>.93*depth||vertical< -bottom*depth){
               proceduralContact=null;
               // On short screens the belt can also sit behind Block. Use
               // the upper shield, keeping taller guards at belt height.
-              if(!chase&&h<=580)bodyHeight=clamp(1.3,bodyHeight,size*.66);
+              if(compact)bodyHeight=clamp(1.3,bodyHeight,size*.66);
             }
           }
           if(m.art==='goblinKing'&&m.casting)castingHand=proceduralContact;

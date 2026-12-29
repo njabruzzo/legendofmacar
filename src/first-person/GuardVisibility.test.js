@@ -29,6 +29,9 @@ for(const art of ['orc','guard','warlord','sergeant','chieftain']){
   for(const [size,d,pitch,visible,w=480,h=270] of [[1.95,1.6,0,false],[1.95,2.1,.12,false],
     [1.95,1.8,0,false],[1.95,1.8,0,false,568,320],[1.95,1.8,0,false,568,321],
     [1.95,1.8,0,false,640,360],[1.95,1.8,0,false,1031,580],[1.95,1.8,0,false,1031,581],
+    // The hurt tilt and hit billboard push put the guard behind the compact action bar.
+    [1.95,2.21,.34*.062,false,1031,580],[1.95,2.21,.34*.062,true,1031,581],
+    [1.95,2.21,-.27,true,1031,580],
     [1.95,1.8,0,false,1280,720],[1.95,1.8,-.05,false],[2.7,1.6,0,false],
     [1.95,2.1,0,false],[1.95,2.21,0,false],[1.95,2.21,-.27,true],[1.95,1.8,-.4,true],[2.7,2.1,0,true]]){
     Object.assign(m,{size,x:sn*d,y:-cs*d,hits:m.hits+1});
@@ -51,10 +54,11 @@ for(const art of ['orc','guard','warlord','sergeant','chieftain']){
     // The hit billboard is pushed .05 toward Macar after contact selection.
     expected[0]-=.05*sn;expected[1]+=.05*cs;
     assert(Math.hypot(...cards[0].map((v,i)=>v-expected[i]))<1e-9,label);
-    if(raised&&pitch===0){
+    if(raised&&(pitch===0||pitch===.34*.062)){
       // Project the actual flash centre above the bottom 70px reserved for touch controls.
-      const [x,y,z]=cards[0],depth=x*sn-y*cs;
-      const screenY=h*.5*(1-(z-1.46)*fy/depth);
+      const [x,y,z]=cards[0],along=x*sn-y*cs,dz=z-1.46;
+      const sh=Math.sin(pitch),ch=Math.cos(pitch),depth=along*ch+dz*sh;
+      const screenY=h*.5*(1-(dz*ch-along*sh)*fy/depth);
       assert(screenY>0&&screenY<h-70,label+' flash centre at '+screenY);
     }
     frame(true);
