@@ -1532,14 +1532,16 @@
         }
       }
     }
-    function soul(a,z,paint=card,phase=a.phase||0){
+    function soul(a,z,paint=card,phase=a.phase||0,rise=1){
       const k=a.size||a.h;
-      paint('aura',a,z-.19,.44,1.54,.85,.08);
+      // Gather the light at the body until the spirit stands.
+      const reach=k*(.2+.8*rise);
+      paint('aura',a,z-.19,.44-.06*(1-rise),1.54,.85,.08);
       if(!quiet)for(let i=0;i<8;i++){
         const u=(i*.313+t*.39+phase)%1,d=phase+i*2.4+t*.83;
         const pt={x:a.x+Math.sin(d)*(.62-.21*u),y:a.y+Math.cos(d)*.52};
         const size=.05+.115*Math.sin(Math.PI*u);
-        paint('aura',pt,z+k*u,size*1.42,size,Math.sin(Math.PI*u)*1.66);
+        paint('aura',pt,z+reach*u,size*1.42,size,Math.sin(Math.PI*u)*1.66);
       }
       if(!a.casting){swingArc(a,z,true,paint);return;}
       const e=a.enemy,life=a.wind?1-a.wind/a.duration:0;
@@ -1746,9 +1748,9 @@
       const z=spiritHeight(floor,actor,t,quiet,progress);
       // Isolate dimmed cards so room lighting and enemy effects stay at full strength.
       const layer=opacity<1?batches():null,paint=layer?billboard.bind(null,layer.quad):card;
-      soul(a,z,paint,actor?.phase);
+      soul(a,z,paint,actor?.phase,rise);
       const mix=(from,to)=>from*(1-blend)+to*blend;
-      paint('aura',a,mix(z-.2,floor-.18),mix(.8+rise*1.8,2),mix(1.3+rise,1.9),mix(.55+.3*rise,.69),-.28*blend);
+      paint('aura',a,mix(z-.2,floor-.18),mix(.6+rise*2,2),mix(1.3+rise,1.9),mix(.55+.3*rise,.69),-.28*blend);
       if(!miniature(a,z,a.yaw,opacity)){
         if(progress<1)pose({...a,art:'soul-'+a.art},z,0,1,.76,{x:0,y:0},[.84,1.1,1.2],(1-rise)*Math.PI/2);
         else paint('soul-'+a.art,a,z,a.size,a.size,[1,1.1,1.19]);

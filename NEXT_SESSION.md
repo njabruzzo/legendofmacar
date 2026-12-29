@@ -1,6 +1,10 @@
-Goblin King · codex/watchdog-king-scepter-1228
+Spirit light · codex/rising-light-1229
 
-Prototype Sweep and Slam now nominate the existing gold scepter shaft for the recovery contact cue. Cast still returns the ruby. GoblinKingScepterContact checks the geometry, frozen first-hit recovery cue, new-hit refresh and suppressed reduced motion. Focused exact-source checks pass; matched browser gameplay and exact-head CI are required before release. No mesh, damage, timing or asset changes. Keep the held grip/kin/audio branches separate.
+The light starts low over each fallen brother and rises with him. RisingLight checks the four awakenings, reduced motion and the transition to the guide. The original dwarves, camera and 1.4 second timing stay intact. Next check standing headroom and overlapping companions in real play. Keep #1342, #1450 and #1487 separate.
+
+Goblin King · #1521
+
+Sweep and Slam now flash on the scepter shaft beside the hand. All 36 matched Chromium comparisons passed, including unchanged casting and reduced motion. Pages served the tested View.js on b5aa33b1. The short touch layout still puts the movement stick over the distant ruby tip during Slam.
 
 Deep Seam entrance · codex/deep-seam-light
 
