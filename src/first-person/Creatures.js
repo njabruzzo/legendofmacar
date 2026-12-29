@@ -86,7 +86,17 @@
     if(m.fallenAt!=null)return ['Death',quiet?1:clamp((time-m.fallenAt)/model.clips.Death[2])];
     if(quiet)return ['Idle',0];
     if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/(m.duration||.58))];
-    if(m.recovery>0)return ['Attack',1-(1-spec.contact)*clamp(m.recovery/.46)];
+    if(m.recovery>0){
+      let remaining=clamp(m.recovery/.46);
+      // Keep the bite visible during early recoil. The curve starts at
+      // rest and rejoins the packed clip at its original playback speed.
+      const ease=.58;
+      if(m.key==='wolf'&&m.attack==='Pounce'&&remaining>1-ease){
+        const t=(1-remaining)/ease;
+        remaining=1-ease*t*t*t*t*(4-3*t);
+      }
+      return ['Attack',1-(1-spec.contact)*remaining];
+    }
     if(m.flash>0&&model.clips.Flinch)return ['Flinch',clamp(1-m.flash/.32)];
     if(!m.walking)return ['Idle',loopPhase((time+(m.phase||0))/model.clips.Idle[2])];
     const key=m.mode==='chase'&&model.clips.Run?'Run':'Walk';
@@ -334,7 +344,11 @@
     const reach=sz*(wolf?.74:rat?1.19:1.69);
     const strikeDistance=Number.isFinite(m.strikeDistance)&&m.strikeDistance>=0?m.strikeDistance:2.1;
     const room=strikeDistance-reach-(wolf?.55:.38);
-    const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
+    // Crest at contact, then settle the paws as the neck folds.
+    // Only the rendered jump changes. Combat uses the original timers.
+    const jump=m.key==='wolf'&&m.attack==='Pounce'
+      ?.58*(launch+1-smooth(((1-recovery)/.70)**2))
+      :(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
     // Give the viewer room to read the hooks. Pull back along the line
     // of sight, independent of the locked pounce direction. Ease the
     // rendered stance back to the true floor position during the fall.

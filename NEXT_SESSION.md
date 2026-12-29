@@ -1,3 +1,7 @@
+Wolf contact study · codex/wolf-pounce-contact-1229
+
+The wolf now reaches the top of its pounce at the bite. Check hit, block and parry at 1.6 m on a physical phone through 100 ms and recovery before releasing. Verify the higher eye against the reticle, the quiet pose behind the action bar and the transition to a grounded death when struck midair.
+
 Rapid pack reopening · codex/closed-dialog-tab-1229
 
 If Tab arrives before the closed dialog releases focus, Macar opens the pack. Shift+Tab still reaches the HUD and Tab still navigates active controls. Check Escape then Tab after recovering a backup, followed by pack and crafting shortcuts.
