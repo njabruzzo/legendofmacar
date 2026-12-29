@@ -55,3 +55,17 @@ for(const order of orders(brothers))test('Awakening names only remaining brother
     assert.equal(g.fx.speech,undefined,'No repeat awakening speech');
   }
 });
+
+test('Compact Pordum choices retain a visible guidance row at 270px landscape',()=>{
+  // CSS contract only: independent real-layout QA must still check the buttons on first paint.
+  const css=fs.readFileSync(path.join(__dirname,'screen.css'),'utf8');
+  const compact=css.match(/@media\(max-height:270px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/);
+  assert.ok(compact,'Apply the tiny landscape layout at 480×270');
+  const guidance=compact[1].match(/\.speech \.inner:has\(\.vow\) p\.kin-guidance\{([^}]+)\}/);
+  assert.ok(guidance,'Only compact choice speech gets the reduced guidance spacing');
+  assert.match(guidance[1],/margin:0(?:;|$)/);
+  assert.match(guidance[1],/font-size:12px(?:;|$)/);
+  assert.match(guidance[1],/line-height:1\.1(?:;|$)/);
+  assert.doesNotMatch(guidance[1],/display:none|visibility:hidden/);
+  assert.match(compact[1],/\.speech \.vow\{[^}]*min-height:36px/);
+});
