@@ -726,7 +726,10 @@
         const origin=body?.origin??s.ix;
         if(!f.looted.includes(origin))f.looted.push(origin);
         let tail=roster[i].power+' is now available in combat.';
-        if(this.allies<4)tail+=' The others lie beside you in the entrance hall.';
+        if(this.allies<4){
+          const waiting=roster.filter((_,i)=>i>0&&!s.party[i].up).map(k=>k.name);
+          tail+=' Still to awaken: '+waiting.join(', ')+'.';
+        }
         if(this.allies===4)tail+=' All four spirits stand with you. '+this.objective()[1]+'.';
         this.fx.speech={name:roster[i].name,art:action,text:voices[i],tail,brother:i};
         this.note(roster[i].name+' · '+voices[i]);
