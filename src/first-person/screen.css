@@ -655,6 +655,9 @@ dialog{touch-action:pan-y;cursor:auto}
 }
 dialog.speech{width:min(570px,94vw)}
 .speech .inner{padding:clamp(16px,3vh,28px) clamp(18px,3vw,34px)}
+@media(max-width:420px){
+  .speech .inner h1{padding-right:34px;text-wrap:balance}
+}
 .speech .sheet{margin:4px 0}
 .speech .sheet>.sprite{width:30%;max-height:23vh;object-fit:contain;filter:drop-shadow(0 0 12px #6cbfc454)}
 .speech blockquote{font-size:clamp(17px,1.5vw,21px);line-height:1.37;margin:0}
