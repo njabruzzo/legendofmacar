@@ -541,7 +541,7 @@
         for(const s of [-1,1]){
           const at=(u,v)=>ground(a.pool?u*.71:u,v,.018);
           quad('cloth',at(-1.06,1.2*s),at(1.06,1.2*s),at(1.06,k*s),at(-1.06,k*s),
-            scene==='palace'?[1.53,.51,1.28]:[1.28,.73,.53],1,1.55);
+            scene==='palace'?[1.53,.51,1.28]:scene==='throne'&&a.boss?[.66,.86,1.19]:[1.28,.73,.53],1,1.55);
           for(const j of [-1,1]){
             const t1=j*1.06,t2=j*1.17;
             quad('gold',at(t1,1.2*s),at(t2,1.2*s),at(t2,k*s),at(t1,k*s),.95,.15,3);
