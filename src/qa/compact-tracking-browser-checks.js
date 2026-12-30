@@ -54,8 +54,9 @@ async function check(page,width,height,key,name,compact){
   }
 }
 
-async function checkQuietPounce(page){
-  const {game:g,frame,elements,listeners}=await boot({coarse:true,audio:{innerWidth:480,innerHeight:270},
+async function checkQuietPounce(page,scenario='block'){
+  const width=scenario==='exhausted'?460:480;
+  const {game:g,frame,elements,listeners}=await boot({coarse:true,audio:{innerWidth:width,innerHeight:270},
     localStorage:{getItem:key=>key.endsWith('.options')?'{"quiet":true}':null,setItem(){}}});
   for(const n of [2,3]){g.floor.lever=true;g.travel(n);}
   const queen=g.mobs.find(m=>m.key==='spiderQueen');
@@ -66,10 +67,14 @@ async function checkQuietPounce(page){
   Object.assign(queen,{mode:'chase',cd:0,wind:0,yaw:Math.PI});
   listeners.keydown({key:'z',preventDefault(){}});
   assert.equal(g.locked,queen);
-  listeners.keydown({key:'2',preventDefault(){}});
+  if(scenario==='exhausted'){
+    g.p.stamina=7;
+    g.timers.poison=4;
+  }
+  if(scenario!=='parry')listeners.keydown({key:'2',preventDefault(){}});
   for(let i=0;i<30&&!queen.wind;i++)frame(1000/60);
   assert.match(elements.game.className,/pouncing quiet touch/);
-  await page.setViewport({width:480,height:270,isMobile:true,hasTouch:true});
+  await page.setViewport({width,height:270,isMobile:true,hasTouch:true});
   const session=await page.createCDPSession();
   await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
   async function guardLayout(){
@@ -89,33 +94,92 @@ async function checkQuietPounce(page){
       return {visible,left:h.left,gap:a.top-h.bottom,ring,dot:parseFloat(getComputedStyle(reticle,'::after').width)};
     },{html:elements.hint.innerHTML,classes:elements.reticle.className});
   }
-  const firstWarning=elements.focus.innerHTML;
-  for(let i=0;i<15&&elements.focus.innerHTML===firstWarning;i++)frame(1000/60);
-  assert(g.incoming().progress>0);
-  const {visible,left,gap,ring,dot}=await guardLayout();
-  async function checkWarning(defense){
+  async function checkWarning(cue){
     const warning=await page.evaluate(()=>{
       const warn=document.querySelector('#focus .warn'),w=warn.getBoundingClientRect();
       const stats=document.querySelector('#focus .numbers').getBoundingClientRect();
       const captain=document.querySelector('.captain').getBoundingClientRect();
       const spoken=warn.querySelector('.spoken'),label=spoken?.nextElementSibling;
       return {clear:w.left>=59&&w.right<=innerWidth/2-54&&w.top>=stats.bottom&&w.bottom<=captain.top,
-        readable:label?.checkVisibility({opacityProperty:true,visibilityProperty:true})&&warn.scrollWidth<=warn.clientWidth,
-        visible:label?.innerText,hidden:label?.ariaHidden,spoken:spoken?.textContent,progress:warn.querySelector('i').style.width};
+        position:[w.left,w.top,w.width,w.height],
+        readable:(label||warn).checkVisibility({opacityProperty:true,visibilityProperty:true})&&warn.scrollWidth<=warn.clientWidth,
+        visible:(label||warn).innerText.trim(),hidden:label?.ariaHidden,spoken:spoken?.textContent,progress:warn.querySelector('i')?.style.width};
     });
     assert(warning.clear,'Queen warning must fit between stats and captain, left of the crest');
-    assert(warning.readable,defense+' warning must fit at 150% text');
-    assert.equal(warning.visible,'Venom · '+defense);
+    assert(warning.readable,cue+' warning must fit at 150% text');
+    if(cue==='Opening · Strike')return assert.equal(warning.visible,cue);
     assert.equal(warning.hidden,'true');
-    assert.equal(warning.spoken,'Ahead · Venom pounce · '+defense);
+    if(cue==='Riposte'){
+      assert.equal(warning.visible,'Riposte · 2×');
+      assert.equal(warning.spoken,'Riposte · Double damage');
+      return warning.position;
+    }
+    assert.equal(warning.visible,'Venom · '+cue);
+    assert.equal(warning.spoken,'Ahead · Venom pounce · '+cue);
     assert.equal(warning.progress,Math.round(g.incoming().progress*100)+'%');
   }
+  async function failedStrike(expected){
+    listeners.keydown({key:'1',preventDefault(){}});
+    frame(30);
+    assert(!elements.notice.hidden&&g.guarding);
+    assert.match(elements.notice.innerHTML,/Strike requires 9 stamina/);
+    assert.match(elements.hint.innerHTML,expected);
+    if(queen.wind)assert.equal(g.guardCost(queen.attack),10);
+    await renderHud(page,elements);
+    const separation=await page.evaluate(html=>{
+      const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
+      hint.innerHTML=html;
+      const lines=el=>{
+        if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true})||!el.innerText.trim())return [];
+        const range=document.createRange();
+        range.selectNodeContents(el);
+        return [...range.getClientRects()].filter(r=>r.width&&r.height);
+      };
+      const top=lines(notice),bottom=lines(hint);
+      if(!top.length||!bottom.length)return null;
+      return Math.min(...bottom.map(r=>r.top))-Math.max(...top.map(r=>r.bottom));
+    },elements.hint.innerHTML);
+    assert.match(await page.evaluate(()=>document.querySelector('#hint').innerText),expected);
+    assert(separation!==null&&separation>=0,'Failed Strike must clear poison advice, gap '+separation+'px');
+  }
+  if(scenario==='exhausted'){
+    for(let i=0;i<19;i++)frame(1000/60);
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:20,bottom:34}});
+    await page.evaluate(()=>document.documentElement.style.webkitTextSizeAdjust='150%');
+    await failedStrike(/10.*[Bb]lock.*Poisoned/);
+    assert(queen.wind>0);
+    await session.detach();
+    return;
+  }
+  if(scenario==='parry'){
+    // Time Block inside the parry window. Stagger outlasts recovery.
+    for(let i=0;i<40&&queen.wind>.09;i++)frame(1000/60);
+    listeners.keydown({key:'2',preventDefault(){}});
+    for(let i=0;i<10&&queen.wind;i++)frame(1000/60);
+    assert.equal(queen.outcome,'parry');
+    assert(queen.recovery>0&&g.canRiposte(queen));
+    await guardLayout();
+    const position=await checkWarning('Riposte');
+    for(let i=0;i<40&&queen.recovery;i++)frame(1000/60);
+    assert(!queen.recovery&&g.canRiposte(queen));
+    await renderHud(page,elements);
+    assert.deepEqual(await checkWarning('Riposte'),position,'Riposte stays put through stagger');
+    for(let i=0;i<40&&g.canRiposte(queen);i++)frame(1000/60);
+    assert(!g.canRiposte(queen));
+    assert.doesNotMatch(elements.focus.innerHTML,/Riposte/);
+    await session.detach();
+    return;
+  }
+  const firstWarning=elements.focus.innerHTML;
+  for(let i=0;i<15&&elements.focus.innerHTML===firstWarning;i++)frame(1000/60);
+  assert(g.incoming().progress>0);
+  const {visible,left,gap,ring,dot}=await guardLayout();
   await checkWarning('Block');
   // Rotate with the same markup, before the next simulation frame.
   await page.setViewport({width:270,height:480,isMobile:true,hasTouch:true});
   assert.equal(await page.evaluate(()=>document.querySelector('#focus .warn').innerText.trim()),
     'Ahead · Venom pounce · Block');
-  await page.setViewport({width:480,height:270,isMobile:true,hasTouch:true});
+  await page.setViewport({width,height:270,isMobile:true,hasTouch:true});
   await checkWarning('Block');
   const stamina=g.p.stamina;
   g.p.stamina=1;
@@ -137,6 +201,7 @@ async function checkQuietPounce(page){
   assert(queen.recovery>0);
   await renderHud(page,elements);
   assert.equal(await captainTop(),top,'Captain stays put at impact');
+  await checkWarning('Opening · Strike');
   for(let i=0;i<40&&queen.recovery;i++)frame(1000/60);
   assert.equal(queen.recovery,0);
   assert.equal(g.locked,queen);
@@ -162,26 +227,7 @@ async function checkQuietPounce(page){
   g.timers.poison=3;
   listeners.keydown({key:'2',preventDefault(){}});
   frame(30);
-  listeners.keydown({key:'1',preventDefault(){}});
-  frame(30);
-  assert(!elements.notice.hidden&&g.guarding);
-  assert.match(elements.notice.innerHTML,/Strike requires/);
-  assert.match(elements.hint.innerHTML,/Release Block.*Poisoned/);
-  await renderHud(page,elements);
-  const separation=await page.evaluate(html=>{
-    const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
-    hint.innerHTML=html;
-    const lines=el=>{
-      if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true})||!el.innerText.trim())return [];
-      const range=document.createRange();
-      range.selectNodeContents(el);
-      return [...range.getClientRects()].filter(r=>r.width&&r.height);
-    };
-    const top=lines(notice),bottom=lines(hint);
-    if(!top.length||!bottom.length)return null;
-    return Math.min(...bottom.map(r=>r.top))-Math.max(...top.map(r=>r.bottom));
-  },elements.hint.innerHTML);
-  assert(separation!==null&&separation>=0,'Failed Strike must clear poison advice, gap '+separation+'px');
+  await failedStrike(/Release Block.*Poisoned/);
   await session.detach();
 }
 
@@ -337,6 +383,8 @@ async function checkCamp(page){
     await checkCombatNotices(page);
     await checkCamp(page);
     await checkQuietPounce(page);
+    await checkQuietPounce(page,'parry');
+    await checkQuietPounce(page,'exhausted');
     console.log('PASS quiet Queen Pounce hint clears actions at 150% text');
     console.log("PASS Camp Rune, Disarm and Sweep with cutouts");
     console.log('PASS combat notices inside cutouts with 150% text');

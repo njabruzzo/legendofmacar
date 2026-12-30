@@ -2252,11 +2252,11 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* A rotation can change the layout before the next HUD update. */
-#focus .warn.bite .spoken + span{display:none}
+#focus .warn:is(.bite,.counter) .spoken + span{display:none}
 /* Keep the Queen’s fang warning and contact visible between the thumb controls. */
 @media (460px <= width < 640px) and (270px <= height < 350px){
-  /* Put the bite meter between the target stats and the party, clear of the crest. */
-  #game.battle.touch.pouncing:not(.behind) #focus .enemy + .warn.bite{
+  /* Keep the bite and counterattack cues between the target stats and the party. */
+  #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #focus .enemy + .warn:is(.bite,.counter){
     width:124px;margin-left:max(4px,env(safe-area-inset-left));translate:none;
     padding:0 1px 3px;white-space:nowrap;letter-spacing:-.25px;font-size:10px;line-height:1
   }
@@ -2266,8 +2266,12 @@ dialog.speech{width:min(570px,94vw)}
   #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #hud:has(#focus .enemy) #party{
     top:max(82px,env(safe-area-inset-top) + 80px)
   }
-  #focus .warn.bite .spoken + span{display:inline}
-  #focus .warn.bite .spoken{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #focus .warn:is(.bite,.counter) .spoken + span{display:inline}
+  #focus .warn:is(.bite,.counter) .spoken{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  /* The left-side cue frees space for a failed Strike above the guard hint. */
+  #game.battle.touch:not(.behind) #hud:has(#focus .enemy + .warn:is(.bite,.counter)) #notice{
+    max-width:min(146px,50vw - var(--hud-right) - 54px)
+  }
   /* Leave the eyes visible through the guard ring while blocking. */
   #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #reticle.guard::after{inset:8px}
   #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #hint{

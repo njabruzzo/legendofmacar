@@ -1083,6 +1083,9 @@
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
+  function compactCue(full,short){
+    return '<span class="spoken">'+full+'</span><span aria-hidden="true">'+short+'</span>';
+  }
   function hud(threat=g.incoming()){
     pitchCue=null;
     shownSneak=g.sneak;
@@ -1182,7 +1185,7 @@
       // Keep the full spoken warning when the arrow carries direction on small screens.
       const bite=compactQueen&&!spell&&threat.venom;
       const warning=where+' · '+cue;
-      const label=bite?'<span class="spoken">'+warning+'</span><span aria-hidden="true">Venom · '+defense+'</span>':warning;
+      const label=bite?compactCue(warning,'Venom · '+defense):warning;
       danger='<div class="warn'+(spell?' arcane':bite?' bite'+(defense==='Step clear'?' step':''):'')+'"><span aria-hidden="true">'+
         '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
         '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+label+
@@ -1195,7 +1198,10 @@
         const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
         const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
         const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
-        danger='<div class="warn opening">'+where+cue+'</div>';
+        // Follow a blocked bite in the same slot. Keep nearby targets' directions intact.
+        const counter=compactQueen&&inAim;
+        const label=counter&&riposteTarget?compactCue(cue,'Riposte · 2×'):where+cue;
+        danger='<div class="warn opening'+(counter?' counter':'')+'">'+label+'</div>';
       }
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -1309,7 +1315,7 @@
       const cost=g.guardCost(threat.attack);
       urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
-      else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
+      else if(p.stamina<cost)guardHint=compactQueen?cost+' to block':'Need '+cost+' stamina to block';
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';
