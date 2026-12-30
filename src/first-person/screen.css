@@ -2427,7 +2427,25 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep both blue lights visible. The first choice carries the objective
    while the arrival row is free, leaving training and guides in place. */
 .awaken .kin-brief,.awaken .kin-short{display:none}
-@media (540px <= width < 640px) and (280px <= height < 350px){
+@media (640px <= width <= 844px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions)){
+    --start:var(--hud-left);
+    display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
+    #place,#quest,#party,#notice.arrival{position:relative;inset:auto;left:var(--start);grid-column:1}
+    #place{grid-row:1;margin-block:2px 4px;max-width:195px}
+    #place small{display:block;text-transform:none;font-size:8px;line-height:1;letter-spacing:0}
+    #place h1{font-size:13px;line-height:1;margin-top:0;letter-spacing:0}
+    #quest,#notice.arrival{grid-row:2;margin:0;padding:0;max-width:190px;font-size:10px;line-height:1}
+    &:has(#notice.arrival:not([hidden])) #quest{visibility:hidden}
+    #party{grid-row:3;margin-top:4px}
+    .captain{margin:0}
+    #hint{bottom:calc(var(--action-bottom) + var(--tile) + 24px);font-size:10px}
+    #prompt{left:auto;right:var(--hud-right);top:72px;bottom:auto;width:160px;transform:none}
+    #prompt > .awaken{min-height:46px;padding:0 3px;letter-spacing:0;font-size:12px;line-height:1.05}
+    .awaken::before,.awaken::after{display:none}
+  }
+}
+@media (540px <= width <= 844px) and (280px <= height < 350px){
   #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions,#notice:not([hidden]))){
     #quest{visibility:hidden;min-height:46px}
     #prompt{
@@ -2442,6 +2460,8 @@ dialog.speech{width:min(570px,94vw)}
     .kin-brief,.kin-short{display:block}
     .kin-brief{color:#a6eaf3;font:600 9px/1.05 Arial,"Liberation Sans",sans-serif;letter-spacing:0}
   }
+}
+@media (540px <= width < 640px) and (280px <= height < 350px){
   /* Clear the bearing at contact and the first choice on follow-through. */
   #game.touch:not(.behind,.battle):has(#prompt > .awaken:only-child .kin-brief) #world #maul.hand{
     translate:34px 16px

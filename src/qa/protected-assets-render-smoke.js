@@ -531,7 +531,7 @@ async function checkOpeningMaul(p){
           const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
           const use=awaken.getBoundingClientRect(),aim=box('#reticle'),captain=hero.getBoundingClientRect();
           const stick=box('#stick'),actions=box('#actions'),quest=box('#quest');
-          const compact=innerWidth>=540&&innerWidth<640&&innerHeight>=280&&innerHeight<350&&
+          const compact=innerWidth>=540&&innerWidth<=844&&innerHeight>=280&&innerHeight<350&&
             document.querySelector('#game.touch:is(.first-kin,.pinned-kin):not(.battle,.behind) #focus:empty')&&
             !document.querySelector('#quest .talent,#hint .directions,#notice:not([hidden])');
           if(pin){
@@ -567,17 +567,39 @@ async function checkOpeningMaul(p){
             throw Error('Awaken needs its own objective row at '+innerWidth+'×'+innerHeight);
           // At the starting camera the two blue lights flank the reticle.
           // Keep the full space between them clear of the prompt and party.
-          if(Math.max(use.bottom,captain.bottom)>=innerHeight/2)
+          if(innerWidth>=640){
+            const hint=document.createRange();
+            const help=document.querySelector('#hint');
+            if(!visible(help)||!help.innerText.trim())throw Error('Missing wide opening movement help');
+            hint.selectNodeContents(help);
+            if(captain.right>=innerWidth/2-80||use.bottom>=innerHeight/2||
+               [...hint.getClientRects()].some(r=>r.width&&r.height&&
+                 (r.bottom>actions.top||r.top<use.bottom||r.left<=stick.right)))
+              throw Error('Wide opening crowds the lights or movement help at '+innerWidth+'×'+innerHeight);
+            // Replay the arrival row synchronously, independent of startup timing.
+            const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
+            arrival.className='arrival';arrival.hidden=false;
+            arrival.appendChild(document.createElement('span')).textContent=MacarFirst.opening;
+            live.replaceWith(arrival);
+            try{
+              const story=box('#notice'),button=awaken.getBoundingClientRect();
+              if(!visible(arrival)||visible(document.querySelector('#quest'))||
+                 story.bottom>box('#party .captain').top||story.right>button.left||
+                 arrival.scrollHeight>arrival.clientHeight+1||
+                 !awaken.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+                throw Error('Crowded wide arrival at '+innerWidth+'×'+innerHeight);
+            }finally{arrival.replaceWith(live);}
+          }else if(Math.max(use.bottom,captain.bottom)>=innerHeight/2)
             throw Error('Opening controls cover the blue lights at '+innerWidth+'×'+innerHeight);
         }finally{style.webkitTextSizeAdjust=previous;}
       };
       // A tap on Macar must never spend the first awakening.
-      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349]]){
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349],[640,280],[740,320],[844,280]]){
         await p.setViewport({...original,width,height,deviceScaleFactor:1});
         if(width===540&&height===280)
           await p.waitForSelector('#notice[hidden]',{timeout:15000});
         await p.evaluate(checkOpeningTargets,false);
-        if(width===540&&height===280){
+        if((width===540||width===640||width===844)&&height===280){
           // Check the composited view so a HUD layer cannot hide either light.
           const shot=await p.screenshot({encoding:'base64'});
           await p.evaluate(async png=>{
@@ -585,10 +607,10 @@ async function checkOpeningMaul(p){
             image.src='data:image/png;base64,'+png;
             await image.decode();
             const canvas=document.createElement('canvas');
-            canvas.width=540;canvas.height=280;
+            canvas.width=innerWidth;canvas.height=280;
             const ctx=canvas.getContext('2d');
-            ctx.drawImage(image,0,0,540,280);
-            for(const [x,y] of [[214,157],[332,146]]){
+            ctx.drawImage(image,0,0,innerWidth,280);
+            for(const [x,y] of [[innerWidth/2-56,157],[innerWidth/2+62,146]]){
               const pixels=ctx.getImageData(x-10,y-9,20,18).data;
               let blue=0;
               for(let i=0;i<pixels.length;i+=4)
@@ -612,7 +634,7 @@ async function checkOpeningMaul(p){
         await p.tap(choice);
         await p.waitForFunction(name=>!document.querySelector('#modal[open]')&&
           document.querySelector('#compass').ariaLabel.includes(name),{timeout:5000},room?'The Cave-In,':'Pordum,');
-        for(const [width,height] of [[441,240],[480,280],[540,280]]){
+        for(const [width,height] of [[441,240],[480,280],[540,280],[640,280],[844,280]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(checkOpeningTargets,true);
         }
