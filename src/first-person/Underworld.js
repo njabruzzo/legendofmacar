@@ -1953,11 +1953,21 @@
       if(!this.sightsStone(o,offset,0,o.h))return false;
       return side<=o.r||(side<=.49&&this.sightAt(d*Math.cos(offset)-.49).height>=this.area.z+1.2);
     }
+    lookingOverCandle(stand){
+      // Keep level assist. Even a steep look can meet a nearby flame.
+      // Test the near edges of the tall centre flame and the lower branches,
+      // allowing for the tips bending in the draft.
+      if(this.p.pitch<=Math.PI/4)return false;
+      const d=dist(this.p,stand)*Math.cos(bearing(this.p,stand)-this.p.yaw);
+      const top=this.area.z+stand.h;
+      return this.sightAt(d-.25).height>top+.25&&this.sightAt(d-.54).height>top+.04;
+    }
     distantCandle(aimed,limit=4){
       // Across the crown altar or ruby door, extend the hint beyond
       // four metres only for a downward hit on the stand.
       const farHint=!aimed&&this.p.pitch<-.02&&(this.room.action==='crown'||this.room.action==='door');
       return this.area.props.some(o=>o.name==='Candelabrum_tall'&&this.aimedDistantProp(o,farHint?6:limit)&&
+        !this.lookingOverCandle(o)&&
         (aimed?aimed(o):!farHint||dist(this.p,o)<=limit||this.sightsCandle(o)))&&
         !this.s.combat&&!this.hostile(this.room)&&!this.approach();
     }
@@ -2042,7 +2052,7 @@
         // Keep the approach hint when aim favors him or the angles tie.
         if(!this.s.combat&&!this.hostile(this.room)){
           const candle=this.candleInReach(o=>Math.abs(angle(bearing(p,o)-p.yaw))+1e-9<beyondAngle);
-          if(candle)return candle;
+          if(candle)return this.lookingOverCandle(candle)?null:candle;
         }
         onDistantKin?.(distant);
         return null;
@@ -2311,7 +2321,7 @@
         // An assisted target can yield to a candle.
         if(!this.s.combat){
           const candle=best.dormant&&!this.hostile(this.room)&&this.candleInReach(aimed);
-          if(candle)return candle;
+          if(candle)return this.lookingOverCandle(candle)?null:candle;
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
             if(crystal)return crystal;
@@ -2370,7 +2380,7 @@
           (this.distantSupply()==='tools'||rearTrap&&(aimedBeyondReach()||aimedDistantCrystal()))&&!this.approach())return null;
       if(rearTrap||this.s.combat||this.hostile(this.room))return best;
       const candle=this.candleInReach(aimed);
-      if(candle)return candle;
+      if(candle)return this.lookingOverCandle(candle)?null:candle;
       if(best&&!canInspect)return best;
       const crystal=this.crystalInReach(aimed,!best);
       if(best){
@@ -2410,6 +2420,8 @@
       }
       return crystal;
     }
+    // Resolve priority before rejecting an overhead look. A missed candle
+    // must not redirect Use to an assisted brother or seal behind Macar.
     candleInReach(aimed){
       const stand=this.area.props.find(prop=>prop.name==='Candelabrum_tall'&&this.canReachProp(prop)&&aimed(prop));
       return stand&&!this.approach()?{...stand,ix:this.s.ix,act:'candle',label:'Read the flames'}:null;
