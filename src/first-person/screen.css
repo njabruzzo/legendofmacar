@@ -2301,7 +2301,7 @@ dialog.speech{width:min(570px,94vw)}
    beside the reticle and above the movement hint, clear of Macar's sheet. */
 @media (440px < width < 640px) and (240px <= height < 350px) and
     ((width < 460px) or (height < 250px) or (height >= 280px)){
-  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):is(:has(#prompt:empty),:not(:has(#hint .directions))){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):is(:has(#prompt:empty,#hint .directions.paired),:not(:has(#hint .directions))){
     --start:max(10px,env(safe-area-inset-left));
     --end:max(10px,env(safe-area-inset-right));
     display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
@@ -2357,6 +2357,19 @@ dialog.speech{width:min(570px,94vw)}
     }
     .directions span{right:1px;width:14px}
     .directions svg{width:14px;height:14px}
+    /* Stack directions and the next awakening between compass and actions. */
+    &:has(#hint .directions.paired):has(#prompt > .awaken:only-child){
+      #hint,#prompt{left:calc(50% + 13px);right:var(--end);width:auto;transform:none;bottom:auto}
+      #hint{top:64px}
+      #compass .bearing{margin-right:-150px;font-size:8.5px;letter-spacing:-.35px;word-spacing:-.5px}
+      #hint .directions{font-size:min(8.75px,3.6vh)}
+      #prompt{top:111px}
+      #prompt > .awaken{
+        width:100%;max-width:100%;min-height:44px;padding:0 4px;
+        font-size:12px;letter-spacing:0;line-height:1.05;text-wrap:balance
+      }
+      .awaken::before,.awaken::after{display:none}
+    }
   }
   /* A saved talent adds a Train button. Keep Awaken off its hit area
      without changing the training layout or moving the party. */

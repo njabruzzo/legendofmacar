@@ -744,6 +744,8 @@
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
   const shortLandscape=()=>coarse&&globalThis.innerHeight<350&&globalThis.innerWidth<640&&globalThis.innerWidth>globalThis.innerHeight;
+  const compactCompany=()=>shortLandscape()&&globalThis.innerWidth>440&&globalThis.innerHeight>=240&&
+    (globalThis.innerWidth<460||globalThis.innerHeight<250)&&!g.behindMacar&&g.s.n===1&&g.s.ix===0&&!g.floor.guard;
   function guidePrompt(distantKin,nearKin,distantCandle,approachHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
@@ -755,8 +757,13 @@
       approachHint?approachHint+'.'+(shortLandscape()?'':' '+next):
       pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
-    return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
+    // The adjacent Awaken button names the brother in reach. Keep the
+    // full route in the accessible description on very short touch screens.
+    const paired=nearKin&&g.allies===1&&compactCompany();
+    const directions=paired?'<b>'+brother.power+'</b> · Spells<br>Menu → Gather':
+      '<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather;
+    return button('dismissGuide',directions+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions',paired?'directions paired':'directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search',brazier:'Draw',stone:'Sound'};
@@ -1102,7 +1109,7 @@
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+
       (coarse&&g.revivals.length?'awakening ':'')+
-      (coarse&&s.n===1&&s.ix===0&&!g.floor.guard&&g.allies<=1?(g.floor.pin==null?'first-kin ':'pinned-kin '):'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+      (coarse&&s.n===1&&s.ix===0&&!g.floor.guard&&(g.allies<=1||g.allies===2&&compactCompany())?(g.floor.pin==null?'first-kin ':'pinned-kin '):'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     if(game.className!==gameClasses)game.className=gameClasses;
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';

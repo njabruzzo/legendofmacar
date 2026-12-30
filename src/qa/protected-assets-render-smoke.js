@@ -992,6 +992,43 @@ async function checkPausedAwakening(base,browser){
     if(!await p.$eval('#quest',q=>window.clearRise&&getComputedStyle(q).visibility==='visible'&&q.innerText.includes('1 / 4')))
       throw Error('Expected clear rise and restored objective after speech at 480×280');
     console.log('PASS clear first-person rise and objective after speech at 480×280');
+    // A short step puts Orbo in reach while Pordum's guide is still up.
+    // The guide used to take the first tap and part of the movement pad.
+    await p.setViewport(viewport(441,240));
+    await p.evaluate(()=>{
+      const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+      proto.nearby=function(...args){
+        proto.nearby=nearby;
+        this.p.y-=.25;
+        this.command('pin',6);
+        return nearby.apply(this,args);
+      };
+    });
+    // The compass updates before nearby() in each HUD pass.
+    await p.waitForFunction(()=>document.querySelector('#game.pinned-kin #prompt .awaken')?.innerText.includes('Orbo')&&
+      document.querySelector('#hint .directions.paired')&&
+      document.querySelector('#compass .bearing')?.innerText.includes('Froren’s Workshop'),{timeout:5000});
+    await p.evaluate(()=>{
+      const guide=document.querySelector('#hint .directions'),wake=document.querySelector('#prompt .awaken');
+      const bearing=document.querySelector('#compass .bearing');
+      if(!guide?.innerText.includes('Split stone')||!guide.getAttribute('aria-description')?.includes('Orbo is within reach. Compass follows your map pin.')||
+         !bearing?.innerText.includes('Froren’s Workshop')||bearing.getBoundingClientRect().bottom>guide.getBoundingClientRect().top||
+         guide.getBoundingClientRect().bottom>wake.getBoundingClientRect().top)
+        throw Error('Missing or overlapping directions beside Orbo');
+      for(const button of [guide,wake]){
+        const r=button.getBoundingClientRect();
+        if(r.height<44||r.right>innerWidth-59||r.bottom>document.querySelector('#actions').getBoundingClientRect().top||
+           !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Obstructed '+button.innerText+' at 441×240');
+      }
+    });
+    await p.tap('#prompt .awaken');
+    await p.waitForSelector('#party .member:not(.fallen)[aria-label^="Orbo"]',{timeout:5000});
+    await p.$eval('#stick',stick=>{
+      const r=stick.getBoundingClientRect(),attack=document.querySelector('#actions [data-cmd="attack"]');
+      if(r.right>attack.getBoundingClientRect().left)throw Error('Strike covers the stick during Orbo’s rise');
+    });
+    console.log('PASS first tap awakens Orbo during Pordum’s directions');
   }finally{await ctx.close();}
 }
 
