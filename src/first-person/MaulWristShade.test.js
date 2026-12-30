@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {pose,timing,gripAnatomy,draw}=require('./Maul');
+const {pose,timing,gripAnatomy,draw,swingArms,swingProjection}=require('./Maul');
 let count=0;
 for(const rite of [0,1])for(const quiet of [false,true])for(let i=0;i<=40;i++){
   const t=i/40;
@@ -20,7 +20,7 @@ for(const rite of [0,1])for(const quiet of [false,true])for(let i=0;i<=40;i++){
     assert.equal(draw({width:1280,height:960,getContext:()=>ctx},rig),true);
     const expected=[];
     for(let j=0;j<2;j++){
-      const {heel}=gripAnatomy(rig,j);
+      const {heel}=gripAnatomy(rig,j,swingArms(rig,swingProjection(rig))[j].local);
       expected.push([...heel[1],...heel[2]],[-36,-30,28,32]);
     }
     assert.deepEqual(gradients,expected,'Heel shading follows wrist; pads keep fixed shading');

@@ -6,7 +6,11 @@
   const timing=Object.freeze({duration:.57,cast:.74,contact:.20,dig:.42});
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[670,688,-.05],follow=[570,677,-.48],guard=[1180,620,-1.12];
+  const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[710,740,-.05],follow=[620,733,-.48],guard=[1180,620,-1.12];
+  // Keep the approved reduced-motion trajectory independent of the normal swing.
+  const quietContact=[670,688,-.05],quietRest=[1022,728,-.24];
+  const bracePose=[966,684,-.4];
+  const quietBrace=bracePose.map((value,i)=>value+quietRest[i]-rest[i]);
   const mix=(a,b,t)=>{
     const weight=smooth(t);
     return [a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight,a[2]+(b[2]-a[2])*weight];
@@ -49,8 +53,11 @@
     return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
   }
   function pose({rite=false,remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
-    const idle=rite?mix(rest,altarRest,rite):rest;
-    let p=idle,phase='idle';
+    // A slightly lower, more upright quiet carry opens the lower-right
+    // sightline without hiding the weapon or altering full-motion poses.
+    const carry=quiet?quietRest:rest;
+    const idle=rite?mix(carry,altarRest,rite):carry;
+    let p=idle,phase='idle',leadTuck=0,recoveryBias=0;
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
       if(elapsed<.12){phase='windup';p=mix(idle,raised,elapsed/.12);}
@@ -58,12 +65,21 @@
       else if(elapsed<.28){phase='contact';p=mix(contact,follow,(elapsed-timing.contact)/.08);}
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
-      if(quiet)p=mix(idle,contact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+      if(quiet)p=mix(idle,quietContact,.12*Math.sin(Math.PI*elapsed/timing.duration));
+      else {
+        leadTuck=smooth(elapsed/.12)*smooth((timing.duration-elapsed)/.29);
+        // Ease the leading elbow outward through late recovery, without
+        // changing the rigid weapon trajectory or its contact timing.
+        recoveryBias=smooth((elapsed-.38)/.04)*smooth((.49-elapsed)/.06);
+      }
     }else if(casting&&remaining>0&&remaining<timing.cast){
       // Absorb the rune discharge through both grips without crossing the reticle.
       const elapsed=timing.cast-remaining;
       const brace=elapsed<.16?elapsed/.16:remaining/(timing.cast-.16);
-      p=mix(idle,[966,684,-.4],quiet?brace*.16:brace);
+      // Move the quiet target with its carry anchor, fading that offset
+      // out for the altar stance. Keep the authored brace displacement.
+      const target=quiet?mix(quietBrace,bracePose,rite):bracePose;
+      p=mix(idle,target,quiet?brace*.16:brace);
       phase='brace';
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
@@ -86,6 +102,16 @@
     const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
     const onShaft=y=>({x:rig.x+0*c-y*s,y:rig.y+0*s+y*c});
     rig.grips=[onShaft(-215),onShaft(-100)];
+    // A steady, lower leading elbow keeps the quiet stance clear without
+    // adding animation or moving either grip. Apply throughout quiet mode
+    // so attack and guard transitions do not snap between elbow poles.
+    if(quiet)rig.grips[0].quiet=true;
+    // Tuck the leading elbow during the normal stroke. Preserve the rear
+    // arm's loaded bend at impact, and fade the tuck into guard and rest.
+    leadTuck*=1-smooth(Number(blocking)||0);
+    if(leadTuck)rig.grips[0].leadTuck=leadTuck;
+    recoveryBias*=1-smooth(Number(blocking)||0);
+    if(recoveryBias)rig.grips[0].recoveryBias=recoveryBias;
     // Tuck the rear elbow as guard rises so the pommel clears the bracer.
     if(blocking)rig.grips[1].guard=smooth(Number(blocking));
     rig.head=onShaft(-390);rig.pommel=onShaft(0);
@@ -136,9 +162,10 @@
   function forearm(hand,left){
     const shoulderX=((left?450:1240)-armCenterX)/armLens;
     const shoulderY=(1080-armCenterY)/armLens;
-    const wristX=(hand.x-armCenterX)*1.3/armLens;
-    const wristY=(hand.y-armCenterY)*1.3/armLens;
-    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=1.3-1;
+    const depth=hand.depth??1.3;
+    const wristX=(hand.x-armCenterX)*depth/armLens;
+    const wristY=(hand.y-armCenterY)*depth/armLens;
+    const dx=wristX-shoulderX,dy=wristY-shoulderY,dz=depth-1;
     const reach=Math.hypot(dx,dy,dz),upper=.62,lower=.58;
     if(reach<=Math.abs(upper-lower)+1e-6||reach>=upper+lower-1e-6)
       return projectedForearm(hand,left);
@@ -154,7 +181,19 @@
     // Keep the rear elbow visibly bent when the hand crosses the body.
     // Ease the pole upward without moving the wrist or shoulder anchors.
     const across=left?0:smooth((900-hand.x)/370);
-    const px=left?-1:1-.5*guard,py=.65-.45*across,pz=.6+.65*edge;
+    const tuck=left?(hand.leadTuck||0):0;
+    // Rotate the leading elbow into depth during the stroke, not by moving
+    // either grip or shortening the fixed skeletal segments.
+    // A deeper quiet carry clears the compact lower-right sightline; keep the
+    // outward elbow bend positive rather than flattening the lateral pole.
+    // Bias the normal leading elbow downward and into depth at rest.
+    // Fade this bias out as the existing strike tuck takes over.
+    const carryTuck=left?(hand.quiet?4.9:1.5*(1-tuck)):0;
+    const px=(left?-1:1-.5*guard)*(1-.2*tuck)-(left ? .5*(hand.recoveryBias||0) : 0);
+    // Lower the leading elbow slightly through the normal attack while
+    // keeping both grips and the quiet/guard poses fixed.
+    const py=.65-.45*across+1.5*tuck+carryTuck;
+    const pz=.6+.65*edge+3*tuck+2*carryTuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;
     const normalLength=Math.hypot(nx,ny,nz);
@@ -216,7 +255,7 @@
   // as the skeletal upper arm. The final ring overlaps the elbow cap.
   const forearmProfile=Object.freeze([[.53,49],[.72,58],[.94,66],[1.08,49]]);
   function forearmMesh(hand,elbow,includeNormals=true,outlineSlot){
-    return limbMesh(unprojectArm(hand,1.3),unprojectArm(elbow,elbow.z??1.35),
+    return limbMesh(unprojectArm(hand,hand.depth??1.3),unprojectArm(elbow,elbow.z??1.35),
       forearmProfile,1.3,1.3,includeNormals,outlineSlot);
   }
   // Four bounded caches retain recently visible topology, never stale
@@ -435,7 +474,7 @@
     const width=Math.hypot(edgePoint[0]-a[0],edgePoint[1]-a[1])*(left?1:-1);
     // At full extension the sleeve is under tension. Use camera-space reach
     // so turning toward the viewer alone cannot deepen the creases.
-    const reach=Math.hypot(...sub3(unprojectArm(hand,1.3),unprojectArm(shoulderAnchor(left),1)));
+    const reach=Math.hypot(...sub3(unprojectArm(hand,hand.depth??1.3),unprojectArm(shoulderAnchor(left),1)));
     const relief=span*(1-.56*smooth((reach-.76)/.44));
     for(const light of [false,true]){
       ctx.beginPath();
@@ -495,7 +534,7 @@
     ctx.closePath();ctx.clip('evenodd');
     paintWeapon(ctx);ctx.restore();
   }
-  function arm(ctx,hand,left,{elbow,length,angle}){
+  function arm(ctx,hand,left,{elbow,length,angle},scale=1){
     drawUpperArm(ctx,elbow,left);
     const padding=forearmMesh(hand,elbow,false,left?2:3);
     const cloth=ringShade(ctx,padding.rings[2],
@@ -507,7 +546,8 @@
     ctx.save();ctx.clip();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
     clothFolds(ctx,padding,hand,left);
     ctx.restore();
-    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
+    ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);ctx.scale(scale,scale);
+    length/=scale;
     const shade=colors=>gradient(ctx,-58,0,58,0,left?colors:colors.slice().reverse());
     const hide=shade(['#21151a','#603022','#ae5b36','#6c3325','#311b18']);
     const brass=shade(['#4a2b1a','#ae7335','#ffe09a','#c38a41','#58371c']);
@@ -625,17 +665,63 @@
         [halfWidth(outer),outer],[-halfWidth(outer),outer]],shadow,null);
     }
   }
-  function draw(canvas,rig){
+  // Project the rigid weapon to depth before solving the arms. Cap depth
+  // at the crop and reach boundaries; the shoulders stay in camera space.
+  function swingProjection(rig){
+    const pivotX=1240,pivotY=960;
+    const tuck=rig.grips[0].leadTuck||0;
+    let amount=.15*tuck;
+    for(const hand of rig.grips){
+      if(hand.y>=676){amount=0;break;}
+      amount=Math.min(amount,(676-hand.y)/(pivotY-hand.y));
+    }
+    const reachable=a=>rig.grips.every((hand,i)=>{
+      const scale=1-a,depth=1.3/scale;
+      const x=hand.x*scale+pivotX*a,y=hand.y*scale+pivotY*a;
+      const shoulder=shoulderAnchor(i===0);
+      return Math.hypot(...sub3(unprojectArm({x,y},depth),unprojectArm(shoulder,1)))<1.199;
+    });
+    if(amount&&!reachable(amount)){
+      let low=0,high=amount;
+      for(let i=0;i<12;i++){
+        const mid=(low+high)/2;
+        if(reachable(mid))low=mid;else high=mid;
+      }
+      amount=low;
+    }
+    const scale=1-amount;
+    return {scale,x:pivotX*amount,y:pivotY*amount};
+  }
+  // The arm solver consumes actual projected wrist targets. Convert its
+  // result back to shaft-local canvas coordinates only for fist and mask art.
+  function swingArms(rig,projection){
+    const {scale,x,y}=projection;
+    return rig.grips.map((hand,i)=>{
+      const target=scale===1?hand:{...hand,x:hand.x*scale+x,y:hand.y*scale+y,depth:1.3/scale};
+      const arm=forearm(target,i===0);
+      const local=scale===1?arm:{...arm,length:arm.length/scale,
+        elbow:{...arm.elbow,x:(arm.elbow.x-x)/scale,y:(arm.elbow.y-y)/scale}};
+      return {target,arm,local};
+    });
+  }
+  // Optional read-only observer sees cumulative ink in normal paint order.
+  // It must not modify the canvas or context; production draws omit it.
+  function draw(canvas,rig,observe){
     const ctx=canvas.getContext('2d');
     if(!ctx||ctx.isContextLost?.())return false;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
-    const left=forearm(rig.grips[0],true),right=forearm(rig.grips[1],false);
-    arm(ctx,rig.grips[0],true,left);arm(ctx,rig.grips[1],false,right);
+    const projection=swingProjection(rig);
+    const [left,right]=swingArms(rig,projection);
+    arm(ctx,left.target,true,left.arm,projection.scale);arm(ctx,right.target,false,right.arm,projection.scale);
+    observe?.('arms',canvas);
+    if(projection.scale!==1){ctx.translate(projection.x,projection.y);ctx.scale(projection.scale,projection.scale);}
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
-    paintOccludedWeapon(ctx,rig,right);
-    fist(ctx,rig,0,left);fist(ctx,rig,1,right);
+    paintOccludedWeapon(ctx,rig,right.local);
+    observe?.('weapon',canvas);
+    fist(ctx,rig,0,left.local);fist(ctx,rig,1,right.local);
+    observe?.('fists',canvas);
     ctx.restore();ctx.restore();
     return !ctx.isContextLost?.();
   }
@@ -714,7 +800,7 @@
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
   }
-  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,draw};
+  const api={timing,pose,point,aimPose,forearm,gripAnatomy,sleeveGeometry,upperArmMesh,forearmMesh,limbOutline,pommelOcclusion,swingProjection,swingArms,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
 })(globalThis);
 

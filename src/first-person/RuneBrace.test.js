@@ -19,3 +19,17 @@ for(const quiet of [false,true])test('Both grips follow the rune brace and settl
   assert.deepEqual(last,idle);
   assert.ok(quiet?peak>0&&peak<6:peak>40&&peak<60);
 });
+
+// A carry-anchor change must not amplify the quiet rune recoil. Compare
+// authored transform deltas at maximum brace for both carry and altar.
+test('Quiet brace preserves the attenuated authored displacement',()=>{
+  const weight=.16*.16*(3-2*.16);
+  for(const rite of [0,.25,.5,.75,1]){
+    const options={rite,casting:true,remaining:timing.cast-.16};
+    const normal=pose(options),quiet=pose({...options,quiet:true});
+    const idle=pose({rite}),quietIdle=pose({rite,quiet:true});
+    for(const key of ['x','y','angle']){
+      assert.ok(Math.abs((quiet[key]-quietIdle[key])-(normal[key]-idle[key])*weight)<1e-9);
+    }
+  }
+});

@@ -50,6 +50,78 @@ function profileMaul(draws,now=()=>performance.now()){
     builds:Object.fromEntries(labels.map(label=>[label,{...timingSummary(samples[label]),rounds:byRound[label]}]))};
 }
 
+// Count occupied pixels of the transparent weapon layer, not the backdrop.
+function targetAlpha(image,cx,cy,radius,threshold=128){
+  const {data,width,height}=image;
+  let covered=0,samples=0;
+  for(let y=Math.max(0,Math.ceil(cy-radius));y<=Math.min(height-1,Math.floor(cy+radius));y++){
+    for(let x=Math.max(0,Math.ceil(cx-radius));x<=Math.min(width-1,Math.floor(cx+radius));x++){
+      if((x-cx)**2+(y-cy)**2>radius**2)continue;
+      samples++;
+      if(data[(y*width+x)*4+3]>=threshold)covered++;
+    }
+  }
+  return {covered,samples};
+}
+// Fixed combat reference from deployed screen.css blob 7a256ade3284bb9a26514dd76acc4bed134a6723.
+// Not a DOM measurement: viewport fills #world, safe-area bottom is supplied,
+// normal combat (not the conditional awakening pose). Short-landscape rules
+// apply at <=580 CSS px; the portrait rule anchors the 125% canvas at right.
+function combatPlacement(width,height,safeBottom=0){
+  if(![width,height,safeBottom].every(Number.isFinite)||width<=0||height<=0||safeBottom<0)
+    throw new RangeError('Invalid combat viewport');
+  if(height>=width)return layout(width,height,true);
+  if(height>580)return layout(width,height,false);
+  const actionBottom=Math.max(.023*height,safeBottom);
+  const tile=Math.min(.07*width,.11*height);
+  const w=Math.max(Math.min(width,1.32*height),
+    Math.min(5*(actionBottom+tile+16),Math.min(1.2*width,1.56*height)));
+  const h=.75*w;
+  return [width/2+Math.min(-w/2,width/2-w),
+    height-h+Math.max(0,.28*h-actionBottom-tile-38),w,h];
+}
+const normalizedCoverageViews=[['landscape',480,270],['portrait',320,568]].map(
+  ([name,width,height])=>({name,width,height,placement:layout(width,height,height>width)}));
+function combatCoverageViews(){
+  return [['landscape',480,270,0],['landscape-safe24',480,270,24],['portrait',320,568,0]].map(
+    ([name,width,height,safeBottom])=>({name,width,height,placement:combatPlacement(width,height,safeBottom),
+      source:{kind:'css-derived',cssBlob:'7a256ade3284bb9a26514dd76acc4bed134a6723',safeBottom}}));
+}
+// Callers may supply actual browser-measured rectangles in CSS viewport pixels;
+// keep the provenance with each result and never label derived rects measured.
+function targetCoverage(createCanvas,maul,views=normalizedCoverageViews){
+  const hand=createCanvas(1280,960),results={};
+  const profiles={steady:ms=>({}),steering:ms=>({walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}),
+    reduced:ms=>({quiet:true})};
+  for(const {name,width,height,placement,source} of views){
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||
+      !Array.isArray(placement)||placement.length!==4||!placement.every(Number.isFinite)||
+      placement[2]<=0||placement[3]<=0||Object.hasOwn(results,name))throw new RangeError('Invalid coverage view');
+    const canvas=createCanvas(width,height),ctx=canvas.getContext('2d');
+    const targets=[0,16,32].flatMap(dy=>
+      [-24,0,24].map(dx=>[width/2+dx,height/2+dy]));
+    results[name]={viewport:[width,height],placement,...(source?{source}:{}),targets,profiles:{}};
+    for(const [profile,input] of Object.entries(profiles)){
+      const rows=targets.map(([x,y])=>({x,y,samples:0,peak:0,total:0,contact:0}));
+      for(let ms=0;ms<=570;ms+=5){
+        const state={time:ms/1000,remaining:Math.max(0,maul.timing.duration-ms/1000),...input(ms)};
+        maul.draw(hand,maul.pose(state));
+        ctx.clearRect(0,0,width,height);
+        ctx.drawImage(hand,...placement);
+        const pixels=ctx.getImageData(0,0,width,height);
+        for(const row of rows){
+          const {covered,samples}=targetAlpha(pixels,row.x,row.y,16);
+          row.samples=samples;row.peak=Math.max(row.peak,covered);row.total+=covered;
+          if(ms===200)row.contact=covered;
+        }
+      }
+      results[name].profiles[profile]=rows;
+    }
+  }
+  return {protocol:'native-isolated-alpha-v1',radius:16,threshold:128,stepMs:5,frames:115,contactMs:200,
+    limitation:'Transparent hand layer at recorded placement; no game HUD, opponent depth or physical-device acceptance',results};
+}
+
 async function main(){
   const output=path.resolve(process.argv[2]);
   const key=JSON.parse(fs.readFileSync(path.join(output,'key.json'),'utf8'));
@@ -103,10 +175,11 @@ async function main(){
       }finally{fs.rmSync(frames,{recursive:true,force:true});}
     }
     assert.equal(cleanRevision(root),sha);
-    evidence.builds[label]={sha,hashes};
+    evidence.builds[label]={sha,hashes,targetCoverage:targetCoverage(createCanvas,maul),
+      combatTargetCoverage:targetCoverage(createCanvas,maul,combatCoverageViews())};
   }
   assert.deepEqual(Object.keys(evidence.builds.A.hashes),Object.keys(evidence.builds.B.hashes));
   fs.writeFileSync(path.join(output,'motion-evidence.json'),JSON.stringify(evidence,null,2));
 }
-module.exports={fps,frameCount,viewports,sampleState,layout,timingSummary,profileMaul};
+module.exports={fps,frameCount,viewports,sampleState,layout,timingSummary,profileMaul,targetAlpha,targetCoverage,combatPlacement,combatCoverageViews};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
