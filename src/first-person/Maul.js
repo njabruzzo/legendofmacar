@@ -9,6 +9,8 @@
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[710,740,-.05],follow=[620,733,-.48],guard=[1180,620,-1.12];
   // Keep the approved reduced-motion trajectory independent of the normal swing.
   const quietContact=[670,688,-.05],quietRest=[1000,721,-.24];
+  const bracePose=[966,684,-.4];
+  const quietBrace=bracePose.map((value,i)=>value+quietRest[i]-rest[i]);
   const mix=(a,b,t)=>{
     const weight=smooth(t);
     return [a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight,a[2]+(b[2]-a[2])*weight];
@@ -69,7 +71,10 @@
       // Absorb the rune discharge through both grips without crossing the reticle.
       const elapsed=timing.cast-remaining;
       const brace=elapsed<.16?elapsed/.16:remaining/(timing.cast-.16);
-      p=mix(idle,[966,684,-.4],quiet?brace*.16:brace);
+      // Move the quiet target with its carry anchor, fading that offset
+      // out for the altar stance. Keep the authored brace displacement.
+      const target=quiet?mix(quietBrace,bracePose,rite):bracePose;
+      p=mix(idle,target,quiet?brace*.16:brace);
       phase='brace';
     }else if(digging>0&&remaining<=0){
       // A short downward scoop is separate from a combat swing.
