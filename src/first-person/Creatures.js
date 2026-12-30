@@ -86,7 +86,8 @@
     if(m.fallenAt!=null)return ['Death',quiet?1:clamp((time-m.fallenAt)/model.clips.Death[2])];
     if(quiet)return ['Idle',0];
     if(m.wind>0)return ['Attack',spec.contact*clamp(1-m.wind/(m.duration||.58))];
-    if(m.recovery>0){
+    // Orbo's stun uses the recovery clock but never delivers the bite.
+    if(m.recovery>0&&!(m.key==='wolf'&&m.outcome==='interrupted')){
       let remaining=clamp(m.recovery/.46);
       // Keep the bite visible during early recoil. The curve starts at
       // rest and rejoins the packed clip at its original playback speed.
@@ -409,16 +410,27 @@
       settled.z===z&&settled.yaw===yaw&&settled.size===m.size&&
       settled.fallenAt===m.fallenAt)return buf.batch;
     const pts=buf.points,out=buf.batch.data;
-    const age=time-m.fallenAt;
+    const phase=key==='Death'?m.pounce:m.brokenPounce;
+    const age=time-(phase?.at??m.fallenAt);
     // Reconstruct the last leap even if the wolf was off camera. The live
     // and fallen meshes are drawn .015 and .045 m above the same floor.
-    if(key==='Death'&&m.key==='wolf'&&m.pounce&&!quiet&&age<.18){
+    if(m.key==='wolf'&&phase&&!quiet&&age<.18){
       const old=buf.leap;
-      if(!old||old.phase!==m.pounce||old.x!==m.x||old.y!==m.y||old.z!==z||old.yaw!==yaw||old.size!==m.size){
-        const wolf={...m.pounce,key:'wolf',attack:'Pounce',x:m.x,y:m.y,size:m.size};
-        const [clip,t]=animation(wolf,time,false);
-        skin(wolf,z-.03,yaw,model,spec,buf,clip,t,clamp((wolf.flash||0)/.32),false,distance,yaw);
-        buf.leap={phase:m.pounce,x:m.x,y:m.y,z,yaw,size:m.size,points:pts.slice()};
+      if(!old||old.phase!==phase||old.x!==m.x||old.y!==m.y||old.z!==z||old.yaw!==yaw||old.size!==m.size){
+        const floor=key==='Death'?z-.03:z;
+        const sample=state=>{
+          const wolf={...state,key:'wolf',attack:'Pounce',x:m.x,y:m.y,size:m.size};
+          const [clip,t]=animation(wolf,time,false);
+          skin(wolf,floor,yaw,model,spec,buf,clip,t,clamp((wolf.flash||0)/.32),false,distance,yaw);
+        };
+        sample(phase);
+        // If killed mid-landing, freeze that blend before starting the fall.
+        if(phase.interrupted&&m.fallenAt-phase.interrupted.at<.18){
+          const flinch=pts.slice(),weight=smooth((m.fallenAt-phase.interrupted.at)/.18);
+          sample(phase.interrupted);
+          for(let i=0;i<pts.length;i++)pts[i]+=weight*(flinch[i]-pts[i]);
+        }
+        buf.leap={phase,x:m.x,y:m.y,z,yaw,size:m.size,points:pts.slice()};
       }
     }else buf.leap=null;
     skin(m,z,yaw,model,spec,buf,key,u,hit,quiet,distance,viewYaw);
