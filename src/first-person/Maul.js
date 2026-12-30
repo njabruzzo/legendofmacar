@@ -8,7 +8,7 @@
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const rest=[980,716,-.32],altarRest=[1015,716,.25],raised=[1000,680,.34],contact=[710,740,-.05],follow=[620,733,-.48],guard=[1180,620,-1.12];
   // Keep the approved reduced-motion trajectory independent of the normal swing.
-  const quietContact=[670,688,-.05];
+  const quietContact=[670,688,-.05],quietRest=[1000,721,-.24];
   const mix=(a,b,t)=>{
     const weight=smooth(t);
     return [a[0]+(b[0]-a[0])*weight,a[1]+(b[1]-a[1])*weight,a[2]+(b[2]-a[2])*weight];
@@ -51,7 +51,10 @@
     return mix(idle,[832,695,-.94],quiet?depth*.08:depth);
   }
   function pose({rite=false,remaining=0,digging=0,interruptedDig=0,blocking=false,casting=false,time=0,walk=0,sway=0,quiet=false}={}){
-    const idle=rite?mix(rest,altarRest,rite):rest;
+    // A slightly lower, more upright quiet carry opens the lower-right
+    // sightline without hiding the weapon or altering full-motion poses.
+    const carry=quiet?quietRest:rest;
+    const idle=rite?mix(carry,altarRest,rite):carry;
     let p=idle,phase='idle',leadTuck=0;
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;

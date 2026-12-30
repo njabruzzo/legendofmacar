@@ -173,4 +173,28 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
   }
   console.log('Normal projected sleeve and plate total: '+totals.reduce((a,b)=>a+b,0));
 
+
+  // Full quiet silhouette (shaft, head, hands and limbs) on the recorded
+  // compact layouts. This coarse proxy is separate from native alpha QA.
+  const fullSamples=targetSamples(4);
+  for(const neutral of [true,false]){
+    const totals=views.map(()=>Array(9).fill(0)),peaks=views.map(()=>Array(9).fill(0));
+    for(let ms=0;ms<=570;ms+=10){
+      const rig=pose({quiet:true,time:ms/1000,remaining:neutral?0:Math.max(0,timing.duration-ms/1000)});
+      const projection=swingProjection(rig);
+      assert.equal(projection.scale,1);
+      const polygons=[...projectedPolygons(swingArms(rig,projection)),...weaponAndHands(rig)];
+      for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
+        const n=fullSamples[v][i].filter(([x,y])=>polygons.some(p=>contains(x,y,p))).length;
+        totals[v][i]+=n;peaks[v][i]=Math.max(peaks[v][i],n);
+      }
+    }
+    for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
+      const lowerRight=v===1&&i===8;
+      assert(totals[v][i]<=(lowerRight?(neutral?116:212):0),'Full quiet silhouette '+neutral+' view '+v+' target '+i+': '+totals[v][i]);
+      assert(peaks[v][i]<=(lowerRight?(neutral?2:5):0),'Full quiet peak '+neutral+' view '+v+' target '+i+': '+peaks[v][i]);
+    }
+    console.log('Full quiet silhouette '+(neutral?'neutral':'moving')+': '+totals.map(r=>r.join('/')).join('; '));
+  }
+
 }
