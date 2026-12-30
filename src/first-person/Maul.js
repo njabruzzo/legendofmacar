@@ -693,7 +693,9 @@
       return {target,arm,local};
     });
   }
-  function draw(canvas,rig){
+  // Optional read-only observer sees cumulative ink in normal paint order.
+  // It must not modify the canvas or context; production draws omit it.
+  function draw(canvas,rig,observe){
     const ctx=canvas.getContext('2d');
     if(!ctx||ctx.isContextLost?.())return false;
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -702,10 +704,13 @@
     const projection=swingProjection(rig);
     const [left,right]=swingArms(rig,projection);
     arm(ctx,left.target,true,left.arm,projection.scale);arm(ctx,right.target,false,right.arm,projection.scale);
+    observe?.('arms',canvas);
     if(projection.scale!==1){ctx.translate(projection.x,projection.y);ctx.scale(projection.scale,projection.scale);}
     ctx.save();ctx.translate(rig.x,rig.y);ctx.rotate(rig.angle);
     paintOccludedWeapon(ctx,rig,right.local);
+    observe?.('weapon',canvas);
     fist(ctx,rig,0,left.local);fist(ctx,rig,1,right.local);
+    observe?.('fists',canvas);
     ctx.restore();ctx.restore();
     return !ctx.isContextLost?.();
   }

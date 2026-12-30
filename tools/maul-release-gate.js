@@ -1,6 +1,6 @@
 'use strict';
 // Compare against a separately verified deployed release, not the stacked PR parent.
-const {targetCoverage,combatPlacement}=require('./maul-motion-review');
+const {targetCoverage,combatPlacement,targetAlpha}=require('./maul-motion-review');
 const profiles=['steady','steering','reduced'],metrics=['contact','peak','total'];
 const protocol=Object.freeze({protocol:'native-isolated-alpha-v1',radius:16,threshold:128,stepMs:5,frames:115,contactMs:200});
 function releaseViews(){
@@ -113,6 +113,30 @@ function neutralDiagnosticLines(comparison,reference,candidate,neutralReference,
   }
   return lines;
 }
+// A bounded cumulative paint probe on the exact measured inset. The arm,
+// weapon and fist rows are not disjoint masks: later paint may overlap
+// earlier paint. No component is hidden and the comparator is unchanged.
+function paintStageProbe(createCanvas,maul){
+  const view=releaseViews().find(v=>v.name==='landscape-measured-inset');
+  const hand=createCanvas(1280,960),canvas=createCanvas(view.width,view.height);
+  const ctx=canvas.getContext('2d'),rows=[];
+  for(const profile of profiles)for(const ms of [0,120,200,280,400,570]){
+    const state={time:ms/1000,remaining:Math.max(0,maul.timing.duration-ms/1000),
+      ...(profile==='reduced'?{quiet:true}:profile==='steering'?{walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}:{})};
+    const stages={};
+    const read=()=>{
+      ctx.clearRect(0,0,view.width,view.height);
+      ctx.drawImage(hand,...view.placement);
+      return targetAlpha(ctx.getImageData(0,0,view.width,view.height),264,167,16).covered;
+    };
+    if(!maul.draw(hand,maul.pose(state),(stage)=>{stages[stage]=read();}))
+      throw new Error('Paint stage probe failed to draw');
+    const final=read();
+    if(stages.fists!==final)throw new Error('Paint stage probe did not match completed composite');
+    rows.push({profile,ms,stages,final});
+  }
+  return rows;
+}
 function main(){
   const fs=require('node:fs'),path=require('node:path'),{cleanRevision}=require('./gauntlet');
   const {createCanvas}=require('@napi-rs/canvas');
@@ -132,7 +156,12 @@ function main(){
   console.log('Release visibility: '+comparison.comparisons+' comparisons, '+comparison.regressions.length+' regressions');
   for(const line of diagnosticLines(comparison))console.log(line);
   if(neutral)for(const line of neutralDiagnosticLines(comparison,reference,candidate,...neutral))console.log(line);
-  if(!comparison.passed)process.exitCode=1;
+  if(!comparison.passed){
+    // Preserve failing exit status even if diagnostics themselves fail.
+    process.exitCode=1;
+    for(const row of paintStageProbe(createCanvas,mauls[1]))
+      console.log('Cumulative candidate ink '+JSON.stringify(row));
+  }
 }
-module.exports={releaseViews,compareCoverage,diagnosticLines,neutralCoverage,neutralDiagnosticLines};
+module.exports={releaseViews,compareCoverage,diagnosticLines,neutralCoverage,neutralDiagnosticLines,paintStageProbe};
 if(require.main===module)main();
