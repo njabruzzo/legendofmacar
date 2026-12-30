@@ -543,8 +543,25 @@
       // taper in opposite directions. Keep the middle of each portal clear.
       function shard(x,y,z,h,r,gem,lean){
         const edge=(i,k,t)=>[x+Math.cos(i*Math.PI/3)*r*k+lean*t,y+Math.sin(i*Math.PI/3)*r*k,z+h*t];
+        if(!gem){
+          // Wrap one repeat around the six facets. Both courses sample
+          // the same row at the shoulder, with a different start per tooth.
+          const u=x*.37,v=y*.41,length=-h*.54;
+          for(let i=0;i<6;i++){
+            const left=u+i/6,light=.77+.26*Math.cos(i);
+            quad('basalt',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),
+              light*.88,1/6,length*.7,left,v+length*.3);
+            quad('basalt',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),
+              light*1.12,1/6,length*.3,left,v);
+          }
+          // Close the existing flat end without extending into the room.
+          const tip=i=>edge(i,.04,1);
+          quad('basalt',tip(0),tip(1),tip(2),tip(3),.87,.03,.015,u,v);
+          quad('basalt',tip(3),tip(4),tip(5),tip(0),.87,.03,.015,u,v);
+          return;
+        }
         for(let i=0;i<6;i++){
-          if(gem&&g.s.n===1&&a.ix===0){
+          if(g.s.n===1&&a.ix===0){
             // Mirror about the north-south axis. Sample a narrow strip of
             // metal continuously across each shaft and its polished tip.
             const face=seamFaces[x<a.x?i:(8-i)%6];
@@ -554,10 +571,9 @@
             continue;
           }
           const b=.77+.26*Math.cos(i);
-          const tint=gem?(scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b]):b;
-          const key=gem?'iron':'basalt';
-          quad(key,edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),tint,.23,.71);
-          quad(key,edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tint,.23,.24);
+          const tint=scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b];
+          quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),tint,.23,.71);
+          quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tint,.23,.24);
         }
       }
       if(a.cave||scene==='mine'){
