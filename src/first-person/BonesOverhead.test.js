@@ -24,6 +24,12 @@ for(const coarse of [false,true]){
     if(aim==='overhead')assert.ok(height>pile.h+1);
     if(aim==='downward')assert.ok(height>=0&&height<=pile.h);
     const action=g.nearby()?.act,prompt=elements.prompt.innerHTML;
+    if(aim!=='overhead'){
+      assert.equal((prompt.match(/data-cmd="use"/g)||[]).length,1);
+      assert.match(prompt,/aria-label="Examine bones"/);
+      assert.equal(elements.reticle.className,'ready');
+      assert.equal(prompt.includes('examine-bones'),!coarse,'Touch keeps the regular interaction button');
+    }
     use(h,coarse);
     if(aim==='overhead'){
       assert.ok(!elements.modal.open,'Overhead aim opened the vault trail');
