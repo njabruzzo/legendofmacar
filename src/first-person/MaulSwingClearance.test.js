@@ -163,6 +163,8 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
   }
   assert(fineTotal<=550,'Fine quiet sleeve overlap total: '+fineTotal);
   assert(finePeak<=15,'Fine quiet sleeve overlap peak: '+finePeak);
+  assert.equal(fineTotal,0,'Quiet carry must clear every fine projected lower-right sample');
+  assert.equal(finePeak,0,'Quiet carry must clear the fine peak too');
   console.log('Fine quiet sleeve and plate total '+fineTotal+'; peak '+finePeak);
   // Normal-motion leading elbow tuck: keep both measured views clear
   // during steady and steering attacks. Coarse samples are not pixels;
