@@ -89,6 +89,30 @@ function diagnosticLines(comparison){
   }
   return lines;
 }
+// Counterfactual: preserve viewport, clock, sway and motion preference, but
+// remove only the strike timer. This is a diagnostic, not an additive
+// decomposition of ink and never a substitute for the release comparator.
+function neutralCoverage(createCanvas,maul,views,measure=targetCoverage){
+  return measure(createCanvas,{...maul,pose:state=>maul.pose({...state,remaining:0})},views);
+}
+function neutralDiagnosticLines(comparison,reference,candidate,neutralReference,neutralCandidate){
+  // Check completeness against the same protocol, without using the
+  // counterfactual result to approve or reject the actual moving poses.
+  compareCoverage(neutralReference,neutralCandidate);
+  const lines=[],seen=new Set();
+  for(const {view,profile,target} of comparison.regressions){
+    const key=JSON.stringify([view,profile,target]);
+    if(seen.has(key))continue;
+    seen.add(key);
+    const row=report=>report.results[view].profiles[profile].find(
+      r=>r.x===target[0]&&r.y===target[1]);
+    const format=r=>[r.contact,r.peak,r.total].join('/');
+    lines.push('Neutral probe '+view+' '+profile+' ('+target.join(',')+') contact/peak/total: '+
+      format(row(neutralReference))+' -> '+format(row(neutralCandidate))+
+      '; moving '+format(row(reference))+' -> '+format(row(candidate)));
+  }
+  return lines;
+}
 function main(){
   const fs=require('node:fs'),path=require('node:path'),{cleanRevision}=require('./gauntlet');
   const {createCanvas}=require('@napi-rs/canvas');
@@ -97,15 +121,18 @@ function main(){
   const roots=[referenceRoot,candidateRoot].map(p=>path.resolve(p));
   const shas=roots.map(cleanRevision);
   const views=releaseViews();
-  const [reference,candidate]=roots.map(root=>targetCoverage(createCanvas,
-    require(path.join(root,'src/first-person/Maul.js')),views));
-  roots.forEach((root,i)=>{if(cleanRevision(root)!==shas[i])throw new Error('Checkout changed');});
+  const mauls=roots.map(root=>require(path.join(root,'src/first-person/Maul.js')));
+  const [reference,candidate]=mauls.map(maul=>targetCoverage(createCanvas,maul,views));
   const comparison=compareCoverage(reference,candidate);
+  // Do not repeat the expensive neutral render for a passing gate.
+  const neutral=comparison.passed?null:mauls.map(maul=>neutralCoverage(createCanvas,maul,views));
+  roots.forEach((root,i)=>{if(cleanRevision(root)!==shas[i])throw new Error('Checkout changed');});
   fs.writeFileSync(output,JSON.stringify({referenceSha:shas[0],candidateSha:shas[1],
-    reference,candidate,...comparison},null,2));
+    reference,candidate,...comparison,neutral:neutral&&{reference:neutral[0],candidate:neutral[1]}},null,2));
   console.log('Release visibility: '+comparison.comparisons+' comparisons, '+comparison.regressions.length+' regressions');
   for(const line of diagnosticLines(comparison))console.log(line);
+  if(neutral)for(const line of neutralDiagnosticLines(comparison,reference,candidate,...neutral))console.log(line);
   if(!comparison.passed)process.exitCode=1;
 }
-module.exports={releaseViews,compareCoverage,diagnosticLines};
+module.exports={releaseViews,compareCoverage,diagnosticLines,neutralCoverage,neutralDiagnosticLines};
 if(require.main===module)main();

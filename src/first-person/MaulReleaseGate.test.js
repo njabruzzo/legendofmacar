@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {releaseViews,compareCoverage,diagnosticLines}=require('../../tools/maul-release-gate');
+const {releaseViews,compareCoverage,diagnosticLines,neutralCoverage,neutralDiagnosticLines}=require('../../tools/maul-release-gate');
 const views=releaseViews();
 assert.equal(views.length,4);
 assert.equal(views[1].placement[1],-28.875);
@@ -84,3 +84,35 @@ console.log('Contact-aware bounds: two impossible totals rejected; seven valid b
   assert.equal(lines.length,336);
   assert.equal(lines.filter(line=>line.startsWith('  (')).length,324);
 }
+
+/* The neutral counterfactual removes only the swing clock. No gate change. */
+{
+  const states=[{remaining:.37,time:.2,walk:.4,sway:-.2,quiet:false},
+    {remaining:.2,time:.37,quiet:true}];
+  const original=JSON.stringify(states),seen=[];
+  const maul={timing:{duration:.57},pose:s=>{seen.push(s);return s;},draw:()=>true};
+  const canvas=()=>{},marker={};
+  const out=neutralCoverage(canvas,maul,views,(c,wrapped,v)=>{
+    assert.equal(c,canvas);assert.equal(v,views);
+    assert.equal(wrapped.draw,maul.draw);assert.equal(wrapped.timing,maul.timing);
+    states.forEach(s=>wrapped.pose(s));
+    return marker;
+  });
+  assert.equal(out,marker);
+  assert.deepEqual(seen,states.map(s=>({...s,remaining:0})));
+  assert.equal(JSON.stringify(states),original);
+  const before=fixture(),after=fixture(),nBefore=fixture(),nAfter=fixture();
+  Object.assign(insetRow(after),{contact:11,peak:21,total:101});
+  Object.assign(insetRow(nBefore),{contact:0,peak:0,total:0});
+  Object.assign(insetRow(nAfter),{contact:2,peak:2,total:230});
+  const comparison=compareCoverage(before,after),snapshot=JSON.stringify(comparison);
+  assert.equal(comparison.regressions.length,3);
+  assert.deepEqual(neutralDiagnosticLines(comparison,before,after,nBefore,nAfter),[
+    'Neutral probe landscape-measured-inset reduced (216,135) contact/peak/total: 0/0/0 -> 2/2/230; moving 10/20/100 -> 11/21/101'
+  ]);
+  assert.equal(JSON.stringify(comparison),snapshot);
+  assert.equal(comparison.passed,false);
+  nAfter.frames=114;
+  assert.throws(()=>neutralDiagnosticLines(comparison,before,after,nBefore,nAfter),/Unmatched coverage protocol/);
+}
+console.log('Neutral diagnostics preserve motion settings and all fixed release comparisons');
