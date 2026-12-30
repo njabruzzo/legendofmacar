@@ -2747,6 +2747,12 @@
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
           let pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          // The Queen's Pounce warning follows the hooks below her eyes.
+          // Keep the burst between them as the bite closes.
+          if(m.key==='spiderQueen'&&m.attack==='Pounce'&&modeled?.fangs?.length===2){
+            const [a,b]=modeled.fangs;
+            pt={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
+          }
           if(modeled&&m.art==='goblin'&&m.attack==='Sweep')
             pt=goblinContact(m,pt,z,size);
           // Pull the sprite just clear of thick metal along the sightline.
