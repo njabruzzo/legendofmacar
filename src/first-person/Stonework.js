@@ -324,6 +324,28 @@
       }
       shadows.push({...p,z:z+.012,w:r*4.7,h:r*4.7});
     }
+    // Seat the six entrance timbers in iron. The sole follows the ramp,
+    // while the brass collar sits level around the upright. The back of
+    // each shoe ends inside the wall, so only three faces need drawing.
+    function postShoe(t,sign,z,slope){
+      const at=(u,v,h)=>[t.x-sign*u,t.y+v,z+h];
+      function ring(r,h,grade=0){
+        return [[-.04,-r],[r,-r],[r,r],[-.04,r]].map(([u,v])=>at(u,v,h-grade*v));
+      }
+      function band(key,low,high,tone,height){
+        for(let i=0;i<3;i++)quad(key,low[i],low[i+1],high[i+1],high[i],i===1?tone:tone*.74,1,height);
+      }
+      // Only the inner half of the soft contact shadow is on the ramp.
+      const shade=(u,v)=>at(u,v,.008-slope*v);
+      quad('shade',shade(0,.4),shade(.4,.4),shade(.4,-.4),shade(0,-.4),1,.5,1,.5);
+      const foot=ring(.147,.055,slope),ankle=ring(.132,.10,slope);
+      const rim=ring(.132,.31),cap=ring(.136,.343);
+      band('iron',ring(.147,0,slope),foot,.38,.16);
+      band('iron',foot,ankle,1.12,.12);
+      band('iron',ankle,rim,.74,.29);
+      band('gold',rim,cap,.75,.14);
+      band('iron',cap,ring(.113,.36),1.17,.09);
+    }
     function corridor(a,d,b){
       const dir=(u,v)=>offset(a,d,u,v),start=a.size,end=stride-b.size;
       const p=(x,y,h)=>point(dir(x,y),a.z+(b.z-a.z)*(y-start)/(end-start)+h);
@@ -382,6 +404,7 @@
           const y=a.z+(b.z-a.z)*(k-start)/length;
           const t=dir(x*.982,k);
           slab('oak',t.x,t.y,y-.1,.117,.117,4,.94);
+          if(g.s.n===1&&a.ix===0&&d===0)postShoe(t,sign,y,(b.z-a.z)/length);
           if(j===1){
             // Set into the post, leaving clearance for the camera near plane.
             const q=dir(sign*(gap-.12),k);
