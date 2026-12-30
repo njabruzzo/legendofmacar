@@ -48,7 +48,7 @@ test('Blind listener pauses the other clip when switching, preserving playback p
   const html=listenerPage(wave([0,.2]),wave([0,.4]));
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length,1);
-  const makeClip=()=>({paused:true,currentTime:2,listeners:{},addEventListener(event,fn){this.listeners[event]=fn;},pause(){this.paused=true;}});
+  const makeClip=()=>({paused:true,currentTime:2,listeners:{},parentElement:{querySelector(){return {}; }},getAttribute(){return "";},addEventListener(event,fn){this.listeners[event]=fn;},pause(){this.paused=true;}});
   const a=makeClip(),b=makeClip();
   require('node:vm').runInNewContext(scripts[0][1],{document:{querySelectorAll(selector){assert.equal(selector,'audio');return [a,b];}}});
   a.paused=false;a.listeners.play();
@@ -59,4 +59,26 @@ test('Blind listener pauses the other clip when switching, preserving playback p
   assert.equal(b.paused,false);
   a.paused=false;a.listeners.play();
   assert.equal(a.paused,false);assert.equal(b.paused,true);assert.equal(b.currentTime,2);
+});
+
+test('Listener exposes the embedded WAVs and a visible per-clip playback fallback',()=>{
+  const waves=[wave([0,.2]),wave([0,.4])],html=listenerPage(...waves);
+  const sources=[...html.matchAll(/src="(data:audio\/wav;base64,[A-Za-z0-9+/=]+)"/g)].map(m=>m[1]);
+  assert.equal(sources.length,2);
+  assert.equal((html.match(/data:audio\/wav;base64,/g)||[]).length,2);
+  assert.ok(html.includes('download="Macar-Reunion-A.wav"'));
+  assert.ok(html.includes('download="Macar-Reunion-B.wav"'));
+  assert.equal((html.match(/role="status" hidden/g)||[]).length,2);
+  const makeClip=(src,error=null)=>{
+    const link={},status={hidden:true};
+    return {link,status,error,listeners:{},parentElement:{querySelector(selector){return selector==='a'?link:status;}},
+      getAttribute(name){assert.equal(name,'src');return src;},
+      addEventListener(event,fn){this.listeners[event]=fn;}};
+  };
+  const a=makeClip(sources[0]),b=makeClip(sources[1],{code:4});
+  require('node:vm').runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document:{querySelectorAll(){return [a,b];}}});
+  assert.equal(a.link.href,sources[0]);assert.equal(b.link.href,sources[1]);
+  assert.equal(a.status.hidden,true);assert.equal(b.status.hidden,false);
+  a.listeners.error();assert.equal(a.status.hidden,false);
+  a.listeners.loadedmetadata();assert.equal(a.status.hidden,true);assert.equal(b.status.hidden,false);
 });
