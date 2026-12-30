@@ -55,7 +55,7 @@ async function check(page,width,height,key,name,compact){
 }
 
 async function checkQuietPounce(page){
-  const {game:g,frame,elements,listeners}=await boot({coarse:true,
+  const {game:g,frame,elements,listeners}=await boot({coarse:true,audio:{innerWidth:480,innerHeight:270},
     localStorage:{getItem:key=>key.endsWith('.options')?'{"quiet":true}':null,setItem(){}}});
   for(const n of [2,3]){g.floor.lever=true;g.travel(n);}
   const queen=g.mobs.find(m=>m.key==='spiderQueen');
@@ -72,25 +72,76 @@ async function checkQuietPounce(page){
   await page.setViewport({width:480,height:270,isMobile:true,hasTouch:true});
   const session=await page.createCDPSession();
   await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
-  await renderHud(page,elements);
-  assert.match(elements.reticle.className,/\bguard\b/);
-  const {visible,gap,ring,dot}=await page.evaluate(({html,classes})=>{
-    const reticle=document.querySelector('#reticle');
-    reticle.className=classes;
-    document.documentElement.style.webkitTextSizeAdjust='150%';
-    const hint=document.querySelector('#hint');
-    hint.innerHTML=html;
-    const h=hint.getBoundingClientRect(),a=document.querySelector('#actions').getBoundingClientRect();
-    const visible=hint.innerText.includes('Guarding')&&hint.checkVisibility({opacityProperty:true,visibilityProperty:true})&&
-      h.width>0&&h.height>0&&h.left>=59&&h.right<=innerWidth-59&&h.top>=0&&a.height>0&&a.bottom<=innerHeight-34;
-    const r=reticle.getBoundingClientRect();
-    const ring=[reticle.offsetWidth,reticle.offsetHeight,Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];
-    return {visible,gap:a.top-h.bottom,ring,dot:parseFloat(getComputedStyle(reticle,'::after').width)};
-  },{html:elements.hint.innerHTML,classes:elements.reticle.className});
+  async function guardLayout(){
+    await renderHud(page,elements);
+    assert.match(elements.reticle.className,/\bguard\b/);
+    return page.evaluate(({html,classes})=>{
+      const reticle=document.querySelector('#reticle');
+      reticle.className=classes;
+      document.documentElement.style.webkitTextSizeAdjust='150%';
+      const hint=document.querySelector('#hint');
+      hint.innerHTML=html;
+      const h=hint.getBoundingClientRect(),a=document.querySelector('#actions').getBoundingClientRect();
+      const visible=hint.innerText.includes('Guarding')&&hint.checkVisibility({opacityProperty:true,visibilityProperty:true})&&
+        h.width>0&&h.height>0&&h.left>=59&&h.right<=innerWidth-59&&h.top>=0&&a.height>0&&a.bottom<=innerHeight-34;
+      const r=reticle.getBoundingClientRect();
+      const ring=[reticle.offsetWidth,reticle.offsetHeight,Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];
+      return {visible,left:h.left,gap:a.top-h.bottom,ring,dot:parseFloat(getComputedStyle(reticle,'::after').width)};
+    },{html:elements.hint.innerHTML,classes:elements.reticle.className});
+  }
+  const {visible,left,gap,ring,dot}=await guardLayout();
   assert.deepEqual(ring,[24,24,240,135],'Guard ring stays centered while tracking the Queen');
   assert(dot>0&&dot<=6,'Guard dot must leave the Queen visible, got '+dot+'px');
   assert(visible,'Quiet Pounce must show Guarding inside the safe area');
   assert(gap>=0,'480×270 quiet Pounce hint must clear actions at 150% text, gap '+gap+'px');
+  // The bite ends before the player releases Block. Track the handoff
+  // independently of the duration of individual simulation frames.
+  for(let i=0;i<40&&queen.wind;i++)frame(1000/60);
+  assert.equal(queen.outcome,'block');
+  assert(queen.recovery>0);
+  for(let i=0;i<40&&queen.recovery;i++)frame(1000/60);
+  assert.equal(queen.recovery,0);
+  assert.equal(g.locked,queen);
+  assert.doesNotMatch(elements.game.className,/\bpouncing\b/);
+  const settled=await guardLayout();
+  assert.deepEqual([settled.left,settled.dot],[left,dot],'Guard hint and dot stay put as recovery ends');
+  assert(settled.visible&&settled.gap>=0,'Held guard stays visible above the action bar');
+  listeners.keyup({key:'2',preventDefault(){}});
+  frame(1000/60);
+  assert.doesNotMatch(elements.reticle.className,/\bguard\b/);
+  await renderHud(page,elements);
+  const clear=await page.evaluate(html=>{
+    const hint=document.querySelector('#hint');
+    hint.innerHTML=html;
+    const h=hint.getBoundingClientRect(),stick=document.querySelector('#stick').getBoundingClientRect();
+    return h.width>0&&h.left>stick.right&&h.bottom<=document.querySelector('#actions').getBoundingClientRect().top;
+  },elements.hint.innerHTML);
+  assert(clear,'Advice after releasing Block must clear the stick and actions');
+  // A failed Strike and the continuing poison warning share the right edge.
+  g.p.stamina=7;
+  g.timers.poison=3;
+  listeners.keydown({key:'2',preventDefault(){}});
+  frame(30);
+  listeners.keydown({key:'1',preventDefault(){}});
+  frame(30);
+  assert(!elements.notice.hidden&&g.guarding);
+  assert.match(elements.notice.innerHTML,/Strike requires/);
+  assert.match(elements.hint.innerHTML,/Release Block.*Poisoned/);
+  await renderHud(page,elements);
+  const separation=await page.evaluate(html=>{
+    const hint=document.querySelector('#hint'),notice=document.querySelector('#notice');
+    hint.innerHTML=html;
+    const lines=el=>{
+      if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true})||!el.innerText.trim())return [];
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].filter(r=>r.width&&r.height);
+    };
+    const top=lines(notice),bottom=lines(hint);
+    if(!top.length||!bottom.length)return null;
+    return Math.min(...bottom.map(r=>r.top))-Math.max(...top.map(r=>r.bottom));
+  },elements.hint.innerHTML);
+  assert(separation!==null&&separation>=0,'Failed Strike must clear poison advice, gap '+separation+'px');
   await session.detach();
 }
 

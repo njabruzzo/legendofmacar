@@ -1102,7 +1102,11 @@
     // through recoil unless another attacker takes over the warning.
     const pouncing=e?.key==='spiderQueen'&&e.attack==='Pounce'&&!e.casting&&
       (e.wind>0||e.recovery>0)&&(!threat||threat.source===e);
-    const framing=pouncing?'pouncing ':e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
+    // Keep combat advice beside the Queen between bites, even after Block is released.
+    const queenStatus=coarse&&!g.behindMacar&&!threat&&e?.key==='spiderQueen'&&
+      !e.wind&&!e.recovery;
+    const framing=pouncing?'pouncing ':queenStatus?'queen-status ':
+      e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     if(game.className!==gameClasses)game.className=gameClasses;
@@ -1291,7 +1295,9 @@
       pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
     }
     const lowGuard=p.stamina<g.guardCost('Strike');
-    let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    // Leave room for a failed Strike notice above the poison warning.
+    const shortGuard=(queenStatus||pouncing)&&!g.behindMacar&&shortLandscape()&&innerWidth>=460&&innerHeight>=270;
+    let guardHint=!lowGuard?'Guarding':shortGuard?'Release Block for stamina':'Release Block to recover stamina';
     let urgentGuard=false;
     if(g.guarding&&threat&&!threat.guardable){
       guardHint='Outside guard · '+defense;

@@ -2253,14 +2253,14 @@ dialog.speech{width:min(570px,94vw)}
 
 /* Keep the Queen’s fang warning and contact visible between the thumb controls. */
 @media (460px <= width < 640px) and (270px <= height < 350px){
-  /* Leave the eyes visible through the guard ring during the bite. */
-  #game.battle.touch.pouncing:not(.behind) #reticle.guard::after{inset:8px}
-  #game.battle.touch.pouncing:not(.behind) #hint{
-    left:calc(50% + 62px);right:var(--hud-right);bottom:calc(var(--action-bottom) + var(--tile) + 28px);
+  /* Leave the eyes visible through the guard ring while blocking. */
+  #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #reticle.guard::after{inset:8px}
+  #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #hint{
+    left:calc(50% + 64px);right:var(--hud-right);bottom:calc(var(--action-bottom) + var(--tile) + 28px);
     width:auto;transform:none;white-space:normal;text-wrap:balance;line-height:1.1;
-    padding:2px 3px;background:#0b1015c9;border-radius:4px
+    padding:2px;background:#0b1015c9;border-radius:4px
   }
-  #game.battle.touch.pouncing:not(.behind) #hint:empty{display:none}
+  #game.battle.touch:is(.pouncing,.queen-status):not(.behind) #hint:empty{display:none}
 }
 
 /* Keep Close accessible while scrolling the pause menu on phones. */
