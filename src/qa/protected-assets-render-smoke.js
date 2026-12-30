@@ -1117,6 +1117,59 @@ async function checkFirstAwakening(p,vp){
     const appeared=result.reduced?result.upright&&!result.early:result.early&&result.late;
     if(!appeared||result.fallen!==3||result.roster.join()!=='true,true,false,false,false')
       throw Error('Unexpected first awakening '+JSON.stringify(result));
+    // Guard the real choice speech layout, not only the source CSS. The
+    // independent review also covers Pordum-last and physical devices.
+    if(vp==='phone'){
+      const original=p.viewport(), session=await p.createCDPSession();
+      const savedXP=await p.evaluate(()=>JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2')).xp);
+      try{
+        const check=async(enlarged)=>{
+          await p.evaluate(async enlarged=>{
+            const modal=document.querySelector('#modal.speech[open]');
+            const label=modal.querySelector('.speech-reading-size');
+            const toggle=label?.querySelector('input[type="checkbox"]');
+            const choices=[...modal.querySelectorAll('button.vow,button.primary[data-cmd="close"]')];
+            if(!toggle||toggle.checked!==enlarged||choices.length!==3||
+               !modal.querySelector('.kin-guidance')?.textContent.includes('Still to awaken:'))
+              throw Error('Missing awakening choice, guidance or reading control');
+            const settle=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            modal.scrollTop=0;
+            await settle();
+            if(enlarged&&parseFloat(getComputedStyle(modal.querySelector('blockquote')).fontSize)<22)
+              throw Error('Larger text did not enlarge awakening speech');
+            for(const button of choices){
+              if(enlarged)button.scrollIntoView({block:'center',behavior:'instant'});
+              await settle();
+              const r=button.getBoundingClientRect(),m=modal.getBoundingClientRect();
+              const top=m.top+modal.clientTop,bottom=top+modal.clientHeight;
+              const left=m.left+modal.clientLeft,right=left+modal.clientWidth;
+              if(r.height<35.99||r.width<35.99||r.top<top-1||r.bottom>bottom+1||
+                 r.left<left-1||r.right>right+1||
+                 !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+                throw Error('Clipped or obstructed awakening choice at '+innerWidth+'×'+innerHeight+
+                  ' enlarged='+enlarged+' '+button.textContent+' '+JSON.stringify({button:r.toJSON(),top,bottom,left,right}));
+            }
+            if(modal.scrollWidth>modal.clientWidth+1)throw Error('Horizontal awakening overflow');
+            modal.scrollTop=0;
+            await settle();
+          },enlarged);
+        };
+        await p.setViewport({...original,width:480,height:270,deviceScaleFactor:1});
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{right:44,bottom:21}});
+        await check(false);
+        await p.tap('#modal .speech-reading-size');
+        await check(true);
+        await p.tap('#modal .speech-reading-size');
+        await check(false);
+        if(await p.evaluate(()=>JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2')).xp)!==savedXP)
+          throw Error('Reading control changed recruitment award');
+        console.log('PASS compact awakening default targets and larger-text scroll without extra XP');
+      }finally{
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+        await session.detach();
+        await p.setViewport(original);
+      }
+    }
     const reply='#modal.speech button.primary[data-cmd="close"]';
     const label=await p.$eval(reply,b=>b.textContent.trim());
     if(label.endsWith(' · E')!==(vp==='laptop'))throw Error('Unexpected awakening shortcut '+label);
