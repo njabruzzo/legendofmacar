@@ -50,6 +50,10 @@
       // brass facets and let light through the wax nearest each wick.
       const stand=name==='Candelabrum_tall';
       if(stand)palette.Gold=[.94,.86,.62];
+      // Bone grain clamps at the edges. Centre the footprint on the tile
+      // and allow for the longest diagonal rib (1.16 h from centre).
+      if(name==='Bones')maps.Bones='bone';
+      const grain=(v,axis)=>axis===2?(v[2]-z)/h:.5+(v[axis]-(axis?o.y:o.x))/(2.4*h);
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
@@ -64,6 +68,12 @@
         const shade=.74+.39*(nz*.82+ny*.36-nx*.37)/l;
         const i1=Math.abs(nx)>Math.abs(ny)?1:0,i2=Math.abs(nz)>.69*l?1-i1:2;
         for(const v of [a,b,c]){
+          if(key==='bone'){
+            // Earth stains the low ribs. Exposed ridges bleach to ivory.
+            const t=Math.min(1,(v[2]-z)/(.8*h));
+            out.push(...v,grain(v,i1),grain(v,i2),shade*(.69+.67*t),shade*(.46+.61*t),shade*(.26+.45*t));
+            continue;
+          }
           if(stand&&m==='Candle'){
             const centre=(v[0]-o.x)**2+(v[1]-o.y)**2<(.1*h)**2;
             const depth=(centre?.98:.895)-(v[2]-z)/h;
@@ -608,7 +618,9 @@
       for(const item of a.props){
         if(item.name)model(item.name==='Barrel'?'Barrel_open':item.name,item,z,item.h,item.angle);
         if(item.name==='Column_Broken')soundingFork(quad,item,z);
-        shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
+        // Walkable remains have no collision radius, but span two model heights.
+        const span=item.name==='Bones'?item.h*2.6:item.r*4;
+        shadows.push({...item,z:z+.024,w:span,h:span});
         if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
       }
       for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);

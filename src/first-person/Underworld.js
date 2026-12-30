@@ -2075,7 +2075,9 @@
       // A guarded mound can line up with the plate and hide Disarm.
       if(best?.act==='dig'&&aimedPlate&&(diff>=useAngle||this.interactionGuarded('dig'))&&
           this.world.clear(p,aimedPlate))return aimedPlate;
-      const inspect=pile=>({...pile,ix:this.s.ix,act:'remains',label:'Examine bones'});
+      // Drop level assist on a steep upward look only after resolving
+      // priority, so a missed pile never redirects Use to a plate or bowl.
+      const inspect=pile=>p.pitch>Math.PI/4?null:{...pile,ix:this.s.ix,act:'remains',label:'Examine bones'};
       // An assisted pickup can be beside Macar while the reticle rests
       // on a barrel. Preserve direct pickup aim and the level shortcut.
       if(best&&caskConflicts.has(best.act)&&diff>=.15&&p.pitch<0&&
