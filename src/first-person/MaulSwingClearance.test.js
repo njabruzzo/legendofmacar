@@ -194,6 +194,8 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
       assert(totals[v][i]<=(lowerRight?(neutral?0:50):0),'Full quiet silhouette '+neutral+' view '+v+' target '+i+': '+totals[v][i]);
       assert(peaks[v][i]<=(lowerRight?(neutral?0:5):0),'Full quiet peak '+neutral+' view '+v+' target '+i+': '+peaks[v][i]);
     }
+    // The deeper quiet elbow must clear the sampled lower-right disc too.
+    assert.equal(totals[1][8],0,'Quiet full silhouette overlaps measured inset lower-right target');
     console.log('Full quiet silhouette '+(neutral?'neutral':'moving')+': '+totals.map(r=>r.join('/')).join('; '));
   }
 
