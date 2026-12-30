@@ -46,3 +46,28 @@ for(const yaw of [0,.3,-.3])for(const z of [0,1.5,4]){
 game.items=[];env.MacarView.render(game,true);
 assert(!batches.aura&&!batches.glare,'Marker disappears when the dormant interaction is removed');
 console.log('Fallen dwarf markers remain grounded at varied heights and camera angles; reduced motion and removal passed.');
+
+// Before the spirit stands up, the light in front of the rubble should
+// fade at the same position instead of disappearing on the Use frame.
+Object.assign(body,{burialYaw:1.95,size:1.54,yaw:0});
+game.items=[body];
+game.time=0;
+game.p.yaw=0;
+const marker=sample(false).aura;
+game.items=[];
+game.revivals=[{...body,risingAt:0,riseDuration:1.4}];
+function edge(time,quiet=false){
+  game.time=time;
+  env.MacarView.render(game,quiet);
+  const data=batches.aura||[],vertices=[];
+  for(let i=0;i<data.length;i+=8){
+    if(Math.abs(data[i+1]+2.25)<1e-5)vertices.push(...data.slice(i,i+8));
+  }
+  return vertices;
+}
+assert.deepEqual(edge(0),marker);
+const halfway=edge(.11);
+assert.equal(halfway.length,marker.length);
+assert(Math.abs(halfway[5]-marker[5]/2)<1e-5);
+assert.deepEqual(edge(.22),[]);
+assert.deepEqual(edge(0,true),[]);

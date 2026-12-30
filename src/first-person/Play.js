@@ -731,10 +731,10 @@
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
     noticeTimer=setTimeout(function expire(){
-      // The first Awaken moves into the objective row when arrival clears.
+      // The first Awaken moves into the objective row when any notice clears.
       // Preserve its hit area through release, slide-off or cancellation.
       const held=mouse.promptTap?.button;
-      if(el.className==='arrival'&&held?.isConnected&&held.querySelector('.kin-brief')){
+      if(held?.isConnected&&held.querySelector('.kin-brief')){
         noticeTimer=setTimeout(expire,100);
         return;
       }
