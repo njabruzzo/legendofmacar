@@ -18,6 +18,19 @@ Each run repeats and must reproduce its trace. Fixed rolls probe boundaries. The
 
 Times are milliseconds at tick boundaries. Wind and recovery durations are seconds. Incoming events identify the actor by initial mob index and whether it is the pinned foe. Strike end reports the swing effect, including possible misses. Guard events track changes in the target flag across ticks. A guard at tick start can expire before contact. Feedback is the last message at tick end. Use HP changes for effective damage capped at remaining health. Stamina minima are sampled after ticks. Kills and XP are expedition deltas.
 
+## Measure a response to the first warning
+
+```sh
+node tools/fgf/replay.cjs --response > room-response.json
+node tools/fgf/replay.cjs --response --solo > solo-response.json
+```
+
+This separate timing probe starts with one strike, then holds Block after a requested delay from the first `incoming()` warning supplied to the HUD. It stops when that warned swing resolves, the encounter ends or six seconds elapse. It never uses remaining windup to choose an input. The response mode already includes the opening strike, so omit `--opener`.
+
+Compare the same pose, step and random stream across delays. `cueMs` is simulation time when the warning becomes available. The actual frame a player sees can differ. `source` distinguishes the target from another attacker. `pressedMs` is the first input boundary at or after the requested delay. It is null when the probe ends before a press. `guardSeenMs` is the first tick ending with an active guard, which can lag a press during swing recovery. `resolvedMs` gives the end of the resolution tick. Damage covers the whole interval, including other enemies.
+
+A late attack can miss an armored dwarf without a block. Use the reported result to distinguish parries, ordinary blocks and unguarded outcomes. The samples measure simulation timing and do not establish human reaction times.
+
 ## Inspect the skeleton
 
 ```sh
@@ -27,6 +40,8 @@ node tools/fgf/rig.cjs /tmp/fgf-poses > poses.jsonl
 The probe follows a real hit, nonfatal response and kill with a fixed 0.75 roll at 50 Hz. When present, the optional guard column samples the first quiet guard frame. Deflect requires the target guard flag and the current “Skeleton guards” response at the end of a targeted swing. A wording change can remove this sample. It projects the procedural Hybrid fighter quads from three angles for full and simplified meshes. Each PNG shows depth-tested colors without textures, perspective or arena lighting. The floor guide marks world ground. The JSON reports local XYZ in metres, blade reach timing, and horizontal motion of low vertices during the stationary interval. The `footGapZ` field tracks the lowest point of the two foot bones relative to the floor. The probe identifies foot sectors from the standing mesh and follows the same face indices, which assumes consistent limb ordering. The `minZ` field covers the whole mesh.
 
 For each view, `vsGround` compares the contact, guard and deflection body cells with the standing pose. A missing phase is null. Silhouette XOR counts pixels covered in only one pose, using four depth samples per pixel. RGB changes count all differences in final color, including the overlapping region reported separately. Contact must visibly change the silhouette in each view as a check on the comparison. Identical guard pixels indicate a missing body cue at the sampled instant. These projections omit HUD and audio cues. The side view recenters for the fall. Painted uses a separate path.
+
+The optional WIND DEFLECT column shows the last recorded deflection during a sweep windup. Compare `windDeflectVsGuardOff` to separate any visual effect of the guard flag from the sweep itself. The control renders a copy of that same frame with only `skeletonGuard` set to false. It is excluded from the sheet. A zero difference means the flag has no separate visible effect in that sampled mesh. It cannot rule out earlier changes to animation state or feedback from the HUD.
 
 ## Compare controls
 

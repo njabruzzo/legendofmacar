@@ -39,8 +39,11 @@ function encounter(){
       // Optional phases on builds with the Chapel guard. Distinguish an
       // actual guard response from other swings that dealt no damage.
       if(m.skeletonGuard&&!m.flash&&!m.wind&&!m.recovery)save('GUARD',f);
-      if(targeting&&!g.pendingStrike&&m.skeletonGuard&&g.message.startsWith('Skeleton guards'))
+      if(targeting&&!g.pendingStrike&&m.skeletonGuard&&g.message.startsWith('Skeleton guards')){
         save('DEFLECT',f);
+        // Keep the last observed blocked strike while the sweep is still winding up.
+        if(m.attack==='Sweep'&&m.wind>0)poses.set('WIND DEFLECT',f);
+      }
     }
   }
   for(const label of ['GROUND','WINDUP','CONTACT','RECOVER','RECOIL','FALL','DEATH'])
@@ -172,7 +175,7 @@ function compareCells(rgb,mask,width,origin,target,w,h){
 }
 function sheet(run,soft){
   const {meshes,report}=summarize(run,soft),cell=320,row=348,left=92,top=86;
-  const width=left+cell*meshes.size,height=top+3*row,rgb=Buffer.alloc(width*height*3);
+  const width=left+cell*run.poses.size,height=top+3*row,rgb=Buffer.alloc(width*height*3);
   const mask=new Uint8Array(width*height),views=['FRONT','SIDE','REAR'];
   const ink=[229,229,217],accent=[108,206,212],bg=[16,24,34];
   function fill(x,y,w,h,color){
@@ -207,6 +210,36 @@ function sheet(run,soft){
       for(let j=0;j<3;j++)color[3*i+j]=tone[j];
     }
   }
+  function raster(f,faces,r,pixels,coverage,stride,X,Y){
+    const axis=([x,y])=>r===0?[-x,y]:r===1?[y,x]:[x,-y];
+    // Fixed framing on living poses prevents apparent lateral slip. Reframe the horizontal corpse.
+    const mid=axis([f.m.x,f.m.y])[0]+(r===1?(f.m.fallenAt==null?.70:-.80):0);
+    function project(p){
+      const [x,z]=axis(p);
+      return [ss*(cell/2+scale*(x-mid)),ss*(326-scale*(p[2]-f.floor)),z];
+    }
+    depth.fill(-Infinity);color.fill(Buffer.from([27,39,52]));
+    color.fill(Buffer.from([82,112,128]),326*ss*W*3,327*ss*W*3);
+    for(const face of faces){
+      const [a,b,c,d]=face.points.map(project);
+      const tone=face.tone.map(t=>Math.min(255,Math.round(255*Math.pow(Math.max(0,t),.7))));
+      triangle(a,b,c,tone);triangle(a,c,d,tone);
+    }
+    for(let y=0;y<row-4;y++)for(let x=0;x<cell-4;x++){
+      const sample=2*y*W+2*x,pixel=(Y+y)*stride+X+x;
+      coverage[pixel]=depth[sample]!==-Infinity||depth[sample+1]!==-Infinity||
+        depth[sample+W]!==-Infinity||depth[sample+W+1]!==-Infinity;
+      for(let j=0;j<3;j++){
+        const k=3*sample+j;
+        pixels[3*pixel+j]=(color[k]+color[k+3]+color[k+3*W]+color[k+3*W+3]+2)>>2;
+      }
+    }
+  }
+  // The control is a diagnostic clone, never a recorded frame or a sheet column.
+  // Keep the exact sweep progress, hit state, location and heading for both renders.
+  const blocked=run.poses.get('WIND DEFLECT');
+  const control=blocked?mesh({...blocked,m:{...blocked.m,skeletonGuard:false}},soft):null;
+  report.windDeflectVsGuardOff=blocked?{}:null;
   let col=0;
   for(const [name,f] of run.poses){
     const {faces}=meshes.get(f),X=left+cell*col++;
@@ -214,34 +247,20 @@ function sheet(run,soft){
     for(const [r,view] of views.entries()){
       const Y=top+row*r;
       if(col===1)label(view,14,Y+row/2,accent);
-      const axis=([x,y])=>r===0?[-x,y]:r===1?[y,x]:[x,-y];
-      // Fixed framing on living poses prevents apparent lateral slip. Reframe the horizontal corpse.
-      const mid=axis([f.m.x,f.m.y])[0]+(r===1?(f.m.fallenAt==null?.70:-.80):0);
-      function project(p){
-        const [x,z]=axis(p);
-        return [ss*(cell/2+scale*(x-mid)),ss*(326-scale*(p[2]-f.floor)),z];
-      }
-      depth.fill(-Infinity);color.fill(Buffer.from([27,39,52]));
-      color.fill(Buffer.from([82,112,128]),326*ss*W*3,327*ss*W*3);
-      for(const face of faces){
-        const [a,b,c,d]=face.points.map(project);
-        const tone=face.tone.map(t=>Math.min(255,Math.round(255*Math.pow(Math.max(0,t),.7))));
-        triangle(a,b,c,tone);triangle(a,c,d,tone);
-      }
-      for(let y=0;y<row-4;y++)for(let x=0;x<cell-4;x++){
-        const sample=2*y*W+2*x,pixel=(Y+y)*width+X+x;
-        mask[pixel]=depth[sample]!==-Infinity||depth[sample+1]!==-Infinity||
-          depth[sample+W]!==-Infinity||depth[sample+W+1]!==-Infinity;
-        for(let j=0;j<3;j++){
-          const k=3*sample+j;
-          rgb[3*pixel+j]=(color[k]+color[k+3]+color[k+3*W]+color[k+3*W+3]+2)>>2;
-        }
+      raster(f,faces,r,rgb,mask,width,X,Y);
+      if(name==='WIND DEFLECT'){
+        const stride=2*cell,pixels=Buffer.alloc(stride*row*3),coverage=new Uint8Array(stride*row);
+        raster(f,control.faces,r,pixels,coverage,stride,0,0);
+        raster(f,faces,r,pixels,coverage,stride,cell,0);
+        const {groundPixels:guardOffPixels,posePixels:guardOnPixels,...delta}=
+          compareCells(pixels,coverage,stride,0,cell,cell-4,row-4);
+        report.windDeflectVsGuardOff[view]={guardOffPixels,guardOnPixels,...delta};
       }
     }
   }
   const labels=[...run.poses.keys()];
   report.vsGround={};
-  for(const label of ['CONTACT','GUARD','DEFLECT']){
+  for(const label of ['CONTACT','GUARD','DEFLECT','WIND DEFLECT']){
     // Missing optional poses are not evidence of identical geometry.
     const result=report.vsGround[label]=run.poses.has(label)?{}:null;
     if(!result)continue;

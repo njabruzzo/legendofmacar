@@ -11,7 +11,7 @@ const solo=process.argv.includes('--solo');
 const policies=['held','timed'];
 if(process.argv.includes('--opener'))policies.push('opener');
 const poses={south:[0,1.8],east:[1.8,0],diagonal:[1.3,1.3]};
-function duel(pose,stepMs,random,policy){
+function setup(pose,random){
   const [type,value]=random.split(':');
   let seed=Number(value),draws=0;
   const g=new Expedition(book,null,()=>{
@@ -30,6 +30,11 @@ function duel(pose,stepMs,random,policy){
   Object.assign(g.p,{x:foe.x+dx,y:foe.y+dy});
   g.p.yaw=bearing(g.p,foe);
   assert(g.world.free(g.p.x,g.p.y)&&g.world.clear(g.p,foe,.29));
+  return {g,foe,drawCount:()=>draws};
+}
+
+function duel(pose,stepMs,random,policy){
+  const {g,foe,drawCount}=setup(pose,random);
   const actors=new Map(g.mobs.map((m,i)=>[m,i]));
   const inbound=[];
   const receive=g.receive;
@@ -48,7 +53,7 @@ function duel(pose,stepMs,random,policy){
   function record(kind,extra={}){
     events.push({...state(),kind,...extra});
   }
-  record('start',{x:g.p.x,y:g.p.y,yaw:g.p.yaw,draws});
+  record('start',{x:g.p.x,y:g.p.y,yaw:g.p.yaw,draws:drawCount()});
   while(ms<6000&&foe.hp>0&&!g.s.dead){
     // Give the skeleton a reason to guard, then wait for the same parry cue.
     const opening=policy==='opener'&&ms===0;
@@ -76,21 +81,74 @@ function duel(pose,stepMs,random,policy){
     }
     if(recovery&&!foe.recovery)record('recoveryEnd');
   }
-  return {fixture:solo?'solo':'room',pose,stepMs,random,policy,...state(),minStamina,parried,draws,
+  return {fixture:solo?'solo':'room',pose,stepMs,random,policy,...state(),minStamina,parried,draws:drawCount(),
     outcome:g.s.dead?'death':foe.hp<=0?'kill':'timeout',
     damageTaken:startHp-player.hp,damageDealt:startFoe-state().foeHp,
     kills:g.s.kills-startKills,xp:g.s.xp-startXp,events};
 }
 
-const rows=[];
-for(const pose of Object.keys(poses))for(const step of [10,20,50])
-  for(const random of ['fixed:0.25','fixed:0.3','fixed:0.6','fixed:0.875','fixed:0.95','seed:22','seed:482','seed:2026']){
-    const group=policies.map(policy=>{
-      const row=duel(pose,step,random,policy);
-      assert.deepEqual(row,duel(pose,step,random,policy),'Replay diverged');
-      return row;
-    });
-    for(const row of group.slice(1))assert.deepEqual(group[0].events[0],row.events[0],'Unequal opening');
-    rows.push(...group);
+// Measure one warning and stop at its resolution. Never use time remaining
+// to schedule the press. The first HUD threat can be the other skeleton.
+function response(pose,stepMs,random,delayMs){
+  const {g,foe}=setup(pose,random);
+  const player=g.s.party[0],hp=player.hp;
+  let cue=null,ms=0,pressedMs=null,guardSeenMs=null;
+  while(ms<6000&&!g.s.dead&&foe.hp>0){
+    const warning=g.incoming();
+    if(!cue&&warning){
+      assert(!warning.spell,'Expected a Chapel melee warning');
+      cue={source:warning.source,ms,sector:warning.sector,attack:warning.attack};
+    }
+    const block=cue!==null&&ms-cue.ms>=delayMs;
+    if(block&&pressedMs===null)pressedMs=ms;
+    g.tick(stepMs/1000,{attack:ms===0,block});
+    ms+=stepMs;
+    if(g.guarding&&guardSeenMs===null)guardSeenMs=ms;
+    if(cue&&!cue.source.wind)break;
   }
-console.log(JSON.stringify(rows));
+  const resolved=cue!==null&&!cue.source.wind;
+  return {fixture:solo?'solo':'room',pose,stepMs,random,delayMs,
+    cueMs:cue?.ms??null,source:cue?(cue.source===foe?'target':'other'):null,
+    sector:cue?.sector??null,attack:cue?.attack??null,pressedMs,guardSeenMs,
+    resolvedMs:resolved?ms:null,result:resolved?(cue.source.outcome||'interrupted'):'unresolved',
+    damageTaken:hp-player.hp,stamina:g.p.stamina};
+}
+
+function responseMatrix(){
+  const rows=[];
+  for(const pose of Object.keys(poses))for(const step of [10,20,50])
+    for(const random of ['fixed:0.6','fixed:0.8','seed:22','seed:482']){
+      const delays=[0,150,300,310,320,450,550,570,580,650];
+      const group=delays.map(delay=>response(pose,step,random,delay));
+      for(const row of group){
+        assert.deepEqual(row,response(pose,step,random,row.delayMs),'Response diverged');
+        assert.deepEqual([row.cueMs,row.source,row.sector,row.attack],
+          [group[0].cueMs,group[0].source,group[0].sector,group[0].attack],'Unequal warnings');
+        if(row.pressedMs!==null){
+          assert.equal(row.pressedMs-row.cueMs,Math.ceil(row.delayMs/step)*step);
+        }
+      }
+      rows.push(...group);
+    }
+  return rows;
+}
+
+function duels(){
+  const rows=[];
+  for(const pose of Object.keys(poses))for(const step of [10,20,50])
+    for(const random of ['fixed:0.25','fixed:0.3','fixed:0.6','fixed:0.875','fixed:0.95','seed:22','seed:482','seed:2026']){
+      const group=policies.map(policy=>{
+        const row=duel(pose,step,random,policy);
+        assert.deepEqual(row,duel(pose,step,random,policy),'Replay diverged');
+        return row;
+      });
+      for(const row of group.slice(1))assert.deepEqual(group[0].events[0],row.events[0],'Unequal opening');
+      rows.push(...group);
+    }
+  return rows;
+}
+
+if(process.argv.includes('--response')){
+  assert(!policies.includes('opener'),'--response already includes the opening strike');
+  console.log(JSON.stringify(responseMatrix()));
+}else console.log(JSON.stringify(duels()));
