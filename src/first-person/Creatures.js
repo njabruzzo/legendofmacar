@@ -166,7 +166,7 @@
   // in the bind frame, where local -Y faces forward and +Z is up.
   function queenMesh(spider){
     const xyz=[...spider.xyz],rest=[...spider.rest],tri=[...spider.tri];
-    const head=26,scale=51,fang=new Set(),fangSockets=[],fangRoots=[];
+    const head=26,scale=51,fang=new Set(),fangSockets=[],fangRoots=[],crest=[];
     for(let i=0;i<xyz.length/3;i++){
       if(spider.bone[i*4]===head&&Math.abs(xyz[3*i])*scale<.12&&
           xyz[3*i+2]*scale<.30&&-xyz[3*i+1]*scale>.32)fang.add(i);
@@ -208,7 +208,8 @@
       const inside=point(.01,.495,.305),edge=point(.18,.556,.227);
       const ridge=point(.096,.538,.293),crown=point(.062,.591,.131);
       face(inside,edge,ridge,3);face(inside,ridge,crown,2);face(crown,ridge,edge,3);
-      // A serrated carapace crests the brow.
+      // The first five vertices form an independent plate over each eye.
+      crest.push(xyz.length);
       for(const [x,h,z,k] of [[.097,.554,.196,.135],[.22,.478,.165,.11]]){
         const a=point(x-.059,h-.049,z),b=point(x+.045,h-.059,z-.015);
         const ridge=point(x+.046,h+.042,z+.028),back=point(x,h-.04,z-.15);
@@ -224,7 +225,7 @@
     // Distinguish the original mandibles from the ivory hooks added above.
     for(const i of fang)hooks[i]=3*i<spider.xyz.length?1:2;
     const model={...spider,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
-      tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,fangRoots,hingeX:.065/scale,hingeZ:.337/scale};
+      tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,fangRoots,crest,hingeX:.065/scale,hingeZ:.337/scale};
     // Pigment the existing lenses so the pupils never detach as the head
     // tips back. The two pairs have different radii in the bind pose.
     const coat=model.coat=markings(model,clips.spiderQueen);
@@ -345,6 +346,10 @@
     // Ease back to the normal rig with the head brace at 4 m.
     const bite=hookPitch&&model.hooks&&leap&&m.attack==='Pounce'?smooth((4-distance)/.98):0;
     const curl=hookPitch*bite*smooth(wind?(wind-.43)/.41:recovery/.72);
+    // Fan the two inner plates outward as a tracked leap reaches the
+    // compact warning. The eyes and bite keep their original positions.
+    const fold=curl&&.56*clamp(curl)*smooth((distance-2.52)/.43)*smooth(-lookPitch/.09);
+    const foldSin=fold&&Math.sin(fold),foldCos=fold&&Math.cos(fold);
     // Pull back along the line of sight, independent of the locked pounce
     // direction. Ease the stance back to the true position during the fall.
     let origin=m;
@@ -391,6 +396,11 @@
         const f=-y-pivot,h=z0-axis;
         y=-(pivot+f*cosine-h*sine);
         z0=axis+f*sine+h*cosine;
+      }
+      if(fold&&((i>=model.crest[0]&&i<model.crest[0]+15)||(i>=model.crest[1]&&i<model.crest[1]+15))){
+        const f=Math.abs(x)-.097/51,h=z0-.554/51;
+        x=Math.sign(x)*(.097/51+f*foldCos+h*foldSin);
+        z0=.554/51-f*foldSin+h*foldCos;
       }
       if(gape&&model.jaw?.[i/3]){
         const dy=y-model.hingeY,dz=z0-model.hingeZ;

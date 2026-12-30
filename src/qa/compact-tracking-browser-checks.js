@@ -64,6 +64,8 @@ async function checkQuietPounce(page){
   Object.assign(g.p,{x:queen.x,y:queen.y+2.2,yaw:0,pitch:0});
   g.alert(queen.ix);
   Object.assign(queen,{mode:'chase',cd:0,wind:0,yaw:Math.PI});
+  listeners.keydown({key:'z',preventDefault(){}});
+  assert.equal(g.locked,queen);
   listeners.keydown({key:'2',preventDefault(){}});
   for(let i=0;i<30&&!queen.wind;i++)frame(1000/60);
   assert.match(elements.game.className,/pouncing quiet touch/);
@@ -71,15 +73,22 @@ async function checkQuietPounce(page){
   const session=await page.createCDPSession();
   await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
   await renderHud(page,elements);
-  const {visible,gap}=await page.evaluate(html=>{
+  assert.match(elements.reticle.className,/\bguard\b/);
+  const {visible,gap,ring,dot}=await page.evaluate(({html,classes})=>{
+    const reticle=document.querySelector('#reticle');
+    reticle.className=classes;
     document.documentElement.style.webkitTextSizeAdjust='150%';
     const hint=document.querySelector('#hint');
     hint.innerHTML=html;
     const h=hint.getBoundingClientRect(),a=document.querySelector('#actions').getBoundingClientRect();
     const visible=hint.innerText.includes('Guarding')&&hint.checkVisibility({opacityProperty:true,visibilityProperty:true})&&
       h.width>0&&h.height>0&&h.left>=59&&h.right<=innerWidth-59&&h.top>=0&&a.height>0&&a.bottom<=innerHeight-34;
-    return {visible,gap:a.top-h.bottom};
-  },elements.hint.innerHTML);
+    const r=reticle.getBoundingClientRect();
+    const ring=[reticle.offsetWidth,reticle.offsetHeight,Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];
+    return {visible,gap:a.top-h.bottom,ring,dot:parseFloat(getComputedStyle(reticle,'::after').width)};
+  },{html:elements.hint.innerHTML,classes:elements.reticle.className});
+  assert.deepEqual(ring,[24,24,240,135],'Guard ring stays centered while tracking the Queen');
+  assert(dot>0&&dot<=6,'Guard dot must leave the Queen visible, got '+dot+'px');
   assert(visible,'Quiet Pounce must show Guarding inside the safe area');
   assert(gap>=0,'480×270 quiet Pounce hint must clear actions at 150% text, gap '+gap+'px');
   await session.detach();

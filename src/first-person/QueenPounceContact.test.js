@@ -131,3 +131,38 @@ test('Tracking the retreating bite keeps the crest down without moving the feet'
   }
   assert(feet>0,'expected grounded foot vertices');
 });
+
+for(const ms of [415,519])test('Tracked Queen crest clears the compact warning at '+ms+' ms',()=>{
+  const {draw}=MacarCreatures,d=3.019,pitch=-.092513535;
+  const queen={key:'spiderQueen',size:3.4,x:0,y:0,attack:'Pounce',duration:.52,
+    wind:(520-ms)/1000,strikeDistance:2.52};
+  function pose(look,curl=1.03,quiet=false){
+    const actor={...queen};
+    const batch=draw(actor,.015,ms/1000,quiet,Math.PI,d,Math.PI,curl,look);
+    return {eyes:actor.muzzle.z,data:batch.data,fangs:batch.fangs};
+  }
+  const tracked=pose(pitch),level=pose(0),ordinary=pose(0,0);
+  assert.deepEqual(pose(pitch,0,true),pose(0,0,true));
+  // The retreat brace raises the whole face in level view. The hooks
+  // must keep the same position relative to the eyes in either view.
+  for(const [i,at] of tracked.fangs.entries()){
+    const other=level.fangs[i];
+    assert.equal(at.x,other.x);
+    assert.equal(at.y,other.y);
+    assert(Math.abs((at.z-tracked.eyes)-(other.z-level.eyes))<1e-6);
+  }
+  // Each side ends in two six-triangle spines. Project their highest
+  // vertices at 480×270 against the enlarged warning's lower edge.
+  const base=draw({...queen,key:'spider'},0,0,false,0).data.length;
+  const side=(tracked.data.length-base)/2;
+  for(const end of [base+side,base+2*side]){
+    let top=Infinity;
+    for(let i=end-36*8;i<end;i+=8){
+      assert.equal(level.data[i+1],ordinary.data[i+1]);
+      assert(Math.abs((level.data[i+2]-level.eyes)-(ordinary.data[i+2]-ordinary.eyes))<1e-6);
+      const angle=Math.atan2(tracked.data[i+2]-1.46,d-tracked.data[i+1]);
+      top=Math.min(top,135-223.2*Math.tan(angle-pitch));
+    }
+    assert(top>92.5&&top<135,'crest above face and below warning, got y='+top);
+  }
+});
