@@ -1105,6 +1105,7 @@
     // Keep combat advice beside the Queen between bites, even after Block is released.
     const queenStatus=coarse&&!g.behindMacar&&!threat&&e?.key==='spiderQueen'&&
       !e.wind&&!e.recovery;
+    const compactQueen=(queenStatus||pouncing)&&!g.behindMacar&&shortLandscape()&&innerWidth>=460&&innerHeight>=270;
     const framing=pouncing?'pouncing ':queenStatus?'queen-status ':
       e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
@@ -1178,9 +1179,13 @@
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const move=spell?'Spell':threat.attack;
       const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
-      danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
+      // Keep the full spoken warning when the arrow carries direction on small screens.
+      const bite=compactQueen&&!spell&&threat.venom;
+      const warning=where+' · '+cue;
+      const label=bite?'<span class="spoken">'+warning+'</span><span aria-hidden="true">Venom · '+defense+'</span>':warning;
+      danger='<div class="warn'+(spell?' arcane':bite?' bite'+(defense==='Step clear'?' step':''):'')+'"><span aria-hidden="true">'+
         '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
-        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
+        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+label+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
@@ -1296,8 +1301,7 @@
     }
     const lowGuard=p.stamina<g.guardCost('Strike');
     // Leave room for a failed Strike notice above the poison warning.
-    const shortGuard=(queenStatus||pouncing)&&!g.behindMacar&&shortLandscape()&&innerWidth>=460&&innerHeight>=270;
-    let guardHint=!lowGuard?'Guarding':shortGuard?'Release Block for stamina':'Release Block to recover stamina';
+    let guardHint=!lowGuard?'Guarding':compactQueen?'Release Block for stamina':'Release Block to recover stamina';
     let urgentGuard=false;
     if(g.guarding&&threat&&!threat.guardable){
       guardHint='Outside guard · '+defense;

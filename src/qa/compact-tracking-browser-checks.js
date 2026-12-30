@@ -89,7 +89,43 @@ async function checkQuietPounce(page){
       return {visible,left:h.left,gap:a.top-h.bottom,ring,dot:parseFloat(getComputedStyle(reticle,'::after').width)};
     },{html:elements.hint.innerHTML,classes:elements.reticle.className});
   }
+  const firstWarning=elements.focus.innerHTML;
+  for(let i=0;i<15&&elements.focus.innerHTML===firstWarning;i++)frame(1000/60);
+  assert(g.incoming().progress>0);
   const {visible,left,gap,ring,dot}=await guardLayout();
+  async function checkWarning(defense){
+    const warning=await page.evaluate(()=>{
+      const warn=document.querySelector('#focus .warn'),w=warn.getBoundingClientRect();
+      const stats=document.querySelector('#focus .numbers').getBoundingClientRect();
+      const captain=document.querySelector('.captain').getBoundingClientRect();
+      const spoken=warn.querySelector('.spoken'),label=spoken?.nextElementSibling;
+      return {clear:w.left>=59&&w.right<=innerWidth/2-54&&w.top>=stats.bottom&&w.bottom<=captain.top,
+        readable:label?.checkVisibility({opacityProperty:true,visibilityProperty:true})&&warn.scrollWidth<=warn.clientWidth,
+        visible:label?.innerText,hidden:label?.ariaHidden,spoken:spoken?.textContent,progress:warn.querySelector('i').style.width};
+    });
+    assert(warning.clear,'Queen warning must fit between stats and captain, left of the crest');
+    assert(warning.readable,defense+' warning must fit at 150% text');
+    assert.equal(warning.visible,'Venom · '+defense);
+    assert.equal(warning.hidden,'true');
+    assert.equal(warning.spoken,'Ahead · Venom pounce · '+defense);
+    assert.equal(warning.progress,Math.round(g.incoming().progress*100)+'%');
+  }
+  await checkWarning('Block');
+  // Rotate with the same markup, before the next simulation frame.
+  await page.setViewport({width:270,height:480,isMobile:true,hasTouch:true});
+  assert.equal(await page.evaluate(()=>document.querySelector('#focus .warn').innerText.trim()),
+    'Ahead · Venom pounce · Block');
+  await page.setViewport({width:480,height:270,isMobile:true,hasTouch:true});
+  await checkWarning('Block');
+  const stamina=g.p.stamina;
+  g.p.stamina=1;
+  frame(1000/60);
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,top:20,bottom:34}});
+  await renderHud(page,elements);
+  await checkWarning('Step clear');
+  const captainTop=()=>page.evaluate(()=>document.querySelector('.captain').getBoundingClientRect().top);
+  const top=await captainTop();
+  g.p.stamina=stamina;
   assert.deepEqual(ring,[24,24,240,135],'Guard ring stays centered while tracking the Queen');
   assert(dot>0&&dot<=6,'Guard dot must leave the Queen visible, got '+dot+'px');
   assert(visible,'Quiet Pounce must show Guarding inside the safe area');
@@ -99,11 +135,15 @@ async function checkQuietPounce(page){
   for(let i=0;i<40&&queen.wind;i++)frame(1000/60);
   assert.equal(queen.outcome,'block');
   assert(queen.recovery>0);
+  await renderHud(page,elements);
+  assert.equal(await captainTop(),top,'Captain stays put at impact');
   for(let i=0;i<40&&queen.recovery;i++)frame(1000/60);
   assert.equal(queen.recovery,0);
   assert.equal(g.locked,queen);
   assert.doesNotMatch(elements.game.className,/\bpouncing\b/);
   const settled=await guardLayout();
+  assert.equal(await captainTop(),top,'Captain stays put after recovery');
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
   assert.deepEqual([settled.left,settled.dot],[left,dot],'Guard hint and dot stay put as recovery ends');
   assert(settled.visible&&settled.gap>=0,'Held guard stays visible above the action bar');
   listeners.keyup({key:'2',preventDefault(){}});
