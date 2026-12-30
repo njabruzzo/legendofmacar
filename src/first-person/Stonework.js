@@ -12,11 +12,12 @@
   const passageFloor=.83,passageSky=.16;
   function batches(masonry=false){
     const groups=new Map();
-    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
+    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0,transpose=false){
       if(!groups.has(tex))groups.set(tex,[]);
       const out=groups.get(tex);
       const [r,g,b1]=typeof tone==='number'?[tone,tone,tone]:tone;
-      function add(p,x,y){out.push(p[0],p[1],p[2],x,y,r,g,b1);}
+      function uv(x,y){out.push(transpose?y:x,transpose?x:y,r,g,b1);}
+      function add(p,x,y){out.push(p[0],p[1],p[2]);uv(x,y);}
       // Only split broad static surfaces. Shared world-space coordinates keep
       // the baked light continuous over tile boundaries and along ramp edges.
       if(masonry){
@@ -26,7 +27,7 @@
           function emit(i,j){
             const s=i/w,t=j/h;
             for(let k=0;k<3;k++)out.push(a[k]+s*(b[k]-a[k])+t*(d[k]-a[k])+s*t*(a[k]-b[k]+c[k]-d[k]));
-            out.push(left+u*s,base+v*(1-t),r,g,b1);
+            uv(left+u*s,base+v*(1-t));
           }
           for(let j=0;j<h;j++)for(let i=0;i<w;i++){
             emit(i,j);emit(i+1,j);emit(i+1,j+1);
@@ -390,11 +391,17 @@
               [tone*.71,tone*.96,tone*1.25],length/grain,(h1-h0)/grain,0,.01+(high-h1)/grain);
           }
           quad('basalt',p(x,start,low),p(x,end,low),p(x,end,.12),p(x,start,.12),.5,length/3,1.7);
+          // The carved stripe runs vertically on the sheet. Lay it along
+          // the sloping rail at the same scale as the rivets across it.
+          const run=Math.hypot(length,b.z-a.z);
+          // Fit whole or half repeats around the centre post so neither
+          // the posts nor the ends cut through the painted studs.
+          const repeats=Math.round(2*run/1.9)/2,strip=.19*repeats/run;
           for(const z of [.08,.87]){
             const u=x-sign*.078,v=x+sign*.1;
             for(const edge of [u,v]){
               quad('oak',p(edge,start,z),p(edge,end,z),p(edge,end,z+.19),p(edge,start,z+.19),
-                lanternBridge?[.91,.83,.71]:.88,length/2,.26);
+                lanternBridge?[.91,.83,.71]:.88,repeats,strip,1.5-repeats/2,.064-strip/2,0,true);
             }
             quad('iron',p(u,start,z+.19),p(v,start,z+.19),p(v,end,z+.19),p(u,end,z+.19),
               lanternBridge?[1.10,1.19,1.28]:1.16,.18,length/2.1);
