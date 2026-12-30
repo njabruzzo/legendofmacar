@@ -148,6 +148,7 @@
       atlas.set(name,[im,(i%2)*s+4,(i%4>=2?s:0)+4,s-8,s-8]);
     }
     atlas.set('flame',[$('sheet-hands'),285,0,365,265]);
+    atlas.set('bridgeFlame',[$('sheet-hands'),285,0,365,348]);
   }
   function prepareScene(software=false){
     prepare();
@@ -178,6 +179,13 @@
     if(key==='sheen'){c.width=128;c.height=192;}
     const ctx=c.getContext('2d');
     if(v){
+      if(key==='bridgeFlame'){
+        // Follow the rivet band of the painted basket, above the hand and haft.
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(const [x,y] of [[365,0],[365,348],[132,348],[123,338],[109,331],
+          [88,326],[67,324],[51,326],[37,332],[0,332]])ctx.lineTo(x,y);
+        ctx.closePath();ctx.clip();
+      }
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
     }else if(key==='battleCry'||key==='blessing'){
       // A pair of broken sound waves, or a diamond cut like the chief's ruby.
@@ -1459,7 +1467,11 @@
       const scale=flameScale(a);
       if(!scale)continue;
       const size=scale*a.h*(1.04+Math.sin(t*13+a.x)*.058);
-      card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
+      // Only bridge posts have the small wall-mounted lamp. Extend the
+      // crop below its rim without moving the flame tip or its light.
+      const bridge=a.wallTorch&&a.h===.77;
+      const extra=bridge?size*(348/265-1):0;
+      card(bridge?'bridgeFlame':'flame',a,a.z-size*.52-extra,size+extra,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17*scale);
       // The pair share one charge. Spending it leaves the fire and its light intact.
       if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
