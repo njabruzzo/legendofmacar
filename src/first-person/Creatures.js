@@ -253,12 +253,17 @@
       const x=Math.abs(xyz[i])*scale,inner=x<.157,r=inner ? .074 : .043;
       const u=(x-(inner ? .082 : .202))/r,v=(xyz[i+2]*scale-(inner ? .46 : .43))/r;
       const front=(-xyz[i+1]*scale-(inner ? .258 : .224))/r;
-      const iris=front<.32?1:smooth((u*u*5+v*v-.45)*5);
-      const glint=front>.5?clamp(1-Math.hypot(u+.32,v-.43)*3):0;
+      // A dark limbal ring surrounds the amber iris. Keep the upper lid
+      // in shadow and pick up warm reflected light below the pupil.
+      const rim=smooth((front-.16)/.57);
+      const iris=rim*smooth((u*u*5+v*v-.45)*5);
+      const amber=iris*(.74-.29*v);
+      // Both sides catch the same light, so only the glint uses signed X.
+      const glint=front>.5?clamp(1.27-Math.hypot(Math.sign(xyz[i])*u+.186,v-.34)*5):0;
       const j=i/3*5;
-      coat[j+2]=.02+iris+glint*2;
-      coat[j+3]=.02+iris+glint*4;
-      coat[j+4]=.11+iris+glint*23;
+      coat[j+2]=.015+.73*amber+.91*glint;
+      coat[j+3]=.012+amber*(.91-.52*v)+1.88*glint;
+      coat[j+4]=.12+amber*.35+9*glint;
     }
     return model;
   }

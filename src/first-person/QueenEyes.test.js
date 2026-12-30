@@ -44,3 +44,37 @@ for(const [i,group] of living.entries()){
   assert(bright>mid&&mid>end,'Each eye group fades through the fall');
   assert(end<.5,'Settled eyes lose their glow');
 }
+
+// Inspect each original lens separately. Count shared vertices once so
+// triangle density cannot exaggerate the area of a catchlight.
+const xyz=Buffer.from(spider.xyz,'base64');
+const lenses=[new Map(),new Map(),new Map(),new Map()];
+const {data}=pose({...queen},0);
+for(const tri of original)for(let corner=0;corner<3;corner++){
+  const id=faces.readUInt16LE(tri*8+corner*2);
+  const x=xyz.readFloatLE(id*12)*51,depth=-xyz.readFloatLE(id*12+4)*51;
+  const inner=Math.abs(x)<.157;
+  const front=(depth-(inner ? .258:.224))/(inner ? .074:.043);
+  const dx=x-Math.sign(x)*(inner ? .082:.202);
+  const offset=tri*24+corner*8+5;
+  const [r,g,b]=data.subarray(offset,offset+3);
+  lenses[(x<0?0:2)+(inner?0:1)].set(id,{front,dx,r,g,b});
+}
+const glintSides=new Set();
+for(const lens of lenses){
+  const vertices=[...lens.values()],face=vertices.filter(p=>p.front>.32);
+  // Pre-lighting RGB can exceed one. Preserve a small bright glint,
+  // but leave room for the torch to light the amber around it.
+  const amber=face.filter(p=>p.r>.25&&p.r>p.g&&p.g>p.b);
+  assert(new Set(amber.map(p=>Math.round(p.g*10))).size>=8,'Graded amber iris');
+  assert(face.filter(p=>p.g>=1).length<face.length/3,'Limit excess green');
+  const glints=face.filter(p=>p.r>2&&p.g>1&&p.b>1);
+  assert.equal(glints.length,1,'One bright catchlight per lens');
+  glintSides.add(Math.sign(glints[0].dx));
+  const dark=p=>Math.max(p.r,p.g,p.b)<.15;
+  assert(face.some(p=>p.front>.9&&dark(p)),'Dark central pupil');
+  const rim=vertices.filter(p=>Math.abs(p.front)<.15);
+  assert(rim.length&&rim.every(dark),'Dark lens rim');
+}
+assert(glintSides.size===1&&!glintSides.has(0),'All lenses reflect the same light source');
+assert.deepEqual(eyes(pose({...queen},0,true)),living,'Reduced motion keeps living iris shading');
