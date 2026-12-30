@@ -2325,6 +2325,10 @@ dialog.speech{width:min(570px,94vw)}
     .pips i{width:5px;height:5px}
     .breath{width:71px;left:calc(var(--face)*1.18 + 7px);bottom:-3px}
     #stick{left:max(16vw,var(--start) + 36px);top:min(72%,100% - var(--action-bottom) - 36px)}
+    /* Leave room for touch adjustment below the arrival banner on short screens. */
+    @media (height < 250px){
+      #stick{width:64px;height:64px;top:min(72%,100% - var(--action-bottom) - 32px)}
+    }
     #actions{left:max(16vw + 52px,var(--start) + 88px);right:var(--end);transform:none;gap:3px;justify-content:space-between}
     .hot{letter-spacing:-.025em;font-size:clamp(9px,calc((100vw - var(--start) - var(--end) - 88px) / 26),10px)}
     /* Leave both character sheets reachable while the first guide is speaking. */
@@ -2340,9 +2344,9 @@ dialog.speech{width:min(570px,94vw)}
     .directions svg{width:14px;height:14px}
     &:has(#prompt > .awaken:only-child){
       #prompt{
-        left:calc(50% + 18px);right:max(14px,env(safe-area-inset-right) + 8px);
-        width:auto;transform:none;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px);
-        @media (width >= 540px) and (height >= 280px){width:98px;right:auto}
+        left:calc(50% + 18px);right:auto;width:92px;transform:none;
+        bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px);
+        @media (height >= 280px){width:98px}
       }
       #prompt > .awaken{
         min-height:44px;max-width:100%;padding:0 4px;font-size:12px;

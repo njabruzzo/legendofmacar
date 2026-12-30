@@ -539,11 +539,11 @@ async function checkOpeningMaul(p){
             const use=awaken.getBoundingClientRect(),aim=document.querySelector('#reticle').getBoundingClientRect();
             const stick=document.querySelector('#stick').getBoundingClientRect(),actions=document.querySelector('#actions').getBoundingClientRect();
             const captain=hero.getBoundingClientRect();
-            if(use.height<44||use.left<=Math.max(aim.right,captain.right)||captain.bottom>=stick.top||
+            if(use.height<44||use.left<=Math.max(aim.right,captain.right)||stick.top-captain.bottom<10||
                 stick.right>=actions.left||stick.bottom>innerHeight-34)
               throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
             // Leave the upper grip visible during the opening swing.
-            if(innerWidth>=540&&(use.width>98||awaken.scrollWidth>awaken.clientWidth))
+            if(use.width>(innerHeight<280?92:98)||awaken.scrollWidth>awaken.clientWidth)
               throw Error('Awaken crowds the maul or clips its label at '+innerWidth+'×'+innerHeight);
           }finally{style.webkitTextSizeAdjust=previous;}
         });
