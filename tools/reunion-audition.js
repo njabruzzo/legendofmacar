@@ -64,6 +64,12 @@ function wave(samples,rate=RATE){
   return bytes;
 }
 
+// Listener copy is self-contained, with no revision names, statistics or key.
+function listenerPage(a,b){
+  const audio=(label,bytes)=>`<section><h2>Version ${label}</h2><audio controls preload="metadata" aria-label="Version ${label}" src="data:audio/wav;base64,${Buffer.from(bytes).toString('base64')}"></audio></section>`;
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Macar reunion audition</title><style>body{font:18px system-ui,sans-serif;max-width:38rem;margin:2rem auto;padding:0 1rem;line-height:1.5}audio{width:100%}section{margin:1.5rem 0}</style><main><h1>Macar reunion audition</h1><p>Four brother awakening cues followed by the final reunion. Listen to each at the same device volume. Compare emotional resolution, identity, warmth and fatigue. These dry cues are RMS-matched, not matched for perceived loudness or in-game mix.</p>'+audio('A',a)+audio('B',b)+'<p>Choose A, B, or neither. No revision identities are included.</p></main></html>';
+}
+
 async function main(){
   const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
   const {randomInt}=require('node:crypto');
@@ -94,13 +100,17 @@ async function main(){
   fs.mkdirSync(dir);
   const blind=path.join(dir,'blind');fs.mkdirSync(blind);
   const order=randomInt(2)?[1,0]:[0,1],key={sampleRate:RATE,secondsPerPhrase:SECONDS,phrases:PHRASES,files:{}};
+  const blindWaves=[];
   for(const [index,which] of order.entries()){
     const name=index?'B.wav':'A.wav',entry=matched[which];
-    fs.writeFileSync(path.join(blind,name),wave(entry.samples));
+    const bytes=wave(entry.samples);
+    blindWaves.push(bytes);
+    fs.writeFileSync(path.join(blind,name),bytes);
     key.files[name]={sha:[baseline,candidate][which],gain:entry.gain,before:entry.before,after:entry.after};
   }
+  fs.writeFileSync(path.join(blind,'listen.html'),listenerPage(...blindWaves));
   fs.writeFileSync(path.join(dir,'key.json'),JSON.stringify(key,null,2)+'\n');
   console.log('Blind A/B files ready. Share only the blind folder; compare warmth, clarity, fatigue and emotional resolution.');
 }
-module.exports={renderCueSet,metrics,matchPair,wave};
+module.exports={renderCueSet,metrics,matchPair,wave,listenerPage};
 if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {metrics,matchPair,wave}=require('../../tools/reunion-audition');
+const {metrics,matchPair,wave,listenerPage}=require('../../tools/reunion-audition');
 test('Blind comparison matches RMS without clipping or mutating either input',()=>{
   const a=Float32Array.from([0,.2,-.2,0]),b=Float32Array.from([0,.8,-.8,0]);
   const original=[Array.from(a),Array.from(b)],p=matchPair(a,b);
@@ -31,4 +31,15 @@ test('Reject missing, silent, nonfinite, mismatched or clipped comparisons',()=>
   assert.throws(()=>metrics([NaN]));
   assert.throws(()=>matchPair([.2],[.2,.3]));
   assert.throws(()=>wave([1.01]));
+});
+test('Self-contained listener page preserves both blinded WAVs in order',()=>{
+  const a=wave([0,.2,-.2,0]),b=wave([0,.4,-.4,0]);
+  const html=listenerPage(a,b);
+  const clips=[...html.matchAll(/src="data:audio\/wav;base64,([A-Za-z0-9+/=]+)"/g)];
+  assert.equal(clips.length,2);
+  assert.equal(clips[0][1],Buffer.from(a).toString('base64'));
+  assert.equal(clips[1][1],Buffer.from(b).toString('base64'));
+  assert.ok(html.indexOf('Version A')<html.indexOf('Version B'));
+  assert.ok(!/key\.json|https?:\/\/|<script|<link/i.test(html));
+  assert.equal((html.match(/<audio controls/g)||[]).length,2);
 });
