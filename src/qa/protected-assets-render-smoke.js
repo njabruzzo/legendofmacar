@@ -549,6 +549,39 @@ async function checkOpeningMaul(p){
         });
       }
       console.log('PASS Macar and Awaken have separate targets on narrow landscape phones');
+      // A map pin changes the bearing while Pordum is still in reach.
+      await p.setViewport({...original,width:540,height:280,deviceScaleFactor:1});
+      for(const room of [1,0]){
+        await p.tap('#tools [data-cmd="map"]');
+        const choice='#modal[open] .choice[data-cmd="pin"][data-arg="'+room+'"]';
+        await p.waitForSelector('#modal[open] details.destinations',{timeout:5000});
+        await p.$eval(choice,button=>{
+          button.closest('details').open=true;
+          button.scrollIntoView({block:'center'});
+        });
+        await p.tap(choice);
+        await p.waitForFunction(name=>!document.querySelector('#modal[open]')&&
+          document.querySelector('#compass').ariaLabel.includes(name),{timeout:5000},room?'The Cave-In,':'Pordum,');
+        for(const [width,height] of [[441,240],[480,280],[540,280]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+          await p.evaluate(async()=>{
+            const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+            try{
+              style.webkitTextSizeAdjust='150%';
+              await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+              const box=selector=>document.querySelector(selector).getBoundingClientRect();
+              const captain=document.querySelector('#party .captain'),hp=box('#party .captain .hp');
+              const awaken=box('#prompt .awaken');
+              if(!captain.contains(document.elementFromPoint(hp.right-1,hp.bottom-1))||
+                  box('#place h1').bottom>box('#quest').top||
+                  box('#party').bottom>=box('#stick').top||
+                  awaken.left<=Math.max(box('#reticle').right,captain.getBoundingClientRect().right))
+                throw Error('Crowded opening at '+innerWidth+'×'+innerHeight+' '+document.querySelector('#compass').ariaLabel);
+            }finally{style.webkitTextSizeAdjust=previous;}
+          });
+        }
+      }
+      console.log('PASS opening title, party and aim stay clear when marking and clearing the north passage');
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();

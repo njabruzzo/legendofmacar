@@ -2281,7 +2281,7 @@ dialog.speech{width:min(570px,94vw)}
 /* Fit the first brother below the party without shrinking its controls.
    Let the room title and objective grow when the player enlarges text. */
 @media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 280px){
-  #game.first-kin.touch:not(.battle,.behind) #hud:not(:has(.talent,#hint .directions,#focus .enemy)){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:not(:has(.talent,#hint .directions,#focus .enemy)){
     grid-template-rows:auto auto 1fr;
     #place{position:relative;grid-row:1;top:auto;margin-block:max(1px,env(safe-area-inset-top)) 4px}
     #quest{min-height:34px}
@@ -2295,7 +2295,7 @@ dialog.speech{width:min(570px,94vw)}
    beside the reticle and above the movement hint, clear of Macar's sheet. */
 @media (440px < width < 640px) and (240px <= height < 350px) and
     ((width < 460px) or (height < 250px) or (height >= 280px)){
-  #game.first-kin.touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(.talent)):is(:has(#prompt:empty),:not(:has(#hint .directions))){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(.talent)):is(:has(#prompt:empty),:not(:has(#hint .directions))){
     --start:max(10px,env(safe-area-inset-left));
     --end:max(10px,env(safe-area-inset-right));
     display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
