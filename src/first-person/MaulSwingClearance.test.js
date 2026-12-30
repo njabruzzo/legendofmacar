@@ -148,6 +148,22 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     assert(peaks[v][i]<=peakBudget[v][i],'Quiet projected peak view '+v+' target '+i+': '+peaks[v][i]);
   }
   console.log('Quiet projected sleeve and plate totals '+counts.map(row=>row.join('/')).join('; '));
+  // Single-pixel lattice at the measured inset's lower-right disc. The
+  // coarser grid missed residual sleeve and plate coverage here. These
+  // are projected polygons, not antialiased canvas alpha; the independent
+  // native raster comparator still requires zero against a zero reference.
+  const fineSamples=targetSamples(1)[1][8];
+  let fineTotal=0,finePeak=0;
+  for(let ms=0;ms<=570;ms+=5){
+    const rig=pose({quiet:true,time:ms/1000,remaining:Math.max(0,timing.duration-ms/1000)});
+    const polygons=projectedPolygons(swingArms(rig,swingProjection(rig)));
+    const covered=fineSamples.filter(([x,y])=>polygons.some(p=>contains(x,y,p))).length;
+    fineTotal+=covered;
+    finePeak=Math.max(finePeak,covered);
+  }
+  assert(fineTotal<=600,'Fine quiet sleeve overlap total: '+fineTotal);
+  assert(finePeak<=16,'Fine quiet sleeve overlap peak: '+finePeak);
+  console.log('Fine quiet sleeve and plate total '+fineTotal+'; peak '+finePeak);
   // Normal-motion leading elbow tuck: keep both measured views clear
   // during steady and steering attacks. Coarse samples are not pixels;
   // retain the independent fixed-reference raster gate unchanged.

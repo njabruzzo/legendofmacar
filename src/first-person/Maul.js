@@ -188,7 +188,7 @@
     // outward elbow bend positive rather than flattening the lateral pole.
     // Bias the normal leading elbow downward and into depth at rest.
     // Fade this bias out as the existing strike tuck takes over.
-    const carryTuck=left?(hand.quiet?4:1.5*(1-tuck)):0;
+    const carryTuck=left?(hand.quiet?4.75:1.5*(1-tuck)):0;
     const px=(left?-1:1-.5*guard)*(1-.2*tuck)-(left ? .5*(hand.recoveryBias||0) : 0);
     const py=.65-.45*across+1.2*tuck+carryTuck;
     const pz=.6+.65*edge+3*tuck+2*carryTuck;
