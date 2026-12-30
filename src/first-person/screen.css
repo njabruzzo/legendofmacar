@@ -2423,3 +2423,27 @@ dialog.speech{width:min(570px,94vw)}
     }
   }
 }
+
+/* Keep both blue lights visible. The first choice carries the objective
+   while the arrival row is free, leaving training and guides in place. */
+.awaken .kin-brief,.awaken .kin-short{display:none}
+@media (540px <= width < 640px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions,#notice:not([hidden]))){
+    #quest{visibility:hidden;min-height:46px}
+    #prompt{
+      position:absolute;grid-area:2 / 1;inset:0 auto auto var(--start);
+      transform:none;width:124px;margin:0
+    }
+    #prompt > .awaken{
+      width:100%;min-height:46px;padding:0 1px;font-size:10.5px;
+      line-height:1.04;letter-spacing:0;flex-direction:column;gap:2px
+    }
+    .kin-full{display:none}
+    .kin-brief,.kin-short{display:block}
+    .kin-brief{color:#a6eaf3;font:600 9px/1.05 system-ui,sans-serif;letter-spacing:0}
+  }
+  /* Clear the bearing at contact and the first choice on follow-through. */
+  #game.touch:not(.behind,.battle):has(#prompt > .awaken:only-child .kin-brief) #world #maul.hand{
+    translate:34px 16px
+  }
+}

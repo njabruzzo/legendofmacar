@@ -522,31 +522,81 @@ async function checkOpeningMaul(p){
           }finally{label.textContent=originalHP;}
         }finally{style.webkitTextSizeAdjust=previous;}
       });
+      const checkOpeningTargets=async pin=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='150%';
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+          const box=selector=>document.querySelector(selector).getBoundingClientRect();
+          const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
+          const use=awaken.getBoundingClientRect(),aim=box('#reticle'),captain=hero.getBoundingClientRect();
+          const stick=box('#stick'),actions=box('#actions'),quest=box('#quest');
+          const compact=innerWidth>=540&&innerWidth<640&&innerHeight>=280&&innerHeight<350&&
+            document.querySelector('#game.touch:is(.first-kin,.pinned-kin):not(.battle,.behind) #focus:empty')&&
+            !document.querySelector('#quest .talent,#hint .directions,#notice:not([hidden])');
+          if(pin){
+            const hp=box('#party .captain .hp');
+            if(!hero.contains(document.elementFromPoint(hp.right-1,hp.bottom-1))||
+               box('#place h1').bottom>quest.top||box('#party').bottom>=stick.top||
+               (!compact&&use.left<=Math.max(aim.right,captain.right)))
+              throw Error('Crowded opening at '+innerWidth+'×'+innerHeight+' '+document.querySelector('#compass').ariaLabel);
+            if(!compact)return;
+          }
+          for(const button of [hero,awaken]){
+            const rect=button.getBoundingClientRect();
+            if(!rect.width||!rect.height||!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+              throw Error('Covered opening control at '+innerWidth+'×'+innerHeight+' '+button.outerHTML);
+          }
+          if(use.height<44||stick.top-captain.bottom<10||stick.right>=actions.left||stick.bottom>innerHeight-34)
+            throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
+          if(!compact){
+            if(use.left<=Math.max(aim.right,captain.right)||use.width>(innerHeight<280?92:98)||awaken.scrollWidth>awaken.clientWidth)
+              throw Error('Awaken crowds the maul or clips its label at '+innerWidth+'×'+innerHeight);
+            return;
+          }
+          const brief=awaken.querySelector('.kin-brief'),name=awaken.querySelector('.kin-short');
+          const visible=e=>e?.checkVisibility({visibilityProperty:true,opacityProperty:true});
+          if(!visible(brief)||brief.innerText!=='Blue lights · 0 / 4'||!visible(name)||name.innerText!=='Awaken Pordum'||
+             awaken.getAttribute('aria-label')!=='Awaken Pordum’s spirit'||
+             !awaken.getAttribute('aria-description')?.includes('any brother in reach')||
+             getComputedStyle(document.querySelector('#quest')).visibility!=='hidden'||quest.height<46||
+             awaken.scrollWidth>awaken.clientWidth||awaken.scrollHeight>awaken.clientHeight)
+            throw Error('Missing or clipped opening choice at '+innerWidth+'×'+innerHeight);
+          if(use.left<59||use.width>124||use.height<46||use.top!==quest.top||use.right>=aim.left||
+             use.top-box('#place').bottom<4||captain.top-use.bottom<4||box('#compass').left-use.right<4)
+            throw Error('Awaken needs its own objective row at '+innerWidth+'×'+innerHeight);
+          // At the starting camera the two blue lights flank the reticle.
+          // Keep the full space between them clear of the prompt and party.
+          if(Math.max(use.bottom,captain.bottom)>=innerHeight/2)
+            throw Error('Opening controls cover the blue lights at '+innerWidth+'×'+innerHeight);
+        }finally{style.webkitTextSizeAdjust=previous;}
+      };
       // A tap on Macar must never spend the first awakening.
       for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349]]){
         await p.setViewport({...original,width,height,deviceScaleFactor:1});
-        await p.evaluate(async()=>{
-          const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
-          try{
-            style.webkitTextSizeAdjust='150%';
-            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-            const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
-            for(const button of [hero,awaken]){
-              const rect=button.getBoundingClientRect();
-              if(!rect.width||!rect.height||!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
-                throw Error('Covered opening control at '+innerWidth+'×'+innerHeight+' '+button.outerHTML);
+        if(width===540&&height===280)
+          await p.waitForSelector('#notice[hidden]',{timeout:15000});
+        await p.evaluate(checkOpeningTargets,false);
+        if(width===540&&height===280){
+          // Check the composited view so a HUD layer cannot hide either light.
+          const shot=await p.screenshot({encoding:'base64'});
+          await p.evaluate(async png=>{
+            const image=new Image();
+            image.src='data:image/png;base64,'+png;
+            await image.decode();
+            const canvas=document.createElement('canvas');
+            canvas.width=540;canvas.height=280;
+            const ctx=canvas.getContext('2d');
+            ctx.drawImage(image,0,0,540,280);
+            for(const [x,y] of [[214,157],[332,146]]){
+              const pixels=ctx.getImageData(x-10,y-9,20,18).data;
+              let blue=0;
+              for(let i=0;i<pixels.length;i+=4)
+                if(pixels[i+2]>150&&pixels[i+1]>130&&pixels[i+2]-pixels[i]>35)blue++;
+              if(blue<12)throw Error('Missing blue opening light at '+x+','+y+' ('+blue+' pixels)');
             }
-            const use=awaken.getBoundingClientRect(),aim=document.querySelector('#reticle').getBoundingClientRect();
-            const stick=document.querySelector('#stick').getBoundingClientRect(),actions=document.querySelector('#actions').getBoundingClientRect();
-            const captain=hero.getBoundingClientRect();
-            if(use.height<44||use.left<=Math.max(aim.right,captain.right)||stick.top-captain.bottom<10||
-                stick.right>=actions.left||stick.bottom>innerHeight-34)
-              throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
-            // Leave the upper grip visible during the opening swing.
-            if(use.width>(innerHeight<280?92:98)||awaken.scrollWidth>awaken.clientWidth)
-              throw Error('Awaken crowds the maul or clips its label at '+innerWidth+'×'+innerHeight);
-          }finally{style.webkitTextSizeAdjust=previous;}
-        });
+          },shot);
+        }
       }
       console.log('PASS Macar and Awaken have separate targets on narrow landscape phones');
       // A map pin changes the bearing while Pordum is still in reach.
@@ -564,21 +614,7 @@ async function checkOpeningMaul(p){
           document.querySelector('#compass').ariaLabel.includes(name),{timeout:5000},room?'The Cave-In,':'Pordum,');
         for(const [width,height] of [[441,240],[480,280],[540,280]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
-          await p.evaluate(async()=>{
-            const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
-            try{
-              style.webkitTextSizeAdjust='150%';
-              await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-              const box=selector=>document.querySelector(selector).getBoundingClientRect();
-              const captain=document.querySelector('#party .captain'),hp=box('#party .captain .hp');
-              const awaken=box('#prompt .awaken');
-              if(!captain.contains(document.elementFromPoint(hp.right-1,hp.bottom-1))||
-                  box('#place h1').bottom>box('#quest').top||
-                  box('#party').bottom>=box('#stick').top||
-                  awaken.left<=Math.max(box('#reticle').right,captain.getBoundingClientRect().right))
-                throw Error('Crowded opening at '+innerWidth+'×'+innerHeight+' '+document.querySelector('#compass').ariaLabel);
-            }finally{style.webkitTextSizeAdjust=previous;}
-          });
+          await p.evaluate(checkOpeningTargets,true);
         }
       }
       console.log('PASS opening title, party and aim stay clear when marking and clearing the north passage');

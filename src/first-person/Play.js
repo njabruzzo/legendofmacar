@@ -730,7 +730,16 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    noticeTimer=setTimeout(function expire(){
+      // The first Awaken moves into the objective row when arrival clears.
+      // Preserve its hit area through release, slide-off or cancellation.
+      const held=mouse.promptTap?.button;
+      if(el.className==='arrival'&&held?.isConnected&&held.querySelector('.kin-brief')){
+        noticeTimer=setTimeout(expire,100);
+        return;
+      }
+      el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;
+    },fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -1122,7 +1131,9 @@
     const available=points+' talent '+(points===1?'point':'points');
     const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
       'Train Macar · '+available,'talent',0):'';
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Blue lights: awaken Pordum or any brother in reach.':hint)+(pro?' &nbsp; '+pro:'')+training);
+    const firstChoice=s.n===1&&!g.floor.guard&&g.allies===0;
+    const choiceHint='Blue lights: awaken Pordum or any brother in reach.';
+    set('quest',b?'':'<em>◆</em> '+(firstChoice?choiceHint:hint)+(pro?' &nbsp; '+pro:'')+training);
     const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+'.'+shownDoses+
       (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
@@ -1240,6 +1251,10 @@
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
       usable&&interact.act==='beam'?prompt('use','E',interact.label,interact.label,'interact beam-knock'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
+      usable&&interact.dormant&&coarse&&firstChoice&&!points&&s.ix===0&&!g.behindMacar&&pro?
+        button('use','<span class="kin-brief">Blue lights · '+attr(pro)+'</span>'+
+          '<span class="kin-short">'+attr(interact.label.replace(/’s spirit$/,''))+'</span>'+
+          '<span class="kin-full">'+attr(interact.label)+'</span>',interact.label,'interact awaken','',false,'','Blue lights. Awaken any brother in reach. '+pro):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
       lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):
