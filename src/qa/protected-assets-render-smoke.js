@@ -940,6 +940,30 @@ async function checkPausedAwakening(base,browser){
       };
     });
     await p.waitForSelector('#quest .talent',{visible:true,timeout:10000});
+    // With a point to spend, Strike used to open Train and the bottom
+    // of the stick could start a swing. Test both ends of the pad.
+    for(const [width,height] of [[441,240],[459,270]]){
+      await p.setViewport(viewport(width,height));
+      const pad=await p.evaluate(()=>{
+        const stick=document.querySelector('#stick'),r=stick.getBoundingClientRect();
+        const strike=document.querySelector('#actions [data-cmd="attack"]'),a=strike.getBoundingClientRect();
+        const train=document.querySelector('#quest .talent'),t=train.getBoundingClientRect();
+        if(!r.width||!a.width||!t.width||t.bottom>r.top||r.right>a.left||
+           !train.contains(document.elementFromPoint(t.x+t.width/2,t.y+t.height/2))||
+           !strike.contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)))
+          throw Error('Train, stick or Strike obstructed at '+innerWidth+'×'+innerHeight);
+        return {x:r.x+r.width/2,top:r.top,bottom:r.bottom};
+      });
+      for(const y of [pad.top+1,pad.bottom-1]){
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pad.x,y,radiusX:1,radiusY:1}]});
+        try{
+          if(!await p.$('#stick.active'))throw Error('Stick rim tap intercepted at '+width+'×'+height);
+        }finally{
+          await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+        }
+      }
+    }
+    await p.setViewport(viewport(480,280));
     await p.$eval('#quest .talent',button=>{
       const r=button.getBoundingClientRect();
       for(const y of [r.top+1,r.top+r.height/2,r.bottom-1]){
