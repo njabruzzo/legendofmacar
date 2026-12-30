@@ -920,6 +920,30 @@ async function checkPausedAwakening(base,browser){
       },cutout);
     }
     console.log('PASS landscape room and compass from 480 to 840px wide with 125% text and 59px cutouts on either side');
+    // The steering checks use Behind Macar. Switch the disposable tab back
+    // to first person to see the spirit rise behind the objective.
+    await p.evaluateOnNewDocument(key=>localStorage.setItem(key+'.options',JSON.stringify({behindMacar:false})),id);
+    await p.setViewport(viewport(480,280));
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+    await p.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForSelector('#game.touch:not(.behind) #prompt .awaken',{visible:true,timeout:60000});
+    await p.evaluate(()=>{
+      document.documentElement.style.webkitTextSizeAdjust='150%';
+      const quest=document.querySelector('#quest');
+      const watch=new MutationObserver(()=>{
+        if(!document.querySelector('#hint').textContent.includes('spirit rises'))return;
+        window.clearRise=getComputedStyle(quest).visibility==='hidden'&&quest.offsetHeight>0;
+        watch.disconnect();
+      });
+      watch.observe(document.querySelector('#hint'),{childList:true,subtree:true});
+    });
+    await p.tap('#prompt > .awaken');
+    await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+    await p.tap('#modal.speech button.primary[data-cmd="close"]');
+    await p.waitForSelector('#hint .directions',{visible:true,timeout:5000});
+    if(!await p.$eval('#quest',q=>window.clearRise&&getComputedStyle(q).visibility==='visible'&&q.innerText.includes('1 / 4')))
+      throw Error('Expected clear rise and restored objective after speech at 480×280');
+    console.log('PASS clear first-person rise and objective after speech at 480×280');
   }finally{await ctx.close();}
 }
 

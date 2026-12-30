@@ -1101,6 +1101,7 @@
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+
+      (coarse&&g.revivals.length?'awakening ':'')+
       (coarse&&s.n===1&&s.ix===0&&!g.floor.guard&&g.allies<=1?(g.floor.pin==null?'first-kin ':'pinned-kin '):'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     if(game.className!==gameClasses)game.className=gameClasses;
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':

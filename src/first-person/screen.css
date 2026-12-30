@@ -2278,6 +2278,12 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Let the rising spirit take the objective's space until the first speech.
+   Keep its grid row so the party controls stay under the same thumb. */
+@media (440px < width < 640px) and (240px <= height < 350px){
+  #game.awakening:is(.first-kin,.pinned-kin):not(.battle,.behind) #quest:not(:has(.talent)){visibility:hidden}
+}
+
 /* Fit the first brother below the party without shrinking its controls.
    Let the room title and objective grow when the player enlarges text. */
 @media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 280px){
