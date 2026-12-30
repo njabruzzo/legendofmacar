@@ -827,6 +827,7 @@
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
           restoreWindup(m);
+          if(m.key!=='fangedSkeleton'||m.skeletonGuard!==true||m.hp<=0||m.mode!=='chase'||m.recovery||m.stagger)delete m.skeletonGuard;
           // Missing patrol state must not disable stealth or skip a turn.
           // A validated attack still owns its committed aim and warning.
           if(m.wind>0&&m.hp>0)m.mode='chase';
@@ -3478,7 +3479,7 @@
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
-          m.mode='return';m.crossedHall=false;m.wind=0;return;
+          m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=this.canLaunchBolt(m);
@@ -3488,6 +3489,7 @@
           const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
+            delete m.skeletonGuard;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
@@ -4088,6 +4090,16 @@
       if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
+      // A wounded Chapel skeleton guards its front through the sweep windup.
+      // Flanks, surprise and earned counters bypass this defense.
+      const frontal=m.key==='fangedSkeleton'&&Math.abs(angle(bearing(m,p)-m.yaw))<Math.PI/3;
+      const riposte=beforeExpiry(contact,m.stagger);
+      if(frontal&&m.skeletonGuard===true&&m.mode==='chase'&&!m.recovery&&!attack.surprise&&!riposte&&
+        (!m.wind||beforeExpiry(contact,m.wind))){
+        this.message='Skeleton guards · Wait for its sweep, then counter';
+        if(s.combat)s.combat.round++;
+        return;
+      }
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         this.fx.maulPan=Math.sin(direction-p.yaw);
@@ -4101,6 +4113,10 @@
           this.message+=' · Ward broken';
         }
         s.focus=Math.min(3,s.focus+1);
+        if(frontal&&!attack.surprise&&!riposte&&m.hp>0&&!m.recovery){
+          m.skeletonGuard=true;
+          this.message+=' · Skeleton raises its guard';
+        }
       }
       if(s.combat)s.combat.round++;
       const assist=this.crownAssist(m);
