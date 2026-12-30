@@ -32,3 +32,23 @@ for(const dt of [.01,.02,.05])for(const roll of [.6,.8]){
   assert.deepEqual(held,duel(dt,'held',roll));
   assert.deepEqual(timed,duel(dt,'timed',roll));
 }
+
+// An interrupted sweep must not leave an invisible, stale frontal guard.
+// Stage a surviving wounded skeleton and exercise the real rune-2 path.
+{
+  const g=new Expedition(book,null,()=>.6);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  g.s.ix=foe.ix;
+  Object.assign(g.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+  g.alert(foe.ix);
+  Object.assign(foe,{hp:foe.max-1,wind:.3,skeletonGuard:true});
+  g.s.party[2].up=true;
+  g.s.party[2].hp=g.s.party[2].max;
+  g.s.focus=1;
+  assert.equal(g.runeTarget(),foe,'Fixture targets the guarded skeleton');
+  g.strike(2);
+  assert.equal(g.s.focus,0,'Rune executed');
+  assert.ok(foe.hp>0,'Interrupted skeleton survives');
+  assert.equal(foe.wind,0,'Rune interrupts the sweep');
+  assert.notEqual(foe.skeletonGuard,true,'Interrupt clears the guard');
+}
