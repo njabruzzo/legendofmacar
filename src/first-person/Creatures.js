@@ -458,7 +458,13 @@
       const nx=y*H-h*Y,ny=h*X-x*H,nz=x*Y-y*X;
       const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
       const shine=spec.model==='Spider'?idx===1:idx>1;
-      const shade=shine?shineGain:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      let shade=shine?shineGain:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      // Roll off the Queen's lit ivory bevels before the torch washes out
+      // their texture. Keep the shadow side and the shared crest tint intact.
+      if(idx===5&&model.hooks&&shade>.65){
+        const light=shade-.65;
+        shade=.65+light/(1+5*light);
+      }
       const color=spec.colors[idx],tinted=!idx||(idx===1&&model.hooks);
       let r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
       if(eyeFade&&idx===1){
