@@ -95,3 +95,20 @@ for(const deferred of [false,true])test('Deep Seam ramp and Cave-In side passage
     checkTone(floor,passage,'Opening floor meets passage at '+side*.84+' m');
   }
 });
+
+for(const deferred of [false,true])test('Deep Seam crystal light fades across the entrance flags, deferred='+deferred,()=>{
+  const game=new MacarWorld.Expedition(book,null,()=>.7);
+  const room=game.world.areas[0],scene=MacarStone.build(game,deferred);
+  const batches=deferred?scene.visible(new Set([room.ix])):scene.batches;
+  // The two clusters sit on opposite walls, next to different torch groups.
+  // Check their blue pools and the return to the original colours near the graves.
+  const step=room.size/7;
+  const flag=(side,column)=>sample(batches,room.ix,undefined,
+    room.x+side*column*step,room.y+side*3*step,room.z);
+  checkTone(flag(-1,6),[.503,1.497,2.280],'West crystal foot');
+  checkTone(flag(-1,4),[1.186,1.488,1.851],'West pool');
+  checkTone(flag(-1,2),[1.239,1.210,1.349],'West inner flags');
+  checkTone(flag(1,6),[.717,1.432,2.034],'East crystal foot');
+  checkTone(flag(1,4),[.807,1.244,1.689],'East pool');
+  checkTone(flag(1,2),[.722,.974,1.288],'East inner flags');
+});

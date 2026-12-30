@@ -747,6 +747,7 @@
       const local=zones.get(key),v=batch.data;
       const entrance=firstFloor&&a.ix===0&&!b;
       const firstRamp=firstFloor&&a.ix===0&&b&&b.ix===a.exits[0]&&batch.key==='flag';
+      const crystals=entrance&&batch.key==='flag'&&a.crystals;
       const landing=firstFloor&&a.ix===areas[0].exits[0]&&!b;
       for(let i=0;i<v.length;i+=8){
         const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
@@ -771,6 +772,15 @@
             const lift=Math.max(0,1-Math.abs(north-1.1)*.66)*facet*Math.max(0,Math.min(1,4-u));
             amber+=.38*lift;
             frost+=.09*lift;
+          }
+        }
+        // The low shards throw a wider pool across the entrance flags
+        // than the point light above them. Keep the spill off the ramp.
+        if(crystals&&Math.abs(h)<1e-5){
+          for(const crystal of crystals){
+            const dx=x-crystal.x,dy=y-crystal.y;
+            const pool=Math.max(0,1-dx*dx*.12-dy*dy*.32);
+            frost+=.42*pool*pool;
           }
         }
         // Recesses at the foot and crown of a wall, cool overhead fill and
