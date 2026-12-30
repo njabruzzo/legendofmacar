@@ -281,11 +281,15 @@
         const edge=t=>[at(x-dx,t,y-dy),at(u-dx,t,v-dy),at(u+dx,t,v+dy),at(x+dx,t,y+dy)];
         const front=edge(d),back=edge(d+.24);
         if(bracing){
-          // Lay the carved strip along the diagonal, keeping the pair of
-          // studs at the centre and the split lintels on their old finish.
+          // Centre the pair of studs on the diagonal.
           const strip=2*r*1.5/len;
           quad('oak',...front,1.36,1.5,strip,.25,.064-strip/2,0,true);
-        }else quad('oak',...front,1.36,len/2,.32);
+        }else{
+          // Both lintels run from the post to the break. Leave plain wood
+          // at the fracture and keep the studs clear of the long post end.
+          const long=u>x;
+          quad('oak',...front,1.36,len/2,r,long?.68:.137,long?.610:.808,0,true);
+        }
         for(let i=0;i<4;i++){
           const j=(i+1)%4;
           quad('oak',front[i],front[j],back[j],back[i],i===1?1.65:.74,1,.32);
