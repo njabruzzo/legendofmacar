@@ -121,3 +121,35 @@ for(const quiet of [false,true]){
       }
   assert(projected>1000,'Normal swings must still use depth');
 }
+
+// Coarse projected sleeve-face coverage at the measured inset's lower-right
+// target. This catches a return to the wide idle elbow, not alpha pixels;
+// the separate native release gauntlet remains the acceptance gate.
+{
+  const {swingArms,swingProjection,upperArmMesh,forearmMesh}=require('./Maul');
+  function contains([x,y],polygon){
+    let inside=false;
+    for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+      const [ax,ay]=polygon[i],[bx,by]=polygon[j];
+      if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+    }
+    return inside;
+  }
+  for(const steering of [false,true]){
+    let covered=0;
+    for(let ms=0;ms<=570;ms+=30){
+      const rig=pose({time:ms/1000,remaining:Math.max(0,.57-ms/1000),
+        walk:steering?Math.sin(.012*ms):0,sway:steering?Math.cos(.012*ms):0});
+      const arms=swingArms(rig,swingProjection(rig));
+      const faces=arms.flatMap(({target,arm},i)=>[
+        ...upperArmMesh(arm.elbow,i===0).faces,...forearmMesh(target,arm.elbow).faces
+      ].map(face=>face.points));
+      for(let x=248;x<=280;x+=4)for(let y=151;y<=183;y+=4){
+        if((x-264)**2+(y-167)**2>256)continue;
+        const p=[(x-40.75)*1280/398.5,(y+28.875)*960/298.875];
+        if(faces.some(face=>contains(p,face)))covered++;
+      }
+    }
+    assert(covered<=70,'Leading sleeve projected target obstruction: '+covered);
+  }
+}
