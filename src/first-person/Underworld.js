@@ -1591,6 +1591,7 @@
             this.recoil(m,a,Math.min(hp,amount));
             if(i===3&&m.wind&&!m.boss){
               m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;m.outcome='interrupted';
+              delete m.skeletonGuard;
             }
           }
           const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
@@ -4038,6 +4039,7 @@
           if(foe===this.shaman&&this.chiefRally&&(foe===m||rune===2))this.breakRally();
           if(rune===2){
             foe.wind=0;foe.cd=2.8;
+            delete foe.skeletonGuard;
             if(foe===this.dragon&&foe.breath){
               delete foe.breath;delete this.fx.breathCast;
               foe.breathCooldown=breathInterval;
