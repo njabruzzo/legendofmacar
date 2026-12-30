@@ -43,6 +43,14 @@ For each view, `vsGround` compares the contact, guard and deflection body cells 
 
 The optional WIND DEFLECT column shows the last recorded deflection during a sweep windup. Compare `windDeflectVsGuardOff` to separate any visual effect of the guard flag from the sweep itself. The control renders a copy of that same frame with only `skeletonGuard` set to false. It is excluded from the sheet. A zero difference means the flag has no separate visible effect in that sampled mesh. It cannot rule out earlier changes to animation state or feedback from the HUD.
 
+## Measure the counter after a parry
+
+Run `node tools/fgf/replay.cjs --counter` for the room or append `--solo` to isolate the first skeleton. Each run repeats 576 cases. A one-tick opener precedes Block at the first input boundary at least 450 ms after the first incoming warning. Release on the observed target parry. Request one counter at 0, 750, 800, 820, 830, 840, 860 or 1050 ms from that observation, rounding up to the next input boundary.
+
+* `command` dispatches the attack immediately as a button down does. `tick` supplies one frame of attack input. Both use the same tick opener. Compare actual `pressMs - parryMs` before counting distinct delays.
+* `eligible` samples `canRiposte` just before input. It does not establish that the HUD painted a cue or that a delayed swing landed in time. Times are observation boundaries. `impactMs` marks the end of the tick with a player damage roll against this target, including misses.
+* `base` is the returned roll damage. `raw` measures target HP loss through that tick including overkill and `applied` caps it at remaining HP. Check for simultaneous damage before attributing a multiplier. A miss or absent roll cannot establish the cutoff. A null press means the requested input never occurred. A second actor can change the roll sequence even with an identical seed.
+
 ## Compare controls
 
 Use Node 22 or newer, Chromium and puppeteer-core 24.15.0 available to Node. Keep the build outside the tracked edition.

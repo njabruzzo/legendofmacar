@@ -148,7 +148,77 @@ function duels(){
   return rows;
 }
 
-if(process.argv.includes('--response')){
+// Start with the same one-tick opener as --response. Vary only the
+// post-parry input. Sample eligibility before dispatch, not after contact.
+function counter(pose,stepMs,random,delayMs,input){
+  const {g,foe}=setup(pose,random);
+  const player=g.s.party[0],hp=player.hp,xp=g.s.xp;
+  let ms=0,cue=null,blockMs=null,parryMs=null,pressMs=null,eligible=null;
+  let impactMs=null,base=null,raw=null,applied=null,surprise=false;
+  const blow=g.blow;
+  g.blow=function(i,target,...rest){
+    const before=target.hp;
+    const amount=blow.call(this,i,target,...rest);
+    if(pressMs!==null&&i===0&&target===foe){
+      base=amount;
+      impactMs=ms+stepMs;
+      raw=before;
+    }
+    return amount;
+  };
+  while(ms<6000&&!g.s.dead&&foe.hp>0){
+    const warning=g.incoming();
+    if(!cue&&warning)cue={source:warning.source,ms};
+    const block=cue!==null&&ms-cue.ms>=450&&parryMs===null;
+    if(block&&blockMs===null)blockMs=ms;
+    const press=parryMs!==null&&pressMs===null&&ms-parryMs>=delayMs;
+    if(press){
+      pressMs=ms;
+      eligible=g.canRiposte(foe);
+      if(input==='command')g.command('attack');
+    }
+    if(pressMs!==null&&g.pendingStrike)surprise=!!g.pendingStrike.surprise;
+    g.tick(stepMs/1000,{attack:ms===0||(press&&input==='tick'),block});
+    ms+=stepMs;
+    if(cue&&parryMs===null&&!cue.source.wind){
+      if(cue.source!==foe||cue.source.outcome!=='parry')break;
+      parryMs=ms;
+    }
+    if(pressMs!==null&&!g.pendingStrike)break;
+  }
+  let result='noRoll';
+  if(base!==null){
+    applied=raw-Math.max(0,foe.hp);
+    raw-=foe.hp;
+    result=!base?'miss':surprise?'surprise':raw===base*2?'double':raw===base?'single':'other';
+  }
+  return {fixture:solo?'solo':'room',pose,stepMs,random,input,delayMs,
+    cueMs:cue?.ms??null,blockMs,parryMs,pressMs,eligible,impactMs,base,raw,applied,
+    result,foeHp:Math.max(0,foe.hp),damageTaken:hp-player.hp,xp:g.s.xp-xp,stamina:g.p.stamina};
+}
+
+function counterMatrix(){
+  const rows=[];
+  for(const pose of Object.keys(poses))for(const step of [10,20,50])
+    for(const random of ['fixed:0.6','fixed:0.8','seed:22','seed:482']){
+      let opening;
+      for(const delay of [0,750,800,820,830,840,860,1050])for(const input of ['command','tick']){
+        const row=counter(pose,step,random,delay,input);
+        assert.deepEqual(row,counter(pose,step,random,delay,input),'Counter diverged');
+        const times=[row.cueMs,row.blockMs,row.parryMs];
+        opening??=times;
+        assert.deepEqual(times,opening,'Unequal parry timing');
+        if(row.pressMs!==null)assert.equal(row.pressMs-row.parryMs,Math.ceil(delay/step)*step);
+        rows.push(row);
+      }
+    }
+  return rows;
+}
+
+if(process.argv.includes('--counter')){
+  assert(!policies.includes('opener')&&!process.argv.includes('--response'),'Use --counter separately');
+  console.log(JSON.stringify(counterMatrix()));
+}else if(process.argv.includes('--response')){
   assert(!policies.includes('opener'),'--response already includes the opening strike');
   console.log(JSON.stringify(responseMatrix()));
 }else console.log(JSON.stringify(duels()));
