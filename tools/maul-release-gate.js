@@ -73,6 +73,22 @@ function compareCoverage(reference,candidate){
   if(!comparisons)throw new Error('No coverage comparisons');
   return {passed:regressions.length===0,comparisons,regressions};
 }
+// Print the complete failing cell coordinates in CI, even when the
+// curator artifact is not retrievable. The fixed reference is already public;
+// do not expose the randomized A/B review mapping or change the gate.
+function diagnosticLines(comparison){
+  const lines=[];
+  for(const {name} of releaseViews())for(const profile of profiles){
+    const rows=comparison.regressions.filter(r=>r.view===name&&r.profile===profile);
+    if(!rows.length)continue;
+    const counts=metrics.map(metric=>metric+'='+rows.filter(r=>r.metric===metric).length).join(' ');
+    const zero=rows.filter(r=>r.reference===0).length;
+    lines.push(name+' '+profile+': '+rows.length+' regressions ('+counts+'; zero reference='+zero+')');
+    for(const {target,metric,reference,candidate,delta} of rows)
+      lines.push('  ('+target.join(',')+') '+metric+': '+reference+' -> '+candidate+' (+'+delta+')');
+  }
+  return lines;
+}
 function main(){
   const fs=require('node:fs'),path=require('node:path'),{cleanRevision}=require('./gauntlet');
   const {createCanvas}=require('@napi-rs/canvas');
@@ -88,7 +104,8 @@ function main(){
   fs.writeFileSync(output,JSON.stringify({referenceSha:shas[0],candidateSha:shas[1],
     reference,candidate,...comparison},null,2));
   console.log('Release visibility: '+comparison.comparisons+' comparisons, '+comparison.regressions.length+' regressions');
+  for(const line of diagnosticLines(comparison))console.log(line);
   if(!comparison.passed)process.exitCode=1;
 }
-module.exports={releaseViews,compareCoverage};
+module.exports={releaseViews,compareCoverage,diagnosticLines};
 if(require.main===module)main();

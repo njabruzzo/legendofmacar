@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {releaseViews,compareCoverage}=require('../../tools/maul-release-gate');
+const {releaseViews,compareCoverage,diagnosticLines}=require('../../tools/maul-release-gate');
 const views=releaseViews();
 assert.equal(views.length,4);
 assert.equal(views[1].placement[1],-28.875);
@@ -55,3 +55,32 @@ for(const [contact,peak,total] of [[10,20,30],[10,20,2290],[20,20,20],[20,20,230
   assert.deepEqual(compareCoverage(left,right),{passed:true,comparisons:324,regressions:[]});
 }
 console.log('Contact-aware bounds: two impossible totals rejected; seven valid boundaries accepted');
+
+/* Diagnostics are a read-only rendering of the strict comparator result. */
+{
+  const before=fixture(),after=fixture();
+  assert.deepEqual(diagnosticLines(compareCoverage(before,after)),[]);
+  for(const report of [before,after])
+    Object.assign(insetRow(report),{contact:0,peak:0,total:0});
+  Object.assign(insetRow(after),{contact:1,peak:2,total:3});
+  after.results['portrait-css'].profiles.steering[8].total++;
+  const comparison=compareCoverage(before,after),snapshot=JSON.stringify(comparison);
+  assert.equal(comparison.passed,false);
+  assert.equal(comparison.regressions.length,4);
+  assert.deepEqual(diagnosticLines(comparison),[
+    'landscape-measured-inset reduced: 3 regressions (contact=1 peak=1 total=1; zero reference=3)',
+    '  (216,135) contact: 0 -> 1 (+1)',
+    '  (216,135) peak: 0 -> 2 (+2)',
+    '  (216,135) total: 0 -> 3 (+3)',
+    'portrait-css steering: 1 regressions (contact=0 peak=0 total=1; zero reference=0)',
+    '  (184,316) total: 100 -> 101 (+1)'
+  ]);
+  assert.equal(JSON.stringify(comparison),snapshot);
+  const all=fixture();
+  for(const view of Object.values(all.results))for(const rows of Object.values(view.profiles))
+    for(const row of rows)Object.assign(row,{contact:11,peak:21,total:101});
+  const full=compareCoverage(fixture(),all),lines=diagnosticLines(full);
+  assert.equal(full.regressions.length,324);
+  assert.equal(lines.length,336);
+  assert.equal(lines.filter(line=>line.startsWith('  (')).length,324);
+}
