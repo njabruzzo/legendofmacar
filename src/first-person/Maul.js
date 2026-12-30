@@ -169,7 +169,9 @@
     const tuck=left?(hand.leadTuck||0):0;
     // Rotate the leading elbow into depth during the stroke, not by moving
     // either grip or shortening the fixed skeletal segments.
-    const quietTuck=left&&hand.quiet?1:0;
+    // Quiet mode has a constant deeper/downward leading pole; keep the
+    // outward elbow bend positive rather than flattening the lateral pole.
+    const quietTuck=left&&hand.quiet?3:0;
     const px=(left?-1:1-.5*guard)*(1-.35*tuck);
     const py=.65-.45*across+.8*tuck+quietTuck;
     const pz=.6+.65*edge+2.5*tuck+2*quietTuck;

@@ -101,3 +101,49 @@ movingPeakBudget.forEach((limit,i)=>{
   assert(movingTotal[i]<=movingTotalBudget[i],'Full silhouette cumulative overlap at sample '+i);
 });
 console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '+movingTotal.join('/'));
+
+
+// Isolated projected sleeve/plate samples in the two recorded 480x270
+// comparison rectangles. These are geometry probes, not native alpha
+// samples, live HUD visibility or physical-device signoff. The fixed
+// release-coverage raster gate remains separate and unchanged.
+{
+  const {limbOutline,swingProjection,swingArms}=require('./Maul');
+  const views=[
+    {placement:[61.805,3.647,356.391],budget:[0,0,0,0,0,0,0,0,550]},
+    {placement:[40.75,-28.875,398.5],budget:[0,0,0,0,0,0,0,0,1550]}
+  ];
+  const targets=[0,16,32].flatMap(dy=>[-24,0,24].map(dx=>[240+dx,135+dy]));
+  const samples=views.map(({placement:[ox,oy,w]})=>targets.map(([x,y])=>{
+    const points=[];
+    for(let dx=-16;dx<=16;dx+=4)for(let dy=-16;dy<=16;dy+=4)
+      if(dx*dx+dy*dy<=256)points.push([(x+dx-ox)*1280/w,(y+dy-oy)*1280/w]);
+    return points;
+  }));
+  const counts=views.map(()=>Array(9).fill(0));
+  const peaks=views.map(()=>Array(9).fill(0));
+  for(let ms=0;ms<=570;ms+=5){
+    const rig=pose({remaining:Math.max(0,timing.duration-ms/1000),quiet:true,time:ms/1000});
+    const projection=swingProjection(rig);
+    assert.equal(projection.scale,1,'No quiet weapon sweep added');
+    const arms=swingArms(rig,projection);
+    const polygons=arms.flatMap(({target,arm},i)=>{
+      const upper=upperArmMesh(arm.elbow,i===0,false),lower=forearmMesh(target,arm.elbow,false);
+      const end=arm.length*.64,c=Math.cos(arm.angle),s=Math.sin(arm.angle);
+      const plate=[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]]
+        .map(([x,y])=>[target.x+x*c-y*s,target.y+x*s+y*c]);
+      return [plate,...(upper.outline??limbOutline(upper.faces)),...(lower.outline??limbOutline(lower.faces))];
+    });
+    for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
+      const covered=samples[v][i].filter(([x,y])=>polygons.some(p=>contains(x,y,p))).length;
+      counts[v][i]+=covered;
+      peaks[v][i]=Math.max(peaks[v][i],covered);
+    }
+  }
+  const peakBudget=[[0,0,0,0,0,0,0,0,7],[0,0,0,0,0,0,0,0,14]];
+  for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
+    assert(counts[v][i]<=views[v].budget[i],'Quiet projected overlap view '+v+' target '+i+': '+counts[v][i]);
+    assert(peaks[v][i]<=peakBudget[v][i],'Quiet projected peak view '+v+' target '+i+': '+peaks[v][i]);
+  }
+  console.log('Quiet projected sleeve and plate totals '+counts.map(row=>row.join('/')).join('; '));
+}
