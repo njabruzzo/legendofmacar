@@ -40,7 +40,7 @@
       add(a,left,base+v);add(c,left+u,base);add(d,left,base);
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
-    function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1,tilt=0){
+    function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1,tilt=0,heightScale=1){
       const [materials,vertices,faces]=name==='Chest_empty'?openChest():
         name==='Barrel_open'||name==='Barrel_lid'?barrelParts()[name]:MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
       const maps={Rock:'basalt',Wood:'oak',Lining:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
@@ -58,7 +58,7 @@
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
-        pts.push([o.x+(X*cs-Y*sn)*k*widthScale,o.y+(Y*cs+X*sn)*k*depthScale,z+vertices[i+2]*k+tilt*(X*cs-Y*sn)*k]);
+        pts.push([o.x+(X*cs-Y*sn)*k*widthScale,o.y+(Y*cs+X*sn)*k*depthScale,z+(vertices[i+2]*k+tilt*(X*cs-Y*sn)*k)*heightScale]);
       }
       for(let i=0;i<faces.length;i+=4){
         const a=pts[faces[i]],b=pts[faces[i+1]],c=pts[faces[i+2]],m=materials[faces[i+3]],key=maps[m]||'plain';
@@ -300,9 +300,11 @@
         const i=3*row+col;
         // Vary the fall line between boulders without changing camera depth.
         const lift=[.09,-.12,.04][col]+.046*Math.sin(i*5);
+        // Extend the central stone up to the overhang without widening the pile.
+        const heightScale=row===2&&col===1?1.3:1;
         const tilt=.28*Math.cos(i*2.8);
         model('Rock4',{x:a.x+(col-1)*.87+.13*Math.sin(i*7),y:wall+.02*Math.cos(i)},
-          z+row*.72-.18+lift,.93+.13*Math.sin(4*i),i*2.4,.12,1,tilt);
+          z+row*.72-.18+lift,.93+.13*Math.sin(4*i),i*2.4,.12,1,tilt,heightScale);
       }
       beam(-1.64,3.79,.13,3.19,-.16,.18);
       beam(1.6,3.78,.22,3.52,-.15,.18);
