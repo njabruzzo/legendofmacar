@@ -30,6 +30,21 @@ function exercise(source,compile,assert){
   assert.equal(draws,7,'Failed draw is not retained');
   paint(canvas,rig(.2,.4));
   assert.equal(draws,7,'Successful retry retains layer');
+  // Full guard converges to the same shaft transform in both motion
+  // modes, but the quiet leading elbow uses a different pole.
+  const {pose,forearm}=require('./Maul');
+  for(const options of [{blocking:1},{rite:1,blocking:1},{blocking:1,remaining:.37}]){
+    const normal=pose(options),quiet=pose({...options,quiet:true});
+    for(const key of ['x','y','angle'])assert.equal(normal[key],quiet[key]);
+    const a=forearm(normal.grips[0],true).elbow,b=forearm(quiet.grips[0],true).elbow;
+    assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>1,'Motion setting changes the visible elbow');
+    paint(canvas,normal);
+    const before=draws;
+    paint(canvas,quiet);assert.equal(draws,before+1,'Quiet elbow must invalidate identical shaft pose');
+    paint(canvas,quiet);assert.equal(draws,before+1,'Quiet pose still retains layer');
+    paint(canvas,normal);assert.equal(draws,before+2,'Normal elbow must repaint when motion is restored');
+    paint(canvas,normal);assert.equal(draws,before+2,'Normal pose still retains layer');
+  }
 }
 exercise(fs.readFileSync(path.join(__dirname,'View.js'),'utf8'),(code,root)=>vm.runInNewContext(code+'\npaintMaul',{root}),assert);
 console.log('Retained maul layer invalidates on independent elbow motion and failed draws');
