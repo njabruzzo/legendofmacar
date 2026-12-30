@@ -380,12 +380,14 @@
           for(const h of [low,high]){
             quad('basalt',p(x,start,h),p(outer,start,h),p(outer,end,h),p(x,end,h),.35,1,length/3);
           }
+          // Span the lit shaft in one texture. Let it wrap only below the deck.
+          const grain=(high+2)/.98;
           const profile=[[low,0,.29],[-2,.56,.43],[.52,.22,.66],[2.6,.68,.81],[high,0,.54]];
           for(let i=1;i<profile.length;i++){
             const [h0,r0]=profile[i-1],[h1,r1,tone]=profile[i];
             const u=outer-sign*r0,v=outer-sign*r1;
             quad('basalt',p(u,start,h0),p(u,end,h0),p(v,end,h1),p(v,start,h1),
-              [tone*.71,tone*.96,tone*1.25],length/3.2,(h1-h0)/3);
+              [tone*.71,tone*.96,tone*1.25],length/grain,(h1-h0)/grain,0,.01+(high-h1)/grain);
           }
           quad('basalt',p(x,start,low),p(x,end,low),p(x,end,.12),p(x,start,.12),.5,length/3,1.7);
           for(const z of [.08,.87]){
