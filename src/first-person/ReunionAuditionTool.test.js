@@ -40,6 +40,23 @@ test('Self-contained listener page preserves both blinded WAVs in order',()=>{
   assert.equal(clips[0][1],Buffer.from(a).toString('base64'));
   assert.equal(clips[1][1],Buffer.from(b).toString('base64'));
   assert.ok(html.indexOf('Version A')<html.indexOf('Version B'));
-  assert.ok(!/key\.json|https?:\/\/|<script|<link/i.test(html));
+  assert.ok(!/key\.json|https?:\/\/|<link/i.test(html));
   assert.equal((html.match(/<audio controls/g)||[]).length,2);
+});
+
+test('Blind listener pauses the other clip when switching, preserving playback position',()=>{
+  const html=listenerPage(wave([0,.2]),wave([0,.4]));
+  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length,1);
+  const makeClip=()=>({paused:true,currentTime:2,listeners:{},addEventListener(event,fn){this.listeners[event]=fn;},pause(){this.paused=true;}});
+  const a=makeClip(),b=makeClip();
+  require('node:vm').runInNewContext(scripts[0][1],{document:{querySelectorAll(selector){assert.equal(selector,'audio');return [a,b];}}});
+  a.paused=false;a.listeners.play();
+  assert.equal(a.paused,false);assert.equal(b.paused,true);
+  b.paused=false;b.listeners.play();
+  assert.equal(a.paused,true);assert.equal(b.paused,false);assert.equal(a.currentTime,2);
+  a.listeners.play(); // delayed event from an already paused clip must not interrupt B
+  assert.equal(b.paused,false);
+  a.paused=false;a.listeners.play();
+  assert.equal(a.paused,false);assert.equal(b.paused,true);assert.equal(b.currentTime,2);
 });
