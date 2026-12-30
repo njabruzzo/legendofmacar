@@ -3,6 +3,12 @@
 (function(root){
   'use strict';
   const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
+  // Alternating cool faces keep the overlapping shards legible against
+  // the torchlight. The broadest glints face the middle of the hall.
+  const seamFaces=[
+    [.32,1.08,1.08],[.23,.81,.97],[.18,.78,.85],
+    [.22,.78,.98],[.12,.44,.68],[.28,1.17,.95]
+  ];
   const passageFloor=.83,passageSky=.16;
   function batches(masonry=false){
     const groups=new Map();
@@ -505,6 +511,15 @@
       function shard(x,y,z,h,r,gem,lean){
         const edge=(i,k,t)=>[x+Math.cos(i*Math.PI/3)*r*k+lean*t,y+Math.sin(i*Math.PI/3)*r*k,z+h*t];
         for(let i=0;i<6;i++){
+          if(gem&&g.s.n===1&&a.ix===0){
+            // Mirror about the north-south axis. Sample a narrow strip of
+            // metal continuously across each shaft and its polished tip.
+            const face=seamFaces[x<a.x?i:(8-i)%6];
+            const tip=[face[0]*2.1,face[1]*1.26,face[2]*1.22];
+            quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),face,.06,.105,.19,.315);
+            quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tip,.06,.045,.19,.27);
+            continue;
+          }
           const b=.77+.26*Math.cos(i);
           const tint=gem?(scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b]):b;
           const key=gem?'iron':'basalt';

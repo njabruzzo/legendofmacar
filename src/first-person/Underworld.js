@@ -2315,6 +2315,8 @@
           if(best.dormant&&!lateral&&!this.hostile(this.room)){
             const crystal=this.crystalInReach(aimed);
             if(crystal)return crystal;
+            // Looking down at out-of-reach shards is not a call to a brother behind us.
+            if(aimedDistantCrystal()&&!this.approach())return null;
           }
           // Don't spend gold, wake kin or strike an altar while aiming at supplies.
           const spentBarrel=this.floor.searched.includes(this.s.ix)&&

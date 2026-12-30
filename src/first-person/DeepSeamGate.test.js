@@ -112,3 +112,27 @@ for(const deferred of [false,true])test('Deep Seam crystal light fades across th
   checkTone(flag(1,4),[.807,1.244,1.689],'East pool');
   checkTone(flag(1,2),[.722,.974,1.288],'East inner flags');
 });
+
+test('Deep Seam shards keep a continuous grain and a polished tip on each face',()=>{
+  const game=new MacarWorld.Expedition(book,null,()=>.7);
+  const room=game.world.areas[0];
+  const {data:v}=MacarStone.build(game).batches.find(b=>b.ix===0&&b.other==null&&b.key==='iron');
+  for(const anchor of room.crystals){
+    const shoulders=new Map();
+    for(let i=0;i<v.length;i+=8){
+      if(Math.abs(v[i]-anchor.x)>.8||Math.abs(v[i+1]-anchor.y)>.7)continue;
+      // The tip and shaft share the shoulder. Their grain meets there,
+      // while the polished cut returns more light than the shaft.
+      if(Math.abs(v[i+4]-.315)>1e-5)continue;
+      const key=v.slice(i,i+4).join();
+      if(!shoulders.has(key))shoulders.set(key,new Set());
+      shoulders.get(key).add(v[i+5]);
+    }
+    // Seven shards with six facets and two texture edges per facet.
+    assert.equal(shoulders.size,7*6*2);
+    for(const tones of shoulders.values()){
+      assert.equal(tones.size,2);
+      assert(Math.max(...tones)>1.5*Math.min(...tones));
+    }
+  }
+});
