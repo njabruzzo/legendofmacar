@@ -2294,7 +2294,7 @@ dialog.speech{width:min(570px,94vw)}
 /* Between the small phone and landscape layouts, keep the first awakening
    beside the reticle and above the movement hint, clear of Macar's sheet. */
 @media (440px < width < 640px) and (240px <= height < 350px) and
-    ((width < 460px) or (height < 250px) or ((width < 480px) and (height >= 280px))){
+    ((width < 460px) or (height < 250px) or ((width < 540px) and (height >= 280px))){
   #game.first-kin.touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(.talent)):is(:has(#prompt:empty),:not(:has(#hint .directions))){
     --start:max(10px,env(safe-area-inset-left));
     --end:max(10px,env(safe-area-inset-right));
@@ -2303,6 +2303,10 @@ dialog.speech{width:min(570px,94vw)}
     #place{grid-row:1;margin-block:2px 4px;max-width:120px}
     #place small{display:block;text-transform:none;font-size:8px;line-height:1;letter-spacing:0;white-space:nowrap}
     #place h1{font-size:11px;line-height:1;margin-top:0;letter-spacing:0}
+    @media (width >= 480px) and (height >= 280px){
+      #place h1{font-size:13px}
+      #place small{letter-spacing:-.04em;word-spacing:-.11em}
+    }
     .crest,.captain strong,#compass .tick{display:none}
     #compass{left:calc(var(--start) + 128px);right:calc(var(--end) + 150px);width:auto;transform:none}
     #compass b{top:24px}
@@ -2337,7 +2341,7 @@ dialog.speech{width:min(570px,94vw)}
     &:has(#prompt > .awaken:only-child){
       #prompt{
         left:calc(50% + 18px);right:max(14px,env(safe-area-inset-right) + 8px);
-        width:auto;transform:none;--search-gap:46px
+        width:auto;transform:none;bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px)
       }
       #prompt > .awaken{
         min-height:44px;max-width:100%;padding:0 4px;font-size:12px;

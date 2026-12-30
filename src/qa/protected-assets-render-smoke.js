@@ -523,7 +523,7 @@ async function checkOpeningMaul(p){
         }finally{style.webkitTextSizeAdjust=previous;}
       });
       // A tap on Macar must never spend the first awakening.
-      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280]]){
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349]]){
         await p.setViewport({...original,width,height,deviceScaleFactor:1});
         await p.evaluate(async()=>{
           const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
