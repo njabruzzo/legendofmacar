@@ -109,15 +109,25 @@ test('A retreat leaves both hook warnings above compact controls through melee r
 test('Tracking the retreating bite keeps the crest down without moving the feet',()=>{
   const m={key:'spiderQueen',size:3.4,x:0,y:-2.52,attack:'Pounce',duration:.52,
     strikeDistance:2.52,outcome:'block',hits:1,recovery:.46};
-  function sample(hookPitch,lookPitch){
+  function sample(hookPitch,lookPitch,time=.52){
     const actor={...m};
-    const batch=MacarCreatures.draw(actor,.015,.52,false,Math.PI,3,Math.PI,hookPitch,lookPitch);
+    const batch=MacarCreatures.draw(actor,.015,time,false,Math.PI,3,Math.PI,hookPitch,lookPitch);
     return {eyes:actor.muzzle.z,hook:batch.fangs[0].z,data:batch.data.slice()};
   }
   const normal=sample(0,0),level=sample(1.03,0),tracked=sample(1.03,-.09);
   assert(level.eyes>tracked.eyes);
   assert.equal(tracked.eyes,normal.eyes);
   assert(tracked.hook>normal.hook);
-  for(let i=2;i<normal.data.length;i+=8)
-    if(normal.data[i]<.115)assert.equal(level.data[i],normal.data[i]);
+  // The Queen is airborne at impact. Check the feet after landing,
+  // while the retreat lift is still active.
+  m.recovery=.20;
+  const landed=sample(0,0,.78),braced=sample(1.03,0,.78);
+  assert(braced.eyes>landed.eyes);
+  let feet=0;
+  for(let i=0;i<landed.data.length;i+=8){
+    if(landed.data[i+2]>=.115)continue;
+    feet++;
+    for(let axis=0;axis<3;axis++)assert.equal(braced.data[i+axis],landed.data[i+axis]);
+  }
+  assert(feet>0,'expected grounded foot vertices');
 });
