@@ -114,12 +114,20 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     {placement:[40.75,-28.875,398.5],budget:[0,0,0,0,0,0,0,0,1550]}
   ];
   const targets=[0,16,32].flatMap(dy=>[-24,0,24].map(dx=>[240+dx,135+dy]));
-  const samples=views.map(({placement:[ox,oy,w]})=>targets.map(([x,y])=>{
+  const targetSamples=step=>views.map(({placement:[ox,oy,w]})=>targets.map(([x,y])=>{
     const points=[];
-    for(let dx=-16;dx<=16;dx+=4)for(let dy=-16;dy<=16;dy+=4)
+    for(let dx=-16;dx<=16;dx+=step)for(let dy=-16;dy<=16;dy+=step)
       if(dx*dx+dy*dy<=256)points.push([(x+dx-ox)*1280/w,(y+dy-oy)*1280/w]);
     return points;
   }));
+  const projectedPolygons=arms=>arms.flatMap(({target,arm},i)=>{
+    const upper=upperArmMesh(arm.elbow,i===0,false),lower=forearmMesh(target,arm.elbow,false);
+    const end=arm.length*.64,c=Math.cos(arm.angle),s=Math.sin(arm.angle);
+    const plate=[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]]
+      .map(([x,y])=>[target.x+x*c-y*s,target.y+x*s+y*c]);
+    return [plate,...(upper.outline??limbOutline(upper.faces)),...(lower.outline??limbOutline(lower.faces))];
+  });
+  const samples=targetSamples(4);
   const counts=views.map(()=>Array(9).fill(0));
   const peaks=views.map(()=>Array(9).fill(0));
   for(let ms=0;ms<=570;ms+=5){
@@ -127,13 +135,7 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     const projection=swingProjection(rig);
     assert.equal(projection.scale,1,'No quiet weapon sweep added');
     const arms=swingArms(rig,projection);
-    const polygons=arms.flatMap(({target,arm},i)=>{
-      const upper=upperArmMesh(arm.elbow,i===0,false),lower=forearmMesh(target,arm.elbow,false);
-      const end=arm.length*.64,c=Math.cos(arm.angle),s=Math.sin(arm.angle);
-      const plate=[[-35,32],[35,32],[56,end],[0,end+17],[-56,end]]
-        .map(([x,y])=>[target.x+x*c-y*s,target.y+x*s+y*c]);
-      return [plate,...(upper.outline??limbOutline(upper.faces)),...(lower.outline??limbOutline(lower.faces))];
-    });
+    const polygons=projectedPolygons(arms);
     for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
       const covered=samples[v][i].filter(([x,y])=>polygons.some(p=>contains(x,y,p))).length;
       counts[v][i]+=covered;
@@ -146,4 +148,29 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     assert(peaks[v][i]<=peakBudget[v][i],'Quiet projected peak view '+v+' target '+i+': '+peaks[v][i]);
   }
   console.log('Quiet projected sleeve and plate totals '+counts.map(row=>row.join('/')).join('; '));
+  // Normal-motion leading elbow tuck: keep both measured views clear
+  // during steady and steering attacks. Coarse samples are not pixels;
+  // retain the independent fixed-reference raster gate unchanged.
+  const normalSamples=targetSamples(8);
+  const totalBudget=[0,0,0,0,0,36,22,85,185,0,0,13,10,39,146,91,249,338,
+    0,0,0,0,0,30,19,81,176,0,0,12,7,37,142,82,244,332];
+  const peakBudgetNormal=[0,0,0,0,0,2,3,4,9,0,0,2,2,3,8,8,9,13,
+    0,0,0,0,0,2,3,4,9,0,0,2,1,3,8,7,10,13];
+  const totals=Array(36).fill(0),maximum=totals.slice();
+  for(const steering of [false,true])for(let ms=0;ms<=570;ms+=10){
+    const rig=pose({remaining:Math.max(0,timing.duration-ms/1000),time:ms/1000,
+      ...(steering?{walk:Math.sin(.012*ms),sway:Math.cos(.012*ms)}:{})});
+    const polygons=projectedPolygons(swingArms(rig,swingProjection(rig)));
+    for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
+      const j=(steering?18:0)+v*9+i;
+      const covered=normalSamples[v][i].filter(([x,y])=>polygons.some(p=>contains(x,y,p))).length;
+      totals[j]+=covered;maximum[j]=Math.max(maximum[j],covered);
+    }
+  }
+  for(let j=0;j<totals.length;j++){
+    assert(totals[j]<=totalBudget[j],'Normal projected sleeve total '+j+': '+totals[j]);
+    assert(maximum[j]<=peakBudgetNormal[j],'Normal projected sleeve peak '+j+': '+maximum[j]);
+  }
+  console.log('Normal projected sleeve and plate total: '+totals.reduce((a,b)=>a+b,0));
+
 }
