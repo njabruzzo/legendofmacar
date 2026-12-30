@@ -929,6 +929,30 @@ async function checkPausedAwakening(base,browser){
     await p.waitForSelector('#game.touch:not(.behind) #prompt .awaken',{visible:true,timeout:60000});
     await p.evaluate(()=>{
       document.documentElement.style.webkitTextSizeAdjust='150%';
+      // Exercise an unspent level before the default recruitment. At
+      // (176,119) Awaken used to take a tap meant for Train Macar.
+      const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+      proto.nearby=function(...args){
+        proto.nearby=nearby;
+        this.s.lv++;
+        window.restoreLevel=()=>{this.s.lv--;};
+        return nearby.apply(this,args);
+      };
+    });
+    await p.waitForSelector('#quest .talent',{visible:true,timeout:10000});
+    await p.$eval('#quest .talent',button=>{
+      const r=button.getBoundingClientRect();
+      for(const y of [r.top+1,r.top+r.height/2,r.bottom-1]){
+        for(let x=r.left+1;x<r.right;x+=4){
+          if(!button.contains(document.elementFromPoint(x,y)))
+            throw Error('Train Macar tap intercepted at '+x+','+y);
+        }
+      }
+      window.restoreLevel();
+      delete window.restoreLevel;
+    });
+    await p.waitForSelector('#quest .talent',{hidden:true,timeout:5000});
+    await p.evaluate(()=>{
       const quest=document.querySelector('#quest');
       const watch=new MutationObserver(()=>{
         if(!document.querySelector('#hint').textContent.includes('spirit rises'))return;

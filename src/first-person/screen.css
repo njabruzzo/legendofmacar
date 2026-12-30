@@ -2348,22 +2348,27 @@ dialog.speech{width:min(570px,94vw)}
     }
     .directions span{right:1px;width:14px}
     .directions svg{width:14px;height:14px}
-    &:has(#prompt > .awaken:only-child){
-      #prompt{
-        left:calc(50% + 18px);right:auto;width:92px;transform:none;
-        bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px);
-        @media (height >= 280px){width:98px}
-      }
-      #prompt > .awaken{
-        min-height:44px;max-width:100%;padding:0 4px;font-size:12px;
-        letter-spacing:0;line-height:1.05;text-wrap:balance
-      }
-      .awaken::before,.awaken::after{display:none}
-      #hint{
-        left:max(16vw + 42px,env(safe-area-inset-left) + 78px);right:max(8px,env(safe-area-inset-right));
-        width:auto;transform:none;white-space:normal;font-size:10px;letter-spacing:0;word-spacing:normal;
-        bottom:calc(var(--action-bottom) + var(--tile) + 24px)
-      }
+  }
+  /* A saved talent adds a Train button. Keep Awaken off its hit area
+     without changing the training layout or moving the party. */
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(#hint .directions)):has(#prompt > .awaken:only-child){
+    #prompt{
+      left:calc(50% + 18px);right:auto;width:92px;transform:none;
+      bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px);
+      @media (height >= 280px){width:98px}
+    }
+    #prompt > .awaken{
+      min-height:44px;max-width:100%;padding:0 4px;font-size:12px;
+      letter-spacing:0;line-height:1.05;text-wrap:balance
+    }
+    .awaken::before,.awaken::after{display:none}
+    #hint{
+      left:max(16vw + 42px,env(safe-area-inset-left) + 78px);right:max(8px,env(safe-area-inset-right));
+      width:auto;transform:none;white-space:normal;font-size:10px;letter-spacing:0;word-spacing:normal;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px)
+    }
+    @media (width >= 480px) and (height >= 280px){
+      &:has(.talent) #prompt{width:146px}
     }
   }
 }
