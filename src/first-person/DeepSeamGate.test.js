@@ -51,9 +51,23 @@ for(const deferred of [false,true])test('Deep Seam ramp and Cave-In side passage
   }
   checkTone(edge(batches,game.world.areas[1],undefined,.415),
     [.284,.341,.448],'Next room');
+  const cave=game.world.areas[room.exits[0]];
+  // Reflected light peaks halfway up the ramp and falls away toward
+  // the torchlit edges and both thresholds.
+  const near=room.y-room.size,far=cave.y+cave.size;
+  const slope=(t,offset=0)=>sample(batches,room.ix,cave.ix,room.x+offset,
+    near+(far-near)*t,room.z+(cave.z-room.z)*t);
+  checkTone(slope(.5),[1.215,1.198,1.297],'Cool ramp centre');
+  checkTone(slope(1/6),[1.049,1.043,1.161],'Lower ramp');
+  checkTone(slope(5/6),[1.020,1.030,1.158],'Upper ramp');
+  checkTone(slope(1),[.838,.848,.990],'Cave-In threshold');
+  for(const side of [-1,1]){
+    const x=side*MacarWorld.gap;
+    checkTone(slope(.5,x/2),side<0?[1.182,1.138,1.227]:[1.224,1.157,1.231],'Ramp flank');
+    checkTone(slope(.5,x),side<0?[1.076,.956,1.016]:[1.135,.982,1.022],'Torchlit edge');
+  }
   // The raised room has no centre vertex. Compare each doorway to the
   // interpolated passage edge. The west corridor belongs to the next room.
-  const cave=game.world.areas[room.exits[0]];
   for(const [door,dx,dy,owner,other,walls] of [
     ['south',0,1,room.ix,cave.ix,[[.286,.315,.404],[.459,.400,.434]]],
     ['east',1,0,cave.ix,cave.exits[1],[[.254,.301,.401],[.388,.505,.654]]],

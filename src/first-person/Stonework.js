@@ -746,6 +746,7 @@
       }
       const local=zones.get(key),v=batch.data;
       const entrance=firstFloor&&a.ix===0&&!b;
+      const firstRamp=firstFloor&&a.ix===0&&b&&b.ix===a.exits[0]&&batch.key==='flag';
       const landing=firstFloor&&a.ix===areas[0].exits[0]&&!b;
       for(let i=0;i<v.length;i+=8){
         const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
@@ -778,6 +779,14 @@
         const corner=b?0:Math.max(0,1-Math.abs(edge-a.size)*.71);
         let occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
         let sky=b?passageSky:Math.max(0,1-edge/a.size)*.42;
+        // Cool reflected light down the centre of the first ramp. Fade
+        // to the existing sill values at both ends and keep the torch edges warm.
+        if(firstRamp){
+          const t=(a.y-y-a.size)/(stride-a.size-b.size);
+          const centre=Math.max(0,1-((x-a.x)/gap)**2);
+          // Float32 mesh coordinates can round just beyond the end tiles.
+          if(t>1e-5&&t<1-1e-5&&centre>1e-5)sky+=.34*4*t*(1-t)*centre;
+        }
         // Continue the passage light through the first ramp and both
         // side doors of the Cave-In. Keep the northern oak bridge shaded.
         if((entrance||landing)&&batch.key==='flag'&&Math.abs(h)<1e-5&&corner){
