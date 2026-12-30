@@ -1023,8 +1023,8 @@
   }
   // Excavate the soil around a fixed coffer. The centre drops with each
   // pass while loosened earth collects at the rim, above the intact floor.
-  function digSite(a,quad,model){
-    const stage=Math.min(2,a.stage),level=[.46,.275,.06][stage];
+  function digSite(a,shadedQuad,model){
+    const stage=Math.min(2,a.stage),level=[.46,.31,.06][stage];
     const centre=[a.x,a.y,a.z+level],segments=15;
     const rings=[];
     for(let i=0;i<segments;i++){
@@ -1037,13 +1037,22 @@
         model(i%2?'Rock1':'Rock4',{x:a.x+r*dx,y:a.y+r*dy},a.z,.132+.053*rough,theta);
       }
     }
-    for(let i=0;i<segments;i++){
-      const [u,v,w]=rings[i],[x,y,z]=rings[(i+1)%segments];
+    // Project a single soil texture over the mound. The freshly turned
+    // rim catches the light while the exposed bed and outer toe stay dark.
+    function soil([x,y,z],light){
+      return [x,y,z,1.55*(x-a.x),1.55*(a.y-y),1.68*light,.97*light,.53*light];
+    }
+    const bed=soil(centre,[1,.85,.48][stage]);
+    const earth=rings.map(([u,v,w],i)=>{
       if(i%4===1)model('Rock4',{x:v[0],y:v[1]},v[2]-.08,.17+.035*Math.sin(i),i);
-      const k=.98+.19*Math.cos(i*3.7);
-      quad('basalt',centre,u,x,centre,[1.58*k,.89*k,.43*k],.31,.29);
-      quad('basalt',u,v,y,x,[1.93*k,1.08*k,.55*k],.38,.44);
-      quad('basalt',v,w,z,y,[1.36*k,.73*k,.4*k],.39,.41);
+      const k=1+.14*Math.cos(i*3.7);
+      return [soil(u,k*(1-.13*stage)),soil(v,1.08*k),soil(w,.42*k)];
+    });
+    for(let i=0;i<segments;i++){
+      const [u,v,w]=earth[i],[x,y,z]=earth[(i+1)%segments];
+      shadedQuad('basalt',bed,u,x,bed);
+      shadedQuad('basalt',u,v,y,x);
+      shadedQuad('basalt',v,w,z,y);
     }
     if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
   }
@@ -1663,7 +1672,7 @@
         }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
-        digSite(a,quad,model);
+        digSite(a,shadedQuad,model);
         if(a.act==='dug')continue;
         const glint=(a.stage ? .28:.78)+.16*Math.sin(t*3.2);
         card('glare',a,a.z+.26,.52,.66,glint);
