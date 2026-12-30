@@ -1,0 +1,39 @@
+# First Great Fight diagnostics
+
+Run these opt-in tools from the repository root. Record the commit beside every output. No balance result is a release threshold.
+
+## Compare like openings
+
+```sh
+node tools/fgf/replay.cjs > room.json
+node tools/fgf/replay.cjs --solo > solo.json
+```
+
+The room run preserves the Chapel of Teeth encounter. The solo run filters the other Chapel inhabitant from the active mob list after expedition creation. Use solo to isolate the first fanged skeleton and room to check interference. Both stop at target death, player death or six seconds. A target kill need not clear the room.
+
+Each adjacent pair starts in the same pose, with the same random stream and timestep. Held requests a strike every tick. Timed guards during the last 150 ms of the target windup and holds Strike after the first parry. This policy has exact timer access. It cannot measure what a person can see or react to.
+
+Each run repeats and must reproduce its trace. Fixed rolls probe boundaries. The three seeded streams can consume different numbers of draws after the policies diverge. Compare each seed separately. Multiple timestep samples of one seed are correlated.
+
+Times are milliseconds at tick boundaries. Wind and recovery durations are seconds. Incoming events identify the actor by initial mob index and whether it is the pinned foe. Strike end reports the swing effect, including possible misses. Guard events track changes in the target flag across ticks. A guard at tick start can expire before contact. Feedback is the last message at tick end. Use HP changes for effective damage capped at remaining health. Stamina minima are sampled after ticks. Kills and XP are expedition deltas.
+
+## Inspect the skeleton
+
+```sh
+node tools/fgf/rig.cjs /tmp/fgf-poses > poses.jsonl
+```
+
+The probe follows a real hit, nonfatal response and kill with a fixed 0.75 roll at 50 Hz. When present, the optional guard column samples the first quiet guard frame. Deflect requires the target guard flag and the current “Skeleton guards” response at the end of a targeted swing. A wording change can remove this sample. It projects the procedural Hybrid fighter quads from three angles for full and simplified meshes. Each PNG shows depth-tested colors without textures, perspective or arena lighting. The floor guide marks world ground. The JSON reports local XYZ in metres, blade reach timing, and horizontal motion of low vertices during the stationary interval. Check vertical clearance separately. The side view recenters for the fall. Painted uses a separate path.
+
+## Compare controls
+
+Use Node 22 or newer, Chromium and puppeteer-core 24.15.0 available to Node. Keep the build outside the tracked edition.
+
+```sh
+node tools/build-first-person.js /tmp/fgf.html
+CHROME_PATH="$(command -v chromium)" node tools/fgf/touch.cjs /tmp/fgf.html
+```
+
+The offline browser probe stages the south opening in the original room with fixed 0.30 and 0.60 rolls. It compares trusted keyboard and emulated touch events in separate contexts at 20 ms per frame. A down event can start a swing before the next frame. Direct simulation polls held input at the end of a tick. Check the reported timing difference separately from keyboard versus touch parity.
+
+Collect blind challenge, fairness, enjoyment and voluntary replay separately. These scripts do not measure human preference, physical device performance or release readiness.
