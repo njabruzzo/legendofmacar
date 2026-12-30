@@ -191,8 +191,8 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     }
     for(let v=0;v<views.length;v++)for(let i=0;i<targets.length;i++){
       const lowerRight=v===1&&i===8;
-      assert(totals[v][i]<=(lowerRight?(neutral?116:212):0),'Full quiet silhouette '+neutral+' view '+v+' target '+i+': '+totals[v][i]);
-      assert(peaks[v][i]<=(lowerRight?(neutral?2:5):0),'Full quiet peak '+neutral+' view '+v+' target '+i+': '+peaks[v][i]);
+      assert(totals[v][i]<=(lowerRight?(neutral?0:50):0),'Full quiet silhouette '+neutral+' view '+v+' target '+i+': '+totals[v][i]);
+      assert(peaks[v][i]<=(lowerRight?(neutral?0:5):0),'Full quiet peak '+neutral+' view '+v+' target '+i+': '+peaks[v][i]);
     }
     console.log('Full quiet silhouette '+(neutral?'neutral':'moving')+': '+totals.map(r=>r.join('/')).join('; '));
   }
