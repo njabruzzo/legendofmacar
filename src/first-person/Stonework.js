@@ -252,10 +252,20 @@
     function panel(tex,p,q,z,t,tone=1,u=1,v=1,offset=0){
       quad(tex,point(p,z),point(q,z),point(q,t),point(p,t),tone,u,v,offset);
     }
-    function slab(tex,x,y,z,r,s,h,tone=1,stretch=false){
+    function slab(tex,x,y,z,r,s,h,tone=1,stretch=false,forged=false){
       const a={x:x-r,y:y-s},b={x:x+r,y:y-s},c={x:x+r,y:y+s},d={x:x-r,y:y+s};
       const u=stretch?1:r*.8,v=stretch?1:h*.4,w=stretch?1:s*.8;
-      panel(tex,a,b,z,z+h,tone*.82,u,v);
+      if(forged){
+        // Catch light on the worn upper edge and shade the lower return.
+        // Split the painted face in place so the inlay stays continuous.
+        const rim=h/16;
+        function band(lo,hi,shade,base,span){
+          quad(tex,point(a,lo),point(b,lo),point(b,hi),point(a,hi),tone*shade,u,span,0,base);
+        }
+        band(z,z+rim,.46,15/16,1/16);
+        band(z+rim,z+h-rim,.82,1/16,14/16);
+        band(z+h-rim,z+h,1.45,0,1/16);
+      }else panel(tex,a,b,z,z+h,tone*.82,u,v);
       panel(tex,b,c,z,z+h,tone*.69,w,v);
       panel(tex,c,d,z,z+h,tone,u,v);
       panel(tex,d,a,z,z+h,tone*.88,w,v);
@@ -273,7 +283,11 @@
       for(const side of [-1,1]){
         const x=width*side;
         slab('oak',a.x+x,wall+.09,z,.17,.21,height,1.22);
-        for(const h of [.28,1.04,2.94,3.47])slab('iron',a.x+x,wall+.08,z+h,.19,.24,.16,1.24,true);
+        for(const h of [.28,1.04,2.94,3.47]){
+          // Keep the upper left collar five millimetres clear of the broken lintel.
+          const depth=side===-1&&h===3.47?.075:.08;
+          slab('iron',a.x+x,wall+depth,z+h,.19,.24,.16,1.24,true,true);
+        }
       }
       // Fractured timber seen end-on at the break, with a lighter splintered edge.
       function beam(x,y,u,v,d,r,bracing=false){
