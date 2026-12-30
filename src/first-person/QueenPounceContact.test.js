@@ -44,3 +44,80 @@ test('Queen Pounce '+outcome+' at '+distance+'m stays between the hooks',()=>{
   m.hits++;
   assert.equal(frame(false,true).cards[0].z,m.size*.53,'Painted fallback ignores stale muzzle');
 });
+
+test('Compact Queen bite raises both rigid hooks and keeps contact between them',()=>{
+  const {draw}=MacarCreatures,d=2.2,cache=new WeakMap();
+  const m={key:'spiderQueen',size:3.4,x:0,y:-d,attack:'Pounce',duration:.52,
+    strikeDistance:d,outcome:'block',hits:1,recovery:.46};
+  const base=draw({...m,key:'spider'},0,0,false,0).data.length;
+  function pose(pitch,quiet=false){
+    const batch=draw(m,.015,.1,quiet,Math.PI,d,Math.PI,pitch);
+    return {data:batch.data.slice(),face:{...m.muzzle},sockets:batch.fangs.map(p=>({...p}))};
+  }
+  const old=pose(0),raised=pose(1.03);
+  assert.deepEqual(raised.face,old.face);
+  assert.equal(raised.sockets.length,2);
+  for(const side of [0,1]){
+    const i=base+side*(old.data.length-base)/2,j=i+13*8; // QueenBite root and hook tip
+    const length=v=>Math.hypot(v[i]-v[j],v[i+1]-v[j+1],v[i+2]-v[j+2]);
+    // The 480×270 action bar starts at y=184 with 150% text and a 34px bottom inset.
+    // Each ivory hook has twenty triangles before the lenses and crest.
+    for(let k=i;k<i+60*8;k+=8){
+      const screenY=135+223.2*(raised.data[k+2]-1.46)/raised.data[k+1];
+      assert(screenY<180,'ivory clears the action bar');
+    }
+    assert(raised.data[j+2]>old.data[j+2],'tip rises');
+    assert(raised.sockets[side].z>old.sockets[side].z,'warning socket rises');
+    assert(Math.abs(length(raised.data)-length(old.data))<.003,'no stretching');
+  }
+  function contact(){
+    const batch=draw(m,.015,.1,false,Math.PI,d,Math.PI,1.03),cards=[];
+    recover(m,batch,cache,false,(key,at)=>cards.push({...at}));
+    assert.equal(cards.length,1);
+    return cards[0];
+  }
+  const first=contact(),[a,b]=raised.sockets;
+  for(const [axis,eye] of [['x',0],['y',0],['z',1.46]])
+    assert(Math.abs(first[axis]-((a[axis]+b[axis])*.5*.925+eye*.075))<1e-6);
+  m.recovery=.36;
+  assert.deepEqual(contact(),first,'contact stays planted through recoil');
+  assert.deepEqual(pose(1.03,true),pose(0,true));
+  m.casting=true;
+  assert.deepEqual(pose(1.03),pose(0));
+  m.casting=false;m.fallenAt=0;
+  assert.deepEqual(pose(1.03),pose(0));
+});
+
+test('A retreat leaves both hook warnings above compact controls through melee reach',()=>{
+  const m={key:'spiderQueen',size:3.4,x:0,y:-2.52,attack:'Pounce',duration:.52,
+    strikeDistance:2.52,outcome:'hit',hits:1,recovery:.46};
+  for(const d of [2.52,2.9,3.019]){
+    const {fangs,data}=MacarCreatures.draw(m,.015,.52,false,Math.PI,d,Math.PI,1.03);
+    // Include the upward camera kick on a hit.
+    const screenY=(y,z)=>135-223.2*Math.tan(Math.atan((z-1.46)/(d+m.y-y))-.34*.062);
+    for(const fang of fangs)
+      assert(screenY(fang.y,fang.z)<184,'socket above enlarged actions at '+d+' m');
+    const base=MacarCreatures.draw({...m,key:'spider'},.015,.52,false,Math.PI,d).data.length;
+    for(const side of [0,1]){
+      const start=base+side*(data.length-base)/2;
+      for(let i=start;i<start+60*8;i+=8)
+        assert(screenY(data[i+1],data[i+2])<184,'ivory above enlarged actions at '+d+' m');
+    }
+  }
+});
+
+test('Tracking the retreating bite keeps the crest down without moving the feet',()=>{
+  const m={key:'spiderQueen',size:3.4,x:0,y:-2.52,attack:'Pounce',duration:.52,
+    strikeDistance:2.52,outcome:'block',hits:1,recovery:.46};
+  function sample(hookPitch,lookPitch){
+    const actor={...m};
+    const batch=MacarCreatures.draw(actor,.015,.52,false,Math.PI,3,Math.PI,hookPitch,lookPitch);
+    return {eyes:actor.muzzle.z,hook:batch.fangs[0].z,data:batch.data.slice()};
+  }
+  const normal=sample(0,0),level=sample(1.03,0),tracked=sample(1.03,-.09);
+  assert(level.eyes>tracked.eyes);
+  assert.equal(tracked.eyes,normal.eyes);
+  assert(tracked.hook>normal.hook);
+  for(let i=2;i<normal.data.length;i+=8)
+    if(normal.data[i]<.115)assert.equal(level.data[i],normal.data[i]);
+});

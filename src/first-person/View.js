@@ -1971,7 +1971,9 @@
       // Legacy remains may lack a usable key. Keep the ordinary art fallback.
       if(style==='Painted'||typeof m.key!=='string'||!Object.hasOwn(root.MacarCreatures.clips,m.key))return false;
       const bearing=Math.atan2(p.x-m.x,m.y-p.y);
-      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing);
+      const hookPitch=m.key==='spiderQueen'&&m.attack==='Pounce'&&!quiet&&!g.behindMacar&&w>=460&&w<640&&h>=270&&h<350&&
+        $('game').classList?.contains?.('touch') ? 1.03 : 0;
+      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing,hookPitch,p.pitch);
       animalBatches.push(batch);
       return batch;
     }

@@ -220,7 +220,8 @@
     bone.set(spider.bone);weight.set(spider.weight);
     for(let i=spider.bone.length;i<bone.length;i+=4){bone[i]=head;weight[i]=255;}
     const hooks=new Uint8Array(xyz.length/3);
-    for(const i of fang)hooks[i]=1;
+    // Distinguish the original mandibles from the ivory hooks added above.
+    for(const i of fang)hooks[i]=3*i<spider.xyz.length?1:2;
     const model={...spider,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
       tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,hingeX:.065/scale,hingeZ:.337/scale};
     // Pigment the existing lenses so the pupils never detach as the head
@@ -262,10 +263,10 @@
   // Straighten the forelegs and raise the thorax as the queen closes.
   // The head and both hooks rise as a rigid unit. Lower leg weights taper
   // down to zero at the feet, keeping the stance planted.
-  function queenPose(M,sz,jump,distance,blend){
+  function queenPose(M,sz,jump,distance,blend,rise){
     const head=26*12;
     const eyes=(M[head+7]+(.45*M[head+6]-.24*M[head+5])/51)*sz+jump;
-    const lift=blend*.57*smooth((1.56-eyes)/.74)*smooth((4-distance)/1.9)/sz;
+    const lift=(blend*.57*smooth((1.56-eyes)/.74)*smooth((4-distance)/1.9)+rise)/sz;
     for(let i=0;i<24;i+=3){
       M[i*12+7]+=lift*.82;
       M[(i+1)*12+7]+=lift*.38;
@@ -276,7 +277,7 @@
     return blend*1.60*smooth((2.84-distance)/2.42);
   }
   let warg,queen;
-  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw){
+  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw,hookPitch=0,lookPitch=0){
     const spec=clips[m.key];
     if(!spec)return;
     const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
@@ -335,13 +336,21 @@
     const strikeDistance=Number.isFinite(m.strikeDistance)&&m.strikeDistance>=0?m.strikeDistance:2.1;
     const room=strikeDistance-reach-(wolf?.55:.38);
     const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
-    // Give the viewer room to read the hooks. Pull back along the line
-    // of sight, independent of the locked pounce direction. Ease the
-    // rendered stance back to the true floor position during the fall.
+    // On compact screens curl the hooks above the action bar. A Pounce
+    // committed at 2.52 m can still hit a retreating player at 3.02 m.
+    // Ease back to the normal rig with the head brace at 4 m.
+    const bite=hookPitch&&model.hooks&&leap&&m.attack==='Pounce'?smooth((4-distance)/.98):0;
+    const curl=hookPitch*bite*smooth(wind?(wind-.43)/.41:recovery/.72);
+    // Pull back along the line of sight, independent of the locked pounce
+    // direction. Ease the stance back to the true position during the fall.
     let origin=m;
     if(model.hooks){
       const blend=key==='Death'?1-smooth((u-.34)/.66):1;
-      const brace=distance<4&&blend ? queenPose(M,sz,jump,distance,blend) : 0;
+      // Let the Queen reach up as a retreating player leaves her close
+      // stance. At point-blank range her crest already fills the frame.
+      // Looking down already brings the bite above the controls.
+      const rise=.17*curl*smooth((distance-2.35)/.6)*smooth(1+lookPitch/.09);
+      const brace=distance<4&&blend ? queenPose(M,sz,jump,distance,blend,rise) : 0;
       origin=buf.batch.stance??={};
       origin.x=m.x-Math.sin(viewYaw)*brace;
       origin.y=m.y+Math.cos(viewYaw)*brace;
@@ -354,13 +363,30 @@
     }
     // Open on the crouch, snap shut into contact, stay shut on recoil.
     const gape=model.jaw||model.hooks ? .69*smooth(wind/.55)*smooth((1-wind)/.24):0;
+    const turn=curl&&curl*(1+.085*smooth((1.3-distance)/.7));
+    const curlSin=turn&&Math.sin(turn),curlCos=turn&&Math.cos(turn);
+    // The mandibles share edges with the face, so open them less as
+    // they tuck under the chin. Keep the outer blades at full gape.
+    const innerGape=gape*(1-.4*Math.min(1,3*bite)),tuck=-curl*1.087;
+    const innerSin=bite&&Math.sin(innerGape),innerCos=bite&&Math.cos(innerGape);
+    const tuckSin=tuck&&Math.sin(tuck),tuckCos=tuck&&Math.cos(tuck);
     const jawSin=Math.sin(gape),jawCos=Math.cos(gape);
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
       let x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
       if(gape&&model.hooks?.[i/3]){
         const side=Math.sign(x),dx=Math.abs(x)-model.hingeX,dz=z0-model.hingeZ;
-        x=side*(model.hingeX+dx*jawCos-dz*jawSin);
-        z0=model.hingeZ+dx*jawSin+dz*jawCos;
+        const inner=bite&&model.hooks[i/3]===1;
+        const sine=inner?innerSin:jawSin,cosine=inner?innerCos:jawCos;
+        x=side*(model.hingeX+dx*cosine-dz*sine);
+        z0=model.hingeZ+dx*sine+dz*cosine;
+      }
+      if(curl&&model.hooks[i/3]){
+        const inner=model.hooks[i/3]===1;
+        const pivot=(inner ? .39 : .26)/51,axis=(inner ? .339 : .265)/51;
+        const sine=inner?tuckSin:curlSin,cosine=inner?tuckCos:curlCos;
+        const f=-y-pivot,h=z0-axis;
+        y=-(pivot+f*cosine-h*sine);
+        z0=axis+f*sine+h*cosine;
       }
       if(gape&&model.jaw?.[i/3]){
         const dy=y-model.hingeY,dz=z0-model.hingeZ;
