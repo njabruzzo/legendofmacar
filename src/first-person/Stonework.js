@@ -561,13 +561,17 @@
           return;
         }
         for(let i=0;i<6;i++){
-          if(g.s.n===1&&a.ix===0){
-            // Mirror about the north-south axis. Sample a narrow strip of
-            // metal continuously across each shaft and its polished tip.
+          if(g.s.n===1&&(a.ix===0||a.ix===1)){
+            // Mirror the lit faces across the hall. Keep the entrance cut,
+            // but fold the grain back on alternate Cave-In facets so the
+            // edges meet. Scale the strip to avoid the metal trim at its base.
+            const caveIn=a.ix===1,reverse=caveIn&&i%2===1;
             const face=seamFaces[x<a.x?i:(8-i)%6];
             const tip=[face[0]*2.1,face[1]*1.26,face[2]*1.22];
-            quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),face,.06,.105,.19,.315);
-            quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tip,.06,.045,.19,.27);
+            const u=reverse?.25:.19,width=reverse?-.06:.06;
+            const length=caveIn?h*.074:.15,shoulder=.27+.3*length;
+            quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),face,width,.7*length,u,shoulder);
+            quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tip,width,.3*length,u,.27);
             continue;
           }
           const b=.77+.26*Math.cos(i);
