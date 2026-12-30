@@ -495,7 +495,8 @@
         catch(error){droppedCue(error);}
       }
     }else if(fx.speech?.brother){
-      if(sound&&sound.state!=='closed'&&opts.sound){
+      // A delayed reply must not queue on a frozen clock and play after the dialogue.
+      if(sound?.state==='running'&&opts.sound){
         try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
         catch(error){droppedCue(error);}
       }
