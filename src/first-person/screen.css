@@ -2427,7 +2427,7 @@ dialog.speech{width:min(570px,94vw)}
 /* Keep both blue lights visible. The first choice carries the objective
    while the arrival row is free, leaving training and guides in place. */
 .awaken .kin-brief,.awaken .kin-short{display:none}
-@media (640px <= width <= 844px) and (280px <= height < 350px){
+@media (min-width:640px) and (280px <= height < 350px){
   #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions)){
     --start:var(--hud-left);
     display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
@@ -2445,7 +2445,7 @@ dialog.speech{width:min(570px,94vw)}
     .awaken::before,.awaken::after{display:none}
   }
 }
-@media (540px <= width <= 844px) and (280px <= height < 350px){
+@media (min-width:540px) and (280px <= height < 350px){
   #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions,#notice:not([hidden]))){
     #quest{visibility:hidden;min-height:46px}
     #prompt{

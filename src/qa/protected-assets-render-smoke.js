@@ -531,7 +531,7 @@ async function checkOpeningMaul(p){
           const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
           const use=awaken.getBoundingClientRect(),aim=box('#reticle'),captain=hero.getBoundingClientRect();
           const stick=box('#stick'),actions=box('#actions'),quest=box('#quest');
-          const compact=innerWidth>=540&&innerWidth<=844&&innerHeight>=280&&innerHeight<350&&
+          const compact=innerWidth>=540&&innerHeight>=280&&innerHeight<350&&
             document.querySelector('#game.touch:is(.first-kin,.pinned-kin):not(.battle,.behind) #focus:empty')&&
             !document.querySelector('#quest .talent,#hint .directions,#notice:not([hidden])');
           if(pin){
@@ -594,12 +594,12 @@ async function checkOpeningMaul(p){
         }finally{style.webkitTextSizeAdjust=previous;}
       };
       // A tap on Macar must never spend the first awakening.
-      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349],[640,280],[740,320],[844,280]]){
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349],[640,280],[740,320],[844,280],[845,280],[1024,349]]){
         await p.setViewport({...original,width,height,deviceScaleFactor:1});
         if(width===540&&height===280)
           await p.waitForSelector('#notice[hidden]',{timeout:15000});
         await p.evaluate(checkOpeningTargets,false);
-        if((width===540||width===640||width===844)&&height===280){
+        if((width===540||width===640||width===844||width===845)&&height===280){
           // Check the composited view so a HUD layer cannot hide either light.
           const shot=await p.screenshot({encoding:'base64'});
           await p.evaluate(async png=>{
@@ -634,7 +634,7 @@ async function checkOpeningMaul(p){
         await p.tap(choice);
         await p.waitForFunction(name=>!document.querySelector('#modal[open]')&&
           document.querySelector('#compass').ariaLabel.includes(name),{timeout:5000},room?'The Cave-In,':'Pordum,');
-        for(const [width,height] of [[441,240],[480,280],[540,280],[640,280],[844,280]]){
+        for(const [width,height] of [[441,240],[480,280],[540,280],[640,280],[844,280],[845,280],[1024,349]]){
           await p.setViewport({...original,width,height,deviceScaleFactor:1});
           await p.evaluate(checkOpeningTargets,true);
         }
