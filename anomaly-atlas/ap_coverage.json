@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-29T20:10:26+00:00",
+  "checked_at": "2026-12-30T19:44:27+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-29T20:10:26+00:00",
-      "last_success_at": "2026-12-29T20:10:26+00:00",
+      "checked_at": "2026-12-30T19:44:27+00:00",
+      "last_success_at": "2026-12-30T19:44:27+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -19,8 +19,8 @@
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "cyber": {
-      "status": "ok",
-      "checked_at": "2026-12-29T20:10:26+00:00",
+      "status": "error",
+      "checked_at": "2026-12-30T19:44:27+00:00",
       "last_success_at": "2026-12-29T20:10:26+00:00",
       "search_window": "14 days",
       "items": [
@@ -291,14 +291,31 @@
       ],
       "discovery_source": "Google News RSS AP publisher index",
       "returned_this_check": 3,
-      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
+      "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts.",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-29T20:10:26+00:00",
-      "last_success_at": "2026-12-29T20:10:26+00:00",
+      "checked_at": "2026-12-30T19:44:27+00:00",
+      "last_success_at": "2026-12-30T19:44:27+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-e8165b22f2ea98ddc14c",
+          "category": "natural",
+          "title": "Massive storm inflicts flooding in Bay Area as Southern California braces for heavy rain",
+          "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQTk96S1FSWEFpSUdIOG9OZUNTaUpaNUQwUl9MX0U0UC1FQnhJeWxKQkdfOTJfOHpSRjdaLTFpaXlia2dpMzQ4eUJrdjBUcGxtZHhQNWVCbEZVdW5BVEV6X1VxTHo4WEdiZFhLNmY4bjN0N09XNjFHZ19DSnFBUjUtVXdlSHJsX2NwVV83d2F2bFJRclNhMzEycmZkWkNVVDZRVWxfUlVwal80SFZoV25F?oc=5",
+          "indexed_date": "2026-12-30",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-d7a0fae09c3a329d7390",
+          "category": "natural",
+          "title": "New Jersey braces for flooding, power outages as storm sweeps through U.S. East coast",
+          "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPOXRUem5xdzRyTUhRR2huc3dyMW5PZFpYN2VISThtUFoza3VBcFN2Q2JkNFB5VFRSYTI5cjJCRnpyS1lYQmdVSVczTkRQYnk2RGpKTEw0T2dOQjNwVDlvZV9tczFBTnY1cFo3X2RET3p4cWxJWWFzbEpuaEI5RkhsMHBNWkxIWTB0aU4tUk9vaGdFRDJjN1F0cHBhY211M2FEaC1JcUpHYUpXeVNzT2VDQVkwQzE5a3pNeUppN0Q4NGc5Umc0Sk5PSVI1OXM1YzN3TXdFOWgxc3U?oc=5",
+          "indexed_date": "2026-12-28",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-a2506952b0627915c063",
           "category": "natural",
