@@ -11,7 +11,7 @@
     spiderGiant:{model:'Spider',height:.68,contact:10/15,colors:[[.55,.23,.59],[2.7,.73,.18]]},
     phasespider:{model:'Spider',height:.56,contact:10/15,colors:[[.32,.75,.98],[.48,2.1,2.9]]},
     spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.48,.14,.35],[2.5,.97,.18],
-      [.047,.016,.053],[.94,.26,.08],[1.63,1.24,.73],[2.59,2.28,1.76]]},
+      [.047,.016,.053],[.94,.26,.08],[1.63,1.24,.73],[2.59,2.28,1.76],[.31,.083,.21]]},
     spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
     warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5],
       [.13,.028,.034],[.6,.47,.4],[.91,.91,.89],[.53,.47,.4]]},
@@ -190,7 +190,8 @@
       const bend=ring(.085,.181,.427,.026),tip=point(.014,.166,.461,true);
       for(let i=0;i<4;i++){
         const j=(i+1)%4;
-        quad(root[i],root[j],base[j],base[i],i===1?3:2);
+        // Plum on the inner socket keeps the joint visible after the venom glow fades.
+        quad(root[i],root[j],base[j],base[i],i===0?6:i===1?3:2);
         quad(base[i],base[j],bend[j],bend[i],i===1?5:4);
         face(bend[i],bend[j],tip,i===1?5:4);
       }
