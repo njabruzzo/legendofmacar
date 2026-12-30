@@ -190,7 +190,9 @@
     // Fade this bias out as the existing strike tuck takes over.
     const carryTuck=left?(hand.quiet?4.75:1.5*(1-tuck)):0;
     const px=(left?-1:1-.5*guard)*(1-.2*tuck)-(left ? .5*(hand.recoveryBias||0) : 0);
-    const py=.65-.45*across+1.2*tuck+carryTuck;
+    // Lower the leading elbow slightly through the normal attack while
+    // keeping both grips and the quiet/guard poses fixed.
+    const py=.65-.45*across+1.5*tuck+carryTuck;
     const pz=.6+.65*edge+3*tuck+2*carryTuck;
     const alignment=px*ax+py*ay+pz*az;
     const nx=px-alignment*ax,ny=py-alignment*ay,nz=pz-alignment*az;

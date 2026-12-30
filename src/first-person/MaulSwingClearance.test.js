@@ -187,7 +187,9 @@ console.log('Moving silhouette proxy peak '+movingPeak.join('/')+'; cumulative '
     assert(totals[j]<=totalBudget[j],'Normal projected sleeve total '+j+': '+totals[j]);
     assert(maximum[j]<=peakBudgetNormal[j],'Normal projected sleeve peak '+j+': '+maximum[j]);
   }
-  console.log('Normal projected sleeve and plate total: '+totals.reduce((a,b)=>a+b,0));
+  const normalTotal=totals.reduce((a,b)=>a+b,0);
+  assert(normalTotal<=1440,'Normal projected sleeve and plate total: '+normalTotal);
+  console.log('Normal projected sleeve and plate total: '+normalTotal);
 
 
   // Full quiet silhouette (shaft, head, hands and limbs) on the recorded
