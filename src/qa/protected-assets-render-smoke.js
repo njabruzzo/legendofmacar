@@ -523,7 +523,7 @@ async function checkOpeningMaul(p){
         }finally{style.webkitTextSizeAdjust=previous;}
       });
       // A tap on Macar must never spend the first awakening.
-      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349]]){
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349]]){
         await p.setViewport({...original,width,height,deviceScaleFactor:1});
         await p.evaluate(async()=>{
           const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
@@ -538,8 +538,13 @@ async function checkOpeningMaul(p){
             }
             const use=awaken.getBoundingClientRect(),aim=document.querySelector('#reticle').getBoundingClientRect();
             const stick=document.querySelector('#stick').getBoundingClientRect(),actions=document.querySelector('#actions').getBoundingClientRect();
-            if(use.height<44||use.left<=Math.max(aim.right,hero.getBoundingClientRect().right)||stick.right>=actions.left||stick.bottom>innerHeight-34)
+            const captain=hero.getBoundingClientRect();
+            if(use.height<44||use.left<=Math.max(aim.right,captain.right)||captain.bottom>=stick.top||
+                stick.right>=actions.left||stick.bottom>innerHeight-34)
               throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
+            // Leave the upper grip visible during the opening swing.
+            if(innerWidth>=540&&(use.width>98||awaken.scrollWidth>awaken.clientWidth))
+              throw Error('Awaken crowds the maul or clips its label at '+innerWidth+'×'+innerHeight);
           }finally{style.webkitTextSizeAdjust=previous;}
         });
       }
