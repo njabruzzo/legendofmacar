@@ -276,11 +276,16 @@
         for(const h of [.28,1.04,2.94,3.47])slab('iron',a.x+x,wall+.08,z+h,.19,.24,.16,1.24,true);
       }
       // Fractured timber seen end-on at the break, with a lighter splintered edge.
-      function beam(x,y,u,v,d,r){
+      function beam(x,y,u,v,d,r,bracing=false){
         const len=Math.hypot(u-x,v-y),dx=(v-y)*r/len,dy=(x-u)*r/len;
         const edge=t=>[at(x-dx,t,y-dy),at(u-dx,t,v-dy),at(u+dx,t,v+dy),at(x+dx,t,y+dy)];
         const front=edge(d),back=edge(d+.24);
-        quad('oak',...front,1.36,len/2,.32);
+        if(bracing){
+          // Lay the carved strip along the diagonal, keeping the pair of
+          // studs at the centre and the split lintels on their old finish.
+          const strip=2*r*1.5/len;
+          quad('oak',...front,1.36,1.5,strip,.25,.064-strip/2,0,true);
+        }else quad('oak',...front,1.36,len/2,.32);
         for(let i=0;i<4;i++){
           const j=(i+1)%4;
           quad('oak',front[i],front[j],back[j],back[i],i===1?1.65:.74,1,.32);
@@ -297,8 +302,8 @@
       beam(1.6,3.78,.22,3.52,-.15,.18);
       // A returning player may still have the previous world script cached.
       const brace=root.MacarWorld.southBrace;
-      if(brace)beam(brace.left,brace.high,brace.right,brace.low,brace.depth,brace.halfWidth);
-      else beam(-1.29,2.75,.66,.37,-.14,.105);
+      if(brace)beam(brace.left,brace.high,brace.right,brace.low,brace.depth,brace.halfWidth,true);
+      else beam(-1.29,2.75,.66,.37,-.14,.105,true);
       for(let i=0;i<9;i++)stone((i-4)*.48,-.13-.27*Math.sin(i*1.7),-.08,
         .36+.2*(1+Math.cos(i*2.3)),i*2.1);
       for(let i=0;i<22;i++)stone(2.3*Math.sin(i*2.4),-.48-(i%6)*.29,-.018,
