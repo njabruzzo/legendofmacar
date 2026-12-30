@@ -1,0 +1,34 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('./Adventure.test');
+const {Expedition}=require('./Underworld');
+const book=require('../campaign/maps/campaign-levels.json');
+function duel(dt,policy,roll){
+  const g=new Expedition(book,null,()=>roll);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  g.s.ix=foe.ix;
+  Object.assign(g.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+  let elapsed=0,parried=false,guarded=false;
+  const hp=g.s.party[0].hp;
+  while(elapsed<6&&foe.hp>0&&!g.s.dead){
+    const block=policy==='timed'&&!parried&&foe.wind>0&&foe.wind<=.15+1e-9;
+    g.tick(dt,{block,attack:policy==='held'||parried});
+    if(g.message.startsWith('Skeleton guards'))guarded=true;
+    if(foe.outcome==='parry')parried=true;
+    elapsed+=dt;
+  }
+  return {guarded,parried,damage:hp-g.s.party[0].hp,kills:g.s.kills,ms:Math.round(elapsed*1000),stamina:g.p.stamina};
+}
+for(const dt of [.01,.02,.05])for(const roll of [.6,.8]){
+  const held=duel(dt,'held',roll),timed=duel(dt,'timed',roll);
+  assert.equal(held.guarded,true,'A wounded skeleton rejects frontal spam');
+  assert.equal(timed.parried,true);
+  assert.equal(timed.kills,1);
+  // This is an incremental non-dominance check, not the final balance gate.
+  // At 10/20 ms spam still wins 40 ms sooner but costs more stamina.
+  assert.ok(held.ms>=timed.ms*.95,'Spam must not be substantially faster');
+  assert.ok(held.stamina<timed.stamina,'Timed defense preserves stamina');
+  assert.ok(held.damage>=timed.damage);
+  assert.deepEqual(held,duel(dt,'held',roll));
+  assert.deepEqual(timed,duel(dt,'timed',roll));
+}
