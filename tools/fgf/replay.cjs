@@ -8,6 +8,8 @@ const {Expedition,bearing}=load('./src/first-person/Underworld');
 const book=load('./src/campaign/maps/campaign-levels.json');
 
 const solo=process.argv.includes('--solo');
+const policies=['held','timed'];
+if(process.argv.includes('--opener'))policies.push('opener');
 const poses={south:[0,1.8],east:[1.8,0],diagonal:[1.3,1.3]};
 function duel(pose,stepMs,random,policy){
   const [type,value]=random.split(':');
@@ -48,8 +50,10 @@ function duel(pose,stepMs,random,policy){
   }
   record('start',{x:g.p.x,y:g.p.y,yaw:g.p.yaw,draws});
   while(ms<6000&&foe.hp>0&&!g.s.dead){
-    const block=policy==='timed'&&!parried&&foe.wind>0&&foe.wind<=.15+1e-9;
-    const attack=policy==='held'||parried;
+    // Give the skeleton a reason to guard, then wait for the same parry cue.
+    const opening=policy==='opener'&&ms===0;
+    const block=!opening&&policy!=='held'&&!parried&&foe.wind>0&&foe.wind<=.15+1e-9;
+    const attack=opening||policy==='held'||parried;
     const guarded=foe.skeletonGuard===true;
     const before=state(),pending=g.pendingStrike,wind=foe.wind,recovery=foe.recovery;
     if(block&&!g.guarding)record('blockInput');
@@ -81,12 +85,12 @@ function duel(pose,stepMs,random,policy){
 const rows=[];
 for(const pose of Object.keys(poses))for(const step of [10,20,50])
   for(const random of ['fixed:0.25','fixed:0.3','fixed:0.6','fixed:0.875','fixed:0.95','seed:22','seed:482','seed:2026']){
-    const pair=['held','timed'].map(policy=>{
+    const group=policies.map(policy=>{
       const row=duel(pose,step,random,policy);
       assert.deepEqual(row,duel(pose,step,random,policy),'Replay diverged');
       return row;
     });
-    assert.deepEqual(pair[0].events[0],pair[1].events[0],'Unequal opening');
-    rows.push(...pair);
+    for(const row of group.slice(1))assert.deepEqual(group[0].events[0],row.events[0],'Unequal opening');
+    rows.push(...group);
   }
 console.log(JSON.stringify(rows));

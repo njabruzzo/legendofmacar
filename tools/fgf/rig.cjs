@@ -75,6 +75,28 @@ function mesh(frame,soft){
   return {faces,feet,hand,tip,marker,minZ};
 }
 
+// Each sector of a limb emits three side quads, then two cap triangles.
+// Identify the two horizontal foot bones by their low endpoints in GROUND.
+// Track these same faces through the fall, when the lowest bone may be the skull.
+function footSectors(faces,floor,soft){
+  const ids=[];
+  for(let i=3;i+1<faces.length;i++){
+    const a=faces[i].points,b=faces[i+1].points;
+    if(a[0]===a[3]&&b[0]===b[3]&&a[0][2]-floor<.16&&b[0][2]-floor<.16)
+      ids.push(i-3);
+  }
+  assert.equal(ids.length,2*(soft?4:6),'Expected two foot bones');
+  return ids;
+}
+function footGap(q,ids,floor){
+  let gap=Infinity;
+  for(const i of ids){
+    for(const face of q.faces.slice(i,i+5)){
+      for(const p of face.points)gap=Math.min(gap,p[2]-floor);
+    }
+  }
+  return gap;
+}
 function summarize(run,soft){
   const {frames,poses}=run,first=poses.get('GROUND'),contact=poses.get('CONTACT');
   const reference=mesh(first,soft).feet;
@@ -90,19 +112,18 @@ function summarize(run,soft){
     }
     if([...poses.values()].includes(f))cached.set(f,q);
   }
+  const ids=footSectors(cached.get(first).faces,first.floor,soft);
   const records=[];
   for(const [label,f] of poses){
     const q=cached.get(f);
     const local=p=>[p[0]-f.m.x,p[1]-f.m.y,p[2]-f.floor];
     records.push({label,tick:f.tick,guard:f.m.skeletonGuard===true,hp:f.m.hp,flash:f.m.flash,wind:f.m.wind,recovery:f.m.recovery,
-      quads:q.faces.length,minZ:q.minZ,hand:local(q.hand),tip:local(q.tip),marker:local(q.marker)});
+      quads:q.faces.length,minZ:q.minZ,footGapZ:footGap(q,ids,f.floor),hand:local(q.hand),tip:local(q.tip),marker:local(q.marker)});
   }
   const p=cached.get(contact).tip;
-  console.log(JSON.stringify({mode:soft?'Hybrid soft':'Hybrid full',key:first.m.key,dt:.02,
+  return {meshes:cached,report:{mode:soft?'Hybrid soft':'Hybrid full',key:first.m.key,dt:.02,
     axes:'world XYZ metres relative to root and floor, facing +Y',maxFootSlipXY:slip,
-    swingHitTick:contact.tick,peakTipReachTick:peakTick,tipToPlayerAxisXY:Math.hypot(p[0]-contact.player[0],p[1]-contact.player[1]),records},
-    (_,v)=>typeof v==='number'?+v.toFixed(6):v));
-  return cached;
+    swingHitTick:contact.tick,peakTipReachTick:peakTick,tipToPlayerAxisXY:Math.hypot(p[0]-contact.player[0],p[1]-contact.player[1]),records}};
 }
 
 // RGB PNG with unfiltered scanlines. No graphics stack or external packages required.
@@ -132,9 +153,27 @@ const glyphs=[
  '78611e','f22222','999996','999966','999ff9','996699','996222','f1248f',
  '699996','262227','69168f','e1611e','99f111','f8e11e','68e996','f12244','696996','699711','000000'
 ];
+// Compare the final RGB pixels of each body cell. A pixel is in the
+// silhouette if at least one of its four depth samples hit the mesh.
+// Keep overlap-only color changes separate from changes to the outline.
+function compareCells(rgb,mask,width,origin,target,w,h){
+  let groundPixels=0,posePixels=0,silhouetteXor=0,rgbChanged=0,overlapRgbChanged=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=origin+y*width+x,b=target+y*width+x;
+    groundPixels+=mask[a];posePixels+=mask[b];
+    if(mask[a]!==mask[b])silhouetteXor++;
+    if(rgb[3*a]!==rgb[3*b]||rgb[3*a+1]!==rgb[3*b+1]||rgb[3*a+2]!==rgb[3*b+2]){
+      rgbChanged++;
+      if(mask[a]&&mask[b])overlapRgbChanged++;
+    }
+  }
+  assert(groundPixels&&posePixels,'Empty projected mesh');
+  return {groundPixels,posePixels,silhouetteXor,rgbChanged,overlapRgbChanged};
+}
 function sheet(run,soft){
-  const meshes=summarize(run,soft),cell=320,row=348,left=92,top=86;
+  const {meshes,report}=summarize(run,soft),cell=320,row=348,left=92,top=86;
   const width=left+cell*meshes.size,height=top+3*row,rgb=Buffer.alloc(width*height*3);
+  const mask=new Uint8Array(width*height),views=['FRONT','SIDE','REAR'];
   const ink=[229,229,217],accent=[108,206,212],bg=[16,24,34];
   function fill(x,y,w,h,color){
     for(let j=y;j<y+h;j++)rgb.fill(Buffer.from(color),3*(j*width+x),3*(j*width+x+w));
@@ -172,7 +211,7 @@ function sheet(run,soft){
   for(const [name,f] of run.poses){
     const {faces}=meshes.get(f),X=left+cell*col++;
     label(name,X+12,40,accent,3);label('TICK '+f.tick,X+12,65,ink);
-    for(const [r,view] of ['FRONT','SIDE','REAR'].entries()){
+    for(const [r,view] of views.entries()){
       const Y=top+row*r;
       if(col===1)label(view,14,Y+row/2,accent);
       const axis=([x,y])=>r===0?[-x,y]:r===1?[y,x]:[x,-y];
@@ -189,12 +228,31 @@ function sheet(run,soft){
         const tone=face.tone.map(t=>Math.min(255,Math.round(255*Math.pow(Math.max(0,t),.7))));
         triangle(a,b,c,tone);triangle(a,c,d,tone);
       }
-      for(let y=0;y<row-4;y++)for(let x=0;x<cell-4;x++)for(let j=0;j<3;j++){
-        const k=3*(2*y*W+2*x)+j;
-        rgb[3*((Y+y)*width+X+x)+j]=(color[k]+color[k+3]+color[k+3*W]+color[k+3*W+3]+2)>>2;
+      for(let y=0;y<row-4;y++)for(let x=0;x<cell-4;x++){
+        const sample=2*y*W+2*x,pixel=(Y+y)*width+X+x;
+        mask[pixel]=depth[sample]!==-Infinity||depth[sample+1]!==-Infinity||
+          depth[sample+W]!==-Infinity||depth[sample+W+1]!==-Infinity;
+        for(let j=0;j<3;j++){
+          const k=3*sample+j;
+          rgb[3*pixel+j]=(color[k]+color[k+3]+color[k+3*W]+color[k+3*W+3]+2)>>2;
+        }
       }
     }
   }
+  const labels=[...run.poses.keys()];
+  report.vsGround={};
+  for(const label of ['CONTACT','GUARD','DEFLECT']){
+    // Missing optional poses are not evidence of identical geometry.
+    const result=report.vsGround[label]=run.poses.has(label)?{}:null;
+    if(!result)continue;
+    for(const [r,view] of views.entries()){
+      const origin=(top+row*r)*width+left;
+      const m=result[view]=compareCells(rgb,mask,width,origin+cell*labels.indexOf('GROUND'),
+        origin+cell*labels.indexOf(label),cell-4,row-4);
+      if(label==='CONTACT')assert(m.silhouetteXor>0&&m.rgbChanged>0,'Motion control failed in '+view);
+    }
+  }
+  console.log(JSON.stringify(report,(_,v)=>typeof v==='number'?+v.toFixed(6):v));
   return png(width,height,rgb);
 }
 const run=encounter();

@@ -3,13 +3,17 @@
 //   npm install --no-save --package-lock=false puppeteer-core@24.15.0
 //   node tools/build-first-person.js /tmp/fgf.html
 //   CHROME_PATH="$(command -v chromium)" node tools/fgf/touch.cjs /tmp/fgf.html
+// Append --opener to add a one-frame Strike followed by timed defense.
 // Run with browser sandboxing enabled as a regular user. This offline probe
 // compares simulated time in the shipped UI with direct 20 ms combat ticks.
 const fs=require('node:fs');
 const crypto=require('node:crypto');
 const assert=require('node:assert/strict');
 const puppeteer=require('puppeteer-core');
-const html=fs.readFileSync(process.argv[2]||'Legend-of-Macar.html');
+const args=process.argv.slice(2);
+const policies=['held','timed'];
+if(args.includes('--opener'))policies.push('opener');
+const html=fs.readFileSync(args.find(arg=>arg!=='--opener')||'Legend-of-Macar.html');
 
 async function duel(browser,roll,policy,touch){
   const context=await browser.createBrowserContext();
@@ -61,7 +65,7 @@ async function duel(browser,roll,policy,touch){
       const target=setup(sim);
       let parried=false,ms=0;
       while(ms<6000&&target.hp>0&&!sim.s.dead){
-        const attack=policy==='held'||parried;
+        const attack=policy==='held'||parried||(policy==='opener'&&ms===0);
         sim.tick(.02,{attack,block:!attack&&target.wind>0&&target.wind<=.15+1e-9});
         if(target.outcome==='parry')parried=true;
         ms+=20;
@@ -70,7 +74,8 @@ async function duel(browser,roll,policy,touch){
       window.framesQA=[];
       window.sampleQA=()=>{
         const stop=m.hp<=0||g.s.dead||framesQA.length>=300;
-        const action=stop?'end':policy==='held'||m.outcome==='parry'||window.parriedQA?'attack':
+        const opening=policy==='opener'&&framesQA.length===0;
+        const action=stop?'end':opening||policy==='held'||m.outcome==='parry'||window.parriedQA?'attack':
           m.wind>0&&m.wind<=.15+1e-9?'guard':'wait';
         return {action,ms:framesQA.length*20};
       };
@@ -119,6 +124,10 @@ async function duel(browser,roll,policy,touch){
     assert.deepEqual(events,expected);
     console.log(JSON.stringify({roll,policy,input:touch?'touch':'keyboard',changes,direct,
       ms:state.ms,deltaMs:state.ms-direct.ms,last:trace.at(-1)}));
+    if(policy==='opener'){
+      assert.equal(changes[0].action,'attack');
+      assert.equal(changes[1]?.ms??state.ms,20,'Release the opening Strike after one frame');
+    }
     assert(trace.some(frame=>frame.target),'No swing targeted the Chapel skeleton');
     return {changes,trace};
   }finally{await context.close()}
@@ -129,7 +138,7 @@ async function duel(browser,roll,policy,touch){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    for(const roll of [.30,.60])for(const policy of ['held','timed']){
+    for(const roll of [.30,.60])for(const policy of policies){
       const keyboard=await duel(browser,roll,policy,false);
       const touch=await duel(browser,roll,policy,true);
       console.log(JSON.stringify({roll,policy,parity:JSON.stringify(keyboard)===JSON.stringify(touch)}));

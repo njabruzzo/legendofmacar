@@ -7,11 +7,12 @@ Run these opt-in tools from the repository root. Record the commit beside every 
 ```sh
 node tools/fgf/replay.cjs > room.json
 node tools/fgf/replay.cjs --solo > solo.json
+node tools/fgf/replay.cjs --solo --opener > three-way.json
 ```
 
 The room run preserves the Chapel of Teeth encounter. The solo run filters the other Chapel inhabitant from the active mob list after expedition creation. Use solo to isolate the first fanged skeleton and room to check interference. Both stop at target death, player death or six seconds. A target kill need not clear the room.
 
-Each adjacent pair starts in the same pose, with the same random stream and timestep. Held requests a strike every tick. Timed guards during the last 150 ms of the target windup and holds Strike after the first parry. This policy has exact timer access. It cannot measure what a person can see or react to.
+Each group starts in the same pose, with the same random stream and timestep. Held requests a strike every tick. Timed guards during the last 150 ms of the target windup and holds Strike after the first parry. With `--opener`, each group adds a third run after Held and Timed. It requests Strike for just the first tick, releases it, then follows Timed. Compare this sequence to Held to isolate the choice after an opening swing. Separate lethal first hits from surviving enemies when counting parries. Both defensive policies have exact timer access. It cannot measure what a person can see or react to.
 
 Each run repeats and must reproduce its trace. Fixed rolls probe boundaries. The three seeded streams can consume different numbers of draws after the policies diverge. Compare each seed separately. Multiple timestep samples of one seed are correlated.
 
@@ -23,7 +24,9 @@ Times are milliseconds at tick boundaries. Wind and recovery durations are secon
 node tools/fgf/rig.cjs /tmp/fgf-poses > poses.jsonl
 ```
 
-The probe follows a real hit, nonfatal response and kill with a fixed 0.75 roll at 50 Hz. When present, the optional guard column samples the first quiet guard frame. Deflect requires the target guard flag and the current “Skeleton guards” response at the end of a targeted swing. A wording change can remove this sample. It projects the procedural Hybrid fighter quads from three angles for full and simplified meshes. Each PNG shows depth-tested colors without textures, perspective or arena lighting. The floor guide marks world ground. The JSON reports local XYZ in metres, blade reach timing, and horizontal motion of low vertices during the stationary interval. Check vertical clearance separately. The side view recenters for the fall. Painted uses a separate path.
+The probe follows a real hit, nonfatal response and kill with a fixed 0.75 roll at 50 Hz. When present, the optional guard column samples the first quiet guard frame. Deflect requires the target guard flag and the current “Skeleton guards” response at the end of a targeted swing. A wording change can remove this sample. It projects the procedural Hybrid fighter quads from three angles for full and simplified meshes. Each PNG shows depth-tested colors without textures, perspective or arena lighting. The floor guide marks world ground. The JSON reports local XYZ in metres, blade reach timing, and horizontal motion of low vertices during the stationary interval. The `footGapZ` field tracks the lowest point of the two foot bones relative to the floor. The probe identifies foot sectors from the standing mesh and follows the same face indices, which assumes consistent limb ordering. The `minZ` field covers the whole mesh.
+
+For each view, `vsGround` compares the contact, guard and deflection body cells with the standing pose. A missing phase is null. Silhouette XOR counts pixels covered in only one pose, using four depth samples per pixel. RGB changes count all differences in final color, including the overlapping region reported separately. Contact must visibly change the silhouette in each view as a check on the comparison. Identical guard pixels indicate a missing body cue at the sampled instant. These projections omit HUD and audio cues. The side view recenters for the fall. Painted uses a separate path.
 
 ## Compare controls
 
@@ -34,6 +37,6 @@ node tools/build-first-person.js /tmp/fgf.html
 CHROME_PATH="$(command -v chromium)" node tools/fgf/touch.cjs /tmp/fgf.html
 ```
 
-The offline browser probe stages the south opening in the original room with fixed 0.30 and 0.60 rolls. It compares trusted keyboard and emulated touch events in separate contexts at 20 ms per frame. A down event can start a swing before the next frame. Direct simulation polls held input at the end of a tick. Check the reported timing difference separately from keyboard versus touch parity.
+Append `--opener` after the HTML path to include the one-frame opening strike. The offline browser probe stages the south opening in the original room with fixed 0.30 and 0.60 rolls. It compares trusted keyboard and emulated touch events in separate contexts at 20 ms per frame. A down event can start a swing before the next frame. Direct simulation polls held input at the end of a tick. Check the reported timing difference separately from keyboard versus touch parity.
 
 Collect blind challenge, fairness, enjoyment and voluntary replay separately. These scripts do not measure human preference, physical device performance or release readiness.
