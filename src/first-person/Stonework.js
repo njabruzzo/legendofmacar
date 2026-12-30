@@ -687,12 +687,15 @@
         }
         if(!w&&!buried){
           if(a.cave){
-            // Uneven but shallow facets on solid cave faces. No door frames.
+            // Fit one continuous sheet from ceiling to floor. Keep the
+            // texture border out of the wall and use the same scale across it.
+            const scale=.98/H,tile=2*k*scale/7;
             for(let i=0;i<7;i++){
               const u=(2*i/7-1)*k,v=(2*(i+1)/7-1)*k;
               const edge=(side,h)=>pos(side,k-.072-.057*Math.sin(side*5+seed+h),h);
               for(const [bottom,top,c] of [[0,1.9,.84],[1.9,H,.72]]){
-                quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,.57,(top-bottom)/3);
+                quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,
+                  tile,(top-bottom)*scale,i*tile,.01+(H-top)*scale);
               }
             }
           }else{
