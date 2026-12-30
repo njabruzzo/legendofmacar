@@ -153,3 +153,25 @@ for(const quiet of [false,true]){
     assert(covered<=70,'Leading sleeve projected target obstruction: '+covered);
   }
 }
+
+// The recovery-only elbow pole must not snap or leak into quiet/contact/
+// full guard. The independent full-silhouette gate remains unchanged.
+{
+  const {swingArms,swingProjection}=require('./Maul');
+  for(const quiet of [false,true])for(const blocking of [0,.5,1])for(const steering of [false,true]){
+    let prior;
+    for(let ms=379;ms<=491;ms++){
+      const rig=pose({quiet,blocking,remaining:timing.duration-ms/1000,time:ms/1000,
+        walk:steering?Math.sin(.012*ms):0,sway:steering?Math.cos(.012*ms):0});
+      const bias=rig.grips[0].recoveryBias||0;
+      if(quiet||blocking===1||ms<380||ms>490)assert.equal(bias,0);
+      if(ms===425&&!quiet&&blocking===0)assert(bias>.9);
+      assert.equal(rig.grips[1].recoveryBias,undefined);
+      const elbow=swingArms(rig,swingProjection(rig))[0].arm.elbow;
+      assert(Number.isFinite(elbow.z)&&elbow.z>0);
+      if(prior)assert(Math.hypot(elbow.x-prior.x,elbow.y-prior.y)<2,
+        'Late recovery elbow discontinuity at '+ms+' ms');
+      prior=elbow;
+    }
+  }
+}

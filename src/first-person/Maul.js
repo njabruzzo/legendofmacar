@@ -57,7 +57,7 @@
     // sightline without hiding the weapon or altering full-motion poses.
     const carry=quiet?quietRest:rest;
     const idle=rite?mix(carry,altarRest,rite):carry;
-    let p=idle,phase='idle',leadTuck=0;
+    let p=idle,phase='idle',leadTuck=0,recoveryBias=0;
     if(remaining>0&&!casting){
       const elapsed=clamp((timing.duration-remaining)/timing.duration)*timing.duration;
       if(elapsed<.12){phase='windup';p=mix(idle,raised,elapsed/.12);}
@@ -66,7 +66,12 @@
       else {phase='recovery';p=mix(follow,idle,(elapsed-.28)/(timing.duration-.28));}
       // Keep the contact pose readable without a large screen-space sweep.
       if(quiet)p=mix(idle,quietContact,.12*Math.sin(Math.PI*elapsed/timing.duration));
-      else leadTuck=smooth(elapsed/.12)*smooth((timing.duration-elapsed)/.29);
+      else {
+        leadTuck=smooth(elapsed/.12)*smooth((timing.duration-elapsed)/.29);
+        // Ease the leading elbow outward through late recovery, without
+        // changing the rigid weapon trajectory or its contact timing.
+        recoveryBias=smooth((elapsed-.38)/.04)*smooth((.49-elapsed)/.06);
+      }
     }else if(casting&&remaining>0&&remaining<timing.cast){
       // Absorb the rune discharge through both grips without crossing the reticle.
       const elapsed=timing.cast-remaining;
@@ -105,6 +110,8 @@
     // arm's loaded bend at impact, and fade the tuck into guard and rest.
     leadTuck*=1-smooth(Number(blocking)||0);
     if(leadTuck)rig.grips[0].leadTuck=leadTuck;
+    recoveryBias*=1-smooth(Number(blocking)||0);
+    if(recoveryBias)rig.grips[0].recoveryBias=recoveryBias;
     // Tuck the rear elbow as guard rises so the pommel clears the bracer.
     if(blocking)rig.grips[1].guard=smooth(Number(blocking));
     rig.head=onShaft(-390);rig.pommel=onShaft(0);
@@ -182,7 +189,7 @@
     // Bias the normal leading elbow downward and into depth at rest.
     // Fade this bias out as the existing strike tuck takes over.
     const carryTuck=left?(hand.quiet?3:1.5*(1-tuck)):0;
-    const px=(left?-1:1-.5*guard)*(1-.2*tuck);
+    const px=(left?-1:1-.5*guard)*(1-.2*tuck)-(left ? .5*(hand.recoveryBias||0) : 0);
     const py=.65-.45*across+1.2*tuck+carryTuck;
     const pz=.6+.65*edge+3*tuck+2*carryTuck;
     const alignment=px*ax+py*ay+pz*az;
