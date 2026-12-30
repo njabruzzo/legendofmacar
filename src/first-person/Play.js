@@ -744,8 +744,9 @@
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
   const shortLandscape=()=>coarse&&globalThis.innerHeight<350&&globalThis.innerWidth<640&&globalThis.innerWidth>globalThis.innerHeight;
-  const compactCompany=()=>shortLandscape()&&globalThis.innerWidth>440&&globalThis.innerHeight>=240&&
-    (globalThis.innerWidth<460||globalThis.innerHeight<250)&&!g.behindMacar&&g.s.n===1&&g.s.ix===0&&!g.floor.guard;
+  const compactCompany=(paired=false)=>coarse&&globalThis.innerWidth>440&&globalThis.innerHeight>=240&&globalThis.innerHeight<350&&
+    (globalThis.innerWidth<640||paired&&globalThis.innerHeight>=280)&&
+    (globalThis.innerWidth<460||globalThis.innerHeight<250||globalThis.innerHeight>=280)&&!g.behindMacar&&g.s.n===1&&g.s.ix===0&&!g.floor.guard;
   function guidePrompt(distantKin,nearKin,distantCandle,approachHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
@@ -759,7 +760,7 @@
     const unlocked=brother.power+' unlocked';
     // The adjacent Awaken button names the brother in reach. Keep the
     // full route in the accessible description on very short touch screens.
-    const paired=nearKin&&g.allies===1&&compactCompany();
+    const paired=nearKin&&g.allies===1&&compactCompany(true);
     const directions=paired?'<b>'+brother.power+'</b> · Spells<br>Menu → Gather':
       '<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather;
     return button('dismissGuide',directions+

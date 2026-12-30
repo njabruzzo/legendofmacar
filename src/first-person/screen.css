@@ -2364,6 +2364,12 @@ dialog.speech{width:min(570px,94vw)}
       #compass .bearing{margin-right:-150px;font-size:8.5px;letter-spacing:-.35px;word-spacing:-.5px}
       #hint .directions{font-size:min(8.75px,3.6vh)}
       #prompt{top:111px}
+      @media (width >= 480px) and (height >= 280px){
+        #compass .bearing{font-size:9.5px}
+        #hint .directions{font-size:10px}
+        #hint{top:70px}
+        #prompt{top:120px}
+      }
       #prompt > .awaken{
         width:100%;max-width:100%;min-height:44px;padding:0 4px;
         font-size:12px;letter-spacing:0;line-height:1.05;text-wrap:balance
@@ -2391,6 +2397,29 @@ dialog.speech{width:min(570px,94vw)}
     }
     @media (width >= 480px) and (height >= 280px){
       &:has(.talent) #prompt{width:146px}
+    }
+  }
+}
+
+/* On wider phones the guide and Awaken otherwise share a bottom edge. */
+@media (min-width:640px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):has(#hint .directions.paired):has(#prompt > .awaken:only-child){
+    #hint,#prompt{left:calc(50% + 13px);right:var(--hud-right);width:auto;transform:none;bottom:auto}
+    #hint{top:70px}
+    #hint .directions{width:100%;min-height:44px;padding:2px 16px 2px 2px;line-height:1.05;font-size:10px;letter-spacing:-.25px}
+    .directions span{right:1px;width:14px}
+    .directions svg{width:14px;height:14px}
+    #prompt{top:120px;max-width:none}
+    #prompt > .awaken{width:100%;max-width:100%;min-height:44px;padding:0 4px;font-size:12px;letter-spacing:0;line-height:1.05;text-wrap:balance}
+    .awaken::before,.awaken::after{display:none}
+    &:has(#notice[hidden]) #compass .bearing{
+      margin-right:calc(var(--hud-right) - var(--dial-right,var(--hud-right)));
+      font-size:9.5px;line-height:1
+    }
+    @media (width > 840px){
+      #place{top:max(1px,env(safe-area-inset-top));max-width:224px}
+      #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
+      #place h1{letter-spacing:0;line-height:1}
     }
   }
 }

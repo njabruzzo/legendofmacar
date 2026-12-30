@@ -1008,20 +1008,29 @@ async function checkPausedAwakening(base,browser){
     await p.waitForFunction(()=>document.querySelector('#game.pinned-kin #prompt .awaken')?.innerText.includes('Orbo')&&
       document.querySelector('#hint .directions.paired')&&
       document.querySelector('#compass .bearing')?.innerText.includes('Froren’s Workshop'),{timeout:5000});
-    await p.evaluate(()=>{
+    const checkPair=()=>p.evaluate(()=>{
       const guide=document.querySelector('#hint .directions'),wake=document.querySelector('#prompt .awaken');
       const bearing=document.querySelector('#compass .bearing');
       if(!guide?.innerText.includes('Split stone')||!guide.getAttribute('aria-description')?.includes('Orbo is within reach. Compass follows your map pin.')||
          !bearing?.innerText.includes('Froren’s Workshop')||bearing.getBoundingClientRect().bottom>guide.getBoundingClientRect().top||
          guide.getBoundingClientRect().bottom>wake.getBoundingClientRect().top)
         throw Error('Missing or overlapping directions beside Orbo');
+      const aim=document.querySelector('#reticle').getBoundingClientRect();
       for(const button of [guide,wake]){
         const r=button.getBoundingClientRect();
-        if(r.height<44||r.right>innerWidth-59||r.bottom>document.querySelector('#actions').getBoundingClientRect().top||
+        if(r.left<aim.right||r.height<44||button.scrollHeight>button.clientHeight+1||r.right>innerWidth-59||r.bottom>document.querySelector('#actions').getBoundingClientRect().top||
            !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-          throw Error('Obstructed '+button.innerText+' at 441×240');
+          throw Error('Obstructed '+button.innerText+' at '+innerWidth+'×'+innerHeight);
       }
     });
+    // At 480px the expanded guide used to cover the compass bearing
+    // and reticle. Return to the smallest view for the real touch.
+    for(const width of [480,540,639,640,740,844]){
+      await p.setViewport(viewport(width,280));
+      await checkPair();
+    }
+    await p.setViewport(viewport(441,240));
+    await checkPair();
     await p.tap('#prompt .awaken');
     await p.waitForSelector('#party .member:not(.fallen)[aria-label^="Orbo"]',{timeout:5000});
     await p.$eval('#stick',stick=>{
