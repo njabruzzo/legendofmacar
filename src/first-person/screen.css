@@ -2440,7 +2440,7 @@ dialog.speech{width:min(570px,94vw)}
     }
     .kin-full{display:none}
     .kin-brief,.kin-short{display:block}
-    .kin-brief{color:#a6eaf3;font:600 9px/1.05 system-ui,sans-serif;letter-spacing:0}
+    .kin-brief{color:#a6eaf3;font:600 9px/1.05 Arial,"Liberation Sans",sans-serif;letter-spacing:0}
   }
   /* Clear the bearing at contact and the first choice on follow-through. */
   #game.touch:not(.behind,.battle):has(#prompt > .awaken:only-child .kin-brief) #world #maul.hand{
