@@ -54,6 +54,37 @@ async function check(page,width,height,key,name,compact){
   }
 }
 
+async function checkQuietPounce(page){
+  const {game:g,frame,elements,listeners}=await boot({coarse:true,
+    localStorage:{getItem:key=>key.endsWith('.options')?'{"quiet":true}':null,setItem(){}}});
+  for(const n of [2,3]){g.floor.lever=true;g.travel(n);}
+  const queen=g.mobs.find(m=>m.key==='spiderQueen');
+  g.mobs=[queen];
+  g.s.ix=queen.ix;
+  Object.assign(g.p,{x:queen.x,y:queen.y+2.2,yaw:0,pitch:0});
+  g.alert(queen.ix);
+  Object.assign(queen,{mode:'chase',cd:0,wind:0,yaw:Math.PI});
+  listeners.keydown({key:'2',preventDefault(){}});
+  for(let i=0;i<30&&!queen.wind;i++)frame(1000/60);
+  assert.match(elements.game.className,/pouncing quiet touch/);
+  await page.setViewport({width:480,height:270,isMobile:true,hasTouch:true});
+  const session=await page.createCDPSession();
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+  await renderHud(page,elements);
+  const {visible,gap}=await page.evaluate(html=>{
+    document.documentElement.style.webkitTextSizeAdjust='150%';
+    const hint=document.querySelector('#hint');
+    hint.innerHTML=html;
+    const h=hint.getBoundingClientRect(),a=document.querySelector('#actions').getBoundingClientRect();
+    const visible=hint.innerText.includes('Guarding')&&hint.checkVisibility({opacityProperty:true,visibilityProperty:true})&&
+      h.width>0&&h.height>0&&h.left>=59&&h.right<=innerWidth-59&&h.top>=0&&a.height>0&&a.bottom<=innerHeight-34;
+    return {visible,gap:a.top-h.bottom};
+  },elements.hint.innerHTML);
+  assert(visible,'Quiet Pounce must show Guarding inside the safe area');
+  assert(gap>=0,'480×270 quiet Pounce hint must clear actions at 150% text, gap '+gap+'px');
+  await session.detach();
+}
+
 async function checkUntargetedSpell(page){
   const {game:g,elements,frame}=await boot({coarse:true});
   for(let n=2;n<=5;n++){g.floor.lever=true;g.travel(n);}
@@ -205,6 +236,8 @@ async function checkCamp(page){
     await checkUntargetedSpell(page);
     await checkCombatNotices(page);
     await checkCamp(page);
+    await checkQuietPounce(page);
+    console.log('PASS quiet Queen Pounce hint clears actions at 150% text');
     console.log("PASS Camp Rune, Disarm and Sweep with cutouts");
     console.log('PASS combat notices inside cutouts with 150% text');
     console.log('PASS untargeted Priestess Shrine warning with 150% text and cutouts');
