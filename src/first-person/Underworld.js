@@ -3326,8 +3326,10 @@
       // Choose once, before committing aim. A delayed attack never rerolls
       // because another enemy is already swinging or Macar changes input.
       if(!m.nextMove){
-        const flip=m.lastMove==='Slam'?'Sweep':'Slam';
-        m.nextMove=m.repeatMove?flip:(this.rng()<.5?'Sweep':'Slam');
+        // Bias against long streaks, but never reveal a guaranteed next move.
+        // Draw exactly once per selection; a pending commitment stays locked.
+        const sweepChance=m.repeatMove?(m.lastMove==='Sweep'?.25:.75):.5;
+        m.nextMove=this.rng()<sweepChance?'Sweep':'Slam';
       }
       return m.nextMove;
     }
