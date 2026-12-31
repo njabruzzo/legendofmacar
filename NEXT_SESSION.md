@@ -1,3 +1,7 @@
+Wolf contact study · codex/wolf-pounce-contact-1229 · draft #1545
+
+The wolf leads with one shoulder at the crest. A lethal hit carries the airborne pose into the first 180 ms of the fall. Saved remains and reduced motion still use the settled body. WolfFall.test.js covers the maul tie, prior flinch, Deadeye, Orbo and reload. Keep the physical phone hold. Check both eyes at 1.6 m through hit, guard and parry at 0/50/100 ms, downward aim during recoil, the quiet pose behind the action bar and a kill at the crest. See #1294 for evidence and release order.
+
 Rapid pack reopening · codex/closed-dialog-tab-1229
 
 If Tab arrives before the closed dialog releases focus, Macar opens the pack. Shift+Tab still reaches the HUD and Tab still navigates active controls. Check Escape then Tab after recovering a backup, followed by pack and crafting shortcuts.

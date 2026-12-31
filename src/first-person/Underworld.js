@@ -23,6 +23,31 @@
     return {x:item.x-d*Math.sin(item.angle),y:item.y+d*Math.cos(item.angle)};
   }
   const pounces=m=>/spider|wolf|hound|rat|warg|beetle|centipede/i.test(m.key);
+  function pouncePhase(m,time){
+    if(m.key!=='wolf'||m.attack!=='Pounce')return;
+    // A riposte can kill the wolf while it is still landing. Retain the
+    // flinch before the killing blow replaces its strength and direction.
+    const interrupted=m.brokenPounce;
+    if(interrupted&&time-interrupted.at<.32){
+      return {interrupted,flash:m.flash,hitSide:m.hitSide};
+    }
+    if(m.outcome==='interrupted'||!(m.wind>0||m.recovery>0))return;
+    const {wind,duration,recovery,outcome,strikeDistance,flash,hitSide}=m;
+    return {wind,duration,recovery,outcome,strikeDistance,flash,hitSide};
+  }
+  // Keep the interrupted takeoff local to this encounter. Reloaded
+  // survivors start grounded, with their original combat clocks.
+  function breakPounce(m,phase,time){
+    if(phase?.wind>0&&m.hp>0)Object.defineProperty(m,'brokenPounce',{
+      value:{...phase,at:time},configurable:true
+    });
+  }
+  // A killing blow can clear wind or replace a previous flinch before
+  // cleanup. Keep only the defeated wolf's pose, outside saved actors.
+  const defeatedPoses=new WeakMap();
+  function rememberFall(m,phase){
+    if(m.hp<=0&&phase)defeatedPoses.set(m,phase);
+  }
   // Telegraph the same poison risk used by an unblocked hit.
   const venomous=m=>/spider|drow|centipede/i.test(m?.key);
   const guardedRewards=new Set(['crown','tooth','chest','pixie','eggs','rescue','dig','noz','hammer','anvil','ritual','smash','hourglass']);
@@ -1587,6 +1612,8 @@
           const hp=m.hp;
           amount=this.blow(i,m,false);
           if(amount){
+            if(m.hp<=0)rememberFall(m,pouncePhase(m,this.time));
+            else if(i===3&&m.wind&&!m.boss)breakPounce(m,pouncePhase(m,this.time),this.time);
             this.recoil(m,a,Math.min(hp,amount));
             if(i===3&&m.wind&&!m.boss){
               m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;m.outcome='interrupted';
@@ -3881,7 +3908,11 @@
             fallDir:bearing(this.p,m),flash:0};
           for(const b of this.shots)if(b.owner===m)b.fallen=this.floor.remains.length;
           this.floor.remains.push(body);
-          this.corpses.push({...body,fallenAt:this.time});
+          const corpse={...body,fallenAt:this.time};
+          // Only this live scene needs the pose at defeat. Saved remains stay settled.
+          const phase=defeatedPoses.get(m)||pouncePhase(m,this.time);
+          if(phase)corpse.pounce=phase;
+          this.corpses.push(corpse);
         }
         this.reward(dead);
         this.mobs=this.mobs.filter(m=>m.hp>0);
@@ -4022,6 +4053,7 @@
       if(m)this.alert(m.ix);
       const victims=support?[]:rune===1?[m]:this.runeTargets(m);
       const before=victims.map(foe=>foe.hp);
+      const phases=victims.map(foe=>pouncePhase(foe,this.time));
       if(!this.power(rune,victims))return;
       t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
       if(rune===3){
@@ -4046,6 +4078,8 @@
       if(m&&!support)s.combat.round++;
       const assist=m&&!support?this.crownAssist(m):null;
       victims.forEach((foe,i)=>{
+        rememberFall(foe,phases[i]);
+        if(rune===2&&!foe.wind)breakPounce(foe,phases[i],this.time);
         if(foe.hp<before[i])this.recoil(foe,this.p,before[i]-Math.max(0,foe.hp));
       });
       this.finishStrike(assist);
@@ -4088,6 +4122,7 @@
       if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
+      const phase=pouncePhase(m,this.time);
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         this.fx.maulPan=Math.sin(direction-p.yaw);
@@ -4104,6 +4139,7 @@
       }
       if(s.combat)s.combat.round++;
       const assist=this.crownAssist(m);
+      rememberFall(m,phase);
       if(m.hp<hp)this.recoil(m,p,hp-Math.max(0,m.hp));
       this.finishStrike(assist);
     }
