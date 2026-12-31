@@ -22,6 +22,7 @@ const seeds=values.comparison?[101,202,303,404]:
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
+const committed=['committedBlock','committedDodge'];
 const retry=filter==='retry',again=filter==='again';
 const openings=!!(values.openings||values.compact);
 assert(!openings||(!again&&!retry),'Opening reports require a single fight');
@@ -31,7 +32,7 @@ assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
 const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
-  timing.includes(filter),'Unknown policy');
+  committed.includes(filter)||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -465,7 +466,9 @@ async function fightAgain(page,seed,activation,errors){
 }
 
 async function play(page,fixture,touch,policy,errors){
-  const maskAttack=alternates.includes(policy);
+  const onPress=committed.includes(policy);
+  const maskAttack=onPress||alternates.includes(policy);
+  let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
   await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
@@ -483,6 +486,8 @@ async function play(page,fixture,touch,policy,errors){
       });
       await page.touchscreen.touchStart(...r);
     }
+    // Count a defensive press even if combat later rejects it for stamina.
+    if(onPress&&on&&(cmd==='guard'||cmd==='dodge'))nextBlock=!nextBlock;
     controls.push({ms:s.ms,cmd,on,serial:s.serial});
     held=on?cmd:null;
   }
@@ -493,7 +498,7 @@ async function play(page,fixture,touch,policy,errors){
   }
   const defensive=!['held','tap'].includes(policy);
   let counterVisible=false,lastAttack=0;
-  let nextBlock=policy==='alternateBlock',block;
+  let block;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
   if(policy==='tap')strike=0;
@@ -506,7 +511,7 @@ async function play(page,fixture,touch,policy,errors){
         respond=Infinity;
         if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
           block=maskAttack?nextBlock:s.cue==='Sweep';
-          if(maskAttack)nextBlock=!nextBlock;
+          if(maskAttack&&!onPress)nextBlock=!nextBlock;
           respond=s.ms+400;
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
         }
