@@ -82,6 +82,14 @@ CHROME_PATH="$(command -v chromium)" node tools/fgf/touch.cjs /tmp/fgf.html
 
 Append `--opener` after the HTML path to include the one-frame opening strike. The offline browser probe stages the south opening in the original room with fixed 0.30 and 0.60 rolls. It compares trusted keyboard and emulated touch events in separate contexts at 20 ms per frame. A down event can start a swing before the next frame. Direct simulation polls held input at the end of a tick. Check the reported timing difference separately from keyboard versus touch parity.
 
+### Inspect repeated swings and guard feedback
+
+Append `--deflect` to the browser command. Hold Strike from the initial down event in the original south room, with fixed 0.60 rolls and seed 22. Each trial ends at target death, player death or six seconds. Compare keyboard and simulated touch at 10, 20 and 50 ms frame intervals. The game splits a 50 ms frame into smaller simulation steps.
+
+Each `trace` entry records the target’s guard before and after a swing resolves, HP, and the immediate combat message. Its timestamp is the end of the containing frame. Compare that message with `hud` at the same time. The HUD log also records changes to the guard flag or visible notice between strikes. `guarded` describes the model at frame end. A notice can outlast the guard, and a miss can leave HP unchanged. Use the resolution message to identify deflections.
+
+Parity checks compare swing records and final combat state. Read device hints and wall-clock notices separately. The probe does not require a particular number of deflections or assume a winning policy.
+
 ### Compare target HP with the hit frame
 
 Append `--contact` instead of `--opener` to the browser command. This separate trial isolates the first skeleton after expedition creation and uses seed 22 for expedition rolls. It taps Strike, holds Block from the first incoming warning plus 450 ms rounded up to a frame, releases at parry and taps Strike again after 780 to 900 ms in 20 ms increments. Both attacks use real browser down events. The target can die or survive on adjacent delays.

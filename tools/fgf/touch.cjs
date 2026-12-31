@@ -14,7 +14,8 @@ const args=process.argv.slice(2);
 const policies=['held','timed'];
 if(args.includes('--opener'))policies.push('opener');
 const contact=args.includes('--contact');
-assert(!(contact&&args.includes('--opener')),'Choose either --contact or --opener');
+const deflect=args.includes('--deflect');
+assert([contact,deflect,args.includes('--opener')].filter(Boolean).length<=1,'Choose one browser mode');
 const html=fs.readFileSync(args.find(arg=>!arg.startsWith('--'))||'Legend-of-Macar.html');
 
 async function duel(browser,roll,policy,touch){
@@ -78,19 +79,56 @@ async function duel(browser,roll,policy,touch){
           throw Error('Chapel pose unavailable');
         return foe;
       }
+      function text(selector){
+        const el=document.querySelector(selector);
+        if(!el?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return '';
+        const r=el.getBoundingClientRect();
+        return r.width&&r.height&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
+          ?el.innerText.trim():'';
+      }
+      if(policy.frameMs){
+        const g=observedGame,m=setup(g),xp=g.s.xp,kills=g.s.kills;
+        const {frameMs}=policy;
+        let ms=0;
+        window.framesQA=[];
+        window.hudQA=[];
+        window.sampleQA=()=>({action:ms>=6000||m.hp<=0||g.s.dead?'end':'attack',ms});
+        // Capture the resolution message before another substep can replace it.
+        // The model guard flag alone cannot distinguish a block from a miss.
+        const melee=g.meleeStep;
+        g.meleeStep=function(...args){
+          const strike=this.pendingStrike,before=m.hp,guard=!!m.skeletonGuard;
+          const result=melee.apply(this,args);
+          if(strike&&this.pendingStrike!==strike){
+            framesQA.push({ms,target:strike.target===m,guard,guardAfter:!!m.skeletonGuard,
+              swing:!!this.fx.swing,before,foeHp:Math.max(0,m.hp),feedback:this.message});
+          }
+          return result;
+        };
+        window.advanceQA=()=>{
+          do{
+            const count=framesQA.length,guard=!!m.skeletonGuard;
+            ms+=frameMs;
+            step(now+=frameMs);
+            const resolved=framesQA.length!==count,guarded=!!m.skeletonGuard;
+            const notice=text('#notice');
+            if(resolved||guard!==guarded||notice!==(hudQA.at(-1)?.notice??'')){
+              hudQA.push({ms,resolved,guarded,notice,enemy:text('.enemy .numbers span:first-child'),
+                warning:text('.warn'),hint:text('#hint')});
+            }
+          }while(sampleQA().action!=='end');
+          window.endQA={ms,hp:g.s.party[0].hp,foeHp:Math.max(0,m.hp),
+            stamina:g.p.stamina,kills:g.s.kills-kills,xp:g.s.xp-xp};
+          return sampleQA();
+        };
+        return;
+      }
       if(roll==='seed:22'){
         const g=observedGame,m=setup(g),xp=g.s.xp,kills=g.s.kills;
         g.mobs=g.mobs.filter(other=>other===m||other.ix!==m.ix);
         let ms=0,cue=null,parry=null;
         window.framesQA=[];
         window.hudQA=[];
-        function text(selector){
-          const el=document.querySelector(selector);
-          if(!el?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return '';
-          const r=el.getBoundingClientRect();
-          return r.width&&r.height&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
-            ?el.innerText.trim():'';
-        }
         window.sampleQA=()=>{
           const after=parry===null?null:ms-parry-policy;
           let action='wait';
@@ -180,6 +218,16 @@ async function duel(browser,roll,policy,touch){
       :[['keydown',true,key(action)],['keyup',true,key(action)]]);
     assert.deepEqual(errors,[]);
     assert.deepEqual(events,expected);
+    if(policy.frameMs){
+      const {hud,end}=await page.evaluate(()=>({hud:hudQA,end:endQA}));
+      assert.deepEqual(changes,[{action:'attack',ms:0,pendingBeforeTick:true}]);
+      assert(trace.length&&trace.every(t=>t.target&&t.swing),'Expected swings at the Chapel target');
+      assert.deepEqual(hud.filter(h=>h.resolved).map(h=>h.ms),trace.map(t=>t.ms));
+      assert(hud.some(h=>h.enemy),'No target HP panel observed');
+      console.log(JSON.stringify({roll,frameMs:policy.frameMs,input:touch?'touch':'keyboard',trace,hud,end}));
+      // Visible controls and wall-clock notices are recorded separately.
+      return {trace,end};
+    }
     if(roll==='seed:22'){
       const samples=await page.evaluate(()=>hudQA);
       assert.deepEqual(changes.filter(c=>c.action!=='wait').map(c=>c.action),['attack','guard','attack']);
@@ -210,8 +258,8 @@ async function duel(browser,roll,policy,touch){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    const rolls=contact?['seed:22']:[.30,.60];
-    const trials=contact?[780,800,820,840,860,880,900]:policies;
+    const rolls=deflect?[.60,'seed:22']:contact?['seed:22']:[.30,.60];
+    const trials=deflect?[10,20,50].map(frameMs=>({frameMs})):contact?[780,800,820,840,860,880,900]:policies;
     for(const roll of rolls)for(const policy of trials){
       const keyboard=await duel(browser,roll,policy,false);
       const touch=await duel(browser,roll,policy,true);
