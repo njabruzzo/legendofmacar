@@ -32,7 +32,7 @@ assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
 const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
-  committed.includes(filter)||timing.includes(filter),'Unknown policy');
+  committed.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -64,7 +64,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -199,7 +199,7 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
     // For alternating defenses, expose only a warning with a progress bar.
     // Do not reveal a change of attack type through the event serial either.
     const meter=text?visibleProgress():null;
-    const attack=maskAttack
+    const attack=maskAttack||aligned
       ? (meter!==null?'Attack':'')
       : text.match(/\b(Sweep|Slam)\b/)?.[1];
     const secondary=counter?'':visible('#focus .warn.opening');
@@ -218,7 +218,9 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
       cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{})});
     }
     if(changed||meter!==null)progress=meter;
-    return {ms,cue,serial,attackSerial,counterShown,close:!!range&&Number(range[1])<=1.9};
+    // Aligned reads the name only at the same onsets as masked controls.
+    const shownMove=aligned&&changed&&cue==='Attack'?text.match(/\b(Sweep|Slam)\b/)?.[1]:undefined;
+    return {ms,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -466,10 +468,11 @@ async function fightAgain(page,seed,activation,errors){
 }
 
 async function play(page,fixture,touch,policy,errors){
+  const aligned=policy==='aligned';
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,aligned,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -510,7 +513,8 @@ async function play(page,fixture,touch,policy,errors){
         if(held==='guard')await control('guard',false);
         respond=Infinity;
         if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
-          block=maskAttack?nextBlock:s.cue==='Sweep';
+          if(aligned)assert(s.shownMove,'Expected a visible Sweep or Slam at meter onset');
+          block=maskAttack?nextBlock:(aligned?s.shownMove:s.cue)==='Sweep';
           if(maskAttack&&!onPress)nextBlock=!nextBlock;
           respond=s.ms+400;
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;

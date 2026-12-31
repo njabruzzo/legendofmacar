@@ -126,9 +126,15 @@ Expect 48 rows per run. Match by build, frame step, seed, fixture and input. Cou
 
 For the original seeds 22 and 44, omit `--comparison` and run `alternateBlock 20` and `alternateDodge 20` separately. These two diagnostic controls are opt-in. The default `all` still covers the six policies above.
 
-The controller sees a generic Attack only when the first visible warning has a visible, nonempty progress bar. A zero-width bar can delay this masked response until the first nonempty sample. Named defenses still respond to the visible Sweep or Slam text immediately when scheduling the 400 ms response. Meter restarts compare rendered width as a percentage of the warning, rounded to whole percent. A hidden bar cannot itself restart a defense. For `alternateBlock` and `alternateDodge`, every onset or meter restart alternates the planned response, starting with the named defense. A warning that disappears before 400 ms still counts but cancels its response. An attack name change alone cannot trigger a new decision. Raw HUD text is retained in the log for review. The controller still uses the displayed range to approach and presses Strike 120 ms after the visible Counter cue, as in `full`.
+The controller sees a generic Attack only when the first visible warning has a visible, nonempty progress bar. A zero-width bar can delay this masked response until the first nonempty sample. The standard named defenses still respond to the visible Sweep or Slam text immediately when scheduling the 400 ms response. Meter restarts compare rendered width as a percentage of the warning, rounded to whole percent. A hidden bar cannot itself restart a defense. For `alternateBlock` and `alternateDodge`, every onset or meter restart alternates the planned response, starting with the named defense. A warning that disappears before 400 ms still counts but cancels its response. An attack name change alone cannot trigger a new decision. Raw HUD text is retained in the log for review. The controller still uses the displayed range to approach and presses Strike 120 ms after the visible Counter cue, as in `full`.
 
 Compare the first defended Sweep and dodged Slam, remaining HP, stamina, duration and terminal outcome on matched seeds. A win with this policy tests whether a fixed order can succeed without distinguishing the two attacks. It still requires warning timing and an earned counter.
+
+### Match the meter onset while reading the name
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html aligned 50 --seed 101`. Repeat for 202, 303 and 404 to pair all 16 rows with the alternating strategies from `--comparison`. Match the standalone hash, step, setup, seed, fixture and input. This opt-in policy leaves `all` and `--comparison` unchanged.
+
+Unlike `full`, which can respond to text while the bar is empty, `aligned` waits for the same generic Attack onset or meter restart as the alternating strategies. At that sample it reads Sweep or Slam from the visible warning to choose Block or Dodge. A missing name fails the trial. A name change alone neither replaces the choice nor resets the 400 ms delay. The logged cue remains Attack and the text records the displayed name. Compare the first warning and press before comparing outcomes. Once the controls differ, later warnings and meter timings may also differ.
 
 ### Alternate only after a defensive press
 
