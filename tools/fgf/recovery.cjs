@@ -83,5 +83,8 @@ assert.deepEqual(new Set(trials.map(t=>t.rows.find(r=>r.offset===0).attack)),new
 for(const trial of trials)console.log(JSON.stringify(trial));
 if(option==='--check'){
   const flagged=trials.flatMap(t=>t.rows).filter(r=>r.flag);
-  assert.equal(flagged.length,0,'Outlying transforms. Inspect emitted rows before accepting the pose.');
+  if(flagged.length){
+    console.error('Outlying transforms detected in',flagged.length,'samples. Inspect the emitted rows.');
+    process.exitCode=1;
+  }
 }
