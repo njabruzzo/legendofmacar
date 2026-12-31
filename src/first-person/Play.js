@@ -5,11 +5,6 @@
   if(startup?.failed)return;
   const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
-  // Solo practice never reads or writes a campaign save.
-  const duel=window.MACAR_DUEL===true||/(?:^|[?&])duel=chapel(?:&|$)/.test(window.location?.search||'');
-  const scratch=new Map();
-  const practiceStorage={getItem:key=>scratch.get(key)??null,setItem:(key,value)=>scratch.set(key,String(value))};
-  function gameStorage(){return duel?practiceStorage:localStorage;}
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
   const pic=V.picture;
   const attr=t=>String(t).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
@@ -17,6 +12,11 @@
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight';
+  // Solo practice never reads or writes a campaign save.
+  const duel=globalThis.window?.MACAR_DUEL===true||/(?:^|[?&])duel=chapel(?:&|$)/.test(globalThis.window?.location?.search||'');
+  const scratch=new Map();
+  const practiceStorage={getItem:key=>scratch.get(key)??null,setItem:(key,value)=>scratch.set(key,String(value))};
+  function gameStorage(){return duel?practiceStorage:localStorage;}
   const unread=new Set(),failedWrites=new Set();
   let pausedRead=false,expectedSave,saveConflict=false;
   const conflictReason='Autosave paused because another tab changed this save.';

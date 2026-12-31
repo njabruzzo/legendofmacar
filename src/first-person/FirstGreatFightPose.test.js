@@ -27,4 +27,25 @@ for(const soft of [false,true])for(const quiet of [false,true]){
     assert.deepEqual(pose(m,0,1),pose({...m,chapelDuel:false},0,1));
     for(let j=0;j<=20;j++)pose(m,1-j/20,j/20);
   }
+  // Exercise the actual mob dispatch, not just hand-supplied fighter arguments.
+  const begin=source.indexOf("const phase=t*(m.mode==='chase'?10:3)+m.phase;");
+  const end=source.indexOf('if(sweep||slam)swingArc(m,z);',begin);
+  assert.ok(begin>=0&&end>begin,'mob animation dispatch must be exercised');
+  const motion=new Function('m','p','t','quiet','clamp',source.slice(begin,end)+
+    'return {wind,coil,impact,shift,stretch,lean};');
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  for(const attack of ['Sweep','Slam'])for(const remaining of [1.6,1.4,1.14,.8,.46,.1,.01]){
+    const m={attack,chapelDuel:true,recovery:remaining,counterWindow:remaining,
+      wind:0,x:0,y:0,phase:0};
+    const a=motion(m,{x:0,y:-3.2},0,quiet,clamp);
+    assert.equal(a.impact,0,'counter window is not follow-through');
+    assert.equal(a.stretch,1,'painted skeleton retains natural scale');
+    assert.ok(Math.hypot(a.shift.x,a.shift.y)<1e-9,'painted skeleton stays in place');
+    assert.deepEqual(pose(m,quiet?0:a.coil,quiet?0:a.impact),pose(m),
+      'hybrid rig shows exposed pose immediately for entire counter window');
+    const normal=motion({...m,chapelDuel:false,counterWindow:0,recovery:.23},
+      {x:0,y:-3.2},0,quiet,clamp);
+    assert.equal(normal.impact,.25,'ordinary attack keeps existing follow-through');
+  }
+
 }
