@@ -344,3 +344,17 @@ Append `--contact` instead of `--opener` to the browser command. This separate t
 For each delay, compare `foeHp`, `corpse`, `xp` and `kills` with the displayed `enemy` HP, `notice` and `hint` from 180 through 300 ms after the second press. Empty text means the element was absent, hidden or outside the viewport. Compare the first frame with changed HP to the first frame with an updated or cleared panel. A matched keyboard and touch trace can still show the same stale HP on both. Parity covers inputs, simulation and target panel. Device-specific hints and wall-clock notices are retained separately. These are DOM samples at staged frame times, not display latency measurements.
 
 Collect blind challenge, fairness, enjoyment and voluntary replay separately. These scripts do not measure human preference, physical device performance or release readiness.
+
+### Pending counter at the observation cutoff
+
+To investigate a living timeout, add `--pending-counter` to a single-fight run with `--contacts --rolls --follow-target`. For example, on the Chapel draft e0846e59 run
+
+```sh
+node tools/fgf/visible.cjs "$BUNDLE" full 50 --seed 3130 --sprint --compact \
+  --warnings --meter --dodge-hint --defense-ms 400 --guard-ms 400 \
+  --contacts --rolls --stamina --follow-target --pending-counter
+```
+
+The browser serializes the official result at the usual cutoff. The last resolution can remain `pending` and the outcome stays `timeout`. Only a committed counter aimed at the marked opponent at 30 seconds triggers extra observation. The harness advances at the selected frame step without new controls until that attack ends, either actor dies or 200 ms elapse. Other rows have `extra: null`.
+
+Read `extra.trace` for state after each additional frame, `extra.inputCount` for the zero-input check, and `extra.contact` and `extra.roll` for the tracked swing. Both records are null if still unresolved. Match start time and target before attributing damage. A preview roll alone does not show that a die was consumed. Exclude the extra observations from win, death and timeout counts. Frozen playback and repeat-menu probes do not support this option.

@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
-    tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+    'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -40,6 +40,9 @@ assert(!values.reduced||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
+const pendingCounter=!!values['pending-counter'];
+assert(!pendingCounter||(values.contacts&&values.rolls&&followTarget&&!playback&&!again&&!retry),
+  'Pending counter requires --contacts --rolls --follow-target and a single live fight');
 const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
 assert(playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
@@ -198,13 +201,13 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
       return value;
     };
   }
-  function resolve(result,damage=0){
+  function resolve(result,damage=0,output=resolutions,rollOutput=rolls){
     if(!tracked)throw Error('Untracked strike');
     const {attack,startMs}=tracked;
     const aim=attack.target?who(attack.target):'none';
-    resolutions.push({startMs,ms,aim,result,damage});
-    if(reportRolls)rolls.push({startMs,ms,aim,counter:!!attack.chapelCounter,...tracked.roll});
-    tracked=null;
+    output.push({startMs,ms,aim,result,damage});
+    if(reportRolls)rollOutput.push({startMs,ms,aim,counter:!!attack.chapelCounter,...tracked.roll});
+    if(result!=='pending')tracked=null;
   }
   function checkInterrupted(){
     // A lethal incoming hit can clear the strike before meleeStep runs.
@@ -496,6 +499,24 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     return {...next,done:!!outcome()};
   };
   window.nextFrame=()=>step(now+=frameMs);
+  // Called only after the official row has been serialized. Never issue new controls.
+  window.pendingCounterTrace=()=>{
+    const attack=g.pendingStrike;
+    if(ms!==30000||outcome()!=='timeout'||!attack?.chapelCounter||attack.target!==target)return null;
+    if(tracked?.attack!==attack)throw Error('Untracked pending counter');
+    const inputs=events.length,start=tracked.startMs,offset=resolutions.length,trace=[];
+    while(ms<30200&&!g.s.dead&&target.hp>0&&tracked?.attack===attack){
+      ms+=frameMs;
+      step(now+=frameMs);
+      minimum=Math.min(minimum,g.p.stamina);
+      checkInterrupted();
+      trace.push({...state(),cleared:cleared()});
+    }
+    if(events.length!==inputs)throw Error('Unexpected input after cutoff');
+    const contact=resolutions.slice(offset).find(r=>r.startMs===start)??null;
+    const roll=rolls.slice(offset).find(r=>r.startMs===start)??null;
+    return {trace,contact,roll,inputCount:events.length-inputs};
+  };
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
     if(reportStamina)row.stamina=stamina;
@@ -504,9 +525,9 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
       checkInterrupted();
-      if(tracked)resolve('pending');
-      row.resolutions=resolutions;
-      if(reportRolls)row.rolls=rolls;
+      row.resolutions=resolutions.slice();
+      if(reportRolls)row.rolls=rolls.slice();
+      if(tracked)resolve('pending',0,row.resolutions,row.rolls);
       if(grips)row.grips=samples;
     }
     if(openings){
@@ -809,6 +830,7 @@ async function play(page,fixture,touch,policy,errors){
   }
   if(held)await control(held,false);
   const {events,...result}=await page.evaluate(()=>summary());
+  if(pendingCounter)result.extra=await page.evaluate(()=>pendingCounterTrace());
   assert.deepEqual(errors,[]);
   const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
     true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
