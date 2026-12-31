@@ -74,6 +74,14 @@ The controller reads both warning lines. In `cues`, the primary warning keeps it
 
 The optional `openings` trace records changes at sampled times. `active` means the marked opponent has time remaining in the counter window. `aim` identifies the current maul target. `ready` also requires aim on the marked opponent and enough time and resources to riposte. `shown` means the Counter text passed the HUD visibility and bounds check. `dual` means an incoming warning passed that check too. Neither simulation flag drives the controls. A Counter can disappear before the window expires. Check `resolutions` to see whether a strike landed. Text bounds alone cannot rule out another HUD element covering a warning.
 
+### Check the Counter banner against the health bar
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html counterExit 50 --seed 22 --compact`. Compare with the same command replacing `--compact` with `--openings`. Both include the opening trace above and keep keyboard at 960×540. Compact uses 460×250 emulated touch instead of 640×280. The room trial exercises both one-line and wrapped incoming warnings on build 4e58ffc2.
+
+`viewport` gives CSS width and height. Each `warningLayout` sample is taken after a staged frame with a second opening banner in the DOM. Compare `primary` (incoming warning), `banner` (secondary box) and its text `lines` against the captain’s HP `track` and remaining `fill`. Rectangles are left, top, right and bottom in viewport CSS pixels. A null box means missing or hidden. An empty sample list cannot establish clearance.
+
+Count an overlap only when both axes intersect with positive length. A banner touching the empty end of the track can leave the remaining fill clear. Skew and antialiasing can make bounding boxes conservative. Check screenshots for actual occlusion. These measurements never feed input decisions.
+
 ### Distinguish hits, misses and interrupted swings
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html lateCounter 50 --seed 22 --contacts` to inspect delayed swings. Try `held` on the same seed for a lethal interruption. The flag works with single fights, including `all`, and leaves the original combat events unchanged. Omit it for `again` and `retry`.

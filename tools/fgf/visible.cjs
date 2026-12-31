@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -20,7 +20,8 @@ const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const retry=filter==='retry',again=filter==='again';
-assert(!values.openings||(!again&&!retry),'Opening reports require a single fight');
+const openings=!!(values.openings||values.compact);
+assert(!openings||(!again&&!retry),'Opening reports require a single fight');
 assert(!values.reduced||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
@@ -143,7 +144,25 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
     return el.innerText.replace(/\s+/g,' ').trim();
   }
   // Only the HUD drives inputs. Keep simulation eligibility in a separate trace.
-  const windows=[];
+  const windows=[],warningLayout=[];
+  // Geometry can change between eligibility transitions (wrapping, HP loss).
+  function measureWarnings(){
+    const banner=document.querySelector('#focus > .warn + .warn.opening');
+    if(!banner)return;
+    const rect=r=>[r.left,r.top,r.right,r.bottom];
+    const box=el=>el?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})
+      ?rect(el.getBoundingClientRect()):null;
+    const track=document.querySelector('#party .captain .hp:not(.spirit)');
+    const lines=[],range=document.createRange();
+    const walker=document.createTreeWalker(banner,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      if(!walker.currentNode.data.trim())continue;
+      range.selectNodeContents(walker.currentNode);
+      for(const r of range.getClientRects())if(r.width&&r.height)lines.push(rect(r));
+    }
+    warningLayout.push({ms,primary:box(banner.previousElementSibling),banner:box(banner),
+      lines,track:box(track),fill:box(track?.querySelector('i'))});
+  }
   function recordOpening(shown,dual){
     const aimed=g.maulTarget;
     const aim=aimed?who(aimed):'none';
@@ -226,6 +245,7 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
       ms+=frameMs;
       pose=null;
       step(now+=frameMs);
+      if(openings)measureWarnings();
       if(grips)sample();
       if(contacts)checkInterrupted();
       minimum=Math.min(minimum,g.p.stamina);
@@ -249,10 +269,15 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
       row.resolutions=resolutions;
       if(grips)row.grips=samples;
     }
-    if(openings)row.openings=windows;
+    if(openings){
+      row.openings=windows;
+      row.viewport=[innerWidth,innerHeight];
+      row.warningLayout=warningLayout;
+    }
     return row;
   };
   step(now);
+  if(openings)measureWarnings();
   if(grips)sample();
 }
 
@@ -422,7 +447,7 @@ async function fightAgain(page,seed,activation,errors){
 
 async function play(page,fixture,touch,policy,errors){
   const maskAttack=alternates.includes(policy);
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings:!!values.openings});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -521,7 +546,8 @@ async function trial(browser,seed,fixture,input,policy){
   try{
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.setViewport({width:touch?640:960,height:touch?280:540,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
+    const [width,height]=!touch?[960,540]:values.compact?[460,250]:[640,280];
+    await page.setViewport({width,height,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
     if(values.grips)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',
       value:values.reduced?'reduce':'no-preference'}]);
     await page.setOfflineMode(true);
