@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -36,6 +36,13 @@ const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
+const delay=values['defense-ms'];
+const defenseMs=delay===undefined?400:Number(delay);
+if(delay!==undefined){
+  assert(filter==='full','Defense timing requires the full policy');
+  assert(/^[1-9]\d{0,3}$/.test(delay)&&defenseMs<=1000&&defenseMs%frameMs===0,
+    'Expected a positive whole number of frames up to 1000 ms');
+}
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
 
@@ -525,7 +532,7 @@ async function play(page,fixture,touch,policy,errors){
           if(aligned)assert(s.shownMove,'Expected a visible Sweep or Slam at meter onset');
           block=maskAttack?nextBlock:(aligned?s.shownMove:s.cue)==='Sweep';
           if(maskAttack&&!onPress)nextBlock=!nextBlock;
-          respond=s.ms+400;
+          respond=s.ms+defenseMs;
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
         }
       }
@@ -618,7 +625,7 @@ async function trial(browser,seed,fixture,input,policy){
         end.xp!==start.xp||end.foeHp!==start.foeHp||!end.guard||end.outcome!=='death')process.exitCode=1;
       return;
     }
-    console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...(depleted?{setup:'--depleted'}:{}),controls,...result}));
+    console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...(delay===undefined?{}:{defenseMs}),...(depleted?{setup:'--depleted'}:{}),controls,...result}));
   }finally{await context.close()}
 }
 
