@@ -90,6 +90,12 @@ Each `trace` entry records the target’s guard before and after a swing resolve
 
 Parity checks compare swing records and final combat state. Read device hints and wall-clock notices separately. The probe does not require a particular number of deflections or assume a winning policy.
 
+### Release Strike while the target guards
+
+Run the same browser command twice, first with `--deflect` and then with `--deflect --release`. The second run releases Strike at the first frame showing the target’s internal guard flag and presses again when it clears. This is an immediate simulation response. It does not establish that a person can see or react to a guard change. Builds without that flag should behave like the held run.
+
+Compare records with the same roll stream, frame interval and input device. `changes` records button decisions and whether each press committed a swing before the next tick. `end.incoming` attributes enemy contacts to the pinned target or the other attacker. `end.minStamina` samples frame boundaries and presses. The six-second limit still applies. Changing swing timing can change which actor consumes the next random draw, even on the same seed. Compare remaining HP, stamina, XP and time together.
+
 ### Compare target HP with the hit frame
 
 Append `--contact` instead of `--opener` to the browser command. This separate trial isolates the first skeleton after expedition creation and uses seed 22 for expedition rolls. It taps Strike, holds Block from the first incoming warning plus 450 ms rounded up to a frame, releases at parry and taps Strike again after 780 to 900 ms in 20 ms increments. Both attacks use real browser down events. The target can die or survive on adjacent delays.
