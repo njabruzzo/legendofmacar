@@ -2266,6 +2266,10 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy + .warn,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{grid-row:2}
+  /* Reserve the meter's space in normal flow even with enlarged text. */
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > i{
+    position:static;margin:2px auto 0;transform:none
+  }
 }
 
 /* Keep combat feedback below the four tools and inside the right cutout. */

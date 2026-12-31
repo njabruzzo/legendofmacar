@@ -114,3 +114,7 @@ for(const suffix of ['', ' > .enemy',' > .enemy .numbers',' > .enemy button',' >
   assert.ok(dual.includes(single+suffix+',\n  '+paired+suffix+'{'),'Lone marked cue shares the side lane: '+suffix);
 }
 console.log('Compact marked primary contract passed (not browser acceptance)');
+
+// Secondary meter must reserve its own space rather than paint over wrapped text.
+assert.match(dual,/\.chapel-secondary > i\{\s*position:static;margin:2px auto 0;transform:none\s*\}/);
+console.log('Compact secondary meter flow contract passed (not browser acceptance)');
