@@ -4096,7 +4096,8 @@
       // Flanks, surprise and earned counters bypass this defense.
       const frontal=m.key==='fangedSkeleton'&&Math.abs(angle(bearing(m,p)-m.yaw))<Math.PI/3;
       const riposte=beforeExpiry(contact,m.stagger);
-      if(frontal&&m.skeletonGuard===true&&m.mode==='chase'&&!m.recovery&&!attack.surprise&&!riposte&&
+      const recovering=beforeExpiry(contact,m.recovery);
+      if(frontal&&m.skeletonGuard===true&&m.mode==='chase'&&!recovering&&!attack.surprise&&!riposte&&
         (!m.wind||beforeExpiry(contact,m.wind))){
         this.message='Skeleton guards · Wait for its sweep, then counter';
         if(s.combat)s.combat.round++;
@@ -4115,7 +4116,7 @@
           this.message+=' · Ward broken';
         }
         s.focus=Math.min(3,s.focus+1);
-        if(frontal&&!attack.surprise&&!riposte&&m.hp>0&&!m.recovery){
+        if(frontal&&!attack.surprise&&!riposte&&m.hp>0&&!recovering){
           m.skeletonGuard=true;
           this.message+=' · Skeleton raises its guard';
         }

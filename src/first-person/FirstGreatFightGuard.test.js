@@ -52,3 +52,40 @@ for(const dt of [.01,.02,.05])for(const roll of [.6,.8]){
   assert.equal(foe.wind,0,'Rune interrupts the sweep');
   assert.notEqual(foe.skeletonGuard,true,'Interrupt clears the guard');
 }
+
+
+// Recovery is evaluated at the instant of contact, not the start of
+// the frame. A fresh hit after recovery ends may raise the guard.
+for(const offset of [-.01,0,.01]){
+  const g=new Expedition(book,null,()=>.6);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  g.s.ix=foe.ix;
+  Object.assign(g.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+  g.alert(foe.ix);
+  Object.assign(foe,{hp:100,max:100,yaw:Math.PI,wind:0,stagger:0});
+  g.strike();
+  assert.equal(g.pendingStrike.target,foe);
+  const contact=g.pendingStrike.remaining;
+  foe.recovery=contact+offset;
+  g.meleeStep(contact);
+  assert.ok(foe.hp>0&&foe.hp<100,'Frontal hit connects and survives');
+  assert.equal(foe.skeletonGuard===true,offset<=0,'Guard at recovery boundary '+offset);
+}
+
+// Orbo's actual shield-bash contact must also clear a surviving guard.
+{
+  const g=new Expedition(book,null,()=>.95);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  g.s.ix=foe.ix;
+  Object.assign(g.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+  g.alert(foe.ix);
+  Object.assign(foe,{hp:100,max:100,wind:.3,skeletonGuard:true});
+  g.s.party[3].up=true;
+  g.s.party[3].hp=g.s.party[3].max;
+  g.company=[{ally:3,x:g.p.x,y:g.p.y,wind:.01,recovery:0,enemy:foe}];
+  g.kinStep(.02);
+  assert.ok(foe.hp>0&&foe.hp<100,'Bash connects and foe survives');
+  assert.equal(foe.outcome,'interrupted');
+  assert.equal(foe.wind,0);
+  assert.notEqual(foe.skeletonGuard,true);
+}
