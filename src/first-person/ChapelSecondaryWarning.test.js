@@ -52,13 +52,25 @@ assert.match(dual, /#focus:has\(> \.enemy \+ \.warn \+ \.chapel-secondary\)\{\s*
 assert.match(dual, /grid-area:1 \/ 1 \/ 3 \/ 2/);
 assert.match(dual, /\.enemy \+ \.warn\{grid-row:1\}/);
 assert.match(dual, /\.chapel-secondary\{grid-row:2\}/);
-assert.match(dual, /grid-column:2;width:128px/);
+assert.match(dual, /--duel-cue-left:max\(50vw - 64px,env\(safe-area-inset-left\) \+ 129px\)/);
+assert.match(dual, /--duel-tool-reserve:150px/);
+assert.match(dual, /grid-template-columns:var\(--duel-cue-left\) min\(128px,max\(0px,100vw - var\(--hud-right\) - var\(--duel-tool-reserve\) - var\(--duel-cue-left\)\)\)/);
+assert.match(dual, /grid-column:2;width:100%;min-width:0/);
 assert.match(dual, /margin:0;.*padding:0 3px 3px/);
-for(const width of [460,480,540,640,840])for(const inset of [0,20,44]){
-  const lane=Math.max(width/2-64,inset+129);
-  const left=Math.max(4,inset);
+assert.match(dual, /grid-template-columns:minmax\(0,1fr\) auto;row-gap:2px/);
+assert.match(dual, /min-width:0;line-height:1\.2;overflow-wrap:anywhere/);
+assert.match(dual, /width:clamp\(58px,min\(16vw,var\(--duel-cue-left\) - max\(4px,env\(safe-area-inset-left\)\) - 74px\),96px\)/);
+for(const width of [460,480,540,640,840])for(const leftInset of [0,12,36,44])for(const rightInset of [0,12,36,44]){
+  const lane=Math.max(width/2-64,leftInset+129);
+  const left=Math.max(4,leftInset);
+  const right=Math.max(width*.025,rightInset);
+  const toolsLeft=width-right-146;
+  const cueWidth=Math.min(128,Math.max(0,width-right-150-lane));
   const card=Math.min(210,lane-left-4);
+  const track=Math.max(58,Math.min(width*.16,lane-left-74,96));
   assert.ok(left+card<=lane-4,'target card stays left of both cues');
-  assert.ok(lane+128<=width,'cue lane stays inside viewport');
+  assert.ok(lane+cueWidth<=toolsLeft-4,'both cues clear tools by 4px');
+  assert.ok(cueWidth>=90,'usable warning width in tested inset range');
+  assert.ok(card-track-6>=60,'stats have room beside Track');
 }
 console.log('Compact dual-warning stylesheet contract passed (not browser layout)');
