@@ -193,6 +193,20 @@ The controller sees a generic Attack only when the first visible warning has a v
 
 Compare the first defended Sweep and dodged Slam, remaining HP, stamina, duration and terminal outcome on matched seeds. A win with this policy tests whether a fixed order can succeed without distinguishing the two attacks. It still requires warning timing and an earned counter.
 
+### Replay fixed inputs without reacting to the next cue
+
+Record one complete quartet on the same standalone and replay it first on its source seed. Keep the JSON lines separate from build output.
+
+```sh
+node tools/fgf/visible.cjs BUNDLE aligned 50 --seed 101 --sprint --follow-target --meter --contacts --rolls --stamina > aligned-101.log
+node tools/fgf/visible.cjs BUNDLE frozen 50 --seed 101 --tape aligned-101.log --sprint --follow-target --meter --contacts --rolls --stamina
+node tools/fgf/visible.cjs BUNDLE frozen 50 --seed 303 --tape aligned-101.log --sprint --follow-target --meter --contacts --rolls --stamina
+```
+
+Each destination uses the ordered button times and presses for its own fixture and input. The recorded seed must be consistent across all four rows. The build digest, frame step and sprint setting must match. Both runs require `--follow-target`, normal stamina and standard viewports. Playback requires an explicit destination seed. Use a separate output file for every run.
+
+Compare the source replay with the original except for policy, `sourceSeed` and the trusted event log in `events`. Touch events cover down and up. The stick uses the controller's standard drag. HUD serials describe the destination. No warning, range or opening changes a recorded choice. If combat ends early, pending commands are dropped and a held button is released. After the last command the player takes no further actions. A later death can reflect that inactivity. Check the recorded strike and the marked opponent's credits separately from the final result. A living timeout at 30 seconds is inconclusive.
+
 ### Distinguish a new attack from a Counter label change
 
 Run `node tools/fgf/visible.cjs BUNDLE aligned 50 --seed 404 --sprint --meter`. Compare the room rows with `committedBlock` and `committedDodge`. The optional `--meter` adds three fields to each `cues` entry for post-fight analysis. It excludes retry and Fight Again.

@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -26,6 +26,10 @@ const committed=['committedBlock','committedDodge'];
 const retry=filter==='retry',again=filter==='again';
 assert(!values.meter||(!again&&!retry),'Meter reports require a single fight');
 assert(!values.sprint||(!again&&!retry),'Sprint matching requires a single fight');
+const playback=filter==='frozen';
+assert(playback===(values.tape!==undefined),'Only frozen playback takes --tape and it requires a source file');
+assert(!playback||(values.seed!==undefined&&values['follow-target']&&!depleted&&!values.compact),
+  'Frozen playback needs --seed, --follow-target and the default fixture and stamina');
 const followTarget=!!values['follow-target'];
 assert(!followTarget||(!again&&!retry),'Following the target requires a single fight');
 const openings=!!(values.openings||values.compact);
@@ -37,7 +41,7 @@ assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
 const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
-assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
+assert(playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||omissions.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
@@ -54,7 +58,49 @@ if(delay!==undefined){
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
 
-// Only the warning and target panel supply information to the input policy.
+// Read once before launching Chromium. Only the ordered button edges survive validation.
+function loadTape(file){
+  const rows=fs.readFileSync(file,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
+  assert.equal(rows.length,4,'Expected one aligned trial per fixture and device');
+  const sourceSeed=rows[0].seed,tracks=new Map();
+  assert(Number.isInteger(sourceSeed)&&sourceSeed>=0&&sourceSeed<=0xffffffff);
+  for(const row of rows){
+    assert(row.seed===sourceSeed&&row.sha256===sha256&&row.frameMs===frameMs&&row.policy==='aligned',
+      'Source seed, build, frame or policy mismatch');
+    assert(typeof row.followTarget?.cleared==='boolean'&&Array.isArray(row.followTarget.secondary)&&
+      row.setup===undefined&&(row.sprint===undefined?false:row.sprint)===!!values.sprint,
+      'Source needs --follow-target and matching stamina and sprint settings');
+    assert(['solo','room'].includes(row.fixture)&&['keyboard','touch'].includes(row.input));
+    if(row.viewport!==undefined)assert.deepEqual(row.viewport,row.input==='touch'?[640,280]:[960,540]);
+    const key=row.fixture+'/'+row.input;
+    assert(!tracks.has(key),'Repeated source fixture and device');
+    assert(Array.isArray(row.controls)&&row.controls.length,'Missing recorded controls');
+    const end=row.end?.ms;
+    assert(Number.isInteger(end)&&end>0&&end<=30000&&end%frameMs===0,'Invalid source duration');
+    assert(row.outcome==='kill'||row.outcome==='death'||(row.outcome==='timeout'&&end===30000));
+    const presses=new Set();
+    let last=0,held=null;
+    const track=row.controls.map(({ms,cmd,on})=>{
+      assert(Number.isInteger(ms)&&last<=ms&&ms<=end&&ms%frameMs===0,'Invalid source time');
+      assert(['attack','guard','dodge','forward'].includes(cmd)&&typeof on==='boolean');
+      assert.equal(held,on?null:cmd,'Overlapping or unmatched control');
+      if(ms!==last)presses.clear();
+      if(on){
+        assert(ms<end&&!presses.has(cmd),'Duplicate or terminal source press');
+        presses.add(cmd);
+      }else if(cmd==='attack'||cmd==='dodge')assert(ms===last,'Expected a tap');
+      last=ms;
+      held=on?cmd:null;
+      return Object.freeze({ms,cmd,on});
+    });
+    assert.equal(held,null,'Unreleased source control');
+    tracks.set(key,Object.freeze(track));
+  }
+  return {sourceSeed,tracks};
+}
+const tape=playback?loadTape(values.tape):null;
+
+// Reactive controllers use the visible warning and target panel.
 function install(seed,reportRolls){
   let world,view;
   Object.defineProperty(window,'MacarWorld',{get:()=>world,set(v){
@@ -622,7 +668,7 @@ async function fightAgain(page,seed,activation,errors){
 }
 
 async function play(page,fixture,touch,policy,errors){
-  const aligned=policy==='aligned';
+  const aligned=policy==='aligned'||playback;
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
@@ -665,7 +711,21 @@ async function play(page,fixture,touch,policy,errors){
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
   if(policy==='tap')strike=0;
-  while(!s.done){
+  if(tape){
+    const edges=tape.tracks.get(fixture+'/'+(touch?'touch':'keyboard'));
+    let i=0;
+    while(!s.done){
+      while(i<edges.length&&edges[i].ms===s.ms){
+        await control(edges[i].cmd,edges[i].on);
+        i++;
+      }
+      // After the last input, observe to the normal outcome. Serial only resumes frame stepping.
+      const until=i<edges.length?edges[i].ms:30000;
+      assert(until>s.ms);
+      s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
+    }
+  }
+  while(!tape&&!s.done){
     if(defensive&&s.serial!==last){
       // A secondary Counter label can change while the same windup continues.
       if(s.attackSerial!==lastAttack){
@@ -733,6 +793,7 @@ async function play(page,fixture,touch,policy,errors){
     }));
   }else assert.deepEqual(events,expected);
   assert(result.outcome);
+  if(tape)Object.assign(result,{sourceSeed:tape.sourceSeed,events});
   return {controls,result};
 }
 
