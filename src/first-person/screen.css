@@ -2252,7 +2252,7 @@ dialog.speech{width:min(570px,94vw)}
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > span[aria-hidden=true]{display:none}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > .chapel-action{
-    display:inline-block;font-size:1em;line-height:inherit;text-wrap:wrap;max-width:100%
+    display:inline-block;font-size:inherit;line-height:inherit;text-wrap:wrap;max-width:100%
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) .enemy-distance{
     white-space:nowrap;overflow-wrap:normal

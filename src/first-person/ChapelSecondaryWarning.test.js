@@ -86,9 +86,13 @@ for(const attack of ['Slam','Sweep'])for(let sector=0;sector<8;sector++){
   assert.ok(!main.includes('chapel-action'),'Primary cue unchanged');
 }
 assert.match(dual,/\.chapel-secondary > span\[aria-hidden=true\]\{display:none\}/);
-assert.match(dual,/\.chapel-secondary > \.chapel-action\{\s*display:inline-block;font-size:1em;line-height:inherit;text-wrap:wrap;max-width:100%/);
+assert.match(dual,/\.chapel-secondary > \.chapel-action\{\s*display:inline-block;font-size:inherit;line-height:inherit;text-wrap:wrap;max-width:100%/);
 assert.match(dual,/\.enemy-distance\{\s*white-space:nowrap;overflow-wrap:normal/);
 assert.ok(play.includes('class="enemy-distance"'),'Distance value and unit share a nonbreaking wrapper');
 console.log('Compact Chapel label grouping contract passed (not browser acceptance)');
 
 assert.match(css,/\.warn \.chapel-action\{font-size:inherit;line-height:inherit\}/,'Secondary text inherits the original type outside compact layouts');
+
+// In the compact rule as well as the default rule, inherit the already scaled
+// parent size rather than independently scaling a relative unit a second time.
+assert.doesNotMatch(dual,/\.chapel-secondary > \.chapel-action\{[^}]*font-size:1em/);
