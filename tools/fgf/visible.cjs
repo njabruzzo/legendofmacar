@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -24,6 +24,7 @@ const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const committed=['committedBlock','committedDodge'];
 const retry=filter==='retry',again=filter==='again';
+assert(!values.meter||(!again&&!retry),'Meter reports require a single fight');
 assert(!values.sprint||(!again&&!retry),'Sprint matching requires a single fight');
 const followTarget=!!values['follow-target'];
 assert(!followTarget||(!again&&!retry),'Following the target requires a single fight');
@@ -83,7 +84,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -312,7 +313,9 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSeconda
       (cue&&meter!==null&&progress!==null&&meter<progress);
     if(changed)attackSerial++;
     if(changed||opening!==(previous?.opening??'')){
-      cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{})});
+      // An opening-only change can advance serial without restarting the defense.
+      cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{}),
+        ...(reportMeter?{attackSerial,meter,previousMeter:progress}:{})});
     }
     if(warnings)recordWarning(text,attack);
     if(changed||meter!==null)progress=meter;
@@ -623,7 +626,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){

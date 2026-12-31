@@ -193,6 +193,14 @@ The controller sees a generic Attack only when the first visible warning has a v
 
 Compare the first defended Sweep and dodged Slam, remaining HP, stamina, duration and terminal outcome on matched seeds. A win with this policy tests whether a fixed order can succeed without distinguishing the two attacks. It still requires warning timing and an earned counter.
 
+### Distinguish a new attack from a Counter label change
+
+Run `node tools/fgf/visible.cjs BUNDLE aligned 50 --seed 404 --sprint --meter`. Compare the room rows with `committedBlock` and `committedDodge`. The optional `--meter` adds three fields to each `cues` entry for post-fight analysis. It excludes retry and Fight Again.
+
+- `meter` is the visible primary bar width as a rounded percentage of its warning box. An unavailable reading is null.
+- `previousMeter` is the preceding value held for comparison, often from a frame between logged cues.
+- `attackSerial` increments on a primary cue change, including clearance, or a meter rewind within a nonempty cue. A secondary Counter appearing or disappearing alone advances `serial` while leaving `attackSerial` unchanged. Count only transitions into or within Attack when auditing generic warning onsets.
+
 ### Match the meter onset while reading the name
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html aligned 50 --seed 101`. Repeat for 202, 303 and 404 to pair all 16 rows with the alternating strategies from `--comparison`. Match the standalone hash, step, setup, seed, fixture and input. This opt-in policy leaves `all` and `--comparison` unchanged.
