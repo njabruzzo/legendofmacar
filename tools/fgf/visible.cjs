@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -36,6 +36,7 @@ const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
+assert(!values.warnings||filter==='full','Warning reports require the full policy');
 const delay=values['defense-ms'];
 const defenseMs=delay===undefined?400:Number(delay);
 if(delay!==undefined){
@@ -73,7 +74,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,warnings,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -201,6 +202,20 @@ function observe({fixture,frameMs,maskAttack,aligned,followTarget,depleted,conta
       r.right<=w.left||r.left>=w.right||r.bottom<=w.top||r.top>=w.bottom)return null;
     return Math.round(100*r.width/w.width);
   }
+  // Diagnostic only. Never send attacker identity or text-only changes to play().
+  const warningTrace=[];
+  const sectors=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'];
+  function recordWarning(text,move){
+    let source=null;
+    if(move){
+      const threat=g.incoming();
+      source=threat&&actors.includes(threat.source)&&threat.attack===move&&
+        text.startsWith(sectors[threat.sector]+' · '+move+' · ')?who(threat.source):'unknown';
+    }
+    const previous=warningTrace.at(-1);
+    if(!previous||previous.text!==text||previous.source!==source||previous.attackSerial!==attackSerial)
+      warningTrace.push({ms,serial,attackSerial,text,source});
+  }
   let progress=null,serial=0,attackSerial=0;
   function hud(){
     const text=visible('#focus .warn');
@@ -226,6 +241,7 @@ function observe({fixture,frameMs,maskAttack,aligned,followTarget,depleted,conta
     if(changed||opening!==(previous?.opening??'')){
       cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{})});
     }
+    if(warnings)recordWarning(text,attack);
     if(changed||meter!==null)progress=meter;
     // Aligned reads the name only at the same onsets as masked controls.
     const shownMove=aligned&&changed&&cue==='Attack'?text.match(/\b(Sweep|Slam)\b/)?.[1]:undefined;
@@ -300,6 +316,7 @@ function observe({fixture,frameMs,maskAttack,aligned,followTarget,depleted,conta
   window.nextFrame=()=>step(now+=frameMs);
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(warnings)row.warnings=warningTrace;
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
       checkInterrupted();
@@ -488,7 +505,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,warnings:!!values.warnings,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
