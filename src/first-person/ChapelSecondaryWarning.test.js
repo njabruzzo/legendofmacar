@@ -136,3 +136,13 @@ for(const width of [460,480,540,639])for(const leftInset of [0,12,36,44])for(con
   assert.ok(Math.abs(lane+offset+cueWidth-(width-right))<1e-9,'secondary ends at safe right edge');
 }
 console.log('Narrow paired Chapel cue right lane contract passed (not browser acceptance)');
+
+// The narrow paired cue may coexist with a sole Disarm prompt. The
+// more specific override must not affect lone cues or ordinary warnings.
+const disarm=paired.replace(' #focus',' #hud:has(#prompt > .disarm:only-child) #focus');
+const disarmRule=rightLane.slice(rightLane.indexOf(disarm+' > .chapel-secondary{'));
+assert.ok(rightLane.includes(disarm+' > .chapel-secondary{'),'Sole Disarm prompt has scoped override');
+assert.match(disarmRule,/^.*\{\s*translate:calc\(100vw - var\(--hud-right\) - var\(--duel-cue-left\) - 100%\) 16px\s*\}/);
+assert.ok(rightLane.indexOf(disarm)>rightLane.indexOf(paired+' > .chapel-secondary{'));
+assert.equal((rightLane.match(/#hud:has\(#prompt > \.disarm:only-child\)/g)||[]).length,1);
+console.log('Narrow paired Disarm clearance contract passed (not browser acceptance)');
