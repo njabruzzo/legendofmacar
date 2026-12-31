@@ -346,7 +346,9 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     if(secondaryTrace.at(-1)?.label!==label||start<ms&&!notice||
       (notice&&start===ms&&previous?.start!==ms))
       secondaryTrace.push({ms,label,start});
-    return start;
+    // A still-visible second warning has its own clock. Only a handoff
+    // can give a new primary attack credit for that earlier notice.
+    return notice?ms:start;
   }
   let progress=null,serial=0,attackSerial=0;
   function hud(){
