@@ -2669,7 +2669,9 @@
       const phase=t*(m.mode==='chase'?10:3)+m.phase;
       const wind=m.wind?clamp(1-m.wind/(m.duration||(m.casting ? .84 : .58)),0,1):0;
       const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
-      const follow=m.attack!=='Breath'&&m.recovery?Math.pow(m.recovery/.46,2):0;
+      // The duel opening is a vulnerability window, not an extended swing.
+      const exposed=m.chapelDuel===true&&m.counterWindow>0;
+      const follow=!exposed&&m.attack!=='Breath'&&m.recovery?Math.pow(m.recovery/.46,2):0;
       const hit=m.flash?Math.min(1,m.flash/.32):0;
       const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
       const release=clamp((wind-.64)/.36,0,1);
