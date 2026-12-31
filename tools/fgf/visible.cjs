@@ -8,7 +8,8 @@ const puppeteer=require('puppeteer-core');
 const [file,filter='all',frame='20']=process.argv.slice(2);
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
-assert(filter==='all'||policies.includes(filter),'Unknown policy');
+const alternates=['alternateBlock','alternateDodge'];
+assert(filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -40,7 +41,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs}){
+function observe({fixture,frameMs,maskAttack}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -95,8 +96,13 @@ function observe({fixture,frameMs}){
   let progress=0,serial=0;
   function hud(){
     const text=visible('#focus .warn');
-    const cue=text.match(/\b(Sweep|Slam)\b/)?.[1]||
-      (text.includes('Guard open · Counter')?'Counter':'');
+    const counter=text.includes('Guard open · Counter');
+    // For alternating defenses, expose only a warning with a progress bar.
+    // Do not reveal a change of attack type through the event serial either.
+    const attack=maskAttack
+      ? (text&&document.querySelector('#focus .warn i')?'Attack':'')
+      : text.match(/\b(Sweep|Slam)\b/)?.[1];
+    const cue=counter?'Counter':attack||'';
     const range=visible('#focus .enemy .numbers span:last-child').match(/([\d.]+) m$/);
     // A second cut can replace the first without a blank frame. Ignore
     // changes to the advice suffix alone (e.g. Block becoming Parry).
@@ -152,7 +158,8 @@ async function trial(browser,seed,fixture,input,policy){
     const begin='dialog[open] button';
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
-    await page.evaluate(observe,{fixture,frameMs});
+    const maskAttack=alternates.includes(policy);
+    await page.evaluate(observe,{fixture,frameMs,maskAttack});
     const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
     let s=await page.evaluate(()=>advance({until:0})),held=null;
     async function control(cmd,on){
@@ -178,6 +185,7 @@ async function trial(browser,seed,fixture,input,policy){
       await control(cmd,false);
     }
     const defensive=!['held','tap'].includes(policy);
+    let nextBlock=policy==='alternateBlock',block;
     let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
     if(policy==='held')await control('attack',true);
     if(policy==='tap')strike=0;
@@ -185,7 +193,9 @@ async function trial(browser,seed,fixture,input,policy){
       if(defensive&&s.serial!==last){
         if(held==='guard')await control('guard',false);
         respond=Infinity;
-        if(s.cue==='Sweep'||s.cue==='Slam'){
+        if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
+          block=maskAttack?nextBlock:s.cue==='Sweep';
+          if(maskAttack)nextBlock=!nextBlock;
           respond=s.ms+400;
           // A missing defense must still attempt to exploit the recovery.
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
@@ -200,8 +210,8 @@ async function trial(browser,seed,fixture,input,policy){
       if(s.ms>=respond){
         respond=Infinity;
         if(held==='forward')await control('forward',false);
-        if(s.cue==='Sweep'&&policy!=='noBlock')await control('guard',true);
-        if(s.cue==='Slam'&&policy!=='noDodge'){
+        if(block&&policy!=='noBlock')await control('guard',true);
+        if(!block&&policy!=='noDodge'){
           await tap('dodge');
           walk=s.ms+280;
         }
@@ -241,7 +251,7 @@ async function trial(browser,seed,fixture,input,policy){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    for(const policy of policies)if(filter==='all'||filter===policy)
+    for(const policy of filter==='all'?policies:[filter])
       for(const seed of [22,44])for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
   }finally{await browser.close()}

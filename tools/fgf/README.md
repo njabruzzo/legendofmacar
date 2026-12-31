@@ -38,6 +38,14 @@ Deadlines round up to the next frame. The controller reads in-viewport HUD text 
 
 Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Only `kill` means the target died. Separate `death`, `other-kill` (practice ends on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
 
+### Compare against alternating defenses
+
+Run the same visible-cue command with `alternateBlock 20` and `alternateDodge 20` in place of `all 20`. These two diagnostic controls are opt-in. The default `all` still covers the six policies above.
+
+The controller sees a generic Attack when a warning has a progress bar. Every onset or meter restart alternates the planned response, starting with the named defense. A warning that disappears before 400 ms still counts but cancels its response. An attack name change alone cannot trigger a new decision. Raw HUD text is retained in the log for review. The controller still uses the displayed range to approach and presses Strike 120 ms after the visible Counter cue, as in `full`.
+
+Compare the first defended Sweep and dodged Slam, remaining HP, stamina, duration and terminal outcome on matched seeds. A win with this policy tests whether a fixed order can succeed without distinguishing the two attacks. It still requires warning timing and an earned counter.
+
 ## Compare like openings
 
 ```sh
