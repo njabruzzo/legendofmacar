@@ -187,3 +187,12 @@ test('A native double click on Field crafting cannot brew a potion',async()=>{
   click('craft','healing_potion',true,{...point,detail:1,timeStamp:1600});
   assert.equal(g.s.bag.potion,bag.potion+1);
 });
+
+test('Counted mouse double clicks across Field crafting retain the 500 ms guard',async()=>{
+  const {g,click}=await visit(false);
+  const point={clientX:210,clientY:280,pointerType:'mouse'};
+  const before={...g.s.bag};
+  click('forge','shop',true,{...point,detail:1,timeStamp:1000});
+  click('craft','healing_potion',true,{...point,detail:2,timeStamp:1500});
+  assert.deepEqual({...g.s.bag},before);
+});

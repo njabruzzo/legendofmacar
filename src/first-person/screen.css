@@ -2263,10 +2263,10 @@ dialog.speech{width:min(570px,94vw)}
   .menu .choice{padding-inline:5px}
 }
 
-/* Put the bearing and next action above the crystal's story on short screens. */
+/* Put the bearing and next action above the stone’s story on short screens. */
 @media (max-height:420px){
-  .stone:has(.dig-hint) .dismiss{width:44px;height:44px;top:0;right:0}
-  .stone .inner:has(.dig-hint){
+  .stone:has(.dig-hint,[data-cmd="stoneSearch"]) .dismiss{width:44px;height:44px;top:0;right:0}
+  .stone .inner:has(.dig-hint,[data-cmd="stoneSearch"]){
     display:flex;flex-direction:column;padding:0 10px 8px;
     & small,& .ornament{display:none}
     & h1{font-size:18px;padding:6px 36px 0}
