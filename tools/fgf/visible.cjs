@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -15,7 +15,10 @@ assert(file&&positionals.length<=3,'Expected standalone, optional policy and fra
 const depleted=!!values.depleted;
 if(values.seed!==undefined)
   assert(/^(0|[1-9]\d{0,9})$/.test(values.seed)&&Number(values.seed)<=0xffffffff,'Expected an unsigned 32-bit seed');
-const seeds=values.seed===undefined?[22,44]:[Number(values.seed)];
+assert(!values.comparison||(filter==='all'&&values.seed===undefined),
+  'Comparison uses a fixed policy set and seeds');
+const seeds=values.comparison?[101,202,303,404]:
+  values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
@@ -611,7 +614,9 @@ async function trial(browser,seed,fixture,input,policy){
         await trial(browser,seed,'solo',activation,'full');
       return;
     }
-    for(const policy of filter==='all'?policies:[retry?'held':filter])
+    const selected=values.comparison?['full',...alternates]:
+      filter==='all'?policies:[retry?'held':filter];
+    for(const policy of selected)
       for(const seed of seeds)for(const fixture of retry?['solo']:['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
   }finally{await browser.close()}
