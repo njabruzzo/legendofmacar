@@ -2223,18 +2223,25 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary){
     display:grid;
-    grid-template-columns:max(50vw - 64px,env(safe-area-inset-left) + 129px) 128px;
+    --duel-cue-left:max(50vw - 64px,env(safe-area-inset-left) + 129px);
+    /* Four 32px tools, three 6px gaps, and 4px of clearance. */
+    --duel-tool-reserve:150px;
+    grid-template-columns:var(--duel-cue-left) min(128px,max(0px,100vw - var(--hud-right) - var(--duel-tool-reserve) - var(--duel-cue-left)));
     grid-template-rows:auto auto;align-items:start;align-content:start
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy{
     grid-area:1 / 1 / 3 / 2;
-    width:min(210px,100% - max(4px,env(safe-area-inset-left)) - 4px)
+    width:min(210px,100% - max(4px,env(safe-area-inset-left)) - 4px);
+    grid-template-columns:minmax(0,1fr) auto;row-gap:2px
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy .numbers{
+    min-width:0;line-height:1.2;overflow-wrap:anywhere
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy button{
-    width:clamp(58px,16vw,96px);min-width:0;padding-inline:2px
+    width:clamp(58px,min(16vw,var(--duel-cue-left) - max(4px,env(safe-area-inset-left)) - 74px),96px);min-width:0;padding-inline:2px
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .warn{
-    grid-column:2;width:128px;max-width:100%;margin:0;padding:0 3px 3px;
+    grid-column:2;width:100%;min-width:0;max-width:100%;margin:0;padding:0 3px 3px;
     font-size:10px;line-height:1.1;text-wrap:balance;translate:none
   }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
