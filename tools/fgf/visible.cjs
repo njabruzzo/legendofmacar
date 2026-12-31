@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -24,6 +24,7 @@ const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const committed=['committedBlock','committedDodge'];
 const retry=filter==='retry',again=filter==='again';
+assert(!values.sprint||(!again&&!retry),'Sprint matching requires a single fight');
 const followTarget=!!values['follow-target'];
 assert(!followTarget||(!again&&!retry),'Following the target requires a single fight');
 const openings=!!(values.openings||values.compact);
@@ -33,9 +34,10 @@ assert(!values.reduced||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
+const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
-  committed.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
+  committed.includes(filter)||omissions.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
 assert(!values.rolls||values.contacts||values.grips,'Roll reports require --contacts or --grips');
@@ -626,7 +628,13 @@ async function play(page,fixture,touch,policy,errors){
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
     assert.equal(held,on?null:cmd);
-    if(!touch)await page.keyboard[on?'down':'up'](keys[cmd]);
+    if(!touch){
+      // A full stick deflection requests a sprint. Keep W itself unmodified on both edges.
+      const sprint=values.sprint&&cmd==='forward';
+      if(sprint&&!on)await page.keyboard.up('Shift');
+      await page.keyboard[on?'down':'up'](keys[cmd]);
+      if(sprint&&on)await page.keyboard.down('Shift');
+    }
     else if(!on)await page.touchscreen.touchEnd();
     else if(cmd==='forward'){
       await page.touchscreen.touchStart(88,182);
@@ -683,8 +691,8 @@ async function play(page,fixture,touch,policy,errors){
     if(s.ms>=respond){
       respond=Infinity;
       if(held==='forward')await control('forward',false);
-      if(block&&policy!=='noBlock')await control('guard',true);
-      if(!block&&policy!=='noDodge'){
+      if(block&&policy!=='noBlock'&&policy!=='skipBlock')await control('guard',true);
+      if(!block&&policy!=='noDodge'&&policy!=='skipDodge'){
         await tap('dodge');
         walk=s.ms+280;
       }
@@ -713,7 +721,14 @@ async function play(page,fixture,touch,policy,errors){
   assert.deepEqual(errors,[]);
   const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
     true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
-  assert.deepEqual(events,expected);
+  if(values.sprint){
+    result.sprint=true;
+    assert.deepEqual(events,expected.flatMap(event=>{
+      if(touch||event[3]!==keys.forward)return [event];
+      const shift=[event[0],event[1],true,'Shift'];
+      return event[1]==='keydown'?[event,shift]:[shift,event];
+    }));
+  }else assert.deepEqual(events,expected);
   assert(result.outcome);
   return {controls,result};
 }
