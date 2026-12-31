@@ -102,6 +102,19 @@ Each sample records the head center and two grip anchors. Coordinates `x,y` incl
 
 The probe samples rendered poses, retaining all nonzero-opacity frames and changes in hidden phase or evade state. A missing sample is unknown. Bitmap reads add overhead, so exclude these runs from performance measurements. The two anchors describe positions on the shaft. They do not prove hands are drawn, that fingers wrap the shaft or that the weapon touches a monster in world space.
 
+### Measure grip opacity through recovery
+
+Use the Chapel preview and a nonlethal deflection to keep the renderer running after contact. Keep any standalone build output separate from the browser JSON lines.
+
+```sh
+node tools/fgf/visible.cjs /tmp/chapel.html noDodge 50 --seed 404 --grips --reduced > grips.jsonl
+node tools/fgf/fade.cjs grips.jsonl --check
+```
+
+The report covers the first guarded attack against the marked opponent in each of four trials. It samples both grip centers from 50 ms in 50 ms steps through the first idle frame at 600 ms. Times are relative to the start of the strike. The reference follows the combat rig’s 120 ms rise and 290 ms fall on a 570 ms stroke. Each sampled grip center must be in view. The report rejects incomplete or mixed trials, unexpected pose timing and missing alpha bytes.
+
+Each row includes the expected alpha byte, the upper and lower grip bytes in that order and the number of frames where either grip misses the target. Omit `--check` to inspect a rendering regression without failing on opacity differences. With `--check`, any mismatch returns a nonzero exit status after printing the rows. Partial fades allow one byte for rounding. Fully opaque and clear frames must match exactly. Overlapping layers can make grip centers more opaque than intended during both fade-in and fade-out. A matching center sample alone cannot prove that fingers, cuffs or arms are visible or connected.
+
 ### Check solo Retry after defeat
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html retry 20 --seed 22` with the browser setup above. Omit the seed to include 44. This opt-in check runs only on the solo practice build with normal stamina. Each replacement Expedition restarts the seed. No enemy is added or removed by the check.
