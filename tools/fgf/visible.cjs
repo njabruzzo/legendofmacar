@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -24,6 +24,8 @@ const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const committed=['committedBlock','committedDodge'];
 const retry=filter==='retry',again=filter==='again';
+const followTarget=!!values['follow-target'];
+assert(!followTarget||(!again&&!retry),'Following the target requires a single fight');
 const openings=!!(values.openings||values.compact);
 assert(!openings||(!again&&!retry),'Opening reports require a single fight');
 assert(!values.reduced||values.grips,'Reduced motion requires --grips');
@@ -64,7 +66,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -226,7 +228,12 @@ function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,ope
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
       minimum,kills:g.s.kills-initialKills,xp:g.s.xp-initialXp};
   }
-  const outcome=()=>g.s.dead?'death':target.hp<=0?'kill':g.s.kills>initialKills?'other-kill':
+  // Keep tracking the original opponent even if another kill changes the lock.
+  const other=followTarget?actors.find(actor=>actor!==target):null;
+  const secondary=[];
+  const cleared=()=>g.s.chapelDuelCleared===true;
+  const outcome=()=>g.s.dead?'death':target.hp<=0?'kill':
+    !followTarget&&g.s.kills>initialKills?'other-kill':
     ms>=30000?'timeout':null;
   // Observe the pose even when View reuses the previous canvas bitmap.
   const samples=[];
@@ -263,7 +270,7 @@ function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,ope
     let next=before;
     minimum=Math.min(minimum,g.p.stamina);
     while(before.serial===seen&&ms<until&&!outcome()){
-      const winds=actors.map(a=>a.wind),hp=target.hp;
+      const winds=actors.map(a=>a.wind),hp=target.hp,otherHp=other?.hp;
       ms+=frameMs;
       pose=null;
       step(now+=frameMs);
@@ -276,6 +283,7 @@ function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,ope
         if(winds[i]&&!a.wind)combat.push({ms,kind:'resolved',source:who(a),move:a.attack,result:a.outcome});
       }
       if(hp!==target.hp)combat.push({ms,kind:'damage',source:'target',hp:Math.max(0,target.hp)});
+      if(otherHp>0&&other.hp<=0)secondary.push({...state(),cleared:cleared()});
       if(ms===6000)checkpoint=state();
       next=hud();
       if(next.serial!==before.serial||next.close!==before.close)break;
@@ -285,6 +293,7 @@ function observe({fixture,frameMs,maskAttack,aligned,depleted,contacts,grips,ope
   window.nextFrame=()=>step(now+=frameMs);
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
       checkInterrupted();
       if(tracked)resolve('pending');
@@ -472,7 +481,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,aligned,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
