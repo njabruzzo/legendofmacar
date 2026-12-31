@@ -1192,6 +1192,11 @@
         '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
         '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+      // Keep an incoming warning first, without hiding a marked foe's earned opening.
+      if(reachable&&target.chapelDuel&&threat.source!==target&&g.canRiposte(target,true)){
+        riposteTarget=target;
+        danger+='<div class="warn opening">Chapel opponent · Guard open · Counter</div>';
+      }
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
       if(riposteTarget||(!target.chapelDuel&&target.recovery>0&&g.canCounter(target,true))){
