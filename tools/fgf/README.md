@@ -17,6 +17,26 @@ The probe runs the actor dispatch from View.js on a flat floor. Hybrid and Proto
 
 The optional check exits nonzero after emitting the records if a mesh exceeds 1.6 times actor size in radius or height, or a sprite moves over one actor size or has nonpositive scale. These generous diagnostic limits catch gross distortion on preview b42c66a1. They do not establish that the blade drops promptly or that a player recognizes the opening. Inspect the tip trajectory and compare with the visible-cue trials.
 
+## Measure skeleton steps after a dodge
+
+The stationary pose check can miss a sliding foot. Use the same trusted duel checkout and standalone for both commands, with the Chromium setup below. The default pair includes a stationary control on seed 22 and a moving approach on seed 44.
+
+```sh
+node tools/fgf/visible.cjs /tmp/chapel.html full 20 > full.jsonl
+node tools/fgf/gait.cjs /path/to/duel full.jsonl /tmp/chapel.html > gait.jsonl
+```
+
+For repeated heavy attacks, append `--seed 876` to the first command before the redirect. Keep the build log separate from the JSON lines. The probe selects normal 20 ms solo wins under `full`, requires paired keyboard and touch records, checks the standalone hash and embedded Play, View and Underworld sources, then replays button edges in PlayHarness. It checks attack timing, outcomes, lethal contact and the final combat state. Touch uses simulated pointer handlers, so the original browser run supplies the input and layout evidence.
+
+Each row covers both Hybrid mesh densities. The probe checks that each ankle connects to its shin and that both densities agree. Distances are horizontal world metres except for vertical lift. Times are frame ends in milliseconds.
+
+- `windPath` gives body and both ankle paths during consecutive windup frames. `unflaggedPath` measures body travel while the walking flag is off.
+- Each entry in `bouts` starts when the walking flag turns on. `firstMove` excludes movement up to 1e-9 m. A flag can precede real movement or end without any movement.
+- For each foot, `lowPath` and `lowRoot` compare ankle and body travel on moving ticks where both ankle heights match their reduced-motion reference. This estimates support without proving ground contact. `relativePath` measures ankle travel relative to the body on all moving ticks.
+- Compare `startShift` and `stopShift` with `startRoot` and `stopRoot` to find sudden changes when the body is still.
+
+A missing moving sample across the file, walking without lift or relative stride, movement outside the walking flag, or drift during windup fails this fixture. Slide and transition distances are diagnostic. Review visible motion separately before setting an artistic threshold.
+
 ## Respond to visible Chapel warnings
 
 Use a standalone built from the opt-in duel revision (first tested against #1554 b42c66a1). The probe lives on a separate branch. A normal campaign build without the practice dialog cannot run this trial. From a checkout with the duel code, build the standalone. Then run the probe from this checkout with Node 22+, Chromium and puppeteer-core 24.15.0.
