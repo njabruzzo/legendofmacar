@@ -684,7 +684,7 @@
     ['Runes full.','full'],
     ['Supplies already searched.','searched']
   ]);
-  let parryNotice=null,useNotice=null,shieldNotice=false;
+  let parryNotice=null,guardNotice=null,useNotice=null,shieldNotice=false;
   function settleParryNotice(){
     $('notice').innerHTML=parryNotice.settled;
     parryNotice=null;
@@ -693,7 +693,7 @@
     // A second Use with no target should leave the escape reward readable.
     const el=$('notice');
     if(!el.hidden&&el.className==='rescue'&&useReasons.get(t)==='reach')return;
-    parryNotice=null;
+    parryNotice=null;guardNotice=null;
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
     useNotice=plain?useReasons.get(t):null;
@@ -730,7 +730,11 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    if(fx.guardDeflection&&t.includes(fx.guardDeflection.message)){
+      const {target,message}=fx.guardDeflection;
+      guardNotice={target,settled:markup(t.replace(message,'Skeleton deflected the blow'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;guardNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -2926,6 +2930,14 @@
       }
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
+    // Retire only this skeleton's instruction when its guard ends. Keep
+    // the historical deflection and any simultaneous damage feedback.
+    if(guardNotice){
+      const {target,settled}=guardNotice;
+      if(!target.skeletonGuard||target.hp<=0||target.mode!=='chase'||!g.mobs.includes(target)){
+        $('notice').innerHTML=settled;guardNotice=null;
+      }
+    }
     // During a drag, clear a lost action or update an approach cue. Keep
     // action-to-action swaps subject to the second-finger Use check.
     const dragged=mouse.dragChanged,looked=mouse.lookChanged;

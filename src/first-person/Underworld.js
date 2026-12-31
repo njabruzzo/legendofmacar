@@ -4106,6 +4106,7 @@
       if(frontal&&m.skeletonGuard===true&&m.mode==='chase'&&!recovering&&!attack.surprise&&!riposte&&
         (!m.wind||beforeExpiry(contact,m.wind))){
         this.message='Skeleton guards · Wait for its sweep, then counter';
+        this.fx.guardDeflection={target:m,message:this.message};
         if(s.combat)s.combat.round++;
         return;
       }
