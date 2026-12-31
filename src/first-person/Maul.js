@@ -92,7 +92,7 @@
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
     if(!rig.opacity)return;
-    ctx.save();ctx.globalAlpha=rig.opacity;ctx.scale(canvas.width/1280,canvas.width/1280);
+    ctx.save();ctx.globalAlpha=1;ctx.scale(canvas.width/1280,canvas.width/1280);
     ctx.lineJoin='round';
     ctx.translate(rig.x,rig.y+rig.drop);ctx.rotate(rig.angle);
     // Keep highlights fixed to each surface as the head turns. Reuse the
@@ -178,6 +178,12 @@
     // without moving their anchors or changing simulation timing.
     drawGrip(ctx,-215,-1);drawGrip(ctx,-100,1);
     ctx.restore();
+    // Fade the assembled silhouette once, not each overlapping surface.
+    // The maul owns this transparent canvas, so no scene pixels are affected.
+    if(rig.opacity<1){
+      ctx.save();ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=rig.opacity;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
+    }
   }
   const api={timing,pose,point,draw};
   if(typeof module==='object')module.exports=api;else root.MacarMaul=api;
