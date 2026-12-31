@@ -5,6 +5,11 @@
   if(startup?.failed)return;
   const {gear,recipeIds,opening,ring}=MacarFirst,{kin,cardinal,floors}=Chambers,V=MacarView;
   const $=id=>document.getElementById(id), html=(id,t)=>{$(id).innerHTML=t;};
+  // Solo practice never reads or writes a campaign save.
+  const duel=window.MACAR_DUEL===true||/(?:^|[?&])duel=chapel(?:&|$)/.test(window.location?.search||'');
+  const scratch=new Map();
+  const practiceStorage={getItem:key=>scratch.get(key)??null,setItem:(key,value)=>scratch.set(key,String(value))};
+  function gameStorage(){return duel?practiceStorage:localStorage;}
   const saveId='legendofmacar.underworld.book1.v2', checkpoint=saveId+'.checkpoint', tools=saveId+'.options';
   const pic=V.picture;
   const attr=t=>String(t).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
@@ -29,7 +34,7 @@
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
     try{
-      const raw=localStorage.getItem(key);
+      const raw=gameStorage().getItem(key);
       unread.delete(key);
       return raw;
     }catch(e){unread.add(key);return null;}
@@ -50,7 +55,7 @@
     try{
       // Compare before either write, including pagehide before a storage event arrives.
       if(automatic&&expectedSave!==undefined&&
-        (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
+        (saveConflict||gameStorage().getItem(saveId)!==expectedSave)){
         if(!saveConflict){
           saveConflict=true;
           notify(conflictWarning);
@@ -68,7 +73,7 @@
         failedWrites.delete(key);
         return true;
       }
-      localStorage.setItem(key,encoded);
+      gameStorage().setItem(key,encoded);
       if(key===saveId)expectedSave=encoded;
       if(automatic)failedWrites.delete(key);
       return true;
@@ -184,6 +189,15 @@
   }
   function startExpedition(){
     const game=new Expedition(book);
+    if(duel){
+      const foe=game.mobs.find(m=>m.key==='fangedSkeleton');
+      game.s.ix=foe.ix;
+      Object.assign(game.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+      game.mobs=[foe];
+      game.startChapelDuel(foe);
+      game.locked=foe;
+      return game;
+    }
     // Frame the four bodies above the action bar. Never tilt a restored view.
     game.openingView=true;
     return game;
@@ -232,10 +246,10 @@
         preserveSave=true;
         try{
           const safeArchive=saveId+'.safe.recovery';
-          if(localStorage.getItem(saveId+'.recovery')===null&&
-             (!bothRejected||localStorage.getItem(safeArchive)===null)){
-            if(bothRejected)localStorage.setItem(safeArchive,safeRaw);
-            localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
+          if(gameStorage().getItem(saveId+'.recovery')===null&&
+             (!bothRejected||gameStorage().getItem(safeArchive)===null)){
+            if(bothRejected)gameStorage().setItem(safeArchive,safeRaw);
+            gameStorage().setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
         if(reset)message='Recovered your expedition. '+reset+' reset. '+(preserveSave?
@@ -1180,12 +1194,12 @@
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
-      if(riposteTarget||(target.recovery>0&&g.canCounter(target,true))){
+      if(riposteTarget||(!target.chapelDuel&&target.recovery>0&&g.canCounter(target,true))){
         if(!riposteTarget)openingTarget=target;
         nearbyOpening=!inAim;
         const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
         const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
-        const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
+        const cue=target.chapelDuel?'Guard open · Counter':riposteTarget?'Riposte · Double damage':'Opening · Strike';
         danger='<div class="warn opening">'+where+cue+'</div>';
       }
     }
@@ -2072,7 +2086,7 @@
   function resetSnapshot(){
     // Read without changing the recovery locks if the player cancels.
     return [saveId,saveId+'.safe'].map(key=>{
-      try{return localStorage.getItem(key);}catch{return undefined;}
+      try{return gameStorage().getItem(key);}catch{return undefined;}
     });
   }
   function show(kind,arg){
@@ -2842,7 +2856,25 @@
     // A second finger still has to confirm the displayed target on release.
     return !current||(lastUseTarget?.dormant&&current.dormant&&current.act!==lastUseTarget.act);
   }
+  function duelPanel(title,action,next){
+    const box=document.createElement('dialog');
+    box.style.cssText='max-width:min(28rem,85vw);padding:1.6rem;background:#151720;color:#efe4ce;border:1px solid #b29760;text-align:center;line-height:1.5';
+    box.innerHTML='<small>CHAPEL · SOLO PRACTICE</small><h2>'+title+'</h2>'+
+      '<p>Block the side cut. Dodge the overhead blow. Watch for a lowered sword, step into reach and strike.</p>'+
+      '<p>2 Block · Space Dodge · WASD Move · 1 Strike</p><p>Reload to reset. No campaign saves.</p>'+
+      '<button type="button" style="position:static;width:auto;height:auto;padding:.7rem 1rem;background:#cba868;color:#191510">'+action+'</button>';
+    document.body.appendChild(box);
+    const begin=()=>{box.close();box.remove();next();};
+    box.oncancel=e=>{e.preventDefault();begin();};
+    box.querySelector('button').onclick=begin;
+    box.showModal();
+  }
+  let duelFinished=false;
   function frame(now){
+    if(duel&&g?.s.kills&&!duelFinished){
+      duelFinished=true;
+      setTimeout(()=>duelPanel('Chapel cleared','Fight again',()=>window.location.reload()),1100);
+    }
     requestAnimationFrame(frame);
     if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
     // A bad frame timestamp must never become the HUD or autosave baseline.
@@ -3699,15 +3731,17 @@
     else if(poisonRescue(false))show('pack');
     // Legacy saves can have zero recorded steps even during a fight.
     const arrival=!g.s.combat&&!g.s.steps&&g.s.n===1&&!g.allies;
-    if(recovery)notify(recovery,{arrival,story:arrival});
+    if(duel)notify('Chapel duel · Read the blade');
+    else if(recovery)notify(recovery,{arrival,story:arrival});
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(arrival)notify(opening,{story:true});
     else{
       const reminder=ringReminder();
       if(reminder)notify(reminder,{story:true});
     }
-    requestAnimationFrame(frame);
     startup?.finish();
+    if(duel)duelPanel('The First Great Fight','Begin duel',()=>requestAnimationFrame(frame));
+    else requestAnimationFrame(frame);
   }
   boot().catch(e=>{
     console.error(e);
