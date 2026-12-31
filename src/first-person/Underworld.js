@@ -3790,7 +3790,7 @@
     }
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.
-    incoming(){
+    incoming(onlySource=null){
       const p=this.p,gaze=this.eyeGaze;
       // A blink can end while a strike is winding up or a ray is in flight.
       // Only the dodge is certain to protect Macar past the next opening.
@@ -3799,6 +3799,7 @@
       const blink=gaze&&!gaze.open?gaze.remaining:Infinity;
       let best=null;
       const consider=(from,seconds,span,velocity,flight,source=from)=>{
+        if(onlySource&&source!==onlySource)return;
         const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
         // Contact resolves before the Eye reopens on a tie. Shield and dodge

@@ -1097,11 +1097,34 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let shownChapelThreat=null,shownChapelDefense=null;
   let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
-  function hud(threat=g.incoming()){
+  // Keep the earliest threat primary, but expose the marked opponent's
+  // committed cue even while another enemy owns the warning.
+  function chapelWarning(primary){
+    if(!primary||primary.source?.chapelDuel)return null;
+    const marked=g.mobs.find(m=>m.chapelDuel&&m.hp>0);
+    return marked?g.incoming(marked):null;
+  }
+  function warningChanged(next,previous,defense){
+    return next?.source!==previous?.source||next?.attack!==previous?.attack||next?.sector!==previous?.sector||
+      next?.withinDodge!==previous?.withinDodge||next?.guardable!==previous?.guardable||
+      next?.venom!==previous?.venom||!!next&&g.defenseHint(next)!==defense;
+  }
+  function warningMarkup(threat,defense,secondary=false){
+    const {sector,progress,spell}=threat;
+    const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
+    const move=spell?'Spell':threat.attack;
+    const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
+    return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':'')+'"><span aria-hidden="true">'+
+      '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
+      '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
+      (secondary?'Chapel · ':'')+where+' · '+cue+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+  }
+  function hud(threat=g.incoming(),secondary=chapelWarning(threat)){
     pitchCue=null;
     shownSneak=g.sneak;
     shownSight=g.sightRevision;
@@ -1180,18 +1203,13 @@
     riposteTarget=openingTarget=null;
     const defense=threat&&g.defenseHint(threat);
     shownThreat=threat;shownDefense=defense;
+    shownChapelThreat=secondary;shownChapelDefense=secondary&&g.defenseHint(secondary);
     let danger='',nearbyOpening=false;
     if(threat){
       // Keep the notice consistent with the incoming attack warning.
       if(parryNotice)settleParryNotice();
-      const {sector,progress,spell}=threat;
-      const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const move=spell?'Spell':threat.attack;
-      const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
-      danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
-        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
-        '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+      danger=warningMarkup(threat,defense);
+      if(secondary)danger+=warningMarkup(secondary,shownChapelDefense,true);
       // Keep an incoming warning first, without hiding a marked foe's earned opening.
       if(reachable&&target.chapelDuel&&threat.source!==target&&g.canRiposte(target,true)){
         riposteTarget=target;
@@ -3042,9 +3060,9 @@
       // Keep the normal cadence for progress alone.
       const next=g.incoming();
       // Two attackers can share every label while their warning bars differ.
-      if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
-        next?.withinDodge!==shownThreat?.withinDodge||
-        next?.guardable!==shownThreat?.guardable||next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+      const secondary=chapelWarning(next);
+      if(warningChanged(next,shownThreat,shownDefense)||
+        warningChanged(secondary,shownChapelThreat,shownChapelDefense))hud(next,secondary);
     }
     drawScene();
   }
