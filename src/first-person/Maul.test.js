@@ -89,7 +89,7 @@ for(const quiet of [false,true]){
       restore(){[x,y,mirror]=stack.pop();},
       translate(dx,dy){x+=dx;y+=dy;},
       scale(sx){mirror*=sx;},
-      rotate(){},clearRect(){},beginPath(){vertices=[];},
+      rotate(){},clearRect(){},fillRect(){},beginPath(){vertices=[];},
       moveTo(px,py){vertices.push([px,py]);},
       lineTo(px,py){vertices.push([px,py]);},
       closePath(){},stroke(){},clip(){},
