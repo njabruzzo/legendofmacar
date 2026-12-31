@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -36,6 +36,7 @@ const timing=['counterExit','lateCounter'];
 assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
+assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
 assert(!values.rolls||values.contacts||values.grips,'Roll reports require --contacts or --grips');
 assert(!values.warnings||filter==='full','Warning reports require the full policy');
 const delay=values['defense-ms'];
@@ -78,7 +79,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,reportRolls,warnings,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -104,6 +105,18 @@ function observe({fixture,frameMs,reportRolls,warnings,maskAttack,aligned,follow
   }
   // Observe actual commitments independently of trusted input attempts.
   const strike=g.strike,dodge=g.dodge,melee=g.meleeStep;
+  // Input delivery does not guarantee that the game spent stamina.
+  const stamina={attempts:[],contacts:[]};
+  if(reportStamina){
+    const contact=g.chapelContact;
+    if(typeof contact!=='function')throw Error('Expected Chapel defense resolution');
+    g.chapelContact=function(m,...args){
+      const result=contact.call(this,m,...args);
+      if(m===target)stamina.contacts.push({ms,move:m.attack,result:m.outcome,
+        guard:m.skeletonGuard,window:m.counterWindow??0,sweep:!!m.caughtSweep,slam:!!m.evadedSlam});
+      return result;
+    };
+  }
   const resolutions=[];
   const rolls=[];
   let tracked,activeBlow;
@@ -136,7 +149,10 @@ function observe({fixture,frameMs,reportRolls,warnings,maskAttack,aligned,follow
   }
   g.strike=function(...args){
     if(contacts)checkInterrupted();
+    const balance=g.p.stamina;
     const before=g.pendingStrike,result=strike.apply(this,args),pending=g.pendingStrike;
+    if(reportStamina)stamina.attempts.push({ms,action:'strike',before:balance,after:g.p.stamina,
+      committed:!!pending&&pending!==before});
     if(contacts&&pending&&pending!==before){
       if(tracked)resolve('cancel');
       tracked={attack:pending,startMs:ms};
@@ -147,7 +163,10 @@ function observe({fixture,frameMs,reportRolls,warnings,maskAttack,aligned,follow
     return result;
   };
   g.dodge=function(...args){
+    const balance=g.p.stamina;
     const before=g.timers.evade,result=dodge.apply(this,args);
+    if(reportStamina)stamina.attempts.push({ms,action:'dodge',before:balance,after:g.p.stamina,
+      committed:!before&&!!g.timers.evade});
     if(!before&&g.timers.evade)combat.push({ms,kind:'evade'});
     return result;
   };
@@ -342,6 +361,7 @@ function observe({fixture,frameMs,reportRolls,warnings,maskAttack,aligned,follow
   window.nextFrame=()=>step(now+=frameMs);
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(reportStamina)row.stamina=stamina;
     if(warnings)row.warnings=warningTrace;
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
@@ -532,7 +552,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,reportRolls:!!values.rolls,warnings:!!values.warnings,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){

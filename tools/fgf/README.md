@@ -70,6 +70,14 @@ To compare earlier and later defenses on the same visible warnings, run `node to
 
 Compare the visible warning in `cues` with the actual button press in `controls`, then check the incoming result and damage in `combat`. A cue replaced at the deadline can cancel the press. An early press can also miss the defensive window. In the room the first warning may belong to the other skeleton. Direction alone cannot identify the attacker. Compare outcomes separately from timeouts. These are scripted response delays, not measurements of human reaction time.
 
+### Stamina and guard checks
+
+Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --depleted --stamina` and compare with and without `--depleted`. The optional `--stamina` report works on single fights, including policies that omit a defense. It does not change the starting balance. Add `--contacts --rolls --follow-target` to distinguish actual damage from a guard deflection or a secondary kill.
+
+Compare `controls` with `stamina.attempts`. Each attempt is a call to Strike or Dodge with balances immediately before and after the call. A new pending swing or a newly active evade counts as committed. A button press can be filtered before the game calls either method. A held attack can make later attempts with no new press. Rejection alone does not establish why the move failed.
+
+Each `stamina.contacts` entry reports the marked skeleton immediately after it resolves a defense. Check the move, result, guard flag, remaining counter window in seconds and stored Sweep and Slam credits. A block can cost HP and still earn credit. Check whether an unguarded hit or a clean miss leaves the guard closed and resets both credits. Earned openings consume both credits. This is post-fight diagnostic data. Only visible cues drive the controls.
+
 ### Opening critical checks
 
 Run `node tools/fgf/visible.cjs BUNDLE held 20 --seed 102 --contacts --follow-target --rolls` and repeat with `tap`. For the secondary attacker, compare `noBlock 50 --seed 404` with the same flags. The optional `--rolls` requires `--contacts` or `--grips` and excludes retry and replay modes.
