@@ -31,6 +31,14 @@ Compare the same pose, step and random stream across delays. `cueMs` is simulati
 
 A late attack can miss an armored dwarf without a block. Use the reported result to distinguish parries, ordinary blocks and unguarded outcomes. The samples measure simulation timing and do not establish human reaction times.
 
+## Check competing warnings after a parry
+
+Run `node tools/fgf/replay.cjs --window` and repeat with `--solo`. This uses the counter probe’s opening and block timing, then releases both buttons without attacking. Each of 36 cases repeats. A missing target parry gives a null window.
+
+Intervals start at the observed parry (zero) and end at the first sample outside the interval. Sampling stops on stagger expiry, death or a six-second limit. Each input boundary counts for one simulation step. Compare `eligibleMs` (the target passes `canRiposte`) with `unopposedMs` (eligible with no incoming warning). The difference measures overlap. Inspect individual intervals for interrupted openings. A null source means no warning. Sector 0 is ahead, with successive sectors clockwise in 45° increments. Damage covers the observation through the final tick, including time after eligibility ends.
+
+Incoming warnings take priority over opening prompts in the HUD. These samples describe what the simulation offers. Verify actual label changes in a browser before drawing conclusions about readability.
+
 ## Inspect the skeleton
 
 ```sh

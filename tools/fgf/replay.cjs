@@ -148,6 +148,32 @@ function duels(){
   return rows;
 }
 
+// Release both buttons after parrying. Sample input boundaries until the
+// original stagger expires. The warning has HUD priority over the opening.
+function observeWindow(g,foe,stepMs){
+  const hp=g.s.party[0].hp,intervals=[];
+  let elapsed=0,eligibleMs=0,unopposedMs=0;
+  while(foe.stagger>0&&foe.hp>0&&!g.s.dead&&elapsed<6000){
+    const warning=g.incoming(),eligible=g.canRiposte(foe);
+    const source=warning?(warning.source===foe?'target':'other'):null;
+    const sector=warning?.sector??null,attack=warning?.attack??null;
+    const last=intervals.at(-1);
+    if(!last||last.eligible!==eligible||last.source!==source||
+        last.sector!==sector||last.attack!==attack){
+      intervals.push({fromMs:elapsed,eligible,source,sector,attack});
+    }
+    if(eligible){
+      eligibleMs+=stepMs;
+      if(!warning)unopposedMs+=stepMs;
+    }
+    g.tick(stepMs/1000,{});
+    elapsed+=stepMs;
+    intervals.at(-1).toMs=elapsed;
+  }
+  return {intervals,eligibleMs,unopposedMs,damageAfterParry:hp-g.s.party[0].hp,
+    expired:foe.stagger<=0};
+}
+
 // Start with the same one-tick opener as --response. Vary only the
 // post-parry input. Sample eligibility before dispatch, not after contact.
 function counter(pose,stepMs,random,delayMs,input){
@@ -183,8 +209,13 @@ function counter(pose,stepMs,random,delayMs,input){
     if(cue&&parryMs===null&&!cue.source.wind){
       if(cue.source!==foe||cue.source.outcome!=='parry')break;
       parryMs=ms;
+      if(input==='observe')break;
     }
     if(pressMs!==null&&!g.pendingStrike)break;
+  }
+  if(input==='observe'){
+    return {fixture:solo?'solo':'room',pose,stepMs,random,cueMs:cue?.ms??null,blockMs,parryMs,
+      window:parryMs===null?null:observeWindow(g,foe,stepMs)};
   }
   let result='noRoll';
   if(base!==null){
@@ -197,10 +228,16 @@ function counter(pose,stepMs,random,delayMs,input){
     result,foeHp:Math.max(0,foe.hp),damageTaken:hp-player.hp,xp:g.s.xp-xp,stamina:g.p.stamina};
 }
 
-function counterMatrix(){
+function counterMatrix(observe=false){
   const rows=[];
   for(const pose of Object.keys(poses))for(const step of [10,20,50])
     for(const random of ['fixed:0.6','fixed:0.8','seed:22','seed:482']){
+      if(observe){
+        const row=counter(pose,step,random,null,'observe');
+        assert.deepEqual(row,counter(pose,step,random,null,'observe'),'Window diverged');
+        rows.push(row);
+        continue;
+      }
       let opening;
       for(const delay of [0,750,800,820,830,840,860,1050])for(const input of ['command','tick']){
         const row=counter(pose,step,random,delay,input);
@@ -215,10 +252,12 @@ function counterMatrix(){
   return rows;
 }
 
-if(process.argv.includes('--counter')){
-  assert(!policies.includes('opener')&&!process.argv.includes('--response'),'Use --counter separately');
+const modes=['--counter','--window','--response','--opener'].filter(m=>process.argv.includes(m));
+assert(modes.length<=1,'Choose one replay mode');
+if(modes[0]==='--window'){
+  console.log(JSON.stringify(counterMatrix(true)));
+}else if(modes[0]==='--counter'){
   console.log(JSON.stringify(counterMatrix()));
 }else if(process.argv.includes('--response')){
-  assert(!policies.includes('opener'),'--response already includes the opening strike');
   console.log(JSON.stringify(responseMatrix()));
 }else console.log(JSON.stringify(duels()));
