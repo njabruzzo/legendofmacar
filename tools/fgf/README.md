@@ -2,6 +2,21 @@
 
 Run these opt-in tools from the repository root. Record the commit beside every output. No balance result is a release threshold.
 
+## Check Chapel recovery through the renderer
+
+From the diagnostics checkout, pass a trusted opt-in duel checkout containing FighterFixture and startChapelDuel.
+
+```sh
+node tools/fgf/recovery.cjs /path/to/duel > recovery.jsonl
+node tools/fgf/recovery.cjs /path/to/duel --check > checked.jsonl
+```
+
+Each line follows one solo seed (22 or 44) at 20 ms steps. The script reacts to model commitments after 400 ms, uses a lateral dodge, and withholds Strike to see the full opening. It samples ordinary recovery (null offset), then the first earned opening through expiry (offset in ms). Keep both closing attacks represented if the seeds change.
+
+The probe runs the actor dispatch from View.js on a flat floor. Hybrid and Prototype rows measure mesh radius from the actor, maximum height and blade tip height in metres at both mesh densities. Painted rows record lean, signed vertical scale, width scale and horizontal travel in metres for the sprite transform. Compare normal and reduced motion (quiet). These are geometry measurements without projection, lighting or visibility tests.
+
+The optional check exits nonzero after emitting the records if a mesh exceeds 1.6 times actor size in radius or height, or a sprite moves over one actor size or has nonpositive scale. These generous diagnostic limits catch gross distortion on preview b42c66a1. They do not establish that the blade drops promptly or that a player recognizes the opening. Inspect the tip trajectory and compare with the visible-cue trials.
+
 ## Respond to visible Chapel warnings
 
 Use a standalone built from the opt-in duel revision (first tested against #1554 b42c66a1). The probe lives on a separate branch. A normal campaign build without the practice dialog cannot run this trial. From a checkout with the duel code, build the standalone. Then run the probe from this checkout with Node 22+, Chromium and puppeteer-core 24.15.0.
