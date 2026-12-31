@@ -2327,6 +2327,15 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Keep the committed Chapel sword visible behind the compact primary cue.
+   Preserve its label, arrow, meter and geometry; ordinary warnings stay opaque. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus > .warn.chapel-primary:not(.arcane){
+    background:linear-gradient(90deg,transparent,#260e0760 12% 88%,transparent);
+    text-shadow:0 1px 2px #000,0 0 3px #000
+  }
+}
+
 /* Keep Close accessible while scrolling the pause menu on phones. */
 @media (max-width:600px),(max-height:580px),(pointer:coarse){
   dialog.menu{scroll-padding-top:80px}

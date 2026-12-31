@@ -146,3 +146,14 @@ assert.match(disarmRule,/^.*\{\s*translate:calc\(100vw - var\(--hud-right\) - va
 assert.ok(rightLane.indexOf(disarm)>rightLane.indexOf(paired+' > .chapel-secondary{'));
 assert.equal((rightLane.match(/#hud:has\(#prompt > \.disarm:only-child\)/g)||[]).length,1);
 console.log('Narrow paired Disarm clearance contract passed (not browser acceptance)');
+
+// The compact marked primary cue should retain visible body motion behind
+// its backing. Keep the ordinary/arcane warning styling and geometry intact.
+const backing=css.slice(css.indexOf('/* Keep the committed Chapel sword'),css.indexOf('/* Keep Close accessible'));
+assert.match(backing, /@media \(orientation:landscape\) and \(min-width:460px\) and \(250px <= height < 360px\)/);
+assert.match(backing, /#focus > \.warn\.chapel-primary:not\(\.arcane\)\{/);
+assert.match(backing, /background:linear-gradient\(90deg,transparent,#260e0760 12% 88%,transparent\)/);
+assert.match(backing, /text-shadow:0 1px 2px #000,0 0 3px #000/);
+assert.doesNotMatch(backing, /(?:^|[;{])\s*(?:width|height|position|translate|opacity|display|margin|padding):/m);
+assert.match(css, /\.warn\{[^}]*#260e07ed 12% 88%/);
+console.log('Compact marked warning backing contract passed (not human readability)');
