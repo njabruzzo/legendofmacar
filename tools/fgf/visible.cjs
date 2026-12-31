@@ -22,7 +22,9 @@ const alternates=['alternateBlock','alternateDodge'];
 const retry=filter==='retry',again=filter==='again';
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
-assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
+const timing=['counterExit','lateCounter'];
+assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
+  timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -353,6 +355,7 @@ async function play(page,fixture,touch,policy,errors){
     await control(cmd,false);
   }
   const defensive=!['held','tap'].includes(policy);
+  let counterVisible=false;
   let nextBlock=policy==='alternateBlock',block;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
@@ -368,9 +371,14 @@ async function play(page,fixture,touch,policy,errors){
         // A missing defense must still attempt to exploit the recovery.
         if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
       }
-      if(s.cue==='Counter'){
+      // Strike on the first sampled frame after the HUD opening disappears.
+      if(policy==='counterExit'&&counterVisible&&s.cue!=='Counter')strike=s.ms;
+      counterVisible=s.cue==='Counter';
+      if(counterVisible){
         if(held==='forward')await control('forward',false);
-        if(policy!=='noCounter')strike=s.ms+120;
+        // A second warning can hide the prompt and then reveal the same opening.
+        if(policy==='lateCounter')strike=Math.min(strike,s.ms+1600);
+        else if(policy!=='noCounter'&&policy!=='counterExit')strike=s.ms+120;
       }
       last=s.serial;
     }

@@ -57,6 +57,10 @@ Append `--depleted` after the frame step (for example, `full 20 --depleted`) to 
 - `held` holds Strike from the opening. `tap` presses and releases it every 200 ms.
 - `full` responds to the center Sweep and Slam warnings after 400 ms. It holds Block until the warning changes or taps Dodge for a neutral backstep. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
 - `noBlock` and `noDodge` skip the named action. They also try a strike 820 ms after the latest attack warning, unless guarding or superseded by another warning. `noCounter` uses both defenses and never attacks.
+- Run `counterExit 20` separately from `all` to defend both ways and tap Strike on the first sampled frame after each visible Counter prompt disappears. In the room, an incoming warning can hide a still-valid opening. Separate transitions to another warning from transitions to a blank prompt.
+- Run `lateCounter 20` to wait 1600 ms from the first visible Counter prompt before attempting Strike. Reappearing prompts leave a pending deadline unchanged. A held guard takes priority and skips that attempt. This delay is a test input only.
+
+Compare both with `full 20` using the same seed and device. Check press time, swing aim and contact separately. The counter flag records the commitment at press time. A swing can still be deflected as it lands. A timeout, missed target or rejected press alone cannot prove a late hit was guarded.
 
 Deadlines round up to the next frame. The controller reads in-viewport HUD text and warning meter resets, never the internal wind timer or counter flag. Logs verify trusted key and pointer events. Combat entries distinguish actual swing and dodge commitments, contacts, damage and attacker identity. Times are sampled at frame boundaries. Visibility checks cover DOM style and bounds, not pixel occlusion, human recognition or hardware latency. Keyboard W walks while a full stick drag can sprint. Compare outcomes separately by device.
 
