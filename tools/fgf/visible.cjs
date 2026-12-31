@@ -163,8 +163,9 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
     const attack=maskAttack
       ? (text&&document.querySelector('#focus .warn i')?'Attack':'')
       : text.match(/\b(Sweep|Slam)\b/)?.[1];
-    const opening=counter?'':visible('#focus .warn.opening');
-    const counterShown=counter||opening.includes('Guard open · Counter');
+    const secondary=counter?'':visible('#focus .warn.opening');
+    const opening=secondary.includes('Guard open · Counter')?secondary:'';
+    const counterShown=counter||!!opening;
     if(openings)recordOpening(counterShown,!!attack&&counterShown);
     const cue=counter?'Counter':attack||'';
     const range=visible('#focus .enemy .numbers span:last-child').match(/([\d.]+) m$/);
