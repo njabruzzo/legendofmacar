@@ -78,6 +78,14 @@ Each row adds `resolutions` in swing order. Compare `startMs` and `ms` (sampled 
 
 A legacy `contact` event only records a cleared strike inside the melee step. It can include a miss or cancellation and can omit a cancellation outside that step. A counter flag at commitment does not establish a successful hit.
 
+### Check the two maul anchors against the painted shaft
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html full 20 --seed 22 --grips` in the browser setup above. This includes `--contacts` and adds `grips` to each single-fight record. The browser uses no motion preference by default for this check. Append `--reduced` to request reduced motion with `--grips`. Each row reports the emulated preference in `reduced`. Match each resolution to a sample at the same `ms`. Use the resolution time even when the phase name rounds to the adjacent phase.
+
+Each sample records the head center and two grip anchors. Coordinates `x,y` include the weapon drop in canvas pixels. `screenX,screenY` use the canvas client rectangle in CSS pixels. `alpha` is the bitmap alpha byte at that point, or null outside the bitmap. `inView` checks canvas visibility and viewport bounds independently of alpha. Both an in-view point and paint are needed. Overlapping HUD elements and human recognition are outside this check.
+
+The probe samples rendered poses, retaining all nonzero-opacity frames and changes in hidden phase or evade state. A missing sample is unknown. Bitmap reads add overhead, so exclude these runs from performance measurements. The two anchors describe positions on the shaft. They do not prove hands are drawn, that fingers wrap the shaft or that the weapon touches a monster in world space.
+
 ### Check solo Retry after defeat
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html retry 20 --seed 22` with the browser setup above. Omit the seed to include 44. This opt-in check runs only on the solo practice build with normal stamina. Each replacement Expedition restarts the seed. No enemy is added or removed by the check.

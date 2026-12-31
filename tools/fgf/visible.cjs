@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -20,7 +20,8 @@ const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const retry=filter==='retry',again=filter==='again';
-assert(!values.contacts||(!again&&!retry),'Contact reporting requires a single fight');
+assert(!values.reduced||values.grips,'Reduced motion requires --grips');
+assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
 const timing=['counterExit','lateCounter'];
@@ -57,7 +58,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,depleted,contacts}){
+function observe({fixture,frameMs,maskAttack,depleted,contacts,grips}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -166,6 +167,35 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts}){
   }
   const outcome=()=>g.s.dead?'death':target.hp<=0?'kill':g.s.kills>initialKills?'other-kill':
     ms>=30000?'timeout':null;
+  // Observe the pose even when View reuses the previous canvas bitmap.
+  const samples=[];
+  let pose;
+  if(grips){
+    const original=MacarMaul.pose;
+    MacarMaul.pose=function(...args){
+      pose=original.apply(this,args);
+      return pose;
+    };
+  }
+  function sample(){
+    const rig=pose;
+    if(!rig)return;
+    const evade=g.timers.evade>0,previous=samples.at(-1);
+    if(!rig.opacity&&previous?.opacity===0&&previous.phase===rig.phase&&previous.evade===evade)return;
+    const canvas=document.getElementById('maul'),box=canvas.getBoundingClientRect();
+    const ctx=canvas.getContext('2d'),scale=canvas.width/1280;
+    const shown=canvas.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    function point(anchor){
+      const x=anchor.x*scale,y=(anchor.y+rig.drop)*scale;
+      const screenX=box.left+x*box.width/canvas.width,screenY=box.top+y*box.height/canvas.height;
+      const inside=x>=0&&x<canvas.width&&y>=0&&y<canvas.height;
+      const alpha=inside?ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data[3]:null;
+      const inView=inside&&shown&&screenX>=0&&screenX<innerWidth&&screenY>=0&&screenY<innerHeight;
+      return {x,y,screenX,screenY,alpha,inView};
+    }
+    samples.push({ms,phase:rig.phase,evade,opacity:rig.opacity,drop:rig.drop,
+      head:point(rig.head),points:rig.grips.map(point)});
+  }
   window.advance=({until,seen})=>{
     if(performance.now()>=now)throw Error("Wall clock caught up to staged frames");
     const before=hud();
@@ -174,7 +204,9 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts}){
     while(before.serial===seen&&ms<until&&!outcome()){
       const winds=actors.map(a=>a.wind),hp=target.hp;
       ms+=frameMs;
+      pose=null;
       step(now+=frameMs);
+      if(grips)sample();
       if(contacts)checkInterrupted();
       minimum=Math.min(minimum,g.p.stamina);
       for(const [i,a] of actors.entries()){
@@ -195,10 +227,12 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts}){
       checkInterrupted();
       if(tracked)resolve('pending');
       row.resolutions=resolutions;
+      if(grips)row.grips=samples;
     }
     return row;
   };
   step(now);
+  if(grips)sample();
 }
 
 // Repeat a held defeat via the real menu. Keep the original staged RAF clock,
@@ -367,7 +401,7 @@ async function fightAgain(page,seed,activation,errors){
 
 async function play(page,fixture,touch,policy,errors){
   const maskAttack=alternates.includes(policy);
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!values.contacts});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -465,6 +499,8 @@ async function trial(browser,seed,fixture,input,policy){
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.setViewport({width:touch?640:960,height:touch?280:540,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
+    if(values.grips)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',
+      value:values.reduced?'reduce':'no-preference'}]);
     await page.setOfflineMode(true);
     await page.setRequestInterception(true);
     page.on('request',r=>r.isNavigationRequest()?r.respond({contentType:'text/html',body:r.url().endsWith('/storage')?'<title>Storage</title>':html}):r.abort());
@@ -475,6 +511,11 @@ async function trial(browser,seed,fixture,input,policy){
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
     const {controls,result}=await play(page,fixture,touch,policy,errors);
+    if(values.grips){
+      result.reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+      assert.equal(result.reduced,!!values.reduced);
+      assert(result.grips.length,'No maul poses observed');
+    }
     if(retry){
       if(result.outcome!=='death'){
         console.log(JSON.stringify({seed,fixture,input,policy:filter,frameMs,sha256,controls,...result,replay:null}));
