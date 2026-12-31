@@ -2208,6 +2208,16 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant) #focus > .warn:only-child span{font-size:1em}
 }
 
+/* A simultaneous Chapel opening is a second warning, not another full-width
+   banner. Keep it in the same narrow lane as the primary attack direction. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus > .enemy + .warn + .warn.opening{
+    width:128px;margin-top:4px;padding:0 3px 3px;
+    font-size:10px;line-height:1.2;text-wrap:balance;
+    translate:max(0px,env(safe-area-inset-left) + 193px - 50vw) 0
+  }
+}
+
 /* Keep combat feedback below the four tools and inside the right cutout. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron){
