@@ -138,6 +138,10 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
     if(!r.width||!r.height||r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight)return '';
     const range=document.createRange();
     range.selectNodeContents(el);
+    // The trailing windup bar has its own bounds check. Its position
+    // does not determine whether the warning text itself is readable.
+    const bar=el.querySelector(':scope > i:empty');
+    if(bar&&bar===el.lastChild&&el.matches('.warn'))range.setEndBefore(bar);
     for(const line of range.getClientRects()){
       if(line.left<0||line.top<0||line.right>innerWidth||line.bottom>innerHeight)return '';
     }
@@ -173,14 +177,26 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
       last.shown===shown&&last.dual===dual)return;
     windows.push({ms,active,ready,aim,shown,dual});
   }
-  let progress=0,serial=0,attackSerial=0;
+  // Measure the first warning's painted fraction. A hidden or empty bar
+  // gives no evidence of a restart. Advice changes can resize the warning.
+  function visibleProgress(){
+    const warning=document.querySelector('#focus .warn');
+    const bar=warning?.querySelector(':scope > i');
+    if(!bar?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return null;
+    const r=bar.getBoundingClientRect(),w=warning.getBoundingClientRect();
+    if(!r.width||!r.height||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||
+      r.right<=w.left||r.left>=w.right||r.bottom<=w.top||r.top>=w.bottom)return null;
+    return Math.round(100*r.width/w.width);
+  }
+  let progress=null,serial=0,attackSerial=0;
   function hud(){
     const text=visible('#focus .warn');
     const counter=text.includes('Guard open · Counter');
     // For alternating defenses, expose only a warning with a progress bar.
     // Do not reveal a change of attack type through the event serial either.
+    const meter=text?visibleProgress():null;
     const attack=maskAttack
-      ? (text&&document.querySelector('#focus .warn i')?'Attack':'')
+      ? (meter!==null?'Attack':'')
       : text.match(/\b(Sweep|Slam)\b/)?.[1];
     const secondary=counter?'':visible('#focus .warn.opening');
     const opening=secondary.includes('Guard open · Counter')?secondary:'';
@@ -190,14 +206,14 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
     const range=visible('#focus .enemy .numbers span:last-child').match(/([\d.]+) m$/);
     // A second cut can replace the first without a blank frame. Ignore
     // changes to the advice suffix alone (e.g. Block becoming Parry).
-    const meter=parseFloat(document.querySelector('#focus .warn i')?.style.width)||0;
     const previous=cues.at(-1);
-    const changed=cue!==(previous?.cue??'')||(cue&&meter<progress);
+    const changed=cue!==(previous?.cue??'')||
+      (cue&&meter!==null&&progress!==null&&meter<progress);
     if(changed)attackSerial++;
     if(changed||opening!==(previous?.opening??'')){
       cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{})});
     }
-    progress=meter;
+    if(changed||meter!==null)progress=meter;
     return {ms,cue,serial,attackSerial,counterShown,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
