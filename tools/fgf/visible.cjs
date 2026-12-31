@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -20,6 +20,7 @@ const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const retry=filter==='retry',again=filter==='again';
+assert(!values.openings||(!again&&!retry),'Opening reports require a single fight');
 assert(!values.reduced||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
@@ -58,7 +59,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,depleted,contacts,grips}){
+function observe({fixture,frameMs,maskAttack,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -141,7 +142,19 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips}){
     }
     return el.innerText.replace(/\s+/g,' ').trim();
   }
-  let progress=0,serial=0;
+  // Only the HUD drives inputs. Keep simulation eligibility in a separate trace.
+  const windows=[];
+  function recordOpening(shown,dual){
+    const aimed=g.maulTarget;
+    const aim=aimed?who(aimed):'none';
+    const active=target.counterWindow>0;
+    const ready=active&&aimed===target&&!g.suspended(target)&&g.canRiposte(target,true);
+    const last=windows.at(-1);
+    if(last&&last.active===active&&last.ready===ready&&last.aim===aim&&
+      last.shown===shown&&last.dual===dual)return;
+    windows.push({ms,active,ready,aim,shown,dual});
+  }
+  let progress=0,serial=0,attackSerial=0;
   function hud(){
     const text=visible('#focus .warn');
     const counter=text.includes('Guard open · Counter');
@@ -150,16 +163,22 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips}){
     const attack=maskAttack
       ? (text&&document.querySelector('#focus .warn i')?'Attack':'')
       : text.match(/\b(Sweep|Slam)\b/)?.[1];
+    const opening=counter?'':visible('#focus .warn.opening');
+    const counterShown=counter||opening.includes('Guard open · Counter');
+    if(openings)recordOpening(counterShown,!!attack&&counterShown);
     const cue=counter?'Counter':attack||'';
     const range=visible('#focus .enemy .numbers span:last-child').match(/([\d.]+) m$/);
     // A second cut can replace the first without a blank frame. Ignore
     // changes to the advice suffix alone (e.g. Block becoming Parry).
     const meter=parseFloat(document.querySelector('#focus .warn i')?.style.width)||0;
-    if(cue!==(cues.at(-1)?.cue??'')||(cue&&meter<progress)){
-      cues.push({ms,cue,text,serial:++serial});
+    const previous=cues.at(-1);
+    const changed=cue!==(previous?.cue??'')||(cue&&meter<progress);
+    if(changed)attackSerial++;
+    if(changed||opening!==(previous?.opening??'')){
+      cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{})});
     }
     progress=meter;
-    return {ms,cue,serial,close:!!range&&Number(range[1])<=1.9};
+    return {ms,cue,serial,attackSerial,counterShown,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -229,6 +248,7 @@ function observe({fixture,frameMs,maskAttack,depleted,contacts,grips}){
       row.resolutions=resolutions;
       if(grips)row.grips=samples;
     }
+    if(openings)row.openings=windows;
     return row;
   };
   step(now);
@@ -401,7 +421,7 @@ async function fightAgain(page,seed,activation,errors){
 
 async function play(page,fixture,touch,policy,errors){
   const maskAttack=alternates.includes(policy);
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings:!!values.openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -427,31 +447,33 @@ async function play(page,fixture,touch,policy,errors){
     await control(cmd,false);
   }
   const defensive=!['held','tap'].includes(policy);
-  let counterVisible=false;
+  let counterVisible=false,lastAttack=0;
   let nextBlock=policy==='alternateBlock',block;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
   if(policy==='tap')strike=0;
   while(!s.done){
     if(defensive&&s.serial!==last){
-      if(held==='guard')await control('guard',false);
-      respond=Infinity;
-      if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
-        block=maskAttack?nextBlock:s.cue==='Sweep';
-        if(maskAttack)nextBlock=!nextBlock;
-        respond=s.ms+400;
-        // A missing defense must still attempt to exploit the recovery.
-        if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
+      // A secondary Counter label can change while the same windup continues.
+      if(s.attackSerial!==lastAttack){
+        lastAttack=s.attackSerial;
+        if(held==='guard')await control('guard',false);
+        respond=Infinity;
+        if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
+          block=maskAttack?nextBlock:s.cue==='Sweep';
+          if(maskAttack)nextBlock=!nextBlock;
+          respond=s.ms+400;
+          if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
+        }
       }
-      // Strike on the first sampled frame after the HUD opening disappears.
-      if(policy==='counterExit'&&counterVisible&&s.cue!=='Counter')strike=s.ms;
-      counterVisible=s.cue==='Counter';
-      if(counterVisible){
+      if(policy==='counterExit'&&counterVisible&&!s.counterShown)strike=s.ms;
+      if(s.counterShown&&!counterVisible){
         if(held==='forward')await control('forward',false);
         // A second warning can hide the prompt and then reveal the same opening.
         if(policy==='lateCounter')strike=Math.min(strike,s.ms+1600);
         else if(policy!=='noCounter'&&policy!=='counterExit')strike=s.ms+120;
       }
+      counterVisible=s.counterShown;
       last=s.serial;
     }
     if(held==='forward'&&(s.close||s.ms>=stop))await control('forward',false);
@@ -466,7 +488,7 @@ async function play(page,fixture,touch,policy,errors){
     }
     if(s.ms>=walk){
       walk=Infinity;
-      if(!held&&!s.close&&s.cue!=='Counter'){
+      if(!held&&!s.close&&!s.counterShown){
         await control('forward',true);
         stop=s.ms+800;
       }

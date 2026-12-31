@@ -57,7 +57,7 @@ Append `--depleted` after the frame step (for example, `full 20 --depleted`) to 
 - `held` holds Strike from the opening. `tap` presses and releases it every 200 ms.
 - `full` responds to the center Sweep and Slam warnings after 400 ms. It holds Block until the warning changes or taps Dodge for a neutral backstep. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
 - `noBlock` and `noDodge` skip the named action. They also try a strike 820 ms after the latest attack warning, unless guarding or superseded by another warning. `noCounter` uses both defenses and never attacks.
-- Run `counterExit 20` separately from `all` to defend both ways and tap Strike on the first sampled frame after each visible Counter prompt disappears. In the room, an incoming warning can hide a still-valid opening. Separate transitions to another warning from transitions to a blank prompt.
+- Run `counterExit 20` separately from `all` to defend both ways and tap Strike on the first sampled frame after each visible Counter prompt disappears. A Counter that moves to the second line under an incoming warning stays visible. A held guard takes priority over the tap.
 - Run `lateCounter 20` to wait 1600 ms from the first visible Counter prompt before attempting Strike. Reappearing prompts leave a pending deadline unchanged. A held guard takes priority and skips that attempt. This delay is a test input only.
 
 Compare both with `full 20` using the same seed and device. Check press time, swing aim and contact separately. The counter flag records the commitment at press time. A swing can still be deflected as it lands. A timeout, missed target or rejected press alone cannot prove a late hit was guarded.
@@ -65,6 +65,14 @@ Compare both with `full 20` using the same seed and device. Check press time, sw
 Deadlines round up to the next frame. The controller reads in-viewport HUD text and warning meter resets, never the internal wind timer or counter flag. Logs verify trusted key and pointer events. Combat entries distinguish actual swing and dodge commitments, contacts, damage and attacker identity. Times are sampled at frame boundaries. Visibility checks cover DOM style and bounds, not pixel occlusion, human recognition or hardware latency. Keyboard W walks while a full stick drag can sprint. Compare outcomes separately by device.
 
 Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Only `kill` means the target died. Separate `death`, `other-kill` (practice ends on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
+
+### Separate the visible Counter from the simulation window
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html counterExit 50 --openings --contacts` and compare with `full 50 --openings --contacts`. The report works with single fights, including `all`. Leave it off for Retry and Fight again.
+
+The controller reads both warning lines. In `cues`, the primary warning keeps its `cue` and `text`. A simultaneous Counter appears in `opening`. Changes to that second line advance the event serial without restarting the incoming attack response or releasing Block. Moving Counter between lines does not count as losing or regaining it.
+
+The optional `openings` trace records changes at sampled times. `active` means the marked opponent has time remaining in the counter window. `aim` identifies the current maul target. `ready` also requires aim on the marked opponent and enough time and resources to riposte. `shown` means the Counter text passed the HUD visibility and bounds check. `dual` means an incoming warning passed that check too. Neither simulation flag drives the controls. A Counter can disappear before the window expires. Check `resolutions` to see whether a strike landed. Text bounds alone cannot rule out another HUD element covering a warning.
 
 ### Distinguish hits, misses and interrupted swings
 
