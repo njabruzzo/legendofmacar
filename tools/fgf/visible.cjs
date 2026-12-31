@@ -5,7 +5,17 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
-const [file,filter='all',frame='20']=process.argv.slice(2);
+const {positionals,values,tokens}=require('node:util').parseArgs({
+  options:{seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+});
+for(const name of Object.keys(values))
+  assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
+const [file,filter='all',frame='20']=positionals;
+assert(file&&positionals.length<=3,'Expected standalone, optional policy and frame step');
+const depleted=!!values.depleted;
+if(values.seed!==undefined)
+  assert(/^(0|[1-9]\d{0,9})$/.test(values.seed)&&Number(values.seed)<=0xffffffff,'Expected an unsigned 32-bit seed');
+const seeds=values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
@@ -41,7 +51,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack}){
+function observe({fixture,frameMs,maskAttack,depleted}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -49,6 +59,9 @@ function observe({fixture,frameMs,maskAttack}){
     if(room.length!==2||!room.includes(target))throw Error('Unexpected Chapel population');
     g.mobs=room.slice();
   }
+  // Exercise the ordinary cooldown and regeneration after a full spend.
+  if(depleted&&(g.p.stamina!==100||!g.spend(100)||g.p.stamina!==0))
+    throw Error('Could not start with depleted stamina');
   const actors=g.mobs.slice(),initialKills=g.s.kills,initialXp=g.s.xp;
   const combat=[],events=[],cues=[],receive=g.receive;
   // Keep trusted stick timestamps behind staged frames even on slow hosts.
@@ -159,7 +172,7 @@ async function trial(browser,seed,fixture,input,policy){
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
     const maskAttack=alternates.includes(policy);
-    await page.evaluate(observe,{fixture,frameMs,maskAttack});
+    await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted});
     const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
     let s=await page.evaluate(()=>advance({until:0})),held=null;
     async function control(cmd,on){
@@ -242,7 +255,7 @@ async function trial(browser,seed,fixture,input,policy){
       true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
     assert.deepEqual(events,expected);
     assert(result.outcome);
-    console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,controls,...result}));
+    console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...(depleted?{setup:'--depleted'}:{}),controls,...result}));
   }finally{await context.close()}
 }
 
@@ -252,7 +265,7 @@ async function trial(browser,seed,fixture,input,policy){
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
     for(const policy of filter==='all'?policies:[filter])
-      for(const seed of [22,44])for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
+      for(const seed of seeds)for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

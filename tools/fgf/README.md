@@ -28,7 +28,11 @@ node tools/build-first-person.js /tmp/chapel.html
 CHROME_PATH="$(command -v chromium)" node tools/fgf/visible.cjs /tmp/chapel.html all 20 > trials.jsonl
 ```
 
-The two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each policy runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
+The first two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each policy runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
+
+Use `--seed 876` to replace the default pair with one unsigned 32-bit expedition seed. This runs both inputs and fixtures. Use the same seed across policies. Seed 876 was selected by screening solo simulations for failures of both alternating strategies. Treat it as a regression case and keep it separate from estimates of typical play.
+
+Append `--depleted` after the frame step (for example, `full 20 --depleted`) to spend all 100 stamina just before the first simulation step. This uses the game's spend method, including its regeneration delay. The controller still responds to the same HUD cues even if an attempted dodge cannot commit. Compare Dodge presses in `controls` against `evade` in `combat`. These rows include `"setup":"--depleted"`. Omit the flag for the unchanged fresh start. Match the setup as well as the seed.
 
 - `held` holds Strike from the opening. `tap` presses and releases it every 200 ms.
 - `full` responds to the center Sweep and Slam warnings after 400 ms. It holds Block until the warning changes or taps Dodge for a neutral backstep. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
