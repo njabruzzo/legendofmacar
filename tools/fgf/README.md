@@ -96,6 +96,12 @@ Run the same browser command twice, first with `--deflect` and then with `--defl
 
 Compare records with the same roll stream, frame interval and input device. `changes` records button decisions and whether each press committed a swing before the next tick. `end.incoming` attributes enemy contacts to the pinned target or the other attacker. `end.minStamina` samples frame boundaries and presses. The six-second limit still applies. Changing swing timing can change which actor consumes the next random draw, even on the same seed. Compare remaining HP, stamina, XP and time together.
 
+### Delay the next Strike after guard drops
+
+Use `--reaction` alone to compare held Strike (`delayMs: null`) with releasing during guard and pressing again 120, 220 or 320 ms after it drops. Each run starts with Strike down. At 20 ms per frame the delays correspond to 100, 200 or 300 ms after the first projected retreat observed on 907d7ba5. This uses the internal flag. It does not test human reaction or apply Block.
+
+The probe runs both roll streams on keyboard and emulated touch. For `solo: true` it removes the other Chapel attacker after expedition setup. The original room keeps both. Compare guard changes in `hud`, presses in `changes`, resolution in `trace` and costs in `end`. Removing an attacker can change who uses each random draw. A kill counts the target only. Builds without a guard keep Strike held throughout.
+
 ### Compare target HP with the hit frame
 
 Append `--contact` instead of `--opener` to the browser command. This separate trial isolates the first skeleton after expedition creation and uses seed 22 for expedition rolls. It taps Strike, holds Block from the first incoming warning plus 450 ms rounded up to a frame, releases at parry and taps Strike again after 780 to 900 ms in 20 ms increments. Both attacks use real browser down events. The target can die or survive on adjacent delays.

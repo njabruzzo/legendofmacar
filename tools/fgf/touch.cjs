@@ -15,9 +15,10 @@ const policies=['held','timed'];
 if(args.includes('--opener'))policies.push('opener');
 const contact=args.includes('--contact');
 const deflect=args.includes('--deflect');
+const reaction=args.includes('--reaction');
 const release=args.includes('--release');
 assert(!release||deflect,'Use --release with --deflect');
-assert([contact,deflect,args.includes('--opener')].filter(Boolean).length<=1,'Choose one browser mode');
+assert([contact,deflect,reaction,args.includes('--opener')].filter(Boolean).length<=1,'Choose one browser mode');
 const html=fs.readFileSync(args.find(arg=>!arg.startsWith('--'))||'Legend-of-Macar.html');
 
 async function duel(browser,roll,policy,touch){
@@ -90,7 +91,11 @@ async function duel(browser,roll,policy,touch){
       }
       if(policy.frameMs){
         const g=observedGame,m=setup(g),xp=g.s.xp,kills=g.s.kills;
-        const {frameMs}=policy;
+        const {frameMs,delayMs=0}=policy;
+        if(policy.solo){
+          g.mobs=g.mobs.filter(other=>other===m||other.ix!==m.ix);
+        }
+        let resumeAt=0;
         let ms=0,minStamina=g.p.stamina;
         const incoming=[],receive=g.receive;
         g.receive=function(actor,...args){
@@ -104,7 +109,7 @@ async function duel(browser,roll,policy,touch){
         window.sampleQA=()=>{
           if(ms>=6000||m.hp<=0||g.s.dead)return {action:'end',ms};
           // Model-aware timing control, not a claim that the flag is visible.
-          return {action:policy.release&&m.skeletonGuard?'wait':'attack',ms};
+          return {action:policy.release&&(m.skeletonGuard||ms<resumeAt)?'wait':'attack',ms};
         };
         // Capture the resolution message before another substep can replace it.
         // The model guard flag alone cannot distinguish a block from a miss.
@@ -127,8 +132,9 @@ async function duel(browser,roll,policy,touch){
             step(now+=frameMs);
             minStamina=Math.min(minStamina,g.p.stamina);
             const resolved=framesQA.length!==count,guarded=!!m.skeletonGuard;
+            if(guard&&!guarded&&policy.release)resumeAt=ms+delayMs;
             const notice=text('#notice');
-            if(resolved||guard!==guarded||notice!==(hudQA.at(-1)?.notice??'')){
+            if(resolved||guard!==guarded||ms===resumeAt||notice!==(hudQA.at(-1)?.notice??'')){
               hudQA.push({ms,resolved,guarded,notice,enemy:text('.enemy .numbers span:first-child'),
                 warning:text('.warn'),hint:text('#hint')});
             }
@@ -244,12 +250,13 @@ async function duel(browser,roll,policy,touch){
           'Expected a committed strike on re-engagement');
         const transitions=hud.filter((h,i)=>h.guarded!==(hud[i-1]?.guarded??false)&&h.ms<end.ms);
         assert.deepEqual(changes.slice(1).map(c=>[c.ms,c.action]),
-          transitions.map(h=>[h.ms,h.guarded?'wait':'attack']),'Input missed a guard transition');
+          transitions.map(h=>[h.ms+(h.guarded?0:policy.delayMs??0),h.guarded?'wait':'attack'])
+            .filter(([ms])=>ms<end.ms),'Input missed a guard transition');
       }
       assert(trace.length&&trace.every(t=>t.target&&t.swing),'Expected swings at the Chapel target');
       assert.deepEqual(hud.filter(h=>h.resolved).map(h=>h.ms),trace.map(t=>t.ms));
       assert(hud.some(h=>h.enemy),'No target HP panel observed');
-      console.log(JSON.stringify({roll,frameMs:policy.frameMs,release:!!policy.release,
+      console.log(JSON.stringify({roll,frameMs:policy.frameMs,release:!!policy.release,solo:policy.solo,delayMs:policy.delayMs,
         input:touch?'touch':'keyboard',changes,trace,hud,end}));
       // Visible controls and wall-clock notices are recorded separately.
       return {changes,trace,end};
@@ -284,8 +291,10 @@ async function duel(browser,roll,policy,touch){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    const rolls=deflect?[.60,'seed:22']:contact?['seed:22']:[.30,.60];
-    const trials=deflect?[10,20,50].map(frameMs=>({frameMs,release})):contact?[780,800,820,840,860,880,900]:policies;
+    const rolls=deflect||reaction?[.60,'seed:22']:contact?['seed:22']:[.30,.60];
+    const trials=reaction?[true,false].flatMap(solo=>[null,120,220,320].map(delayMs=>
+      ({frameMs:20,solo,delayMs,release:delayMs!==null}))):
+      deflect?[10,20,50].map(frameMs=>({frameMs,release})):contact?[780,800,820,840,860,880,900]:policies;
     for(const roll of rolls)for(const policy of trials){
       const keyboard=await duel(browser,roll,policy,false);
       const touch=await duel(browser,roll,policy,true);
