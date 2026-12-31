@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -20,6 +20,7 @@ const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const retry=filter==='retry',again=filter==='again';
+assert(!values.contacts||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
 const timing=['counterExit','lateCounter'];
@@ -56,7 +57,7 @@ function install(seed){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,maskAttack,depleted}){
+function observe({fixture,frameMs,maskAttack,depleted,contacts}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -82,8 +83,25 @@ function observe({fixture,frameMs,maskAttack,depleted}){
   }
   // Observe actual commitments independently of trusted input attempts.
   const strike=g.strike,dodge=g.dodge,melee=g.meleeStep;
+  const resolutions=[];
+  let tracked;
+  function resolve(result,damage=0){
+    if(!tracked)throw Error('Untracked strike');
+    const {attack,startMs}=tracked;
+    resolutions.push({startMs,ms,aim:attack.target?who(attack.target):'none',result,damage});
+    tracked=null;
+  }
+  function checkInterrupted(){
+    // A lethal incoming hit can clear the strike before meleeStep runs.
+    if(tracked&&tracked.attack!==g.pendingStrike)resolve('cancel');
+  }
   g.strike=function(...args){
+    if(contacts)checkInterrupted();
     const before=g.pendingStrike,result=strike.apply(this,args),pending=g.pendingStrike;
+    if(contacts&&pending&&pending!==before){
+      if(tracked)resolve('cancel');
+      tracked={attack:pending,startMs:ms};
+    }
     if(pending&&pending!==before)combat.push({ms,kind:'swing',
       aim:pending.target?who(pending.target):'none',counter:!!pending.chapelCounter});
     return result;
@@ -94,7 +112,18 @@ function observe({fixture,frameMs,maskAttack,depleted}){
     return result;
   };
   g.meleeStep=function(...args){
-    const before=g.pendingStrike,result=melee.apply(this,args);
+    const before=g.pendingStrike;
+    if(contacts)checkInterrupted();
+    const actor=before?.target,hp=actor?.hp,guard=g.fx.guardDeflection;
+    const result=melee.apply(this,args);
+    if(contacts&&before&&!g.pendingStrike){
+      // Only an impact consumes the remaining windup. A stun drops it intact.
+      const damage=actor?Math.max(0,hp-Math.max(0,actor.hp)):0;
+      const blocked=actor&&g.fx.guardDeflection!==guard&&g.fx.guardDeflection?.target===actor;
+      if(before.remaining>1e-9)resolve('cancel');
+      else if(damage)resolve('hit',damage);
+      else resolve(blocked?'guard':'miss');
+    }
     if(before&&!g.pendingStrike)combat.push({ms,kind:'contact',deflected:!!g.fx.guardDeflection});
     return result;
   };
@@ -146,6 +175,7 @@ function observe({fixture,frameMs,maskAttack,depleted}){
       const winds=actors.map(a=>a.wind),hp=target.hp;
       ms+=frameMs;
       step(now+=frameMs);
+      if(contacts)checkInterrupted();
       minimum=Math.min(minimum,g.p.stamina);
       for(const [i,a] of actors.entries()){
         if(!winds[i]&&a.wind)combat.push({ms,kind:'wind',source:who(a),move:a.attack});
@@ -159,7 +189,15 @@ function observe({fixture,frameMs,maskAttack,depleted}){
     return {...next,done:!!outcome()};
   };
   window.nextFrame=()=>step(now+=frameMs);
-  window.summary=()=>({events,cues,combat,checkpoint,end:state(),outcome:outcome()});
+  window.summary=()=>{
+    const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(contacts){
+      checkInterrupted();
+      if(tracked)resolve('pending');
+      row.resolutions=resolutions;
+    }
+    return row;
+  };
   step(now);
 }
 
@@ -329,7 +367,7 @@ async function fightAgain(page,seed,activation,errors){
 
 async function play(page,fixture,touch,policy,errors){
   const maskAttack=alternates.includes(policy);
-  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted});
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted,contacts:!!values.contacts});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){

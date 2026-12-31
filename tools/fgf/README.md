@@ -66,6 +66,18 @@ Deadlines round up to the next frame. The controller reads in-viewport HUD text 
 
 Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Only `kill` means the target died. Separate `death`, `other-kill` (practice ends on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
 
+### Distinguish hits, misses and interrupted swings
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html lateCounter 50 --seed 22 --contacts` to inspect delayed swings. Try `held` on the same seed for a lethal interruption. The flag works with single fights, including `all`, and leaves the original combat events unchanged. Omit it for `again` and `retry`.
+
+Each row adds `resolutions` in swing order. Compare `startMs` and `ms` (sampled frame times), `aim` (target, other or none), `result` and HP lost by the aimed actor, capped at its prior HP. A press that never commits has no row in this list.
+
+- `hit` records observed HP loss. `guard` requires a new deflection on the aimed actor.
+- `miss` combines empty swings, lost targets and other impacts without damage or guard. It cannot identify a geometric cause by itself.
+- `cancel` means the windup was interrupted, including by a lethal incoming hit. `pending` means observation ended with the swing still committed.
+
+A legacy `contact` event only records a cleared strike inside the melee step. It can include a miss or cancellation and can omit a cancellation outside that step. A counter flag at commitment does not establish a successful hit.
+
 ### Check solo Retry after defeat
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html retry 20 --seed 22` with the browser setup above. Omit the seed to include 44. This opt-in check runs only on the solo practice build with normal stamina. Each replacement Expedition restarts the seed. No enemy is added or removed by the check.
