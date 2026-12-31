@@ -70,6 +70,14 @@ To compare earlier and later defenses on the same visible warnings, run `node to
 
 Compare the visible warning in `cues` with the actual button press in `controls`, then check the incoming result and damage in `combat`. A cue replaced at the deadline can cancel the press. An early press can also miss the defensive window. In the room the first warning may belong to the other skeleton. Direction alone cannot identify the attacker. Compare outcomes separately from timeouts. These are scripted response delays, not measurements of human reaction time.
 
+### Opening critical checks
+
+Run `node tools/fgf/visible.cjs BUNDLE held 20 --seed 102 --contacts --follow-target --rolls` and repeat with `tap`. For the secondary attacker, compare `noBlock 50 --seed 404` with the same flags. The optional `--rolls` requires `--contacts` or `--grips` and excludes retry and replay modes.
+
+Each entry in `rolls` pairs with the same index in `resolutions`. Check the start and end times, aim and committed `counter` flag together. Just before the simulation step that resolves a maul strike, `nextD20` previews the next seeded value as a d20 without consuming it. An interrupted or pending swing may have no preview. A preview of 20 is only a potential critical. It does not mean a roll happened.
+
+The separate `blows` list records actual player attack calls during that commitment. Each call includes its aim and the ordered `d20` values, including a possible reroll. Enemy rolls and damage dice are excluded. Verify an opening deflection with an empty list, zero damage and unchanged marked HP. A timely marked counter also bypasses the ordinary attack roll, so check its prior defenses and damage separately. These diagnostics are returned only after the fight and never choose a control.
+
 For a separate timeline of the primary warning, run `node tools/fgf/visible.cjs BUNDLE full 20 --seed 101 --contacts --follow-target --defense-ms 300 --warnings`. Only explicit `full` accepts `--warnings`. Compare seeds 101 and 404 at 10, 20 and 50 ms per step. Keep the same response delay across the comparison.
 
 The optional `warnings` array starts at the first sample and records changes in visible primary text, diagnostic source or controller attack serial. Each record lasts until the next record or `end.ms`. For equal timestamps use the last record at that time. A press may hide a warning before impact, so distinguish time visible from time until resolution. The secondary Counter banner remains in `cues`. A change in advice alone does not restart a defense.
