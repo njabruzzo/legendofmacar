@@ -2218,6 +2218,29 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* Two committed cues share the top lane beside the target card, rather than
+   stacking below it over the opponent's face. Scope to the simultaneous cue. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary){
+    display:grid;
+    grid-template-columns:max(50vw - 64px,env(safe-area-inset-left) + 129px) 128px;
+    grid-template-rows:auto auto;align-items:start;align-content:start
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy{
+    grid-area:1 / 1 / 3 / 2;
+    width:min(210px,100% - max(4px,env(safe-area-inset-left)) - 4px)
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy button{
+    width:clamp(58px,16vw,96px);min-width:0;padding-inline:2px
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .warn{
+    grid-column:2;width:128px;max-width:100%;margin:0;padding:0 3px 3px;
+    font-size:10px;line-height:1.1;text-wrap:balance;translate:none
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{grid-row:2}
+}
+
 /* Keep combat feedback below the four tools and inside the right cutout. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron){

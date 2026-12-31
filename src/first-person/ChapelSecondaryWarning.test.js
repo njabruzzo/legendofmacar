@@ -43,3 +43,22 @@ g.timers.evade=0;marked.hp=0;
 assert.equal(chapelWarning(g.incoming()),null,'Dead opponent cannot warn');
 assert.equal(g.incoming().source,other);
 console.log('Chapel secondary warning: 19 assertions passed');
+
+// Compact landscape must not stack the dual cue below the target card.
+// This is a stylesheet contract; actual face visibility needs browser captures.
+const css=read('screen.css');
+const dual=css.slice(css.indexOf('/* Two committed cues'),css.indexOf('/* Keep combat feedback below'));
+assert.match(dual, /#focus:has\(> \.enemy \+ \.warn \+ \.chapel-secondary\)\{\s*display:grid;/);
+assert.match(dual, /grid-area:1 \/ 1 \/ 3 \/ 2/);
+assert.match(dual, /\.enemy \+ \.warn\{grid-row:1\}/);
+assert.match(dual, /\.chapel-secondary\{grid-row:2\}/);
+assert.match(dual, /grid-column:2;width:128px/);
+assert.match(dual, /margin:0;.*padding:0 3px 3px/);
+for(const width of [460,480,540,640,840])for(const inset of [0,20,44]){
+  const lane=Math.max(width/2-64,inset+129);
+  const left=Math.max(4,inset);
+  const card=Math.min(210,lane-left-4);
+  assert.ok(left+card<=lane-4,'target card stays left of both cues');
+  assert.ok(lane+128<=width,'cue lane stays inside viewport');
+}
+console.log('Compact dual-warning stylesheet contract passed (not browser layout)');
