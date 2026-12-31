@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -28,6 +28,7 @@ const followTarget=!!values['follow-target'];
 assert(!followTarget||(!again&&!retry),'Following the target requires a single fight');
 const openings=!!(values.openings||values.compact);
 assert(!openings||(!again&&!retry),'Opening reports require a single fight');
+assert(!values.gauntlets||values.grips,'Gauntlet samples require --grips');
 assert(!values.reduced||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
@@ -80,7 +81,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -339,6 +340,46 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSeconda
       return pose;
     };
   }
+  // Read the finished maul bitmap only. Off-viewport counts do not test HUD occlusion.
+  function gauntletPatches(canvas,rig){
+    if(rig.opacity!==1)throw Error('Gauntlet color probes require an opaque pose');
+    const ctx=canvas.getContext('2d'),box=canvas.getBoundingClientRect();
+    const scale=canvas.width/1280,c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+    const shown=canvas.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    return [-1,1].map((side,index)=>{
+      const anchor=rig.grips[index];
+      // Mirrored local coordinates. Test leather on the exposed edge of each
+      // finger, beyond the highlight and thumb, plus three distinct materials.
+      const probes=[
+        [36,0,0x8b6b54],[61,0,0x647078],[11,-22,0xb29574],
+        ...[0,1,2,3].map(i=>[-11,-20.5+13*i,0x9c8064]),
+        [-61,0,null]
+      ].map(([x,y,rgb])=>[
+        Math.floor(scale*(anchor.x+side*x*c-y*s)),
+        Math.floor(scale*(anchor.y+rig.drop+side*x*s+y*c)),rgb]);
+      const xs=probes.map(p=>p[0]),ys=probes.map(p=>p[1]);
+      const left=Math.min(...xs)-1,top=Math.min(...ys)-1;
+      const width=Math.max(...xs)-left+2,height=Math.max(...ys)-top+2;
+      const {data}=ctx.getImageData(left,top,width,height);
+      let offViewport=0;
+      const fractions=probes.map(([cx,cy,rgb])=>{
+        let hits=0;
+        for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){
+          // A clipped sample cannot count even as evidence of transparent space.
+          if(x<0||x>=canvas.width||y<0||y>=canvas.height){offViewport++;continue;}
+          const X=box.left+(x+.5)*box.width/canvas.width,Y=box.top+(y+.5)*box.height/canvas.height;
+          if(!shown||box.width<=0||box.height<=0||X<0||Y<0||X>=innerWidth||Y>=innerHeight)offViewport++;
+          const p=((y-top)*width+x-left)*4;
+          if(rgb===null?data[p+3]===0:
+            data[p+3]>=250&&Math.abs(data[p]-(rgb>>16))<=4&&
+            Math.abs(data[p+1]-((rgb>>8)&255))<=4&&Math.abs(data[p+2]-(rgb&255))<=4)hits++;
+        }
+        return hits/9;
+      });
+      const [palm,cuff,thumb]=fractions;
+      return {palm,cuff,thumb,fingers:fractions.slice(3,7),blank:fractions[7],offViewport};
+    });
+  }
   function sample(){
     const rig=pose;
     if(!rig)return;
@@ -356,7 +397,8 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSeconda
       return {x,y,screenX,screenY,alpha,inView};
     }
     samples.push({ms,phase:rig.phase,evade,opacity:rig.opacity,drop:rig.drop,
-      head:point(rig.head),points:rig.grips.map(point)});
+      head:point(rig.head),points:rig.grips.map(point),
+      ...(gauntlets&&rig.opacity===1?{gauntlets:gauntletPatches(canvas,rig)}:{})});
   }
   window.advance=({until,seen})=>{
     if(performance.now()>=now)throw Error("Wall clock caught up to staged frames");
@@ -579,7 +621,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){

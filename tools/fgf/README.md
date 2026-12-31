@@ -141,6 +141,14 @@ Each sample records the head center and two grip anchors. Coordinates `x,y` incl
 
 The probe samples rendered poses, retaining all nonzero-opacity frames and changes in hidden phase or evade state. A missing sample is unknown. Bitmap reads add overhead, so exclude these runs from performance measurements. The two anchors describe positions on the shaft. They do not prove hands are drawn, that fingers wrap the shaft or that the weapon touches a monster in world space.
 
+### Check the painted gauntlets
+
+Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --grips --gauntlets --follow-target --warnings --secondary`. Repeat with `--reduced`, then compare against `held 50 --seed 404 --grips --gauntlets --follow-target` for guarded contacts.
+
+The optional `--gauntlets` requires `--grips`. On fully opaque samples it adds two entries in grip order to `sample.gauntlets`. Each entry measures 3×3 pixel patches projected from the current gauntlet geometry. The shaft alone can give both centers alpha 255. Look for the palm, metal cuff, thumb and all four leather fingers, plus transparent space opposite the cuff. Each fraction measures matching pixels out of nine. Material colors allow four levels per RGB channel and require alpha at least 250. The blank patch requires zero alpha. For a fully visible hand, treat fewer than seven matches in any patch as a reason to inspect the render. A rising hand can start entirely below the frame. Update these reference colors and offsets deliberately when the art changes.
+
+Check `offViewport` separately. It counts patch pixels outside the visible canvas or viewport out of 72 per hand. Match samples to `resolutions` by time, excluding canceled or pending swings. Missing gauntlet values on translucent or absent poses cannot establish visibility. These checks do not measure HUD coverage, arm continuity or 3D contact.
+
 ### Measure grip opacity through recovery
 
 Use the Chapel preview and a nonlethal deflection to keep the renderer running after contact. Keep any standalone build output separate from the browser JSON lines.
