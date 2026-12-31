@@ -75,3 +75,18 @@ for(const row of rows){
   }
 }
 assert.deepEqual(run(22,20,'react'),winners.find(r=>r.seed===22&&r.step===20));
+
+// A streak is not a promise of the opposite attack. Test both repeat
+// directions and make sure a delayed commitment does not consume RNG again.
+for(const lastMove of ['Sweep','Slam'])for(const repeatMove of [false,true]){
+  const threshold=repeatMove?(lastMove==='Sweep'?.25:.75):.5;
+  for(const draw of [0,threshold-.001,threshold,.999]){
+    let draws=0;
+    const actor={lastMove,repeatMove};
+    const context={rng:()=>{draws++;return draw;}};
+    const expected=draw<threshold?'Sweep':'Slam';
+    assert.equal(Expedition.prototype.chapelMove.call(context,actor),expected);
+    assert.equal(Expedition.prototype.chapelMove.call(context,actor),expected);
+    assert.equal(draws,1,'Pending commitment must not reroll');
+  }
+}
