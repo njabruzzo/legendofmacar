@@ -3316,6 +3316,7 @@
     // Opt-in Chapel duel. Campaign enemies retain their usual rules.
     startChapelDuel(m){
       if(!this.mobs.includes(m)||m.key!=='fangedSkeleton'||m.hp<=0||m.chapelDuel)return false;
+      delete this.s.chapelDuelCleared;
       Object.assign(m,{chapelDuel:true,skeletonGuard:true,counterWindow:0,
         caughtSweep:false,evadedSlam:false,lastMove:null,repeatMove:false,
         cd:.65+this.rng()*.6});
@@ -4180,6 +4181,7 @@
         // random accuracy check. Use normal recoil, XP and room cleanup.
         const damage=m.hp;
         m.hp=0;m.counterWindow=0;m.stagger=0;
+        this.s.chapelDuelCleared=true;
         this.fx.maulPan=Math.sin(direction-p.yaw);
         this.message='Riposte · '+damage+' damage';
         this.note(this.message);

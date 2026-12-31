@@ -53,7 +53,7 @@ function run(seed,step,policy){
       }
     }else opening=Infinity;
   }
-  return {deflections,seed,step,policy,calls,outcomes,ms,kill:foe.hp<=0,hp:g.s.party[0].hp,enemy:foe.hp};
+  return {deflections,seed,step,policy,calls,outcomes,ms,kill:foe.hp<=0,cleared:g.s.chapelDuelCleared===true,hp:g.s.party[0].hp,enemy:foe.hp};
 }
 const rows=[];
 for(const seed of [1,22,73,482,639,1024])for(const step of [10,20,50]){
@@ -66,6 +66,7 @@ const winners=rows.filter(r=>r.policy==='react');
 assert.equal(new Set(winners.map(r=>r.calls[0])).size,2,'Both opening attacks occurred');
 for(const row of rows){
   assert.equal(row.kill,row.policy==='react',JSON.stringify(row));
+  assert.equal(row.cleared,row.kill,JSON.stringify(row));
   if(row.policy.startsWith('omit'))assert.ok(row.deflections>0,JSON.stringify(row));
   if(row.kill){
     assert.ok(row.outcomes.some(x=>x==='block'||x==='parry'));

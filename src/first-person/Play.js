@@ -2887,14 +2887,21 @@
     box.querySelector('button').onclick=begin;
     box.showModal();
   }
-  let duelFinished=false;
+  // Only an earned counter on the marked opponent completes practice.
+  // Global campaign kills also count unrelated actors.
+  let duelAnnouncement=null;
+  function canAnnounceDuel(game){
+    return duel&&game?.s.chapelDuelCleared===true&&!game.s.dead&&!game.s.won&&
+      !game.mobs.some(m=>m.chapelDuel===true&&m.hp>0)&&
+      !panel&&!duelBox&&!document.hidden&&!sceneLost;
+  }
   function frame(now){
-    if(duel&&g?.s.kills&&!duelFinished&&!panel&&!document.hidden){
-      duelFinished=true;
+    if(duelAnnouncement!==g&&canAnnounceDuel(g)){
       const winner=g;
+      duelAnnouncement=winner;
       setTimeout(()=>{
-        if(g===winner&&g.s.kills&&!panel&&!document.hidden)duelPanel('Chapel cleared','Fight again',()=>window.location.reload());
-        else duelFinished=false;
+        if(g===winner&&canAnnounceDuel(winner))duelPanel('Chapel cleared','Fight again',()=>window.location.reload());
+        else if(duelAnnouncement===winner)duelAnnouncement=null;
       },1100);
     }
     requestAnimationFrame(frame);
