@@ -2220,8 +2220,9 @@ dialog.speech{width:min(570px,94vw)}
 }
 
 /* Two committed cues share the top lane beside the target card, rather than
-   stacking below it over the opponent's face. Scope to the simultaneous cue. */
+   stacking below it over the opponent's face. Also keep a lone marked warning beside the target card. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child),
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary){
     display:grid;
     --duel-cue-left:max(50vw - 64px,env(safe-area-inset-left) + 129px);
@@ -2230,17 +2231,21 @@ dialog.speech{width:min(570px,94vw)}
     grid-template-columns:var(--duel-cue-left) min(128px,max(0px,100vw - var(--hud-right) - var(--duel-tool-reserve) - var(--duel-cue-left)));
     grid-template-rows:auto auto;align-items:start;align-content:start
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy{
     grid-area:1 / 1 / 3 / 2;
     width:min(210px,100% - max(4px,env(safe-area-inset-left)) - 4px);
     grid-template-columns:minmax(0,1fr) auto;row-gap:2px
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy .numbers,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy .numbers{
     min-width:0;line-height:1.2;overflow-wrap:anywhere
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy button,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy button{
     width:clamp(58px,min(16vw,var(--duel-cue-left) - max(4px,env(safe-area-inset-left)) - 74px),96px);min-width:0;padding-inline:2px
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .warn,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .warn{
     grid-column:2;width:100%;min-width:0;max-width:100%;margin:0;padding:0 3px 3px;
     font-size:10px;line-height:1.1;text-wrap:balance;translate:none
@@ -2254,9 +2259,11 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > .chapel-action{
     display:inline-block;font-size:inherit;line-height:inherit;text-wrap:wrap;max-width:100%
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) .enemy-distance,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) .enemy-distance{
     white-space:nowrap;overflow-wrap:normal
   }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy + .warn,
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{grid-row:2}
 }

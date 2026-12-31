@@ -1119,7 +1119,7 @@
     const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
     const move=spell?'Spell':threat.attack;
     const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
-    return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':'')+'"><span aria-hidden="true">'+
+    return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':threat.source?.chapelDuel?' chapel-primary':'')+'"><span aria-hidden="true">'+
       '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
       '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
       (secondary?'Chapel · '+where+' · <span class="chapel-action">'+cue+'</span>':where+' · '+cue)+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';

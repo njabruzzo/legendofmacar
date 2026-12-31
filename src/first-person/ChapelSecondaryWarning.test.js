@@ -96,3 +96,21 @@ assert.match(css,/\.warn \.chapel-action\{font-size:inherit;line-height:inherit\
 // In the compact rule as well as the default rule, inherit the already scaled
 // parent size rather than independently scaling a relative unit a second time.
 assert.doesNotMatch(dual,/\.chapel-secondary > \.chapel-action\{[^}]*font-size:1em/);
+
+ 
+// A marked primary attack must use the compact side lane even when no
+// secondary warning exists. Ordinary and dual warning markup stays intact.
+for(const attack of ['Slam','Sweep'])for(let sector=0;sector<8;sector++){
+  const t={attack,sector,progress:.42};
+  const response=attack==='Slam'?'Dodge':'Block';
+  const ordinary=warningMarkup({...t,source:other},response);
+  const markedPrimary=warningMarkup({...t,source:marked},response);
+  assert.equal(markedPrimary,ordinary.replace('class="warn"','class="warn chapel-primary"'));
+  assert.ok(!warningMarkup({...t,source:marked},response,true).includes('chapel-primary'));
+}
+const single='.battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child)';
+const paired='.battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary)';
+for(const suffix of ['', ' > .enemy',' > .enemy .numbers',' > .enemy button',' > .warn',' .enemy-distance',' > .enemy + .warn']){
+  assert.ok(dual.includes(single+suffix+',\n  '+paired+suffix+'{'),'Lone marked cue shares the side lane: '+suffix);
+}
+console.log('Compact marked primary contract passed (not browser acceptance)');
