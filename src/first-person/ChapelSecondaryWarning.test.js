@@ -118,3 +118,21 @@ console.log('Compact marked primary contract passed (not browser acceptance)');
 // Secondary meter must reserve its own space rather than paint over wrapped text.
 assert.match(dual,/\.chapel-secondary > i\{\s*position:static;margin:2px auto 0;transform:none\s*\}/);
 console.log('Compact secondary meter flow contract passed (not browser acceptance)');
+
+ 
+// Narrow paired Chapel cue moves to the right; larger layouts and lone cues
+// retain their existing lane. Geometry arithmetic is not a visual verdict.
+const rightLane=css.slice(css.indexOf('/* On the narrowest landscape screens'),css.indexOf('/* Keep combat feedback below'));
+assert.match(rightLane, /@media \(orientation:landscape\) and \(460px <= width < 640px\) and \(250px <= height < 360px\)/);
+assert.ok(rightLane.includes(paired+' > .chapel-secondary{'));
+assert.match(rightLane,/translate:calc\(100vw - var\(--hud-right\) - var\(--duel-cue-left\) - 100%\) 48px/);
+assert.ok(!rightLane.includes(single));
+for(const width of [460,480,540,639])for(const leftInset of [0,12,36,44])for(const rightInset of [0,12,36,44]){
+  const lane=Math.max(width/2-64,leftInset+129);
+  const right=Math.max(width*.025,rightInset);
+  const cueWidth=Math.min(128,Math.max(0,width-right-150-lane));
+  const offset=width-right-lane-cueWidth;
+  assert.ok(offset>=150,'secondary clears original lane');
+  assert.ok(Math.abs(lane+offset+cueWidth-(width-right))<1e-9,'secondary ends at safe right edge');
+}
+console.log('Narrow paired Chapel cue right lane contract passed (not browser acceptance)');

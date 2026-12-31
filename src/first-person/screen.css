@@ -2272,6 +2272,14 @@ dialog.speech{width:min(570px,94vw)}
   }
 }
 
+/* On the narrowest landscape screens, keep the second marked warning off
+   the enemy's eyes. Keep its existing width, meter and explicit direction. */
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{
+    translate:calc(100vw - var(--hud-right) - var(--duel-cue-left) - 100%) 48px
+  }
+}
+
 /* Keep combat feedback below the four tools and inside the right cutout. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron){
