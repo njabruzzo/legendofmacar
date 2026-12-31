@@ -3736,9 +3736,13 @@
         // timers themselves must still last beyond the hit.
         if(beforeExpiry(seconds,evade)||
             (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
+        const tied=best&&Math.abs(seconds-best.seconds)<=1e-9;
         if(best){
           const delta=seconds-best.seconds;
-          if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
+          // Keep the earliest impact and existing melee-over-spell priority.
+          // Among simultaneous melee threats, a blow outside the guard arc
+          // takes precedence over one Macar can block.
+          if(delta>1e-9||tied&&(spell||!best.spell&&!best.guardable))return;
         }
         // Only trace cover when this impact could replace the warning.
         if(spell){
@@ -3747,7 +3751,9 @@
         }else if(!this.world.clear(from,p))return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={source,seconds,spell,sector,venom:venomous(source),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        const guardable=Math.abs(offset)<guardArc;
+        if(tied&&!spell&&!best.spell&&guardable)return;
+        best={source,seconds,spell,sector,venom:venomous(source),guardable,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;

@@ -89,3 +89,30 @@ for(const offset of [-.01,0,.01]){
   assert.equal(foe.wind,0);
   assert.notEqual(foe.skeletonGuard,true);
 }
+
+
+// Two simultaneous sweeps: an unguardable flank must not be hidden by a
+// guardable frontal warning, regardless of the mob iteration order.
+// An earlier frontal attack still wins; this is not predictive retiming.
+{
+  const g=new Expedition(book,null,()=>.6);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  Object.assign(g.p,{x:foe.x,y:foe.y,yaw:0});
+  const front={...foe,x:g.p.x,y:g.p.y-1.5,aim:Math.PI,wind:.3,duration:.58,attack:'Sweep',casting:false};
+  const flank={...foe,x:g.p.x+1.5,y:g.p.y,aim:-Math.PI/2,wind:.3,duration:.58,attack:'Sweep',casting:false};
+  // Isolate priority from dungeon cover; preserve real swing geometry.
+  g.world.clear=()=>true;
+  g.shots=[];
+  for(const order of [[front,flank],[flank,front]]){
+    g.mobs=order;
+    const threat=g.incoming();
+    assert.equal(threat.source,flank,'Simultaneous flank takes priority');
+    assert.equal(threat.guardable,false);
+    assert.equal(threat.sector,2);
+  }
+  front.wind=.29;
+  assert.equal(g.incoming().source,front,'Earlier frontal contact retains priority');
+  front.wind=.3;
+  flank.aim=0;
+  assert.equal(g.incoming().source,front,'A non-contacting flank cannot hide a real warning');
+}
