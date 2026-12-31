@@ -174,9 +174,36 @@ function observeWindow(g,foe,stepMs){
     expired:foe.stagger<=0};
 }
 
+// The second skeleton can land a hit after the target dies. Keep the same
+// observation horizon for every decision, even after a lethal riposte.
+function followThrough(g,foe,stepMs,policy){
+  const player=g.s.party[0],hp=player.hp,xp=g.s.xp,kills=g.s.kills;
+  const start={hp,foeHp:foe.hp,stamina:g.p.stamina,eligible:g.canRiposte(foe)};
+  const incoming=[],receive=g.receive;
+  let elapsed=0,minStamina=start.stamina,impactMs=null,guardMs=null;
+  g.receive=function(m,...args){
+    const before=player.hp;
+    const result=receive.call(this,m,...args);
+    incoming.push({ms:elapsed+stepMs,source:m===foe?'target':'other',result,taken:before-player.hp});
+    return result;
+  };
+  if(policy!=='hold')g.command('attack');
+  while(elapsed<1500&&!g.s.dead&&!g.s.won){
+    const block=policy==='hold'||(policy==='reblock'&&elapsed>0);
+    const pending=g.pendingStrike;
+    g.tick(stepMs/1000,{block});
+    elapsed+=stepMs;
+    if(pending&&!g.pendingStrike)impactMs=elapsed;
+    if(guardMs===null&&g.guarding)guardMs=elapsed;
+    minStamina=Math.min(minStamina,g.p.stamina);
+  }
+  return {start,elapsed,impactMs,guardMs,incoming,hp:player.hp,damageTaken:hp-player.hp,
+    foeHp:Math.max(0,foe.hp),stamina:g.p.stamina,minStamina,kills:g.s.kills-kills,xp:g.s.xp-xp};
+}
+
 // Start with the same one-tick opener as --response. Vary only the
 // post-parry input. Sample eligibility before dispatch, not after contact.
-function counter(pose,stepMs,random,delayMs,input){
+function counter(pose,stepMs,random,delayMs,input,policy){
   const {g,foe}=setup(pose,random);
   const player=g.s.party[0],hp=player.hp,xp=g.s.xp;
   let ms=0,cue=null,blockMs=null,parryMs=null,pressMs=null,eligible=null;
@@ -209,9 +236,13 @@ function counter(pose,stepMs,random,delayMs,input){
     if(cue&&parryMs===null&&!cue.source.wind){
       if(cue.source!==foe||cue.source.outcome!=='parry')break;
       parryMs=ms;
-      if(input==='observe')break;
+      if(input==='observe'||input==='follow')break;
     }
     if(pressMs!==null&&!g.pendingStrike)break;
+  }
+  if(input==='follow'){
+    return {fixture:solo?'solo':'room',pose,stepMs,random,policy,cueMs:cue?.ms??null,blockMs,parryMs,
+      follow:parryMs===null?null:followThrough(g,foe,stepMs,policy)};
   }
   if(input==='observe'){
     return {fixture:solo?'solo':'room',pose,stepMs,random,cueMs:cue?.ms??null,blockMs,parryMs,
@@ -228,11 +259,23 @@ function counter(pose,stepMs,random,delayMs,input){
     result,foeHp:Math.max(0,foe.hp),damageTaken:hp-player.hp,xp:g.s.xp-xp,stamina:g.p.stamina};
 }
 
-function counterMatrix(observe=false){
+function counterMatrix(mode){
   const rows=[];
   for(const pose of Object.keys(poses))for(const step of [10,20,50])
     for(const random of ['fixed:0.6','fixed:0.8','seed:22','seed:482']){
-      if(observe){
+      if(mode==='--follow-through'){
+        const group=['hold','strike','reblock'].map(policy=>{
+          const run=()=>counter(pose,step,random,null,'follow',policy);
+          const row=run();
+          assert.deepEqual(row,run(),'Follow-through diverged');
+          return row;
+        });
+        const opening=r=>[r.cueMs,r.blockMs,r.parryMs,r.follow?.start];
+        for(const row of group.slice(1))assert.deepEqual(opening(row),opening(group[0]),'Unequal parry');
+        rows.push(...group);
+        continue;
+      }
+      if(mode==='--window'){
         const row=counter(pose,step,random,null,'observe');
         assert.deepEqual(row,counter(pose,step,random,null,'observe'),'Window diverged');
         rows.push(row);
@@ -252,12 +295,10 @@ function counterMatrix(observe=false){
   return rows;
 }
 
-const modes=['--counter','--window','--response','--opener'].filter(m=>process.argv.includes(m));
+const modes=['--follow-through','--counter','--window','--response','--opener'].filter(m=>process.argv.includes(m));
 assert(modes.length<=1,'Choose one replay mode');
-if(modes[0]==='--window'){
-  console.log(JSON.stringify(counterMatrix(true)));
-}else if(modes[0]==='--counter'){
-  console.log(JSON.stringify(counterMatrix()));
-}else if(process.argv.includes('--response')){
+if(['--follow-through','--window','--counter'].includes(modes[0])){
+  console.log(JSON.stringify(counterMatrix(modes[0])));
+}else if(modes[0]==='--response'){
   console.log(JSON.stringify(responseMatrix()));
 }else console.log(JSON.stringify(duels()));

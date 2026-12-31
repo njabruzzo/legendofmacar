@@ -39,6 +39,18 @@ Intervals start at the observed parry (zero) and end at the first sample outside
 
 Incoming warnings take priority over opening prompts in the HUD. These samples describe what the simulation offers. Verify actual label changes in a browser before drawing conclusions about readability.
 
+## Follow the second attacker through contact
+
+Run `node tools/fgf/replay.cjs --follow-through` with and without `--solo`. Starting at the same observed parry as `--window`, each case compares three decisions for 1,500 ms, including time after the first skeleton dies.
+
+* `hold` keeps Block down.
+* `strike` issues one immediate attack command and releases Block.
+* `reblock` does the same, then requests Block one step later and keeps it down. The swing can delay guard activation.
+
+A missing parry yields a null follow-up. Within `follow`, times count from the observed parry. `impactMs` marks the tick when the pending swing ends, even on a miss. `guardMs` is the first post-parry tick ending with guard active. For continuous Block this is the first sample. Incoming events give resolution tick, attacker, outcome and HP loss. Stamina minima use tick boundaries. Damage, kills and XP cover only the follow-up. Death or victory can end it early.
+
+Compare each pose and roll stream separately. An attack can change which roll the second skeleton gets and when it reaches Macar. A missing event may fall outside the observation period. These policies make decisions at simulation boundaries and do not measure human reactions.
+
 ## Inspect the skeleton
 
 ```sh
