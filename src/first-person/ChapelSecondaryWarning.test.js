@@ -90,3 +90,5 @@ assert.match(dual,/\.chapel-secondary > \.chapel-action\{\s*display:inline-block
 assert.match(dual,/\.enemy-distance\{\s*white-space:nowrap;overflow-wrap:normal/);
 assert.ok(play.includes('class="enemy-distance"'),'Distance value and unit share a nonbreaking wrapper');
 console.log('Compact Chapel label grouping contract passed (not browser acceptance)');
+
+assert.match(css,/\.warn \.chapel-action\{font-size:inherit;line-height:inherit\}/,'Secondary text inherits the original type outside compact layouts');
