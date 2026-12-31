@@ -505,8 +505,141 @@ async function checkOpeningMaul(p){
               lines.some(line=>overlaps(line,box)||overlaps(line,stick)||overlaps(line,bar))||
               !button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
             throw Error('Crowded Awaken at 480×270 with 150% text '+JSON.stringify({box,aim,stick,bar,lines}));
+          const party=document.querySelector('#party').getBoundingClientRect();
+          const quest=document.querySelector('#quest').getBoundingClientRect();
+          if(!party.height||party.top-quest.bottom<4||party.bottom>=stick.top)
+            throw Error('Crowded first party at 480×270 with 150% text '+JSON.stringify({party,quest,stick}));
+          const label=document.querySelector('.captain .bio small'),originalHP=label.textContent;
+          try{
+            // Stress the maximum health width without changing the saved character.
+            for(const value of [originalHP,'116 / 116']){
+              label.textContent=value;
+              text.selectNodeContents(label);
+              const hp=text.getBoundingClientRect(),pip=document.querySelector('.captain .pips i').getBoundingClientRect();
+              if(!hp.width||!pip.width||text.getClientRects().length!==1||pip.left-hp.right<4)
+                throw Error('Crowded HP and runes at 150% text '+JSON.stringify({value,hp,pip}));
+            }
+          }finally{label.textContent=originalHP;}
         }finally{style.webkitTextSizeAdjust=previous;}
       });
+      const checkOpeningTargets=async pin=>{
+        const style=document.documentElement.style,previous=style.webkitTextSizeAdjust;
+        try{
+          style.webkitTextSizeAdjust='150%';
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+          const box=selector=>document.querySelector(selector).getBoundingClientRect();
+          const hero=document.querySelector('#party .captain'),awaken=document.querySelector('#prompt > .awaken:only-child');
+          const use=awaken.getBoundingClientRect(),aim=box('#reticle'),captain=hero.getBoundingClientRect();
+          const stick=box('#stick'),actions=box('#actions'),quest=box('#quest');
+          const compact=innerWidth>=540&&innerHeight>=280&&innerHeight<350&&
+            document.querySelector('#game.touch:is(.first-kin,.pinned-kin):not(.battle,.behind) #focus:empty')&&
+            !document.querySelector('#quest .talent,#hint .directions,#notice:not([hidden])');
+          if(pin){
+            const hp=box('#party .captain .hp');
+            if(!hero.contains(document.elementFromPoint(hp.right-1,hp.bottom-1))||
+               box('#place h1').bottom>quest.top||box('#party').bottom>=stick.top||
+               (!compact&&use.left<=Math.max(aim.right,captain.right)))
+              throw Error('Crowded opening at '+innerWidth+'×'+innerHeight+' '+document.querySelector('#compass').ariaLabel);
+            if(!compact)return;
+          }
+          for(const button of [hero,awaken]){
+            const rect=button.getBoundingClientRect();
+            if(!rect.width||!rect.height||!button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))
+              throw Error('Covered opening control at '+innerWidth+'×'+innerHeight+' '+button.outerHTML);
+          }
+          if(use.height<44||stick.top-captain.bottom<10||stick.right>=actions.left||stick.bottom>innerHeight-34)
+            throw Error('Opening controls collide at '+innerWidth+'×'+innerHeight);
+          if(!compact){
+            if(use.left<=Math.max(aim.right,captain.right)||use.width>(innerHeight<280?92:98)||awaken.scrollWidth>awaken.clientWidth)
+              throw Error('Awaken crowds the maul or clips its label at '+innerWidth+'×'+innerHeight);
+            return;
+          }
+          const brief=awaken.querySelector('.kin-brief'),name=awaken.querySelector('.kin-short');
+          const visible=e=>e?.checkVisibility({visibilityProperty:true,opacityProperty:true});
+          if(!visible(brief)||brief.innerText!=='Blue lights · 0 / 4'||!visible(name)||name.innerText!=='Awaken Pordum'||
+             awaken.getAttribute('aria-label')!=='Awaken Pordum’s spirit'||
+             !awaken.getAttribute('aria-description')?.includes('any brother in reach')||
+             getComputedStyle(document.querySelector('#quest')).visibility!=='hidden'||quest.height<46||
+             awaken.scrollWidth>awaken.clientWidth||awaken.scrollHeight>awaken.clientHeight)
+            throw Error('Missing or clipped opening choice at '+innerWidth+'×'+innerHeight);
+          if(use.left<59||use.width>124||use.height<46||use.top!==quest.top||use.right>=aim.left||
+             use.top-box('#place').bottom<4||captain.top-use.bottom<4||box('#compass').left-use.right<4)
+            throw Error('Awaken needs its own objective row at '+innerWidth+'×'+innerHeight);
+          // At the starting camera the two blue lights flank the reticle.
+          // Keep the full space between them clear of the prompt and party.
+          if(innerWidth>=640){
+            const hint=document.createRange();
+            const help=document.querySelector('#hint');
+            if(!visible(help)||!help.innerText.trim())throw Error('Missing wide opening movement help');
+            hint.selectNodeContents(help);
+            if(captain.right>=innerWidth/2-80||use.bottom>=innerHeight/2||
+               [...hint.getClientRects()].some(r=>r.width&&r.height&&
+                 (r.bottom>actions.top||r.top<use.bottom||r.left<=stick.right)))
+              throw Error('Wide opening crowds the lights or movement help at '+innerWidth+'×'+innerHeight);
+            // Replay the arrival row synchronously, independent of startup timing.
+            const live=document.querySelector('#notice'),arrival=live.cloneNode(false);
+            arrival.className='arrival';arrival.hidden=false;
+            arrival.appendChild(document.createElement('span')).textContent=MacarFirst.opening;
+            live.replaceWith(arrival);
+            try{
+              const story=box('#notice'),button=awaken.getBoundingClientRect();
+              if(!visible(arrival)||visible(document.querySelector('#quest'))||
+                 story.bottom>box('#party .captain').top||story.right>button.left||
+                 arrival.scrollHeight>arrival.clientHeight+1||
+                 !awaken.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)))
+                throw Error('Crowded wide arrival at '+innerWidth+'×'+innerHeight);
+            }finally{arrival.replaceWith(live);}
+          }else if(Math.max(use.bottom,captain.bottom)>=innerHeight/2)
+            throw Error('Opening controls cover the blue lights at '+innerWidth+'×'+innerHeight);
+        }finally{style.webkitTextSizeAdjust=previous;}
+      };
+      // A tap on Macar must never spend the first awakening.
+      for(const [width,height] of [[441,240],[459,249],[459,250],[460,249],[460,280],[480,280],[490,300],[500,320],[539,349],[540,280],[568,300],[600,320],[639,349],[640,280],[740,320],[844,280],[845,280],[1024,349]]){
+        await p.setViewport({...original,width,height,deviceScaleFactor:1});
+        if(width===540&&height===280)
+          await p.waitForSelector('#notice[hidden]',{timeout:15000});
+        await p.evaluate(checkOpeningTargets,false);
+        if((width===540||width===640||width===844||width===845)&&height===280){
+          // Check the composited view so a HUD layer cannot hide either light.
+          const shot=await p.screenshot({encoding:'base64'});
+          await p.evaluate(async png=>{
+            const image=new Image();
+            image.src='data:image/png;base64,'+png;
+            await image.decode();
+            const canvas=document.createElement('canvas');
+            canvas.width=innerWidth;canvas.height=280;
+            const ctx=canvas.getContext('2d');
+            ctx.drawImage(image,0,0,innerWidth,280);
+            for(const [x,y] of [[innerWidth/2-56,157],[innerWidth/2+62,146]]){
+              const pixels=ctx.getImageData(x-10,y-9,20,18).data;
+              let blue=0;
+              for(let i=0;i<pixels.length;i+=4)
+                if(pixels[i+2]>150&&pixels[i+1]>130&&pixels[i+2]-pixels[i]>35)blue++;
+              if(blue<12)throw Error('Missing blue opening light at '+x+','+y+' ('+blue+' pixels)');
+            }
+          },shot);
+        }
+      }
+      console.log('PASS Macar and Awaken have separate targets on narrow landscape phones');
+      // A map pin changes the bearing while Pordum is still in reach.
+      await p.setViewport({...original,width:540,height:280,deviceScaleFactor:1});
+      for(const room of [1,0]){
+        await p.tap('#tools [data-cmd="map"]');
+        const choice='#modal[open] .choice[data-cmd="pin"][data-arg="'+room+'"]';
+        await p.waitForSelector('#modal[open] details.destinations',{timeout:5000});
+        await p.$eval(choice,button=>{
+          button.closest('details').open=true;
+          button.scrollIntoView({block:'center'});
+        });
+        await p.tap(choice);
+        await p.waitForFunction(name=>!document.querySelector('#modal[open]')&&
+          document.querySelector('#compass').ariaLabel.includes(name),{timeout:5000},room?'The Cave-In,':'Pordum,');
+        for(const [width,height] of [[441,240],[480,280],[540,280],[640,280],[844,280],[845,280],[1024,349]]){
+          await p.setViewport({...original,width,height,deviceScaleFactor:1});
+          await p.evaluate(checkOpeningTargets,true);
+        }
+      }
+      console.log('PASS opening title, party and aim stay clear when marking and clearing the north passage');
     }finally{
       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
       await session.detach();
@@ -845,6 +978,124 @@ async function checkPausedAwakening(base,browser){
       },cutout);
     }
     console.log('PASS landscape room and compass from 480 to 840px wide with 125% text and 59px cutouts on either side');
+    // The steering checks use Behind Macar. Switch the disposable tab back
+    // to first person to see the spirit rise behind the objective.
+    await p.evaluateOnNewDocument(key=>localStorage.setItem(key+'.options',JSON.stringify({behindMacar:false})),id);
+    await p.setViewport(viewport(480,280));
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:34}});
+    await p.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForSelector('#game.touch:not(.behind) #prompt .awaken',{visible:true,timeout:60000});
+    await p.evaluate(()=>{
+      document.documentElement.style.webkitTextSizeAdjust='150%';
+      // Exercise an unspent level before the default recruitment. At
+      // (176,119) Awaken used to take a tap meant for Train Macar.
+      const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+      proto.nearby=function(...args){
+        proto.nearby=nearby;
+        this.s.lv++;
+        window.restoreLevel=()=>{this.s.lv--;};
+        return nearby.apply(this,args);
+      };
+    });
+    await p.waitForSelector('#quest .talent',{visible:true,timeout:10000});
+    // With a point to spend, Strike used to open Train and the bottom
+    // of the stick could start a swing. Test both ends of the pad.
+    for(const [width,height] of [[441,240],[459,270]]){
+      await p.setViewport(viewport(width,height));
+      const pad=await p.evaluate(()=>{
+        const stick=document.querySelector('#stick'),r=stick.getBoundingClientRect();
+        const strike=document.querySelector('#actions [data-cmd="attack"]'),a=strike.getBoundingClientRect();
+        const train=document.querySelector('#quest .talent'),t=train.getBoundingClientRect();
+        if(!r.width||!a.width||!t.width||t.bottom>r.top||r.right>a.left||
+           !train.contains(document.elementFromPoint(t.x+t.width/2,t.y+t.height/2))||
+           !strike.contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)))
+          throw Error('Train, stick or Strike obstructed at '+innerWidth+'×'+innerHeight);
+        return {x:r.x+r.width/2,top:r.top,bottom:r.bottom};
+      });
+      for(const y of [pad.top+1,pad.bottom-1]){
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pad.x,y,radiusX:1,radiusY:1}]});
+        try{
+          if(!await p.$('#stick.active'))throw Error('Stick rim tap intercepted at '+width+'×'+height);
+        }finally{
+          await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+        }
+      }
+    }
+    await p.setViewport(viewport(480,280));
+    await p.$eval('#quest .talent',button=>{
+      const r=button.getBoundingClientRect();
+      for(const y of [r.top+1,r.top+r.height/2,r.bottom-1]){
+        for(let x=r.left+1;x<r.right;x+=4){
+          if(!button.contains(document.elementFromPoint(x,y)))
+            throw Error('Train Macar tap intercepted at '+x+','+y);
+        }
+      }
+      window.restoreLevel();
+      delete window.restoreLevel;
+    });
+    await p.waitForSelector('#quest .talent',{hidden:true,timeout:5000});
+    await p.evaluate(()=>{
+      const quest=document.querySelector('#quest');
+      const watch=new MutationObserver(()=>{
+        if(!document.querySelector('#hint').textContent.includes('spirit rises'))return;
+        window.clearRise=getComputedStyle(quest).visibility==='hidden'&&quest.offsetHeight>0;
+        watch.disconnect();
+      });
+      watch.observe(document.querySelector('#hint'),{childList:true,subtree:true});
+    });
+    await p.tap('#prompt > .awaken');
+    await p.waitForSelector('#modal.speech[open]',{timeout:20000});
+    await p.tap('#modal.speech button.primary[data-cmd="close"]');
+    await p.waitForSelector('#hint .directions',{visible:true,timeout:5000});
+    if(!await p.$eval('#quest',q=>window.clearRise&&getComputedStyle(q).visibility==='visible'&&q.innerText.includes('1 / 4')))
+      throw Error('Expected clear rise and restored objective after speech at 480×280');
+    console.log('PASS clear first-person rise and objective after speech at 480×280');
+    // A short step puts Orbo in reach while Pordum's guide is still up.
+    // The guide used to take the first tap and part of the movement pad.
+    await p.setViewport(viewport(441,240));
+    await p.evaluate(()=>{
+      const proto=MacarWorld.Expedition.prototype,nearby=proto.nearby;
+      proto.nearby=function(...args){
+        proto.nearby=nearby;
+        this.p.y-=.25;
+        this.command('pin',6);
+        return nearby.apply(this,args);
+      };
+    });
+    // The compass updates before nearby() in each HUD pass.
+    await p.waitForFunction(()=>document.querySelector('#game.pinned-kin #prompt .awaken')?.innerText.includes('Orbo')&&
+      document.querySelector('#hint .directions.paired')&&
+      document.querySelector('#compass .bearing')?.innerText.includes('Froren’s Workshop'),{timeout:5000});
+    const checkPair=()=>p.evaluate(()=>{
+      const guide=document.querySelector('#hint .directions'),wake=document.querySelector('#prompt .awaken');
+      const bearing=document.querySelector('#compass .bearing');
+      if(!guide?.innerText.includes('Split stone')||!guide.getAttribute('aria-description')?.includes('Orbo is within reach. Compass follows your map pin.')||
+         !bearing?.innerText.includes('Froren’s Workshop')||bearing.getBoundingClientRect().bottom>guide.getBoundingClientRect().top||
+         guide.getBoundingClientRect().bottom>wake.getBoundingClientRect().top)
+        throw Error('Missing or overlapping directions beside Orbo');
+      const aim=document.querySelector('#reticle').getBoundingClientRect();
+      for(const button of [guide,wake]){
+        const r=button.getBoundingClientRect();
+        if(r.left<aim.right||r.height<44||button.scrollHeight>button.clientHeight+1||r.right>innerWidth-59||r.bottom>document.querySelector('#actions').getBoundingClientRect().top||
+           !button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Obstructed '+button.innerText+' at '+innerWidth+'×'+innerHeight);
+      }
+    });
+    // At 480px the expanded guide used to cover the compass bearing
+    // and reticle. Return to the smallest view for the real touch.
+    for(const width of [480,540,639,640,740,844]){
+      await p.setViewport(viewport(width,280));
+      await checkPair();
+    }
+    await p.setViewport(viewport(441,240));
+    await checkPair();
+    await p.tap('#prompt .awaken');
+    await p.waitForSelector('#party .member:not(.fallen)[aria-label^="Orbo"]',{timeout:5000});
+    await p.$eval('#stick',stick=>{
+      const r=stick.getBoundingClientRect(),attack=document.querySelector('#actions [data-cmd="attack"]');
+      if(r.right>attack.getBoundingClientRect().left)throw Error('Strike covers the stick during Orbo’s rise');
+    });
+    console.log('PASS first tap awakens Orbo during Pordum’s directions');
   }finally{await ctx.close();}
 }
 

@@ -28,3 +28,26 @@ for(const coarse of [false,true]){
     assert.match(members[1]['aria-label'],/ HP/);
   });
 }
+
+test('Compact party stays with the first recruitment in the unpinned entrance',async()=>{
+  const {game:g,elements,frame}=await boot({coarse:true});
+  const compact=()=>{
+    frame();frame();
+    return elements.game.className.split(' ').includes('first-kin');
+  };
+  assert.ok(compact());
+  g.s.party[1].up=true;
+  assert.ok(compact());
+  g.command('pin',1);
+  assert.equal(compact(),false);
+  g.command('pin',0);
+  assert.ok(compact());
+  for(const ix of [1,0]){
+    const room=g.world.areas[ix];
+    Object.assign(g.p,{x:room.x,y:room.y});
+    g.s.ix=ix;
+    assert.equal(compact(),ix===0);
+  }
+  g.s.party[2].up=true;
+  assert.equal(compact(),false);
+});

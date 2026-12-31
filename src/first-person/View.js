@@ -1532,6 +1532,17 @@
         }
       }
     }
+    function fallenLight(a,strength){
+      const distance=dist(p,a),near=clamp((6-distance)/3.3,0,1);
+      // Clear the rubble along the same bearing that Use tests. Limit
+      // the offset at close range so the light stays beside the dwarf.
+      const scale=Math.min(.35,.75/Math.max(distance,.01));
+      const edge=Number.isFinite(a.burialYaw)?
+        {x:a.x+(p.x-a.x)*scale,y:a.y+(p.y-a.y)*scale}:a;
+      const pulse=quiet?0:Math.sin(t*2.6);
+      card('aura',edge,a.z+.035,.24,.86,(.35+.18*near)*strength);
+      card('aura',edge,a.z+.14,.15,.22,(.8+.4*near+.12*pulse)*strength);
+    }
     function soul(a,z,paint=card,phase=a.phase||0,rise=1){
       const k=a.size||a.h;
       // Gather the light at the body until the spirit stands.
@@ -1637,16 +1648,7 @@
         continue;
       }
       if(a.dormant){
-        // Mark the fallen body from the entrance without revealing the spirit yet.
-        const distance=dist(p,a),near=clamp((6-distance)/3.3,0,1);
-        // Clear the rubble along the same bearing that Use tests. Limit
-        // the offset at close range so the light stays beside the dwarf.
-        const scale=Math.min(.35,.75/Math.max(distance,.01));
-        const edge=Number.isFinite(a.burialYaw)?
-          {x:a.x+(p.x-a.x)*scale,y:a.y+(p.y-a.y)*scale}:a;
-        const pulse=quiet?0:Math.sin(t*2.6);
-        card('aura',edge,a.z+.035,.24,.86,.35+.18*near);
-        card('aura',edge,a.z+.14,.15,.22,.8+.4*near+.12*pulse);
+        fallenLight(a,1);
         continue;
       }
       const k=a.h;
@@ -1766,6 +1768,12 @@
     }
     for(const ghost of g.revivals||[])if(visible(ghost)){
       const progress=quiet?1:clamp((g.time-ghost.risingAt)/ghost.riseDuration,0,1);
+      // Let the light on the rubble fade as the brother rises behind it.
+      const age=g.time-ghost.risingAt;
+      if(!quiet&&age<.22){
+        const u=clamp(age/.22,0,1);
+        fallenLight(ghost,1-u*u*(3-2*u));
+      }
       spirit(ghost,g.company.find(a=>a.art===ghost.art),ghost.z,progress);
     }
     for(const scout of g.company){

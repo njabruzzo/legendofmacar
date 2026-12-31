@@ -495,7 +495,8 @@
         catch(error){droppedCue(error);}
       }
     }else if(fx.speech?.brother){
-      if(sound&&sound.state!=='closed'&&opts.sound){
+      // A delayed reply must not queue on a frozen clock and play after the dialogue.
+      if(sound?.state==='running'&&opts.sound){
         try{MacarScore.signal(sound,buses.effects,fx.speech.brother,0,1,g.allies===4);}
         catch(error){droppedCue(error);}
       }
@@ -730,7 +731,16 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    noticeTimer=setTimeout(function expire(){
+      // The first Awaken moves into the objective row when any notice clears.
+      // Preserve its hit area through release, slide-off or cancellation.
+      const held=mouse.promptTap?.button;
+      if(held?.isConnected&&held.querySelector('.kin-brief')){
+        noticeTimer=setTimeout(expire,100);
+        return;
+      }
+      el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;
+    },fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -744,6 +754,9 @@
   let runeWait=0,drinkWait=0,partyState='',gearState='',guideBrother=1,guideUntil=0,riposteTarget=null,openingTarget=null;
   const candleHint='Move closer to read the flames';
   const shortLandscape=()=>coarse&&globalThis.innerHeight<350&&globalThis.innerWidth<640&&globalThis.innerWidth>globalThis.innerHeight;
+  const compactCompany=(paired=false)=>coarse&&globalThis.innerWidth>440&&globalThis.innerHeight>=240&&globalThis.innerHeight<350&&
+    (globalThis.innerWidth<640||paired&&globalThis.innerHeight>=280)&&
+    (globalThis.innerWidth<460||globalThis.innerHeight<250||globalThis.innerHeight>=280)&&!g.behindMacar&&g.s.n===1&&g.s.ix===0&&!g.floor.guard;
   function guidePrompt(distantKin,nearKin,distantCandle,approachHint){
     const brother=kin[guideBrother];
     const casting=coarse?'Spells':'R · Spells',gather=coarse?'Menu → Gather company':'X · Gather kin';
@@ -755,8 +768,13 @@
       approachHint?approachHint+'.'+(shortLandscape()?'':' '+next):
       pin||(g.guide?.goal?.dormant?'Follow the compass diamond to '+g.guide.name+'.':'Follow the compass diamond.');
     const unlocked=brother.power+' unlocked';
-    return button('dismissGuide','<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather+
-      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions','directions','',false,'',
+    // The adjacent Awaken button names the brother in reach. Keep the
+    // full route in the accessible description on very short touch screens.
+    const paired=nearKin&&g.allies===1&&compactCompany(true);
+    const directions=paired?'<b>'+brother.power+'</b> · Spells<br>Menu → Gather':
+      '<b>'+unlocked+'</b> &nbsp; '+casting+'<br>'+route+' &nbsp; '+gather;
+    return button('dismissGuide',directions+
+      '<span aria-hidden="true">'+svg('close')+'</span>','Dismiss '+brother.name+'’s directions',paired?'directions paired':'directions','',false,'',
       unlocked+'. '+casting+'. '+route+' '+gather);
   }
   const nearbyLabels={chest:'Chest',noz:'Noz',tooth:'Tooth',door:'Ruby',tools:'Search',barrel:'Search',brazier:'Draw',stone:'Sound'};
@@ -1100,7 +1118,9 @@
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
-      (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
+      (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+
+      (coarse&&g.revivals.length?'awakening ':'')+
+      (coarse&&s.n===1&&s.ix===0&&!g.floor.guard&&(g.allies<=1||g.allies===2&&compactCompany())?(g.floor.pin==null?'first-kin ':'pinned-kin '):'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     if(game.className!==gameClasses)game.className=gameClasses;
     const saveWarning=saveConflict||preserveSave||pausedRead?'Autosave paused':
       failedWrites.has(saveId)?'Autosave failed':failedWrites.size?'Backup failed':'';
@@ -1112,7 +1132,9 @@
     const available=points+' talent '+(points===1?'point':'points');
     const training=points?'<br>'+button('hero','+ '+available+(coarse?' · Tap to train':' · L'),
       'Train Macar · '+available,'talent',0):'';
-    set('quest',b?'':'<em>◆</em> '+(s.n===1&&!g.floor.guard&&g.allies===0?'Blue lights: awaken Pordum or any brother in reach.':hint)+(pro?' &nbsp; '+pro:'')+training);
+    const firstChoice=s.n===1&&!g.floor.guard&&g.allies===0;
+    const choiceHint='Blue lights: awaken Pordum or any brother in reach.';
+    set('quest',b?'':'<em>◆</em> '+(firstChoice?choiceHint:hint)+(pro?' &nbsp; '+pro:'')+training);
     const poisonHint=shownDoses?'Poisoned · '+2*shownDoses+' HP at risk':'';
     const status=s.party.map(a=>a.up?a.hp+'/'+a.max:'-').join(' ')+'.'+s.focus+'.'+s.lv+'.'+s.scout+'.'+shownDoses+
       (s.party.some(a=>a.up&&!a.hp)?'.'+revivalHint():'');
@@ -1230,6 +1252,10 @@
       usable&&b&&coarse&&interact.act==='trap'?prompt('use','E',interact.label,'Disarm','interact disarm'):
       usable&&interact.act==='beam'?prompt('use','E',interact.label,interact.label,'interact beam-knock'):
       usable&&interact.act==='tools'?prompt('use','E',interact.label,interact.label,'interact tool-search'):
+      usable&&interact.dormant&&coarse&&firstChoice&&!points&&s.ix===0&&!g.behindMacar&&pro?
+        button('use','<span class="kin-brief">Blue lights · '+attr(pro)+'</span>'+
+          '<span class="kin-short">'+attr(interact.label.replace(/’s spirit$/,''))+'</span>'+
+          '<span class="kin-full">'+attr(interact.label)+'</span>',interact.label,'interact awaken','',false,'','Blue lights. Awaken any brother in reach. '+pro):
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
       lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):

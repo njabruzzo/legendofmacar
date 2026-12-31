@@ -15,6 +15,7 @@ function section(first,last){
 const draw=new Function('source','p','items','quiet','t','quad',`
   const {clamp,dist}=MacarWorld,sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
   ${section('    const card=billboard.bind(null,quad);','    function shadow(')}
+  ${section('function fallenLight(','function soul(')}
   for(const a of items){
     ${section('      if(a.dormant){','      const k=a.h;')}
   }

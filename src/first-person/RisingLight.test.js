@@ -9,7 +9,7 @@ function section(first,last){
 }
 const build=new Function('quiet','t','card',[
   section('function spiritHeight(','function render('),
-  section('function soul(','const figures=[]'),
+  section('function fallenLight(','const figures=[]'),
 ].join('\n')+`
   const clamp=x=>Math.min(1,Math.max(0,x)),p={x:0,y:0},cs=1,sn=0,dist=()=>3,spiritFade=()=>1,
     miniature=()=>true,swingArc=()=>{},lamps=[],light=()=>{},visible=()=>true;
@@ -18,7 +18,7 @@ const build=new Function('quiet','t','card',[
   }`);
 const brothers=['pordoom','fendur','orbo','talpor'];
 function sample(art,progress,quiet=false,joined=false){
-  const cards=[],actor={art,x:0,y:-3,z:2,size:1.54,phase:(brothers.indexOf(art)+1)*.9};
+  const cards=[],actor={art,burialYaw:1.95,x:0,y:-3,z:2,size:1.54,phase:(brothers.indexOf(art)+1)*.9};
   const time=1.4*progress,ghost={...actor,phase:undefined,risingAt:0,riseDuration:1.4};
   build(quiet,time,(key,a,...args)=>cards.push([key,a.x,a.y,...args]))({
     s:{},scout:actor,company:[actor],time,revivals:joined?[]:[ghost]
@@ -27,8 +27,17 @@ function sample(art,progress,quiet=false,joined=false){
 }
 for(const art of brothers){
   test(art+' · rising light stays low until the spirit stands',()=>{
-    for(const progress of [0,.25,.5,.75,1]){
+    for(const progress of [0,.11/1.4,.22/1.4,.25,.5,.75,1]){
       const cards=sample(art,progress),rise=progress**2*(3-2*progress);
+      if(progress<.22/1.4){
+        const strength=progress===0?1:.5;
+        assert.equal(cards.length,12);
+        const [pool,spark]=cards.splice(0,2);
+        assert.deepEqual(pool.slice(0,6),['aura',0,-2.25,2.035,.24,.86]);
+        assert.deepEqual(spark.slice(0,6),['aura',0,-2.25,2.14,.15,.22]);
+        assert.ok(Math.abs(pool[6]-(.35+.18*3/3.3)*strength)<1e-10);
+        assert.ok(Math.abs(spark[6]-(.8+.4*3/3.3+.12*Math.sin(1.4*progress*2.6))*strength)<1e-10);
+      }
       assert.equal(cards.length,10);
       const foot=cards[0],halo=cards.at(-1),z=foot[3]+.19;
       if(!progress){

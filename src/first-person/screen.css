@@ -2277,3 +2277,193 @@ dialog.speech{width:min(570px,94vw)}
     & .choice{padding:6px}
   }
 }
+
+/* Let the rising spirit take the objective's space until the first speech.
+   Keep its grid row so the party controls stay under the same thumb. */
+@media (440px < width < 640px) and (240px <= height < 350px){
+  #game.awakening:is(.first-kin,.pinned-kin):not(.battle,.behind) #quest:not(:has(.talent)){visibility:hidden}
+}
+
+/* Fit the first brother below the party without shrinking its controls.
+   Let the room title and objective grow when the player enlarges text. */
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 280px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:not(:has(.talent,#hint .directions,#focus .enemy)){
+    grid-template-rows:auto auto 1fr;
+    #place{position:relative;grid-row:1;top:auto;margin-block:max(1px,env(safe-area-inset-top)) 4px}
+    #quest{min-height:34px}
+    #party{margin-top:4px}
+    .captain .bio{min-width:max-content}
+    .captain .bio small{word-spacing:-.32ch;white-space:nowrap;padding-right:28px}
+  }
+}
+
+/* Between the small phone and landscape layouts, keep the first awakening
+   beside the reticle and above the movement hint, clear of Macar's sheet. */
+@media (440px < width < 640px) and (240px <= height < 350px) and
+    ((width < 460px) or (height < 250px) or (height >= 280px)){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):is(:has(#prompt:empty,#hint .directions.paired),:not(:has(#hint .directions))){
+    --start:max(10px,env(safe-area-inset-left));
+    --end:max(10px,env(safe-area-inset-right));
+    display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
+    #place,#quest,#party,#notice.arrival{position:relative;inset:auto;left:var(--start);grid-column:1}
+    #place{grid-row:1;margin-block:2px 4px;max-width:120px}
+    #place small{display:block;text-transform:none;font-size:8px;line-height:1;letter-spacing:0;white-space:nowrap}
+    #place h1{font-size:11px;line-height:1;margin-top:0;letter-spacing:0}
+    @media (width >= 480px) and (height >= 280px){
+      #place h1{font-size:13px}
+      #place small{letter-spacing:-.04em;word-spacing:-.11em}
+    }
+    .crest,.captain strong,#compass .tick{display:none}
+    #compass{left:calc(var(--start) + 128px);right:calc(var(--end) + 150px);width:auto;transform:none}
+    #compass b{top:24px}
+    #compass .wind{font-size:13px}
+    .bearing{font-size:10px;line-height:1;letter-spacing:0;margin-left:40px;margin-right:-146px;text-align:left}
+    #quest,#notice.arrival{
+      grid-row:2;max-width:164px;width:auto;margin:0;padding:0;line-height:1.04;
+      font-size:10px;letter-spacing:0;text-align:left
+    }
+    /* Keep the training shortcut above the stick on compact return visits. */
+    &:has(.talent){
+      #quest{max-width:162px;min-height:0;line-height:.93;letter-spacing:-.25px;word-spacing:-.5px}
+      .talent{position:static;width:auto;min-height:24px;padding:0;letter-spacing:-.3px}
+      /* Allow for browser touch adjustment along the top of the pad. */
+      @media (height < 260px){
+        #stick{width:58px;height:58px;top:min(74%,100% - var(--action-bottom) - 29px)}
+      }
+    }
+    &:has(#notice.arrival:not([hidden])) #quest{visibility:hidden}
+    #party{grid-row:3;margin-top:4px;gap:4px}
+    .captain{gap:7px;margin:0}
+    .captain .bio{gap:1px;width:71px;min-width:max-content}
+    .captain .bio small{letter-spacing:0;word-spacing:-.32ch;white-space:nowrap;padding-right:28px}
+    .pips{gap:3px}
+    .pips i{width:5px;height:5px}
+    .breath{width:71px;left:calc(var(--face)*1.18 + 7px);bottom:-3px}
+    #stick{left:max(16vw,var(--start) + 36px);top:min(72%,100% - var(--action-bottom) - 36px)}
+    /* Leave room for touch adjustment below the arrival banner on short screens. */
+    @media (height < 250px){
+      #stick{width:64px;height:64px;top:min(72%,100% - var(--action-bottom) - 32px)}
+    }
+    #actions{left:max(16vw + 52px,var(--start) + 88px);right:var(--end);transform:none;gap:3px;justify-content:space-between}
+    .hot{letter-spacing:-.025em;font-size:clamp(9px,calc((100vw - var(--start) - var(--end) - 88px) / 26),10px)}
+    /* Leave both character sheets reachable while the first guide is speaking. */
+    #hint:has(> .directions:only-child){
+      left:calc(50% + 13px);right:var(--end);transform:none;width:auto;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px)
+    }
+    .directions{
+      width:100%;min-height:44px;padding:2px 16px 2px 2px;line-height:1.05;
+      font-size:min(10px,3.6vh);letter-spacing:-.25px
+    }
+    .directions span{right:1px;width:14px}
+    .directions svg{width:14px;height:14px}
+    /* Stack directions and the next awakening between compass and actions. */
+    &:has(#hint .directions.paired):has(#prompt > .awaken:only-child){
+      #hint,#prompt{left:calc(50% + 13px);right:var(--end);width:auto;transform:none;bottom:auto}
+      #hint{top:64px}
+      #compass .bearing{margin-right:-150px;font-size:8.5px;letter-spacing:-.35px;word-spacing:-.5px}
+      #hint .directions{font-size:min(8.75px,3.6vh)}
+      #prompt{top:111px}
+      @media (width >= 480px) and (height >= 280px){
+        #compass .bearing{font-size:9.5px}
+        #hint .directions{font-size:10px}
+        #hint{top:70px}
+        #prompt{top:120px}
+      }
+      #prompt > .awaken{
+        width:100%;max-width:100%;min-height:44px;padding:0 4px;
+        font-size:12px;letter-spacing:0;line-height:1.05;text-wrap:balance
+      }
+      .awaken::before,.awaken::after{display:none}
+    }
+  }
+  /* A saved talent adds a Train button. Keep Awaken off its hit area
+     without changing the training layout or moving the party. */
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):not(:has(#hint .directions)):has(#prompt > .awaken:only-child){
+    #prompt{
+      left:calc(50% + 18px);right:auto;width:92px;transform:none;
+      bottom:max(41vh - 41px,var(--action-bottom) + var(--tile) + 46px);
+      @media (height >= 280px){width:98px}
+    }
+    #prompt > .awaken{
+      min-height:44px;max-width:100%;padding:0 4px;font-size:12px;
+      letter-spacing:0;line-height:1.05;text-wrap:balance
+    }
+    .awaken::before,.awaken::after{display:none}
+    #hint{
+      left:max(16vw + 42px,env(safe-area-inset-left) + 78px);right:max(8px,env(safe-area-inset-right));
+      width:auto;transform:none;white-space:normal;font-size:10px;letter-spacing:0;word-spacing:normal;
+      bottom:calc(var(--action-bottom) + var(--tile) + 24px)
+    }
+    @media (width >= 480px) and (height >= 280px){
+      &:has(.talent) #prompt{width:146px}
+    }
+  }
+}
+
+/* On wider phones the guide and Awaken otherwise share a bottom edge. */
+@media (min-width:640px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.battle,.behind) #hud:has(#focus:empty):has(#hint .directions.paired):has(#prompt > .awaken:only-child){
+    #hint,#prompt{left:calc(50% + 13px);right:var(--hud-right);width:auto;transform:none;bottom:auto}
+    #hint{top:70px}
+    #hint .directions{width:100%;min-height:44px;padding:2px 16px 2px 2px;line-height:1.05;font-size:10px;letter-spacing:-.25px}
+    .directions span{right:1px;width:14px}
+    .directions svg{width:14px;height:14px}
+    #prompt{top:120px;max-width:none}
+    #prompt > .awaken{width:100%;max-width:100%;min-height:44px;padding:0 4px;font-size:12px;letter-spacing:0;line-height:1.05;text-wrap:balance}
+    .awaken::before,.awaken::after{display:none}
+    &:has(#notice[hidden]) #compass .bearing{
+      margin-right:calc(var(--hud-right) - var(--dial-right,var(--hud-right)));
+      font-size:9.5px;line-height:1
+    }
+    @media (width > 840px){
+      #place{top:max(1px,env(safe-area-inset-top));max-width:224px}
+      #place small{display:block;text-transform:none;line-height:1.1;word-spacing:-.11em;letter-spacing:-.04em}
+      #place h1{letter-spacing:0;line-height:1}
+    }
+  }
+}
+
+/* Keep both blue lights visible. The first choice carries the objective
+   while the arrival row is free, leaving training and guides in place. */
+.awaken .kin-brief,.awaken .kin-short{display:none}
+@media (min-width:640px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions)){
+    --start:var(--hud-left);
+    display:grid;grid-template-rows:auto auto 1fr;align-items:start;justify-items:start;
+    #place,#quest,#party,#notice.arrival{position:relative;inset:auto;left:var(--start);grid-column:1}
+    #place{grid-row:1;margin-block:2px 4px;max-width:195px}
+    #place small{display:block;text-transform:none;font-size:8px;line-height:1;letter-spacing:0}
+    #place h1{font-size:13px;line-height:1;margin-top:0;letter-spacing:0}
+    #quest,#notice.arrival{grid-row:2;margin:0;padding:0;max-width:190px;font-size:10px;line-height:1}
+    &:has(#notice.arrival:not([hidden])) #quest{visibility:hidden}
+    #party{grid-row:3;margin-top:4px}
+    .captain{margin:0}
+    #hint{bottom:calc(var(--action-bottom) + var(--tile) + 24px);font-size:10px}
+    #prompt{left:auto;right:var(--hud-right);top:72px;bottom:auto;width:160px;transform:none}
+    #prompt > .awaken{min-height:46px;padding:0 3px;letter-spacing:0;font-size:12px;line-height:1.05}
+    .awaken::before,.awaken::after{display:none}
+  }
+}
+@media (min-width:540px) and (280px <= height < 350px){
+  #game:is(.first-kin,.pinned-kin).touch:not(.behind,.battle) #hud:has(#focus:empty + #prompt > .awaken:only-child .kin-brief):not(:has(.talent,#hint .directions,#notice:not([hidden]))){
+    #quest{visibility:hidden;min-height:46px}
+    #prompt{
+      position:absolute;grid-area:2 / 1;inset:0 auto auto var(--start);
+      transform:none;width:124px;margin:0
+    }
+    #prompt > .awaken{
+      width:100%;min-height:46px;padding:0 1px;font-size:10.5px;
+      line-height:1.04;letter-spacing:0;flex-direction:column;gap:2px
+    }
+    .kin-full{display:none}
+    .kin-brief,.kin-short{display:block}
+    .kin-brief{color:#a6eaf3;font:600 9px/1.05 Arial,"Liberation Sans",sans-serif;letter-spacing:0}
+  }
+}
+@media (540px <= width < 640px) and (280px <= height < 350px){
+  /* Clear the bearing at contact and the first choice on follow-through. */
+  #game.touch:not(.behind,.battle):has(#prompt > .awaken:only-child .kin-brief) #world #maul.hand{
+    translate:34px 16px
+  }
+}
