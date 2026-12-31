@@ -82,4 +82,10 @@ CHROME_PATH="$(command -v chromium)" node tools/fgf/touch.cjs /tmp/fgf.html
 
 Append `--opener` after the HTML path to include the one-frame opening strike. The offline browser probe stages the south opening in the original room with fixed 0.30 and 0.60 rolls. It compares trusted keyboard and emulated touch events in separate contexts at 20 ms per frame. A down event can start a swing before the next frame. Direct simulation polls held input at the end of a tick. Check the reported timing difference separately from keyboard versus touch parity.
 
+### Compare target HP with the hit frame
+
+Append `--contact` instead of `--opener` to the browser command. This separate trial isolates the first skeleton after expedition creation and uses seed 22 for expedition rolls. It taps Strike, holds Block from the first incoming warning plus 450 ms rounded up to a frame, releases at parry and taps Strike again after 780 to 900 ms in 20 ms increments. Both attacks use real browser down events. The target can die or survive on adjacent delays.
+
+For each delay, compare `foeHp`, `corpse`, `xp` and `kills` with the displayed `enemy` HP, `notice` and `hint` from 180 through 300 ms after the second press. Empty text means the element was absent, hidden or outside the viewport. Compare the first frame with changed HP to the first frame with an updated or cleared panel. A matched keyboard and touch trace can still show the same stale HP on both. Parity covers inputs, simulation and target panel. Device-specific hints and wall-clock notices are retained separately. These are DOM samples at staged frame times, not display latency measurements.
+
 Collect blind challenge, fairness, enjoyment and voluntary replay separately. These scripts do not measure human preference, physical device performance or release readiness.

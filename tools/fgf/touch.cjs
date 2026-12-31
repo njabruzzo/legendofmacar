@@ -13,7 +13,9 @@ const puppeteer=require('puppeteer-core');
 const args=process.argv.slice(2);
 const policies=['held','timed'];
 if(args.includes('--opener'))policies.push('opener');
-const html=fs.readFileSync(args.find(arg=>arg!=='--opener')||'Legend-of-Macar.html');
+const contact=args.includes('--contact');
+assert(!(contact&&args.includes('--opener')),'Choose either --contact or --opener');
+const html=fs.readFileSync(args.find(arg=>!arg.startsWith('--'))||'Legend-of-Macar.html');
 
 async function duel(browser,roll,policy,touch){
   const context=await browser.createBrowserContext();
@@ -30,7 +32,22 @@ async function duel(browser,roll,policy,touch){
       localStorage.setItem('legendofmacar.underworld.book1.v2.options',JSON.stringify({
         behindMacar:false,software:true,sound:false,quiet:false,creatures:'Hybrid'
       }));
-      Math.random=()=>roll;
+      if(roll==='seed:22'){
+        // Seed expedition rolls only, independently of presentation randomness.
+        let world;
+        Object.defineProperty(window,'MacarWorld',{get:()=>world,set(v){
+          world=v;
+          v.Expedition=class extends v.Expedition{
+            constructor(book,state){
+              let seed=22;
+              super(book,state,()=>{
+                seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+                return seed/4294967296;
+              });
+            }
+          };
+        }});
+      }else Math.random=()=>roll;
       let view;
       Object.defineProperty(window,'MacarView',{get:()=>view,set(v){
         view=v;
@@ -60,6 +77,47 @@ async function duel(browser,roll,policy,touch){
         if(game.room.name!=='Chapel of Teeth'||!game.world.free(game.p.x,game.p.y,.29))
           throw Error('Chapel pose unavailable');
         return foe;
+      }
+      if(roll==='seed:22'){
+        const g=observedGame,m=setup(g),xp=g.s.xp,kills=g.s.kills;
+        g.mobs=g.mobs.filter(other=>other===m||other.ix!==m.ix);
+        let ms=0,cue=null,parry=null;
+        window.framesQA=[];
+        window.hudQA=[];
+        function text(selector){
+          const el=document.querySelector(selector);
+          if(!el?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return '';
+          const r=el.getBoundingClientRect();
+          return r.width&&r.height&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
+            ?el.innerText.trim():'';
+        }
+        window.sampleQA=()=>{
+          const after=parry===null?null:ms-parry-policy;
+          let action='wait';
+          if(ms===0||after===0)action='attack';
+          else if(after!==null&&after>=300)action='end';
+          else if(parry===null&&cue!==null&&ms>=cue+450)action='guard';
+          return {action,ms};
+        };
+        window.advanceQA=()=>{
+          const action=sampleQA().action;
+          do{
+            step(now+=20);
+            ms+=20;
+            if(ms>6000)throw Error('No completed counter in six seconds');
+            if(cue===null&&g.incoming()?.source===m)cue=ms;
+            if(parry===null&&m.outcome==='parry')parry=ms;
+            const frame={ms,hp:g.s.party[0].hp,foeHp:Math.max(0,m.hp),guarding:g.guarding,
+              target:g.pendingStrike?.target===m,kills:g.s.kills-kills,xp:g.s.xp-xp,stamina:g.p.stamina};
+            framesQA.push(frame);
+            if(parry!==null&&ms-parry-policy>=180){
+              hudQA.push({...frame,after:ms-parry-policy,enemy:text('.enemy .numbers span:first-child'),
+                notice:text('#notice'),hint:text('#hint'),corpse:g.corpses.some(c=>c.key===m.key)});
+            }
+          }while(sampleQA().action===action);
+          return sampleQA();
+        };
+        return;
       }
       const sim=new MacarWorld.Expedition(MACAR_BOOK,null,()=>roll);
       const target=setup(sim);
@@ -122,6 +180,20 @@ async function duel(browser,roll,policy,touch){
       :[['keydown',true,key(action)],['keyup',true,key(action)]]);
     assert.deepEqual(errors,[]);
     assert.deepEqual(events,expected);
+    if(roll==='seed:22'){
+      const samples=await page.evaluate(()=>hudQA);
+      assert.deepEqual(changes.filter(c=>c.action!=='wait').map(c=>c.action),['attack','guard','attack']);
+      assert(changes.filter(c=>c.action==='attack').every(c=>c.pendingBeforeTick));
+      for(const press of changes.filter(c=>c.action==='attack')){
+        assert(trace.some(f=>f.ms===press.ms+20&&f.target),'Strike did not target the Chapel skeleton');
+      }
+      assert.equal(samples.length,7);
+      assert(samples[0].enemy,'Missing enemy HP panel before contact');
+      console.log(JSON.stringify({roll,delayMs:policy,input:touch?'touch':'keyboard',changes,samples}));
+      // Keep device-specific hints in the report. Compare the simulation and
+      // target panel independently of control wording and notice timeouts.
+      return {changes,trace,panel:samples.map(({after,enemy,corpse})=>({after,enemy,corpse}))};
+    }
     console.log(JSON.stringify({roll,policy,input:touch?'touch':'keyboard',changes,direct,
       ms:state.ms,deltaMs:state.ms-direct.ms,last:trace.at(-1)}));
     if(policy==='opener'){
@@ -138,7 +210,9 @@ async function duel(browser,roll,policy,touch){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    for(const roll of [.30,.60])for(const policy of policies){
+    const rolls=contact?['seed:22']:[.30,.60];
+    const trials=contact?[780,800,820,840,860,880,900]:policies;
+    for(const roll of rolls)for(const policy of trials){
       const keyboard=await duel(browser,roll,policy,false);
       const touch=await duel(browser,roll,policy,true);
       console.log(JSON.stringify({roll,policy,parity:JSON.stringify(keyboard)===JSON.stringify(touch)}));
