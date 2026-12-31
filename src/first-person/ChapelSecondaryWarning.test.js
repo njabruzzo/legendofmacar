@@ -19,7 +19,7 @@ assert.equal(primary.source,other,'Earlier flank remains primary');
 assert.equal(secondary.source,marked,'Marked attack not hidden by flank');
 assert.equal(secondary.guardable,false);
 assert.match(warningMarkup(primary,g.defenseHint(primary)),/Right · Sweep · Dodge/);
-assert.match(warningMarkup(secondary,g.defenseHint(secondary),true),/Chapel · Ahead · Slam · Dodge/);
+assert.match(warningMarkup(secondary,g.defenseHint(secondary),true),/Chapel · Ahead · <span class="chapel-action">Slam · Dodge<\/span>/);
 assert.match(warningMarkup(secondary,'Dodge',true),/chapel-secondary/);
 assert.equal(warningChanged(secondary,secondary,'Dodge'),false);
 assert.equal(warningChanged(secondary,null,null),true);
@@ -28,7 +28,7 @@ marked.attack='Sweep';
 const sweep=chapelWarning(primary);
 assert.equal(sweep.guardable,true);
 assert.equal(warningChanged(sweep,secondary,'Dodge'),true);
-assert.match(warningMarkup(sweep,'Block',true),/Chapel · Ahead · Sweep · Block/);
+assert.match(warningMarkup(sweep,'Block',true),/Chapel · Ahead · <span class="chapel-action">Sweep · Block<\/span>/);
 marked.wind=.1;
 assert.equal(g.incoming().source,marked);
 assert.equal(chapelWarning(g.incoming()),null,'No duplicate when marked is primary');
@@ -74,3 +74,19 @@ for(const width of [460,480,540,640,840])for(const leftInset of [0,12,36,44])for
   assert.ok(card-track-6>=60,'stats have room beside Track');
 }
 console.log('Compact dual-warning stylesheet contract passed (not browser layout)');
+
+// Preserve the exact text and progress contract consumed by replay tools.
+const plain=html=>html.replace(/<[^>]*>/g,'').trim();
+for(const attack of ['Slam','Sweep'])for(let sector=0;sector<8;sector++){
+  const cue={attack,sector,progress:.42};
+  const response=attack==='Slam'?'Dodge':'Block';
+  const full=warningMarkup(cue,response,true),main=warningMarkup(cue,response);
+  assert.equal(plain(full),'Chapel · '+plain(main));
+  assert.match(full, /<span class="chapel-action">[^<]+<\/span><i style="width:42%"><\/i>/);
+  assert.ok(!main.includes('chapel-action'),'Primary cue unchanged');
+}
+assert.match(dual,/\.chapel-secondary > span\[aria-hidden=true\]\{display:none\}/);
+assert.match(dual,/\.chapel-secondary > \.chapel-action\{\s*display:inline-block;font-size:1em;line-height:inherit;text-wrap:wrap;max-width:100%/);
+assert.match(dual,/\.enemy-distance\{\s*white-space:nowrap;overflow-wrap:normal/);
+assert.ok(play.includes('class="enemy-distance"'),'Distance value and unit share a nonbreaking wrapper');
+console.log('Compact Chapel label grouping contract passed (not browser acceptance)');

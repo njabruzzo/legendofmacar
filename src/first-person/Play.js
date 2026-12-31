@@ -1122,7 +1122,7 @@
     return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':'')+'"><span aria-hidden="true">'+
       '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
       '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
-      (secondary?'Chapel · ':'')+where+' · '+cue+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+      (secondary?'Chapel · '+where+' · <span class="chapel-action">'+cue+'</span>':where+' · '+cue)+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
   }
   function hud(threat=g.incoming(),secondary=chapelWarning(threat)){
     pitchCue=null;
@@ -1229,7 +1229,7 @@
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
       ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
-    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+distance.toFixed(1)+' m</span></div>'+
+    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+'<span class="enemy-distance">'+distance.toFixed(1)+' m</span></span></div>'+
       (distance<=g.runeReach||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);

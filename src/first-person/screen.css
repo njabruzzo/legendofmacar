@@ -2244,6 +2244,18 @@ dialog.speech{width:min(570px,94vw)}
     grid-column:2;width:100%;min-width:0;max-width:100%;margin:0;padding:0 3px 3px;
     font-size:10px;line-height:1.1;text-wrap:balance;translate:none
   }
+  /* The secondary text already identifies direction. On cramped layouts,
+     omit its redundant arrow and keep the move and response together. */
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{
+    text-wrap:wrap
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > span[aria-hidden=true]{display:none}
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > .chapel-action{
+    display:inline-block;font-size:1em;line-height:inherit;text-wrap:wrap;max-width:100%
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) .enemy-distance{
+    white-space:nowrap;overflow-wrap:normal
+  }
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
   .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{grid-row:2}
 }
