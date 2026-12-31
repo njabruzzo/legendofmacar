@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -40,6 +40,7 @@ assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight
 assert(!values.rolls||values.contacts||values.grips,'Roll reports require --contacts or --grips');
 assert(!values.warnings||filter==='full','Warning reports require the full policy');
 const delay=values['defense-ms'];
+assert(!values.secondary||values.warnings,'Secondary response requires --warnings');
 const defenseMs=delay===undefined?400:Number(delay);
 if(delay!==undefined){
   assert(filter==='full','Defense timing requires the full policy');
@@ -79,7 +80,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
+function observe({fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,maskAttack,aligned,followTarget,depleted,contacts,grips,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -238,8 +239,8 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,
   }
   // Measure the first warning's painted fraction. A hidden or empty bar
   // gives no evidence of a restart. Advice changes can resize the warning.
-  function visibleProgress(){
-    const warning=document.querySelector('#focus .warn');
+  function visibleProgress(selector='#focus .warn'){
+    const warning=document.querySelector(selector);
     const bar=warning?.querySelector(':scope > i');
     if(!bar?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return null;
     const r=bar.getBoundingClientRect(),w=warning.getBoundingClientRect();
@@ -260,6 +261,30 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,
     const previous=warningTrace.at(-1);
     if(!previous||previous.text!==text||previous.source!==source||previous.attackSerial!==attackSerial)
       warningTrace.push({ms,serial,attackSerial,text,source});
+  }
+  // Keep the flank response first. Carry notice across a direct HUD handoff
+  // only while sector, move and visible meter remain continuous.
+  const secondaryTrace=[];
+  let notice=null;
+  function noticeStart(text,changed,meter){
+    const selector='#focus > .warn.chapel-secondary';
+    const label=visible(selector);
+    const key=label.match(/^Chapel · (.+ · (?:Sweep|Slam)) · /)?.[1];
+    const bar=key?visibleProgress(selector):null;
+    const previous=notice;
+    notice=null;
+    let start=ms;
+    if(key&&bar!==null){
+      if(previous?.key===key&&bar>=previous.bar)start=previous.start;
+      notice={key,bar,start};
+    }else if(!label&&changed&&previous&&meter!==null&&meter>=previous.bar&&
+      text.startsWith(previous.key+' · ')){
+      start=previous.start;
+    }
+    if(secondaryTrace.at(-1)?.label!==label||start<ms&&!notice||
+      (notice&&start===ms&&previous?.start!==ms))
+      secondaryTrace.push({ms,label,start});
+    return start;
   }
   let progress=null,serial=0,attackSerial=0;
   function hud(){
@@ -290,7 +315,8 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,
     if(changed||meter!==null)progress=meter;
     // Aligned reads the name only at the same onsets as masked controls.
     const shownMove=aligned&&changed&&cue==='Attack'?text.match(/\b(Sweep|Slam)\b/)?.[1]:undefined;
-    return {ms,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
+    const noticedAt=readSecondary?noticeStart(text,changed,meter):ms;
+    return {ms,noticedAt,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -363,6 +389,7 @@ function observe({fixture,frameMs,reportStamina,reportRolls,warnings,maskAttack,
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
     if(reportStamina)row.stamina=stamina;
     if(warnings)row.warnings=warningTrace;
+    if(readSecondary)row.secondaryTrace=secondaryTrace;
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
       checkInterrupted();
@@ -552,7 +579,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
+  await page.evaluate(observe,{fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -596,7 +623,7 @@ async function play(page,fixture,touch,policy,errors){
           if(aligned)assert(s.shownMove,'Expected a visible Sweep or Slam at meter onset');
           block=maskAttack?nextBlock:(aligned?s.shownMove:s.cue)==='Sweep';
           if(maskAttack&&!onPress)nextBlock=!nextBlock;
-          respond=s.ms+defenseMs;
+          respond=Math.max(s.ms,s.noticedAt+defenseMs);
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
         }
       }
