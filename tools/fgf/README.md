@@ -28,9 +28,9 @@ node tools/build-first-person.js /tmp/chapel.html
 CHROME_PATH="$(command -v chromium)" node tools/fgf/visible.cjs /tmp/chapel.html all 20 > trials.jsonl
 ```
 
-The first two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each policy runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
+The first two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each of the six standard policies runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
 
-Use `--seed 876` to replace the default pair with one unsigned 32-bit expedition seed. This runs both inputs and fixtures. Use the same seed across policies. Seed 876 was selected by screening solo simulations for failures of both alternating strategies. Treat it as a regression case and keep it separate from estimates of typical play.
+Use `--seed 876` to replace the default pair with one unsigned 32-bit expedition seed. The standard policies run both inputs and fixtures. Use the same seed across policies. Seed 876 was selected by screening solo simulations for failures of both alternating strategies. Treat it as a regression case and keep it separate from estimates of typical play.
 
 Append `--depleted` after the frame step (for example, `full 20 --depleted`) to spend all 100 stamina just before the first simulation step. This uses the game's spend method, including its regeneration delay. The controller still responds to the same HUD cues even if an attempted dodge cannot commit. Compare Dodge presses in `controls` against `evade` in `combat`. These rows include `"setup":"--depleted"`. Omit the flag for the unchanged fresh start. Match the setup as well as the seed.
 
@@ -49,6 +49,14 @@ Run `node tools/fgf/visible.cjs /tmp/chapel.html retry 20 --seed 22` with the br
 Hold Strike to defeat, release, activate Retry, then turn left and hold Strike again. Keyboard turns for 500 ms and presses Z. Touch drags 185 CSS pixels left at normal sensitivity, waits 500 ms and taps Track if offered. The replay clock starts after the first restored frame. Both legs have a 30 s simulation limit.
 
 The outer record describes the opener. A nonfatal opener leaves `replay` null. Inspect `replay.start`, `aim`, trusted `inputs` and `end` for the second attempt. Replay XP is absolute. The check expects one fresh locked opponent, continued isolation and a second defeat without guard loss, damage to the opponent or rewards at the end. Unexpected outcomes exit nonzero. Count timeouts separately. An `other-kill` means the kill count rose while the duel opponent survived. The check stops before any delayed victory dialog.
+
+### Win twice using Fight again
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html again 20 --seed 876` with the same Chromium setup. Omit the seed for 22 and 44. This solo check uses normal stamina and disables WebGL for both rounds because the game removes the one-time graphics setting on first load.
+
+Each trial uses the same control for Begin duel and Fight again. Mouse, Enter and Space use keyboard combat. Touch uses emulated touch throughout. The visible-cue controller must defend a Sweep, dodge a Slam in either order, commit a counter, win, reload the same tab using the focused victory button, and repeat the win with identical controls, cues and combat results. A loss or timeout fails the prerequisite and prints the available rounds. Each success emits one JSON line with the activation method, trusted dialog clicks, sentinel count and two full traces.
+
+Both dialogs must release pointer lock and have a focused button that passes a center hit test. The simulation must stay paused behind the victory dialog. The check also compares six campaign storage entries in a disposable offline context and watches localStorage method calls. This does not exercise real saves, physical devices or human willingness to replay.
 
 ### Compare against alternating defenses
 

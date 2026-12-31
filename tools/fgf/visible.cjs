@@ -19,9 +19,10 @@ const seeds=values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
-const retry=filter==='retry';
+const retry=filter==='retry',again=filter==='again';
+assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
-assert(retry||filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
+assert(again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -235,6 +236,183 @@ async function retryTrial(page,touch,frameMs){
   return {start,yaw,aim,inputs,end};
 }
 
+const duelURL='https://localhost/first-person.html?duel=chapel&graphicsOnce=software';
+// Exercise native dialog activation and a real document reload in one isolated tab.
+async function fightAgain(page,seed,activation,errors){
+  const touch=activation==='touch',input=touch?'touch':'keyboard';
+  await page.goto('https://localhost/storage');
+  const saves=await page.evaluate(()=>{
+    for(const suffix of ['','.checkpoint','.safe','.recovery','.safe.recovery','.options'])
+      localStorage.setItem('legendofmacar.underworld.book1.v2'+suffix,'keep'+suffix);
+    return {...localStorage};
+  });
+  const clicks=[],storage=[];
+  page.on('console',msg=>{
+    if(msg.text().startsWith('practice-click '))clicks.push(msg.text().slice(15));
+    if(msg.text().startsWith('practice-storage '))storage.push(msg.text());
+  });
+  await page.evaluateOnNewDocument(()=>{
+    window.documentId=crypto.randomUUID();
+    addEventListener('click',e=>{
+      if(e.isTrusted&&e.target.matches('dialog[open] button'))console.log('practice-click '+e.target.innerText.trim());
+    },true);
+    for(const name of ['getItem','setItem','removeItem','clear','key']){
+      const fn=Storage.prototype[name];
+      Storage.prototype[name]=function(...args){
+        if(this===localStorage)console.log('practice-storage '+name);
+        return fn.apply(this,args);
+      };
+    }
+  });
+  const button='dialog[open] button';
+  async function checkDialog(label){
+    await page.waitForFunction((selector,text)=>document.querySelector(selector)?.innerText.trim()===text,
+      {timeout:12000},button,label);
+    assert(await page.$eval(button,b=>{
+      const r=b.getBoundingClientRect();
+      return document.querySelectorAll('dialog[open]').length===1&&!document.pointerLockElement&&
+        document.activeElement===b&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;
+    }),label+' must have focus and accept pointer input');
+  }
+  const activate=()=>touch?page.tap(button):activation==='mouse'?page.click(button):page.keyboard.press(activation);
+  await page.goto(duelURL,{waitUntil:'domcontentloaded'});
+  const rounds=[];
+  let previousId;
+  for(let round=1;round<=2;round++){
+    await checkDialog('Begin duel');
+    assert.equal(new URL(page.url()).searchParams.get('duel'),'chapel');
+    const id=await page.evaluate(()=>documentId);
+    assert.notEqual(id,previousId);
+    previousId=id;
+    assert.deepEqual(await page.evaluate(()=>{
+      const g=observedGame,m=g.locked;
+      return [g.mobs.length,g.mobs[0]===m,m.chapelDuel,m.skeletonGuard,m.hp,g.s.party[0].hp,
+        g.p.stamina,g.s.kills,g.s.xp,!!(m.caughtSweep||m.evadedSlam||m.counterWindow||g.pendingStrike)];
+    }),[1,true,true,true,12,42,100,0,4001,false]);
+    await activate();
+    const {controls,result}=await play(page,'solo',touch,'full',errors);
+    rounds.push({controls,...result});
+    if(result.outcome!=='kill'){
+      console.log(JSON.stringify({policy:filter,seed,activation,input,frameMs,sha256,rounds}));
+      process.exitCode=1;
+      return;
+    }
+    const {combat}=result;
+    const counter=combat.findIndex(e=>e.kind==='swing'&&e.aim==='target'&&e.counter);
+    assert(counter>0,'Missing committed counter');
+    const defended=combat.slice(0,counter).filter(e=>e.kind==='resolved'&&e.source==='target');
+    assert(defended.some(e=>e.move==='Sweep'&&['block','parry'].includes(e.result)),'Missing sweep defense');
+    assert(defended.some(e=>e.move==='Slam'&&e.result==='dodge'),'Missing heavy dodge');
+    assert(combat.slice(counter+1).some(e=>e.kind==='damage'&&e.source==='target'&&e.hp===0));
+    // The win callback is scheduled on the frame after lethal contact.
+    await page.evaluate(()=>nextFrame());
+    await checkDialog('Fight again');
+    assert.deepEqual(await page.evaluate(()=>{
+      const before=observedGame.time;
+      nextFrame();nextFrame();
+      return [observedGame.time===before,observedGame.s.kills,observedGame.s.xp];
+    }),[true,1,4047]);
+    assert.deepEqual(await page.evaluate(()=>({...localStorage})),saves);
+    assert.deepEqual(storage,[]);
+    assert.deepEqual(errors,[]);
+    if(round===1){
+      const [response]=await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded',timeout:12000}),activate()]);
+      assert(response?.ok(),'Fight again must reload the document');
+    }
+  }
+  assert.deepEqual(clicks,['Begin duel','Fight again','Begin duel']);
+  assert.deepEqual(rounds[1],rounds[0]);
+  console.log(JSON.stringify({policy:filter,seed,activation,input,frameMs,sha256,clicks,saves:Object.keys(saves).length,rounds}));
+}
+
+async function play(page,fixture,touch,policy,errors){
+  const maskAttack=alternates.includes(policy);
+  await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted});
+  const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
+  let s=await page.evaluate(()=>advance({until:0})),held=null;
+  async function control(cmd,on){
+    assert.equal(held,on?null:cmd);
+    if(!touch)await page.keyboard[on?'down':'up'](keys[cmd]);
+    else if(!on)await page.touchscreen.touchEnd();
+    else if(cmd==='forward'){
+      await page.touchscreen.touchStart(88,182);
+      await page.touchscreen.touchMove(88,124);
+    }else{
+      const r=await page.$eval('[data-cmd="'+cmd+'"]',el=>{
+        const b=el.getBoundingClientRect();
+        return [b.x+b.width/2,b.y+b.height/2];
+      });
+      await page.touchscreen.touchStart(...r);
+    }
+    controls.push({ms:s.ms,cmd,on,serial:s.serial});
+    held=on?cmd:null;
+  }
+  async function tap(cmd){
+    if(held)await control(held,false);
+    await control(cmd,true);
+    await control(cmd,false);
+  }
+  const defensive=!['held','tap'].includes(policy);
+  let nextBlock=policy==='alternateBlock',block;
+  let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
+  if(policy==='held')await control('attack',true);
+  if(policy==='tap')strike=0;
+  while(!s.done){
+    if(defensive&&s.serial!==last){
+      if(held==='guard')await control('guard',false);
+      respond=Infinity;
+      if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
+        block=maskAttack?nextBlock:s.cue==='Sweep';
+        if(maskAttack)nextBlock=!nextBlock;
+        respond=s.ms+400;
+        // A missing defense must still attempt to exploit the recovery.
+        if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
+      }
+      if(s.cue==='Counter'){
+        if(held==='forward')await control('forward',false);
+        if(policy!=='noCounter')strike=s.ms+120;
+      }
+      last=s.serial;
+    }
+    if(held==='forward'&&(s.close||s.ms>=stop))await control('forward',false);
+    if(s.ms>=respond){
+      respond=Infinity;
+      if(held==='forward')await control('forward',false);
+      if(block&&policy!=='noBlock')await control('guard',true);
+      if(!block&&policy!=='noDodge'){
+        await tap('dodge');
+        walk=s.ms+280;
+      }
+    }
+    if(s.ms>=walk){
+      walk=Infinity;
+      if(!held&&!s.close&&s.cue!=='Counter'){
+        await control('forward',true);
+        stop=s.ms+800;
+      }
+    }
+    if(s.ms>=strike){
+      strike=policy==='tap'?s.ms+200:Infinity;
+      if(held!=='guard'){
+        const walking=held==='forward';
+        await tap('attack');
+        if(walking)await control('forward',true);
+      }
+    }
+    const until=Math.min(30000,respond,strike,walk,held==='forward'?stop:Infinity);
+    assert(until>s.ms);
+    s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
+  }
+  if(held)await control(held,false);
+  const {events,...result}=await page.evaluate(()=>summary());
+  assert.deepEqual(errors,[]);
+  const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
+    true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
+  assert.deepEqual(events,expected);
+  assert(result.outcome);
+  return {controls,result};
+}
+
 async function trial(browser,seed,fixture,input,policy){
   const touch=input==='touch',context=await browser.createBrowserContext();
   try{
@@ -243,96 +421,14 @@ async function trial(browser,seed,fixture,input,policy){
     await page.setViewport({width:touch?640:960,height:touch?280:540,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
     await page.setOfflineMode(true);
     await page.setRequestInterception(true);
-    page.on('request',r=>r.isNavigationRequest()?r.respond({contentType:'text/html',body:html}):r.abort());
+    page.on('request',r=>r.isNavigationRequest()?r.respond({contentType:'text/html',body:r.url().endsWith('/storage')?'<title>Storage</title>':html}):r.abort());
     await page.evaluateOnNewDocument(install,seed);
-    await page.goto('https://localhost/first-person.html?duel=chapel&graphicsOnce=software',{waitUntil:'domcontentloaded'});
+    if(again){await fightAgain(page,seed,input,errors);return;}
+    await page.goto(duelURL,{waitUntil:'domcontentloaded'});
     const begin='dialog[open] button';
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
-    const maskAttack=alternates.includes(policy);
-    await page.evaluate(observe,{fixture,frameMs,maskAttack,depleted});
-    const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
-    let s=await page.evaluate(()=>advance({until:0})),held=null;
-    async function control(cmd,on){
-      assert.equal(held,on?null:cmd);
-      if(!touch)await page.keyboard[on?'down':'up'](keys[cmd]);
-      else if(!on)await page.touchscreen.touchEnd();
-      else if(cmd==='forward'){
-        await page.touchscreen.touchStart(88,182);
-        await page.touchscreen.touchMove(88,124);
-      }else{
-        const r=await page.$eval('[data-cmd="'+cmd+'"]',el=>{
-          const b=el.getBoundingClientRect();
-          return [b.x+b.width/2,b.y+b.height/2];
-        });
-        await page.touchscreen.touchStart(...r);
-      }
-      controls.push({ms:s.ms,cmd,on,serial:s.serial});
-      held=on?cmd:null;
-    }
-    async function tap(cmd){
-      if(held)await control(held,false);
-      await control(cmd,true);
-      await control(cmd,false);
-    }
-    const defensive=!['held','tap'].includes(policy);
-    let nextBlock=policy==='alternateBlock',block;
-    let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
-    if(policy==='held')await control('attack',true);
-    if(policy==='tap')strike=0;
-    while(!s.done){
-      if(defensive&&s.serial!==last){
-        if(held==='guard')await control('guard',false);
-        respond=Infinity;
-        if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
-          block=maskAttack?nextBlock:s.cue==='Sweep';
-          if(maskAttack)nextBlock=!nextBlock;
-          respond=s.ms+400;
-          // A missing defense must still attempt to exploit the recovery.
-          if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
-        }
-        if(s.cue==='Counter'){
-          if(held==='forward')await control('forward',false);
-          if(policy!=='noCounter')strike=s.ms+120;
-        }
-        last=s.serial;
-      }
-      if(held==='forward'&&(s.close||s.ms>=stop))await control('forward',false);
-      if(s.ms>=respond){
-        respond=Infinity;
-        if(held==='forward')await control('forward',false);
-        if(block&&policy!=='noBlock')await control('guard',true);
-        if(!block&&policy!=='noDodge'){
-          await tap('dodge');
-          walk=s.ms+280;
-        }
-      }
-      if(s.ms>=walk){
-        walk=Infinity;
-        if(!held&&!s.close&&s.cue!=='Counter'){
-          await control('forward',true);
-          stop=s.ms+800;
-        }
-      }
-      if(s.ms>=strike){
-        strike=policy==='tap'?s.ms+200:Infinity;
-        if(held!=='guard'){
-          const walking=held==='forward';
-          await tap('attack');
-          if(walking)await control('forward',true);
-        }
-      }
-      const until=Math.min(30000,respond,strike,walk,held==='forward'?stop:Infinity);
-      assert(until>s.ms);
-      s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
-    }
-    if(held)await control(held,false);
-    const {events,...result}=await page.evaluate(()=>summary());
-    assert.deepEqual(errors,[]);
-    const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
-      true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
-    assert.deepEqual(events,expected);
-    assert(result.outcome);
+    const {controls,result}=await play(page,fixture,touch,policy,errors);
     if(retry){
       if(result.outcome!=='death'){
         console.log(JSON.stringify({seed,fixture,input,policy:filter,frameMs,sha256,controls,...result,replay:null}));
@@ -355,9 +451,14 @@ async function trial(browser,seed,fixture,input,policy){
 
 (async()=>{
   const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,
-    args:['--disable-gpu','--disable-component-update','--disable-background-networking',
+    args:[...(again?['--disable-webgl']:[]),'--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
+    if(again){
+      for(const seed of seeds)for(const activation of ['mouse','Enter','Space','touch'])
+        await trial(browser,seed,'solo',activation,'full');
+      return;
+    }
     for(const policy of filter==='all'?policies:[retry?'held':filter])
       for(const seed of seeds)for(const fixture of retry?['solo']:['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
