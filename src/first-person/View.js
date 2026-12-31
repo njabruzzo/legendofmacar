@@ -2089,6 +2089,15 @@
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r)=>part(a,b,r,w,'bone',skin);
         // The jaw opens through the strike rather than snapping shut at contact.
+        // Read the committed motion, never the player's input. Both mesh
+        // densities and reduced motion retain the same distinct silhouettes.
+        const duel=m.chapelDuel===true&&m.hp>0&&m.fallenAt==null&&!fall;
+        const heavy=duel&&m.wind>0&&m.attack==='Slam';
+        const sweep=duel&&m.wind>0&&m.attack==='Sweep';
+        const exposed=duel&&m.counterWindow>0;
+        const guard=duel&&m.skeletonGuard&&!heavy&&!sweep&&!exposed;
+        // Blend back onto the original contact pose at the end of the cut.
+        const weight=duel&&(heavy||sweep||guard||exposed)?Math.max(0,1-strike):0;
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
         bone([0,0,.43],chest,.029);
@@ -2107,18 +2116,36 @@
           const arm=side===1,raise=arm?wind:.24*wind;
           const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
           const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+(arm?.30:.215)*strike];
+          if(weight){
+            // Overhead chop, lateral cut, crossed guard, or low open sword.
+            const bend=heavy?[.30,-.025,.903]:sweep?[.34,-.083,.718]:
+              guard?[.24,.084,.591]:[.297,.056,.564];
+            const grip=heavy?[.145,.097,1.026]:sweep?[.451,.085,.688]:
+              guard?[.13,.246,.615]:[.375,.175,.419];
+            const aimElbow=arm?bend:exposed?[-.305,.028,.59]:[-.26,.083,.615];
+            const aimHand=arm?grip:exposed?[-.391,.066,.434]:[-.157,.237,.757];
+            for(let i=0;i<3;i++){
+              const origin=i===1?y:0;
+              elbow[i]+=(origin+aimElbow[i]-elbow[i])*weight;
+              hand[i]+=(origin+aimHand[i]-hand[i])*weight;
+            }
+          }
           bone([side*.16,y,.74],elbow,.027);
           bone(elbow,hand,.022);
           bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
           if(arm){
             // Fold the blade toward the fallen body so it cannot pierce the floor.
             const angle=(.32-1.12*raise+1.10*strike)*fallCos;
-            const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
+            const tilt=weight*(heavy?.08:sweep?1.17:guard?-.94:1.93);
+            const pitch=angle+weight*((heavy?-.62:sweep?.31:guard?.14:.53)-angle);
+            const sin=Math.sin(tilt),cos=Math.cos(tilt),forward=Math.sin(pitch),up=Math.cos(pitch);
+            const tip=[hand[0]+.43*sin,hand[1]+.43*cos*forward,hand[2]+.43*cos*up];
             part(hand,tip,.032,.014,'iron',metal);
             // Use the striking section of the blade, as for textured rigs.
             const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
             weaponContact={x,y,z};
-            part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
+            const quillon=d=>[hand[0]+d*cos,hand[1]-d*sin*forward,hand[2]-d*sin*up];
+            part(quillon(-.085),quillon(.085),.021,.021,'gold',metal);
           }
         }
         // Sweep a bevelled strip from the spine around each side. Shared

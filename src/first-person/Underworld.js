@@ -534,7 +534,8 @@
     if(m.hp<=0){m.wind=0;m.casting=false;return;}
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
-    const duration=windupSeconds(m.attack);
+    const duration=m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.attack==='Slam'&&m.duration===.58?
+      windupSeconds('Sweep'):windupSeconds(m.attack);
     // Only moves with a known warning may resume partway through a strike.
     if(['Sweep','Slam','Pounce','Cast'].includes(m.attack)&&
       Number.isFinite(m.wind)&&m.wind>0&&m.wind<=duration&&Number.isFinite(m.aim)&&
@@ -828,6 +829,10 @@
           }
           restoreWindup(m);
           if(m.key!=='fangedSkeleton'||m.skeletonGuard!==true||m.hp<=0||m.mode!=='chase'||m.recovery||m.stagger)delete m.skeletonGuard;
+          if(m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.hp>0){
+            m.counterWindow=restoredSeconds(m,'counterWindow',1.6);
+            m.skeletonGuard=!m.counterWindow;
+          }else delete m.chapelDuel;
           // Missing patrol state must not disable stealth or skip a turn.
           // A validated attack still owns its committed aim and warning.
           if(m.wind>0&&m.hp>0)m.mode='chase';
@@ -1586,7 +1591,7 @@
           this.note(caption);
         }else{
           const hp=m.hp;
-          amount=this.blow(i,m,false);
+          amount=m.chapelDuel?0:this.blow(i,m,false);
           if(amount){
             this.recoil(m,a,Math.min(hp,amount));
             if(i===3&&m.wind&&!m.boss){
@@ -3308,7 +3313,39 @@
       return !t.swing&&!t.stun&&!t.evade&&!this.s.dead&&!this.s.won&&
         this.p.stamina>=strikeCost&&(inAim??this.inMaulAim(m));
     }
+    // Opt-in Chapel duel. Campaign enemies retain their usual rules.
+    startChapelDuel(m){
+      if(!this.mobs.includes(m)||m.key!=='fangedSkeleton'||m.hp<=0||m.chapelDuel)return false;
+      Object.assign(m,{chapelDuel:true,skeletonGuard:true,counterWindow:0,
+        caughtSweep:false,evadedSlam:false,lastMove:null,repeatMove:false,
+        cd:.65+this.rng()*.6});
+      return true;
+    }
+    chapelMove(m){
+      // Choose once, before committing aim. A delayed attack never rerolls
+      // because another enemy is already swinging or Macar changes input.
+      if(!m.nextMove){
+        const flip=m.lastMove==='Slam'?'Sweep':'Slam';
+        m.nextMove=m.repeatMove?flip:(this.rng()<.5?'Sweep':'Slam');
+      }
+      return m.nextMove;
+    }
+    chapelContact(m,elapsed){
+      if(m.attack==='Sweep'&&(m.outcome==='block'||m.outcome==='parry'))m.caughtSweep=true;
+      if(m.attack==='Slam'&&m.outcome==='dodge')m.evadedSlam=true;
+      if(m.attack==='Slam'?m.outcome!=='dodge':!['block','parry'].includes(m.outcome)){m.evadedSlam=m.caughtSweep=false;}
+      m.skeletonGuard=true;
+      if(!m.caughtSweep||!m.evadedSlam)return;
+      // Leave time to step back into reach after a full backward dodge.
+      m.counterWindow=countdown(1.6,elapsed);
+      m.skeletonGuard=false;
+      m.recovery=m.stagger=m.counterWindow;
+      m.cd=Math.max(m.cd,m.counterWindow);
+      m.caughtSweep=m.evadedSlam=false;
+      this.message='Guard open · Counter now';
+    }
     canRiposte(m,inAim){
+      if(m.chapelDuel&&!m.counterWindow)return false;
       return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
     defenseHint({attack,spell,guardable,seconds,sector,source}){
@@ -3343,7 +3380,13 @@
         yaw=defense.startYaw+(defense.trackingError!=null?
           trackingDelta(defense.trackingError,contact,6):defense.turnRate*contact);
       }
-      const guarding=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
+      const braced=!beforeExpiry(contact,defense.guardFrom??0)&&this.guardsAgainst(source,yaw);
+      const crushing=m.chapelDuel&&m.attack==='Slam'&&!ranged;
+      const guarding=braced&&!crushing;
+      if(braced&&crushing){
+        t.stun=s.stunSeconds=countdown(guardBreakDuration,Math.max(0,(defense.dt??contact)-contact));
+        this.guarding=false;this.message='Slam breaks guard · Dodge';
+      }
       if(guarding&&beforeExpiry(contact,defense.parry)){
         const full=s.focus===3;
         this.fx.block=true;m.cd=2.6;s.focus=Math.min(3,s.focus+1);
@@ -3384,11 +3427,15 @@
         t.stun=s.stunSeconds=countdown(guardBreakDuration,elapsed);
         this.guarding=false;this.message='Guard broken';
       }
-      if(roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
-        const damage=Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
+      // In solo practice, a connected, undefended cut always hurts. Range,
+      // cover, evasion, wards and parries have already been resolved.
+      if(m.chapelDuel&&!block||roll===20||(roll!==1&&roll+atk>=this.ac(i,player)+(block?3:0))){
+        const damage=m.chapelDuel&&!block?(crushing?12:8):
+          Math.ceil(this.dice(m.damage)*(block ? .24:1))+(ranged&&!block?1:0);
         const hit=Math.min(s.party[i].hp,damage);
         this.wound(i,hit);
-        this.note(m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
+        this.note(m.chapelDuel&&!block?m.attack+' · −'+hit+' HP':
+          m.name+' → '+kin[i].name+' · '+roll+' + '+atk+' · −'+hit+' HP');
         if(i===0&&!block&&venomous(m)&&this.roll(20)+4<12){
           // The hit can precede the end of this simulation step.
           const elapsed=Math.max(0,(defense.dt??0)-contact);
@@ -3440,6 +3487,13 @@
       // Recovery and stagger overlap. Pursuit can use only the
       // portion of the frame after both movement locks expire.
       const movementDelay=Math.max(m.stagger||0,m.recovery||0);
+      if(m.chapelDuel&&m.counterWindow){
+        m.counterWindow=countdown(m.counterWindow,dt);
+        if(!m.counterWindow){
+          m.skeletonGuard=true;
+          if(this.message==='Guard open · Counter now')this.message='Skeleton recovers';
+        }
+      }
       m.stagger=countdown(m.stagger,dt);
       if(m===this.dragon&&m.breathCooldown)m.breathCooldown=countdown(m.breathCooldown,dt);
       if(d>26&&m.mode==='idle')return;
@@ -3480,7 +3534,11 @@
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
-          m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;return;
+          m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;
+          if(m.chapelDuel){
+            m.caughtSweep=m.evadedSlam=false;m.counterWindow=0;m.skeletonGuard=true;
+          }
+          return;
         }
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=this.canLaunchBolt(m);
@@ -3517,6 +3575,11 @@
             // Existing cooldowns already advanced at the start of think.
             const cooldown=(m.boss?1.4:1.86)+this.rng()*.58;
             m.cd=Math.max(m.cd,countdown(cooldown,elapsed));
+            if(m.chapelDuel){
+              m.resetStep=0;
+              m.cd=Math.max(m.stagger||0,countdown(.75+this.rng()*.9,elapsed));
+              this.chapelContact(m,elapsed);
+            }
           }
           return;
         }
@@ -3578,8 +3641,8 @@
           // Punish a raised guard with a slower, costlier blow. A timed
           // parry or sidestep still counters it after the windup begins.
           const slam=heavy&&(!(m.hits%2)||(!ranged&&this.guardsAgainst(m)));
-          const attack=cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
-          const duration=windupSeconds(attack);
+          const attack=m.chapelDuel?this.chapelMove(m):cast?'Cast':beast?'Pounce':slam?'Slam':'Sweep';
+          const duration=m.chapelDuel?windupSeconds('Sweep'):windupSeconds(attack);
           // Give each melee impact its own response window. A faster
           // strike can still land first if the heavy swing has time left.
           // Check before locking aim, so a waiting actor can lose range.
@@ -3588,6 +3651,9 @@
           m.turnToChase=false;
           // Committing the attack completes the turn, even if pursuit ends mid-swing.
           m.pivoting=false;
+          if(m.chapelDuel){
+            m.repeatMove=attack===m.lastMove;m.lastMove=attack;delete m.nextMove;
+          }
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
           m.wind=m.duration=duration;
@@ -3751,7 +3817,7 @@
         }else if(!this.world.clear(from,p))return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        const guardable=Math.abs(offset)<guardArc;
+        const guardable=Math.abs(offset)<guardArc&&!(source.chapelDuel&&from.attack==='Slam');
         if(tied&&!spell&&!best.spell&&guardable)return;
         best={source,seconds,spell,sector,venom:venomous(source),guardable,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
@@ -3964,7 +4030,7 @@
       if(missing<=0)return this.strikeDelay;
       return Math.max(this.strikeDelay,this.timers.regen+missing/this.staminaRate);
     }
-    strike(rune){
+    strike(rune,freshPress=true){
       const s=this.s,t=this.timers,cast=rune!=null;
       if(s.dead||s.won)return;
       const wait=this.strikeDelay;
@@ -4011,6 +4077,7 @@
         // Commit one target and direction at windup; never retarget mid-swing.
         this.pendingStrike={target:m,world:this.world,yaw:this.p.yaw,pitch:this.p.pitch,
           surprise:!!ambush,remaining:maulTiming.contact};
+        if(m?.chapelDuel)this.pendingStrike.chapelCounter=freshPress&&m.counterWindow>0;
         if(m)this.alert(m.ix);
         else{
           const distant=this.aim(this.runeReach);
@@ -4030,6 +4097,10 @@
       // Damage, interrupts and recoil all use the same committed targets.
       if(m)this.alert(m.ix);
       const victims=support?[]:rune===1?[m]:this.runeTargets(m);
+      if(victims.some(foe=>foe.chapelDuel)){
+        this.message='Skeleton wards the rune · Counter with the maul';
+        return;
+      }
       const before=victims.map(foe=>foe.hp);
       if(!this.power(rune,victims))return;
       t.spell=.62;this.bolt=support?null:{x:m.x,y:m.y,z:this.world.floorAt(m.x,m.y)+m.size*.53};
@@ -4098,6 +4169,24 @@
       if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
+      if(m.chapelDuel){
+        if(s.combat)s.combat.round++;
+        if(!attack.chapelCounter||!beforeExpiry(contact,m.counterWindow)){
+          this.message='Skeleton guards · Read the blade';
+          this.fx.guardDeflection={target:m,message:this.message};
+          return;
+        }
+        // A well-aimed, earned counter ends the trial without a second
+        // random accuracy check. Use normal recoil, XP and room cleanup.
+        const damage=m.hp;
+        m.hp=0;m.counterWindow=0;m.stagger=0;
+        this.fx.maulPan=Math.sin(direction-p.yaw);
+        this.message='Riposte · '+damage+' damage';
+        this.note(this.message);
+        this.recoil(m,p,damage);
+        this.finishStrike(null);
+        return;
+      }
       // A wounded Chapel skeleton guards its front through the sweep windup.
       // Flanks, surprise and earned counters bypass this defense.
       const frontal=m.key==='fangedSkeleton'&&Math.abs(angle(bearing(m,p)-m.yaw))<Math.PI/3;
@@ -4161,6 +4250,8 @@
       // Share feedback across both intervals and sample attack only once.
       const impact=this.pendingAreaAttack?.remaining||this.chiefRally?.remaining;
       // A held attack starts its next windup at recovery, even between frames.
+      this.freshStrike=!!input.attack&&!this.holdingStrike;
+      this.holdingStrike=!!input.attack;
       const ready=input.attack&&!input.block?this.heldStrikeDelay:0;
       const attackAt=ready>0&&beforeExpiry(ready,dt)?ready:dt;
       const fieldAt=impact>0&&beforeExpiry(impact,dt)?impact:dt;
@@ -4352,7 +4443,7 @@
         if(this.s.dead||this.s.won)return;
       }
       this.meleeStep(dt,wardAtStart);
-      if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike();
+      if(allowAttack&&input.attack&&!this.guarding&&!t.swing&&this.p.stamina>=strikeCost)this.strike(undefined,this.freshStrike);
       defense.enemyOrder=attackOrder(this.mobs,dt);
       for(const m of defense.enemyOrder){
         if(early?.includes(m))continue;

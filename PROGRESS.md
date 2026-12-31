@@ -1,5 +1,7 @@
 # Current development state
 
+Chapel duel · codex/fgf-reactive-duel on #1552 at 528c90d0. Open first-person.html?duel=chapel for temporary solo practice. Sweep and overhead Slam share a commitment duration. Defend both in either order and press Strike during the opening. No campaign save writes in practice. Matched simulated reactions won 18/18, controls 0/144. Next verify body readability, keyboard and physical touch, stamina and difficulty with human players before release. See #1294 comment 8242431505.
+
 Crystal directions · codex/crystal-last-steps
 
 Sound a crystal in the cache room for the distance, bearing and next digging step. The map counts finished digs. A pursuit from another hall now explains why Use cannot dig. XornCache covers mining at Vein Cut, Xorn West through reload, and a single reward on Floor VII. Check that the clue and Leave are readable on a physical phone next.
