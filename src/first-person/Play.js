@@ -2390,6 +2390,11 @@
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    // Practice saves retain the floor roster. Restore only the living duel opponent.
+    if(duel&&state){
+      g.mobs=g.mobs.filter(m=>m.chapelDuel===true&&m.hp>0);
+      g.locked=g.mobs[0]??null;
+    }
     applyCamera(state);
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
@@ -2856,6 +2861,7 @@
     // A second finger still has to confirm the displayed target on release.
     return !current||(lastUseTarget?.dormant&&current.dormant&&current.act!==lastUseTarget.act);
   }
+  let duelBox=null;
   function duelPanel(title,action,next){
     const box=document.createElement('dialog');
     box.style.cssText='max-width:min(28rem,85vw);padding:1.6rem;background:#151720;color:#efe4ce;border:1px solid #b29760;text-align:center;line-height:1.5';
@@ -2864,19 +2870,35 @@
       '<p>2 Block · Space Dodge · WASD Move · 1 Strike</p><p>Reload to reset. No campaign saves.</p>'+
       '<button type="button" style="position:static;width:auto;height:auto;padding:.7rem 1rem;background:#cba868;color:#191510">'+action+'</button>';
     document.body.appendChild(box);
-    const begin=()=>{box.close();box.remove();next();};
+    duelBox=box;
+    release();
+    // The practice dialog owns its controls, including native keyboard activation.
+    box.onpointerdown=e=>e.stopPropagation();
+    box.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.repeat&&['Enter',' ','Escape'].includes(e.key))e.preventDefault();
+    };
+    const begin=()=>{
+      if(duelBox!==box)return;
+      duelBox=null;
+      box.close();box.remove();next();
+    };
     box.oncancel=e=>{e.preventDefault();begin();};
     box.querySelector('button').onclick=begin;
     box.showModal();
   }
   let duelFinished=false;
   function frame(now){
-    if(duel&&g?.s.kills&&!duelFinished){
+    if(duel&&g?.s.kills&&!duelFinished&&!panel&&!document.hidden){
       duelFinished=true;
-      setTimeout(()=>duelPanel('Chapel cleared','Fight again',()=>window.location.reload()),1100);
+      const winner=g;
+      setTimeout(()=>{
+        if(g===winner&&g.s.kills&&!panel&&!document.hidden)duelPanel('Chapel cleared','Fight again',()=>window.location.reload());
+        else duelFinished=false;
+      },1100);
     }
     requestAnimationFrame(frame);
-    if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
+    if(document.hidden||!g||panel||duelBox||sceneLost){tickAt=0;return;}
     // A bad frame timestamp must never become the HUD or autosave baseline.
     if(!Number.isFinite(now)||now<tickAt)return;
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
@@ -3275,10 +3297,10 @@
       // A pending mouse capture may resolve during an independent finger or pen drag.
       if(!turn?.touch&&!turn?.pen)turn=null;
       ignoreUnlock=false;$('tip').hidden=true;
-      if(panel)release();
+      if(panel||duelBox)release();
     }else{
       clearInput();
-      if(!panel&&!ignoreUnlock&&g)show('menu');
+      if(!panel&&!duelBox&&!ignoreUnlock&&g)show('menu');
       ignoreUnlock=false;
     }
   });
@@ -3658,7 +3680,7 @@
   }
   function pause(){
     if(!g)return;
-    clearInput();saveOnLeave();if(!panel)show('menu');
+    clearInput();saveOnLeave();if(!panel&&!duelBox)show('menu');
   }
   window.addEventListener('blur',pause);
   window.addEventListener('pagehide',e=>{
