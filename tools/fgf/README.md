@@ -42,6 +42,14 @@ Deadlines round up to the next frame. The controller reads in-viewport HUD text 
 
 Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Only `kill` means the target died. Separate `death`, `other-kill` (practice ends on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
 
+### Check solo Retry after defeat
+
+Run `node tools/fgf/visible.cjs /tmp/chapel.html retry 20 --seed 22` with the browser setup above. Omit the seed to include 44. This opt-in check runs only on the solo practice build with normal stamina. Each replacement Expedition restarts the seed. No enemy is added or removed by the check.
+
+Hold Strike to defeat, release, activate Retry, then turn left and hold Strike again. Keyboard turns for 500 ms and presses Z. Touch drags 185 CSS pixels left at normal sensitivity, waits 500 ms and taps Track if offered. The replay clock starts after the first restored frame. Both legs have a 30 s simulation limit.
+
+The outer record describes the opener. A nonfatal opener leaves `replay` null. Inspect `replay.start`, `aim`, trusted `inputs` and `end` for the second attempt. Replay XP is absolute. The check expects one fresh locked opponent, continued isolation and a second defeat without guard loss, damage to the opponent or rewards at the end. Unexpected outcomes exit nonzero. Count timeouts separately. An `other-kill` means the kill count rose while the duel opponent survived. The check stops before any delayed victory dialog.
+
 ### Compare against alternating defenses
 
 Run the same visible-cue command with `alternateBlock 20` and `alternateDodge 20` in place of `all 20`. These two diagnostic controls are opt-in. The default `all` still covers the six policies above.

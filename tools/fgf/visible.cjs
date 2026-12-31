@@ -19,7 +19,9 @@ const seeds=values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
-assert(filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
+const retry=filter==='retry';
+assert(!retry||!depleted,'Retry requires normal stamina');
+assert(retry||filter==='all'||policies.includes(filter)||alternates.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
@@ -153,8 +155,84 @@ function observe({fixture,frameMs,maskAttack,depleted}){
     }
     return {...next,done:!!outcome()};
   };
+  window.nextFrame=()=>step(now+=frameMs);
   window.summary=()=>({events,cues,combat,checkpoint,end:state(),outcome:outcome()});
   step(now);
+}
+
+// Repeat a held defeat via the real menu. Keep the original staged RAF clock,
+// but sample the replacement Expedition independently of the first leg.
+async function retryTrial(page,touch,frameMs){
+  const retry='[data-cmd="retry"]';
+  await page.waitForSelector(retry,{visible:true,timeout:4000});
+  await page.evaluate(()=>{
+    window.defeated=observedGame;
+    window.actions=[];
+    for(const type of ['pointerdown','pointermove','pointerup','keydown','keyup']){
+      addEventListener(type,e=>{
+        if(type==='pointermove'&&!e.buttons)return;
+        actions.push([type,e.isTrusted,e.key||e.target.closest('[data-cmd]')?.dataset.cmd||'scene']);
+      },true);
+    }
+  });
+  if(touch)await page.tap(retry);else await page.click(retry);
+  const start=await page.evaluate(()=>{
+    nextFrame();
+    const g=observedGame;
+    if(g===defeated||g.s.dead)throw Error('Retry did not replace the defeated game');
+    const marked=g.mobs.filter(m=>m.chapelDuel);
+    if(marked.length!==1)throw Error('Missing or ambiguous duel actor');
+    window.opponent=marked[0];
+    window.isolated=true;
+    const frame=nextFrame;
+    window.nextFrame=()=>{
+      frame();
+      isolated&&=g.mobs.length===1&&g.mobs[0]===opponent;
+    };
+    return {actors:g.mobs.length,locked:g.locked===opponent,hp:g.s.party[0].hp,
+      foeHp:opponent.hp,guard:opponent.skeletonGuard,stamina:g.p.stamina,
+      progress:!!(opponent.counterWindow||opponent.evadedSlam||opponent.caughtSweep||g.pendingStrike),
+      kills:g.s.kills,xp:g.s.xp};
+  });
+  if(touch){
+    await page.touchscreen.touchStart(426,128);
+    await page.touchscreen.touchMove(241,128);
+    await page.touchscreen.touchEnd();
+  }else await page.keyboard.down('ArrowLeft');
+  await page.evaluate(n=>{for(let i=0;i<n;i++)nextFrame()},500/frameMs);
+  if(!touch)await page.keyboard.up('ArrowLeft');
+  const yaw=await page.evaluate(()=>observedGame.p.yaw);
+  const track='#focus [data-cmd="lock"]';
+  if(touch){
+    if(await page.$(track))await page.tap(track);
+  }else await page.keyboard.press('z');
+  const aim=await page.evaluate(()=>!observedGame.locked?'none':observedGame.locked===opponent?'trial':'other');
+  if(touch){
+    const point=await page.$eval('[data-cmd="attack"]',b=>{
+      const r=b.getBoundingClientRect();
+      return [r.x+r.width/2,r.y+r.height/2];
+    });
+    await page.touchscreen.touchStart(...point);
+  }else await page.keyboard.down('1');
+  const end=await page.evaluate(dt=>{
+    const g=observedGame;
+    let ms=500,swung=false;
+    while(ms<30000&&!g.s.dead&&!g.s.kills){
+      nextFrame();
+      ms+=dt;
+      swung||=!!g.pendingStrike;
+    }
+    const outcome=g.s.dead?'death':opponent.hp<=0?'kill':g.s.kills?'other-kill':'timeout';
+    return {ms,outcome,swung,isolated,hp:g.s.party[0].hp,foeHp:opponent.hp,
+      guard:opponent.skeletonGuard,kills:g.s.kills,xp:g.s.xp};
+  },frameMs);
+  if(touch)await page.touchscreen.touchEnd();else await page.keyboard.up('1');
+  const inputs=await page.evaluate(()=>actions);
+  assert(inputs.every(e=>e[1]),'Untrusted retry input');
+  assert(inputs.some(([type,,cmd])=>type==='pointerdown'&&cmd==='retry'));
+  assert(inputs.some(([type,,cmd])=>touch?type==='pointerdown'&&cmd==='attack':type==='keydown'&&cmd==='1'));
+  assert(Math.abs(yaw+1.07)<.1&&end.swung,'Turn or Strike did not register');
+  return {start,yaw,aim,inputs,end};
 }
 
 async function trial(browser,seed,fixture,input,policy){
@@ -255,6 +333,22 @@ async function trial(browser,seed,fixture,input,policy){
       true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
     assert.deepEqual(events,expected);
     assert(result.outcome);
+    if(retry){
+      if(result.outcome!=='death'){
+        console.log(JSON.stringify({seed,fixture,input,policy:filter,frameMs,sha256,controls,...result,replay:null}));
+        process.exitCode=1;
+        return;
+      }
+      const replay=await retryTrial(page,touch,frameMs);
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({seed,fixture,input,policy:filter,frameMs,sha256,controls,...result,replay}));
+      const {start,end}=replay;
+      if(start.actors!==1||!start.locked||!start.guard||start.progress!==false||start.kills!==0||
+        start.hp!==42||start.stamina!==100||start.foeHp!==12||start.xp!==4001||
+        replay.aim==='other'||!end.isolated||end.kills!==0||
+        end.xp!==start.xp||end.foeHp!==start.foeHp||!end.guard||end.outcome!=='death')process.exitCode=1;
+      return;
+    }
     console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...(depleted?{setup:'--depleted'}:{}),controls,...result}));
   }finally{await context.close()}
 }
@@ -264,8 +358,8 @@ async function trial(browser,seed,fixture,input,policy){
     args:['--disable-gpu','--disable-component-update','--disable-background-networking',
       '--disk-cache-size=1','--disable-extensions','--mute-audio']});
   try{
-    for(const policy of filter==='all'?policies:[filter])
-      for(const seed of seeds)for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
+    for(const policy of filter==='all'?policies:[retry?'held':filter])
+      for(const seed of seeds)for(const fixture of retry?['solo']:['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
