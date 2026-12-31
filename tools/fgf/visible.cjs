@@ -6,7 +6,8 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+  options:{'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},
+    tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -55,6 +56,14 @@ if(delay!==undefined){
   assert(/^[1-9]\d{0,3}$/.test(delay)&&defenseMs<=1000&&defenseMs%frameMs===0,
     'Expected a positive whole number of frames up to 1000 ms');
 }
+const guardDelay=values['guard-ms'];
+const guardMs=guardDelay===undefined?defenseMs:Number(guardDelay);
+const retryCounter=!!values['retry-counter'];
+assert(filter==='full'||(guardDelay===undefined&&!retryCounter),
+  'Guard timing and counter retry require the full policy');
+if(guardDelay!==undefined)
+  assert(/^[1-9]\d{0,3}$/.test(guardDelay)&&guardMs<=1000&&guardMs%frameMs===0,
+    'Expected a positive whole number of frames up to 1000 ms');
 const html=fs.readFileSync(file);
 const sha256=crypto.createHash('sha256').update(html).digest('hex');
 
@@ -706,7 +715,7 @@ async function play(page,fixture,touch,policy,errors){
     await control(cmd,false);
   }
   const defensive=!['held','tap'].includes(policy);
-  let counterVisible=false,lastAttack=0;
+  let counterVisible=false,queued=false,lastAttack=0;
   let block;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
@@ -736,7 +745,7 @@ async function play(page,fixture,touch,policy,errors){
           if(aligned)assert(s.shownMove,'Expected a visible Sweep or Slam at meter onset');
           block=maskAttack?nextBlock:(aligned?s.shownMove:s.cue)==='Sweep';
           if(maskAttack&&!onPress)nextBlock=!nextBlock;
-          respond=Math.max(s.ms,s.noticedAt+defenseMs);
+          respond=Math.max(s.ms,s.noticedAt+(block?guardMs:defenseMs));
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
         }
       }
@@ -746,6 +755,11 @@ async function play(page,fixture,touch,policy,errors){
         // A second warning can hide the prompt and then reveal the same opening.
         if(policy==='lateCounter')strike=Math.min(strike,s.ms+1600);
         else if(policy!=='noCounter'&&policy!=='counterExit')strike=s.ms+120;
+      }
+      // Retry only within the same continuous visible opening.
+      if(retryCounter&&!s.counterShown){
+        queued=false;
+        strike=Infinity;
       }
       counterVisible=s.counterShown;
       last=s.serial;
@@ -767,7 +781,12 @@ async function play(page,fixture,touch,policy,errors){
         stop=s.ms+800;
       }
     }
+    if(queued&&held!=='guard'&&counterVisible){
+      strike=s.ms;
+      queued=false;
+    }
     if(s.ms>=strike){
+      if(retryCounter&&held==='guard'&&counterVisible)queued=true;
       strike=policy==='tap'?s.ms+200:Infinity;
       if(held!=='guard'){
         const walking=held==='forward';
@@ -793,6 +812,8 @@ async function play(page,fixture,touch,policy,errors){
     }));
   }else assert.deepEqual(events,expected);
   assert(result.outcome);
+  if(guardDelay!==undefined)result.guardMs=guardMs;
+  if(retryCounter)result.retryCounter=true;
   if(tape)Object.assign(result,{sourceSeed:tape.sourceSeed,events});
   return {controls,result};
 }
