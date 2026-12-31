@@ -73,6 +73,21 @@
     ctx.beginPath();vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
   }
+  // Camera-space gauntlets share the two rigid shaft anchors. The palm and
+  // cuff sit to the side; the four curled fingers cross the near face.
+  function drawGrip(ctx,y,side){
+    ctx.save();ctx.translate(0,y);ctx.scale(side,1);
+    polygon(ctx,[[18,-29],[61,-38],[88,-22],[83,28],[52,36],[17,27]],'#483832','#201b1c',2);
+    polygon(ctx,[[48,-32],[66,-35],[79,-22],[76,25],[59,31],[47,25]],'#647078','#292d32',2);
+    polygon(ctx,[[20,-27],[39,-29],[50,-18],[49,17],[35,29],[15,24]],'#8b6b54','#302320',2);
+    for(let i=0;i<4;i++){
+      const f=-24+i*13;
+      polygon(ctx,[[-17,f+2],[-9,f-2],[20,f-1],[28,f+4],[23,f+11],[-9,f+11]],'#9c8064','#382b25',1.5);
+      polygon(ctx,[[-8,f+1],[17,f+1],[22,f+4],[18,f+6],[-8,f+6]],'#c1a78a',null);
+    }
+    polygon(ctx,[[26,-27],[12,-34],[-2,-25],[-6,-15],[2,-10],[16,-17],[30,-16]],'#b29574','#382b25',1.5);
+    ctx.restore();
+  }
   function draw(canvas,rig){
     const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -159,6 +174,9 @@
     ctx.restore();
     ctx.strokeStyle='#a7b0b0';ctx.lineWidth=1;
     for(const [x,y] of [[-62,-407],[28,-393],[-49,-370]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-5);ctx.stroke();}
+    // Draw over the haft, including at the contact frame. Mirror the hands
+    // without moving their anchors or changing simulation timing.
+    drawGrip(ctx,-215,-1);drawGrip(ctx,-100,1);
     ctx.restore();
   }
   const api={timing,pose,point,draw};
