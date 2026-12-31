@@ -1,0 +1,248 @@
+// Offline Chromium probe for a standalone built from the opt-in Chapel duel branch.
+// See README.md for the synthetic two-actor fixture and simulated timing.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const crypto=require('node:crypto');
+const puppeteer=require('puppeteer-core');
+const [file,filter='all',frame='20']=process.argv.slice(2);
+const frameMs=Number(frame);
+const policies=['full','held','tap','noBlock','noDodge','noCounter'];
+assert(filter==='all'||policies.includes(filter),'Unknown policy');
+assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
+const html=fs.readFileSync(file);
+const sha256=crypto.createHash('sha256').update(html).digest('hex');
+
+// Only the warning and target panel supply information to the input policy.
+function install(seed){
+  let world,view;
+  Object.defineProperty(window,'MacarWorld',{get:()=>world,set(v){
+    world=v;
+    v.Expedition=class extends v.Expedition{
+      constructor(book,state){
+        let value=seed;
+        super(book,state,()=>{
+          value=(Math.imul(1664525,value)+1013904223)>>>0;
+          return value/4294967296;
+        });
+      }
+    };
+  }});
+  Object.defineProperty(window,'MacarView',{get:()=>view,set(v){
+    view=v;
+    const render=v.render;
+    v.render=function(game,...args){
+      window.observedGame=game;
+      return render.call(this,game,...args);
+    };
+  }});
+  const raf=requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
+}
+
+function observe({fixture,frameMs}){
+  const g=window.observedGame,target=g.locked;
+  if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
+  if(fixture==='room'){
+    const room=g.floor.foes[target.ix];
+    if(room.length!==2||!room.includes(target))throw Error('Unexpected Chapel population');
+    g.mobs=room.slice();
+  }
+  const actors=g.mobs.slice(),initialKills=g.s.kills,initialXp=g.s.xp;
+  const combat=[],events=[],cues=[],receive=g.receive;
+  // Keep trusted stick timestamps behind staged frames even on slow hosts.
+  let ms=0,now=performance.now()+3600000,minimum=g.p.stamina,checkpoint=null;
+  const who=m=>m===target?'target':'other';
+  g.receive=function(m,...args){
+    const hp=g.s.party[0].hp,result=receive.call(this,m,...args);
+    combat.push({ms,kind:'incoming',source:who(m),result,taken:hp-g.s.party[0].hp});
+    return result;
+  };
+  for(const type of ['keydown','keyup','pointerdown','pointerup','pointercancel']){
+    addEventListener(type,e=>events.push([ms,type,e.isTrusted,e.key||e.target.closest('button')?.dataset.cmd||'forward']),true);
+  }
+  // Observe actual commitments independently of trusted input attempts.
+  const strike=g.strike,dodge=g.dodge,melee=g.meleeStep;
+  g.strike=function(...args){
+    const before=g.pendingStrike,result=strike.apply(this,args),pending=g.pendingStrike;
+    if(pending&&pending!==before)combat.push({ms,kind:'swing',
+      aim:pending.target?who(pending.target):'none',counter:!!pending.chapelCounter});
+    return result;
+  };
+  g.dodge=function(...args){
+    const before=g.timers.evade,result=dodge.apply(this,args);
+    if(!before&&g.timers.evade)combat.push({ms,kind:'evade'});
+    return result;
+  };
+  g.meleeStep=function(...args){
+    const before=g.pendingStrike,result=melee.apply(this,args);
+    if(before&&!g.pendingStrike)combat.push({ms,kind:'contact',deflected:!!g.fx.guardDeflection});
+    return result;
+  };
+  function visible(selector){
+    const el=document.querySelector(selector);
+    if(!el||document.querySelector('dialog[open]')||
+      !el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return '';
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height||r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight)return '';
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    for(const line of range.getClientRects()){
+      if(line.left<0||line.top<0||line.right>innerWidth||line.bottom>innerHeight)return '';
+    }
+    return el.innerText.replace(/\s+/g,' ').trim();
+  }
+  let progress=0,serial=0;
+  function hud(){
+    const text=visible('#focus .warn');
+    const cue=text.match(/\b(Sweep|Slam)\b/)?.[1]||
+      (text.includes('Guard open · Counter')?'Counter':'');
+    const range=visible('#focus .enemy .numbers span:last-child').match(/([\d.]+) m$/);
+    // A second cut can replace the first without a blank frame. Ignore
+    // changes to the advice suffix alone (e.g. Block becoming Parry).
+    const meter=parseFloat(document.querySelector('#focus .warn i')?.style.width)||0;
+    if(cue!==(cues.at(-1)?.cue??'')||(cue&&meter<progress)){
+      cues.push({ms,cue,text,serial:++serial});
+    }
+    progress=meter;
+    return {ms,cue,serial,close:!!range&&Number(range[1])<=1.9};
+  }
+  function state(){
+    return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
+      minimum,kills:g.s.kills-initialKills,xp:g.s.xp-initialXp};
+  }
+  const outcome=()=>g.s.dead?'death':target.hp<=0?'kill':g.s.kills>initialKills?'other-kill':
+    ms>=30000?'timeout':null;
+  window.advance=({until,seen})=>{
+    if(performance.now()>=now)throw Error("Wall clock caught up to staged frames");
+    const before=hud();
+    let next=before;
+    minimum=Math.min(minimum,g.p.stamina);
+    while(before.serial===seen&&ms<until&&!outcome()){
+      const winds=actors.map(a=>a.wind),hp=target.hp;
+      ms+=frameMs;
+      step(now+=frameMs);
+      minimum=Math.min(minimum,g.p.stamina);
+      for(const [i,a] of actors.entries()){
+        if(!winds[i]&&a.wind)combat.push({ms,kind:'wind',source:who(a),move:a.attack});
+        if(winds[i]&&!a.wind)combat.push({ms,kind:'resolved',source:who(a),move:a.attack,result:a.outcome});
+      }
+      if(hp!==target.hp)combat.push({ms,kind:'damage',source:'target',hp:Math.max(0,target.hp)});
+      if(ms===6000)checkpoint=state();
+      next=hud();
+      if(next.serial!==before.serial||next.close!==before.close)break;
+    }
+    return {...next,done:!!outcome()};
+  };
+  window.summary=()=>({events,cues,combat,checkpoint,end:state(),outcome:outcome()});
+  step(now);
+}
+
+async function trial(browser,seed,fixture,input,policy){
+  const touch=input==='touch',context=await browser.createBrowserContext();
+  try{
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.setViewport({width:touch?640:960,height:touch?280:540,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
+    await page.setOfflineMode(true);
+    await page.setRequestInterception(true);
+    page.on('request',r=>r.isNavigationRequest()?r.respond({contentType:'text/html',body:html}):r.abort());
+    await page.evaluateOnNewDocument(install,seed);
+    await page.goto('https://localhost/first-person.html?duel=chapel&graphicsOnce=software',{waitUntil:'domcontentloaded'});
+    const begin='dialog[open] button';
+    await page.waitForSelector(begin,{visible:true,timeout:12000});
+    if(touch)await page.tap(begin);else await page.click(begin);
+    await page.evaluate(observe,{fixture,frameMs});
+    const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
+    let s=await page.evaluate(()=>advance({until:0})),held=null;
+    async function control(cmd,on){
+      assert.equal(held,on?null:cmd);
+      if(!touch)await page.keyboard[on?'down':'up'](keys[cmd]);
+      else if(!on)await page.touchscreen.touchEnd();
+      else if(cmd==='forward'){
+        await page.touchscreen.touchStart(88,182);
+        await page.touchscreen.touchMove(88,124);
+      }else{
+        const r=await page.$eval('[data-cmd="'+cmd+'"]',el=>{
+          const b=el.getBoundingClientRect();
+          return [b.x+b.width/2,b.y+b.height/2];
+        });
+        await page.touchscreen.touchStart(...r);
+      }
+      controls.push({ms:s.ms,cmd,on,serial:s.serial});
+      held=on?cmd:null;
+    }
+    async function tap(cmd){
+      if(held)await control(held,false);
+      await control(cmd,true);
+      await control(cmd,false);
+    }
+    const defensive=!['held','tap'].includes(policy);
+    let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
+    if(policy==='held')await control('attack',true);
+    if(policy==='tap')strike=0;
+    while(!s.done){
+      if(defensive&&s.serial!==last){
+        if(held==='guard')await control('guard',false);
+        respond=Infinity;
+        if(s.cue==='Sweep'||s.cue==='Slam'){
+          respond=s.ms+400;
+          // A missing defense must still attempt to exploit the recovery.
+          if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
+        }
+        if(s.cue==='Counter'){
+          if(held==='forward')await control('forward',false);
+          if(policy!=='noCounter')strike=s.ms+120;
+        }
+        last=s.serial;
+      }
+      if(held==='forward'&&(s.close||s.ms>=stop))await control('forward',false);
+      if(s.ms>=respond){
+        respond=Infinity;
+        if(held==='forward')await control('forward',false);
+        if(s.cue==='Sweep'&&policy!=='noBlock')await control('guard',true);
+        if(s.cue==='Slam'&&policy!=='noDodge'){
+          await tap('dodge');
+          walk=s.ms+280;
+        }
+      }
+      if(s.ms>=walk){
+        walk=Infinity;
+        if(!held&&!s.close&&s.cue!=='Counter'){
+          await control('forward',true);
+          stop=s.ms+800;
+        }
+      }
+      if(s.ms>=strike){
+        strike=policy==='tap'?s.ms+200:Infinity;
+        if(held!=='guard'){
+          const walking=held==='forward';
+          await tap('attack');
+          if(walking)await control('forward',true);
+        }
+      }
+      const until=Math.min(30000,respond,strike,walk,held==='forward'?stop:Infinity);
+      assert(until>s.ms);
+      s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
+    }
+    if(held)await control(held,false);
+    const {events,...result}=await page.evaluate(()=>summary());
+    assert.deepEqual(errors,[]);
+    const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
+      true,touch?cmd:cmd==='dodge'?' ':keys[cmd]]);
+    assert.deepEqual(events,expected);
+    assert(result.outcome);
+    console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,controls,...result}));
+  }finally{await context.close()}
+}
+
+(async()=>{
+  const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,
+    args:['--disable-gpu','--disable-component-update','--disable-background-networking',
+      '--disk-cache-size=1','--disable-extensions','--mute-audio']});
+  try{
+    for(const policy of policies)if(filter==='all'||filter===policy)
+      for(const seed of [22,44])for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
+        await trial(browser,seed,fixture,input,policy);
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

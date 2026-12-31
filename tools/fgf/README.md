@@ -2,6 +2,27 @@
 
 Run these opt-in tools from the repository root. Record the commit beside every output. No balance result is a release threshold.
 
+## Respond to visible Chapel warnings
+
+Use a standalone built from the opt-in duel revision (first tested against #1554 b42c66a1). The probe lives on a separate branch. A normal campaign build without the practice dialog cannot run this trial. From a checkout with the duel code, build the standalone. Then run the probe from this checkout with Node 22+, Chromium and puppeteer-core 24.15.0.
+
+```sh
+# In the duel checkout
+node tools/build-first-person.js /tmp/chapel.html
+# In the diagnostics checkout
+CHROME_PATH="$(command -v chromium)" node tools/fgf/visible.cjs /tmp/chapel.html all 20 > trials.jsonl
+```
+
+The two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each policy runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
+
+- `held` holds Strike from the opening. `tap` presses and releases it every 200 ms.
+- `full` responds to the center Sweep and Slam warnings after 400 ms. It holds Block until the warning changes or taps Dodge for a neutral backstep. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
+- `noBlock` and `noDodge` skip the named action. They also try a strike 820 ms after the latest attack warning, unless guarding or superseded by another warning. `noCounter` uses both defenses and never attacks.
+
+Deadlines round up to the next frame. The controller reads in-viewport HUD text and warning meter resets, never the internal wind timer or counter flag. Logs verify trusted key and pointer events. Combat entries distinguish actual swing and dodge commitments, contacts, damage and attacker identity. Times are sampled at frame boundaries. Visibility checks cover DOM style and bounds, not pixel occlusion, human recognition or hardware latency. Keyboard W walks while a full stick drag can sprint. Compare outcomes separately by device.
+
+Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Only `kill` means the target died. Separate `death`, `other-kill` (practice ends on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
+
 ## Compare like openings
 
 ```sh
