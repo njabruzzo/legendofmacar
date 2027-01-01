@@ -4,6 +4,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {spawnSync}=require('node:child_process');
 const tool=path.join(__dirname,'impact.cjs');
 const raw=fs.readFileSync(0,'utf8');
+// Insert a matched failed contact while retaining the previous earned flag.
+function stale(r,result){
+ const c=r.stamina.contacts,prev=c.at(-2),last=c.at(-1);
+ const ms=Math.floor((prev.ms+last.ms)/(2*r.frameMs))*r.frameMs;
+ const source='target',move='Sweep',taken=result==='hit'?8:0;
+ assert(prev.ms<ms-580&&ms<last.ms-580&&(prev.sweep||prev.slam));
+ c.splice(-1,0,{...prev,ms,move,result});
+ r.combat.push({ms:ms-580,kind:'wind',source,move},
+  {ms,kind:'incoming',source,result,taken},{ms,kind:'resolved',source,move,result});
+ r.combat.sort((a,b)=>a.ms-b.ms);
+ r.end.hp-=taken;
+ assert(r.end.hp>0);
+}
+const parry=(r,kind)=>r.combat.find(e=>e.source==='target'&&e.kind===kind&&e.result==='parry');
+function expireDodge(r){
+ const hit=r.stamina.contacts.find(c=>c.move==='Slam'&&c.result==='dodge');
+ const a=r.stamina.attempts.find(e=>e.action==='dodge'&&e.committed&&e.ms<hit.ms&&hit.ms-e.ms<270);
+ const old=a.ms;
+ a.ms=hit.ms-280;
+ for(const c of r.controls)if(c.cmd==='dodge'&&c.ms===old)c.ms=a.ms;
+ for(const e of r.combat)if(e.kind==='evade'&&e.ms===old)e.ms=a.ms;
+}
 const tests=[
  ['original',()=>{},true],
  ['shuffled',rows=>rows.splice(0,4,rows[3],rows[0],rows[2],rows[1]),true],
@@ -41,6 +63,23 @@ const tests=[
  ['reversed grips',(_,r,g)=>g.points.reverse()],
  ['missing defense',(_,r)=>r.stamina.contacts=[]],
  ['unearned opening',(_,r)=>r.stamina.contacts.at(-2).sweep=r.stamina.contacts.at(-2).slam=false],
+ ['stale credit after hit',(_,r)=>stale(r,'hit')],
+ ['stale credit after miss',(_,r)=>stale(r,'miss')],
+ ['unspent credit',(_,r)=>r.stamina.contacts.at(-1).slam=true],
+ ['both credits guarded',(_,r)=>Object.assign(r.stamina.contacts[0],{sweep:true,slam:true})],
+ ['resolved contradicts parry',(_,r)=>parry(r,'resolved').result='hit'],
+ ['incoming contradicts parry',(_,r)=>Object.assign(parry(r,'incoming'),{result:'hit',taken:8})],
+ ['missing dodge input',(_,r)=>r.controls=r.controls.filter(e=>e.cmd!=='dodge')],
+ ['missing guard input',(_,r)=>r.controls=r.controls.filter(e=>e.cmd!=='guard')],
+ ['missing dodge commitment',(_,r)=>r.stamina.attempts=r.stamina.attempts.filter(e=>e.action!=='dodge')],
+ ['expired dodge',(_,r)=>expireDodge(r)],
+ ['unpaid dodge',(_,r)=>r.stamina.attempts.filter(a=>a.action==='dodge').forEach(a=>a.after=a.before)],
+ ['uncommitted strike',(_,r)=>r.stamina.attempts.find(a=>a.action==='strike').committed=false],
+ ['missing windup',(_,r)=>r.combat=r.combat.filter(e=>e.kind!=='wind')],
+ ['orphaned incoming',(_,r)=>r.combat.push({kind:'incoming',source:'target',ms:1,result:'hit',taken:8})],
+ ['damage through parry',(_,r)=>parry(r,'incoming').taken=4],
+ ['impossible window',(_,r)=>r.stamina.contacts.at(-1).window=999],
+ ['inactive opening',(_,r)=>r.openings.forEach(e=>e.active=false)],
  ['absent opening',(_,r)=>r.openings=[]],
  ['absent attack',(_,r)=>r.controls=[]],
  ['deflection',(_,r)=>r.combat.find(e=>e.kind==='contact').deflected=true],
