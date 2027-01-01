@@ -174,4 +174,29 @@ for(const windPath of [[],stationary.slice(1),stationary.slice(0,2),[stationary[
   assert.throws(()=>analyze({...gapRow,windPath}),/return path/);
   cases++;
 }
+const opening=(ms,active)=>({ms,active});
+const step=(ms,ready,shown)=>({ms,phase:'step',window:1,aim:'target',ready,shown});
+const counterTrace={...trace([],[]),end:{ms:320},openings:[
+  opening(0,false),opening(100,true),opening(120,true),opening(120,true),
+  opening(180,false),opening(300,true)
+],counterPath:[step(100,true,false),step(120,true,true),{phase:'strike',ms:120},
+  step(140,false,true),step(160,false,false),{phase:'due',ms:180},
+  step(300,false,false),step(320,false,false)]};
+assert.deepEqual(analyze(counterTrace).counterWindows,[
+  {startMs:100,endMs:180,steps:4,firstReadyMs:100,firstShownMs:120,firstBothMs:120,
+    both:1,readyOnly:1,shownOnly:1,neither:1},
+  {startMs:300,endMs:null,steps:2,firstReadyMs:null,firstShownMs:null,firstBothMs:null,
+    both:0,readyOnly:0,shownOnly:0,neither:2}
+]);
+assert(!Object.hasOwn(analyze(trace([])),'counterWindows'));
+assert.deepEqual(analyze({...trace([]),openings:[opening(0,false)],counterPath:[]}).counterWindows,[]);
+cases+=3;
+const path=counterTrace.counterPath;
+for(const counterPath of [[],path.slice(1),path.slice(0,-1),[path[0],...path],
+  [...path.slice(0,3),...path.slice(4)],[step(80,true,true),...path],
+  ...[{aim:'other'},{window:0},{window:1.6001},{ready:1},{shown:null},{phase:'render'},{ms:110}].map(
+    update=>[{...path[0],...update},...path.slice(1)])]){
+  assert.throws(()=>analyze({...counterTrace,counterPath}),assert.AssertionError);
+  cases++;
+}
 console.log('PASS',cases,'warning return cases');

@@ -129,6 +129,12 @@ Here `offset` is the signed horizontal angle from the player’s facing to the m
 
 Pipe the trace to `node tools/fgf/returns.cjs`. For confirmed returns from the marked opponent, `movement` measures the interval from the first lost frame through the return frame. Compare distances at loss and return with the maximum distance and its first timestamp. `playerTravel` and `attackerTravel` sum each actor’s sampled movement. `maxAimError` is the largest absolute attack offset in radians. `clearSight` requires sight throughout that interval.
 
+When `counterPath` is present, the offline report includes `counterWindows`. For each marked opening, compare `firstReadyMs`, `firstShownMs` and `firstBothMs`. These are absolute simulation timestamps. Null means the condition was never observed during that window. A null `endMs` means the window remained active at the final sample. An empty array means no active window was observed.
+
+`both`, `readyOnly`, `shownOnly` and `neither` count simulation steps and sum to `steps`. Only the post-step sample before the controller responds counts. A Strike can change the HUD at the same timestamp. The report ignores `strike` and `due` samples for visibility and rejects gaps or duplicate steps. A visible prompt can be secondary. A readiness mismatch alone cannot identify the reason or measure human reaction time.
+
+To compare approaches, use the compact seed 3130 example with `--defense-ms 100`, `--guard-ms 400` and `--wind-path --approach-ms 260` and pipe it to `node tools/fgf/returns.cjs`. Repeat with approach delays of 280, 300, 320 and 520 ms, then repeat this set with `--defense-ms 400`. Changing this delay affects every approach after Dodge. Check the actual windups and outcomes before comparing times.
+
 With `--warning-angles`, each visible Sweep or Slam entry gains a diagnostic `geometry` snapshot. An unmatched source gives `null`. For a matched source, `offset` is the signed bearing from the player’s facing in radians, positive to the right. `guardable` and `seconds` come from the simulation’s current incoming threat. `stamina` is the player’s balance at that sample. A guardable attack can still call for Dodge if the guard is late or stamina is low. The displayed label may lag the simulation. Samples occur only on warning records, so they cannot establish the angle at impact. The controller never receives these fields. Strip `geometry` and compare against the same run without this option before interpreting the trace.
 
 ### Measure primary warnings that disappear and return

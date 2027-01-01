@@ -74,6 +74,54 @@ function movement(row,{lost,back,move}){
     clearSight:frames.every(p=>p.sight)};
 }
 
+// Only post-step observations describe the prompt before the controller reacts.
+// Opening changes on the same tick may also include the effect of a press.
+function counterReport(row){
+  const {frameMs,openings,counterPath}=row;
+  assert(Number.isSafeInteger(frameMs)&&frameMs>0&&openings[0]?.ms===0&&
+    openings[0].active===false,'missing initial counter state');
+  const windows=[];
+  let active=null;
+  for(const {ms,active:on} of openings){
+    assert(ms%frameMs===0&&typeof on==='boolean','invalid opening state');
+    if(on===!!active)continue;
+    if(on){
+      active={startMs:ms,endMs:null,steps:0,firstReadyMs:null,firstShownMs:null,
+        firstBothMs:null,both:0,readyOnly:0,shownOnly:0,neither:0};
+      windows.push(active);
+    }else{
+      active.endMs=ms;
+      active=null;
+    }
+  }
+  const steps=counterPath.filter(p=>{
+    assert(['step','strike','due'].includes(p.phase),'unknown counter phase');
+    return p.phase==='step';
+  });
+  let i=0;
+  for(const w of windows){
+    const stop=w.endMs??(row.end.ms+frameMs);
+    assert(w.startMs<stop,'empty counter window');
+    for(let ms=w.startMs;ms<stop;ms+=frameMs){
+      const p=steps[i++];
+      assert(p?.ms===ms&&Number.isFinite(p.window)&&p.window>0&&p.window<=1.6&&
+        typeof p.ready==='boolean'&&typeof p.shown==='boolean'&&
+        (!p.ready||p.aim==='target'),'missing or invalid counter step');
+      w.steps++;
+      if(p.ready)w.firstReadyMs??=ms;
+      if(p.shown)w.firstShownMs??=ms;
+      if(p.ready&&p.shown){
+        w.firstBothMs??=ms;
+        w.both++;
+      }else if(p.ready)w.readyOnly++;
+      else if(p.shown)w.shownOnly++;
+      else w.neither++;
+    }
+  }
+  assert(i===steps.length,'extra counter step');
+  return windows;
+}
+
 function analyze(row){
   assert.equal(row.policy,'full');
   assert(['solo','room'].includes(row.fixture));
@@ -180,6 +228,11 @@ function analyze(row){
     for(const {source,move,ms} of pending.values())
       swings.push({source,move,wind:ms,contact:null,result:null,attempts:0});
     report.dodges=dodgeReport(row,swings);
+  }
+  if(Object.hasOwn(row,'counterPath')){
+    ordered(row.openings);
+    ordered(row.counterPath);
+    report.counterWindows=counterReport(row);
   }
   return report;
 }
