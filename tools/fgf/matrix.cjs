@@ -1,6 +1,7 @@
 // Validate a complete visible.cjs trial matrix from JSONL without loading the game.
 'use strict';
 const assert=require('node:assert/strict');
+const {isDeepStrictEqual}=require('node:util');
 const policies=['full','held','tap','noBlock','noDodge','noCounter','skipBlock','skipDodge'];
 const fixtures=['solo','room'], inputs=['keyboard','touch'];
 
@@ -182,10 +183,20 @@ function commitmentReport(combat){
   return {firstWindMs,moves,windMs,gapsMs,repeats,pending:start!==null};
 }
 
+// Compare logical inputs independently of DOM event types, serials and layout.
+// A matching result does not imply that the intervening actions matched.
+function firstDifference(keyboard,touch){
+  for(let i=0;i<Math.max(keyboard.length,touch.length);i++){
+    if(!isDeepStrictEqual(keyboard[i],touch[i]))
+      return {index:i,keyboard:keyboard[i]??null,touch:touch[i]??null};
+  }
+  return null;
+}
+
 function matrix(seeds){
   assert(seeds.length&&seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'supply distinct unsigned seeds');
-  const missing=new Set(),summary=[];
+  const missing=new Set(),summary=[],pairs=new Map();
   for(const seed of seeds)for(const fixture of fixtures)for(const input of inputs)
     for(const policy of policies)missing.add([seed,fixture,input,policy].join('/'));
   let settings;
@@ -196,11 +207,14 @@ function matrix(seeds){
       policies.includes(policy)&&missing.has(key),'duplicate or unexpected trial '+key);
     assert(typeof sha256==='string'&&/^[a-f0-9]{64}$/.test(sha256)&&[10,20,50].includes(frameMs),'invalid build or step');
     for(const option of ['setup','guardMs','defenseMs','approachMs','clearStopMs','retryCounter',
-      'dodgeHint','slamHandoff','secondaryTrace','warnings','extra','viewport','followTarget','sprint'])
+      'dodgeHint','slamHandoff','secondaryTrace','warnings','extra','viewport','followTarget'])
       assert(!Object.hasOwn(row,option),'expected standard controls and viewport, found '+option);
-    const config={sha256,frameMs,defenseTrace:!!(row.stamina&&row.resolutions),grips:Object.hasOwn(row,'grips'),reduced:row.reduced===undefined?false:row.reduced};
+    const {sprint=false,reduced=false}=row;
+    assert.equal(typeof sprint,'boolean','invalid sprint flag');
+    const config={sha256,frameMs,sprint,reduced,defenseTrace:!!(row.stamina&&row.resolutions),
+      grips:Object.hasOwn(row,'grips')};
     assert.equal(typeof config.reduced,'boolean');
-    if(settings)assert.deepEqual(config,settings,'mixed build, step or motion');
+    if(settings)assert.deepEqual(config,settings,'mixed build, step, movement, motion or telemetry');
     const {ms,hp,foeHp,kills}=end;
     assert(Number.isInteger(ms)&&ms>0&&ms<=30000&&ms%frameMs===0&&
       Number.isFinite(hp)&&Number.isFinite(foeHp)&&Number.isInteger(kills)&&kills>=0,'invalid end state');
@@ -235,6 +249,10 @@ function matrix(seeds){
     const defense=defenseReport(row);
     settings??=config;
     missing.delete(key);
+    const pairKey=[seed,fixture,policy].join('/');
+    if(!pairs.has(pairKey))pairs.set(pairKey,{});
+    pairs.get(pairKey)[input]={controls:row.controls.map(({ms,cmd,on})=>({ms,cmd,on})),
+      forward:presses.forward>0,combat,end,outcome};
     summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip,defense,commitments});
   }
   function finish(){
@@ -255,7 +273,17 @@ function matrix(seeds){
       }
       openers.push({seed,fixture,absent,moves:[...moves].sort(),timesMs:[...times].sort((a,b)=>a-b)});
     }
-    return {...settings,seeds,totals,openers,trials:summary};
+    const comparisons=[];
+    for(const seed of seeds)for(const fixture of fixtures)for(const policy of policies){
+      const {keyboard,touch}=pairs.get([seed,fixture,policy].join('/'));
+      comparisons.push({seed,fixture,policy,
+        forward:{keyboard:keyboard.forward,touch:touch.forward},
+        firstControl:firstDifference(keyboard.controls,touch.controls),
+        firstCombat:firstDifference(keyboard.combat,touch.combat),
+        sameOutcome:keyboard.outcome===touch.outcome,
+        sameEnd:isDeepStrictEqual(keyboard.end,touch.end)});
+    }
+    return {...settings,seeds,totals,openers,comparisons,trials:summary};
   }
   return {add,finish};
 }

@@ -327,7 +327,7 @@ Both pairs use the same generic meter cue and 400 ms response delay. A brief war
 
 ## Check matched strategies
 
-Use the default controls, viewport and approach for this comparison. Supply the expected seeds explicitly so a missing batch fails validation. Each seed contributes 32 trials across solo and room, keyboard and emulated touch, and eight policies.
+Use the default viewport and approach for this comparison. Supply the expected seeds explicitly so a missing batch fails validation. Each seed contributes 32 trials across solo and room, keyboard and emulated touch, and eight policies.
 
 ```sh
 (
@@ -343,6 +343,10 @@ node tools/fgf/matrix-check.cjs
 ```
 
 The report checks the build digest, motion preference, time step, complete trial set, input pairing, held and 200 ms tap cadence, forbidden controls and terminal state. It counts marked kills, other kills, deaths and living 30 s timeouts separately. Each trial distinguishes presses from committed swings and evades. A counter swing can miss. Inspect the original combat and contact traces to confirm damage or an earned opening. An omitted action is informative only if the fight offered that opportunity. Keep the fallback strikes in `noBlock` and `noDodge` separate from the counter-only `skipBlock` and `skipDodge` trials. A valid report imposes no win-rate threshold.
+
+To match the forward sprint request, repeat the entire batch with `--sprint` on every visible.cjs command, saving the traces and report under separate names. The default keyboard approach uses W, while the full touch drag requests sprint. The flag adds Shift on keyboard and leaves the touch drag unchanged. The matrix rejects mixed settings, including trials with no forward movement.
+
+Each entry in `comparisons` pairs keyboard and emulated touch by seed, fixture and policy. Check `forward` to see which devices actually pressed forward. `firstControl` and `firstCombat` give the first differing event on each timeline and its zero-based index. A null comparison means the timelines matched. A null device event means that trace ended first. Control comparisons use time, command and press or release, ignoring serial numbers and device-specific events. `sameOutcome` compares the result category and `sameEnd` compares the complete end snapshot, including timing, HP and stamina. Differences are observations, not validation failures.
 
 Read `openers` by seed and fixture. It lists distinct first moves and first windup times across the eight policies and two inputs. `absent` counts trials without a marked windup. Check the individual trials when values differ. Repeating the same seed does not supply independent samples of the opener distribution.
 

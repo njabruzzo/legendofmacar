@@ -11,7 +11,7 @@ function trial(policy,fixture='solo',input='keyboard'){
     outcome:'death',end:{ms:400,hp:0,foeHp:12,kills:0}};
 }
 
-const report=matrix([0]);
+const report=matrix([0]),rows=[];
 for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
   for(const policy of ['full','held','tap','noBlock','noDodge','noCounter','skipBlock','skipDodge']){
     const row=trial(policy,fixture,input);
@@ -27,9 +27,51 @@ for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
     }
     if(fixture==='solo')row.combat.unshift({ms:0,kind:'wind',source:'target',
       move:input==='keyboard'?'Sweep':'Slam'});
+    rows.push(row);
     report.add(row);
   }
-const {totals,trials,openers}=report.finish();
+const {totals,trials,openers,comparisons,sprint}=report.finish();
+assert.equal(sprint,false);
+assert.equal(comparisons.length,16);
+assert.equal(comparisons[0].firstCombat.keyboard.move,'Sweep');
+assert.equal(comparisons[0].firstCombat.touch.move,'Slam');
+assert.equal(comparisons[0].firstControl,null);
+assert.equal(comparisons[0].sameEnd,true);
+
+const matched=matrix([0,1]);
+for(const seed of [1,0])for(const original of rows.slice().reverse()){
+  const row=structuredClone(original);
+  if(seed===1&&row.policy==='full'&&row.fixture==='room'){
+    const touch=row.input==='touch';
+    row.controls=[{ms:100,on:true,cmd:'forward',serial:touch?5:4},
+      {ms:touch?220:200,on:false,cmd:'forward'}];
+    if(touch)row.end.hp--;
+  }
+  if(seed===0&&row.fixture==='room'&&row.policy==='skipBlock'&&row.input==='touch')
+    row.controls=[true,false].map(on=>({ms:100,cmd:'dodge',on}));
+  matched.add({...row,seed,sprint:true});
+}
+const running=matched.finish();
+assert.equal(running.sprint,true);
+assert.equal(running.comparisons.length,32);
+const shifted=running.comparisons.find(c=>c.seed===1&&c.fixture==='room'&&c.policy==='full');
+assert.deepEqual(shifted.forward,{keyboard:true,touch:true});
+assert.equal(shifted.firstControl.index,1);
+assert.equal(shifted.firstControl.keyboard.ms,200);
+assert.equal(shifted.firstControl.touch.ms,220);
+assert.equal(shifted.firstCombat,null);
+assert.equal(shifted.sameOutcome,true);
+assert.equal(shifted.sameEnd,false);
+const extra=running.comparisons.find(c=>c.seed===0&&c.fixture==='room'&&c.policy==='skipBlock');
+assert.equal(extra.firstControl.keyboard,null);
+assert.equal(extra.firstControl.touch.cmd,'dodge');
+for(const flag of [null,0,1,'true','false'])
+  assert.throws(()=>matrix([0]).add({...trial('held'),sprint:flag}),/invalid sprint/);
+const uniform=matrix([0,1]);
+uniform.add({...trial('held'),sprint:true});
+assert.throws(()=>uniform.add({...trial('held'),seed:1}),/mixed/);
+assert.throws(()=>uniform.add({...trial('held'),seed:1,sprint:false}),/mixed/);
+uniform.add({...trial('held'),seed:1,sprint:true});
 assert.deepEqual(openers,[
   {seed:0,fixture:'solo',absent:0,moves:['Slam','Sweep'],timesMs:[0]},
   {seed:0,fixture:'room',absent:16,moves:[],timesMs:[]}
