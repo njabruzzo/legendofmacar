@@ -1,6 +1,6 @@
-Returning patrols · codex/resume-supply-route
+Returning patrols · codex/restore-hall-crossing
 
-ReturnSupplies checks JSON reloads mid-detour on floors V and VII. The 60 Hz sweep of 25 starts at 96 save frames found four stuck returns before and zero after. All 25 returned with moving peers at 60 Hz. Floor II doorway turns now keep their target during small sidesteps. Independent stationary-peer checks returned all 5356 starts within 22 seconds per rate at 30, 60 and 144 Hz. Next check moving escorts on floor IV shaman 12 to 1 at (-3.85,-3.95) and recovery during a second pursuit.
+ReturnSupplies checks stale crossing flags outside the home room and valid arrivals inside it. In 90 deliberately stale saves, 71 missed the 30-second deadline before and none after. Independent QA saw all 42 reloads return within 21.27 seconds. All 78 eligible re-alerted patrols returned after losing sight and reloading. Entrance scout checks found six hidden catch-ups and zero visible jumps in 3447 trajectories. Next check guide recovery on a save made just after combat.
 
 Pursuit animation · codex/reverse-pursuit-gait
 
