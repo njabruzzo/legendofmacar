@@ -277,6 +277,16 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const chase=restore(null);
+    chase.mobs=[];
+    chase.spawn(0,['wolf'],false);
+    const wolf=chase.mobs[0];
+    Object.assign(wolf,{x:chase.p.x,y:chase.p.y-4,yaw:0,mode:'chase',cd:2,hits:1,turnToChase:false,travelled:0});
+    chase.s.combat={round:1};
+    chase.enemyStep(wolf,1/60);
+    const reverse={...wolf,travelled:-wolf.travelled,backstepDistance:0};
+    const phase=m=>MacarCreatures.animation(m,0,false)[1];
+    if(!(wolf.moveForward<0&&phase(wolf)===phase(reverse)))throw Error('Wolf ran forward while backing up');
     const turning=restore(null);
     turning.spawn(0,['orc'],false);
     const walker=turning.floor.foes[0][0];
@@ -367,6 +377,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');
   console.log('PASS '+vp+' committed sweep survives reload');
