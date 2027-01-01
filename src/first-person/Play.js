@@ -135,12 +135,23 @@
   }
   function selectRetry(state,fromCheckpoint=false,safe=null){
     if(!needsRetry(g.s)){rememberSafe(g.s);return;}
+    // Camp only advances time. A later day cannot be this fight's past.
+    // A missing or damaged day provides no evidence about chronology.
+    const day=typeof state.days==='string'&&/^\d+$/.test(state.days.trim())?Number(state.days):state.days;
+    const knownDay=Number.isSafeInteger(day)&&day>0;
+    const fromFuture=candidate=>knownDay&&candidate.s.days>day;
+    function acceptRetry(candidate,kind){
+      // Preserve the last known day so a second reload cannot mistake the
+      // default day one for evidence against this same retry.
+      if(!knownDay)g.s.days=candidate.s.days;
+      rememberSafe(candidate.s.combat?candidate.combatSnapshot():candidate.s,kind);
+    }
     const retry=state?._retry,kind=retry?.kind;
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
-    if(target&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
+    if(target&&!fromFuture(target)&&!target.s.dead&&!target.s.won&&target.s.party[0].hp>0&&
       (kind==='checkpoint'||!needsRetry(target.s))){
       // Loading consumes saved windups while rebuilding the live formation.
-      rememberSafe(target.s.combat?target.combatSnapshot():target.s,kind);return;
+      acceptRetry(target,kind);return;
     }
     const legacyPrimary=!fromCheckpoint&&!Object.hasOwn(state,'_retry');
     if(legacyPrimary&&unread.has(saveId+'.safe')){
@@ -150,11 +161,13 @@
     }
     // Only legacy primary saves without embedded retry history use the separate safe slot.
     const backup=legacyPrimary?loadState(safe):null;
-    if(backup&&!needsRetry(backup.s)&&!backup.s.won)rememberSafe(backup.s);
+    if(backup&&!fromFuture(backup)&&!needsRetry(backup.s)&&!backup.s.won)acceptRetry(backup,'beforeFight');
     // A living fight or lingering poison can be retried from this exact
     // save, including its remaining danger, without inventing a safe past.
     else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
+    if(target&&fromFuture(target))return 'primary';
+    if(backup&&fromFuture(backup))return 'safe';
   }
   // Only try this after every intact save has failed. Decode a fresh copy
   // so recovery can archive the original and preserve embedded retry history.
@@ -199,6 +212,16 @@
       if(x===g.area.x&&y===g.area.y+2.45&&yaw===0&&pitch===0)g.rearEntrance=true;
     }
     if(g.rearEntrance)g.openingView=g.behindMacar;
+  }
+  function preserveRetrySource(key,bytes){
+    try{
+      const archive=key+'.recovery';
+      const previous=localStorage.getItem(archive);
+      if(previous===bytes)return true;
+      if(previous!==null)return false;
+      localStorage.setItem(archive,bytes);
+      return true;
+    }catch(e){storageOK=false;return false;}
   }
   function resume(onLoad){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
@@ -249,7 +272,14 @@
     }
     g=restored||startExpedition();
     onLoad?.(restored?selected:null);
-    selectRetry(selected,fromCheckpoint,safe);
+    const rejectedRetry=selectRetry(selected,fromCheckpoint,safe);
+    if(rejectedRetry&&selected===saved){
+      const archived=rejectedRetry==='safe'?preserveRetrySource(saveId+'.safe',safeRaw):
+        preserveRetrySource(saveId,raw);
+      if(!archived)preserveSave=true;
+      message=archived?'A later day cannot be used for Retry. Original save retained.':
+        'Later retry data kept. Autosave paused. Save a checkpoint.';
+    }
     if(pausedRead){storageOK=false;return readWarning;}
     return message;
   }
