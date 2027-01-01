@@ -58,9 +58,13 @@ assert(priority||sidestep||playback||again||retry||filter==='all'||policies.incl
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
 assert(!values.rolls||values.contacts||values.grips,'Roll reports require --contacts or --grips');
+const traceAlternate=alternates.includes(filter)&&!!values.warnings;
 const alignedWarnings=filter==='aligned'&&!!values.warnings;
 assert(!values.warnings||filter==='full'||(alignedWarnings&&values.meter&&
-  !values['slam-handoff']&&!values['wind-path']&&!values['warning-angles']),'Expected full or aligned --meter for warning reports');
+  !values['slam-handoff']&&!values['wind-path']&&!values['warning-angles'])||
+  (traceAlternate&&values.meter&&values['wind-path']&&!values.secondary&&
+    !values['slam-handoff']&&!values['warning-angles']),
+  'Expected full, aligned --meter or passive alternation with --meter --wind-path');
 const windPath=!!values['wind-path'];
 assert(!windPath||values.warnings,'Wind path requires --warnings');
 const warningAngles=!!values['warning-angles'];
@@ -476,7 +480,7 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
         ...(reportMeter?{attackSerial,meter,previousMeter:progress}:{})});
     }
     if(warnings){
-      recordWarning(text,alignedWarnings?text.match(/\b(Sweep|Slam)\b/)?.[1]:attack);
+      recordWarning(text,alignedWarnings||maskAttack?text.match(/\b(Sweep|Slam)\b/)?.[1]:attack);
       const hint=visible('#hint');
       if(hintTrace.at(-1)?.text!==hint)hintTrace.push({ms,text:hint});
     }
@@ -605,7 +609,11 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
       if(windPath&&target.wind>0){
         const dx=g.p.x-target.x,dy=g.p.y-target.y;
         const delta=Math.atan2(dx,-dy)-target.aim;
-        path.push({ms,warningIndex:next.warningIndex,move:target.attack,seconds:target.wind,
+        // Observe both displayed labels after movement. These fields never
+        // enter the policy, including when attack names are masked.
+        const labels=maskAttack?{shield:g.timers.shield,primary:visible('#focus .warn'),
+          secondary:visible('#focus > .warn.chapel-secondary')}:{};
+        path.push({ms,...labels,warningIndex:next.warningIndex,move:target.attack,seconds:target.wind,
           player:[g.p.x,g.p.y],attacker:[target.x,target.y],distance:Math.hypot(dx,dy),
           aim:target.aim,offset:Math.atan2(Math.sin(delta),Math.cos(delta)),
           sight:g.world.clear(target,g.p),evade:g.timers.evade});

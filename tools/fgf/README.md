@@ -105,7 +105,7 @@ The separate `blows` list records actual player attack calls during that commitm
 
 With `--warnings`, each `dodgeDecisions` entry identifies the primary warning at the decision to press Dodge. Read `warnings[warningIndex].text` and use the decision's `ms`, `serial` and `attackSerial`. The index is zero-based. A subsequent warning change can share the same timestamp, including a change caused by the input itself. Compare attempts with `combat` to check acceptance. The separate `hints` timeline records changes in visible bottom hint text, including an empty string when absent or outside the viewport. Hints never drive controls. DOM bounds alone cannot establish occlusion or human readability.
 
-For a separate timeline of the primary warning, run `node tools/fgf/visible.cjs BUNDLE full 20 --seed 101 --contacts --follow-target --defense-ms 300 --warnings`. Use `full` here or `aligned --meter` in the paired comparison below. Compare seeds 101 and 404 at 10, 20 and 50 ms per step. Keep the same response delay across the comparison.
+For a separate timeline of the primary warning, run `node tools/fgf/visible.cjs BUNDLE full 20 --seed 101 --contacts --follow-target --defense-ms 300 --warnings`. Use `full` here, `aligned --meter` for the paired comparison, or a meter-only policy with `--meter --wind-path` for the Sweep audit. Compare seeds 101 and 404 at 10, 20 and 50 ms per step. Keep the same response delay across the comparison.
 
 The optional `warnings` array starts at the first sample and records changes in visible primary text, diagnostic source or controller attack serial. Each record lasts until the next record or `end.ms`. For equal timestamps use the last record at that time. A press may hide a warning before impact, so distinguish time visible from time until resolution. The secondary Counter banner remains in `cues`. A change in advice alone does not restart a defense.
 
@@ -306,6 +306,42 @@ Run `node tools/fgf/visible.cjs /tmp/chapel.html again 20 --seed 876` with the s
 Each trial uses the same control for Begin duel and Fight again. Mouse, Enter and Space use keyboard combat. Touch uses emulated touch throughout. The visible-cue controller must defend a Sweep, dodge a Slam in either order, commit a counter, win, reload the same tab using the focused victory button, and repeat the win with identical controls, cues and combat results. A loss or timeout fails the prerequisite and prints the available rounds. Each success emits one JSON line with the activation method, trusted dialog clicks, sentinel count and two full traces.
 
 Both dialogs must release pointer lock and have a focused button that passes a center hit test. The simulation must stay paused behind the victory dialog. The check also compares six campaign storage entries in a disposable offline context and watches localStorage method calls. This does not exercise real saves, physical devices or human willingness to replay.
+
+### Check for missing Sweep warnings during Dodge
+
+Run the same meter-only policy twice on the same standalone. The first
+recording is the control. The second samples both visible warning labels
+and marked attack geometry after each simulation step, before new input.
+The controller still sees generic attack onsets. Both `alternateDodge`
+and `alternateBlock` support this diagnostic with `--warnings --wind-path --meter`. It cannot be combined with `--secondary`.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 17955 17956 17957 17951
+do
+  for flags in '' '--warnings --wind-path'
+  do
+    node tools/fgf/visible.cjs "$BUNDLE" alternateDodge 20 --seed "$seed" \
+      --sprint --meter --follow-target --contacts --rolls --stamina $flags >> "$log"
+  done
+done
+node tools/fgf/sweep.cjs < "$log"
+node tools/fgf/sweep-check.cjs
+```
+
+The audit compares all shared fields, including controls, meter cues and
+outcomes. It reports each damaging marked Sweep under `hits`. Only count
+frames with line of sight, distance below 2.72, absolute offset below
+1.05 radians, no shield and a roll lasting beyond the remaining windup.
+`frames.blank` counts eligible samples with both labels empty.
+`blankFrames` counts only the consecutive blank samples ending one
+step before impact. The report retains the final sample. No geometry
+is sampled at impact. `markedPrimary` requires a primary Sweep with a
+matching marked source in the observation. `unconfirmedSweep` includes
+flanker and unknown primary Sweep labels. `secondarySweep` requires the
+Chapel prefix. A nonblank display alone cannot establish attribution.
+A clear escape or a protected Slam is excluded from these Sweep totals.
 
 ### Compare primary and secondary warning timing
 
