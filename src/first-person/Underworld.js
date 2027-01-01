@@ -879,7 +879,7 @@
             m.x=m.sx;m.y=m.sy;
           }
           // Restore the whole stride before validating direction and distance together.
-          for(const field of ['phase','travelled','backstepDistance','moveForward','moveSide','yaw']){
+          for(const field of ['phase','travelled','moveForward','moveSide','yaw']){
             if(typeof m[field]==='string')m[field]=savedDecimal(m[field]);
           }
           // The patrol path and animation share the phase assigned at spawn.

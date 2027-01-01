@@ -45,8 +45,8 @@ for(const side of [-1,1])for(const forward of [-.8,.8]){
     const game=new Expedition(book,null,()=>.5);
     game.spawn(0,['orc'],false);
     const [orc]=game.floor.foes[0];
-    const stride={moveSide:side*.6,moveForward:forward,travelled:2.25,phase:.4,backstepDistance:1.5};
-    Object.assign(orc,{walking:true},stride);
+    const stride={moveSide:side*.6,moveForward:forward,travelled:2.25,phase:.4};
+    Object.assign(orc,{walking:true,backstepDistance:1.5},stride);
     const load=()=>new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5).floor.foes[0][0];
     const pose=m=>globalThis.MacarFigures.draw(m,0,0,false,0)[0].data.slice();
     const expected=pose(load());
