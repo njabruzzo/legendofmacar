@@ -1085,6 +1085,19 @@
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach,crowdFoe;
+  const contenders=[];
+  function pursuerOvertookTarget(){
+    if(contenders.length<2||!contenders.includes(crowdFoe))return false;
+    let score,earlier=true;
+    for(const foe of contenders){
+      if(foe===crowdFoe){earlier=false;continue;}
+      if(!crowdFoe.walking&&!foe.walking)continue;
+      score??=g.aimScore(crowdFoe,16,.28,false);
+      const next=g.aimScore(foe,16,.28,false);
+      if(Number.isFinite(next)&&(next<score||earlier&&next===score)&&g.world.clear(g.p,foe))return true;
+    }
+    return false;
+  }
   let checkedX,checkedY,checkedYaw,checkedPitch;
   function rememberAim(p){
     checkedX=p.x;checkedY=p.y;checkedYaw=p.yaw;checkedPitch=p.pitch;
@@ -1092,9 +1105,10 @@
   function crowdTargetChanged(){
     if(!crowdFoe||g.locked||!g.s.combat||g.mobs.length<2)return false;
     const p=g.p;
-    if(p.x===checkedX&&p.y===checkedY&&p.yaw===checkedYaw&&p.pitch===checkedPitch)return false;
+    if(p.x===checkedX&&p.y===checkedY&&p.yaw===checkedYaw&&p.pitch===checkedPitch&&
+        !pursuerOvertookTarget())return false;
     rememberAim(p);
-    const next=g.encounterTarget();
+    const next=g.encounterTarget(contenders);
     if(next===crowdFoe)return false;
     crowdFoe=next??null;
     return true;
@@ -1111,7 +1125,7 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     if(shieldNotice&&!shownShield)notify('');
-    const e=selected!==undefined?selected:g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    const e=selected!==undefined?selected:g.encounterTarget?g.encounterTarget(contenders):g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     const distance=e?dist(p,e):0;
     unlockedFoe=b&&!g.locked?e:null;
     crowdFoe=g.encounterTarget?unlockedFoe:null;

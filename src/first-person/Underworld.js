@@ -1198,11 +1198,12 @@
       this.s.dir=cardinalIndex(this.p.yaw);
     }
     // Match the encounter panel before widening acquisition for a key press.
-    encounterTarget(){
+    encounterTarget(contenders){
+      if(contenders)contenders.length=0;
       if(this.locked?.hp>0)return this.locked;
       // Preserve the named target in a crowd. Show a wider rune target
       // only when neither the central cone nor close aim found a foe.
-      return this.aim(16,.28)||this.aim(3,.36,true)||(this.s.combat?this.runeTarget():null);
+      return this.aim(16,.28,false,contenders)||this.aim(3,.36,true)||(this.s.combat?this.runeTarget():null);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}
@@ -1260,17 +1261,20 @@
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return Number.isFinite(this.aimOffset(m,side,d,.35));
     }
-    aim(range,arc=.35,acquiring=false){
+    aimScore(m,range,arc,acquiring){
+      if(m.hp<=0)return Infinity;
+      const p=this.p,d=dist(p,m);
+      if(d>range)return Infinity;
+      const side=Math.abs(angle(bearing(p,m)-p.yaw));
+      return d*.045+side+this.aimOffset(m,side,d,arc,acquiring);
+    }
+    aim(range,arc=.35,acquiring=false,contenders){
       const p=this.p;
       let best=null,score=Infinity;
       for(const m of this.mobs){
-        if(m.hp<=0)continue;
-        const d=dist(p,m);
-        if(d>range)continue;
-        const side=Math.abs(angle(bearing(p,m)-p.yaw));
-        const vertical=this.aimOffset(m,side,d,arc,acquiring);
-        if(!Number.isFinite(vertical))continue;
-        const value=d*.045+side+vertical;
+        const value=this.aimScore(m,range,arc,acquiring);
+        if(!Number.isFinite(value))continue;
+        if(contenders)contenders.push(m);
         // Only a tracked foe can displace a better visible candidate.
         if(m!==this.locked&&value>=score)continue;
         if(this.world.clear(p,m)){

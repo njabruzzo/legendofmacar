@@ -1,3 +1,7 @@
+Pursuit targeting · codex/pursuit-target-refresh
+
+PursuitTarget covers an overtaking wolf on both sides at 30, 60 and 144 Hz. Four stale labels before the fix, all six chases pass locally. Next check enemies newly entering the aim cone between HUD refreshes. Preserve idle and solo scan counts.
+
 Boss exit recovery · codex/boss-name-recovery
 
 Reload a damaged boss battle. The stairs must wait for the identified boss, even when a surviving escort was incorrectly marked as the boss or a separate patrol inherits that flag. Check a second reload after victory for stable XP. BlankBoss covers floors II–X. Existing travel and the final ritual should remain accessible.
