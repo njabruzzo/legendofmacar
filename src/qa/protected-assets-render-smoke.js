@@ -272,6 +272,36 @@ async function checkDismissedChoice(page,selector){
   });
 }
 
+async function checkRubyRecovery(p,vp){
+  await p.evaluate(async()=>{
+    const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
+    const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
+    const game=restore(null);
+    const door=game.rooms.find(r=>r.action==='door');
+    game.s.ix=door.ix;
+    game.s.look=null;
+    game.use();
+    for(const foe of game.floor.foes[door.ix]){
+      foe.key='';
+      foe.name='  '+foe.name+'  ';
+      foe.hp=1;
+    }
+    const battle=restore(game.s);
+    if(battle.active(door)!=='door')throw Error('Ruby battle skipped on reload');
+    for(const foe of battle.floor.foes[door.ix])foe.hp=0;
+    battle.cleanup();
+    const cleared=restore(battle.s);
+    cleared.cleanup();
+    if(cleared.active(door)!=='lever'||cleared.s.xp!==battle.s.xp)
+      throw Error('Ruby victory lost or repeated on reload');
+    cleared.s.ix=door.ix;
+    cleared.s.look=null;
+    cleared.use();
+    if(!restore(cleared.s).floor.lever)throw Error('Lift did not stay open');
+  });
+  console.log('PASS '+vp+' ruby guardian victory survives reload');
+}
+
 async function checkCompany(p,vp){
   const save=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -4802,6 +4832,7 @@ async function runExpedition(base,vp,browser){
     await checkTouchCombatOwnership(p,vp);
     await checkSpellCue(p,vp);
     await checkSupplyNiche(p,vp);
+    await checkRubyRecovery(p,vp);
     await checkCompany(p,vp);
     await checkCrowdAim(p,vp);
     await checkEyeAim(p,vp);

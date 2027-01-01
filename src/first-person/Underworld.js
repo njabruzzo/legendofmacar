@@ -768,7 +768,10 @@
           // Require matching saved identity and never replace a different key.
           if(r.action==='door'&&m.guard===true&&(m.key==null||typeof m.key==='string'&&!m.key.trim())){
             const guardian=this.monster(this.data.rubyGuardian.key);
-            if(m.name===guardian.name&&m.art===guardian.art)m.key=guardian.key;
+            if(typeof m.name==='string'&&m.name.trim()===guardian.name&&m.art===guardian.art){
+              m.name=guardian.name;
+              m.key=guardian.key;
+            }
           }
           // The encounter owns its pursuers even after they cross a doorway.
           // Restore the redundant room index before alert and kill attribution.
