@@ -5,6 +5,14 @@ const {fresh}=require('./Underworld.test');
 const {angle,dist}=require('./Underworld');
 
 for(const [floor,key,home,from,dx,dy] of [
+  [1,'koboldChief',15,10,4,-4],
+  [3,'spider',9,10,4,-4],
+  [5,'drow',7,2,4,-4],
+  [2,'goblinBoss',11,6,-3.6,-3.6],
+  [3,'spiderHuge',8,12,4,-4],
+  [3,'spider',8,12,4,-4],
+  [5,'drow',5,2,4,-4],
+  [7,'stoneLord',3,8,4,-4],
   [2,'goblin',13,9,-3,-3],
   [2,'goblin',13,9,-3.1,-3.1],
   [2,'goblin',13,9,-4,-4],

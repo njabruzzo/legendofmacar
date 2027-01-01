@@ -629,19 +629,27 @@
   }
   // Navigation hints belong to this room instance, never to a save.
   const returnDetours=new WeakMap();
-  function cornerDetour(world,m,room,home){
-    const axis=room.x===home.x?'y':'x',side=axis==='x'?'y':'x';
-    const exit=Math.sign(home[axis]-room[axis]);
+  function cornerDetour(world,m,room,axis,exit){
+    const side=axis==='x'?'y':'x';
     const radius=.35;
     for(const prop of room.props){
-      // Only route around stacks that leave less than a body width at the exit wall.
+      // Only route around stacks that leave less than a body width at the wall.
       if(!prop.r||(prop[axis]-room[axis])*exit+prop.r+2*radius<room.size)continue;
       if((prop[side]-room[side])*(m[side]-prop[side])<=0)continue;
       if(world.clear(m,room,radius))return {room};
-      // Step parallel to the wall first if the direct diagonal clips the stack.
+      // Step away from the wall first if the direct diagonal clips the stack.
       const via={x:m.x,y:m.y};
-      via[axis]=prop[axis]-exit*(prop.r+radius+.15);
-      if(dist(via,m)>.12&&world.clear(m,via,radius)&&world.clear(via,room,radius))return {room,via};
+      const inside=prop[axis]-exit*(prop.r+radius+.15);
+      const clearRoute=()=>dist(m,via)>.12&&world.clear(m,via,radius)&&world.clear(via,room,radius);
+      via[axis]=inside;
+      if(clearRoute())return {room,via};
+      // An adjacent stack can block the short diagonal. Try the room midline.
+      via[axis]=room[axis];
+      if(clearRoute())return {room,via};
+      // A patrol tucked behind a barrel may need to step out toward the side wall.
+      via[axis]=inside;
+      via[side]=room[side]+Math.sign(m[side]-room[side])*(room.size-radius-.04);
+      if(clearRoute())return {room,via};
     }
   }
   function returnWaypoint(world,m,home){
@@ -657,7 +665,11 @@
       // Once stalled, leave the edge before aiming through the doorway again.
       let detour=returnDetours.get(m);
       if(detour?.room!==room&&lateral>gap+.35&&along>=lateral){
-        detour=cornerDetour(world,m,room,home);
+        const axis=room.x===home.x?'y':'x',side=axis==='x'?'y':'x';
+        detour=cornerDetour(world,m,room,axis,Math.sign(home[axis]-room[axis]));
+        // The same narrow pocket can face the adjoining wall.
+        if(!detour&&along-lateral<.35)
+          detour=cornerDetour(world,m,room,side,Math.sign(m[side]-room[side]));
         if(detour)returnDetours.set(m,detour);
       }
       if(detour?.room===room){

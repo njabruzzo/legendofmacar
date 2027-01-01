@@ -1,6 +1,6 @@
-Returning patrols · codex/avoid-supply-pockets
+Returning patrols · codex/side-wall-routes
 
-ReturnSupplies covers eight starts at 30, 60 and 144 Hz. A blocked diagonal can require a waypoint before approaching the center. The 50 Hz grid still found 13 stalls, down from 37. Next check floor III room 12 to 8 at offset (4,-4) and floor II room 6 to 11 at (-3.6,-3.6). Avoid changing all diagonal approaches.
+ReturnSupplies covers 16 starting positions at three frame rates. The earlier 13-stall count reused actors. The 50 Hz sweep with fresh actors dropped from 15 stalls to 4. Always isolate actors to avoid carrying detour state across trials. Next inspect floor I room 10 to 15 at (4,-3) and floor IV room 1 to 5 at (2,4).
 
 Pursuit animation · codex/reverse-pursuit-gait
 
