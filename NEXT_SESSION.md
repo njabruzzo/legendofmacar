@@ -1,3 +1,7 @@
+Movement after volume adjustment · codex/dismissed-slider-controls
+
+After #1558, check Menu → volume slider → Escape → turn. Active sliders keep native arrows and Page keys. Fresh presses resume movement, turning and tilt after dismissal. DismissedSlider failed on #1558 and passed locally with the fix. Chrome smoke targets the old slider explicitly to cover delayed events. Verify natural focus timing separately.
+
 Quick actions after Escape · codex/closed-dialog-actions
 
 Check Escape then Space or Enter while Close still has focus. Expect one Dodge or Use per fresh press. Also check native HUD activation and held keys. Both new cases failed before the change and all 12 focused keyboard tests passed locally afterward.

@@ -2984,6 +2984,23 @@ async function checkModalKeyboard(p,vp){
     document.activeElement.matches(selector),menu))
     throw Error('Tab failed to return to the HUD menu');
   console.log('PASS '+vp+' bidirectional HUD navigation');
+  await p.keyboard.press('Enter');
+  const slider=await p.waitForSelector('#modal[open] input[data-level]',{timeout:5000});
+  try{
+    await slider.focus();
+    // Target the original node even if Chrome has already moved focus.
+    const arrowOnSlider=()=>slider.evaluate(node=>node.dispatchEvent(new KeyboardEvent('keydown',{
+      key:'ArrowRight',code:'ArrowRight',bubbles:true,cancelable:true
+    })));
+    if(!await arrowOnSlider())throw Error('Game intercepted an active volume slider');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open,{timeout:5000});
+    if(await arrowOnSlider())throw Error('Dismissed volume slider swallowed turn input');
+  }finally{
+    await p.keyboard.up('ArrowRight');
+    await slider.dispose();
+  }
+  console.log('PASS '+vp+' volume slider releases arrow controls after Escape');
   await p.keyboard.press('k');
   await p.keyboard.press('i');
   await p.waitForSelector('#modal.pack[open]',{timeout:5000});
