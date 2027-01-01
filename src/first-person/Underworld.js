@@ -878,6 +878,10 @@
             this.restoreFoeHome(area,m,f.foes[r.ix]);
             m.x=m.sx;m.y=m.sy;
           }
+          // Restore the whole stride before validating direction and distance together.
+          for(const field of ['phase','travelled','moveForward','moveSide','yaw']){
+            if(typeof m[field]==='string')m[field]=savedDecimal(m[field]);
+          }
           // The patrol path and animation share the phase assigned at spawn.
           if(!hasStridePrecision(m.phase))m.phase=f.foes[r.ix].indexOf(m)*1.51+r.ix;
           // Render can precede the first movement tick after loading.
@@ -895,7 +899,6 @@
           for(const field of ['hitSide','moveForward','moveSide']){
             if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
-          if(typeof m.yaw==='string')m.yaw=savedDecimal(m.yaw);
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
           else if(Math.abs(m.yaw)>tau)m.yaw=angle(m.yaw);
           if(m.travelled!=null&&(!hasStridePrecision(m.travelled)||m.travelled<0))m.travelled=0;

@@ -39,3 +39,20 @@ test('Settled remains use a trimmed model key without changing saved records',()
   const [mesh]=globalThis.MacarFigures.draw(body,0,g.time,false,0);
   assert(mesh.settled&&mesh.data.every(Number.isFinite));
 });
+
+for(const side of [-1,1])for(const forward of [-.8,.8]){
+  test('Reload restores the first stride pose, forward='+forward+', side='+side,()=>{
+    const game=new Expedition(book,null,()=>.5);
+    game.spawn(0,['orc'],false);
+    const [orc]=game.floor.foes[0];
+    const stride={moveSide:side*.6,moveForward:forward,travelled:2.25,phase:.4};
+    Object.assign(orc,{walking:true,backstepDistance:1.5},stride);
+    const load=()=>new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5).floor.foes[0][0];
+    const pose=m=>globalThis.MacarFigures.draw(m,0,0,false,0)[0].data.slice();
+    const expected=pose(load());
+    for(const [key,value] of Object.entries(stride))orc[key]=' '+value+' ';
+    const restored=load();
+    for(const [key,value] of Object.entries(stride))assert.equal(restored[key],value,key);
+    assert.deepEqual(pose(restored),expected);
+  });
+}
