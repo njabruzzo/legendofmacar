@@ -154,4 +154,24 @@ for(const invalid of [[accepted,accepted],[accepted,{...rejected,ms:530}],
 }
 assert.throws(()=>withStamina([rejected]),/missing Dodge stamina/);
 cases++;
+const point=(ms,x,y=0)=>({ms,move:'Slam',seconds:.1,player:[x,0],attacker:[y,0],
+  distance:Math.abs(x-y),aim:Math.PI/2,offset:0,sight:true});
+const gapRow={...trace([slam(100),blank(200),slam(240)]),
+  windPath:[point(200,4),point(220,5),point(240,4,1)]};
+assert.deepEqual(analyze(gapRow).returns[0].movement,{lostDistance:4,peakDistance:5,
+  peakMs:220,backDistance:3,playerTravel:2,attackerTravel:1,maxAimError:0,clearSight:true});
+const stationary=[point(200,2),{...point(220,2),aim:Math.PI/2+.7,offset:-.7,sight:false},point(240,2)];
+const still=analyze({...gapRow,windPath:stationary}).returns[0].movement;
+assert.equal(still.playerTravel,0);
+assert.equal(still.maxAimError,.7);
+assert.equal(still.clearSight,false);
+assert(!Object.hasOwn(analyze({...gapRow,combat:[wind(100,'other'),resolved(680,'other')],
+  warnings:[blank(0),slam(100,'other'),blank(200),slam(240,'other')]}).returns[0],'movement'));
+cases+=3;
+for(const windPath of [[],stationary.slice(1),stationary.slice(0,2),[stationary[0],stationary[2]],
+  [stationary[0],...stationary],...[{distance:7},{seconds:'1'},{seconds:Infinity},{offset:99},{offset:.1},{aim:NaN},{move:'Sweep'},{player:[NaN,0]}].map(change=>
+    [stationary[0],{...stationary[1],...change},stationary[2]])]){
+  assert.throws(()=>analyze({...gapRow,windPath}),/return path/);
+  cases++;
+}
 console.log('PASS',cases,'warning return cases');

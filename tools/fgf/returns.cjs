@@ -46,6 +46,34 @@ function dodgeReport(row,swings){
   });
 }
 
+// Only the marked enemy has a path. Compare the same post-step phase at both ends.
+function movement(row,{lost,back,move}){
+  const frames=row.windPath.filter(p=>p.ms>=lost&&p.ms<=back);
+  assert(Number.isSafeInteger(row.frameMs)&&row.frameMs>0&&frames.length>=2&&
+    frames.at(-1).ms===back,'incomplete return path');
+  let peak=frames[0],playerTravel=0,attackerTravel=0;
+  const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(const [i,p] of frames.entries()){
+    assert(p.ms===lost+i*row.frameMs&&p.move===move&&Number.isFinite(p.seconds)&&p.seconds>0&&
+      [p.player,p.attacker].every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))&&
+      Number.isFinite(p.distance)&&Math.abs(span(p.player,p.attacker)-p.distance)<1e-8&&
+      Number.isFinite(p.aim)&&Number.isFinite(p.offset)&&Math.abs(p.offset)<=Math.PI&&
+      typeof p.sight==='boolean','invalid return path');
+    const delta=Math.atan2(p.player[0]-p.attacker[0],p.attacker[1]-p.player[1])-p.aim-p.offset;
+    assert(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<1e-8,'invalid return path aim');
+    if(p.distance>peak.distance)peak=p;
+    if(i){
+      playerTravel+=span(frames[i-1].player,p.player);
+      attackerTravel+=span(frames[i-1].attacker,p.attacker);
+    }
+  }
+  const first=frames[0],last=frames.at(-1);
+  return {lostDistance:first.distance,peakDistance:peak.distance,peakMs:peak.ms,
+    backDistance:last.distance,playerTravel,attackerTravel,
+    maxAimError:Math.max(...frames.map(p=>Math.abs(p.offset))),
+    clearSight:frames.every(p=>p.sight)};
+}
+
 function analyze(row){
   assert.equal(row.policy,'full');
   assert(['solo','room'].includes(row.fixture));
@@ -139,6 +167,12 @@ function analyze(row){
       break; // Count the first confirmed return of each resolved windup.
     }
     if(ambiguous)uncertain++;
+  }
+  if(Object.hasOwn(row,'windPath')){
+    ordered(row.windPath);
+    for(const entry of returns){
+      if(entry.source==='target')entry.movement=movement(row,entry);
+    }
   }
   const report={resolved,pending:pending.size,uncertain,returns,clearFinishes};
   if(Object.hasOwn(row,'dodgeDecisions')){
