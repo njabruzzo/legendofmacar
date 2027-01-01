@@ -292,8 +292,12 @@ console.log('Resume countdown boundary passed');
 const openingStart=play.indexOf("    let contextualOpening='';");
 const openingEnd=play.indexOf("    const lock=",openingStart);
 assert.ok(openingStart>=0&&openingEnd>openingStart);
+const contextStart=play.indexOf('  function contextualOpeningKind(');
+const contextEnd=play.indexOf('  function hud(',contextStart);
+assert.ok(contextStart>=0&&contextEnd>contextStart,'Shared contextual opening detection');
+const contextHelpers=play.slice(contextStart,contextEnd);
 const contextualOpening=new Function('g','threat','target','reachable',
-  'let riposteTarget=null,openingTarget=null;'+play.slice(openingStart,openingEnd)+
+  'let riposteTarget=null,openingTarget=null;'+contextHelpers+play.slice(openingStart,openingEnd)+
   'return {contextualOpening,riposteTarget,openingTarget};');
 for(const outsideSwing of [false,true])for(const reachable of [false,true])
 for(const duelSource of [false,true])for(const sameTarget of [false,true])
@@ -311,3 +315,30 @@ for(const counter of [false,true])for(const recovery of [0,.3]){
 assert.equal(contextualOpening({},null,null,false).contextualOpening,'');
 assert.match(play,/const combatHint=g\.guarding\?guardHint:shieldHint\?shieldHint:\s*contextualOpening\?contextualOpening:\s*nearbyOpening\?/);
 console.log('Contextual Chapel warning preserves ordinary earned openings');
+
+// A short ordinary opening can begin and expire between the 56 ms HUD ticks.
+// Refresh on acquisition, change of target/type and expiry, not on every frame.
+const contextChanged=new Function('g','threat','riposteTarget','openingTarget',
+  contextHelpers+'return contextualOpeningChanged(threat);');
+const a={recovery:.3},b={recovery:.3};
+const context={source:marked,outsideSwing:true};
+for(const target of [null,a,b,marked])for(const suspended of [true,false])
+for(const riposte of [true,false])for(const counter of [true,false])
+for(const oldRiposte of [null,a,b])for(const oldOpening of [null,a,b]){
+  let scans=0;
+  const stub={get maulTarget(){scans++;return target;},suspended:()=>suspended,
+    canRiposte:()=>riposte,canCounter:()=>counter};
+  const eligible=!!target&&target!==marked&&!suspended;
+  const nextRiposte=eligible&&riposte?target:null;
+  const nextOpening=eligible&&!riposte&&counter?target:null;
+  assert.equal(contextChanged(stub,context,oldRiposte,oldOpening),
+    nextRiposte!==oldRiposte||nextOpening!==oldOpening);
+  assert.equal(scans,1,'At most one target scan in context detection');
+  for(const cue of [null,{...context,outsideSwing:false},{source:other,outsideSwing:true}]){
+    scans=0;
+    assert.equal(contextChanged(stub,cue,oldRiposte,oldOpening),false);
+    assert.equal(scans,0,'No new target scan outside marked context');
+  }
+}
+assert.match(play,/warningChanged\(secondary,shownChapelThreat,shownChapelDefense\)\|\|\s*contextualOpeningChanged\(next\)\)hud\(next,secondary\)/);
+console.log('Contextual opening refreshes on eligibility transitions');

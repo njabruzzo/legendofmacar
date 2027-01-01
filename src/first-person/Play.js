@@ -1127,6 +1127,21 @@
       '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
       (secondary?'Chapel · '+where+' · <span class="chapel-action">'+cue+'</span>':where+' · '+cue)+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
   }
+  // Context-only warnings can outlast a short opening on another foe.
+  function contextualOpeningKind(threat,target,reachable){
+    if(!threat?.outsideSwing||!threat.source?.chapelDuel||!reachable||
+        target===threat.source||target.chapelDuel)return '';
+    if(g.canRiposte(target,true))return 'riposte';
+    return target.recovery>0&&g.canCounter(target,true)?'opening':'';
+  }
+  function contextualOpeningChanged(threat){
+    // Only scan for a new opening while a marked contextual warning is active.
+    if(!threat?.outsideSwing||!threat.source?.chapelDuel)return false;
+    const target=g.maulTarget;
+    const kind=contextualOpeningKind(threat,target,target&&!g.suspended(target));
+    return (kind==='riposte'?target:null)!==riposteTarget||
+      (kind==='opening'?target:null)!==openingTarget;
+  }
   function hud(threat=g.incoming(),secondary=chapelWarning(threat)){
     pitchCue=null;
     shownSneak=g.sneak;
@@ -1232,15 +1247,13 @@
     // A contextual near miss is not an incoming hit. Keep its warning in the
     // upper HUD, but retain an earned opening on a different reachable foe.
     let contextualOpening='';
-    if(threat?.outsideSwing&&threat.source?.chapelDuel&&reachable&&
-        target!==threat.source&&!target.chapelDuel){
-      if(g.canRiposte(target,true)){
-        riposteTarget=target;
-        contextualOpening='Other foe · Riposte';
-      }else if(target.recovery>0&&g.canCounter(target,true)){
-        openingTarget=target;
-        contextualOpening='Other foe · Opening';
-      }
+    const contextKind=contextualOpeningKind(threat,target,reachable);
+    if(contextKind==='riposte'){
+      riposteTarget=target;
+      contextualOpening='Other foe · Riposte';
+    }else if(contextKind==='opening'){
+      openingTarget=target;
+      contextualOpening='Other foe · Opening';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
@@ -3080,7 +3093,8 @@
       // Two attackers can share every label while their warning bars differ.
       const secondary=chapelWarning(next);
       if(warningChanged(next,shownThreat,shownDefense)||
-        warningChanged(secondary,shownChapelThreat,shownChapelDefense))hud(next,secondary);
+        warningChanged(secondary,shownChapelThreat,shownChapelDefense)||
+        contextualOpeningChanged(next))hud(next,secondary);
     }
     drawScene();
   }
