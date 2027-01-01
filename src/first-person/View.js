@@ -148,6 +148,7 @@
       atlas.set(name,[im,(i%2)*s+4,(i%4>=2?s:0)+4,s-8,s-8]);
     }
     atlas.set('flame',[$('sheet-hands'),285,0,365,265]);
+    atlas.set('bridgeFlame',[$('sheet-hands'),285,0,365,348]);
   }
   function prepareScene(software=false){
     prepare();
@@ -178,6 +179,13 @@
     if(key==='sheen'){c.width=128;c.height=192;}
     const ctx=c.getContext('2d');
     if(v){
+      if(key==='bridgeFlame'){
+        // Follow the rivet band of the painted basket, above the hand and haft.
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(const [x,y] of [[365,0],[365,348],[132,348],[123,338],[109,331],
+          [88,326],[67,324],[51,326],[37,332],[0,332]])ctx.lineTo(x,y);
+        ctx.closePath();ctx.clip();
+      }
       ctx.imageSmoothingQuality='high';ctx.drawImage(...v,0,0,c.width,c.height);
     }else if(key==='battleCry'||key==='blessing'){
       // A pair of broken sound waves, or a diamond cut like the chief's ruby.
@@ -1023,8 +1031,8 @@
   }
   // Excavate the soil around a fixed coffer. The centre drops with each
   // pass while loosened earth collects at the rim, above the intact floor.
-  function digSite(a,quad,model){
-    const stage=Math.min(2,a.stage),level=[.46,.275,.06][stage];
+  function digSite(a,shadedQuad,model){
+    const stage=Math.min(2,a.stage),level=[.46,.31,.06][stage];
     const centre=[a.x,a.y,a.z+level],segments=15;
     const rings=[];
     for(let i=0;i<segments;i++){
@@ -1037,13 +1045,22 @@
         model(i%2?'Rock1':'Rock4',{x:a.x+r*dx,y:a.y+r*dy},a.z,.132+.053*rough,theta);
       }
     }
-    for(let i=0;i<segments;i++){
-      const [u,v,w]=rings[i],[x,y,z]=rings[(i+1)%segments];
+    // Project a single soil texture over the mound. The freshly turned
+    // rim catches the light while the exposed bed and outer toe stay dark.
+    function soil([x,y,z],light){
+      return [x,y,z,1.55*(x-a.x),1.55*(a.y-y),1.68*light,.97*light,.53*light];
+    }
+    const bed=soil(centre,[1,.85,.48][stage]);
+    const earth=rings.map(([u,v,w],i)=>{
       if(i%4===1)model('Rock4',{x:v[0],y:v[1]},v[2]-.08,.17+.035*Math.sin(i),i);
-      const k=.98+.19*Math.cos(i*3.7);
-      quad('basalt',centre,u,x,centre,[1.58*k,.89*k,.43*k],.31,.29);
-      quad('basalt',u,v,y,x,[1.93*k,1.08*k,.55*k],.38,.44);
-      quad('basalt',v,w,z,y,[1.36*k,.73*k,.4*k],.39,.41);
+      const k=1+.14*Math.cos(i*3.7);
+      return [soil(u,k*(1-.13*stage)),soil(v,1.08*k),soil(w,.42*k)];
+    });
+    for(let i=0;i<segments;i++){
+      const [u,v,w]=earth[i],[x,y,z]=earth[(i+1)%segments];
+      shadedQuad('basalt',bed,u,x,bed);
+      shadedQuad('basalt',u,v,y,x);
+      shadedQuad('basalt',v,w,z,y);
     }
     if(stage&&a.act==='dig')model('Chest_gold',a,a.z,.51,1.3);
   }
@@ -1450,7 +1467,11 @@
       const scale=flameScale(a);
       if(!scale)continue;
       const size=scale*a.h*(1.04+Math.sin(t*13+a.x)*.058);
-      card('flame',a,a.z-size*.52,size,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
+      // Only bridge posts have the small wall-mounted lamp. Extend the
+      // crop below its rim without moving the flame tip or its light.
+      const bridge=a.wallTorch&&a.h===.77;
+      const extra=bridge?size*(348/265-1):0;
+      card(bridge?'bridgeFlame':'flame',a,a.z-size*.52-extra,size+extra,size*.79,a.ice?[.21,1.37,3.8]:[1.36,1.27,1.02]);
       card(a.ice?'aura':'glare',a,a.z-size*1.24,size*2.5,size*2.5,.54,.17*scale);
       // The pair share one charge. Spending it leaves the fire and its light intact.
       if(a.brazier&&g.floor.spentBraziers?.[a.ix]!==true){
@@ -1663,7 +1684,7 @@
         }
       }else if(a.act==='dig'||a.act==='dug'){
         shadow(a,a.z+.018,1.09,.91);
-        digSite(a,quad,model);
+        digSite(a,shadedQuad,model);
         if(a.act==='dug')continue;
         const glint=(a.stage ? .28:.78)+.16*Math.sin(t*3.2);
         card('glare',a,a.z+.26,.52,.66,glint);

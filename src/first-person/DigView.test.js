@@ -40,6 +40,24 @@ const buried=sample(0),partial=sample(1),open=sample(2);
 assert(!buried.gold&&partial.gold.length,'First dig reveals the coffer');
 assert.deepEqual(partial.gold,open.gold,'The chest stays put as soil is cleared');
 assert(centre(buried)>centre(partial)&&centre(partial)>centre(open));
+// Each fan triangle must sample the same texel at a shared vertex.
+// Check the two independent texture directions too, so a flat fill fails.
+for(const {basalt} of [buried,partial,open]){
+  const samples=new Map();
+  for(let i=0;i<basalt.length;i+=24){
+    if(basalt[i]!==site.x||basalt[i+1]!==site.y)continue;
+    for(let j=i;j<i+24;j+=8){
+      const key=basalt.slice(j,j+3).join(',');
+      const uv=basalt.slice(j+3,j+5);
+      if(samples.has(key))assert.deepEqual(uv,samples.get(key),'Continuous soil across the fan');
+      samples.set(key,uv);
+    }
+  }
+  const [origin,...rim]=samples.values();
+  assert(rim.some(([u,v])=>rim.some(([x,y])=>
+    Math.abs((u-origin[0])*(y-origin[1])-(v-origin[1])*(x-origin[0]))>.01)),
+    'Soil texture spans the mound in two dimensions');
+}
 game.time+=1;
 assert.deepEqual(sample(2),open,'Reduced motion keeps the glint still');
 site.act='dug';

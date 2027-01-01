@@ -281,6 +281,15 @@ blockquote{font-size:clamp(19px,1.7vw,24px);color:#ffedc8;font-style:italic}
 .hot{font-size:clamp(12px,1.04vw,18px);gap:4px}
 #hint{bottom:calc(var(--tile) + 4.9vh + 17px);left:50%;transform:translateX(-50%);white-space:pre;text-align:center;color:#f1dec5}
 #prompt{top:59%;bottom:auto}
+/* Keep the pile visible along the vertical aim line. Leave the button in one
+   place while the player tilts from level aim down to the ribs. */
+@supports selector(:has(*)){
+  @media (min-width:1024px) and (min-height:560px) and (min-aspect-ratio:8/5){
+    #game:not(.battle,.touch,.behind) #focus:empty + #prompt:has(> .examine-bones:only-child){
+      top:50%;left:67%;transform:translateY(-50%)
+    }
+  }
+}
 /* Keep a lone awakening prompt above the maul’s swing on wide desktops.
    Combat, enemy tracking, paired actions and touch retain their placement. */
 @supports selector(:has(*)){

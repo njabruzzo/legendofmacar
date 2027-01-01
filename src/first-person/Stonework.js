@@ -3,14 +3,21 @@
 (function(root){
   'use strict';
   const {axes,stride,gap,offset,dist,forkAnchor}=root.MacarWorld;
+  // Alternating cool faces keep the overlapping shards legible against
+  // the torchlight. The broadest glints face the middle of the hall.
+  const seamFaces=[
+    [.32,1.08,1.08],[.23,.81,.97],[.18,.78,.85],
+    [.22,.78,.98],[.12,.44,.68],[.28,1.17,.95]
+  ];
   const passageFloor=.83,passageSky=.16;
   function batches(masonry=false){
     const groups=new Map();
-    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0){
+    function quad(tex,a,b,c,d,tone=1,u=1,v=1,left=0,base=0,rows=0,transpose=false){
       if(!groups.has(tex))groups.set(tex,[]);
       const out=groups.get(tex);
       const [r,g,b1]=typeof tone==='number'?[tone,tone,tone]:tone;
-      function add(p,x,y){out.push(p[0],p[1],p[2],x,y,r,g,b1);}
+      function uv(x,y){out.push(transpose?y:x,transpose?x:y,r,g,b1);}
+      function add(p,x,y){out.push(p[0],p[1],p[2]);uv(x,y);}
       // Only split broad static surfaces. Shared world-space coordinates keep
       // the baked light continuous over tile boundaries and along ramp edges.
       if(masonry){
@@ -20,7 +27,7 @@
           function emit(i,j){
             const s=i/w,t=j/h;
             for(let k=0;k<3;k++)out.push(a[k]+s*(b[k]-a[k])+t*(d[k]-a[k])+s*t*(a[k]-b[k]+c[k]-d[k]));
-            out.push(left+u*s,base+v*(1-t),r,g,b1);
+            uv(left+u*s,base+v*(1-t));
           }
           for(let j=0;j<h;j++)for(let i=0;i<w;i++){
             emit(i,j);emit(i+1,j);emit(i+1,j+1);
@@ -33,7 +40,7 @@
       add(a,left,base+v);add(c,left+u,base);add(d,left,base);
     }
     // Remap CC0 mesh triangles to the local stone, oak and inlaid metal set.
-    function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1){
+    function model(name,o,z,h,yaw=0,depthScale=1,widthScale=1,tilt=0,heightScale=1){
       const [materials,vertices,faces]=name==='Chest_empty'?openChest():
         name==='Barrel_open'||name==='Barrel_lid'?barrelParts()[name]:MacarModels[name],sn=Math.sin(yaw),cs=Math.cos(yaw);
       const maps={Rock:'basalt',Wood:'oak',Lining:'oak',Cork:'oak',Steel:'iron',DarkSteel:'iron',Gold:'gold'};
@@ -44,10 +51,14 @@
       // brass facets and let light through the wax nearest each wick.
       const stand=name==='Candelabrum_tall';
       if(stand)palette.Gold=[.94,.86,.62];
+      // Bone grain clamps at the edges. Centre the footprint on the tile
+      // and allow for the longest diagonal rib (1.16 h from centre).
+      if(name==='Bones')maps.Bones='bone';
+      const grain=(v,axis)=>axis===2?(v[2]-z)/h:.5+(v[axis]-(axis?o.y:o.x))/(2.4*h);
       const pts=[];
       for(let i=0;i<vertices.length;i+=3){
         const k=h/4096,X=vertices[i],Y=vertices[i+1];
-        pts.push([o.x+(X*cs-Y*sn)*k*widthScale,o.y+(Y*cs+X*sn)*k*depthScale,z+vertices[i+2]*k]);
+        pts.push([o.x+(X*cs-Y*sn)*k*widthScale,o.y+(Y*cs+X*sn)*k*depthScale,z+(vertices[i+2]*k+tilt*(X*cs-Y*sn)*k)*heightScale]);
       }
       for(let i=0;i<faces.length;i+=4){
         const a=pts[faces[i]],b=pts[faces[i+1]],c=pts[faces[i+2]],m=materials[faces[i+3]],key=maps[m]||'plain';
@@ -58,6 +69,12 @@
         const shade=.74+.39*(nz*.82+ny*.36-nx*.37)/l;
         const i1=Math.abs(nx)>Math.abs(ny)?1:0,i2=Math.abs(nz)>.69*l?1-i1:2;
         for(const v of [a,b,c]){
+          if(key==='bone'){
+            // Earth stains the low ribs. Exposed ridges bleach to ivory.
+            const t=Math.min(1,(v[2]-z)/(.8*h));
+            out.push(...v,grain(v,i1),grain(v,i2),shade*(.69+.67*t),shade*(.46+.61*t),shade*(.26+.45*t));
+            continue;
+          }
           if(stand&&m==='Candle'){
             const centre=(v[0]-o.x)**2+(v[1]-o.y)**2<(.1*h)**2;
             const depth=(centre?.98:.895)-(v[2]-z)/h;
@@ -235,10 +252,20 @@
     function panel(tex,p,q,z,t,tone=1,u=1,v=1,offset=0){
       quad(tex,point(p,z),point(q,z),point(q,t),point(p,t),tone,u,v,offset);
     }
-    function slab(tex,x,y,z,r,s,h,tone=1,stretch=false){
+    function slab(tex,x,y,z,r,s,h,tone=1,stretch=false,forged=false){
       const a={x:x-r,y:y-s},b={x:x+r,y:y-s},c={x:x+r,y:y+s},d={x:x-r,y:y+s};
       const u=stretch?1:r*.8,v=stretch?1:h*.4,w=stretch?1:s*.8;
-      panel(tex,a,b,z,z+h,tone*.82,u,v);
+      if(forged){
+        // Catch light on the worn upper edge and shade the lower return.
+        // Split the painted face in place so the inlay stays continuous.
+        const rim=h/16;
+        function band(lo,hi,shade,base,span){
+          quad(tex,point(a,lo),point(b,lo),point(b,hi),point(a,hi),tone*shade,u,span,0,base);
+        }
+        band(z,z+rim,.46,15/16,1/16);
+        band(z+rim,z+h-rim,.82,1/16,14/16);
+        band(z+h-rim,z+h,1.45,0,1/16);
+      }else panel(tex,a,b,z,z+h,tone*.82,u,v);
       panel(tex,b,c,z,z+h,tone*.69,w,v);
       panel(tex,c,d,z,z+h,tone,u,v);
       panel(tex,d,a,z,z+h,tone*.88,w,v);
@@ -256,14 +283,27 @@
       for(const side of [-1,1]){
         const x=width*side;
         slab('oak',a.x+x,wall+.09,z,.17,.21,height,1.22);
-        for(const h of [.28,1.04,2.94,3.47])slab('iron',a.x+x,wall+.08,z+h,.19,.24,.16,1.24,true);
+        for(const h of [.28,1.04,2.94,3.47]){
+          // Keep the upper left collar five millimetres clear of the broken lintel.
+          const depth=side===-1&&h===3.47?.075:.08;
+          slab('iron',a.x+x,wall+depth,z+h,.19,.24,.16,1.24,true,true);
+        }
       }
       // Fractured timber seen end-on at the break, with a lighter splintered edge.
-      function beam(x,y,u,v,d,r){
+      function beam(x,y,u,v,d,r,bracing=false){
         const len=Math.hypot(u-x,v-y),dx=(v-y)*r/len,dy=(x-u)*r/len;
         const edge=t=>[at(x-dx,t,y-dy),at(u-dx,t,v-dy),at(u+dx,t,v+dy),at(x+dx,t,y+dy)];
         const front=edge(d),back=edge(d+.24);
-        quad('oak',...front,1.36,len/2,.32);
+        if(bracing){
+          // Centre the pair of studs on the diagonal.
+          const strip=2*r*1.5/len;
+          quad('oak',...front,1.36,1.5,strip,.25,.064-strip/2,0,true);
+        }else{
+          // Both lintels run from the post to the break. Leave plain wood
+          // at the fracture and keep the studs clear of the long post end.
+          const long=u>x;
+          quad('oak',...front,1.36,len/2,r,long?.68:.137,long?.610:.808,0,true);
+        }
         for(let i=0;i<4;i++){
           const j=(i+1)%4;
           quad('oak',front[i],front[j],back[j],back[i],i===1?1.65:.74,1,.32);
@@ -272,16 +312,20 @@
       // Stagger the fractured rock faces, keeping the deepest course in shadow.
       for(let row=0;row<5;row++)for(let col=0;col<3;col++){
         const i=3*row+col;
-        // Compress only depth to keep the relief behind the nearest camera.
+        // Vary the fall line between boulders without changing camera depth.
+        const lift=[.09,-.12,.04][col]+.046*Math.sin(i*5);
+        // Extend the central stone up to the overhang without widening the pile.
+        const heightScale=row===2&&col===1?1.3:1;
+        const tilt=.28*Math.cos(i*2.8);
         model('Rock4',{x:a.x+(col-1)*.87+.13*Math.sin(i*7),y:wall+.02*Math.cos(i)},
-          z+row*.72-.18,.93+.13*Math.sin(4*i),i*2.4,.12);
+          z+row*.72-.18+lift,.93+.13*Math.sin(4*i),i*2.4,.12,1,tilt,heightScale);
       }
       beam(-1.64,3.79,.13,3.19,-.16,.18);
       beam(1.6,3.78,.22,3.52,-.15,.18);
       // A returning player may still have the previous world script cached.
       const brace=root.MacarWorld.southBrace;
-      if(brace)beam(brace.left,brace.high,brace.right,brace.low,brace.depth,brace.halfWidth);
-      else beam(-1.29,2.75,.66,.37,-.14,.105);
+      if(brace)beam(brace.left,brace.high,brace.right,brace.low,brace.depth,brace.halfWidth,true);
+      else beam(-1.29,2.75,.66,.37,-.14,.105,true);
       for(let i=0;i<9;i++)stone((i-4)*.48,-.13-.27*Math.sin(i*1.7),-.08,
         .36+.2*(1+Math.cos(i*2.3)),i*2.1);
       for(let i=0;i<22;i++)stone(2.3*Math.sin(i*2.4),-.48-(i%6)*.29,-.018,
@@ -318,6 +362,28 @@
       }
       shadows.push({...p,z:z+.012,w:r*4.7,h:r*4.7});
     }
+    // Seat the six entrance timbers in iron. The sole follows the ramp,
+    // while the brass collar sits level around the upright. The back of
+    // each shoe ends inside the wall, so only three faces need drawing.
+    function postShoe(t,sign,z,slope){
+      const at=(u,v,h)=>[t.x-sign*u,t.y+v,z+h];
+      function ring(r,h,grade=0){
+        return [[-.04,-r],[r,-r],[r,r],[-.04,r]].map(([u,v])=>at(u,v,h-grade*v));
+      }
+      function band(key,low,high,tone,height){
+        for(let i=0;i<3;i++)quad(key,low[i],low[i+1],high[i+1],high[i],i===1?tone:tone*.74,1,height);
+      }
+      // Only the inner half of the soft contact shadow is on the ramp.
+      const shade=(u,v)=>at(u,v,.008-slope*v);
+      quad('shade',shade(0,.4),shade(.4,.4),shade(.4,-.4),shade(0,-.4),1,.5,1,.5);
+      const foot=ring(.147,.055,slope),ankle=ring(.132,.10,slope);
+      const rim=ring(.132,.31),cap=ring(.136,.343);
+      band('iron',ring(.147,0,slope),foot,.38,.16);
+      band('iron',foot,ankle,1.12,.12);
+      band('iron',ankle,rim,.74,.29);
+      band('gold',rim,cap,.75,.14);
+      band('iron',cap,ring(.113,.36),1.17,.09);
+    }
     function corridor(a,d,b){
       const dir=(u,v)=>offset(a,d,u,v),start=a.size,end=stride-b.size;
       const p=(x,y,h)=>point(dir(x,y),a.z+(b.z-a.z)*(y-start)/(end-start)+h);
@@ -342,19 +408,27 @@
           for(const h of [low,high]){
             quad('basalt',p(x,start,h),p(outer,start,h),p(outer,end,h),p(x,end,h),.35,1,length/3);
           }
+          // Span the lit shaft in one texture. Let it wrap only below the deck.
+          const grain=(high+2)/.98;
           const profile=[[low,0,.29],[-2,.56,.43],[.52,.22,.66],[2.6,.68,.81],[high,0,.54]];
           for(let i=1;i<profile.length;i++){
             const [h0,r0]=profile[i-1],[h1,r1,tone]=profile[i];
             const u=outer-sign*r0,v=outer-sign*r1;
             quad('basalt',p(u,start,h0),p(u,end,h0),p(v,end,h1),p(v,start,h1),
-              [tone*.71,tone*.96,tone*1.25],length/3.2,(h1-h0)/3);
+              [tone*.71,tone*.96,tone*1.25],length/grain,(h1-h0)/grain,0,.01+(high-h1)/grain);
           }
           quad('basalt',p(x,start,low),p(x,end,low),p(x,end,.12),p(x,start,.12),.5,length/3,1.7);
+          // The carved stripe runs vertically on the sheet. Lay it along
+          // the sloping rail at the same scale as the rivets across it.
+          const run=Math.hypot(length,b.z-a.z);
+          // Fit whole or half repeats around the centre post so neither
+          // the posts nor the ends cut through the painted studs.
+          const repeats=Math.round(2*run/1.9)/2,strip=.19*repeats/run;
           for(const z of [.08,.87]){
             const u=x-sign*.078,v=x+sign*.1;
             for(const edge of [u,v]){
               quad('oak',p(edge,start,z),p(edge,end,z),p(edge,end,z+.19),p(edge,start,z+.19),
-                lanternBridge?[.91,.83,.71]:.88,length/2,.26);
+                lanternBridge?[.91,.83,.71]:.88,repeats,strip,1.5-repeats/2,.064-strip/2,0,true);
             }
             quad('iron',p(u,start,z+.19),p(v,start,z+.19),p(v,end,z+.19),p(u,end,z+.19),
               lanternBridge?[1.10,1.19,1.28]:1.16,.18,length/2.1);
@@ -376,6 +450,7 @@
           const y=a.z+(b.z-a.z)*(k-start)/length;
           const t=dir(x*.982,k);
           slab('oak',t.x,t.y,y-.1,.117,.117,4,.94);
+          if(g.s.n===1&&a.ix===0&&d===0)postShoe(t,sign,y,(b.z-a.z)/length);
           if(j===1){
             // Set into the post, leaving clearance for the camera near plane.
             const q=dir(sign*(gap-.12),k);
@@ -504,12 +579,41 @@
       // taper in opposite directions. Keep the middle of each portal clear.
       function shard(x,y,z,h,r,gem,lean){
         const edge=(i,k,t)=>[x+Math.cos(i*Math.PI/3)*r*k+lean*t,y+Math.sin(i*Math.PI/3)*r*k,z+h*t];
+        if(!gem){
+          // Wrap one repeat around the six facets. Both courses sample
+          // the same row at the shoulder, with a different start per tooth.
+          const u=x*.37,v=y*.41,length=-h*.54;
+          for(let i=0;i<6;i++){
+            const left=u+i/6,light=.77+.26*Math.cos(i);
+            quad('basalt',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),
+              light*.88,1/6,length*.7,left,v+length*.3);
+            quad('basalt',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),
+              light*1.12,1/6,length*.3,left,v);
+          }
+          // Close the existing flat end without extending into the room.
+          const tip=i=>edge(i,.04,1);
+          quad('basalt',tip(0),tip(1),tip(2),tip(3),.87,.03,.015,u,v);
+          quad('basalt',tip(3),tip(4),tip(5),tip(0),.87,.03,.015,u,v);
+          return;
+        }
         for(let i=0;i<6;i++){
+          if(g.s.n===1&&(a.ix===0||a.ix===1)){
+            // Mirror the lit faces across the hall. Keep the entrance cut,
+            // but fold the grain back on alternate Cave-In facets so the
+            // edges meet. Scale the strip to avoid the metal trim at its base.
+            const caveIn=a.ix===1,reverse=caveIn&&i%2===1;
+            const face=seamFaces[x<a.x?i:(8-i)%6];
+            const tip=[face[0]*2.1,face[1]*1.26,face[2]*1.22];
+            const u=reverse?.25:.19,width=reverse?-.06:.06;
+            const length=caveIn?h*.074:.15,shoulder=.27+.3*length;
+            quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),face,width,.7*length,u,shoulder);
+            quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tip,width,.3*length,u,.27);
+            continue;
+          }
           const b=.77+.26*Math.cos(i);
-          const tint=gem?(scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b]):b;
-          const key=gem?'iron':'basalt';
-          quad(key,edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),tint,.23,.71);
-          quad(key,edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tint,.23,.24);
+          const tint=scene==='forge'?[2.5*b,.73*b,.32]:scene==='palace'?[1.48*b,.59,2*b]:[.39,1.76*b,2.22*b];
+          quad('iron',edge(i,1,0),edge(i+1,1,0),edge(i+1,.51,.7),edge(i,.51,.7),tint,.23,.71);
+          quad('iron',edge(i,.51,.7),edge(i+1,.51,.7),edge(i+1,.04,1),edge(i,.04,1),tint,.23,.24);
         }
       }
       if(a.cave||scene==='mine'){
@@ -570,7 +674,9 @@
       for(const item of a.props){
         if(item.name)model(item.name==='Barrel'?'Barrel_open':item.name,item,z,item.h,item.angle);
         if(item.name==='Column_Broken')soundingFork(quad,item,z);
-        shadows.push({...item,z:z+.024,w:item.r*4,h:item.r*4});
+        // Walkable remains have no collision radius, but span two model heights.
+        const span=item.name==='Bones'?item.h*2.6:item.r*4;
+        shadows.push({...item,z:z+.024,w:span,h:span});
         if(item.name==='Candelabrum_tall')fire(item,z+item.h+.05,false,.36);
       }
       for(const p of a.posts)pier(p,z,p.r,H,material,a.hall);
@@ -617,12 +723,15 @@
         }
         if(!w&&!buried){
           if(a.cave){
-            // Uneven but shallow facets on solid cave faces. No door frames.
+            // Fit one continuous sheet from ceiling to floor. Keep the
+            // texture border out of the wall and use the same scale across it.
+            const scale=.98/H,tile=2*k*scale/7;
             for(let i=0;i<7;i++){
               const u=(2*i/7-1)*k,v=(2*(i+1)/7-1)*k;
               const edge=(side,h)=>pos(side,k-.072-.057*Math.sin(side*5+seed+h),h);
               for(const [bottom,top,c] of [[0,1.9,.84],[1.9,H,.72]]){
-                quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,.57,(top-bottom)/3);
+                quad('basalt',edge(u,bottom),edge(v,bottom),edge(v,top),edge(u,top),c,
+                  tile,(top-bottom)*scale,i*tile,.01+(H-top)*scale);
               }
             }
           }else{
@@ -746,6 +855,8 @@
       }
       const local=zones.get(key),v=batch.data;
       const entrance=firstFloor&&a.ix===0&&!b;
+      const firstRamp=firstFloor&&a.ix===0&&b&&b.ix===a.exits[0]&&batch.key==='flag';
+      const crystals=entrance&&batch.key==='flag'&&a.crystals;
       const landing=firstFloor&&a.ix===areas[0].exits[0]&&!b;
       for(let i=0;i<v.length;i+=8){
         const x=v[i],y=v[i+1],z=v[i+2],h=z-a.z;
@@ -772,12 +883,29 @@
             frost+=.09*lift;
           }
         }
+        // The low shards throw a wider pool across the entrance flags
+        // than the point light above them. Keep the spill off the ramp.
+        if(crystals&&Math.abs(h)<1e-5){
+          for(const crystal of crystals){
+            const dx=x-crystal.x,dy=y-crystal.y;
+            const pool=Math.max(0,1-dx*dx*.12-dy*dy*.32);
+            frost+=.42*pool*pool;
+          }
+        }
         // Recesses at the foot and crown of a wall, cool overhead fill and
         // a warmer indirect bounce on the stone around each torch bracket.
         const edge=Math.max(Math.abs(x-a.x),Math.abs(y-a.y));
         const corner=b?0:Math.max(0,1-Math.abs(edge-a.size)*.71);
         let occlusion=1-corner*(.19+.41*Math.max(0,1-h*1.1))-.18*Math.max(0,Math.min(1,(h-3)*.24));
         let sky=b?passageSky:Math.max(0,1-edge/a.size)*.42;
+        // Cool reflected light down the centre of the first ramp. Fade
+        // to the existing sill values at both ends and keep the torch edges warm.
+        if(firstRamp){
+          const t=(a.y-y-a.size)/(stride-a.size-b.size);
+          const centre=Math.max(0,1-((x-a.x)/gap)**2);
+          // Float32 mesh coordinates can round just beyond the end tiles.
+          if(t>1e-5&&t<1-1e-5&&centre>1e-5)sky+=.34*4*t*(1-t)*centre;
+        }
         // Continue the passage light through the first ramp and both
         // side doors of the Cave-In. Keep the northern oak bridge shaded.
         if((entrance||landing)&&batch.key==='flag'&&Math.abs(h)<1e-5&&corner){

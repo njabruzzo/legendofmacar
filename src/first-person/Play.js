@@ -1237,6 +1237,7 @@
       usable&&interact.dormant?prompt('use','E',interact.label,interact.label,'interact awaken'):
       sealPrompt?prompt('use','E',interact.label,interact.label,'interact seal'):
       lootPrompt?prompt('use','E',interact.label,interact.label,'interact loot-search'):
+      usable&&interact.act==='remains'&&!coarse?prompt('use','E',interact.label,interact.label,'interact examine-bones'):
       usable?prompt('use','E',interact.label):'');
     const reticle=$('reticle'),reticleClasses=(e?(inAim?'inrange':'hostile'):usable?'ready':'')+(g.guarding?' guard':'');
     if(reticle.className!==reticleClasses)reticle.className=reticleClasses;
