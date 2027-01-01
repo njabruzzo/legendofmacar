@@ -401,6 +401,15 @@ async function checkRubyRecovery(p,vp){
     for(let i=0;i<3168&&orcCaptain.mode==='return';i++)orcPatrol.enemyStep(orcCaptain,1/144);
     if(orcCaptain.mode!=='idle'||Math.hypot(orcCaptain.x-orcCaptain.sx,orcCaptain.y-orcCaptain.sy)>.1)
       throw Error('Orc leader trapped between sentries');
+    const returningShaman=run=>run.mobs.find(m=>m.ix===1&&m.key==='orcShaman');
+    const rearRoom=orcPatrol.world.areas[12];
+    Object.assign(returningShaman(orcPatrol),{
+      x:rearRoom.x-3.85,y:rearRoom.y-3.95,mode:'return',crossedHall:true
+    });
+    const rejoined=restore(orcPatrol.s),homeward=returningShaman(rejoined);
+    for(let i=0;i<1800&&homeward.mode==='return';i++)rejoined.enemyStep(homeward,1/60);
+    if(homeward.mode!=='idle'||Math.hypot(homeward.x-homeward.sx,homeward.y-homeward.sy)>.1)
+      throw Error('Stale crossing stranded the orc shaman');
     const pack=restore(null);
     for(let n=2;n<=4;n++){pack.floor.lever=true;pack.travel(n);}
     const returningWolf=pack.mobs.find(m=>m.ix===12&&m.key==='warg');
@@ -445,6 +454,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' orc leader passes sentries');
   console.log('PASS '+vp+' warg clears post without looping');
   console.log('PASS '+vp+' drow resumes detour after reload');
+  console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');

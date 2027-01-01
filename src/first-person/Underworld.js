@@ -944,6 +944,8 @@
             if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,.35)){
               m.x=m.sx;m.y=m.sy;
             }
+            // A stale arrival flag bypasses doorway navigation in a different room.
+            if(m.mode==='return'&&m.crossedHall&&this.world.cell(m.x,m.y)!==area)m.crossedHall=false;
             if(x!==m.x||y!==m.y)displaced.push({area,m});
           }else if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||!this.world.free(m.x,m.y,0)){
             // A pending defeat still needs a position for the first draw and

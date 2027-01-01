@@ -81,3 +81,33 @@ for(const [floor,key,home,from] of [[5,'drow',5,2],[7,'stoneLord',3,8]]){
     });
   }
 }
+
+for(const hz of [30,60,144])for(const crossedHall of [true,'false']){
+  test('Reload routes the orc shaman from another room with '+JSON.stringify(crossedHall)+' arrival at '+hz+' Hz',()=>{
+    const g=fresh();
+    for(let n=2;n<=4;n++){g.floor.lever=true;g.travel(n);}
+    const shaman=game=>game.mobs.find(m=>m.key==='orcShaman'&&m.ix===1);
+    const m=shaman(g),room=g.world.areas[12];
+    Object.assign(m,{x:room.x-3.85,y:room.y-3.95,mode:'return',crossedHall});
+    const loaded=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+    const actor=shaman(loaded);
+    assert.equal(dist(actor,m),0);
+    assert.equal(actor.mode,'return');
+    for(let i=0;i<30*hz&&actor.mode==='return';i++){
+      loaded.time=i/hz;
+      loaded.enemyStep(actor,1/hz);
+    }
+    assert.equal(actor.mode,'idle');
+    assert(dist(actor,{x:m.sx,y:m.sy})<.1);
+  });
+}
+
+test('Reload keeps a completed crossing inside the home room',()=>{
+  const g=fresh();
+  const m=g.mobs.find(a=>a.key==='koboldChief'&&a.ix===15);
+  Object.assign(m,{mode:'return',crossedHall:true,x:m.sx,y:m.sy});
+  const loaded=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+  const actor=loaded.mobs.find(a=>a.key===m.key&&a.ix===m.ix);
+  assert.equal(actor.crossedHall,true);
+  assert.equal(dist(actor,m),0);
+});
