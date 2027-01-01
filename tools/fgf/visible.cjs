@@ -246,9 +246,23 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
     // A lethal incoming hit can clear the strike before meleeStep runs.
     if(tracked&&tracked.attack!==g.pendingStrike)resolve('cancel');
   }
+  const counterPath=[];
+  function sampleCounter(phase,attack){
+    const opening=phase==='step'?windows.at(-1):readOpening();
+    const dx=target.x-g.p.x,dy=target.y-g.p.y;
+    const delta=Math.atan2(dx,-dy)-g.p.yaw,distance=Math.hypot(dx,dy);
+    counterPath.push({ms,phase,window:target.counterWindow??0,stagger:target.stagger??0,
+      distance,pitchOffset:g.pitchOffset(target,distance),strikeDelay:g.strikeDelay,
+      offset:Math.atan2(Math.sin(delta),Math.cos(delta)),
+      player:[g.p.x,g.p.y],attacker:[target.x,target.y],sight:g.world.clear(g.p,target),
+      stamina:g.p.stamina,evade:g.timers.evade,aim:opening.aim,ready:opening.ready,
+      ...(phase==='step'?{shown:opening.shown}:{}),
+      ...(attack?{locked:attack.target?who(attack.target):'none',counter:!!attack.chapelCounter}:{})});
+  }
   g.strike=function(...args){
     if(contacts)checkInterrupted();
     const balance=g.p.stamina;
+    if(windPath&&openings)sampleCounter('strike');
     const before=g.pendingStrike,result=strike.apply(this,args),pending=g.pendingStrike;
     if(reportStamina)stamina.attempts.push({ms,action:'strike',before:balance,after:g.p.stamina,
       committed:!!pending&&pending!==before});
@@ -276,6 +290,8 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
     // Sample immediately before the contact step, never at input time.
     if(reportRolls&&tracked&&before.remaining-args[0]<=1e-9)
       tracked.roll.nextD20=g.previewD20();
+    if(windPath&&openings&&before&&before.remaining-args[0]<=1e-9)
+      sampleCounter('due',before);
     const result=melee.apply(this,args);
     if(contacts&&before&&!g.pendingStrike){
       // Only an impact consumes the remaining windup. A stun drops it intact.
@@ -325,11 +341,15 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
     warningLayout.push({ms,primary:box(banner.previousElementSibling),banner:box(banner),
       lines,track:box(track),fill:box(track?.querySelector('i'))});
   }
-  function recordOpening(shown,dual){
+  function readOpening(){
     const aimed=g.maulTarget;
     const aim=aimed?who(aimed):'none';
     const active=target.counterWindow>0;
     const ready=active&&aimed===target&&!g.suspended(target)&&g.canRiposte(target,true);
+    return {active,ready,aim};
+  }
+  function recordOpening(shown,dual){
+    const {active,ready,aim}=readOpening();
     const last=windows.at(-1);
     if(last&&last.active===active&&last.ready===ready&&last.aim===aim&&
       last.shown===shown&&last.dual===dual)return;
@@ -576,6 +596,7 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
       if(otherHp>0&&other.hp<=0)secondary.push({...state(),cleared:cleared()});
       if(ms===6000)checkpoint=state();
       next=hud();
+      if(windPath&&openings&&target.counterWindow>0)sampleCounter('step');
       // Sample the original marked attacker even when the primary warning disappears.
       // Keep this out of the controller's return value and omit post-resolution poses.
       if(windPath&&target.wind>0){
@@ -614,6 +635,7 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
     if(reportStamina)row.stamina=stamina;
     if(windPath)row.windPath=path;
+    if(windPath&&openings)row.counterPath=counterPath;
     if(warnings)Object.assign(row,{warnings:warningTrace,hints:hintTrace});
     if(readSecondary)row.secondaryTrace=secondaryTrace;
     if(readSecondary&&reportMeter)row.noticeMeters=noticeMeters;
