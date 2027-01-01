@@ -340,7 +340,7 @@ for(const oldRiposte of [null,a,b])for(const oldOpening of [null,a,b]){
     assert.equal(scans,0,'No new target scan outside marked context');
   }
 }
-assert.match(play,/warningChanged\(secondary,shownChapelThreat,shownChapelDefense\)\|\|\s*contextualOpeningChanged\(next\)\)hud\(next,secondary\)/);
+assert.match(play,/warningChanged\(secondary,shownChapelThreat,shownChapelDefense\)\|\|\s*contextualOpeningChanged\(next\)\|\|chapelOpeningAcquired\(next\)\)hud\(next,secondary\)/);
 console.log('Contextual opening refreshes on eligibility transitions');
 
 // The marked secondary warning only needs one attack source. Do not compute
@@ -376,3 +376,25 @@ assert.equal(scoped.incoming().source,stray,'Unfiltered earliest impact selectio
 assert.equal(meleeProbes,33);
 assert.equal(boltProbes,34);
 console.log('Source-scoped warning avoids unrelated geometry');
+
+
+ // Acquisition matters just as much as expiry when stepping into counter reach.
+ const markedOpeningStart=play.indexOf('  function chapelOpeningAcquired(');
+ const markedOpeningEnd=play.indexOf('  // Context-only warnings',markedOpeningStart);
+ assert.ok(markedOpeningStart>=0&&markedOpeningEnd>markedOpeningStart,'Immediate Chapel opening acquisition helper');
+ const markedOpening=new Function('g','threat','riposteTarget',
+   play.slice(markedOpeningStart,markedOpeningEnd)+'return chapelOpeningAcquired(threat);');
+ for(const chapelDuel of [true,false])for(const hp of [0,10])
+ for(const counterWindow of [0,.19,.21,1.6])for(const ready of [true,false]){
+   const foe={chapelDuel,hp,counterWindow};
+   for(const shown of [null,other,foe])for(const cue of [null,{source:other},{source:foe}]){
+     let aimQueries=0;
+     const stub={mobs:[other,foe],canRiposte:m=>{assert.equal(m,foe);aimQueries++;return ready;}};
+     const shouldQuery=chapelDuel&&hp>0&&counterWindow>0&&shown!==foe&&cue?.source!==foe;
+     assert.equal(markedOpening(stub,cue,shown),shouldQuery&&ready);
+     assert.equal(aimQueries,Number(shouldQuery),'No aim query outside a new marked opening');
+   }
+ }
+ assert.equal(markedOpening({mobs:[],canRiposte:()=>{throw Error('Unexpected aim query');}},null,null),false);
+ assert.match(play,/contextualOpeningChanged\(next\)\|\|chapelOpeningAcquired\(next\)\)hud\(next,secondary\)/);
+ console.log('Earned Chapel counter cue acquires immediately when eligibility changes');

@@ -1127,6 +1127,12 @@
       '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
       (secondary?'Chapel · '+where+' · <span class="chapel-action">'+cue+'</span>':where+' · '+cue)+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
   }
+  // An earned Chapel counter can become reachable between regular HUD ticks.
+  // Avoid an aim query until a living marked opponent has an active opening.
+  function chapelOpeningAcquired(threat){
+    const marked=g.mobs.find(m=>m.chapelDuel&&m.hp>0&&m.counterWindow>0);
+    return !!marked&&marked!==riposteTarget&&threat?.source!==marked&&g.canRiposte(marked);
+  }
   // Context-only warnings can outlast a short opening on another foe.
   function contextualOpeningKind(threat,target,reachable){
     if(!threat?.outsideSwing||!threat.source?.chapelDuel||!reachable||
@@ -3094,7 +3100,7 @@
       const secondary=chapelWarning(next);
       if(warningChanged(next,shownThreat,shownDefense)||
         warningChanged(secondary,shownChapelThreat,shownChapelDefense)||
-        contextualOpeningChanged(next))hud(next,secondary);
+        contextualOpeningChanged(next)||chapelOpeningAcquired(next))hud(next,secondary);
     }
     drawScene();
   }
