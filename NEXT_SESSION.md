@@ -1,6 +1,6 @@
-Saved combat values · codex/saved-enemy-wounds
+Saved attack timing · codex/restore-attack-timing
 
-A guardian with a padded zero HP string recovered full health. FoeHealth checks all ten floors for a single kill and reward across reloads. Armor accepts signed values and wards remain unsigned. Next verify away-floor recovery through the lift.
+SavedAttackCycle covers text cooldowns, stagger, recovery and hit parity at 30, 60 and 120 Hz. Verify ranged projectiles on reload next. Away-floor guardian reloads gave one reward and enabled the lever on all ten floors.
 
 Mixed ranges · codex/nearby-maul-cue
 

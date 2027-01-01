@@ -277,6 +277,18 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const patrol=restore(null);
+    patrol.spawn(0,['orc'],false);
+    Object.assign(patrol.floor.foes[0][0],{x:patrol.p.x,y:patrol.p.y-1.5,mode:'chase',hits:' 1 ',cd:' 0.5 '});
+    const resumed=restore(patrol.s);
+    const orc=resumed.floor.foes[0][0];
+    resumed.mobs=[orc];
+    for(let i=0;i<60&&!orc.wind;i++){
+      resumed.time=i/60;
+      resumed.enemyStep(orc,1/60);
+      if(orc.wind&&i<29)throw Error('Restored orc attacked before cooldown ended');
+    }
+    if(!orc.wind||orc.attack!=='Sweep')throw Error('Restored orc attack cycle changed');
     const door=game.rooms.find(r=>r.action==='door');
     game.s.ix=door.ix;
     game.s.look=null;
@@ -325,6 +337,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' restored orc waits then sweeps');
   console.log('PASS '+vp+' saved zero HP awards guardian victory once');
   console.log('PASS '+vp+' ruby guardian victory survives reload');
 }

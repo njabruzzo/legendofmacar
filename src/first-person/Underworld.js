@@ -468,7 +468,10 @@
   const runeGuardDuration=1.8;
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
-  const validFoeTimer=value=>Number.isFinite(value)&&value>=0&&value<=60;
+  function savedFoeTimer(value){
+    if(typeof value==='string'&&/^(?:\d+|\d*\.\d+)$/.test(value.trim()))value=Number(value);
+    return Number.isFinite(value)&&value>=0&&value<=60?value:0;
+  }
   const turnSpeed=2.14;
   // Integrate each constant-speed part of a turning stride. The camera
   // already faces the final heading, so measure time back from frame end.
@@ -794,7 +797,7 @@
           restoreFoeHealth(this,m);
           // An absent cooldown turns the next Math.max into NaN. Preserve
           // valid attack parity so a reloaded heavy still alternates swings.
-          if(!validFoeTimer(m.cd))m.cd=0;
+          m.cd=savedFoeTimer(m.cd);
           // A missing damage roll otherwise reduces every hit to one HP.
           // Keep custom dice and fixed damage from saved encounter variants.
           if(!(typeof m.damage==='string'&&m.damage.trim())&&
@@ -813,10 +816,11 @@
           if(!Number.isSafeInteger(m.ward)||m.ward<0){
             m.ward=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ward:0;
           }
+          m.hits=savedCombatNumber(m.hits);
           if(!Number.isSafeInteger(m.hits)||m.hits<0)m.hits=0;
           // Invalid transient timers must not interrupt the first combat tick.
           for(const key of ['recovery','stagger','flash','resetStep']){
-            if(Object.hasOwn(m,key)&&!validFoeTimer(m[key]))m[key]=0;
+            if(Object.hasOwn(m,key))m[key]=savedFoeTimer(m[key]);
           }
           // Rebuild missing render and collision data without rerolling combat.
           if(typeof m.art!=='string'||!m.art){
@@ -3500,6 +3504,8 @@
           const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
+            // Keep attack parity and the next projectile serial representable.
+            if(m.hits===Number.MAX_SAFE_INTEGER)m.hits=1;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
