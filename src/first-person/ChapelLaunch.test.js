@@ -16,6 +16,7 @@ const boot=require('./PlayHarness');
     // the current roster contains only the marked actor.
     h.game.s.kills=1;
     h.frame(20);
+    assert.ok(h.elements.actions.innerHTML.includes('When still, sidestep right in the Chapel duel; otherwise step backward.'));
     assert.equal(pending.length,0);
     h.game.s.kills=0;
     // Exercise HUD rendering with controlled aim and a simultaneous warning.
