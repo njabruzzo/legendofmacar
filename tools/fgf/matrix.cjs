@@ -85,6 +85,72 @@ function gripReport(row){
   return report;
 }
 
+// Reconstruct marked defense credit from outcomes, independently of the flags.
+// A blocked Sweep can cost HP. A missed Slam is not a successful dodge.
+function defenseReport(row){
+  if(!row.stamina||!row.resolutions)return null;
+  const {contacts}=row.stamina;
+  const marked=row.combat.filter(e=>e.kind==='resolved'&&e.source==='target');
+  assert(Array.isArray(contacts)&&contacts.length===marked.length,'missing marked contacts');
+  const openings=[];
+  const received=row.combat.filter(e=>e.kind==='incoming'&&e.source==='target');
+  let first=null;
+  for(const [i,c] of contacts.entries()){
+    const {ms,move,result}=marked[i];
+    assert(c.ms===ms&&c.move===move&&c.result===result&&['Sweep','Slam'].includes(move),
+      'marked contact mismatch');
+    assert(!i||ms>marked[i-1].ms,'simultaneous marked contacts');
+    const incoming=received.filter(e=>e.ms===ms);
+    assert(incoming.length<=1&&incoming.every(e=>e.result===result&&
+      Number.isFinite(e.taken)&&e.taken>=0),'inconsistent incoming result');
+    if(['hit','block','parry'].includes(result))assert.equal(incoming.length,1,'missing incoming result');
+    const defended=move==='Sweep'?['parry','block'].includes(result):result==='dodge';
+    if(!defended)first=null;
+    else if(!first)first=move;
+    const open=first!==null&&first!==move;
+    if(open){
+      assert(Number.isFinite(c.window)&&c.window<=1.6&&c.window>=1.6-row.frameMs/1000-1e-9,'missing earned window');
+      openings.push({first,ms,windowMs:c.window*1000,attempts:0,hitMs:null});
+      first=null;
+    }else assert.equal(c.window,0,'unearned window');
+    assert(c.guard===!open&&c.sweep===(first==='Sweep')&&c.slam===(first==='Slam'),
+      'unexpected guard or defense credit');
+  }
+  const swings=row.combat.filter(e=>e.kind==='swing');
+  const damage=row.combat.filter(e=>e.kind==='damage'&&e.source==='target');
+  assert.equal(row.resolutions.length,swings.length,'unpaired swing');
+  let hits=0;
+  for(const [i,r] of row.resolutions.entries()){
+    const swing=swings[i];
+    assert(r.startMs===swing.ms&&r.aim===swing.aim&&Number.isInteger(r.ms)&&
+      r.ms>=r.startMs&&r.ms<=row.end.ms&&r.ms%row.frameMs===0,'swing mismatch');
+    if(r.aim!=='target')continue;
+    const hit=r.result==='hit';
+    if(!swing.counter){
+      assert(!hit,'marked hit without counter');
+      continue;
+    }
+    const opening=openings.findLast(o=>o.ms<=r.startMs);
+    assert(opening&&r.startMs-opening.ms<opening.windowMs-1e-6,'counter outside opening');
+    if(r.startMs===opening.ms){
+      const resolved=marked.find(e=>e.ms===opening.ms);
+      assert(row.combat.indexOf(resolved)<row.combat.indexOf(swing),'counter before opening');
+    }
+    assert(row.controls.some(e=>e.ms===r.startMs&&e.cmd==='attack'&&e.on===true),
+      'counter without fresh press');
+    opening.attempts++;
+    if(hit){
+      assert.equal(r.ms-r.startMs,200,'unexpected maul impact time');
+      assert(r.ms-opening.ms<opening.windowMs-1e-6,'late counter hit');
+      assert(r.damage===12&&damage[hits]?.ms===r.ms&&damage[hits].hp===0,'unmatched counter damage');
+      opening.hitMs=r.ms;
+      hits++;
+    }
+  }
+  assert(hits===damage.length&&hits===Number(row.end.foeHp===0),'unearned marked damage');
+  return {contacts:contacts.length,openings};
+}
+
 function matrix(seeds){
   assert(seeds.length&&seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'supply distinct unsigned seeds');
@@ -101,7 +167,7 @@ function matrix(seeds){
     for(const option of ['setup','guardMs','defenseMs','approachMs','clearStopMs','retryCounter',
       'dodgeHint','slamHandoff','secondaryTrace','warnings','extra','viewport','followTarget','sprint'])
       assert(!Object.hasOwn(row,option),'expected standard controls and viewport, found '+option);
-    const config={sha256,frameMs,grips:Object.hasOwn(row,'grips'),reduced:row.reduced===undefined?false:row.reduced};
+    const config={sha256,frameMs,defenseTrace:!!(row.stamina&&row.resolutions),grips:Object.hasOwn(row,'grips'),reduced:row.reduced===undefined?false:row.reduced};
     assert.equal(typeof config.reduced,'boolean');
     if(settings)assert.deepEqual(config,settings,'mixed build, step or motion');
     const {ms,hp,foeHp,kills}=end;
@@ -134,9 +200,10 @@ function matrix(seeds){
       }
     }
     const grip=gripReport(row);
+    const defense=defenseReport(row);
     settings??=config;
     missing.delete(key);
-    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip});
+    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip,defense});
   }
   function finish(){
     assert(!missing.size,'missing trial '+missing.values().next().value);
@@ -148,7 +215,7 @@ function matrix(seeds){
   return {add,finish};
 }
 
-module.exports={matrix,gripReport};
+module.exports={matrix,gripReport,defenseReport};
 if(require.main===module){
   const report=matrix(process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seeds');

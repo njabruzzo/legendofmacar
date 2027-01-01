@@ -1,7 +1,7 @@
 // node tools/fgf/matrix-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {matrix,gripReport}=require('./matrix.cjs');
+const {matrix,gripReport,defenseReport}=require('./matrix.cjs');
 
 function trial(policy,fixture='solo',input='keyboard'){
   const edge=(ms,on)=>({ms,on,cmd:'attack'});
@@ -114,4 +114,59 @@ assert.throws(()=>gripReport({...sample,resolutions:[{...sample.resolutions[0],s
 const withGrips=matrix([0]);
 withGrips.add(sample);
 assert.throws(()=>withGrips.add(trial('tap')),/mixed/);
+const sweep={ms:500,move:'Sweep',result:'block',guard:true,sweep:true,slam:false,window:0};
+const slam={ms:1500,move:'Slam',result:'dodge',guard:true,sweep:false,slam:true,window:0};
+const open=c=>({...c,guard:false,sweep:false,slam:false,window:1.6});
+function duel(contacts,start=1600,result='hit'){
+  const controls=[];
+  const combat=contacts.flatMap(({ms,move,result})=>[
+    ...(['block','parry','hit'].includes(result)?[{kind:'incoming',source:'target',ms,result,taken:result==='block'?2:0}]:[]),
+    {kind:'resolved',source:'target',ms,move,result}
+  ]);
+  const resolutions=[];
+  const hit=result==='hit';
+  if(start!==null){
+    controls.push({ms:start,cmd:'attack',on:true});
+    combat.push({kind:'swing',ms:start,aim:'target',counter:true});
+    resolutions.push({startMs:start,ms:start+200,aim:'target',result,damage:hit?12:0});
+    if(hit)combat.push({kind:'damage',source:'target',ms:start+200,hp:0});
+  }
+  return {frameMs:20,controls,combat,stamina:{contacts},resolutions,end:{ms:30000,foeHp:hit?0:12}};
+}
+const earned=[sweep,open(slam)];
+const reverse=[{...slam,ms:4000},open({...sweep,ms:5000})];
+const success=duel([sweep,{...sweep,ms:1000,result:'parry'},open(slam)]);
+success.combat.splice(2,0,
+  {kind:'resolved',source:'other',ms:600,move:'Sweep',result:'hit'});
+assert.deepEqual(defenseReport(success).openings,
+  [{first:'Sweep',ms:1500,windowMs:1600,attempts:1,hitMs:1800}]);
+const unused=duel([...earned,...reverse],null,'none');
+assert.deepEqual(defenseReport(unused).openings.map(o=>[o.first,o.attempts]),
+  [['Sweep',0],['Slam',0]]);
+for(const result of ['miss','guard','cancel','pending'])
+  assert.equal(defenseReport(duel(earned,3000,result)).openings[0].hitMs,null);
+assert.equal(defenseReport(duel(reverse,5000)).openings[0].hitMs,5200);
+assert.throws(()=>defenseReport(duel([open(slam)])),/unearned window/);
+assert.throws(()=>defenseReport(duel([sweep,{...sweep,ms:1000,result:'hit',sweep:false},open(slam)])),/unearned window/);
+assert.throws(()=>defenseReport(duel([sweep,slam])),/missing earned/);
+assert.throws(()=>defenseReport(duel(earned,1400)),/outside opening/);
+assert.throws(()=>defenseReport(duel(earned,2900)),/late counter/);
+assert.throws(()=>defenseReport(duel(earned,3100)),/outside opening/);
+const free=duel(earned);
+free.combat.find(e=>e.kind==='swing').counter=false;
+assert.throws(()=>defenseReport(free),/without counter/);
+for(const [mutate,reason] of [
+  [r=>r.combat[0].result='hit',/inconsistent incoming/],
+  [r=>r.controls=[],/fresh press/],
+  [r=>r.resolutions[0].ms=1620,/impact time/],
+  [r=>r.resolutions[0].damage=1,/counter damage/]
+]){
+  const row=duel(earned);
+  mutate(row);
+  assert.throws(()=>defenseReport(row),reason);
+}
+const tooSoon=duel(earned,1500);
+tooSoon.combat.splice(2,0,tooSoon.combat.splice(3,1)[0]);
+assert.throws(()=>defenseReport(tooSoon),/before opening/);
+assert.throws(()=>defenseReport(duel([sweep,{...open(slam),ms:500}])),/simultaneous/);
 console.log('PASS matched Chapel trials');
