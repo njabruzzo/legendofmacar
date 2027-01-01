@@ -3292,6 +3292,18 @@ async function checkDragRelease(p,vp){
     await p.waitForFunction(()=>!window.dragProbe.guarding&&!window.dragProbe.blocking,{timeout:5000});
     if(await p.evaluate(()=>window.dragProbe.attacks!==1))throw Error('Strike chord repeated attack input');
     console.log('PASS '+vp+' right click guards through Strike release');
+    await p.hover('#actions [data-cmd="attack"]');
+    await p.mouse.down({button:'right'});
+    try{
+      await p.waitForFunction(()=>window.dragProbe.blocking,{timeout:5000});
+      await p.mouse.down();pressed=true;
+      await p.waitForFunction(()=>window.dragProbe.attacking&&window.dragProbe.blocking,{timeout:5000});
+    }finally{await p.mouse.up({button:'right'});}
+    await p.waitForFunction(()=>window.dragProbe.attacking&&!window.dragProbe.blocking,{timeout:5000});
+    await p.mouse.up();pressed=false;
+    await p.waitForFunction(()=>!window.dragProbe.attacking,{timeout:5000});
+    if(await p.evaluate(()=>window.dragProbe.attacks!==2))throw Error('Guard-first Strike did not dispatch once');
+    console.log('PASS '+vp+' guard-first Strike survives right release');
     await p.evaluate(()=>{
       const control=document.querySelector('#actions [data-cmd="guard"]');
       control.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'pen',pointerId:81,button:0,buttons:1,bubbles:true}));
