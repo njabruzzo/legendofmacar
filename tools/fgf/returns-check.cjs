@@ -136,4 +136,22 @@ for(const edges of [
 }
 assert.throws(()=>analyze({...twice,controls:[]}),/missing Dodge/);
 cases++;
+const accepted={ms:200,action:'dodge',before:80,after:58,committed:true};
+const rejected={ms:520,action:'dodge',before:16.75,after:16.75,committed:false};
+const withStamina=attempts=>analyze({...twice,stamina:{attempts}}).dodges;
+assert.deepEqual(withStamina([accepted,{ms:200,action:'strike'},rejected]).map(d=>d.stamina),[
+  {before:80,after:58,spent:22,committed:true},
+  {before:16.75,after:16.75,spent:0,committed:false}
+]);
+assert.equal(withStamina([accepted])[1].stamina,null);
+assert(!Object.hasOwn(attempts[0],'stamina'));
+cases+=3;
+for(const invalid of [[accepted,accepted],[accepted,{...rejected,ms:530}],
+  [{...accepted,after:80}],[accepted,{...rejected,after:10}],[{...accepted,committed:false}],
+  [{...rejected,after:NaN}],[{...accepted,after:-1}],[{...accepted,after:81}]]){
+  assert.throws(()=>withStamina(invalid),/inconsistent Dodge stamina/);
+  cases++;
+}
+assert.throws(()=>withStamina([rejected]),/missing Dodge stamina/);
+cases++;
 console.log('PASS',cases,'warning return cases');

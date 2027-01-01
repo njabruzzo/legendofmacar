@@ -6,6 +6,19 @@ const assert=require('node:assert/strict');
 function dodgeReport(row,swings){
   const presses=row.controls.filter(e=>e.cmd==='dodge'&&e.on===true);
   const evades=new Set(row.combat.filter(e=>e.kind==='evade').map(e=>e.ms));
+  const stamina=new Map();
+  if(row.stamina){
+    const times=new Set(presses.map(e=>e.ms));
+    for(const {action,ms,before,after,committed} of row.stamina.attempts){
+      if(action!=='dodge')continue;
+      assert(Number.isSafeInteger(ms)&&ms>=0&&ms<row.end.ms&&times.has(ms)&&!stamina.has(ms)&&
+        Number.isFinite(before)&&Number.isFinite(after)&&
+        before>=after&&after>=0&&committed===(before>after)&&
+        committed===evades.has(ms),'inconsistent Dodge stamina');
+      stamina.set(ms,{before,after,spent:before-after,committed});
+    }
+    for(const ms of evades)assert(stamina.has(ms),'missing Dodge stamina');
+  }
   assert.equal(presses.length,row.dodgeDecisions.length,'missing Dodge press or decision');
   let lastIndex=-1,lastMs=-1,lastAttack=-1;
   return row.dodgeDecisions.map(({ms,serial,attackSerial,warningIndex},i)=>{
@@ -24,6 +37,8 @@ function dodgeReport(row,swings){
     const swing=swings.find(s=>s.source===w.source&&s.move===move&&
       s.wind<=w.ms&&(s.contact===null||ms<s.contact));
     const press={ms,attackSerial,warningIndex,text:w.text,source:w.source,evadeStarted:evades.has(ms)};
+    // An input can be ignored before reaching the game's Dodge handler.
+    if(row.stamina)press.stamina=stamina.get(ms)??null;
     if(!swing)return {...press,status:'unmatched'};
     const {wind,contact,result}=swing;
     return {...press,status:contact===null?'pending':'resolved',wind,contact,result,
