@@ -81,10 +81,10 @@ for(const row of rows){
 }
 assert.deepEqual(run(22,20,'react'),winners.find(r=>r.seed===22&&r.step===20));
 
-// A streak is not a promise of the opposite attack. Test both repeat
+// A streak does not change the chance of the opposite attack. Test both repeat
 // directions and make sure a delayed commitment does not consume RNG again.
 for(const lastMove of ['Sweep','Slam'])for(const repeatMove of [false,true]){
-  const threshold=repeatMove?(lastMove==='Sweep'?.25:.75):.5;
+  const threshold=.5;
   for(const draw of [0,threshold-.001,threshold,.999]){
     let draws=0;
     const actor={lastMove,repeatMove};
@@ -100,7 +100,7 @@ for(const lastMove of ['Sweep','Slam'])for(const repeatMove of [false,true]){
 // controller above. Keep this a release gate, not a promise that no lucky
 // guess can ever win. A reader must outperform BOTH alternating policies.
 const guessing=[];
-for(const seed of [517,628,739,850,3130,101])for(const step of [10,20,50]){
+for(const seed of [517,628,739,850,3130,101,37,149,263,389,907,1201,2027,4099,8191,65537,123456,987654])for(const step of [10,20,50]){
   for(const policy of ['react','alternateBlock','alternateDodge']){
     const row=run(seed,step,policy);
     if(policy!=='react')row.choices.forEach((choice,index)=>{
