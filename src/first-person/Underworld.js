@@ -2807,14 +2807,16 @@
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
-      this.trackChapelDodge(true);
+      this.trackChapelDodge();
     }
-    // A new roll never inherits an earlier roll's evidence, even in one windup.
-    trackChapelDodge(reset=false){
+    // An out-of-contact escape must start inside the committed attack.
+    // Do not grant credit for passing through danger between sampled frames.
+    // Direct contact during an active evade still uses receive().
+    trackChapelDodge(){
       for(const m of this.mobs){
         if(!m.chapelDuel)continue;
-        if(reset)delete m.chapelRollInArc;
-        if(m.hp>0&&m.wind>0&&m.attack==='Slam'&&!m.chapelRollInArc&&
+        delete m.chapelRollInArc;
+        if(m.hp>0&&m.wind>0&&m.attack==='Slam'&&
           inSwing(m,this.p,dist(m,this.p))&&this.world.clear(m,this.p))m.chapelRollInArc=true;
       }
     }
@@ -4394,8 +4396,6 @@
       const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
       const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
-      // Sample before movement, including the last partial step of a roll.
-      if(defense.evade>0)this.trackChapelDodge();
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDelay=t.regen;

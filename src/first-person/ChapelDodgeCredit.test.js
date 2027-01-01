@@ -31,8 +31,7 @@ for(const step of [.01,.02,.05])for(const attack of ['Slam','Sweep'])for(const m
     assert.equal(m.chapelRollInArc===true,marked&&attack==='Slam'&&(name==='unrelated second roll'||expectedMark),name+' origin');
     g.p=final;g.world.clear=()=>finalVisible;
     if(restart)track.call(g,true);
-    if(name==='reentry')track.call(g);
-    const exposed=marked&&attack==='Slam'&&(expectedMark||name==='reentry');
+    const exposed=marked&&attack==='Slam'&&expectedMark;
     assert.equal(m.chapelRollInArc===true,exposed,name+' current roll');
     const saved=JSON.parse(JSON.stringify(m));restore.call(g,saved);
     assert.equal(saved.chapelRollInArc===true,exposed,name+' saved roll');
@@ -42,7 +41,7 @@ for(const step of [.01,.02,.05])for(const attack of ['Slam','Sweep'])for(const m
     assert.equal(malformed.chapelRollInArc,undefined,name+' malformed save');
     const d=Math.hypot(final.x,final.y);
     resolve.call(g,saved,final,d,finalVisible,step,{evade:step+.04});
-    const expected=marked&&attack==='Slam'&&!exposed?'miss':'dodge';
+    const expected=marked&&attack==='Slam'&&!exposed&&name!=='reentry'?'miss':'dodge';
     assert.equal(saved.outcome,expected,name+' resolution');
     if(marked&&attack==='Slam'){
       credit.call(g,saved,0);
@@ -55,6 +54,37 @@ for(const step of [.01,.02,.05])for(const attack of ['Slam','Sweep'])for(const m
       resolve.call(g,saved,final,d,finalVisible,step,{evade:step});
       assert.equal(saved.outcome,'miss',name+' exact expiry');
     }
+    cases++;
+  }
+}
+// A safe-origin roll that crosses the sector but finishes safely must not
+// earn an opening merely because a finer frame happened to sample the arc.
+// Exercise the actual optional pre-step hook in older source, if present.
+const stepSource=source.slice(source.indexOf('    advanceStep(dt,input,allowAttack){'));
+const samplesDuringStep=/this\.trackChapelDodge\(\)/.test(stepSource);
+for(const schedule of [[.01,.01,.01,.01,.01],[.02,.02,.01],[.05]]){
+  for(const [name,y,startX,endX,expected] of [
+    ['reach-cap crossing',-2.43,-.25,.25,'miss'],
+    ['angular crossing',-.56,-.25,.25,'miss'],
+    ['wholly safe',-2.46,-.25,.25,'miss'],
+    ['genuine retreat',-2.3,0,0,'dodge']
+  ]){
+    const m={x:0,y:0,aim:0,size:1.95,hp:10,wind:.05,attack:'Slam',chapelDuel:true,caughtSweep:true,cd:0};
+    const g={p:{x:startX,y},mobs:[m],world:{clear:()=>true},timers:{evade:.27},
+      receive:()=>{throw Error('Fixture unexpectedly contacted: '+name);}};
+    track.call(g,true);
+    let elapsed=0;
+    for(const dt of schedule){
+      if(samplesDuringStep)track.call(g);
+      elapsed+=dt;
+      g.p.x=startX+(endX-startX)*elapsed/.05;
+      g.p.y=name==='genuine retreat'?y-10*elapsed:y;
+    }
+    resolve.call(g,m,g.p,Math.hypot(g.p.x,g.p.y),true,schedule[schedule.length-1],{evade:.22});
+    assert.equal(m.outcome,expected,name+' '+schedule.join(','));
+    credit.call(g,m,0);
+    assert.equal(m.counterWindow>0,expected==='dodge',name+' counter');
+    assert.equal(m.skeletonGuard,expected!=='dodge',name+' guard');
     cases++;
   }
 }
