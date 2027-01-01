@@ -1,6 +1,6 @@
-Returning patrols · codex/patrol-post-turn
+Returning patrols · codex/resume-supply-route
 
-ReturnSupplies covers 25 starts at three rates. On 5356 fresh starts per rate, 139 returns still stuck at 90 seconds fell to zero across the sample. At 22 seconds 0/7/28 remained at 30/60/144 Hz. Next check slow floor II rat 5 to 10 and shaman 14 to 21 routes with moving peers and reloads.
+ReturnSupplies checks JSON reloads mid-detour on floors V and VII. The 60 Hz sweep of 25 starts at 96 save frames found four stuck returns before and zero after. All 25 returned with moving peers at 60 Hz. Floor II doorway turns now keep their target during small sidesteps. Independent stationary-peer checks returned all 5356 starts within 22 seconds per rate at 30, 60 and 144 Hz. Next check moving escorts on floor IV shaman 12 to 1 at (-3.85,-3.95) and recovery during a second pursuit.
 
 Pursuit animation · codex/reverse-pursuit-gait
 

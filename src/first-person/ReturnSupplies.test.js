@@ -2,10 +2,15 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fresh}=require('./Underworld.test');
-const {angle,dist}=require('./Underworld');
+const book=require('../campaign/maps/campaign-levels.json');
+const {angle,dist,Expedition}=require('./Underworld');
 
 for(const [floor,key,home,from,dx,dy] of [
   [2,'goblinShaman',21,14,4,-3.6],
+  [2,'goblinShaman',21,14,4,4],
+  [2,'goblinShaman',21,14,4,3.6],
+  [2,'rat',10,5,3,3],
+  [2,'rat',10,5,3.6,3.6],
   [1,'koboldChief',15,10,4,-4],
   [1,'koboldChief',15,10,3.6,-4],
   [1,'koboldChief',15,10,4,-3],
@@ -49,4 +54,30 @@ for(const [floor,key,home,from,dx,dy] of [
     assert.equal(m.mode,'idle');
     assert(dist(m,slot)<.1);
   });
+}
+
+for(const [floor,key,home,from] of [[5,'drow',5,2],[7,'stoneLord',3,8]]){
+  for(const hz of [30,60,144])for(const extra of [0,1]){
+    test(key+' resumes a corner detour after reload at '+hz+' Hz, frame '+(hz/2+extra),()=>{
+      const g=fresh();
+      for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+      const find=game=>game.mobs.find(a=>a.key===key&&a.ix===home);
+      const m=find(g),room=g.world.areas[from];
+      Object.assign(m,{x:room.x+4,y:room.y-4,mode:'return',crossedHall:false});
+      for(let i=0;i<hz/2+extra;i++)g.enemyStep(m,1/hz);
+      const loaded=new Expedition(book,JSON.parse(JSON.stringify(g.s)),()=>.5);
+      const actor=find(loaded);
+      assert.equal(actor.mode,'return');
+      assert.equal(dist(m,actor),0);
+      for(let i=0;i<22*hz&&actor.mode==='return';i++){
+        const {x,y,yaw}=actor;
+        loaded.time=i/hz;
+        loaded.enemyStep(actor,1/hz);
+        assert(dist(actor,{x,y})<=1.55/hz+1e-8);
+        assert(Math.abs(angle(actor.yaw-yaw))<=4/hz+1e-8);
+      }
+      assert.equal(actor.mode,'idle');
+      assert(dist(actor,{x:m.sx,y:m.sy})<.1);
+    });
+  }
 }
