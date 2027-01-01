@@ -115,6 +115,23 @@ node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed 3130 --sprint --compact \
 
 Each visible Sweep or Slam entry gains a diagnostic `geometry` snapshot. An unmatched source gives `null`. For a matched source, `offset` is the signed bearing from the player’s facing in radians, positive to the right. `guardable` and `seconds` come from the simulation’s current incoming threat. `stamina` is the player’s balance at that sample. A guardable attack can still call for Dodge if the guard is late or stamina is low. The displayed label may lag the simulation. Samples occur only on warning records, so they cannot establish the angle at impact. The controller never receives these fields. Strip `geometry` and compare against the same run without this option before interpreting the trace.
 
+### Carry secondary notice for Slam only
+
+Use `--slam-handoff` to test whether an earlier visible Chapel Slam warning gives enough time to react when it replaces the primary warning. Run this pair with the same build and seed. Repeat on 101, 404 and 3130 at 10, 20 and 50 ms per step.
+
+```sh
+for mode in primary handoff; do
+  set -- full 50 --seed 3130 --warnings --meter --follow-target --sprint --compact \
+    --dodge-hint --contacts --rolls --stamina --pending-counter
+  if [ "$mode" = handoff ]; then set -- "$@" --slam-handoff; fi
+  node tools/fgf/visible.cjs "$BUNDLE" "$@" > "$mode.jsonl"
+done
+```
+
+The option requires `full --warnings` and excludes `--secondary`. Only Slam inherits earlier notice under the continuity rules below. Sweep keeps its primary reaction clock, including when `--dodge-hint` selects Dodge. The controller waits until the Slam becomes primary to act, even if the delay has elapsed. It uses the displayed direction, move and meter. Actor identity and angle diagnostics stay outside the decision.
+
+The option adds `slamHandoff: true` and `secondaryTrace`. On a handoff, compare the trace start plus the defense delay with the primary cue time. The later time is the earliest scheduled response. Check for intervening cue changes, held controls and rejected stamina costs before interpreting contact. Compare the first differing control on each input. Later attacks can diverge. Keep living timeouts separate, including any post-cutoff hits.
+
 ### Respond to both incoming attacks
 
 Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --warnings --secondary --stamina --contacts --follow-target`. Repeat without `--secondary` for the primary-only control. Compare seed 101 as well. This opt-in changes the response policy and requires `full --warnings`. On builds without the second incoming warning it falls back to the primary cue.
