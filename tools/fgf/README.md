@@ -45,7 +45,9 @@ Use a standalone built from the opt-in duel revision (first tested against #1554
 # In the duel checkout
 node tools/build-first-person.js /tmp/chapel.html
 # In the diagnostics checkout
-CHROME_PATH="$(command -v chromium)" node tools/fgf/visible.cjs /tmp/chapel.html all 20 > trials.jsonl
+export CHROME_PATH="$(command -v chromium)"
+export BUNDLE=/tmp/chapel.html
+node tools/fgf/visible.cjs "$BUNDLE" all 20 > trials.jsonl
 ```
 
 The first two optional arguments select one policy (default `all`) and a simulated frame step of 10, 20 or 50 ms (default 20). Each of the six standard policies runs seeds 22 and 44 with keyboard and emulated touch on both fixtures. Each trial launches a fresh offline page at `first-person.html?duel=chapel&graphicsOnce=software`. Solo uses the preview's locked target. Room restores both original Chapel actors from the floor after initialization, before the first simulation step. Only the locked target uses duel rules. This is a synthetic interference test, not an alternate campaign mode.
@@ -231,7 +233,7 @@ Run the following from the diagnostics checkout with BUNDLE set to the standalon
 
 ```sh
 node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed 101 --warnings --warning-angles \
-  --meter --follow-target --rolls --stamina --compact --sprint --dodge-hint \
+  --meter --follow-target --contacts --rolls --stamina --compact --sprint --dodge-hint \
   --defense-ms 400 --guard-ms 400 --pending-counter --slam-handoff \
   --grips --gauntlets > counter.jsonl
 node tools/fgf/impact.cjs < counter.jsonl
@@ -322,6 +324,25 @@ Unlike `full`, which can respond to text while the bar is empty, `aligned` waits
 Run `node tools/fgf/visible.cjs /tmp/chapel.html committedDodge 50 --seed 404` and compare with `alternateDodge` using the same build, step, fixture and input. For Block first, compare `committedBlock` with `alternateBlock`. These opt-in policies leave `all` and `--comparison` unchanged.
 
 Both pairs use the same generic meter cue and 400 ms response delay. A brief warning can disappear before the response. The committed policies then keep the same defense for the next cue. They switch only on a Block or Dodge down event, even if stamina prevents the action. Releases, movement, strikes and secondary Counter updates never advance the sequence. Compare the ordered defense presses in `controls` separately from accepted actions in `combat`.
+
+## Check matched strategies
+
+Use the default controls, viewport and approach for this comparison. Supply the expected seeds explicitly so a missing batch fails validation. Each seed contributes 32 trials across solo and room, keyboard and emulated touch, and eight policies.
+
+```sh
+(
+  set -e
+  for seed in 101 202 303 404; do
+    for policy in all skipBlock skipDodge; do
+      node tools/fgf/visible.cjs "$BUNDLE" "$policy" 20 --seed "$seed" --grips --contacts --rolls --stamina
+    done
+  done
+) > matrix.jsonl &&
+node tools/fgf/matrix.cjs 101 202 303 404 < matrix.jsonl > matrix-report.json
+node tools/fgf/matrix-check.cjs
+```
+
+The report checks the build digest, motion preference, time step, complete trial set, input pairing, held and 200 ms tap cadence, forbidden controls and terminal state. It counts marked kills, other kills, deaths and living 30 s timeouts separately. Each trial distinguishes presses from committed swings and evades. A counter swing can miss. Inspect the original combat and contact traces to confirm damage or an earned opening. An omitted action is informative only if the fight offered that opportunity. Keep the fallback strikes in `noBlock` and `noDodge` separate from the counter-only `skipBlock` and `skipDodge` trials. A valid report imposes no win-rate threshold.
 
 ## Compare like openings
 
