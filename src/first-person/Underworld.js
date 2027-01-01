@@ -3397,7 +3397,11 @@
       if(m.key==='emberLord'&&this.inPool(player)){this.fx.quench=true;return 'ward';}
       // One arrival cue per tick, from the first bolt’s path.
       if(ranged)this.fx.boltImpact??=source;
-      const dodged=beforeExpiry(contact,defense.evade);
+      // A broad Chapel sweep still connects with a roll inside its actual
+      // contact sector. Spatial escapes are resolved before receive(); other
+      // foes and the committed heavy retain normal evade immunity.
+      const dodged=beforeExpiry(contact,defense.evade)&&
+        !(m.chapelDuel&&m.attack==='Sweep'&&!ranged);
       if(dodged||beforeExpiry(contact,defense.shield)&&!this.inGaze(player,this.eyeGaze)){
         if(!dodged||ranged)this.fx.block=true;
         return dodged?'dodge':'ward';

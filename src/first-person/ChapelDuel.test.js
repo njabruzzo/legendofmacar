@@ -100,7 +100,7 @@ for(const lastMove of ['Sweep','Slam'])for(const repeatMove of [false,true]){
 // controller above. Keep this a release gate, not a promise that no lucky
 // guess can ever win. A reader must outperform BOTH alternating policies.
 const guessing=[];
-for(const seed of [517,628,739,850,3130,101,37,149,263,389,907,1201,2027,4099,8191,65537,123456,987654])for(const step of [10,20,50]){
+for(const seed of [517,628,739,850,3130,101,37,149,263,389,907,1201,2027,4099,8191,65537,123456,987654,211,461,727,947,1117,1889,2347,3217,4513,12107,40009,314159])for(const step of [10,20,50]){
   for(const policy of ['react','alternateBlock','alternateDodge']){
     const row=run(seed,step,policy);
     if(policy!=='react')row.choices.forEach((choice,index)=>{
@@ -120,4 +120,25 @@ assert.equal(guessingSummary.react.wins,guessingSummary.react.total,'Deliberate 
 for(const policy of ['alternateBlock','alternateDodge']){
   assert.ok(guessingSummary[policy].wins<guessingSummary.react.wins,
     'Reading must beat '+policy+' on matched seeds: '+JSON.stringify(guessingSummary));
+}
+
+// Contact has already been established by the melee geometry. A roll
+// cannot pass through the marked broad sweep, but heavy and normal
+// enemy contact still use the existing evade window.
+for(const step of [10,20,50])for(const marked of [false,true])for(const attack of ['Sweep','Slam']){
+  const g=new Expedition(book,null,()=>.5);
+  const foe=g.mobs.find(m=>m.key==='fangedSkeleton');
+  g.s.ix=foe.ix;
+  Object.assign(g.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+  g.mobs=[foe];
+  if(marked)assert.equal(g.startChapelDuel(foe),true);
+  foe.attack=attack;
+  g.guarding=false;
+  const hp=g.s.party[0].hp;
+  const result=g.receive(foe,false,foe,step/1000,{
+    dt:step/1000,evade:.2,shield:0,parry:0,guardFrom:0
+  });
+  const swept=marked&&attack==='Sweep';
+  assert.equal(result,swept?'hit':'dodge');
+  assert.equal(g.s.party[0].hp,hp-(swept?8:0));
 }
