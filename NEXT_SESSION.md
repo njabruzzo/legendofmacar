@@ -1,3 +1,7 @@
+Ruby guardian recovery · codex/ruby-guardian-name
+
+Load an unfinished ruby battle with a missing key and extra spaces around the guardian name. Verify a single reward, lever access and persistent lift activation after reloading. RubyIdentity covers floors I–X. Independent review checked normal XP parity and mismatched identity rejection.
+
 Crowd targeting · codex/crowd-aim-refresh
 
 Turn across two nearby enemies and press Track. Check the name follows the new target before locking. TrackingChoice reproduced four stale labels on 06100f73. 249 local checks passed after the change, including a scan counter for the intervening frame.
