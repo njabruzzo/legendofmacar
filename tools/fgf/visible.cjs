@@ -309,13 +309,25 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
   }
   // Measure the first warning's painted fraction. A hidden or empty bar
   // gives no evidence of a restart. Advice changes can resize the warning.
-  function visibleProgress(selector='#focus .warn'){
+  function visibleProgress(selector='#focus .warn',diagnostic){
+    function missing(reason,rect){
+      if(diagnostic){
+        diagnostic.reason=reason;
+        if(rect)Object.assign(diagnostic,{width:rect.width,height:rect.height});
+      }
+      return null;
+    }
     const warning=document.querySelector(selector);
     const bar=warning?.querySelector(':scope > i');
-    if(!bar?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return null;
+    if(!bar)return missing('absent-element');
+    if(!bar.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return missing('css-hidden');
     const r=bar.getBoundingClientRect(),w=warning.getBoundingClientRect();
-    if(!r.width||!r.height||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||
-      r.right<=w.left||r.left>=w.right||r.bottom<=w.top||r.top>=w.bottom)return null;
+    if(!r.width)return missing('zero-width',r);
+    if(!r.height)return missing('zero-height',r);
+    if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)
+      return missing('outside-viewport',r);
+    if(r.right<=w.left||r.left>=w.right||r.bottom<=w.top||r.top>=w.bottom)
+      return missing('disjoint-warning',r);
     return Math.round(100*r.width/w.width);
   }
   // Diagnostic only. Never send attacker identity or text-only changes to play().
@@ -361,7 +373,8 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     const selector='#focus > .warn.chapel-secondary';
     const label=visible(selector);
     const key=label.startsWith('Chapel · ')?noticeKey(label.slice('Chapel · '.length)):null;
-    const bar=key?visibleProgress(selector):null;
+    const diagnostic=reportMeter&&key?{}:null;
+    const bar=key?visibleProgress(selector,diagnostic):null;
     const previous=notice;
     notice=null;
     let start=ms;
@@ -377,8 +390,11 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
       secondaryTrace.push({ms,label,start});
     // Keep observed continuity distinct from the clock actually used.
     const applied=notice||slamHandoff&&!text.includes(' · Slam · ')?ms:start;
-    if(reportMeter&&(label||previous))
-      noticeMeters.push({ms,label,bar,text,meter,start,applied});
+    if(reportMeter&&(label||previous)){
+      const sample={ms,label,bar,text,meter,start,applied};
+      if(diagnostic&&bar===null)sample.missingBar=diagnostic;
+      noticeMeters.push(sample);
+    }
     return applied;
   }
   let progress=null,serial=0,attackSerial=0;
