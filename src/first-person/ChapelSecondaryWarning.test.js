@@ -154,10 +154,9 @@ assert.match(backing, /@media \(orientation:landscape\) and \(min-width:460px\) 
 assert.match(backing, /#focus > \.warn\.chapel-primary:not\(\.arcane\)\{/);
 assert.match(backing, /background:linear-gradient\(90deg,transparent,#260e0760 12% 88%,transparent\)/);
 assert.match(backing, /text-shadow:0 1px 2px #000,0 0 3px #000/);
-// Limit the outline to a thin stroke behind the fill, not the full cue.
-assert.match(backing, /-webkit-text-stroke:0\.75px #160905;/);
-assert.match(backing, /paint-order:stroke fill;/);
-assert.equal((css.match(/-webkit-text-stroke:0\.75px #160905/g)||[]).length,1);
+// Independent matched visual review rejected both stroke variants.
+assert.doesNotMatch(backing, /-webkit-text-stroke\s*:/);
+assert.doesNotMatch(backing, /paint-order\s*:/);
 assert.doesNotMatch(backing, /(?:^|[;{])\s*(?:width|height|position|translate|opacity|display|margin|padding):/m);
 assert.match(css, /\.warn\{[^}]*#260e07ed 12% 88%/);
 console.log('Compact marked warning backing contract passed (not human readability)');
