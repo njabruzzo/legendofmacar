@@ -650,6 +650,11 @@
       via[axis]=inside;
       via[side]=room[side]+Math.sign(m[side]-room[side])*(room.size-radius-.04);
       if(clearRoute())return {room,via};
+      // Two touching stacks can require a turn along the wall before crossing.
+      via[axis]=room[axis];
+      const step={...via,[axis]:m[axis]};
+      if(dist(m,step)>.12&&world.clear(m,step,radius)&&world.clear(step,via,radius)&&world.clear(via,room,radius))
+        return {room,via:step,next:via};
     }
   }
   function returnWaypoint(world,m,home){
@@ -664,20 +669,28 @@
       // A corner supply stack can block both axes on the direct approach.
       // Once stalled, leave the edge before aiming through the doorway again.
       let detour=returnDetours.get(m);
-      if(detour?.room!==room&&lateral>gap+.35&&along>=lateral){
+      if(detour?.room!==room&&lateral>gap+.35&&along+.7>=lateral){
         const axis=room.x===home.x?'y':'x',side=axis==='x'?'y':'x';
         detour=cornerDetour(world,m,room,axis,Math.sign(home[axis]-room[axis]));
         // The same narrow pocket can face the adjoining wall.
         if(!detour){
           const adjacent=cornerDetour(world,m,room,side,Math.sign(m[side]-room[side]));
           // Away from the diagonal, divert only if supplies block the centre.
-          if(along-lateral<.35||adjacent?.via)detour=adjacent;
+          if(Math.abs(along-lateral)<.35||adjacent?.via)detour=adjacent;
         }
+        // Supplies against the rear wall can pin a patrol behind a post.
+        if(!detour&&(m[axis]-room[axis])*(home[axis]-room[axis])<0)
+          detour=cornerDetour(world,m,room,axis,Math.sign(m[axis]-room[axis]));
         if(detour)returnDetours.set(m,detour);
       }
       if(detour?.room===room){
         if(detour.via){
           if(dist(m,detour.via)>.12)return detour.via;
+          if(detour.next){
+            detour.via=detour.next;
+            delete detour.next;
+            return detour.via;
+          }
           delete detour.via;
         }
         if(lateral>gap+.35)return room;
@@ -3748,7 +3761,9 @@
         let side=m.flank||(across>0?-1:1);
         // Pick an open shoulder before committing to a route between guards.
         if(m.mode==='return'&&m.flank===0&&this.blockedFlank(m,other,m.x-dy*side*.58,m.y+dx*side*.58))side=-side;
-        if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35))side=-side;
+        // If both shoulders are blocked, swapping each frame traps a returning patrol in a pivot.
+        if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35)&&
+          (m.mode!=='return'||w.free(m.x+dy*side*.58,m.y-dx*side*.58,.35)))side=-side;
         obstructed=true;
         m.flank=side;
         const nudge=side*(1.68-.42*Math.abs(across)/space);
