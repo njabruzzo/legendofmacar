@@ -2332,8 +2332,8 @@ dialog.speech{width:min(570px,94vw)}
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron) #focus > .warn.chapel-primary:not(.arcane){
     background:linear-gradient(90deg,transparent,#260e0760 12% 88%,transparent);
-    /* A glyph-local outline retains the visible blade outside the lettering. */
-    -webkit-text-stroke:1.5px #160905;
+    /* Keep the outline thin to limit blade occlusion around small glyphs. */
+    -webkit-text-stroke:0.75px #160905;
     paint-order:stroke fill;
     text-shadow:0 1px 2px #000,0 0 3px #000
   }
