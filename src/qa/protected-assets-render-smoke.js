@@ -369,6 +369,17 @@ async function checkRubyRecovery(p,vp){
       if(scout.mode!=='idle'||Math.hypot(scout.x-scout.sx,scout.y-scout.sy)>.1)
         throw Error('Goblin stranded near the supplies at offset '+offset);
     }
+    const doorwayRun=restore(null);
+    doorwayRun.floor.lever=true;
+    doorwayRun.travel(2);
+    const doorwayGuard=doorwayRun.mobs.find(m=>m.ix===21&&m.key==='goblinShaman');
+    const guardRoom=doorwayRun.world.areas[14];
+    Object.assign(doorwayGuard,{x:guardRoom.x+4,y:guardRoom.y+4,mode:'return',crossedHall:false});
+    for(let i=0;i<22*144&&doorwayGuard.mode==='return';i++){
+      doorwayRun.time=i/144;
+      doorwayRun.enemyStep(doorwayGuard,1/144);
+    }
+    if(doorwayGuard.mode!=='idle')throw Error('Shaman kept reversing at the doorway');
     const patrolBoss=hall.mobs.find(m=>m.ix===11&&m.key==='goblinBoss');
     const corner=hall.world.areas[6];
     Object.assign(patrolBoss,{x:corner.x-3.6,y:corner.y-3.6,mode:'return',crossedHall:false});
@@ -400,6 +411,18 @@ async function checkRubyRecovery(p,vp){
       pack.enemyStep(returningWolf,1/60);
     }
     if(returningWolf.mode!=='idle')throw Error('Warg pivoted in place beside the post');
+    const patrolSave=restore(null);
+    for(let n=2;n<=5;n++){patrolSave.floor.lever=true;patrolSave.travel(n);}
+    const findDrow=run=>run.mobs.find(m=>m.ix===5&&m.key==='drow');
+    const drowPatrol=findDrow(patrolSave),storeRoom=patrolSave.world.areas[2];
+    Object.assign(drowPatrol,{x:storeRoom.x+4,y:storeRoom.y-4,mode:'return',crossedHall:false});
+    for(let i=0;i<30;i++)patrolSave.enemyStep(drowPatrol,1/60);
+    const continued=restore(patrolSave.s),resumedDrow=findDrow(continued);
+    if(resumedDrow.x!==drowPatrol.x||resumedDrow.y!==drowPatrol.y||resumedDrow.mode!=='return')
+      throw Error('Reload moved the returning drow');
+    for(let i=0;i<1320&&resumedDrow.mode==='return';i++)continued.enemyStep(resumedDrow,1/60);
+    if(resumedDrow.mode!=='idle'||Math.hypot(resumedDrow.x-drowPatrol.sx,resumedDrow.y-drowPatrol.sy)>.1)
+      throw Error('Reload trapped the drow behind supplies');
     const king=hall.mobs.find(m=>m.boss);
     const escort=hall.mobs.find(m=>m.ix===king.ix&&!m.boss);
     Object.assign(king,{key:'',name:' '+king.name+' '});
@@ -421,6 +444,8 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' chief escapes side wall from two positions');
   console.log('PASS '+vp+' orc leader passes sentries');
   console.log('PASS '+vp+' warg clears post without looping');
+  console.log('PASS '+vp+' drow resumes detour after reload');
+  console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');

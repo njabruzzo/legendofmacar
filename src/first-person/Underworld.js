@@ -629,6 +629,7 @@
   }
   // Navigation hints belong to this room instance, never to a save.
   const returnDetours=new WeakMap();
+  const enteringHall=new WeakMap();
   function cornerDetour(world,m,room,axis,exit){
     const side=axis==='x'?'y':'x';
     const radius=.35;
@@ -696,6 +697,12 @@
         if(lateral>gap+.35)return room;
         returnDetours.delete(m);
       }
+      // A sidestep around a guard can briefly cross the doorway threshold.
+      // Keep aiming through the door until the patrol moves a body radius away.
+      if(enteringHall.get(m)===room){
+        if(lateral<=gap+.7)return home;
+        enteringHall.delete(m);
+      }else if(lateral<=gap+.35)enteringHall.set(m,room);
       return lateral>Math.max(along,gap+.35)?room:home;
     }
     // A pursuit can round a corner. On tied routes prefer the nearer passage.
@@ -3587,6 +3594,7 @@
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
           returnDetours.delete(m);
+          enteringHall.delete(m);
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
@@ -3821,7 +3829,15 @@
       this.slide(m,stepX,stepY,.35,true);
       if(m.mode==='return'&&m.x===x&&m.y===y&&!m.crossedHall){
         const room=w.cell(x,y);
-        if(room?.exits?.includes(m.ix)&&goal===w.areas[m.ix])returnDetours.set(m,{room});
+        if(room?.exits?.includes(m.ix)){
+          if(goal===w.areas[m.ix])returnDetours.set(m,{room});
+          // A reload can leave a patrol partway around a stack without its waypoint.
+          if(goal===room&&!obstructed){
+            const home=w.areas[m.ix],axis=room.x===home.x?'y':'x';
+            const route=cornerDetour(w,m,room,axis,Math.sign(home[axis]-room[axis]));
+            if(route?.via)returnDetours.set(m,route);
+          }
+        }
       }
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
