@@ -228,3 +228,21 @@ for(const guardable of [true,false])for(const seconds of [.1,.2,.3]){
   }
 }
 console.log('Contextual Chapel warning resume and guard isolation passed');
+
+
+// A nominal 200 ms remaining is not an imminent (<200 ms) attack. Exercise
+// the real floating-point countdown, not just an exactly represented literal.
+let remaining=.82;
+for(let tick=0;tick<62;tick++)remaining-=.01;
+assert.ok(remaining<.2&&Math.abs(remaining-.2)<1e-9);
+for(const source of [marked,other])for(const guardable of [true,false]){
+  for(const [seconds,expected] of [[remaining+.01,0],[.2,0],[remaining,0],[remaining-.01,.45]]){
+    const actual={source,attack:guardable?'Sweep':'Slam',guardable,seconds};
+    for(const cue of [actual,{...actual,outsideSwing:true},{...actual,spell:true}]){
+      const r=resume({incoming:()=>cue});
+      assert.equal(r.threat,cue,'Resume preserves the incoming cue');
+      assert.equal(r.hold,cue.outsideSwing||cue.spell?0:expected,'Nominal cutoff is stable across countdown and literal values');
+    }
+  }
+}
+console.log('Resume countdown boundary passed');

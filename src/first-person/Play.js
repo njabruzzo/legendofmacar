@@ -2447,7 +2447,8 @@
   // Pause once on entry without extending the saved attack timer.
   function resumeThreat(){
     const threat=g.incoming();
-    resumeHold=threat&&!threat.spell&&!threat.outsideSwing&&threat.seconds<.2 ? .45 : 0;
+    // Countdown subtraction can leave a nominal .2 just below the cutoff.
+    resumeHold=threat&&!threat.spell&&!threat.outsideSwing&&threat.seconds<.2-1e-9 ? .45 : 0;
     return threat;
   }
   function ringReminder(){
