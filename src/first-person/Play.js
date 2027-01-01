@@ -1084,10 +1084,20 @@
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
-  let unlockedFoe,shownReach;
+  let unlockedFoe,shownReach,crowdFoe,checkedYaw,checkedPitch;
+  function crowdTargetChanged(){
+    if(!crowdFoe||g.locked||!g.s.combat||g.mobs.length<2)return false;
+    const {yaw,pitch}=g.p;
+    if(yaw===checkedYaw&&pitch===checkedPitch)return false;
+    checkedYaw=yaw;checkedPitch=pitch;
+    const next=g.encounterTarget();
+    if(next===crowdFoe)return false;
+    crowdFoe=next??null;
+    return true;
+  }
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
-  function hud(threat=g.incoming()){
+  function hud(threat=g.incoming(),selected){
     pitchCue=null;
     shownSneak=g.sneak;
     shownSight=g.sightRevision;
@@ -1097,9 +1107,11 @@
     shownDoses=Math.ceil(t.poison/2);
     shownShield=t.shield>0&&!g.suppressed;
     if(shieldNotice&&!shownShield)notify('');
-    const e=g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
+    const e=selected!==undefined?selected:g.encounterTarget?g.encounterTarget():g.locked||g.aim(16,.28)||g.aim(3,.36,true);
     const distance=e?dist(p,e):0;
     unlockedFoe=b&&!g.locked?e:null;
+    crowdFoe=g.encounterTarget?unlockedFoe:null;
+    checkedYaw=p.yaw;checkedPitch=p.pitch;
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
@@ -2951,6 +2963,8 @@
     else if(shownSneak!==g.sneak)hud();
     // Check one pursuer during a vertical correction, including overshoots.
     else if(g.s.combat&&shownSight!==g.sightRevision)hud();
+    // Two foes can trade priority while both stay inside the aim cone.
+    else if(crowdTargetChanged())hud(undefined,crowdFoe);
     else if(pitchCueChanged())hud();
     // Check the displayed foe without scanning the encounter between HUD ticks.
     else if(unlockedFoe&&reachBand(dist(g.p,unlockedFoe))!==shownReach)hud();
