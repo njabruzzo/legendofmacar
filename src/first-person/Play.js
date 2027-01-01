@@ -2298,6 +2298,12 @@
         }
         const summary=checkpointSummary(preview);
         title='Return to your checkpoint?';
+        if(saved.dead){
+          const warning=s.dead&&lastSafe?'Loading will replace your current retry.':'Loading will replace your current expedition.';
+          t=summary+'<p>Macar has fallen in this checkpoint. '+warning+' You may have to start over.</p>'+
+            simple('close','Cancel','','primary')+simple('restore','Load fallen checkpoint');
+          break;
+        }
         t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
           simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
       }
@@ -2803,6 +2809,7 @@
       // Validation rebuilds pending actions. Keep that expedition for play.
       const restored=loadState(c);
       if(!restored)return show('checkpointChanged','This checkpoint cannot be read.');
+      if(panel==='dead'&&restored.s.dead)return show('load');
       replace(c,restored);
       return;
     }

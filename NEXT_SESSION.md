@@ -1,6 +1,10 @@
+Fallen checkpoint · codex/fallen-checkpoint-warning
+
+A second defeat save can replace the only usable retry. Verify Cancel returns to the original defeat with Retry intact. Confirm must still load the selected checkpoint and reject a changed slot. Check physical touch and keyboard focus next.
+
 Retry history · codex/retry-chronology
 
-InvalidRetry covers a defeated or fighting party on day 12 with a day 30 retry. Protect the original bytes before replacing impossible history. A living fight retries its own checkpoint. An unknown day uses the last valid retry day. Next verify manual checkpoint load and cancellation with an occupied archive.
+InvalidRetry covers a defeated or fighting party on day 12 with a day 30 retry. Protect the original bytes before replacing impossible history. A living fight retries its own checkpoint. An unknown day uses the last valid retry day. Eight local manual load and cancel cases preserved checkpoint and archive bytes.
 
 Pursuit targeting · codex/pursuit-cone-entry
 
