@@ -103,8 +103,8 @@ if(require.main===module){
   const lines=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
   lines.on('line',line=>{
     const row=JSON.parse(line);
-    const {sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,clearStopMs,approachMs=280,outcome}=row;
-    console.log(JSON.stringify({sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,clearStopMs,approachMs,
+    const {sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,slamDodgeOnly,clearStopMs,approachMs=280,outcome}=row;
+    console.log(JSON.stringify({sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,slamDodgeOnly,clearStopMs,approachMs,
       outcome,...analyze(row)}));
   });
 }

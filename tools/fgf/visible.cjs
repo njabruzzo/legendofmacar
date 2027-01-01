@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
-  options:{'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
+  options:{'slam-dodge-only':{type:'boolean'},'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
     'approach-ms':{type:'string'},'clear-stop-ms':{type:'string'},
     'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
@@ -64,6 +64,9 @@ assert(!warningAngles||values.warnings,'Warning angles require --warnings');
 const slamHandoff=!!values['slam-handoff'];
 assert(!slamHandoff||(values.warnings&&!values.secondary),
   'Slam handoff requires --warnings and excludes --secondary');
+const slamDodgeOnly=!!values['slam-dodge-only'];
+assert(!slamDodgeOnly||(filter==='full'&&values.warnings&&!values.secondary&&!slamHandoff),
+  'Explicit Slam response requires full --warnings without secondary or Slam handoff');
 const dodgeHint=!!values['dodge-hint'];
 assert(!dodgeHint||(filter==='full'&&values.warnings&&!values.secondary),
   'Dodge hint requires full with --warnings and primary Sweep timing');
@@ -173,7 +176,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -459,7 +462,8 @@ function observe({stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRo
     const explicitDodge=!!dodgeHint&&!!changed&&cue==='Sweep'&&
       /^(?:Ahead|Front right|Right|Rear right|Behind|Rear left|Left|Front left) · Sweep · Dodge$/.test(text);
     const clear=stopOnClear&&!!attack&&text.endsWith(' · Stay clear');
-    return {ms,clear,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
+    const slamDodge=slamDodgeOnly&&cue==='Slam'&&text.endsWith(' · Slam · Dodge');
+    return {ms,clear,slamDodge,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -564,7 +568,8 @@ function observe({stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRo
       if(otherHp>0&&other.hp<=0)secondary.push({...state(),cleared:cleared()});
       if(ms===6000)checkpoint=state();
       next=hud();
-      if(next.serial!==before.serial||next.close!==before.close||next.clear&&!before.clear)break;
+      if(next.serial!==before.serial||next.close!==before.close||next.clear&&!before.clear||
+        next.slamDodge!==before.slamDodge)break;
     }
     return {...next,done:!!outcome()};
   };
@@ -782,7 +787,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -817,7 +822,7 @@ async function play(page,fixture,touch,policy,errors){
   }
   const defensive=!['held','tap'].includes(policy);
   let counterVisible=false,queued=false,lastAttack=0;
-  let block;
+  let block,slamAttempted=false;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
   if(policy==='tap')strike=0;
@@ -840,13 +845,15 @@ async function play(page,fixture,touch,policy,errors){
       // A secondary Counter label can change while the same windup continues.
       if(s.attackSerial!==lastAttack){
         lastAttack=s.attackSerial;
+        slamAttempted=false;
         if(held==='guard')await control('guard',false);
         respond=Infinity;
         if(s.cue==='Sweep'||s.cue==='Slam'||s.cue==='Attack'){
           if(aligned)assert(s.shownMove,'Expected a visible Sweep or Slam at meter onset');
           block=maskAttack?nextBlock:(aligned?s.shownMove:s.cue)==='Sweep'&&!s.explicitDodge;
           if(maskAttack&&!onPress)nextBlock=!nextBlock;
-          respond=Math.max(s.ms,s.noticedAt+(block?guardMs:defenseMs));
+          if(!slamDodgeOnly||s.cue!=='Slam')
+            respond=Math.max(s.ms,s.noticedAt+(block?guardMs:defenseMs));
           if(policy==='noBlock'||policy==='noDodge')strike=s.ms+820;
         }
       }
@@ -865,12 +872,19 @@ async function play(page,fixture,touch,policy,errors){
       counterVisible=s.counterShown;
       last=s.serial;
     }
+    // A suffix change can cancel or restart the wait within one visible windup.
+    // Never retry an attempted dodge until the attack serial changes.
+    if(slamDodgeOnly&&s.cue==='Slam'&&!slamAttempted){
+      if(!s.slamDodge)respond=Infinity;
+      else if(respond===Infinity)respond=s.ms+defenseMs;
+    }
     if(held==='forward'&&(s.close||s.ms>=stop))await control('forward',false);
     if(s.ms>=respond){
       respond=Infinity;
       if(held==='forward')await control('forward',false);
       if(block&&policy!=='noBlock'&&policy!=='skipBlock')await control('guard',true);
       if(!block&&policy!=='noDodge'&&policy!=='skipDodge'){
+        if(slamDodgeOnly&&s.cue==='Slam')slamAttempted=true;
         await tap('dodge');
         walk=s.ms+approachMs;
       }
@@ -926,6 +940,7 @@ async function play(page,fixture,touch,policy,errors){
   if(retryCounter)result.retryCounter=true;
   if(dodgeHint)result.dodgeHint=true;
   if(slamHandoff)result.slamHandoff=true;
+  if(slamDodgeOnly)result.slamDodgeOnly=true;
   if(tape)Object.assign(result,{sourceSeed:tape.sourceSeed,events});
   return {controls,result};
 }
