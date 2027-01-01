@@ -29,16 +29,21 @@ for(const coarse of [false,true]){
   });
 }
 
+function placePair(g,angle){
+  g.mobs=[];
+  g.spawn(0,['orc','goblin'],false);
+  g.s.combat={round:1};
+  const [orc,goblin]=g.mobs;
+  for(const [m,a] of [[orc,angle],[goblin,-angle]]){
+    Object.assign(m,{x:g.p.x+5*Math.sin(a),y:g.p.y-5*Math.cos(a),mode:'chase',cd:8});
+  }
+  return goblin;
+}
+
 for(const coarse of [false,true])for(const side of [-1,1]){
   test('Track follows a crowd switch during a drag, touch='+coarse+', side='+side,async()=>{
     const {game:g,frame,elements,listeners}=await boot({coarse,audio:{innerWidth:1000,innerHeight:600}});
-    g.mobs=[];
-    g.spawn(0,['orc','goblin'],false);
-    g.s.combat={round:1};
-    const [orc,goblin]=g.mobs;
-    for(const [m,a] of [[orc,.1*side],[goblin,-.1*side]]){
-      Object.assign(m,{x:g.p.x+5*Math.sin(a),y:g.p.y-5*Math.cos(a),mode:'chase',cd:8});
-    }
+    const goblin=placePair(g,.1*side);
     g.p.yaw=.1*side;
     frame(80);
     assert.match(elements.focus.innerHTML,/<h2>Orc<\/h2>/);
@@ -57,5 +62,44 @@ for(const coarse of [false,true])for(const side of [-1,1]){
     assert.match(elements.focus.innerHTML,/<h2>Goblin<\/h2>/);
     listeners.keydown({key:'z',preventDefault(){}});
     assert.equal(g.locked,goblin);
+  });
+}
+
+for(const side of [-1,1]){
+  test('Strafing across two foes updates Track without turning, side='+side,async()=>{
+    const {game:g,frame,elements,listeners}=await boot();
+    const goblin=placePair(g,.2*side);
+    g.p.x+=.06*side;
+    g.p.yaw=0;
+    frame(80);
+    assert.match(elements.focus.innerHTML,/<h2>Orc<\/h2>/);
+    const key=side===1?'a':'d';
+    listeners.keydown({key,preventDefault(){}});
+    frame(16);
+    frame(16);
+    listeners.keyup({key});
+    assert.equal(g.p.yaw,0);
+    assert.equal(g.encounterTarget(),goblin);
+    assert.match(elements.focus.innerHTML,/<h2>Goblin<\/h2>/);
+    listeners.keydown({key:'z',preventDefault(){}});
+    assert.equal(g.locked,goblin);
+  });
+}
+
+for(const mode of ['solo','locked']){
+  test('Strafing between HUD ticks skips crowd selection while '+mode,async()=>{
+    const {game:g,frame,listeners}=await boot();
+    placePair(g,.2);
+    if(mode==='solo')g.mobs.length=1;
+    else g.locked=g.mobs[0];
+    frame(80);
+    const select=g.encounterTarget.bind(g);
+    let scans=0;
+    g.encounterTarget=()=>{scans++;return select();};
+    const start=g.p.x;
+    listeners.keydown({key:'a',preventDefault(){}});
+    frame(16);
+    assert.notEqual(g.p.x,start);
+    assert.equal(scans,0);
   });
 }
