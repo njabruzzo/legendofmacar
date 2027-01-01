@@ -1056,11 +1056,9 @@
       });
       this.revivals=[];
       this.refresh();this.scoutStep(0);
-      if(!s.combat){
-        if(s.guideRecovery?.ally===s.scout)this.restoreKinRecovery(s.guideRecovery);
-        if(Array.isArray(s.kinRecovery)){
-          for(const pose of s.kinRecovery.slice(0,4))this.restoreKinRecovery(pose);
-        }
+      if(!s.combat&&s.guideRecovery?.ally===s.scout)this.restoreKinRecovery(s.guideRecovery);
+      if(Array.isArray(s.kinRecovery)){
+        for(const pose of s.kinRecovery.slice(0,4))this.restoreKinRecovery(pose);
       }
       delete s.guideRecovery;
       delete s.kinRecovery;
@@ -1070,29 +1068,36 @@
       }
     }
     saveSnapshot(){
-      if(this.s.combat)return this.combatSnapshot();
-      // Victory can be saved before the next formation update.
+      return this.s.combat?this.combatSnapshot():this.recoverySnapshot(this.s);
+    }
+    recoverySnapshot(state){
+      // A second alert can arrive before the previous blow has finished.
       let kinRecovery;
       for(const a of this.company){
-        if(!a.ally||!a.contact||!(a.recovery>0))continue;
+        // A missed attack has no impact effect, but still locks the stance in combat.
+        if(!a.ally||!(a.recovery>0)||(!a.contact&&!state.combat))continue;
         const {ally,x,y,yaw,aim,travelled,recovery,contact}=a;
         kinRecovery??=[];
         kinRecovery.push({ally,x,y,yaw,aim,travelled,recovery,restore:a.restore===true,
-          contact:{x:contact.x,y:contact.y,z:contact.z}});
+          contact:contact?{x:contact.x,y:contact.y,z:contact.z}:null});
       }
-      return kinRecovery?{...this.s,kinRecovery}:this.s;
+      return kinRecovery?{...state,kinRecovery}:state;
     }
     restoreKinRecovery(saved){
       const i=saved?.ally;
       if(!Number.isInteger(i)||i<1||i>4)return;
-      const a=i===this.s.scout?this.scout:this.company.find(actor=>actor.ally===i);
+      const a=this.scout&&i===this.s.scout?this.scout:this.company.find(actor=>actor.ally===i);
       if(!a||a.recovery)return;
       const {x,y,yaw,aim,travelled,recovery,contact}=saved;
-      if(!contact||![x,y,yaw,aim,travelled,recovery,contact.x,contact.y,contact.z].every(Number.isFinite)||
+      if(![x,y,yaw,aim,travelled,recovery].every(Number.isFinite)||
         recovery<=0||recovery>.46||Math.abs(yaw)>Math.PI||Math.abs(aim)>Math.PI||
         travelled<0||!hasStridePrecision(travelled)||dist(saved,this.p)>7||
-        !this.world.free(x,y,.29)||!this.world.clear(saved,this.p)||
+        !this.world.free(x,y,.29)||!this.world.clear(saved,this.p))return;
+      if(contact===null){
+        if(!this.s.combat)return;
+      }else if(!contact||![contact.x,contact.y,contact.z].every(Number.isFinite)||
         dist(saved,contact)>12||Math.abs(contact.z)>32)return;
+      if(this.s.combat&&(this.s.combat.kin??kinDelays)[i]<recovery)return;
       // Only the pose survives. Never restore a target or replay the hit.
       Object.assign(a,{ally:i,x,y,yaw,aim,travelled,recovery,contact,phase:i*.9,
         wind:0,enemy:null,walking:false,pivoting:false,casting:i===2||i===4,restore:i===4&&saved.restore===true,
@@ -1124,11 +1129,11 @@
         else Object.assign(action,{ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy});
       }
       const pending=Object.keys(kinWind).length;
-      if(!pending&&!clocks)return this.s;
+      if(!pending&&!clocks)return this.recoverySnapshot(this.s);
       const combat={...this.s.combat};
       if(clocks)combat.kin=clocks;
       if(pending)combat.kinWind=kinWind;
-      return {...this.s,combat};
+      return this.recoverySnapshot({...this.s,combat});
     }
     restoreKinWind(saved){
       for(const a of this.company){

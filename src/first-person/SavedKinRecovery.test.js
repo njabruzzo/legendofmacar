@@ -248,3 +248,70 @@ test('Saving a new alert before its first tick keeps the previous recovery deadl
   }
   assert(actor(h).wind>0);
 });
+
+for(const ally of [1,2,3,4])for(const hz of [30,60,144]){
+  test('Second alert keeps brother '+ally+' at the previous impact at '+hz+' Hz',async()=>{
+    const {g,listeners,localStorage}=await victory(ally);
+    g.tick(.01);
+    g.spawn(0,['goblin'],false);
+    Object.assign(g.floor.foes[0][0],{x:g.p.x+3,y:g.p.y-2,cd:5,hp:100});
+    g.alert(0);
+    const actor=game=>game.company.find(a=>a.ally===ally);
+    listeners.pagehide({});
+    const first=await boot({localStorage});
+    first.listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    const a=actor(g),b=actor(h);
+    for(const key of ['x','y','yaw','aim','recovery','travelled'])
+      assert.equal(b[key],a[key],key);
+    assert(!b.wind&&!b.enemy);
+    for(let frame=1;frame<=2*hz;frame++){
+      g.tick(1/hz);
+      h.tick(1/hz);
+      assert.equal(actor(h).wind||0,actor(g).wind||0,'frame '+frame);
+      if(actor(g).wind)break;
+    }
+    assert(actor(h).wind>0);
+    assert.equal(h.s.xp,g.s.xp);
+    assert.equal(h.floor.foes[0][0].hp,100);
+  });
+}
+
+test('A stale recovery cannot delay an attack already winding up',async()=>{
+  const {g}=await encounter(false,1);
+  g.tick(.01);
+  const actor=run=>run.company.find(a=>a.ally===1);
+  const a=actor(g);
+  assert(a.wind>0);
+  const state=JSON.parse(JSON.stringify(g.saveSnapshot()));
+  state.kinRecovery=[{ally:1,x:a.x,y:a.y,yaw:0,aim:0,travelled:0,recovery:.4,
+    contact:{x:a.x,y:a.y,z:1}}];
+  const h=new g.constructor(require('../campaign/maps/campaign-levels.json'),state,()=>.5);
+  assert.equal(actor(h).wind,a.wind);
+  assert(!actor(h).recovery);
+  assert(!h.saveSnapshot().kinRecovery);
+});
+
+for(const ally of [1,3])for(const hz of [30,60,144]){
+  test('Missed melee keeps brother '+ally+' planted without an impact at '+hz+' Hz',async()=>{
+    const {g,listeners,localStorage}=await encounter(false,ally);
+    const actor=run=>run.company.find(a=>a.ally===ally);
+    g.tick(1/hz);
+    actor(g).enemy.hp=0;
+    g.cleanup();
+    for(let i=0;i<hz&&actor(g).wind;i++)g.tick(1/hz);
+    assert(actor(g).recovery>0&&!actor(g).contact);
+    const target=g.mobs.find(m=>m.hp>0);
+    Object.assign(target,{x:g.p.x+(ally===1?3:-3),y:g.p.y-2,cd:5,hp:100});
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    assert(!actor(h).contact&&!actor(h).wind);
+    for(let i=0;i<2*hz&&!actor(g).wind;i++){
+      g.tick(1/hz);
+      h.tick(1/hz);
+      assert.equal(actor(h).wind||0,actor(g).wind||0,'frame '+i);
+    }
+    assert(actor(h).wind>0);
+    assert.equal(actor(h).enemy.hp,100);
+  });
+}

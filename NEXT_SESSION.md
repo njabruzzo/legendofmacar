@@ -1,6 +1,6 @@
-Guide recovery · codex/finish-before-rejoining
+Guide recovery · codex/second-alert-recovery
 
-GuideRecoveryStep checks switching during the final blow at 30, 60 and 144 Hz. SavedKinRecovery keeps finishing followers in place across reloads, including the prior guide-only record. Independent checks matched 576 split frames. Four simultaneous poses survived pagehide for each guide choice. Solo travel kept the roster hidden. Saving immediately on a new alert now keeps the previous recovery deadline. Next compare the first attack after recovery when the target leaves melee reach.
+SavedKinRecovery covers pagehide during a second alert while a brother is still finishing the last encounter. Independent PlayHarness checks matched attack and impact frames in 120 runs with 480 reloads. Missed melee strikes also keep their recovery position without adding an impact. Next check changes of formation when a returning companion is behind cover.
 
 Returning patrols · codex/restore-hall-crossing
 

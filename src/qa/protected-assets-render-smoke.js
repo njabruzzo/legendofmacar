@@ -296,6 +296,21 @@ async function checkRubyRecovery(p,vp){
     for(let i=0;i<60;i++)victoryLoad.tick(.01);
     if(victoryLoad.scout.recovery||victoryLoad.s.xp!==victoryRun.s.xp)
       throw Error('Guide did not resume cleanly after victory');
+    const nextFight=restore(victoryRun.saveSnapshot());
+    nextFight.spawn(0,['goblin'],false);
+    Object.assign(nextFight.floor.foes[0][0],{x:nextFight.p.x+3,y:nextFight.p.y-2,cd:5,hp:100});
+    nextFight.alert(0);
+    const nextLoad=restore(nextFight.saveSnapshot());
+    const firstBrother=run=>run.company.find(a=>a.ally===1);
+    if(firstBrother(nextLoad)?.x!==finisher.x||firstBrother(nextLoad)?.y!==finisher.y)
+      throw Error('Second alert moved the recovering guide');
+    for(let i=0;i<120&&!firstBrother(nextFight).wind;i++){
+      nextFight.tick(1/60);
+      nextLoad.tick(1/60);
+      if((firstBrother(nextLoad).wind||0)!==(firstBrother(nextFight).wind||0))
+        throw Error('Reload changed the next strike timing');
+    }
+    if(!firstBrother(nextLoad).wind)throw Error('Guide never resumed attacking');
     victoryRun.s.party[2].up=true;
     victoryRun.chooseScout(2);
     const switchedRun=restore(victoryRun.saveSnapshot());
@@ -485,6 +500,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' warg clears post without looping');
   console.log('PASS '+vp+' drow resumes detour after reload');
   console.log('PASS '+vp+' guide finishes victory pose after reload');
+  console.log('PASS '+vp+' second alert preserves the next strike timing');
   console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
