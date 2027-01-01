@@ -199,3 +199,32 @@ assert.doesNotMatch(backing, /paint-order\s*:/);
 assert.doesNotMatch(backing, /(?:^|[;{])\s*(?:width|height|position|translate|opacity|display|margin|padding):/m);
 assert.match(css, /\.warn\{[^}]*#260e07ed 12% 88%/);
 console.log('Compact marked warning backing contract passed (not human readability)');
+
+
+// Contextual warnings are HUD-only: they must not pause the simulation on
+// checkpoint entry or demand a guard against a committed near miss.
+const resumeStart=play.indexOf('  function resumeThreat('),resumeEnd=play.indexOf('  function ringReminder(',resumeStart);
+assert.ok(resumeStart>=0&&resumeEnd>resumeStart);
+const resume=new Function('g','let resumeHold=99;'+play.slice(resumeStart,resumeEnd)+'return {threat:resumeThreat(),hold:resumeHold};');
+const guardStart=play.indexOf('    const lowGuard='),guardEnd=play.indexOf('    const shieldHint=',guardStart);
+assert.ok(guardStart>=0&&guardEnd>guardStart);
+const guard=new Function('g','p','threat','defense',play.slice(guardStart,guardEnd)+'return {guardHint,urgentGuard};');
+for(const guardable of [true,false])for(const seconds of [.1,.2,.3]){
+  const actual={source:marked,attack:guardable?'Sweep':'Slam',guardable,seconds};
+  const contextual={...actual,outsideSwing:true};
+  for(const cue of [actual,contextual,{...actual,source:other},{...actual,spell:true},null]){
+    const r=resume({incoming:()=>cue});
+    assert.equal(r.threat,cue,'Resume retains the warning object');
+    assert.equal(r.hold,cue&&!cue.spell&&!cue.outsideSwing&&seconds<.2?.45:0,'Only an actual imminent melee contact grants the existing resume hold');
+  }
+  for(const stamina of [0,9,10,42])for(const guarding of [true,false]){
+    const stub={guarding,guardCost:()=>10};
+    const baseline=guard(stub,{stamina},null,'');
+    const got=guard(stub,{stamina},contextual,'Stay clear');
+    assert.equal(got.guardHint,baseline.guardHint,'Contextual warning leaves ordinary guard status intact');
+    assert.equal(got.urgentGuard,false,'Contextual warning never creates urgent guard advice');
+    const live=guard(stub,{stamina},actual,guardable?'Parry':'Dodge');
+    assert.equal(live.urgentGuard,guarding&&guardable,'Actual parry urgency unchanged');
+  }
+}
+console.log('Contextual Chapel warning resume and guard isolation passed');

@@ -1333,9 +1333,9 @@
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
     let urgentGuard=false;
-    if(g.guarding&&threat&&!threat.guardable){
+    if(g.guarding&&threat&&!threat.outsideSwing&&!threat.guardable){
       guardHint='Outside guard · '+defense;
-    }else if(g.guarding&&threat?.guardable){
+    }else if(g.guarding&&threat?.guardable&&!threat.outsideSwing){
       const cost=g.guardCost(threat.attack);
       urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
@@ -2447,7 +2447,7 @@
   // Pause once on entry without extending the saved attack timer.
   function resumeThreat(){
     const threat=g.incoming();
-    resumeHold=threat&&!threat.spell&&threat.seconds<.2 ? .45 : 0;
+    resumeHold=threat&&!threat.spell&&!threat.outsideSwing&&threat.seconds<.2 ? .45 : 0;
     return threat;
   }
   function ringReminder(){
