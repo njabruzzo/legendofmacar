@@ -1,6 +1,6 @@
-Mixed ranges · codex/reachable-rune-focus
+Mixed ranges · codex/nearby-maul-cue
 
-RuneReach checks a 15 m orc and reachable goblin from both sides. Verify the Track button and rune guidance during transitions into melee. Count stationary scans when adding new targeting cases.
+FlankStrike covers a nearby goblin with a distant orc under the reticle. Verify the arrow clears on a turn. Keep defense and low stamina ahead of Strike. Check physical touch while enemies enter and leave reach.
 
 Fallen checkpoint · codex/fallen-checkpoint-warning
 
