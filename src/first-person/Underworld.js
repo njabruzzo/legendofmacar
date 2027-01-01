@@ -3841,6 +3841,8 @@
         if(outsideSwing)best.outsideSwing=true;
       };
       for(const m of this.mobs){
+        // A secondary warning queries one source. Skip unrelated geometry before tracing it.
+        if(onlySource&&m!==onlySource)continue;
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
@@ -3858,6 +3860,7 @@
         }
       }
       for(const b of this.shots){
+        if(onlySource&&(b.owner||b)!==onlySource)continue;
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
         const seconds=boltContact(b,p,b);
         if(beforeExpiry(seconds,b.life))consider(b,seconds,2.8,b,seconds,b.owner||b);

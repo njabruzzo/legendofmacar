@@ -342,3 +342,37 @@ for(const oldRiposte of [null,a,b])for(const oldOpening of [null,a,b]){
 }
 assert.match(play,/warningChanged\(secondary,shownChapelThreat,shownChapelDefense\)\|\|\s*contextualOpeningChanged\(next\)\)hud\(next,secondary\)/);
 console.log('Contextual opening refreshes on eligibility transitions');
+
+// The marked secondary warning only needs one attack source. Do not compute
+// contact geometry for other enemies or their projectiles on that hot path.
+// Preserve normal unfiltered selection, owned projectiles and ownerless shots.
+let meleeProbes=0,boltProbes=0;
+const scopedIncoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','boltVelocity','boltContact','boltLife','boltEndpoint','boltSource',
+  'return ({'+world.slice(start,end).trim()+'}).incoming;')(
+  (a,b)=>a<b,()=>true,x=>x,()=>0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),
+  ()=>true,()=>{meleeProbes++;return 1;},.27,()=>({vx:1,vy:0}),
+  b=>{boltProbes++;return b.contact??.1;},3,b=>b,()=>({x:0,y:1}));
+const scopedMarked={hp:10,wind:.55,duration:.58,attack:'Slam',chapelDuel:true};
+const bystanders=Array.from({length:32},()=>({hp:10,wind:.2,duration:.58,attack:'Sweep'}));
+const owned={owner:scopedMarked,life:1,contact:.3};
+const stray={life:1,contact:.1};
+const unrelatedShots=bystanders.map(owner=>({owner,life:1,contact:.2}));
+const scoped={p:{yaw:0},mobs:[...bystanders,scopedMarked],shots:[...unrelatedShots,stray],timers:{},world:{clear:()=>true},incoming:scopedIncoming};
+assert.equal(scoped.incoming(scopedMarked).source,scopedMarked);
+assert.equal(meleeProbes,1,'Only marked melee geometry evaluated in scoped query');
+assert.equal(boltProbes,0,'Unrelated shots skipped in scoped query');
+meleeProbes=boltProbes=0;
+scoped.shots.push(owned);
+assert.equal(scoped.incoming(scopedMarked).source,scopedMarked);
+assert.equal(meleeProbes,1);
+assert.equal(boltProbes,1,'Owned airborne shot remains eligible');
+assert.equal(scoped.incoming(scopedMarked).spell,true);
+meleeProbes=boltProbes=0;
+assert.equal(scoped.incoming(stray).source,stray);
+assert.equal(meleeProbes,0);
+assert.equal(boltProbes,1,'Ownerless projectile remains eligible by identity');
+meleeProbes=boltProbes=0;
+assert.equal(scoped.incoming().source,stray,'Unfiltered earliest impact selection unchanged');
+assert.equal(meleeProbes,33);
+assert.equal(boltProbes,34);
+console.log('Source-scoped warning avoids unrelated geometry');
