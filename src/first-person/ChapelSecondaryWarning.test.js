@@ -5,9 +5,11 @@ const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const world=read('Underworld.js'),play=read('Play.js');
 const start=world.indexOf('    incoming('),end=world.indexOf('    canLaunchBolt(',start);
-const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','meleeReach',
+const reachExpression=world.match(/const swingReach=(.*);/)[1];
+const swingReach=new Function('meleeReach','return '+reachExpression)(()=>2.22);
+const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','swingReach',
   'return ({'+world.slice(start,end).trim()+'}).incoming;')(
-  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),m=>!m.outside, m=>m.distance??1,.27,()=>2.22);
+  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),m=>!m.outside, m=>m.distance??1,.27,swingReach);
 const other={hp:10,wind:.3,duration:.58,attack:'Sweep',offset:Math.PI/2};
 const marked={hp:10,wind:.55,duration:.82,attack:'Slam',chapelDuel:true};
 const g={p:{yaw:0},mobs:[other,marked],shots:[],timers:{},world:{clear:()=>true},incoming,defenseHint:t=>t.guardable?'Block':'Dodge'};
@@ -69,7 +71,7 @@ marked.outside=false;
 assert.equal(g.incoming().outsideSwing,undefined,'Reentry restores real warning');
 assert.equal(g.incoming().seconds,near.seconds,'Same committed clock');
 assert.equal(warningChanged(g.incoming(),near,'Stay clear'),true);
-marked.outside=true;marked.distance=3;
+marked.outside=true;marked.distance=3.5;
 assert.equal(g.incoming(),null,'Far windup does not warn');
 marked.distance=2.6;g.world.clear=()=>false;
 assert.equal(g.incoming(),null,'Cover still hides near cue');
@@ -81,7 +83,28 @@ assert.equal(g.incoming().source,marked,'Ordinary near miss is not shown');
 other.outside=false;marked.hp=0;
 assert.equal(chapelWarning(g.incoming()),null,'Dead opponent cannot warn');
 assert.equal(g.incoming().source,other);
-console.log('Chapel secondary warning: 19 assertions passed');
+// Exercise the exact contact geometry and contextual range with a fixed aim.
+const geometryStart=world.indexOf('  function inSwing('),geometryEnd=world.indexOf('  const boltRadius=',geometryStart);
+const inSwing=new Function('swingReach','angle','bearing',world.slice(geometryStart,geometryEnd)+'return inSwing;')(swingReach,x=>x,()=>0);
+const exactIncoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','swingReach',
+  'return ({'+world.slice(start,end).trim()+'}).incoming;')(
+  (a,b)=>a<b,()=>true,x=>x,()=>0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),inSwing,m=>m.distance,.27,swingReach);
+for(const attack of ['Sweep','Slam']){
+  const foe={hp:10,wind:.4,duration:.58,attack,aim:0,chapelDuel:true};
+  const fixture={...g,mobs:[foe],timers:{},incoming:exactIncoming};
+  const reach=2.22+(attack==='Slam'?.22:.5);
+  for(const [distance,expected] of [[reach-.001,'contact'],[reach,'context'],[reach+.74,'context'],[reach+.75,'none'],[reach+.76,'none']]){
+    foe.distance=distance;
+    const cue=fixture.incoming();
+    assert.equal(cue?cue.outsideSwing?'context':'contact':'none',expected,attack+' distance '+distance);
+    if(cue)assert.equal(cue.seconds,.4,'Contact and context use the same committed clock');
+  }
+  foe.distance=reach+.74;foe.chapelDuel=false;
+  assert.equal(fixture.incoming(),null,'Ordinary foes retain original range');
+  foe.chapelDuel=true;fixture.world={clear:()=>false};
+  assert.equal(fixture.incoming(),null,'Context cannot see through cover');
+}
+console.log('Chapel secondary warning and committed contact-range boundaries passed');
 
 // Compact landscape must not stack the dual cue below the target card.
 // This is a stylesheet contract; actual face visibility needs browser captures.

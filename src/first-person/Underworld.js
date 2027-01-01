@@ -134,10 +134,11 @@
       return pierOffset>=radius+.15?aisle:leg(turn,aisle);
     }
   }
+  const swingReach=m=>meleeReach(m)+(m.attack==='Slam' ? .22:.5);
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d){
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
-    return d<meleeReach(m)+(m.attack==='Slam' ? .22:.5)&&Math.abs(angle(bearing(m,p)-m.aim))<arc;
+    return d<swingReach(m)&&Math.abs(angle(bearing(m,p)-m.aim))<arc;
   }
   const boltRadius=.52,boltSpeed=5.5,boltLife=3;
   const boltVelocity=aim=>({vx:Math.sin(aim)*boltSpeed,vy:-Math.cos(aim)*boltSpeed});
@@ -3840,8 +3841,9 @@
           const d=dist(m,p);
           if(inSwing(m,p,d))consider(m,m.wind,m.duration||.58);
           // Keep the marked commitment visible just outside contact range/arc.
-          // Moving back into its locked path can otherwise expose a last-frame warning.
-          else if(m.chapelDuel&&d<meleeReach(m)+.75)consider(m,m.wind,m.duration||.58,null,null,m,true);
+          // Measure the clearance buffer from the actual committed contact reach,
+          // not the base melee reach, so both moves get equal advance context.
+          else if(m.chapelDuel&&d<swingReach(m)+.75)consider(m,m.wind,m.duration||.58,null,null,m,true);
         }
       }
       for(const b of this.shots){
