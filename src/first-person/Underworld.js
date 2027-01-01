@@ -1209,9 +1209,10 @@
       if(this.locked){this.locked=null;this.message='Free look';return;}
       // Include small enemies just below the reticle at melee distance.
       const shown=this.encounterTarget();
-      const m=shown&&dist(this.p,shown)<=14?shown:this.aim(14,.45,true);
+      const reach=14;
+      const m=shown&&dist(this.p,shown)<=reach?shown:this.aim(reach,.45,true);
       this.locked=m;
-      this.message=m?'Tracking '+m.name:'Face a visible foe to track it.';
+      this.message=m?'Tracking '+m.name:shown?'Move within '+reach+' m to track it.':'Face a visible foe to track it.';
     }
     track(dt,defense){
       const m=this.locked;

@@ -1,3 +1,7 @@
+Tracking range · codex/visible-track-distance
+
+A visible orc at 15 m prompted the player to face it. TrackingChoice now checks the distance hint, successful lock at 14 m and the facing hint after turning away. Verify physical touch and mixed enemy groups.
+
 Fallen checkpoint · codex/fallen-checkpoint-warning
 
 A second defeat save can replace the only usable retry. Verify Cancel returns to the original defeat with Retry intact. Confirm must still load the selected checkpoint and reject a changed slot. Check physical touch and keyboard focus next.
