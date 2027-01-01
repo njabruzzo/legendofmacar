@@ -2996,6 +2996,16 @@ async function checkModalKeyboard(p,vp){
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('#modal').open,{timeout:5000});
     if(await arrowOnSlider())throw Error('Dismissed volume slider swallowed turn input');
+    const unchanged=await slider.evaluate(node=>{
+      const key='legendofmacar.underworld.book1.v2.options';
+      const saved=localStorage.getItem(key);
+      const label=node.nextElementSibling.textContent;
+      node.value=node.value==='0'?'50':'0';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+      return localStorage.getItem(key)===saved&&node.nextElementSibling.textContent===label;
+    });
+    if(!unchanged)throw Error('Dismissed slider changed volume after Escape');
+    console.log('PASS '+vp+' dismissed slider preserves saved volume');
   }finally{
     await p.keyboard.up('ArrowRight');
     await slider.dispose();
