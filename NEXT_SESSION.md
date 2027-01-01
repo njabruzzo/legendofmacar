@@ -1,6 +1,6 @@
-Tracking range · codex/visible-track-distance
+Mixed ranges · codex/reachable-rune-focus
 
-A visible orc at 15 m prompted the player to face it. TrackingChoice now checks the distance hint, successful lock at 14 m and the facing hint after turning away. Verify physical touch and mixed enemy groups.
+RuneReach checks a 15 m orc and reachable goblin from both sides. Verify the Track button and rune guidance during transitions into melee. Count stationary scans when adding new targeting cases.
 
 Fallen checkpoint · codex/fallen-checkpoint-warning
 

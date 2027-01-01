@@ -1201,9 +1201,11 @@
     encounterTarget(contenders){
       if(contenders)contenders.length=0;
       if(this.locked?.hp>0)return this.locked;
-      // Preserve the named target in a crowd. Show a wider rune target
-      // only when neither the central cone nor close aim found a foe.
-      return this.aim(16,.28,false,contenders)||this.aim(3,.36,true)||(this.s.combat?this.runeTarget():null);
+      const center=this.aim(16,.28,false,contenders);
+      // A distant name must not hide the enemy Rune strike will hit.
+      if(center&&this.s.combat&&this.mobs.length>1&&dist(this.p,center)>this.runeReach)
+        return this.runeTarget()||center;
+      return center||this.aim(3,.36,true)||(this.s.combat?this.runeTarget():null);
     }
     toggleLock(){
       if(this.locked){this.locked=null;this.message='Free look';return;}

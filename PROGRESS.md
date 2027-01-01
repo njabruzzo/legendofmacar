@@ -1,5 +1,7 @@
 # Current development state
 
+#1565–1570 repaired boss recovery, synchronized pursuit labels, protected Retry from later-day saves and added a warning before replacing a retry with a fallen checkpoint. Track explains the 14 m limit. Physical touch remains unverified.
+
 Controls and saves · #1558–1560 restored keyboard controls and protected volume levels after Escape. #1561 fixed pressing Strike while holding Block. #1562 and #1564 keep Track aligned with the displayed enemy during turns and strafes. #1563 restored ruby lift progression after a damaged guardian save. Physical touch and hybrid controls still need hardware checks.
 
 Boss recovery · codex/boss-name-recovery covers damaged names and false victory flags on floors II–X. BlankBoss checks one reward and correct patrol identity. Thirty valid floor restores matched the previous implementation.

@@ -26,3 +26,46 @@ for(const coarse of [false,true])for(const range of [14,15]){
     }
   });
 }
+
+for(const coarse of [false,true])for(const side of [-1,1]){
+  test('An out-of-range orc cannot hide a reachable goblin, touch='+coarse+', side='+side,async()=>{
+    const {game:g,elements,frame}=await boot({coarse});
+    g.tick=()=>{};
+    g.mobs=[];
+    g.spawn(0,['orc','goblin'],false);
+    const [orc,goblin]=g.mobs;
+    g.s.combat={round:1};
+    Object.assign(orc,{x:g.p.x,y:g.p.y-15,mode:'chase'});
+    Object.assign(goblin,{x:g.p.x+5*Math.sin(.4*side),y:g.p.y-5*Math.cos(.4),mode:'chase'});
+    frame(80);
+    assert.equal(g.aim(16,.28),orc);
+    assert.equal(g.runeTarget(),goblin);
+    assert.match(elements.focus.innerHTML,/<h2>Goblin<\/h2>/);
+    assert.match(elements.focus.innerHTML,/data-cmd="lock"/);
+    assert.match(elements.hint.innerHTML,coarse?/Tap Rune/:/Q  Rune strike/);
+    const focus=g.s.focus;
+    g.command('power',0);
+    assert.equal(g.s.focus,focus-1);
+  });
+}
+
+test('A walking orc beyond cast range does not force repeated crowd scans',async()=>{
+  const {game:g,frame,elements}=await boot();
+  g.tick=()=>{};
+  g.mobs=[];
+  g.spawn(0,['orc','goblin'],false);
+  g.s.combat={round:1};
+  const [orc,goblin]=g.mobs;
+  Object.assign(orc,{x:g.p.x,y:g.p.y-15,mode:'chase',walking:true});
+  Object.assign(goblin,{x:g.p.x+5*Math.sin(.37),y:g.p.y-5*Math.cos(.37),mode:'chase'});
+  frame(80);
+  assert.match(elements.focus.innerHTML,/<h2>Goblin<\/h2>/);
+  const select=g.encounterTarget.bind(g);
+  let scans=0;
+  g.encounterTarget=(...args)=>{scans++;return select(...args);};
+  for(let i=0;i<5;i++){orc.y+=.01;frame(8);}
+  assert.equal(scans,0);
+  orc.y=g.p.y-14;
+  frame(8);
+  assert.match(elements.focus.innerHTML,/<h2>Orc<\/h2>/);
+});
