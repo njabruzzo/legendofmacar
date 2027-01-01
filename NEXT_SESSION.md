@@ -1,3 +1,7 @@
+Retry history · codex/retry-chronology
+
+InvalidRetry covers a defeated or fighting party on day 12 with a day 30 retry. Protect the original bytes before replacing impossible history. A living fight retries its own checkpoint. An unknown day uses the last valid retry day. Next verify manual checkpoint load and cancellation with an occupied archive.
+
 Pursuit targeting · codex/pursuit-cone-entry
 
 PursuitTarget covers overtakes and near-edge arrivals at 30, 60 and 144 Hz on both sides. The 7 m orc and 3 m wolf reproduced six stale labels. All 12 chase cases now pass locally. Verify physical touch Track when enemies cross, especially after a large camera change. Actors farther than .04 radians outside the cone still depend on normal refresh.

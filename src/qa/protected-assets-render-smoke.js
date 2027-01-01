@@ -4472,6 +4472,28 @@ async function checkCheckpointRetry(p,vp){
     dead._retry={kind:'beforeFight',state:before};
     return {dead,future};
   });
+  const later=await p.evaluateOnNewDocument(({dead,future})=>{
+    const id='legendofmacar.underworld.book1.v2';
+    future.days=dead.days+1;
+    dead._retry.state=future;
+    window.originalDefeat=JSON.stringify(dead);
+    window.previousArchive=localStorage.getItem(id+'.recovery');
+    localStorage.removeItem(id+'.recovery');
+    localStorage.setItem(id,window.originalDefeat);
+  },fixture);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.waitForSelector('#modal.dead[open]',{timeout:8000});
+    const protectedSave=await p.evaluate(()=>{
+      const key='legendofmacar.underworld.book1.v2.recovery';
+      const kept=localStorage.getItem(key)===window.originalDefeat;
+      if(window.previousArchive===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,window.previousArchive);
+      return kept&&!document.querySelector('#modal [data-cmd="retry"]');
+    });
+    if(!protectedSave)throw Error('Later retry was offered or the original defeat was lost');
+    console.log('PASS '+vp+' later retry archived on defeat');
+  }finally{await p.removeScriptToEvaluateOnNewDocument(later.identifier);}
   const seed=await p.evaluateOnNewDocument(({dead,future})=>{
     const id='legendofmacar.underworld.book1.v2';
     localStorage.setItem(id,JSON.stringify(dead));
