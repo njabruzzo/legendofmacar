@@ -4026,7 +4026,9 @@
         // An absorbed hit must not hide the next attack after protection ends.
         // Contact resolves before the Eye reopens on a tie. Shield and dodge
         // timers themselves must still last beyond the hit.
-        if(beforeExpiry(seconds,evade)||
+        // A connected Chapel sweep can still hit during a roll (see receive).
+        const sweepContact=source.chapelDuel&&from.attack==='Sweep'&&!spell&&!outsideSwing;
+        if((beforeExpiry(seconds,evade)&&!sweepContact)||
             (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
         // A visible near miss is useful context, never a higher priority than a real impact.
         if(best&&!best.outsideSwing&&outsideSwing)return;

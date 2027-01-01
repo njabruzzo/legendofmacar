@@ -49,9 +49,37 @@ g.world.clear=m=>m!==marked;
 assert.equal(chapelWarning(g.incoming()),null,'Cover hides secondary exactly as primary');
 g.world.clear=()=>true;
 g.timers.evade=.7;
-assert.equal(g.incoming(),null);
+assert.equal(g.incoming().source,marked,'A connected marked Sweep still threatens during a roll');
+assert.equal(chapelWarning(g.incoming()),null,'Do not duplicate the restored primary cue');
+marked.attack='Slam';
+assert.equal(g.incoming(),null,'Marked Slam is genuinely evaded');
 assert.equal(chapelWarning(g.incoming()),null);
+marked.attack='Sweep';
 g.timers.evade=0;
+
+// During an active evade, only connected marked melee Sweeps ignore the
+// evade-based HUD suppression, matching receive(). Ward/cover and geometry
+// remain authoritative, including the source-filtered secondary query.
+for(const chapelDuel of [true,false])
+for(const attack of ['Sweep','Slam'])
+for(const outside of [true,false])
+for(const covered of [true,false])
+for(const shield of [0,.3])
+for(const evade of [0,.12,.27])
+for(const wind of [.04,.12,.22]){
+  const foe={hp:10,wind,duration:.58,attack,chapelDuel,outside,distance:outside?2.6:1};
+  const flank={hp:10,wind:.01,duration:.58,attack:'Sweep',offset:Math.PI/2};
+  const fixture={...g,mobs:[foe],timers:{evade,shield},world:{clear:m=>m!==foe||!covered}};
+  const contactException=chapelDuel&&attack==='Sweep'&&!outside;
+  const eligible=!covered&&wind>=shield&&(!outside||chapelDuel)&&
+    (wind>=evade||contactException);
+  const label=JSON.stringify({chapelDuel,attack,outside,covered,shield,evade,wind});
+  assert.equal(fixture.incoming()?.source??null,eligible?foe:null,'Primary '+label);
+  fixture.mobs.push(flank);
+  assert.equal(fixture.incoming(foe)?.source??null,eligible?foe:null,'Scoped '+label);
+}
+console.log('Connected Chapel Sweep warnings match evade protection');
+
 // A nearby marked windup remains readable even while its committed arc misses.
 // Actual incoming threats always win priority; cover and distant foes remain hidden.
 marked.outside=true;marked.wind=.1;marked.distance=2.6;
