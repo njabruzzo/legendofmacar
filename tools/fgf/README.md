@@ -128,7 +128,7 @@ for mode in primary handoff; do
 done
 ```
 
-The option requires `full --warnings` and excludes `--secondary`. Only Slam inherits earlier notice under the continuity rules below. Sweep keeps its primary reaction clock, including when `--dodge-hint` selects Dodge. The controller waits until the Slam becomes primary to act, even if the delay has elapsed. It uses the displayed direction, move and meter. Actor identity and angle diagnostics stay outside the decision.
+The option requires `full --warnings` and excludes `--secondary`. Only Slam inherits earlier notice under the continuity rules below. This mode also requires unchanged Slam advice throughout the transfer. For example, a change from Dodge to Step clear restarts the clock even if direction and meter still match. Sweep keeps its primary reaction clock, including when `--dodge-hint` selects Dodge. The controller waits until the Slam becomes primary to act, even if the delay has elapsed. It uses the displayed direction, move and meter. Actor identity and angle diagnostics stay outside the decision.
 
 The option adds `slamHandoff: true` and `secondaryTrace`. On a handoff, compare the trace start plus the defense delay with the primary cue time. The later time is the earliest scheduled response. Check for intervening cue changes, held controls and rejected stamina costs before interpreting contact. Compare the first differing control on each input. Later attacks can diverge. Keep living timeouts separate, including any post-cutoff hits.
 
@@ -138,7 +138,13 @@ Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --warnings --secondary
 
 The controller handles the first threat while remembering the visible Chapel direction, move and meter. If a new primary attack starts while the Chapel warning remains visible, the new attack gets its own full reaction delay. For example, with a 400 ms delay, a fresh primary Sweep at 250 ms schedules Guard at 650 ms even if the secondary Slam has been visible since 0 ms. When that label disappears and the primary attack changes on the same sample, a matching direction and move with a continuing meter keep the earlier reaction start. A missing or rewound meter cancels that carryover. The response waits for the later of the handoff and the reaction deadline. The controller uses no attacker identity. Identical attacks can be ambiguous if the primary meter does not visibly reset.
 
-In `secondaryTrace`, `ms` marks a label change or renewed notice. An empty label with an earlier `start` records a transfer to the primary warning. This is a text and timing trace, not a frame-by-frame meter log. Check `controls` and `stamina.contacts` for the actual defense. A committed dodge can avoid damage without earning Slam credit if the attack resolves as a miss. Keep deaths, kills and timeouts separate. These scripted trials cannot measure human recognition or enjoyment.
+Both modes require a recognized direction, move and defense label. The general `--secondary` comparison tracks direction and move across changes of recognized advice. Neither mode can identify a replacement with identical text and a meter that appears continuous.
+
+In `secondaryTrace`, `ms` marks a label change, a meter gap or renewed notice. An empty label with an earlier `start` records an observed transfer. A promoted Sweep can show this even when the Slam-only option keeps primary timing.
+
+With `--meter` and either transfer option, `noticeMeters` records each HUD sample with a secondary label or a previous active notice. Each row gives the simulation time `ms`, secondary `label` and `bar`, primary `text` and `meter`, observed start `start` and the timestamp supplied to the response policy `applied`. Meter values are rounded visible percentages. A missing or unrecognized secondary cue has a null bar. Equal meter readings alone do not prove continuity. Samples can share a timestamp. Use the row at the primary onset to check the clock, since later samples do not reschedule the same attack.
+
+Check `controls` and `stamina.contacts` for the actual defense. A committed dodge can avoid damage without earning Slam credit if the attack resolves as a miss. Keep deaths, kills and timeouts separate. These scripted trials cannot measure human recognition or enjoyment.
 
 To see what happens after the other attacker dies, keep the same policy running with `--follow-target`. For example, run `CHROME_PATH="$(command -v chromium)" node tools/fgf/visible.cjs /tmp/chapel.html noBlock 50 --seed 404 --contacts --follow-target`. Repeat without the flag for the original stopping rule. This option applies to single fights, including batches. It cannot be combined with `again` or `retry`.
 

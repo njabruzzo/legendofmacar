@@ -347,11 +347,20 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
   // Keep the flank response first. Carry notice across a direct HUD handoff
   // only while sector, move and visible meter remain continuous.
   const secondaryTrace=[];
+  const noticeMeters=[];
   let notice=null;
+  function noticeKey(text){
+    const match=text.match(/^(Ahead|Front right|Right|Rear right|Behind|Rear left|Left|Front left) · (Sweep|Slam) · (Block|Dodge|Parry|Step clear)$/);
+    if(!match)return null;
+    // The marked Chapel Slam cannot be guarded.
+    if(match[2]==='Slam'&&match[3]!=='Dodge'&&match[3]!=='Step clear')return null;
+    // A change of instruction is fresh evidence for the Slam-only policy.
+    return slamHandoff&&match[2]==='Slam'?text:match[1]+' · '+match[2];
+  }
   function noticeStart(text,changed,meter){
     const selector='#focus > .warn.chapel-secondary';
     const label=visible(selector);
-    const key=label.match(/^Chapel · (.+ · (?:Sweep|Slam)) · /)?.[1];
+    const key=label.startsWith('Chapel · ')?noticeKey(label.slice('Chapel · '.length)):null;
     const bar=key?visibleProgress(selector):null;
     const previous=notice;
     notice=null;
@@ -360,15 +369,17 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
       if(previous?.key===key&&bar>=previous.bar)start=previous.start;
       notice={key,bar,start};
     }else if(!label&&changed&&previous&&meter!==null&&meter>=previous.bar&&
-      text.startsWith(previous.key+' · ')){
+      noticeKey(text)===previous.key){
       start=previous.start;
     }
     if(secondaryTrace.at(-1)?.label!==label||start<ms&&!notice||
-      (notice&&start===ms&&previous?.start!==ms))
+      (previous&&!notice)||(notice&&start===ms&&previous?.start!==ms))
       secondaryTrace.push({ms,label,start});
-    // A still-visible second warning has its own clock. Only a handoff
-    // can give a new primary attack credit for that earlier notice.
-    return notice?ms:start;
+    // Keep observed continuity distinct from the clock actually used.
+    const applied=notice||slamHandoff&&!text.includes(' · Slam · ')?ms:start;
+    if(reportMeter&&(label||previous))
+      noticeMeters.push({ms,label,bar,text,meter,start,applied});
+    return applied;
   }
   let progress=null,serial=0,attackSerial=0;
   function hud(){
@@ -403,8 +414,7 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     const shownMove=aligned&&changed&&cue==='Attack'?text.match(/\b(Sweep|Slam)\b/)?.[1]:undefined;
     // Track the second label even while a Sweep is primary. Only a promoted
     // Slam can inherit that notice in the Slam-only comparison.
-    const onset=readSecondary?noticeStart(text,changed,meter):ms;
-    const noticedAt=slamHandoff&&cue!=='Slam'?ms:onset;
+    const noticedAt=readSecondary?noticeStart(text,changed,meter):ms;
     // Sample the primary instruction only on a new attack. A change in
     // stamina or angle during the same windup must not restart the response.
     const explicitDodge=!!dodgeHint&&!!changed&&cue==='Sweep'&&
@@ -542,6 +552,7 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     if(reportStamina)row.stamina=stamina;
     if(warnings)row.warnings=warningTrace;
     if(readSecondary)row.secondaryTrace=secondaryTrace;
+    if(readSecondary&&reportMeter)row.noticeMeters=noticeMeters;
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
     if(contacts){
       checkInterrupted();
