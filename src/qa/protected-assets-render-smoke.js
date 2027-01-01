@@ -280,6 +280,14 @@ async function checkRubyRecovery(p,vp){
     const turning=restore(null);
     turning.spawn(0,['orc'],false);
     const walker=turning.floor.foes[0][0];
+    const stride=JSON.parse(JSON.stringify(turning.s));
+    const step=stride.floors[1].foes[0][0];
+    Object.assign(step,{walking:true,moveForward:-.8,moveSide:.6,travelled:2.25,phase:.4});
+    const mesh=()=>MacarFigures.draw(restore(stride).floor.foes[0][0],0,0,false,0)[0].data.slice();
+    const expected=mesh();
+    for(const field of ['moveForward','moveSide','travelled','phase'])step[field]=String(step[field]);
+    const actual=mesh();
+    if(actual.length!==expected.length||actual.some((v,i)=>v!==expected[i]))throw Error('Backstep pose changed on reload');
     const post=turning.area.posts[1];
     Object.assign(walker,{x:post.x+1.4,y:post.y,mode:'chase',last:{x:post.x+1.4,y:post.y},
       travelled:0,yaw:-Math.PI/2+.1,cd:5,lost:1});
@@ -359,6 +367,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');
   console.log('PASS '+vp+' committed sweep survives reload');
   console.log('PASS '+vp+' restored orc waits then sweeps');

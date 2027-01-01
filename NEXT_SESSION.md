@@ -1,6 +1,6 @@
-Enemy facing · codex/resume-orc-pivot
+Enemy stride · codex/restore-saved-stride
 
-SavedPivot checks both turn directions at 30, 60 and 144 Hz. A saved decimal heading must preserve planted feet and the seven radians per second turn cap. Next verify patrol and backstep poses during reload.
+SavedActorPose compares four first-frame orc meshes against numeric saves. Independent patrol comparisons matched through 1404 frames. Physical touch still needs verification. SavedPivot covers turns at 30, 60 and 144 Hz.
 
 Committed attacks · codex/restore-committed-windups
 
