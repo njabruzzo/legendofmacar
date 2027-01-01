@@ -1110,11 +1110,17 @@
       if(![x,y,yaw,aim,travelled,recovery].every(Number.isFinite)||
         recovery<=0||recovery>.46||Math.abs(yaw)>Math.PI||Math.abs(aim)>Math.PI||
         travelled<0||!hasStridePrecision(travelled)||dist(saved,this.p)>7||
-        !this.world.free(x,y,.29)||!this.world.clear(saved,this.p))return;
+        !this.world.free(x,y,.29))return;
       if(contact===null){
+        // A miss has no visible impact. Let it finish before regrouping behind cover.
         if(!this.s.combat)return;
-      }else if(!contact||![contact.x,contact.y,contact.z].every(Number.isFinite)||
-        dist(saved,contact)>12||Math.abs(contact.z)>32)return;
+      }else{
+        if(!contact||![contact.x,contact.y,contact.z].every(Number.isFinite)||
+          dist(saved,contact)>12||Math.abs(contact.z)>32)return;
+        // A pillar can hide a fighter who still has a clear path to his combat slot.
+        if(!this.world.clear(saved,this.p)&&
+          !(this.s.combat&&a.slot&&this.world.clear(saved,a.slot)))return;
+      }
       if(this.s.combat&&(this.s.combat.kin??kinDelays)[i]<recovery)return;
       // Only the pose survives. Never restore a target or replay the hit.
       Object.assign(a,{ally:i,x,y,yaw,aim,travelled,recovery,contact,phase:i*.9,
@@ -1136,7 +1142,7 @@
         }
         const m=a.enemy;
         if(!a.ally||!a.wind)continue;
-        const action=kinWind[a.ally]={x:a.x,y:a.y,aim:a.aim,wind:a.wind};
+        const action=kinWind[a.ally]={x:a.x,y:a.y,yaw:a.yaw,aim:a.aim,wind:a.wind};
         if(a.ally===4&&a.restore){
           action.restore=true;
           continue;
@@ -1170,7 +1176,8 @@
           // Chase and sight are checked at contact, as in uninterrupted combat.
           if(!m||m.hp<=0||m.key!==w.key||m.sx!==w.sx||m.sy!==w.sy)continue;
         }
-        Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw:w.aim,enemy:m,
+        const yaw=Number.isFinite(w.yaw)&&Math.abs(w.yaw)<=Math.PI?w.yaw:w.aim;
+        Object.assign(a,{x:w.x,y:w.y,wind:w.wind,duration,aim:w.aim,yaw,enemy:m,
           restore:i===4&&w.restore===true,casting:ranged,attack:ranged?'Cast':i===3?'Slam':'Sweep'});
       }
     }
@@ -1840,7 +1847,9 @@
           const wait=visible&&!distant?a:p;
           q={x:wait.x,y:wait.y};
         }
-        if(!a||(distant&&!canReturn)||(!visible&&!w.clear(a,q))){
+        // A new front rank must not replace a committed attack with a fresh one.
+        const committed=s.combat&&a&&(a.wind||a.recovery);
+        if(!committed&&(!a||(distant&&!canReturn)||(!visible&&!w.clear(a,q)))){
           // A previously valid slot can lose sight of Macar between rank updates.
           if(!w.clear(q,p))q={x:p.x,y:p.y};
           a={...q,art:kin[i].key,size:1.54,spirit:true,yaw:form?bearing(q,p):yaw,travelled:0,phase:i*.9};

@@ -277,6 +277,29 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const pillarRun=restore(null);
+    pillarRun.s.scout=1;
+    pillarRun.s.party[1].up=true;
+    pillarRun.mobs=[];
+    pillarRun.spawn(0,['goblin'],false);
+    Object.assign(pillarRun.p,{x:29.2,y:67.95});
+    const pillarFoe=pillarRun.mobs[0];
+    Object.assign(pillarFoe,{x:28.05,y:66.35,sx:28.05,sy:66.35,hp:100,cd:5});
+    pillarRun.alert(0);
+    pillarRun.s.combat.kin=[0,0,0,0,0];
+    pillarRun.scoutStep(0);
+    const fighter=pillarRun.company[0];
+    Object.assign(fighter,{x:27,y:67.9});
+    pillarRun.roll=()=>20;
+    pillarRun.kinStep(1/60);
+    for(let i=0;i<60&&fighter.wind;i++){
+      pillarRun.scoutStep(1/60);
+      pillarRun.kinStep(1/60);
+    }
+    const pillarLoad=restore(pillarRun.saveSnapshot()),returningFighter=pillarLoad.company[0];
+    if(!fighter.contact||returningFighter.x!==fighter.x||returningFighter.y!==fighter.y||
+      returningFighter.recovery!==fighter.recovery||pillarLoad.floor.foes[0][0].hp!==pillarFoe.hp)
+      throw Error('Pillar interrupted recovery on reload');
     const victoryRun=restore(null);
     victoryRun.mobs=[];
     victoryRun.spawn(0,['goblin'],false);
@@ -501,6 +524,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' drow resumes detour after reload');
   console.log('PASS '+vp+' guide finishes victory pose after reload');
   console.log('PASS '+vp+' second alert preserves the next strike timing');
+  console.log('PASS '+vp+' pillar recovery survives reload');
   console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
