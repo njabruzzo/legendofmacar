@@ -3143,7 +3143,7 @@
       (e.target?.matches?.('button[data-cmd]:focus-visible')&&!modal.contains?.(e.target))))return;
     // Let keyboard-focused HUD buttons receive native Enter/Space clicks.
     // Mouse-focused controls keep the usual game-wide use/dodge shortcuts.
-    if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')){
+    if(!panel&&(k==='enter'||k===' ')&&e.target?.matches?.('button[data-cmd]:focus-visible')&&!modal.contains?.(e.target)){
       if(e.repeat)e.preventDefault();
       return;
     }
