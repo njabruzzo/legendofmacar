@@ -138,7 +138,7 @@
   // The warning and the impact use the same committed swing geometry.
   function inSwing(m,p,d,clearance=0){
     const reach=swingReach(m);
-    if(d>=reach+clearance)return false;
+    if(!(d<reach+clearance))return false;
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
     const offset=Math.abs(angle(bearing(m,p)-m.aim));
     if(!clearance)return offset<arc;

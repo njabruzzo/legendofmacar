@@ -112,6 +112,8 @@ for(const attack of ['Sweep','Slam']){
     assert.equal(cue?cue.outsideSwing?'context':'contact':'none',expected,attack+' angular clearance '+distance+' '+offset);
   }
   fixture.p.swingBearing=0;
+  foe.distance=NaN;
+  assert.equal(fixture.incoming(),null,'Invalid distance cannot create an incoming cue');
   foe.distance=reach+.74;foe.chapelDuel=false;
   assert.equal(fixture.incoming(),null,'Ordinary foes retain original range');
   foe.chapelDuel=true;fixture.world={clear:()=>false};
