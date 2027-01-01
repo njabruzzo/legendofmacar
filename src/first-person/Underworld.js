@@ -895,6 +895,7 @@
           for(const field of ['hitSide','moveForward','moveSide']){
             if(m[field]!=null&&(!Number.isFinite(m[field])||Math.abs(m[field])>directionLimit))delete m[field];
           }
+          if(typeof m.yaw==='string')m.yaw=savedDecimal(m.yaw);
           if(m.yaw!=null&&!Number.isFinite(m.yaw))delete m.yaw;
           else if(Math.abs(m.yaw)>tau)m.yaw=angle(m.yaw);
           if(m.travelled!=null&&(!hasStridePrecision(m.travelled)||m.travelled<0))m.travelled=0;

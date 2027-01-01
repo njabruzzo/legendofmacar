@@ -1,3 +1,7 @@
+Enemy facing · codex/resume-orc-pivot
+
+SavedPivot checks both turn directions at 30, 60 and 144 Hz. A saved decimal heading must preserve planted feet and the seven radians per second turn cap. Next verify patrol and backstep poses during reload.
+
 Committed attacks · codex/restore-committed-windups
 
 SavedWindup and BoltResume cover text timing and direction, including one shaman projectile across two reloads at 30, 60 and 120 Hz. Preserve numeric legacy casts. Newly parsed text cannot give melee-only orcs a spell. Check caster warnings on physical touch next.
