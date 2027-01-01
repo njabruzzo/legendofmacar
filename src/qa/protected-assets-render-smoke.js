@@ -3590,6 +3590,18 @@ async function checkCrowdAim(p,vp){
   await p.keyboard.press('z');
   if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Orc'))throw Error('Track missed the nearer orc');
   console.log('PASS '+vp+' crowd label and Track agree after moving sideways');
+  await p.keyboard.press('z');
+  const overtaken=await p.evaluate(async()=>{
+    const g=window.crowdFixture;
+    const goblin=g.mobs.find(m=>m.name==='Goblin');
+    Object.assign(goblin,{x:g.p.x+3.5*Math.sin(g.p.yaw),y:g.p.y-3.5*Math.cos(g.p.yaw),walking:true});
+    await new Promise(requestAnimationFrame);
+    return g.encounterTarget()===goblin&&document.querySelector('#focus h2')?.textContent==='Goblin';
+  });
+  if(!overtaken)throw Error('Stationary aim missed a moving contender');
+  await p.keyboard.press('z');
+  if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Track missed a moving contender');
+  console.log('PASS '+vp+' Track follows a moving contender');
 }
 
 async function checkEyeAim(p,vp){
