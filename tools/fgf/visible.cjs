@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
-    'approach-ms':{type:'string'},
+    'approach-ms':{type:'string'},'clear-stop-ms':{type:'string'},
     'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
@@ -82,6 +82,13 @@ if(approach!==undefined){
   assert(filter==='full','Approach timing requires the full policy');
   assert(/^[1-9]\d{0,3}$/.test(approach)&&approachMs<=1000&&approachMs%frameMs===0,
     'Expected a positive whole number of frames up to 1000 ms');
+}
+const clearDelay=values['clear-stop-ms'];
+const clearStopMs=Number(clearDelay);
+if(clearDelay!==undefined){
+  assert(filter==='full'&&values.warnings,'Clear stop requires full with --warnings');
+  assert(/^(0|[1-9]\d{0,3})$/.test(clearDelay)&&clearStopMs<=1000&&clearStopMs%frameMs===0,
+    'Expected a whole number of frames from 0 to 1000 ms');
 }
 const guardDelay=values['guard-ms'];
 const guardMs=guardDelay===undefined?defenseMs:Number(guardDelay);
@@ -166,7 +173,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -451,7 +458,8 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
     // stamina or angle during the same windup must not restart the response.
     const explicitDodge=!!dodgeHint&&!!changed&&cue==='Sweep'&&
       /^(?:Ahead|Front right|Right|Rear right|Behind|Rear left|Left|Front left) · Sweep · Dodge$/.test(text);
-    return {ms,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
+    const clear=stopOnClear&&!!attack&&text.endsWith(' · Stay clear');
+    return {ms,clear,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -556,7 +564,7 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
       if(otherHp>0&&other.hp<=0)secondary.push({...state(),cleared:cleared()});
       if(ms===6000)checkpoint=state();
       next=hud();
-      if(next.serial!==before.serial||next.close!==before.close)break;
+      if(next.serial!==before.serial||next.close!==before.close||next.clear&&!before.clear)break;
     }
     return {...next,done:!!outcome()};
   };
@@ -774,7 +782,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -887,6 +895,12 @@ async function play(page,fixture,touch,policy,errors){
         if(walking)await control('forward',true);
       }
     }
+    // Only shorten the current approach. A suffix change can prompt
+    // a release without restarting the defense or the attack serial.
+    if(held==='forward'&&s.clear){
+      stop=Math.min(stop,s.ms+clearStopMs);
+      if(stop<=s.ms)await control('forward',false);
+    }
     const until=Math.min(30000,respond,strike,walk,held==='forward'?stop:Infinity);
     assert(until>s.ms);
     s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
@@ -906,6 +920,7 @@ async function play(page,fixture,touch,policy,errors){
     }));
   }else assert.deepEqual(events,expected);
   assert(result.outcome);
+  if(clearDelay!==undefined)result.clearStopMs=clearStopMs;
   if(approach!==undefined)result.approachMs=approachMs;
   if(guardDelay!==undefined)result.guardMs=guardMs;
   if(retryCounter)result.retryCounter=true;
