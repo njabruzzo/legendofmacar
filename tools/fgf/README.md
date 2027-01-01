@@ -361,6 +361,23 @@ The longer step ends outside the Slam. Stay clear should accompany an immediate 
 
 After the idle hit, the probe loads the same in-arc checkpoint twice more. Each time it waits 440 ms without input. The first run holds Block through impact. The second taps Dodge. Both inputs must advance the next frame by 20 ms, while the idle control advances only 10 ms as the pause expires. The `interruptions` array records trusted input edges and defense samples. Block should break on the Slam and leave 2 HP. Dodge should spend 22 stamina, preserve 14 HP and earn only the Slam credit. The marked foe should stay guarded throughout. The near-miss recording has an empty array.
 
+## Check both sides of the resume threshold
+
+```sh
+node tools/fgf/visible.cjs BUNDLE cutoff 20 --seed 270 --compact
+node tools/fgf/visible.cjs BUNDLE cutoff 20 --seed 270 --compact --reduced
+```
+
+Each command runs the same sidesteps and menu operations at three points in the same Slam. The `windMs` field gives nominal time remaining when saved. The 20 ms recording uses a final 10 ms step where needed to reach an exact sample. The game computes the actual windup. The probe checks that the raw value survives restoration, including the nominal 200 ms tie that countdown subtraction puts just below 0.2 seconds.
+
+| Save at | Remaining | Inside arc | Outside arc |
+| --- | --- | --- | --- |
+| 6870 ms | 210 ms | Resume | Resume |
+| 6880 ms | 200 ms | Resume | Resume |
+| 6890 ms | 190 ms | Pause 450 ms | Resume |
+
+The paused case also replays both interruptions. Use `clock` and `rawWind` for unrounded seconds and `ms` and `wind` for rounded milliseconds. Contact records show the first sampled frame at or after impact. Compare these partial trials separately from the fight results.
+
 ## Check simultaneous Chapel warnings in Chromium
 
 Use a duel build with the marked near-miss warning. Run both commands in the browser setup above.

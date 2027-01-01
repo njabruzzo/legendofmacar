@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 
 // Record only public input edges. Observe simulation state to verify the
 // fixed recording, never to choose when to move, save, or release.
-module.exports=async function sidestep(page,touch,duration){
+module.exports=async function sidestep(page,touch,duration,windMs=180){
+  assert([180,190,200,210].includes(windMs));
   await page.evaluate(()=>{
     const g=window.observedGame,marked=g.locked;
     const room=g.floor.foes[marked.ix];
@@ -24,13 +25,14 @@ module.exports=async function sidestep(page,touch,duration){
           throw Error('Warning outside viewport');
         return el.innerText.trim().replace(/\s+/g,' ');
       });
-      return {ms:Math.round(game.time*1000),hp:game.s.party[0].hp,labels,
+      return {clock:game.time,rawWind:m.wind,seconds:game.incoming()?.seconds,ms:Math.round(game.time*1000),hp:game.s.party[0].hp,labels,
         wind:Math.round(m.wind*1000),aim:m.aim,x:game.p.x,y:game.p.y,
         outcome:m.outcome,guard:m.skeletonGuard,evaded:m.evadedSlam,caught:m.caughtSweep,counter:m.counterWindow,
         ...(game===g?{flank:other.outcome}:{})};
     };
     window.advanceDuel=ms=>{
-      for(let t=0;t<ms;t+=20)window.step(now+=20);
+      // Keep the seed recording at 20 ms. Only shorten a final partial step.
+      for(let t=0;t<ms;t+=20)window.step(now+=Math.min(20,ms-t));
       return window.sampleDuel();
     };
     let previous=g;
@@ -57,7 +59,7 @@ module.exports=async function sidestep(page,touch,duration){
   assert.deepEqual(edges,touch?
     [['touchstart',null,true,6500],['touchmove',null,true,6500],['touchend',null,true,end]]:
     [['keydown','d',true,6500],['keyup','d',true,end]]);
-  const dual=await advance(6720-end),last=await advance(20),primary=await advance(20),before=await advance(140);
+  const dual=await advance(6720-end),last=await advance(20),primary=await advance(20),before=await advance(320-windMs);
   const outside=duration===220,slam='Ahead · Slam · '+(outside?'Stay clear':'Dodge');
   for(const r of [dual,last]){
     assert.deepEqual(r.labels,['Front left · Sweep · Block','Chapel · '+slam]);
@@ -65,7 +67,10 @@ module.exports=async function sidestep(page,touch,duration){
   }
   assert.equal(primary.flank,'miss');
   assert.deepEqual(primary.labels,[slam]);
-  assert.deepEqual([before.ms,before.hp,before.wind,before.labels],[6900,14,180,[slam]]);
+  assert.deepEqual([before.ms,before.hp,before.wind,before.labels],[7080-windMs,14,windMs,[slam]]);
+  assert(Math.abs(before.rawWind-windMs/1000)<1e-9);
+  // This is the countdown-derived tie that used to trigger a false pause.
+  if(windMs===200)assert(before.rawWind<.2);
 
   async function command(selector){
     const el=await page.waitForSelector(selector,{visible:true,timeout:3000});
@@ -89,27 +94,37 @@ module.exports=async function sidestep(page,touch,duration){
     await command('#modal[open] [data-cmd=load]:enabled');
     await command('#modal[open] [data-cmd=restore]:enabled');
     const state=await page.evaluate(()=>window.primeRestore());
-    assert.deepEqual([state.ms,state.hp,state.wind,state.labels],[0,14,180,[slam]]);
-    for(const key of ['x','y','aim'])assert.equal(state[key],before[key]);
+    assert.deepEqual([state.ms,state.hp,state.wind,state.labels],[0,14,windMs,[slam]]);
+    assert.equal(state.seconds,state.rawWind);
+    for(const key of ['x','y','aim','rawWind'])assert.equal(state[key],before[key]);
     return state;
   }
   const restored=await restore();
+  const paused=!outside&&windMs<200;
+  function checkClock(state,ms){
+    assert(Math.abs(state.clock-ms/1000)<1e-9,'Expected '+ms+' ms after restore, got '+state.clock+' s');
+  }
+  checkClock(restored,0);
   const next=await advance(20);
-  assert.equal(next.ms,outside?20:0);
-  const boundary=await advance(outside?140:420);
-  assert.equal(boundary.ms,outside?160:0);
+  checkClock(next,paused?0:20);
+  // With a pause, bracket its end at 440 and 460 ms. Otherwise
+  // bracket contact with the last 20 ms of the committed swing.
+  const boundary=await advance(paused?420:windMs-40);
+  checkClock(boundary,paused?0:windMs-20);
   const released=await advance(20);
-  assert.equal(released.ms,outside?180:10);
-  const pending=outside?boundary:await advance(160);
-  assert.deepEqual([pending.ms,pending.wind,pending.hp],outside?[160,20,14]:[170,10,14]);
-  const contact=outside?released:await advance(20);
-  assert.deepEqual([contact.ms,contact.wind],outside?[180,0]:[190,0]);
+  checkClock(released,paused?10:windMs);
+  const pending=paused?await advance(160):boundary;
+  const pendingMs=paused?170:windMs-20;
+  assert.deepEqual([pending.ms,pending.wind,pending.hp],[pendingMs,windMs-pendingMs,14]);
+  const contact=paused?await advance(20):released;
+  checkClock(contact,paused?190:windMs);
+  assert.equal(contact.wind,0);
   assert.deepEqual([contact.outcome,contact.hp,contact.guard,contact.evaded,contact.caught,contact.counter],
     [outside?'miss':'hit',outside?14:2,true,false,false,0]);
   // Replay the same in-arc checkpoint. At 440 ms the idle branch still
   // has 10 ms of pause left. Input must consume a full 20 ms frame.
   const interruptions=[];
-  if(!outside)for(const action of ['guard','dodge']){
+  if(paused)for(const action of ['guard','dodge']){
     await restore();
     assert.deepEqual(await advance(440),boundary);
     await page.evaluate(()=>{window.edges.length=0});
@@ -139,23 +154,23 @@ module.exports=async function sidestep(page,touch,duration){
       });
       return {...state,...defense};
     };
-    const first=await sample(20),lastWind=await sample(140),impact=await sample(20);
+    const first=await sample(20),lastWind=await sample(windMs-40),impact=await sample(20);
     if(!dodge)await release();
     const inputs=await page.evaluate(()=>window.edges);
-    const upTime=dodge?0:180,button=dodge?' ':'2';
+    const upTime=dodge?0:windMs,button=dodge?' ':'2';
     assert.deepEqual(inputs,touch?
       [['touchstart',null,true,0],['touchend',null,true,upTime]]:
       [['keydown',button,true,0],['keyup',button,true,upTime]]);
-    for(const [r,ms] of [[first,20],[lastWind,160]]){
+    for(const [r,ms] of [[first,20],[lastWind,windMs-20]]){
       assert.deepEqual([r.guard,r.evaded,r.caught,r.counter],[true,false,false,0]);
-      assert.deepEqual([r.ms,r.wind,r.blocking,r.evadeMs,r.hp],[ms,180-ms,!dodge,dodge?270-ms:0,14]);
+      assert.deepEqual([r.ms,r.wind,r.blocking,r.evadeMs,r.hp],[ms,windMs-ms,!dodge,dodge?270-ms:0,14]);
     }
     assert.deepEqual([impact.ms,impact.wind,impact.outcome,impact.hp,impact.stunMs,impact.evadeMs],
-      [180,0,dodge?'dodge':'hit',dodge?14:2,dodge?0:560,dodge?90:0]);
+      [windMs,0,dodge?'dodge':'hit',dodge?14:2,dodge?0:560,dodge?270-windMs:0]);
     assert.equal(impact.blocking,false);
     assert.deepEqual([impact.guard,impact.evaded,impact.caught,impact.counter],[true,dodge,false,0]);
     interruptions.push({action,inputs,first,lastWind,impact});
   }
   const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return {duration,edges,start,dual,last,primary,before,restored,next,boundary,released,pending,contact,interruptions,reduced};
+  return {duration,windMs,edges,start,dual,last,primary,before,restored,next,boundary,released,pending,contact,interruptions,reduced};
 };

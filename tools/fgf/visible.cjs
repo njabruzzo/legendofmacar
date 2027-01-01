@@ -22,10 +22,10 @@ assert(!values.comparison||(filter==='all'&&values.seed===undefined),
 const seeds=values.comparison?[101,202,303,404]:
   values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
-const priority=filter==='priority',sidestep=filter==='sidestep';
+const priority=filter==='priority',cutoff=filter==='cutoff',sidestep=cutoff||filter==='sidestep';
 if(sidestep)assert(frameMs===20&&values.seed==='270'&&values.compact&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
-  'Sidestep requires 20 ms, --seed 270 and --compact, with optional --reduced');
+  'Sidestep and cutoff require 20 ms, --seed 270 and --compact, with optional --reduced');
 if(priority)assert(frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
   'Priority requires 20 ms and --seed, with optional --compact and --reduced');
@@ -915,7 +915,7 @@ async function play(page,fixture,touch,policy,errors){
   return {controls,result};
 }
 
-async function trial(browser,seed,fixture,input,policy,duration){
+async function trial(browser,seed,fixture,input,policy,duration,windMs){
   const touch=input==='touch',context=await browser.createBrowserContext();
   try{
     const page=await context.newPage(),errors=[];
@@ -935,7 +935,7 @@ async function trial(browser,seed,fixture,input,policy,duration){
     if(touch)await page.tap(begin);else await page.click(begin);
     if(priority||sidestep){
       const report=priority?await page.evaluate(require('./priority.cjs')):
-        await require('./sidestep.cjs')(page,touch,duration);
+        await require('./sidestep.cjs')(page,touch,duration,windMs);
       assert.deepEqual(errors,[]);
       assert.equal(report.reduced,!!values.reduced);
       console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,width,height,...report}));
@@ -978,8 +978,10 @@ async function trial(browser,seed,fixture,input,policy,duration){
       return;
     }
     if(sidestep){
-      for(const duration of [220,200])for(const input of ['keyboard','touch'])
-        await trial(browser,seeds[0],'room',input,filter,duration);
+      for(const windMs of cutoff?[200,190,210]:[180]){
+        for(const duration of [220,200])for(const input of ['keyboard','touch'])
+          await trial(browser,seeds[0],'room',input,filter,duration,windMs);
+      }
       return;
     }
     if(priority){
