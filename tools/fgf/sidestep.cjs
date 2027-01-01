@@ -13,7 +13,7 @@ module.exports=async function sidestep(page,touch,duration){
     let now=performance.now()+3600000;
     window.edges=[];
     for(const type of ['keydown','keyup','touchstart','touchmove','touchend']){
-      addEventListener(type,e=>window.edges.push([type,e.key,e.isTrusted,Math.round(g.time*1000)]),true);
+      addEventListener(type,e=>window.edges.push([type,e.key,e.isTrusted,Math.round(window.observedGame.time*1000)]),true);
     }
     window.sampleDuel=()=>{
       const game=window.observedGame,m=game.locked;
@@ -33,9 +33,11 @@ module.exports=async function sidestep(page,touch,duration){
       for(let t=0;t<ms;t+=20)window.step(now+=20);
       return window.sampleDuel();
     };
+    let previous=g;
     window.primeRestore=()=>{
-      if(window.observedGame===g||window.observedGame.mobs.length!==1||
+      if(window.observedGame===previous||window.observedGame.mobs.length!==1||
         !window.observedGame.locked?.chapelDuel)throw Error('Expected solo practice restore');
+      previous=window.observedGame;
       window.step(now+=20);
       return window.sampleDuel();
     };
@@ -82,12 +84,16 @@ module.exports=async function sidestep(page,touch,duration){
   await menu();
   await command('#modal[open] [data-cmd=save]');
   assert.equal(await page.$eval('#notice',el=>el.innerText.trim()),'Checkpoint saved.');
-  await menu();
-  await command('#modal[open] [data-cmd=load]:enabled');
-  await command('#modal[open] [data-cmd=restore]:enabled');
-  const restored=await page.evaluate(()=>window.primeRestore());
-  assert.deepEqual([restored.ms,restored.hp,restored.wind,restored.labels],[0,14,180,[slam]]);
-  for(const key of ['x','y','aim'])assert.equal(restored[key],before[key]);
+  async function restore(){
+    await menu();
+    await command('#modal[open] [data-cmd=load]:enabled');
+    await command('#modal[open] [data-cmd=restore]:enabled');
+    const state=await page.evaluate(()=>window.primeRestore());
+    assert.deepEqual([state.ms,state.hp,state.wind,state.labels],[0,14,180,[slam]]);
+    for(const key of ['x','y','aim'])assert.equal(state[key],before[key]);
+    return state;
+  }
+  const restored=await restore();
   const next=await advance(20);
   assert.equal(next.ms,outside?20:0);
   const boundary=await advance(outside?140:420);
@@ -100,6 +106,56 @@ module.exports=async function sidestep(page,touch,duration){
   assert.deepEqual([contact.ms,contact.wind],outside?[180,0]:[190,0]);
   assert.deepEqual([contact.outcome,contact.hp,contact.guard,contact.evaded,contact.caught,contact.counter],
     [outside?'miss':'hit',outside?14:2,true,false,false,0]);
+  // Replay the same in-arc checkpoint. At 440 ms the idle branch still
+  // has 10 ms of pause left. Input must consume a full 20 ms frame.
+  const interruptions=[];
+  if(!outside)for(const action of ['guard','dodge']){
+    await restore();
+    assert.deepEqual(await advance(440),boundary);
+    await page.evaluate(()=>{window.edges.length=0});
+    const key=action==='guard'?'2':'Space';
+    if(touch){
+      const center=await page.$eval('[data-cmd="'+action+'"]',el=>{
+        const r=el.getBoundingClientRect();
+        return [r.x+r.width/2,r.y+r.height/2];
+      });
+      await page.touchscreen.touchStart(...center);
+    }else await page.keyboard.down(key);
+    const release=()=>touch?page.touchscreen.touchEnd():page.keyboard.up(key);
+    const dodge=action==='dodge';
+    if(dodge){
+      await release();
+      const spent=await page.evaluate(()=>{
+        const g=window.observedGame;
+        return [g.p.stamina,Math.round(g.timers.evade*1000)];
+      });
+      assert.deepEqual(spent,[78,270]);
+    }
+    const sample=async ms=>{
+      const state=await advance(ms);
+      const defense=await page.evaluate(()=>{
+        const g=window.observedGame;
+        return {blocking:g.guarding,evadeMs:Math.round(g.timers.evade*1000),stunMs:Math.round(g.timers.stun*1000)};
+      });
+      return {...state,...defense};
+    };
+    const first=await sample(20),lastWind=await sample(140),impact=await sample(20);
+    if(!dodge)await release();
+    const inputs=await page.evaluate(()=>window.edges);
+    const upTime=dodge?0:180,button=dodge?' ':'2';
+    assert.deepEqual(inputs,touch?
+      [['touchstart',null,true,0],['touchend',null,true,upTime]]:
+      [['keydown',button,true,0],['keyup',button,true,upTime]]);
+    for(const [r,ms] of [[first,20],[lastWind,160]]){
+      assert.deepEqual([r.guard,r.evaded,r.caught,r.counter],[true,false,false,0]);
+      assert.deepEqual([r.ms,r.wind,r.blocking,r.evadeMs,r.hp],[ms,180-ms,!dodge,dodge?270-ms:0,14]);
+    }
+    assert.deepEqual([impact.ms,impact.wind,impact.outcome,impact.hp,impact.stunMs,impact.evadeMs],
+      [180,0,dodge?'dodge':'hit',dodge?14:2,dodge?0:560,dodge?90:0]);
+    assert.equal(impact.blocking,false);
+    assert.deepEqual([impact.guard,impact.evaded,impact.caught,impact.counter],[true,dodge,false,0]);
+    interruptions.push({action,inputs,first,lastWind,impact});
+  }
   const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return {duration,edges,start,dual,last,primary,before,restored,next,boundary,released,pending,contact,reduced};
+  return {duration,edges,start,dual,last,primary,before,restored,next,boundary,released,pending,contact,interruptions,reduced};
 };

@@ -359,6 +359,8 @@ The seed, step and compact touch layout are fixed. Each run uses keyboard and to
 
 The longer step ends outside the Slam. Stay clear should accompany an immediate return to play. The shorter step ends inside the Slam. Dodge should remain visible as the game grants a 450 ms pause on restore. The probe advances idle frames and records the game clock immediately before and after contact. Both branches should keep the guard up without awarding either defense. A hit costs 12 HP. These partial recordings test checkpoint behavior and warning priority. Exclude them from kill, death and timeout totals.
 
+After the idle hit, the probe loads the same in-arc checkpoint twice more. Each time it waits 440 ms without input. The first run holds Block through impact. The second taps Dodge. Both inputs must advance the next frame by 20 ms, while the idle control advances only 10 ms as the pause expires. The `interruptions` array records trusted input edges and defense samples. Block should break on the Slam and leave 2 HP. Dodge should spend 22 stamina, preserve 14 HP and earn only the Slam credit. The marked foe should stay guarded throughout. The near-miss recording has an empty array.
+
 ## Check simultaneous Chapel warnings in Chromium
 
 Use a duel build with the marked near-miss warning. Run both commands in the browser setup above.
