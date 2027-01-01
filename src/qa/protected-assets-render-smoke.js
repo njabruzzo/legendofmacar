@@ -298,7 +298,25 @@ async function checkRubyRecovery(p,vp){
     cleared.s.look=null;
     cleared.use();
     if(!restore(cleared.s).floor.lever)throw Error('Lift did not stay open');
+    const hall=restore(null);
+    hall.floor.lever=true;
+    hall.travel(2);
+    const king=hall.mobs.find(m=>m.boss);
+    const escort=hall.mobs.find(m=>m.ix===king.ix&&!m.boss);
+    Object.assign(king,{key:'',name:' '+king.name+' '});
+    Object.assign(escort,{key:null,boss:true});
+    hall.floor.boss=true;
+    const pending=restore(hall.s);
+    if(pending.stair)throw Error('Living King lost the exit on reload');
+    const group=pending.floor.foes[king.ix];
+    group.find(m=>m.key===null).hp=0;
+    pending.cleanup();
+    if(pending.stair)throw Error('Escort granted a premature victory');
+    pending.mobs.find(m=>m.key==='goblinKing').hp=0;
+    pending.cleanup();
+    if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
+  console.log('PASS '+vp+' boss exit waits for the King');
   console.log('PASS '+vp+' ruby guardian victory survives reload');
 }
 
