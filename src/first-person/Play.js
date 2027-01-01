@@ -1068,7 +1068,7 @@
     menu.setAttribute('aria-label',label);
     menu.dataset.hint=label+'  [Esc]';
   }
-  let displayedEnemy=null;
+  let displayedEnemy=null,displayedHP;
   function updateEncounter(enemy,markup){
     // Equal names, health and rounded range can hide a target change.
     if(enemy!==displayedEnemy)visible.focus=undefined;
@@ -1080,6 +1080,7 @@
       if(tracking)$('focus').querySelector('[data-cmd="lock"]')?.focus({preventScroll:true});
     }
     displayedEnemy=enemy;
+    displayedHP=enemy?.hp;
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
@@ -2935,6 +2936,8 @@
     const dragged=mouse.dragChanged,looked=mouse.lookChanged;
     mouse.dragChanged=mouse.lookChanged=false;
     if(now-lastHUD>56){hud();soundscape();lastHUD=now;}
+    // Show damage with the impact, even between regular HUD updates.
+    else if(displayedEnemy&&displayedEnemy.hp!==displayedHP)hud();
     // A short step or turn can change the target before the next prompt refresh.
     else if((visible.prompt||approachingTarget)&&(initial||input.side||input.forward||input.turn||input.tilt||looked))hud();
     else if(dragged&&dragPromptChanged())hud();
