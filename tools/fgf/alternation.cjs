@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {checkControls,defenseReport,commitmentReport}=require('./matrix.cjs');
 const policies=['aligned','alternateBlock','alternateDodge'];
 
-function responses(row){
+function responses(row,clocks=new Map()){
   const {policy,cues,controls,frameMs,end,defenseMs=400}=row;
   const attacks=[];
   let previous=0;
@@ -24,7 +24,8 @@ function responses(row){
     assert(move&&Number.isFinite(c.meter)&&c.meter>0,'expected named attack and visible meter');
     const guard=policy==='aligned'?move==='Sweep':
       (attacks.length%2===0)===(policy==='alternateBlock');
-    attacks.push({ms:c.ms,text:c.text,serial:c.attackSerial,move,cmd:guard?'guard':'dodge',until:end.ms});
+    const dueMs=Math.max(c.ms,(clocks.get(c.attackSerial)??c.ms)+defenseMs);
+    attacks.push({dueMs,ms:c.ms,text:c.text,serial:c.attackSerial,move,cmd:guard?'guard':'dodge',until:end.ms});
   }
   const presses=controls.filter(e=>e.on&&(e.cmd==='guard'||e.cmd==='dodge'));
   // A press can hide its own warning in the same frame. The control
@@ -33,11 +34,11 @@ function responses(row){
     const cue=cues[e.serial-1],next=cues[e.serial];
     assert(cue&&cue.ms<=e.ms&&(!next||next.ms>=e.ms),'stale or future cue');
   }
-  const due=attacks.filter(a=>a.ms+defenseMs<a.until||
-    (a.ms+defenseMs===a.until&&presses.some(e=>e.ms===a.until&&
+  const due=attacks.filter(a=>a.dueMs<a.until||
+    (a.dueMs===a.until&&presses.some(e=>e.ms===a.until&&
       cues[e.serial-1]?.attackSerial===a.serial)));
   assert.deepEqual(presses.map(e=>[e.ms,e.cmd,cues[e.serial-1]?.attackSerial]),
-    due.map(a=>[a.ms+defenseMs,a.cmd,a.serial]),'defense timing or policy mismatch');
+    due.map(a=>[a.dueMs,a.cmd,a.serial]),'defense timing or policy mismatch');
   const attempts=row.stamina.attempts.filter(a=>a.action==='dodge');
   assert(attempts.every(a=>typeof a.committed==='boolean'),'missing dodge result');
   assert.deepEqual(attempts.map(a=>a.ms),presses.filter(e=>e.cmd==='dodge').map(e=>e.ms));
@@ -51,7 +52,7 @@ function responses(row){
     rejectedDodges:attempts.filter(a=>!a.committed).length};
 }
 
-function summarize(row){
+function summarize(row,clocks){
   const {end,outcome,combat,stamina,frameMs}=row;
   assert(Number.isInteger(end.ms)&&end.ms>0&&end.ms<=30000&&end.ms%frameMs===0&&
     Number.isFinite(end.hp)&&Number.isFinite(end.foeHp)&&end.foeHp>=0);
@@ -68,7 +69,7 @@ function summarize(row){
     last=e.ms;
   }
   checkControls(row);
-  const decisions=responses(row);
+  const decisions=responses(row,clocks);
   for(const r of row.resolutions){
     assert(['hit','miss','guard','pending','cancel'].includes(r.result),'invalid strike');
     if(r.result!=='hit')assert.equal(r.damage,0);
@@ -133,7 +134,7 @@ function compare(rows,seeds){
   return {sha256,frameMs,defenseMs,totals,groups:Object.fromEntries(groups)};
 }
 
-module.exports={compare,responses};
+module.exports={compare,responses,summarize};
 if(require.main===module){
   const seeds=process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seed');

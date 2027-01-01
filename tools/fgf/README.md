@@ -105,7 +105,7 @@ The separate `blows` list records actual player attack calls during that commitm
 
 With `--warnings`, each `dodgeDecisions` entry identifies the primary warning at the decision to press Dodge. Read `warnings[warningIndex].text` and use the decision's `ms`, `serial` and `attackSerial`. The index is zero-based. A subsequent warning change can share the same timestamp, including a change caused by the input itself. Compare attempts with `combat` to check acceptance. The separate `hints` timeline records changes in visible bottom hint text, including an empty string when absent or outside the viewport. Hints never drive controls. DOM bounds alone cannot establish occlusion or human readability.
 
-For a separate timeline of the primary warning, run `node tools/fgf/visible.cjs BUNDLE full 20 --seed 101 --contacts --follow-target --defense-ms 300 --warnings`. Only explicit `full` accepts `--warnings`. Compare seeds 101 and 404 at 10, 20 and 50 ms per step. Keep the same response delay across the comparison.
+For a separate timeline of the primary warning, run `node tools/fgf/visible.cjs BUNDLE full 20 --seed 101 --contacts --follow-target --defense-ms 300 --warnings`. Use `full` here or `aligned --meter` in the paired comparison below. Compare seeds 101 and 404 at 10, 20 and 50 ms per step. Keep the same response delay across the comparison.
 
 The optional `warnings` array starts at the first sample and records changes in visible primary text, diagnostic source or controller attack serial. Each record lasts until the next record or `end.ms`. For equal timestamps use the last record at that time. A press may hide a warning before impact, so distinguish time visible from time until resolution. The secondary Counter banner remains in `cues`. A change in advice alone does not restart a defense.
 
@@ -194,7 +194,7 @@ The option adds `slamHandoff: true` and `secondaryTrace`. On a handoff, compare 
 
 ### Respond to both incoming attacks
 
-Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --warnings --secondary --stamina --contacts --follow-target`. Repeat without `--secondary` for the primary-only control. Compare seed 101 as well. This opt-in changes the response policy and requires `full --warnings`. On builds without the second incoming warning it falls back to the primary cue.
+Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --warnings --secondary --stamina --contacts --follow-target`. Repeat without `--secondary` for the primary-only control. Compare seed 101 as well. This opt-in changes the response policy. Use `full --warnings` for this comparison or the paired `aligned --meter --warnings` procedure below. On builds without the second incoming warning it falls back to the primary cue.
 
 The controller handles the first threat while remembering the visible Chapel direction, move and meter. If a new primary attack starts while the Chapel warning remains visible, the new attack gets its own full reaction delay. For example, with a 400 ms delay, a fresh primary Sweep at 250 ms schedules Guard at 650 ms even if the secondary Slam has been visible since 0 ms. When that label disappears and the primary attack changes on the same sample, a matching direction and move with a continuing meter keep the earlier reaction start. A missing or rewound meter cancels that carryover. The response waits for the later of the handoff and the reaction deadline. The controller uses no attacker identity. Identical attacks can be ambiguous if the primary meter does not visibly reset.
 
@@ -306,6 +306,43 @@ Run `node tools/fgf/visible.cjs /tmp/chapel.html again 20 --seed 876` with the s
 Each trial uses the same control for Begin duel and Fight again. Mouse, Enter and Space use keyboard combat. Touch uses emulated touch throughout. The visible-cue controller must defend a Sweep, dodge a Slam in either order, commit a counter, win, reload the same tab using the focused victory button, and repeat the win with identical controls, cues and combat results. A loss or timeout fails the prerequisite and prints the available rounds. Each success emits one JSON line with the activation method, trusted dialog clicks, sentinel count and two full traces.
 
 Both dialogs must release pointer lock and have a focused button that passes a center hit test. The simulation must stay paused behind the victory dialog. The check also compares six campaign storage entries in a disposable offline context and watches localStorage method calls. This does not exercise real saves, physical devices or human willingness to replay.
+
+### Compare primary and secondary warning timing
+
+Use the same aligned controller for both recordings. The control logs
+the secondary meter without acting on it. The second recording includes
+time spent watching that meter if it transfers continuously to the primary
+warning. Both wait 400 ms and act only on a named primary attack.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 15803 15804 15805 15806
+do
+  for mode in '' '--secondary'
+  do
+    node tools/fgf/visible.cjs "$BUNDLE" aligned 20 --seed "$seed" \
+      --sprint --meter --warnings --follow-target --contacts --rolls --stamina \
+      $mode >> "$log"
+  done
+done
+node tools/fgf/notice.cjs 15803 15804 15805 15806 < "$log"
+node tools/fgf/notice-check.cjs
+```
+
+Keep these diagnostic rows separate from the alternation batch. Each
+seed needs eight rows, with the same step and build throughout. The
+report checks matched input prefixes and the displayed cue history up
+to the first earlier defense. `changed` is null for identical inputs.
+Otherwise it gives the secondary onset, primary onset, actual press
+and nominal primary deadline. A later cue may cancel that deadline.
+Compare `control` and `early` first impacts, marked hits, openings and
+outcomes. Later actions can diverge after the first different press.
+
+A missing or shrinking meter breaks continuity. A zero-width bar
+cannot start the response clock. The observer logs simulation source
+for diagnosis only. Identical labels and continuous meters cannot prove
+actor identity or whether a human recognized the animation.
 
 ### Audit decisions at matched meter onsets
 

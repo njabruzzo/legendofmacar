@@ -1,0 +1,60 @@
+// node tools/fgf/notice-check.cjs
+'use strict';
+const assert=require('node:assert/strict');
+const {promotions,pair}=require('./notice.cjs');
+function trace(secondaryResponse){
+  const text='Ahead · Slam · Dodge',label='Chapel · '+text;
+  const ms=secondaryResponse?500:540;
+  return {policy:'aligned',secondaryResponse,frameMs:20,
+    cues:[{ms:140,cue:'Attack',text,meter:15,serial:1,attackSerial:1}],
+    noticeMeters:[
+      {ms:80,label,meter:null,bar:null,start:80,applied:80},
+      {ms:100,label,meter:null,bar:5,start:100,applied:100},
+      {ms:120,label,meter:null,bar:10,start:100,applied:120},
+      {ms:140,label:'',bar:null,text,meter:15,start:100,applied:secondaryResponse?100:140}
+    ],
+    controls:[{ms,on:true,cmd:'dodge',serial:1},{ms,on:false,cmd:'dodge',serial:1}],
+    combat:[{ms,kind:'evade'}],resolutions:[],followTarget:{cleared:false},
+    stamina:{contacts:[],attempts:[{ms,action:'dodge',committed:true}]},
+    outcome:'timeout',end:{ms:30000,hp:42,foeHp:12,kills:0}};
+}
+const control=trace(false),early=trace(true);
+const result=pair(control,early);
+assert.equal(result.changed.pressMs,500);
+assert.equal(result.changed.primaryDueMs,540);
+const gap=trace(true);
+gap.noticeMeters.splice(2,1);
+assert.throws(()=>promotions(gap),/gap/);
+for(const change of [
+  r=>r.noticeMeters[1].bar=null,
+  r=>r.noticeMeters[2].bar=4,
+  r=>r.noticeMeters[2].label='Chapel · Left · Slam · Dodge',
+  r=>r.noticeMeters[3].meter=9,
+  r=>r.noticeMeters[3].applied=140,
+  r=>r.cues[0].text='Ahead · Sweep · Block'
+]){
+  const bad=trace(true);
+  change(bad);
+  assert.throws(()=>promotions(bad),/continuity|clock/);
+}
+const negative=trace(true);
+negative.noticeMeters[1].bar=-1;
+assert.throws(()=>promotions(negative),/invalid meter width/);
+const prior=trace(false);
+prior.combat.unshift({ms:20,kind:'wind',source:'target',move:'Slam'});
+assert.throws(()=>pair(prior,early),/different combat/);
+const unequal=trace(false);
+unequal.noticeMeters[1].bar=6;
+assert.throws(()=>pair(unequal,early),/visible history/);
+const unchanged=trace(true);
+unchanged.noticeMeters=[];
+const passive=structuredClone(unchanged);
+passive.secondaryResponse=false;
+for(const row of [unchanged,passive]){
+  row.controls=control.controls;
+  row.combat=control.combat;
+  row.stamina=control.stamina;
+}
+assert.equal(pair(passive,unchanged).changed,null);
+assert.throws(()=>pair(control,unchanged),/different visible history/);
+console.log('Secondary notice checks passed');
