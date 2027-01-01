@@ -842,6 +842,9 @@
             m.counterWindow=restoredSeconds(m,'counterWindow',1.6);
             m.skeletonGuard=!m.counterWindow;
           }else delete m.chapelDuel;
+          // Only an active saved roll can retain this commitment's evidence.
+          if(!m.chapelDuel||m.attack!=='Slam'||!m.wind||!this.timers.evade||m.chapelRollInArc!==true)
+            delete m.chapelRollInArc;
           // Missing patrol state must not disable stealth or skip a turn.
           // A validated attack still owns its committed aim and warning.
           if(m.wind>0&&m.hp>0)m.mode='chase';
@@ -2804,6 +2807,16 @@
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
+      this.trackChapelDodge(true);
+    }
+    // A new roll never inherits an earlier roll's evidence, even in one windup.
+    trackChapelDodge(reset=false){
+      for(const m of this.mobs){
+        if(!m.chapelDuel)continue;
+        if(reset)delete m.chapelRollInArc;
+        if(m.hp>0&&m.wind>0&&m.attack==='Slam'&&!m.chapelRollInArc&&
+          inSwing(m,this.p,dist(m,this.p))&&this.world.clear(m,this.p))m.chapelRollInArc=true;
+      }
     }
     walk(dt,input,dashDt=Math.min(dt,this.timers.evade),stunDt=Math.min(dt,this.timers.stun),guardFrom=0){
       const p=this.p,s=this.s,t=this.timers;
@@ -3551,6 +3564,7 @@
           m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;
           if(m.chapelDuel){
             m.caughtSweep=m.evadedSlam=false;m.counterWindow=0;m.skeletonGuard=true;
+            delete m.chapelRollInArc;
           }
           return;
         }
@@ -3567,8 +3581,12 @@
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
             else{
-              m.outcome=sight&&inSwing(m,p,d)?this.receive(m,false,m,windRemaining,defense):
-                beforeExpiry(windRemaining,defense.evade)?'dodge':'miss';
+              const contact=sight&&inSwing(m,p,d);
+              // Ordinary foes retain the generic evade outcome. The marked
+              // heavy needs a real escape, not a roll in already-safe space.
+              m.outcome=contact?this.receive(m,false,m,windRemaining,defense):
+                beforeExpiry(windRemaining,defense.evade)&&
+                (!m.chapelDuel||m.attack!=='Slam'||m.chapelRollInArc===true)?'dodge':'miss';
               // A missed roll and a clean evasion both carry through air.
               if(m.outcome==='miss'||m.outcome==='dodge'){
                 this.fx.miss=true;
@@ -3593,6 +3611,7 @@
               m.resetStep=0;
               m.cd=Math.max(m.stagger||0,countdown(.75+this.rng()*.9,elapsed));
               this.chapelContact(m,elapsed);
+              delete m.chapelRollInArc;
             }
           }
           return;
@@ -3667,6 +3686,7 @@
           m.pivoting=false;
           if(m.chapelDuel){
             m.repeatMove=attack===m.lastMove;m.lastMove=attack;delete m.nextMove;
+            delete m.chapelRollInArc;
           }
           m.casting=cast;m.attack=attack;
           m.outcome=null;m.strikeDistance=d;
@@ -4374,6 +4394,8 @@
       const dose=nextDose(t.poison);
       // A hit may land before a defense expires in the same tick.
       const defense={dt,evade:t.evade,shield:t.shield,parry:heldParry,guardFrom:guardDelay(t)};
+      // Sample before movement, including the last partial step of a roll.
+      if(defense.evade>0)this.trackChapelDodge();
       // Only the part of this step after the swing can show a queued scoop.
       const scoopDt=Math.max(0,dt-t.swing);
       const recoveryDelay=t.regen;
