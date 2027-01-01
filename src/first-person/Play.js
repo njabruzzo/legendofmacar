@@ -1229,6 +1229,19 @@
         danger='<div class="warn opening">'+where+cue+'</div>';
       }
     }
+    // A contextual near miss is not an incoming hit. Keep its warning in the
+    // upper HUD, but retain an earned opening on a different reachable foe.
+    let contextualOpening='';
+    if(threat?.outsideSwing&&threat.source?.chapelDuel&&reachable&&
+        target!==threat.source&&!target.chapelDuel){
+      if(g.canRiposte(target,true)){
+        riposteTarget=target;
+        contextualOpening='Other foe · Riposte';
+      }else if(target.recovery>0&&g.canCounter(target,true)){
+        openingTarget=target;
+        contextualOpening='Other foe · Opening';
+      }
+    }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
       ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
@@ -1361,6 +1374,7 @@
     }
     if(pitchCue)movedInSight(pitchCue);
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
+      contextualOpening?contextualOpening:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
       Math.abs(offset)>=.36?(offset>0?'Aim down':'Aim up'):

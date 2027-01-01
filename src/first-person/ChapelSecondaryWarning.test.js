@@ -285,3 +285,29 @@ for(const source of [marked,other])for(const guardable of [true,false]){
   }
 }
 console.log('Resume countdown boundary passed');
+
+// An extended context-only warning must not erase the ordinary foe's earned
+// opening. Keep the actual Chapel warning intact; never offer this hint when
+// an actual attack takes priority, the target is unreachable or is the duel foe.
+const openingStart=play.indexOf("    let contextualOpening='';");
+const openingEnd=play.indexOf("    const lock=",openingStart);
+assert.ok(openingStart>=0&&openingEnd>openingStart);
+const contextualOpening=new Function('g','threat','target','reachable',
+  'let riposteTarget=null,openingTarget=null;'+play.slice(openingStart,openingEnd)+
+  'return {contextualOpening,riposteTarget,openingTarget};');
+for(const outsideSwing of [false,true])for(const reachable of [false,true])
+for(const duelSource of [false,true])for(const sameTarget of [false,true])
+for(const duelTarget of [false,true])for(const riposte of [false,true])
+for(const counter of [false,true])for(const recovery of [0,.3]){
+  const source={chapelDuel:duelSource},target=sameTarget?source:{chapelDuel:duelTarget,recovery};
+  const cue={source,outsideSwing};
+  const eligible=outsideSwing&&reachable&&duelSource&&!sameTarget&&!duelTarget;
+  const expectedRiposte=eligible&&riposte,expectedOpening=eligible&&!riposte&&counter&&recovery>0;
+  const got=contextualOpening({canRiposte:()=>riposte,canCounter:()=>counter},cue,target,reachable);
+  assert.equal(got.contextualOpening,expectedRiposte?'Other foe · Riposte':expectedOpening?'Other foe · Opening':'');
+  assert.equal(got.riposteTarget,expectedRiposte?target:null);
+  assert.equal(got.openingTarget,expectedOpening?target:null);
+}
+assert.equal(contextualOpening({},null,null,false).contextualOpening,'');
+assert.match(play,/const combatHint=g\.guarding\?guardHint:shieldHint\?shieldHint:\s*contextualOpening\?contextualOpening:\s*nearbyOpening\?/);
+console.log('Contextual Chapel warning preserves ordinary earned openings');
