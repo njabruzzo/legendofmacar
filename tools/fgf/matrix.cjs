@@ -30,6 +30,61 @@ function checkControls(row){
   return presses;
 }
 
+// Use the resolution, since clearing a pending strike can also mean cancellation.
+// Grip-center pixels are sampled independently of the weapon head and HUD.
+function gripReport(row){
+  if(!Object.hasOwn(row,'grips'))return null;
+  assert(Array.isArray(row.grips)&&row.grips.length&&Array.isArray(row.resolutions)&&
+    typeof row.reduced==='boolean','incomplete grip trace');
+  const frames=new Map();
+  let raised=0,both=0,missingPositions=0,last=-1;
+  for(const {ms,drop,opacity,points} of row.grips){
+    assert(Number.isInteger(ms)&&ms>last&&ms<=row.end.ms&&ms%row.frameMs===0,
+      'invalid grip sample time');
+    last=ms;
+    assert(Number.isFinite(drop)&&Number.isFinite(opacity)&&opacity>=0&&opacity<=1&&
+      Array.isArray(points)&&points.length===2,'invalid grip sample');
+    for(const p of points)assert(typeof p.inView==='boolean'&&
+      (p.alpha===null||(Number.isInteger(p.alpha)&&p.alpha>=0&&p.alpha<=255)),'invalid grip point');
+    let status='loweredOrFaded';
+    if(drop===0&&opacity===1){
+      raised++;
+      status=points.every(p=>p.inView&&p.alpha===255)?'both':'offscreenOrNotOpaque';
+      if(status==='both'){
+        const [a,b]=points;
+        if(points.every(p=>!Object.hasOwn(p,'screenX')&&!Object.hasOwn(p,'screenY'))){
+          status='missingPositions';
+          missingPositions++;
+        }else{
+          assert(points.every(p=>Number.isFinite(p.screenX)&&p.screenX>=0&&
+            Number.isFinite(p.screenY)&&p.screenY>=0),'invalid visible grip coordinates');
+          assert(Math.hypot(a.screenX-b.screenX,a.screenY-b.screenY)>=1,'overlapping grip centers');
+          both++;
+        }
+      }
+    }
+    frames.set(ms,status);
+  }
+  const counts=()=>({both:0,missingPositions:0,offscreenOrNotOpaque:0,loweredOrFaded:0,missing:0});
+  const report={raised,both,missingPositions,hit:counts(),guard:counts(),miss:counts(),cancel:0,pending:0};
+  const swings=row.combat.filter(e=>e.kind==='swing');
+  assert.equal(row.resolutions.length,swings.length,'unpaired swing');
+  let previous=-1;
+  for(const [i,{startMs,ms,aim,result}] of row.resolutions.entries()){
+    assert(swings[i].ms===startMs&&swings[i].aim===aim&&
+      Number.isInteger(ms)&&ms>=startMs&&ms<=row.end.ms&&ms%row.frameMs===0,
+      'invalid swing resolution');
+    if(result==='cancel'||result==='pending'){
+      report[result]++;
+      continue;
+    }
+    assert(['hit','guard','miss'].includes(result)&&ms>previous,'invalid impact');
+    previous=ms;
+    report[result][frames.get(ms)??'missing']++;
+  }
+  return report;
+}
+
 function matrix(seeds){
   assert(seeds.length&&seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'supply distinct unsigned seeds');
@@ -46,7 +101,7 @@ function matrix(seeds){
     for(const option of ['setup','guardMs','defenseMs','approachMs','clearStopMs','retryCounter',
       'dodgeHint','slamHandoff','secondaryTrace','warnings','extra','viewport','followTarget','sprint'])
       assert(!Object.hasOwn(row,option),'expected standard controls and viewport, found '+option);
-    const config={sha256,frameMs,reduced:row.reduced===undefined?false:row.reduced};
+    const config={sha256,frameMs,grips:Object.hasOwn(row,'grips'),reduced:row.reduced===undefined?false:row.reduced};
     assert.equal(typeof config.reduced,'boolean');
     if(settings)assert.deepEqual(config,settings,'mixed build, step or motion');
     const {ms,hp,foeHp,kills}=end;
@@ -78,9 +133,10 @@ function matrix(seeds){
         evades++;
       }
     }
+    const grip=gripReport(row);
     settings??=config;
     missing.delete(key);
-    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings});
+    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip});
   }
   function finish(){
     assert(!missing.size,'missing trial '+missing.values().next().value);
@@ -92,7 +148,7 @@ function matrix(seeds){
   return {add,finish};
 }
 
-module.exports={matrix};
+module.exports={matrix,gripReport};
 if(require.main===module){
   const report=matrix(process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seeds');

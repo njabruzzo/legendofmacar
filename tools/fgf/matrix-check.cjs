@@ -1,7 +1,7 @@
 // node tools/fgf/matrix-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {matrix}=require('./matrix.cjs');
+const {matrix,gripReport}=require('./matrix.cjs');
 
 function trial(policy,fixture='solo',input='keyboard'){
   const edge=(ms,on)=>({ms,on,cmd:'attack'});
@@ -76,4 +76,42 @@ assert.throws(()=>matrix([0]).add({...trial('held'),
   combat:[{kind:'swing',ms:100,counter:'false'}]}),/counter flag/);
 assert.throws(()=>matrix([0]).add({...trial('full'),
   controls:dodge.map(c=>({...c,ms:400}))}),/press at/);
+// Only exact frames count. A cancelled pending strike may emit a contact.
+const point={inView:true,alpha:255,screenX:20,screenY:30};
+const pose={ms:200,drop:0,opacity:1,points:[point,{...point,screenX:70}]};
+const sample={
+  ...trial('held'),reduced:false,grips:[pose],
+  combat:[{kind:'swing',ms:0,aim:'target',counter:false},{kind:'contact',ms:200}],
+  resolutions:[{startMs:0,ms:200,aim:'target',result:'guard'}]
+};
+assert.equal(gripReport(trial('held')),null);
+const inspect=grips=>gripReport({...sample,grips});
+assert.equal(inspect([pose]).guard.both,1);
+const pixel={inView:true,alpha:255};
+assert.equal(inspect([{...pose,points:[pixel,pixel]}]).guard.missingPositions,1);
+assert.throws(()=>inspect([{...pose,points:[point,point]}]),/overlapping/);
+for(const screenX of [-1,NaN,Infinity,undefined])
+  assert.throws(()=>inspect([{...pose,points:[point,{...point,screenX}]}]),/coordinates/);
+assert.equal(inspect([{...pose,ms:180},{...pose,ms:220}]).guard.missing,1);
+for(const change of [{drop:1},{opacity:.99}])
+  assert.equal(inspect([{...pose,...change}]).guard.loweredOrFaded,1);
+for(const bad of [{...point,inView:false},{...point,alpha:254},{...point,alpha:null}]){
+  const report=inspect([{...pose,ms:180,points:[point,bad]},{...pose,points:[bad,point]}]);
+  assert.equal(report.raised,2);
+  assert.equal(report.both,0);
+  assert.equal(report.guard.offscreenOrNotOpaque,1);
+}
+for(const result of ['hit','miss','cancel','pending']){
+  const report=gripReport({...sample,resolutions:[{...sample.resolutions[0],result}]});
+  assert.equal(report.guard.both,0);
+  if(result==='hit'||result==='miss')assert.equal(report[result].both,1);
+  else assert.equal(report[result],1);
+}
+assert.throws(()=>inspect([pose,pose]),/time/);
+assert.throws(()=>inspect([{...pose,points:[point]}]),/sample/);
+assert.throws(()=>gripReport({...sample,resolutions:[]}),/unpaired/);
+assert.throws(()=>gripReport({...sample,resolutions:[{...sample.resolutions[0],startMs:20}]}),/resolution/);
+const withGrips=matrix([0]);
+withGrips.add(sample);
+assert.throws(()=>withGrips.add(trial('tap')),/mixed/);
 console.log('PASS matched Chapel trials');
