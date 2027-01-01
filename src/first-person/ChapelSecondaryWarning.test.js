@@ -5,9 +5,9 @@ const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const world=read('Underworld.js'),play=read('Play.js');
 const start=world.indexOf('    incoming('),end=world.indexOf('    canLaunchBolt(',start);
-const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration',
+const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','meleeReach',
   'return ({'+world.slice(start,end).trim()+'}).incoming;')(
-  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),()=>true,()=>1,.27);
+  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),m=>!m.outside, m=>m.distance??1,.27,()=>2.22);
 const other={hp:10,wind:.3,duration:.58,attack:'Sweep',offset:Math.PI/2};
 const marked={hp:10,wind:.55,duration:.82,attack:'Slam',chapelDuel:true};
 const g={p:{yaw:0},mobs:[other,marked],shots:[],timers:{},world:{clear:()=>true},incoming,defenseHint:t=>t.guardable?'Block':'Dodge'};
@@ -49,7 +49,36 @@ g.world.clear=()=>true;
 g.timers.evade=.7;
 assert.equal(g.incoming(),null);
 assert.equal(chapelWarning(g.incoming()),null);
-g.timers.evade=0;marked.hp=0;
+g.timers.evade=0;
+// A nearby marked windup remains readable even while its committed arc misses.
+// Actual incoming threats always win priority; cover and distant foes remain hidden.
+marked.outside=true;marked.wind=.1;marked.distance=2.6;
+assert.equal(g.incoming().source,other,'Actual flank outranks earlier near miss');
+const near=chapelWarning(g.incoming());
+assert.equal(near.source,marked);
+assert.equal(near.outsideSwing,true);
+assert.equal(g.incoming(marked).progress,near.progress);
+const hintStart=world.indexOf('    defenseHint('),hintEnd=world.indexOf('    guardsAgainst(',hintStart);
+const hint=new Function('return ({'+world.slice(hintStart,hintEnd).trim()+'}).defenseHint;')();
+assert.equal(hint.call({},near),'Stay clear');
+assert.match(warningMarkup(near,'Stay clear',true),/Sweep · Stay clear/);
+other.wind=0;
+assert.equal(g.incoming().source,marked,'Near miss shown alone');
+assert.equal(g.incoming().outsideSwing,true);
+marked.outside=false;
+assert.equal(g.incoming().outsideSwing,undefined,'Reentry restores real warning');
+assert.equal(g.incoming().seconds,near.seconds,'Same committed clock');
+assert.equal(warningChanged(g.incoming(),near,'Stay clear'),true);
+marked.outside=true;marked.distance=3;
+assert.equal(g.incoming(),null,'Far windup does not warn');
+marked.distance=2.6;g.world.clear=()=>false;
+assert.equal(g.incoming(),null,'Cover still hides near cue');
+g.world.clear=()=>true;g.timers.evade=.2;
+assert.equal(g.incoming(),null,'Protected near cue remains suppressed');
+g.timers.evade=0;marked.outside=false;marked.wind=.55;other.wind=.3;
+other.outside=true;
+assert.equal(g.incoming().source,marked,'Ordinary near miss is not shown');
+other.outside=false;marked.hp=0;
 assert.equal(chapelWarning(g.incoming()),null,'Dead opponent cannot warn');
 assert.equal(g.incoming().source,other);
 console.log('Chapel secondary warning: 19 assertions passed');

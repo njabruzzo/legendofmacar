@@ -3351,7 +3351,9 @@
       if(m.chapelDuel&&!m.counterWindow)return false;
       return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
     }
-    defenseHint({attack,spell,guardable,seconds,sector,source}){
+    defenseHint({attack,spell,guardable,seconds,sector,source,outsideSwing}){
+      // A nearby committed Chapel swing is not a current contact threat.
+      if(outsideSwing)return 'Stay clear';
       // A neutral backstep stays in the path of a head-on Eye ray.
       const frontalRay=spell&&sector===0&&source&&source===this.tyrant;
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers))){
@@ -3798,7 +3800,7 @@
       const evade=this.timers?.evade||0;
       const blink=gaze&&!gaze.open?gaze.remaining:Infinity;
       let best=null;
-      const consider=(from,seconds,span,velocity,flight,source=from)=>{
+      const consider=(from,seconds,span,velocity,flight,source=from,outsideSwing=false)=>{
         if(onlySource&&source!==onlySource)return;
         const spell=!!velocity;
         // An absorbed hit must not hide the next attack after protection ends.
@@ -3806,8 +3808,11 @@
         // timers themselves must still last beyond the hit.
         if(beforeExpiry(seconds,evade)||
             (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
-        const tied=best&&Math.abs(seconds-best.seconds)<=1e-9;
-        if(best){
+        // A visible near miss is useful context, never a higher priority than a real impact.
+        if(best&&!best.outsideSwing&&outsideSwing)return;
+        const comparable=best&&!!best.outsideSwing===outsideSwing;
+        const tied=comparable&&Math.abs(seconds-best.seconds)<=1e-9;
+        if(comparable){
           const delta=seconds-best.seconds;
           // Keep the earliest impact and existing melee-over-spell priority.
           // Among simultaneous melee threats, a blow outside the guard arc
@@ -3824,13 +3829,20 @@
         const guardable=Math.abs(offset)<guardArc&&!(source.chapelDuel&&from.attack==='Slam');
         if(tied&&!spell&&!best.spell&&guardable)return;
         best={source,seconds,spell,sector,venom:venomous(source),guardable,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        if(outsideSwing)best.outsideSwing=true;
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
         if(m.casting){
           const velocity=boltVelocity(m.aim),flight=boltContact(m,p,velocity);
           if(beforeExpiry(flight,boltLife))consider(m,m.wind+flight,2.8,velocity,flight);
-        }else if(inSwing(m,p,dist(m,p)))consider(m,m.wind,m.duration||.58);
+        }else{
+          const d=dist(m,p);
+          if(inSwing(m,p,d))consider(m,m.wind,m.duration||.58);
+          // Keep the marked commitment visible just outside contact range/arc.
+          // Moving back into its locked path can otherwise expose a last-frame warning.
+          else if(m.chapelDuel&&d<meleeReach(m)+.75)consider(m,m.wind,m.duration||.58,null,null,m,true);
+        }
       }
       for(const b of this.shots){
         if(b.owner?.key==='emberLord'&&this.quenched)continue;
