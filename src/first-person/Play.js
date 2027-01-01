@@ -1112,7 +1112,10 @@
   function warningChanged(next,previous,defense){
     return next?.source!==previous?.source||next?.attack!==previous?.attack||next?.sector!==previous?.sector||
       next?.withinDodge!==previous?.withinDodge||next?.guardable!==previous?.guardable||
-      next?.venom!==previous?.venom||!!next&&g.defenseHint(next)!==defense;
+      next?.venom!==previous?.venom||!!next&&g.defenseHint(next)!==defense||
+      // A repeat of the same marked attack can have the same label but a new windup.
+      // Melee seconds only count down within a commitment; refresh a reset immediately.
+      next?.source?.chapelDuel===true&&next.seconds>previous?.seconds+1e-9;
   }
   function warningMarkup(threat,defense,secondary=false){
     const {sector,progress,spell}=threat;

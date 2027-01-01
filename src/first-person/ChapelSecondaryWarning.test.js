@@ -24,6 +24,16 @@ assert.match(warningMarkup(secondary,'Dodge',true),/chapel-secondary/);
 assert.equal(warningChanged(secondary,secondary,'Dodge'),false);
 assert.equal(warningChanged(secondary,null,null),true);
 assert.equal(warningChanged(null,secondary,'Dodge'),true);
+
+ // A marked repeat with the same label and actor must refresh the reset meter
+ // rather than waiting for the normal progress-only HUD refresh.
+ const nearlyDone={...secondary,seconds:.04,progress:.94};
+ const repeat={...secondary,seconds:.58,progress:0};
+ assert.equal(warningChanged(repeat,nearlyDone,'Dodge'),true);
+ assert.equal(warningChanged(nearlyDone,repeat,'Dodge'),false);
+ assert.equal(warningChanged({...repeat,seconds:.58+1e-12},repeat,'Dodge'),false);
+ const ordinaryEnd={...nearlyDone,source:other},ordinaryRepeat={...repeat,source:other};
+ assert.equal(warningChanged(ordinaryRepeat,ordinaryEnd,'Dodge'),false);
 marked.attack='Sweep';
 const sweep=chapelWarning(primary);
 assert.equal(sweep.guardable,true);
