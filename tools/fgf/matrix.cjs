@@ -288,7 +288,7 @@ function matrix(seeds){
   return {add,finish};
 }
 
-module.exports={matrix,gripReport,defenseReport,commitmentReport};
+module.exports={matrix,checkControls,gripReport,defenseReport,commitmentReport};
 if(require.main===module){
   const report=matrix(process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seeds');

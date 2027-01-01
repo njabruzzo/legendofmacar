@@ -76,7 +76,8 @@ const delay=values['defense-ms'];
 assert(!values.secondary||values.warnings,'Secondary response requires --warnings');
 const defenseMs=delay===undefined?400:Number(delay);
 if(delay!==undefined){
-  assert(filter==='full','Defense timing requires the full policy');
+  assert(filter==='full'||filter==='aligned'||alternates.includes(filter),
+    'Defense timing requires full, aligned, alternateBlock or alternateDodge');
   assert(/^[1-9]\d{0,3}$/.test(delay)&&defenseMs<=1000&&defenseMs%frameMs===0,
     'Expected a positive whole number of frames up to 1000 ms');
 }

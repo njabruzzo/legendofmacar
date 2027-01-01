@@ -71,7 +71,7 @@ Deadlines round up to the next frame. The controller reads in-viewport HUD text 
 
 Each JSON line includes the standalone SHA-256. Record both revisions too. Match by seed, fixture, input and frame step. Actor actions can change who consumes a random draw. Six seconds is a checkpoint. Count only `kill` as a target victory. Separate `death`, `other-kill` (the default probe stops on a different kill) and inconclusive `timeout` at 30 seconds. Check for a defended Sweep and dodged Slam before accepting a fresh counter. Keep human challenge, enjoyment and voluntary replay separate.
 
-To compare earlier and later defenses on the same visible warnings, run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --contacts --follow-target --defense-ms 250`. Repeat with 300, 350 and 400 and with seed 101. Only explicit `full` accepts this option. Supply a positive integer up to 1000 ms divisible by the frame step. Each row then records `defenseMs`. The option changes the wait before Block or Dodge only. The Counter delay remains 120 ms rounded up to the next simulation step.
+To compare earlier and later defenses on the same visible warnings, run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --contacts --follow-target --defense-ms 250`. Repeat with 300, 350 and 400 and with seed 101. Use this option with `full`, `aligned`, `alternateBlock` or `alternateDodge`. Supply a positive integer up to 1000 ms divisible by the frame step. Each row then records `defenseMs`. The option changes the wait before Block or Dodge only. The Counter delay remains 120 ms rounded up to the next simulation step.
 
 To compare an ordinary block with a parry while keeping dodge timing fixed, run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 101 --guard-ms 150 --defense-ms 400 --secondary --warnings --meter --stamina --contacts --follow-target --openings`. Run both 150 and 400 ms guard delays on each seed, 101 and 404. Only explicit `full` accepts `--guard-ms`. It overrides the guard response delay, uses the same limits as `--defense-ms` and adds `guardMs` to the row. Without this override both defenses use the shared delay. Check `stamina.contacts` for the marked foe’s block or parry and earned opening. A block can cost HP.
 
@@ -307,6 +307,51 @@ Each trial uses the same control for Begin duel and Fight again. Mouse, Enter an
 
 Both dialogs must release pointer lock and have a focused button that passes a center hit test. The simulation must stay paused behind the victory dialog. The check also compares six campaign storage entries in a disposable offline context and watches localStorage method calls. This does not exercise real saves, physical devices or human willingness to replay.
 
+### Audit decisions at matched meter onsets
+
+Use a standalone with the marked Chapel duel. Run from the repository root
+with Chromium configured as above. Each seed needs 12 rows covering both
+fixtures, both input modes and three strategies.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 15803 15804 15805 15806
+do
+  for policy in aligned alternateBlock alternateDodge
+  do
+    node tools/fgf/visible.cjs "$BUNDLE" "$policy" 20 --seed "$seed" \
+      --sprint --meter --follow-target --contacts --rolls --stamina >> "$log"
+  done
+done
+node tools/fgf/alternation.cjs 15803 15804 15805 15806 < "$log"
+node tools/fgf/alternation-check.cjs
+```
+
+To compare a shorter reaction, repeat the batch with `--defense-ms 300`
+on each visible.cjs call and a fresh log. Use one build, step and delay
+per batch. The report checks the first displayed warning and first response
+timing within each seed, fixture and input. When every warning expires
+before a response, both response times in `first` are null. Later warnings can diverge
+as the player moves. `aligned` reads the attack name. The other two
+choose by alternating at each new meter onset, even if the warning
+disappears before the response (400 ms by default). All three still use visible timing,
+distance and counter cues.
+
+`matched` counts presses that chose Block for a displayed Sweep or Dodge
+for a displayed Slam. `canceled` counts onsets without a press before
+reset or termination. A press can hide its own cue on the same frame.
+`rejectedDodges` counts attempted rolls the game did not start.
+
+Read `firstImpact` for the marked opponent's first resolution and earlier
+primary warnings. A room warning can belong to the flanker. Lead times
+measure the interval to the marked resolution regardless of source.
+`resets` counts lost partial defense credit. The existing matrix checks
+verify earned openings and counter damage. `winsAfterHit` counts wins
+after damaging marked hits, excluding block chip and flanker damage.
+A living 30 s timeout stays separate from death, including when only the
+flanker died. Keyboard and emulated touch on one seed are paired observations.
+
 ### Compare against alternating defenses
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html all 50 --comparison` to compare reading the attack name with alternating from Block or Dodge. The flag selects only `full`, `alternateBlock` and `alternateDodge` on four additional seeds (101, 202, 303, 404). It requires the default policy argument or `all` and rejects `--seed`. For a single replay, omit the flag and specify the policy and seed directly, for example `alternateBlock 50 --seed 101`.
@@ -315,7 +360,7 @@ Expect 48 rows per run. Match by build, frame step, seed, fixture and input. Cou
 
 For the original seeds 22 and 44, omit `--comparison` and run `alternateBlock 20` and `alternateDodge 20` separately. These two diagnostic controls are opt-in. The default `all` still covers the six policies above.
 
-The controller sees a generic Attack only when the first visible warning has a visible, nonempty progress bar. A zero-width bar can delay this masked response until the first nonempty sample. The standard named defenses still respond to the visible Sweep or Slam text immediately when scheduling the 400 ms response. Meter restarts compare rendered width as a percentage of the warning, rounded to whole percent. A hidden bar cannot itself restart a defense. For `alternateBlock` and `alternateDodge`, every onset or meter restart alternates the planned response, starting with the named defense. A warning that disappears before 400 ms still counts but cancels its response. An attack name change alone cannot trigger a new decision. Raw HUD text is retained in the log for review. The controller still uses the displayed range to approach and presses Strike 120 ms after the visible Counter cue, as in `full`.
+The controller sees a generic Attack only when the first visible warning has a visible, nonempty progress bar. A zero-width bar can delay this masked response until the first nonempty sample. The standard named defenses still respond to the visible Sweep or Slam text immediately when scheduling the default 400 ms response. Meter restarts compare rendered width as a percentage of the warning, rounded to whole percent. A hidden bar cannot itself restart a defense. For `alternateBlock` and `alternateDodge`, every onset or meter restart alternates the planned response, starting with the named defense. A warning that disappears before 400 ms still counts but cancels its response. An attack name change alone cannot trigger a new decision. Raw HUD text is retained in the log for review. The controller still uses the displayed range to approach and presses Strike 120 ms after the visible Counter cue, as in `full`.
 
 Compare the first defended Sweep and dodged Slam, remaining HP, stamina, duration and terminal outcome on matched seeds. A win with this policy tests whether a fixed order can succeed without distinguishing the two attacks. It still requires warning timing and an earned counter.
 
@@ -345,13 +390,13 @@ Run `node tools/fgf/visible.cjs BUNDLE aligned 50 --seed 404 --sprint --meter`. 
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html aligned 50 --seed 101`. Repeat for 202, 303 and 404 to pair all 16 rows with the alternating strategies from `--comparison`. Match the standalone hash, step, setup, seed, fixture and input. This opt-in policy leaves `all` and `--comparison` unchanged.
 
-Unlike `full`, which can respond to text while the bar is empty, `aligned` waits for the same generic Attack onset or meter restart as the alternating strategies. At that sample it reads Sweep or Slam from the visible warning to choose Block or Dodge. A missing name fails the trial. A name change alone neither replaces the choice nor resets the 400 ms delay. The logged cue remains Attack and the text records the displayed name. Compare the first warning and press before comparing outcomes. Once the controls differ, later warnings and meter timings may also differ.
+Unlike `full`, which can respond to text while the bar is empty, `aligned` waits for the same generic Attack onset or meter restart as the alternating strategies. At that sample it reads Sweep or Slam from the visible warning to choose Block or Dodge. A missing name fails the trial. A name change alone neither replaces the choice nor resets the configured delay. The logged cue remains Attack and the text records the displayed name. Compare the first warning and press before comparing outcomes. Once the controls differ, later warnings and meter timings may also differ.
 
 ### Alternate only after a defensive press
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html committedDodge 50 --seed 404` and compare with `alternateDodge` using the same build, step, fixture and input. For Block first, compare `committedBlock` with `alternateBlock`. These opt-in policies leave `all` and `--comparison` unchanged.
 
-Both pairs use the same generic meter cue and 400 ms response delay. A brief warning can disappear before the response. The committed policies then keep the same defense for the next cue. They switch only on a Block or Dodge down event, even if stamina prevents the action. Releases, movement, strikes and secondary Counter updates never advance the sequence. Compare the ordered defense presses in `controls` separately from accepted actions in `combat`.
+Both pairs use the same generic meter cue and default 400 ms response delay. A brief warning can disappear before the response. The committed policies then keep the same defense for the next cue. They switch only on a Block or Dodge down event, even if stamina prevents the action. Releases, movement, strikes and secondary Counter updates never advance the sequence. Compare the ordered defense presses in `controls` separately from accepted actions in `combat`.
 
 ## Check matched strategies
 
