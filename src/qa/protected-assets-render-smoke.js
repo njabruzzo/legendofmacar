@@ -3616,6 +3616,17 @@ async function checkCrowdAim(p,vp){
   await p.waitForFunction(()=>!window.crowdFixture.locked&&
     document.querySelector('#notice')?.textContent.includes('within 14 m'),{timeout:5000});
   console.log('PASS '+vp+' Track explains visible target distance');
+  await p.evaluate(()=>{
+    const g=window.crowdFixture;
+    Object.assign(g.mobs[1],{x:g.p.x+5*Math.sin(.4),y:g.p.y-5*Math.cos(.4)});
+  });
+  const lock='#focus [data-cmd="lock"]';
+  await p.waitForFunction(()=>document.querySelector('#focus h2')?.textContent==='Goblin'&&
+    window.crowdFixture.runeTarget()?.name==='Goblin',{timeout:5000});
+  if(vp==='phone')await p.tap(lock);
+  else await p.keyboard.press('z');
+  if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Reachable foe hidden behind distant target');
+  console.log('PASS '+vp+' Rune and Track agree across mixed ranges');
 }
 
 async function checkEyeAim(p,vp){

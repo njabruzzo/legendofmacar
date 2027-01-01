@@ -1123,7 +1123,8 @@
       if(foe===crowdFoe){earlier=false;continue;}
       if(!crowdFoe.walking&&!foe.walking)continue;
       score??=g.aimScore(crowdFoe,16,.28,false);
-      const next=g.aimScore(foe,16,.28,false);
+      // A distant pursuer cannot displace a reachable rune target.
+      const next=g.aimScore(foe,shownReach==='far'?16:g.runeReach,.28,false);
       if(Number.isFinite(next)&&(next<score||earlier&&next===score)&&g.world.clear(g.p,foe))return true;
     }
     return false;
