@@ -1,30 +1,6 @@
-Strafing and Track · codex/strafe-target-refresh
+Boss exit recovery · codex/boss-name-recovery
 
-Move sideways without turning between two enemies. Press Track as the name changes. Both mirrored strafes failed on 6cb56dbc. 376 focused checks passed locally after including movement in target refreshes. Solo and locked movement skipped additional selection between HUD updates.
-
-Ruby guardian recovery · codex/ruby-guardian-name
-
-Load an unfinished ruby battle with a missing key and extra spaces around the guardian name. Verify a single reward, lever access and persistent lift activation after reloading. RubyIdentity covers floors I–X. Independent review checked normal XP parity and mismatched identity rejection.
-
-Crowd targeting · codex/crowd-aim-refresh
-
-Turn across two nearby enemies and press Track. Check the name follows the new target before locking. TrackingChoice reproduced four stale labels on 06100f73. 249 local checks passed after the change, including a scan counter for the intervening frame.
-
-Block and Strike · codex/guard-first-strike
-
-Hold right mouse over Strike, press left and release right. The maul should keep attacking until left releases. Repeat over the scene to check drag-look without swinging. ChordExit reproduced three failures on 0853c59b. 322 focused local checks passed after the fix. Verify simultaneous touch camera movement on hybrid hardware separately.
-
-Volume settings · codex/dismissed-slider-settings
-
-Adjust music, ambience and effects, then close the menu during a drag. Reopen it and check the last deliberate levels. Test physical touch separately. Automated cases deliver delayed events explicitly.
-
-Movement after volume adjustment · codex/dismissed-slider-controls
-
-After #1558, check Menu → volume slider → Escape → turn. Active sliders keep native arrows and Page keys. Fresh presses resume movement, turning and tilt after dismissal. DismissedSlider failed on #1558 and passed locally with the fix. Chrome smoke targets the old slider explicitly to cover delayed events. Verify natural focus timing separately.
-
-Quick actions after Escape · codex/closed-dialog-actions
-
-Check Escape then Space or Enter while Close still has focus. Expect one Dodge or Use per fresh press. Also check native HUD activation and held keys. Both new cases failed before the change and all 12 focused keyboard tests passed locally afterward.
+Reload a damaged boss battle. The stairs must wait for the identified boss, even when a surviving escort was incorrectly marked as the boss or a separate patrol inherits that flag. Check a second reload after victory for stable XP. BlankBoss covers floors II–X. Existing travel and the final ritual should remain accessible.
 
 Rapid pack reopening · codex/closed-dialog-tab-1229
 

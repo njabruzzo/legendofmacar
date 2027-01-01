@@ -1,6 +1,8 @@
 # Current development state
 
-Menu controls · #1558 shipped as 88b82e02 with Dodge and Use after Escape. #1559 restores movement after volume adjustment. On codex/dismissed-slider-settings, delayed input can no longer overwrite saved levels after dismissal. All three channel regressions failed on 71013b9c and 164 focused tests passed locally after the fix.
+Controls and saves · #1558–1560 restored keyboard controls and protected volume levels after Escape. #1561 fixed pressing Strike while holding Block. #1562 and #1564 keep Track aligned with the displayed enemy during turns and strafes. #1563 restored ruby lift progression after a damaged guardian save. Physical touch and hybrid controls still need hardware checks.
+
+Boss recovery · codex/boss-name-recovery covers damaged names and false victory flags on floors II–X. BlankBoss checks one reward and correct patrol identity. Thirty valid floor restores matched the previous implementation.
 
 Crystal directions · codex/crystal-last-steps
 

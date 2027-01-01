@@ -291,13 +291,18 @@
       const group=floor.foes?.[hall.ix];
       if(Array.isArray(group)&&group.length){
         normalizeRoleKey(group,boss);
-        // Whitespace carries no identity. Keep explicit null for unknown foes.
-        for(const m of group)if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
+        const bossName=boss==='beholder'?'The Eye Tyrant':name;
+        const missingBossKey=m=>m&&m.key!==null&&typeof m.key!=='string'&&
+          typeof m.art==='string'&&m.art.trim()===C.art[boss]&&
+          typeof m.name==='string'&&m.name.trim()===bossName;
+        for(const m of group){
+          if(typeof m?.key==='string'&&!m.key.trim())delete m.key;
+          // Victory and combat recovery need the same name. Preserve explicit null keys.
+          if(missingBossKey(m))m.name=bossName;
+        }
         // Resolve omitted identities before trusting a stale victory marker.
         // Only the campaign boss in its own hall can contradict that marker.
-        const bossName=boss==='beholder'?'The Eye Tyrant':name;
-        const matchesBoss=m=>m?.key===boss||
-          m&&m.key!==null&&typeof m.key!=='string'&&typeof m.art==='string'&&m.art.trim()===C.art[boss]&&m.name===bossName;
+        const matchesBoss=m=>m?.key===boss||missingBossKey(m);
         // Camp reads the hoard before the party returns to IX. A pending
         // death can precede the living dragon, so keep each record's counts.
         if(boss==='redDragon')for(const dragon of group){
@@ -307,6 +312,17 @@
           if(typeof dragon.breathsUsed==='string')dragon.breathsUsed=savedCount(dragon.breathsUsed);
         }
         if(group.some(matchesBoss)){
+          // A stale flag on an escort or a separate patrol cannot grant victory.
+          for(const room of maps[n]){
+            const roster=floor.foes[room.ix];
+            if(!Array.isArray(roster))continue;
+            for(const m of roster){
+              if(room===hall&&matchesBoss(m))continue;
+              // Let normal identity recovery use the patrol's own name and art.
+              if(m?.key===boss)delete m.key;
+              if(m?.boss)m.boss=false;
+            }
+          }
           // Preserve established travel and a ritual already underway.
           const unlocked=n<10?floors[n+1]:recoverFlag(state.won)===true||recoverFlag(state.flags.set)===true;
           if(!unlocked)floor.boss=false;
