@@ -1,6 +1,6 @@
-Guide recovery · codex/second-alert-recovery
+Guide recovery · codex/pillar-recovery
 
-SavedKinRecovery covers pagehide during a second alert while a brother is still finishing the last encounter. Independent PlayHarness checks matched attack and impact frames in 120 runs with 480 reloads. Missed melee strikes also keep their recovery position without adding an impact. Next check changes of formation when a returning companion is behind cover.
+PillarRecovery exercises a real hit with the entrance pillar between Pordum and Macar. Independent QA recovered all 66 valid poses and rejected 111 blocked or solid placements. After a target falls, the committed attack now misses before the company reforms. Position, yaw and hit timing matched across 96 windup and 96 recovery reloads. Next test switching to solo travel during a cast.
 
 Returning patrols · codex/restore-hall-crossing
 
