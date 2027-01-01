@@ -7,6 +7,7 @@ const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
+    'approach-ms':{type:'string'},
     'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
@@ -65,6 +66,14 @@ const defenseMs=delay===undefined?400:Number(delay);
 if(delay!==undefined){
   assert(filter==='full','Defense timing requires the full policy');
   assert(/^[1-9]\d{0,3}$/.test(delay)&&defenseMs<=1000&&defenseMs%frameMs===0,
+    'Expected a positive whole number of frames up to 1000 ms');
+}
+// From the attempted dodge input, regardless of whether stamina permits it.
+const approach=values['approach-ms'];
+const approachMs=approach===undefined?280:Number(approach);
+if(approach!==undefined){
+  assert(filter==='full','Approach timing requires the full policy');
+  assert(/^[1-9]\d{0,3}$/.test(approach)&&approachMs<=1000&&approachMs%frameMs===0,
     'Expected a positive whole number of frames up to 1000 ms');
 }
 const guardDelay=values['guard-ms'];
@@ -848,7 +857,7 @@ async function play(page,fixture,touch,policy,errors){
       if(block&&policy!=='noBlock'&&policy!=='skipBlock')await control('guard',true);
       if(!block&&policy!=='noDodge'&&policy!=='skipDodge'){
         await tap('dodge');
-        walk=s.ms+280;
+        walk=s.ms+approachMs;
       }
     }
     if(s.ms>=walk){
@@ -890,6 +899,7 @@ async function play(page,fixture,touch,policy,errors){
     }));
   }else assert.deepEqual(events,expected);
   assert(result.outcome);
+  if(approach!==undefined)result.approachMs=approachMs;
   if(guardDelay!==undefined)result.guardMs=guardMs;
   if(retryCounter)result.retryCounter=true;
   if(dodgeHint)result.dodgeHint=true;

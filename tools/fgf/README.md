@@ -115,6 +115,30 @@ node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed 3130 --sprint --compact \
 
 Each visible Sweep or Slam entry gains a diagnostic `geometry` snapshot. An unmatched source gives `null`. For a matched source, `offset` is the signed bearing from the player’s facing in radians, positive to the right. `guardable` and `seconds` come from the simulation’s current incoming threat. `stamina` is the player’s balance at that sample. A guardable attack can still call for Dodge if the guard is late or stamina is low. The displayed label may lag the simulation. Samples occur only on warning records, so they cannot establish the angle at impact. The controller never receives these fields. Strip `geometry` and compare against the same run without this option before interpreting the trace.
 
+### Measure primary warnings that disappear and return
+
+Use a full replay with `--warnings`. This example deliberately dodges early. Run each seed (101, 404 and 3130) with both approach delays, keeping the build and other options fixed.
+
+```sh
+seed=3130
+for delay in 280 520; do
+  node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed "$seed" --compact --sprint \
+    --warnings --warning-angles --meter --contacts --follow-target --rolls --stamina \
+    --dodge-hint --defense-ms 100 --guard-ms 400 --pending-counter --slam-handoff \
+    --grips --gauntlets --approach-ms "$delay" > "trials-$seed-$delay.jsonl"
+  node tools/fgf/returns.cjs < "trials-$seed-$delay.jsonl"
+done
+node tools/fgf/returns-check.cjs
+```
+
+`--approach-ms` sets the delay from a Dodge tap to the next attempt to walk forward. The replay still checks held controls, distance and the visible counter prompt before pressing forward. It schedules the attempt even if stamina prevented a roll. A new Dodge tap replaces a pending attempt. Check the actual forward edges in `controls`. The option accepts a positive whole number of frames up to 1000 ms for `full` only. Omitting it preserves the 280 ms schedule, rounded up to the next sampled frame when necessary. Changing this delay affects every dodge and may change later encounters.
+
+The offline report counts the first confirmed return per resolved windup. `wind`, `lost`, `back` and `contact` are simulation timestamps in milliseconds. `remainingMs` measures the interval from the return to resolution. Damage comes from a matching incoming event for that actor and timestamp. Compare resolved counts and outcomes alongside returns because longer fights expose more attacks.
+
+A return means the same inferred attacker and move regained the primary slot. Compare `beforeText` and `backText`. When `textChanged` is false the intervening samples retained the same text despite the source change. A return with “Stay clear” can describe an attack outside the current swing. Continuous changes between “Dodge” and “Stay clear” do not count as returns. The full controller still schedules defenses by move on a new attack serial. It does not treat “Stay clear” as a stop command.
+
+Only a change away from a matching primary warning for at least one sampled interval counts as a gap. An advice change, another sample on the same tick or a new commitment with the same label does not qualify. The observer infers the source from the current threat, sector and move. A stale HUD can make attribution uncertain. An unknown source breaks continuity, and `uncertain` counts resolved windups with such a sample before the first confirmed return or resolution. `pending` counts unresolved windups at cutoff. A gap in the primary label can coincide with a secondary warning or a visible body cue. These intervals alone cannot establish what a player saw.
+
 ### Carry secondary notice for Slam only
 
 Use `--slam-handoff` to test whether an earlier visible Chapel Slam warning gives enough time to react when it replaces the primary warning. Run this pair with the same build and seed. Repeat on 101, 404 and 3130 at 10, 20 and 50 ms per step.

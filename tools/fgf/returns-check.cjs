@@ -1,0 +1,78 @@
+// node returns-check.cjs  (synthetic warning and combat changes only)
+'use strict';
+const assert = require('node:assert/strict');
+const {analyze} = require('./returns.cjs');
+const blank = (ms,text='') => ({ms,text,source:null});
+const slam = (ms,source='target',text='Ahead · Slam · Dodge') => ({ms,text,source});
+const sweep = ms => ({ms,text:'Left · Sweep · Block',source:'other'});
+const wind = (ms,source='target',move='Slam') => ({ms,kind:'wind',source,move});
+const incoming = (ms,source,taken) => ({ms,kind:'incoming',source,result:taken?'hit':'miss',taken});
+const resolved = (ms,source='target',move='Slam',result='miss') =>
+  ({ms,kind:'resolved',source,move,result});
+const trace = (warnings,combat=[wind(100),resolved(680)]) => ({
+  fixture:'room',input:'touch',policy:'full',frameMs:20,
+  warnings:[blank(0),...warnings],combat,end:{ms:1400}
+});
+const mark = (lost,back) =>
+  ({source:'target',move:'Slam',wind:100,lost,back,contact:680,remainingMs:680-back,result:'miss',damage:0});
+let cases=0;
+function check(name,row,expected=[],pending=0){
+  const report=analyze(row);
+  assert.deepEqual(report.returns.map(({beforeText,backText,textChanged,...record})=>record),expected,name);
+  assert.equal(report.pending,pending,name);
+  cases++;
+}
+const gap=[slam(100),blank(220),slam(660)];
+check('last frame return and spatial miss',trace(gap),[mark(220,660)]);
+check('nonattack text does not move loss',trace([
+  slam(100),slam(200,'target','Ahead · Slam · Step clear'),blank(280),
+  blank(480,'↖ Nearby · Opening · Strike'),blank(520),slam(660),blank(680)
+],[wind(100),{ms:200,kind:'evade'},incoming(680,'target',12),resolved(680,'target','Slam','hit')]),
+[{...mark(280,660),result:'hit',damage:12}]);
+check('other actor returns, target hit on same tick',trace([
+  sweep(100),slam(300),sweep(640),blank(680)
+],[wind(100,'other','Sweep'),wind(100),incoming(680,'target',8),incoming(680,'other',0),
+   resolved(680,'target','Slam','hit'),resolved(680,'other','Sweep')]),[{...mark(300,640),source:'other',move:'Sweep'}]);
+check('first gap per attack',trace([...gap.slice(0,2),slam(320),blank(400),slam(500)]),[mark(220,320)]);
+check('unknown breaks attribution',trace([slam(100),blank(220),slam(240,'unknown'),slam(320)]));
+check('known span restarts evidence',trace([
+  slam(100),slam(200,'unknown'),slam(300),blank(380),slam(560)
+]),[mark(380,560)]);
+check('same tick blank',trace([slam(100),blank(220),slam(220)]));
+check('same tick first flash',trace([slam(100),blank(100),slam(220)]));
+check('same tick return flash',trace([...gap,blank(660)]));
+check('advice sector and serial changes',trace([
+  slam(100),slam(180,'target','Front left · Slam · Step clear'),{...slam(280),attackSerial:3}
+]));
+check('first promotion',trace([blank(220),slam(360)]));
+check('resolution excluded',trace([slam(100),blank(220),slam(680)]));
+check('same move next wind',trace([slam(100),blank(220),slam(800)],
+  [wind(100),resolved(680),wind(800),resolved(1380)]));
+check('pending excluded',trace(gap,[wind(100)]),[],1);
+check('parry without damage',trace([sweep(100),blank(340),sweep(440)],
+  [wind(100,'other','Sweep'),{...incoming(680,'other',0),result:'parry'},
+   resolved(680,'other','Sweep','parry')]),
+  [{...mark(340,440),source:'other',move:'Sweep',result:'parry'}]);
+for(const [name,combat] of [
+  ['orphan resolution',[resolved(680)]],
+  ['overlapping winds',[wind(100),wind(220),resolved(680)]],
+  ['wrong move',[wind(100),resolved(680,'target','Sweep')]],
+  ['unrelated hit',[wind(100),incoming(680,'other',8),resolved(680,'target','Slam','hit')]],
+  ['contradictory incoming',[wind(100),incoming(680,'target',8),resolved(680)]],
+  ['duplicate incoming',[wind(100),incoming(680,'target',0),incoming(680,'target',0),resolved(680)]],
+  ['missing hit log',[wind(100),resolved(680,'target','Slam','hit')]],
+  ['missing parry log',[wind(100,'other','Sweep'),resolved(680,'other','Sweep','parry')]]
+]){
+  const labels=name==='missing parry log'?[sweep(100),blank(220),sweep(660)]:gap;
+  assert.throws(()=>analyze(trace(labels,combat)),name);
+  cases++;
+}
+const label=slam(100).text;
+const staying='Ahead · Slam · Stay clear';
+const swapped=analyze(trace([slam(100),slam(200,'other'),slam(400)])).returns[0];
+assert.deepEqual([swapped.beforeText,swapped.backText,swapped.textChanged],[label,label,false]);
+const outside=analyze(trace([slam(100),blank(200),slam(400,'target',staying)])).returns[0];
+assert.deepEqual([outside.beforeText,outside.backText,outside.textChanged],[label,staying,true]);
+cases+=2;
+check('continuous warning with changed advice',trace([slam(100),slam(200,'target',staying),slam(400)]));
+console.log('PASS',cases,'warning return cases');
