@@ -195,6 +195,25 @@ The optional `--gauntlets` requires `--grips`. On fully opaque samples it adds t
 
 Check `offViewport` separately. It counts patch pixels outside the visible canvas or viewport out of 72 per hand. Match samples to `resolutions` by time, excluding canceled or pending swings. Missing gauntlet values on translucent or absent poses cannot establish visibility. These checks do not measure HUD coverage, arm continuity or 3D contact.
 
+### Check both gauntlets on the counter hit
+
+Run the following from the diagnostics checkout with BUNDLE set to the standalone Chapel preview. Repeat with seeds 404 and 3130 and with `--reduced` on the first command. Keep each run separate.
+
+```sh
+node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed 101 --warnings --warning-angles \
+  --meter --follow-target --rolls --stamina --compact --sprint --dodge-hint \
+  --defense-ms 400 --guard-ms 400 --pending-counter --slam-handoff \
+  --grips --gauntlets > counter.jsonl
+node tools/fgf/impact.cjs < counter.jsonl
+node tools/fgf/impact-check.cjs < counter.jsonl
+```
+
+This focused regression expects one successful solo and room replay per input, all from one build, seed and motion preference. Each must finish with a single marked counter for 12 damage, 200 ms after commitment. The audit requires both defense credits, a visible opening, a recorded attack and a single kill worth 46 XP. It matches the swing, roll record, resolution, damage event and one rendered contact pose at the exact hit time. It rejects missing samples instead of substituting a neighboring frame.
+
+The second checker alters copies of the room touch record to verify that broken poses and conflicting combat events fail. It also checks row order and the seven-pixel threshold.
+
+The report gives the gap between grips in CSS pixels and the weakest patch count out of nine for each hand. Both anchors and the head must be painted and in view. Their spacing and order must follow the shaft offsets in Maul.pose in both canvas and screen coordinates. Each hand must pass all eight patch checks above. This measures the weapon bitmap. A passing result leaves HUD overlap, 3D collision, post-hit recovery and human readability unverified. Use the ordinary replay reports for deaths, timeouts and other combat paths.
+
 ### Measure grip opacity through recovery
 
 Use the Chapel preview and a nonlethal deflection to keep the renderer running after contact. Keep any standalone build output separate from the browser JSON lines.
