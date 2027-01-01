@@ -3327,7 +3327,7 @@
       if(!this.mobs.includes(m)||m.key!=='fangedSkeleton'||m.hp<=0||m.chapelDuel)return false;
       delete this.s.chapelDuelCleared;
       Object.assign(m,{chapelDuel:true,skeletonGuard:true,counterWindow:0,
-        caughtSweep:false,evadedSlam:false,lastMove:null,repeatMove:false,
+        caughtSweep:false,evadedSlam:false,cleanReads:'',lastMove:null,repeatMove:false,
         cd:.65+this.rng()*.6});
       return true;
     }
@@ -3342,18 +3342,33 @@
       }
       return m.nextMove;
     }
+    resetChapelDefense(m){
+      m.caughtSweep=m.evadedSlam=false;
+      m.cleanReads='';
+    }
     chapelContact(m,elapsed){
-      if(m.attack==='Sweep'&&(m.outcome==='block'||m.outcome==='parry'))m.caughtSweep=true;
-      if(m.attack==='Slam'&&m.outcome==='dodge')m.evadedSlam=true;
-      if(m.attack==='Slam'?m.outcome!=='dodge':!['block','parry'].includes(m.outcome)){m.evadedSlam=m.caughtSweep=false;}
       m.skeletonGuard=true;
-      if(!m.caughtSweep||!m.evadedSlam)return;
+      const sweep=m.attack==='Sweep'&&(m.outcome==='block'||m.outcome==='parry');
+      const slam=m.attack==='Slam'&&m.outcome==='dodge';
+      if(!sweep&&!slam){
+        this.resetChapelDefense(m);
+        return;
+      }
+      // Count only resolved contacts. A short loop can match by chance,
+      // so keep the guard until the skeleton varies beyond that loop.
+      if(sweep)m.caughtSweep=true;
+      if(slam)m.evadedSlam=true;
+      const reads=m.cleanReads=(m.cleanReads||'')+(sweep?'B':'D');
+      if(reads.length<6||[2,3,4].some(n=>reads.slice(n)===reads.slice(0,-n))){
+        this.message=reads.length<6?'Guard holds · '+reads.length+' of 6':'Guard holds · Watch for a change';
+        return;
+      }
       // Leave time to step back into reach after a full backward dodge.
       m.counterWindow=countdown(1.6,elapsed);
       m.skeletonGuard=false;
       m.recovery=m.stagger=m.counterWindow;
       m.cd=Math.max(m.cd,m.counterWindow);
-      m.caughtSweep=m.evadedSlam=false;
+      this.resetChapelDefense(m);
       this.message='Guard open · Counter now';
     }
     canRiposte(m,inAim){
@@ -3550,7 +3565,7 @@
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
           m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;
           if(m.chapelDuel){
-            m.caughtSweep=m.evadedSlam=false;m.counterWindow=0;m.skeletonGuard=true;
+            this.resetChapelDefense(m);m.counterWindow=0;m.skeletonGuard=true;
           }
           return;
         }
