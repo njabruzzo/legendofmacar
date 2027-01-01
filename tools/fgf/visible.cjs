@@ -22,6 +22,10 @@ assert(!values.comparison||(filter==='all'&&values.seed===undefined),
 const seeds=values.comparison?[101,202,303,404]:
   values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
+const priority=filter==='priority';
+if(priority)assert(frameMs===20&&values.seed!==undefined&&
+  Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
+  'Priority requires 20 ms and --seed, with optional --compact and --reduced');
 const policies=['full','held','tap','noBlock','noDodge','noCounter'];
 const alternates=['alternateBlock','alternateDodge'];
 const committed=['committedBlock','committedDodge'];
@@ -37,7 +41,7 @@ assert(!followTarget||(!again&&!retry),'Following the target requires a single f
 const openings=!!(values.openings||values.compact);
 assert(!openings||(!again&&!retry),'Opening reports require a single fight');
 assert(!values.gauntlets||values.grips,'Gauntlet samples require --grips');
-assert(!values.reduced||values.grips,'Reduced motion requires --grips');
+assert(!values.reduced||priority||values.grips,'Reduced motion requires --grips');
 assert(!(values.contacts||values.grips)||(!again&&!retry),'Contact reporting requires a single fight');
 assert(!again||!depleted,'Fight again requires normal stamina');
 assert(!retry||!depleted,'Retry requires normal stamina');
@@ -46,7 +50,7 @@ assert(!pendingCounter||(values.contacts&&values.rolls&&followTarget&&!playback&
   'Pending counter requires --contacts --rolls --follow-target and a single live fight');
 const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
-assert(playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
+assert(priority||playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||omissions.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
@@ -915,7 +919,7 @@ async function trial(browser,seed,fixture,input,policy){
     page.on('pageerror',error=>errors.push(error.message));
     const [width,height]=!touch?[960,540]:values.compact?[460,250]:[640,280];
     await page.setViewport({width,height,deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
-    if(values.grips)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',
+    if(priority||values.grips)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',
       value:values.reduced?'reduce':'no-preference'}]);
     await page.setOfflineMode(true);
     await page.setRequestInterception(true);
@@ -926,6 +930,13 @@ async function trial(browser,seed,fixture,input,policy){
     const begin='dialog[open] button';
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
+    if(priority){
+      const report=await page.evaluate(require('./priority.cjs'));
+      assert.deepEqual(errors,[]);
+      assert.equal(report.reduced,!!values.reduced);
+      console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,width,height,...report}));
+      return;
+    }
     const {controls,result}=await play(page,fixture,touch,policy,errors);
     if(values.grips){
       result.reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -960,6 +971,10 @@ async function trial(browser,seed,fixture,input,policy){
     if(again){
       for(const seed of seeds)for(const activation of ['mouse','Enter','Space','touch'])
         await trial(browser,seed,'solo',activation,'full');
+      return;
+    }
+    if(priority){
+      for(const input of ['keyboard','touch'])await trial(browser,seeds[0],'room',input,filter);
       return;
     }
     const selected=values.comparison?['full',...alternates]:

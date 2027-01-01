@@ -346,6 +346,21 @@ Compare the same pose, step and random stream across delays. `cueMs` is simulati
 
 A late attack can miss an armored dwarf without a block. Use the reported result to distinguish parries, ordinary blocks and unguarded outcomes. The samples measure simulation timing and do not establish human reaction times.
 
+## Check simultaneous Chapel warnings in Chromium
+
+Use a duel build with the marked near-miss warning. Run both commands in the browser setup above.
+
+```sh
+node tools/fgf/visible.cjs BUNDLE priority 20 --seed 3130 --compact
+node tools/fgf/visible.cjs BUNDLE priority 20 --seed 3130 --compact --reduced
+```
+
+Each command starts a desktop and an emulated touch session. Omit `--compact` for the wider touch viewport. This mode requires a single seed and a 20 ms step. Only the two switches shown are optional.
+
+This staged room check freezes simulation after entering practice and sets combat poses around the southeast Chapel post. The game selects threats and draws the HUD. The probe checks both actor orders and earlier, tied and later flank hits. It moves the pair behind cover and back, tests shield and evade expiry, and shifts Macar across locked Slam and Sweep arcs. A real flank hit must keep Block above the marked Stay clear warning. Crossing back into an earlier Slam must show Dodge on the next frame.
+
+Each JSON line records one viewport with expected transitions checked against rendered labels, warning rectangles and windup bars. The probe exits with an error on a mismatch. Samples are synthetic states, including changes in protection and pose. They do not measure reaction times, actual damage, controller performance or player preference. Keep them separate from fight results.
+
 ## Check competing warnings after a parry
 
 Run `node tools/fgf/replay.cjs --window` and repeat with `--solo`. This uses the counter probe’s opening and block timing, then releases both buttons without attacking. Each of 36 cases repeats. A missing target parry gives a null window.
