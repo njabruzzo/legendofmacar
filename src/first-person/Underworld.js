@@ -827,6 +827,7 @@
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
           restoreWindup(m);
+          if(m.key!=='fangedSkeleton'||m.skeletonGuard!==true||m.hp<=0||m.mode!=='chase'||m.recovery||m.stagger)delete m.skeletonGuard;
           // Missing patrol state must not disable stealth or skip a turn.
           // A validated attack still owns its committed aim and warning.
           if(m.wind>0&&m.hp>0)m.mode='chase';
@@ -1590,6 +1591,7 @@
             this.recoil(m,a,Math.min(hp,amount));
             if(i===3&&m.wind&&!m.boss){
               m.wind=0;m.cd=1.65;m.recovery=.46;m.stagger=.75;m.outcome='interrupted';
+              delete m.skeletonGuard;
             }
           }
           const name=['','Cleave','Deadeye','Shield bash','Spirit fire'][i];
@@ -3478,7 +3480,7 @@
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
-          m.mode='return';m.crossedHall=false;m.wind=0;return;
+          m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
         const ranged=this.canLaunchBolt(m);
@@ -3488,6 +3490,7 @@
           const windRemaining=Math.abs(m.wind-dt)<=1e-9?dt:m.wind;
           m.wind=Math.max(0,windRemaining-dt);
           if(!m.wind){
+            delete m.skeletonGuard;
             // A lateral step beats a committed slam or pounce. A sweep
             // covers a wider arc, so back away, dodge through or guard it.
             if(m.casting){this.launch(m,dt-windRemaining);m.outcome='cast';}
@@ -3733,9 +3736,13 @@
         // timers themselves must still last beyond the hit.
         if(beforeExpiry(seconds,evade)||
             (beforeExpiry(seconds,shield)&&!beforeExpiry(blink,seconds)))return;
+        const tied=best&&Math.abs(seconds-best.seconds)<=1e-9;
         if(best){
           const delta=seconds-best.seconds;
-          if(delta>1e-9||Math.abs(delta)<=1e-9&&(spell||!best.spell))return;
+          // Keep the earliest impact and existing melee-over-spell priority.
+          // Among simultaneous melee threats, a blow outside the guard arc
+          // takes precedence over one Macar can block.
+          if(delta>1e-9||tied&&(spell||!best.spell&&!best.guardable))return;
         }
         // Only trace cover when this impact could replace the warning.
         if(spell){
@@ -3744,7 +3751,9 @@
         }else if(!this.world.clear(from,p))return;
         const offset=angle(bearing(p,from)-p.yaw);
         const sector=(Math.round(offset/(Math.PI/4))+8)%8;
-        best={source,seconds,spell,sector,venom:venomous(source),guardable:Math.abs(offset)<guardArc,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
+        const guardable=Math.abs(offset)<guardArc;
+        if(tied&&!spell&&!best.spell&&guardable)return;
+        best={source,seconds,spell,sector,venom:venomous(source),guardable,attack:from.attack||'Strike',progress:clamp(1-seconds/span,0,1)};
       };
       for(const m of this.mobs){
         if(!m.wind||m.hp<=0||m===this.emberLord&&this.quenched)continue;
@@ -4036,6 +4045,7 @@
           if(foe===this.shaman&&this.chiefRally&&(foe===m||rune===2))this.breakRally();
           if(rune===2){
             foe.wind=0;foe.cd=2.8;
+            delete foe.skeletonGuard;
             if(foe===this.dragon&&foe.breath){
               delete foe.breath;delete this.fx.breathCast;
               foe.breathCooldown=breathInterval;
@@ -4088,6 +4098,18 @@
       if(d>maulReach||side>=cone||facing>=cone||Math.abs(attack.pitch-look)>=.36||Math.abs(p.pitch-viewLook)>=.36||!this.world.clear(p,m)){
         this.message='The maul finds only air.';return;
       }
+      // A wounded Chapel skeleton guards its front through the sweep windup.
+      // Flanks, surprise and earned counters bypass this defense.
+      const frontal=m.key==='fangedSkeleton'&&Math.abs(angle(bearing(m,p)-m.yaw))<Math.PI/3;
+      const riposte=beforeExpiry(contact,m.stagger);
+      const recovering=beforeExpiry(contact,m.recovery);
+      if(frontal&&m.skeletonGuard===true&&m.mode==='chase'&&!recovering&&!attack.surprise&&!riposte&&
+        (!m.wind||beforeExpiry(contact,m.wind))){
+        this.message='Skeleton guards · Wait for its sweep, then counter';
+        this.fx.guardDeflection={target:m,message:this.message};
+        if(s.combat)s.combat.round++;
+        return;
+      }
       const hp=m.hp,dealt=this.blow(0,m,false);
       if(dealt){
         this.fx.maulPan=Math.sin(direction-p.yaw);
@@ -4101,6 +4123,10 @@
           this.message+=' · Ward broken';
         }
         s.focus=Math.min(3,s.focus+1);
+        if(frontal&&!attack.surprise&&!riposte&&m.hp>0&&!recovering){
+          m.skeletonGuard=true;
+          this.message+=' · Skeleton raises its guard';
+        }
       }
       if(s.combat)s.combat.round++;
       const assist=this.crownAssist(m);
