@@ -1121,7 +1121,7 @@
     const {sector,progress,spell}=threat;
     const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
     const move=spell?'Spell':threat.attack;
-    const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
+    const cue=duel&&threat.source?.chapelDuel?'Watch the blade':(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
     return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':threat.source?.chapelDuel?' chapel-primary':'')+'"><span aria-hidden="true">'+
       '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
       '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
@@ -2926,7 +2926,7 @@
     const box=document.createElement('dialog');
     box.style.cssText='max-width:min(28rem,85vw);padding:1.6rem;background:#151720;color:#efe4ce;border:1px solid #b29760;text-align:center;line-height:1.5';
     box.innerHTML='<small>CHAPEL · SOLO PRACTICE</small><h2>'+title+'</h2>'+
-      '<p>Block the side cut. Dodge the overhead blow. Watch for a lowered sword, step into reach and strike.</p>'+
+      '<p>Block the side cut. Dodge the overhead blow. Defend at least six in a row. If the skeleton repeats a pattern, keep defending until it changes. When the sword drops, step in and strike.</p>'+
       '<p>2 Block · Space Dodge · WASD Move · 1 Strike</p><p>Reload to reset. No campaign saves.</p>'+
       '<button type="button" style="position:static;width:auto;height:auto;padding:.7rem 1rem;background:#cba868;color:#191510">'+action+'</button>';
     document.body.appendChild(box);
