@@ -1,7 +1,7 @@
 // node tools/fgf/matrix-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {matrix,gripReport,defenseReport}=require('./matrix.cjs');
+const {matrix,gripReport,defenseReport,commitmentReport}=require('./matrix.cjs');
 
 function trial(policy,fixture='solo',input='keyboard'){
   const edge=(ms,on)=>({ms,on,cmd:'attack'});
@@ -25,9 +25,15 @@ for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
       row.outcome=fixture==='room'?'other-kill':'kill';
       row.end={...row.end,kills:1,hp:20,foeHp:fixture==='room'?12:0};
     }
+    if(fixture==='solo')row.combat.unshift({ms:0,kind:'wind',source:'target',
+      move:input==='keyboard'?'Sweep':'Slam'});
     report.add(row);
   }
-const {totals,trials}=report.finish();
+const {totals,trials,openers}=report.finish();
+assert.deepEqual(openers,[
+  {seed:0,fixture:'solo',absent:0,moves:['Slam','Sweep'],timesMs:[0]},
+  {seed:0,fixture:'room',absent:16,moves:[],timesMs:[]}
+]);
 assert.equal(trials.length,32);
 assert.equal(totals.noCounter.timeout,4);
 assert.equal(totals.tap.death,4);
@@ -169,4 +175,20 @@ const tooSoon=duel(earned,1500);
 tooSoon.combat.splice(2,0,tooSoon.combat.splice(3,1)[0]);
 assert.throws(()=>defenseReport(tooSoon),/before opening/);
 assert.throws(()=>defenseReport(duel([sweep,{...open(slam),ms:500}])),/simultaneous/);
+const wind=(ms,move='Sweep')=>({ms,move,source:'target',kind:'wind'});
+const resolved=(ms,move)=>({...wind(ms,move),kind:'resolved',result:'miss'});
+assert.deepEqual(commitmentReport([]),
+  {firstWindMs:null,moves:[],windMs:[],gapsMs:[],repeats:0,pending:false});
+const attacks=[wind(100),{...wind(150,'Slam'),source:'other'},resolved(650),
+  {...resolved(700,'Slam'),source:'other'},wind(1500),resolved(2100),wind(3300,'Slam')];
+assert.deepEqual(commitmentReport(attacks),{
+  firstWindMs:100,moves:['Sweep','Sweep','Slam'],windMs:[550,600],
+  gapsMs:[850,1200],repeats:1,pending:true
+});
+assert.equal(commitmentReport([...attacks,resolved(3900,'Slam')]).pending,false);
+assert.equal(commitmentReport([wind(0),resolved(580),wind(1400)]).repeats,1);
+for(const invalid of [[wind(0),wind(20)],[resolved(20)],[wind(0),resolved(580,'Slam')],
+  [wind(0),resolved(580),wind(580)],[wind(0),{...resolved(580),result:null}]]){
+  assert.throws(()=>commitmentReport(invalid));
+}
 console.log('PASS matched Chapel trials');

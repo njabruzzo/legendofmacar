@@ -151,6 +151,37 @@ function defenseReport(row){
   return {contacts:contacts.length,openings};
 }
 
+// Count committed moves, not HUD changes. A second attacker can mask a windup.
+// Spacing includes repositioning and recovery, not just the chosen cooldown.
+function commitmentReport(combat){
+  const moves=[],windMs=[],gapsMs=[];
+  let firstWindMs=null,resolved=null,start=null,repeats=0;
+  for(const {kind,source,move,ms,result} of combat){
+    if(kind!=='wind'&&kind!=='resolved')continue;
+    if(source==='other')continue;
+    assert.equal(source,'target','invalid attacker');
+    assert(move==='Sweep'||move==='Slam','invalid marked move');
+    if(kind==='wind'){
+      assert(start===null,'overlapping marked windups');
+      if(resolved!==null){
+        assert(ms>resolved,'invalid marked spacing');
+        gapsMs.push(ms-resolved);
+      }
+      firstWindMs??=ms;
+      if(moves.at(-1)===move)repeats++;
+      moves.push(move);
+      start=ms;
+    }else{
+      assert(start!==null&&ms>start&&moves.at(-1)===move,'unmatched marked resolution');
+      assert(typeof result==='string'&&result.length,'missing marked outcome');
+      windMs.push(ms-start);
+      resolved=ms;
+      start=null;
+    }
+  }
+  return {firstWindMs,moves,windMs,gapsMs,repeats,pending:start!==null};
+}
+
 function matrix(seeds){
   assert(seeds.length&&seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'supply distinct unsigned seeds');
@@ -199,23 +230,37 @@ function matrix(seeds){
         evades++;
       }
     }
+    const commitments=commitmentReport(combat);
     const grip=gripReport(row);
     const defense=defenseReport(row);
     settings??=config;
     missing.delete(key);
-    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip,defense});
+    summary.push({seed,fixture,input,policy,outcome,ms,hp,presses,swings,evades,counterSwings,grip,defense,commitments});
   }
   function finish(){
     assert(!missing.size,'missing trial '+missing.values().next().value);
     const totals={};
     for(const policy of policies)totals[policy]={kill:0,death:0,timeout:0,'other-kill':0};
     for(const row of summary)totals[row.policy][row.outcome]++;
-    return {...settings,seeds,totals,trials:summary};
+    // One comparison per seed and fixture. Never pool solo and room starts.
+    const openers=[];
+    for(const seed of seeds)for(const fixture of fixtures){
+      const group=summary.filter(r=>r.seed===seed&&r.fixture===fixture);
+      const moves=new Set(),times=new Set();
+      let absent=0;
+      for(const {commitments:c} of group){
+        if(c.firstWindMs===null){absent++;continue;}
+        moves.add(c.moves[0]);
+        times.add(c.firstWindMs);
+      }
+      openers.push({seed,fixture,absent,moves:[...moves].sort(),timesMs:[...times].sort((a,b)=>a-b)});
+    }
+    return {...settings,seeds,totals,openers,trials:summary};
   }
   return {add,finish};
 }
 
-module.exports={matrix,gripReport,defenseReport};
+module.exports={matrix,gripReport,defenseReport,commitmentReport};
 if(require.main===module){
   const report=matrix(process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seeds');
