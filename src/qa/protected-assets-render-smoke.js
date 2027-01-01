@@ -369,6 +369,11 @@ async function checkRubyRecovery(p,vp){
       if(scout.mode!=='idle'||Math.hypot(scout.x-scout.sx,scout.y-scout.sy)>.1)
         throw Error('Goblin stranded near the supplies at offset '+offset);
     }
+    const patrolBoss=hall.mobs.find(m=>m.ix===11&&m.key==='goblinBoss');
+    const corner=hall.world.areas[6];
+    Object.assign(patrolBoss,{x:corner.x-3.6,y:corner.y-3.6,mode:'return',crossedHall:false});
+    for(let i=0;i<1320&&patrolBoss.mode==='return';i++)hall.enemyStep(patrolBoss,1/60);
+    if(patrolBoss.mode!=='idle')throw Error('Goblin patrol trapped behind corner barrel');
     const king=hall.mobs.find(m=>m.boss);
     const escort=hall.mobs.find(m=>m.ix===king.ix&&!m.boss);
     Object.assign(king,{key:'',name:' '+king.name+' '});
@@ -386,6 +391,7 @@ async function checkRubyRecovery(p,vp){
   });
   console.log('PASS '+vp+' boss exit waits for the King');
   console.log('PASS '+vp+' goblin returns around supplies from three starting positions');
+  console.log('PASS '+vp+' patrol escapes corner barrel');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');
