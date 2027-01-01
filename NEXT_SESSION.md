@@ -1,3 +1,7 @@
+Crowd targeting · codex/crowd-aim-refresh
+
+Turn across two nearby enemies and press Track. Check the name follows the new target before locking. TrackingChoice reproduced four stale labels on 06100f73. 249 local checks passed after the change, including a scan counter for the intervening frame.
+
 Block and Strike · codex/guard-first-strike
 
 Hold right mouse over Strike, press left and release right. The maul should keep attacking until left releases. Repeat over the scene to check drag-look without swinging. ChordExit reproduced three failures on 0853c59b. 322 focused local checks passed after the fix. Verify simultaneous touch camera movement on hybrid hardware separately.

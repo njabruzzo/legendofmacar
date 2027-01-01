@@ -3499,6 +3499,39 @@ async function checkSpellCue(p,vp){
   }
 }
 // Exercise real dialog dismissal without spending food or rolling for the pack.
+async function checkCrowdAim(p,vp){
+  const seed=await p.evaluateOnNewDocument(()=>localStorage.removeItem('legendofmacar.underworld.book1.v2'));
+  try{await p.reload({waitUntil:'load',timeout:60000});}
+  finally{await p.removeScriptToEvaluateOnNewDocument(seed.identifier);}
+  await p.waitForFunction(()=>document.querySelector('#loading').hidden);
+  // Hold the two actors still so only the camera changes their priority.
+  await p.evaluate(()=>{
+    MacarWorld.Expedition.prototype.tick=function(){
+      if(window.crowdFixture)return;
+      this.mobs=[];
+      this.spawn(0,['orc','goblin'],false);
+      this.s.combat={round:1};
+      const [orc,goblin]=this.mobs;
+      for(const [m,a] of [[orc,.1],[goblin,-.1]]){
+        Object.assign(m,{x:this.p.x+5*Math.sin(a),y:this.p.y-5*Math.cos(a),mode:'chase',cd:8});
+      }
+      this.p.yaw=.1;
+      window.crowdFixture=this;
+    };
+  });
+  await p.waitForFunction(()=>document.querySelector('#focus h2')?.textContent==='Orc',{timeout:8000});
+  const match=await p.evaluate(async()=>{
+    const g=window.crowdFixture;
+    g.p.yaw=-.1;
+    await new Promise(requestAnimationFrame);
+    return g.encounterTarget()?.name==='Goblin'&&document.querySelector('#focus h2')?.textContent==='Goblin';
+  });
+  if(!match)throw Error('Crowd target lagged behind aim');
+  await p.keyboard.press('z');
+  if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Track selected the wrong foe');
+  console.log('PASS '+vp+' crowd label and Track agree after turning');
+}
+
 async function checkEyeAim(p,vp){
   const save=await p.evaluate(async()=>{
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
@@ -4770,6 +4803,7 @@ async function runExpedition(base,vp,browser){
     await checkSpellCue(p,vp);
     await checkSupplyNiche(p,vp);
     await checkCompany(p,vp);
+    await checkCrowdAim(p,vp);
     await checkEyeAim(p,vp);
     await checkWorgDecision(p,vp);
     await checkNozShop(p,vp);
