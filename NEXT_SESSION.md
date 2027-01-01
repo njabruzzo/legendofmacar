@@ -1,6 +1,6 @@
-Pursuit targeting · codex/pursuit-target-refresh
+Pursuit targeting · codex/pursuit-cone-entry
 
-PursuitTarget covers an overtaking wolf on both sides at 30, 60 and 144 Hz. Four stale labels before the fix, all six chases pass locally. Next check enemies newly entering the aim cone between HUD refreshes. Preserve idle and solo scan counts.
+PursuitTarget covers overtakes and near-edge arrivals at 30, 60 and 144 Hz on both sides. The 7 m orc and 3 m wolf reproduced six stale labels. All 12 chase cases now pass locally. Verify physical touch Track when enemies cross, especially after a large camera change. Actors farther than .04 radians outside the cone still depend on normal refresh.
 
 Boss exit recovery · codex/boss-name-recovery
 
