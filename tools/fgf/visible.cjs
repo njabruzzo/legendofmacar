@@ -7,7 +7,7 @@ const crypto=require('node:crypto');
 const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
-    'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+    'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -51,6 +51,8 @@ assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
 assert(!values.rolls||values.contacts||values.grips,'Roll reports require --contacts or --grips');
 assert(!values.warnings||filter==='full','Warning reports require the full policy');
+const warningAngles=!!values['warning-angles'];
+assert(!warningAngles||values.warnings,'Warning angles require --warnings');
 const dodgeHint=!!values['dodge-hint'];
 assert(!dodgeHint||(filter==='full'&&values.warnings&&!values.secondary),
   'Dodge hint requires full with --warnings and primary timing');
@@ -145,7 +147,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,readSecondary,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,readSecondary,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -317,15 +319,27 @@ function observe({reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings
   const warningTrace=[];
   const sectors=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'];
   function recordWarning(text,move){
-    let source=null;
+    let source=null,threat;
     if(move){
-      const threat=g.incoming();
+      threat=g.incoming();
       source=threat&&actors.includes(threat.source)&&threat.attack===move&&
         text.startsWith(sectors[threat.sector]+' · '+move+' · ')?who(threat.source):'unknown';
     }
     const previous=warningTrace.at(-1);
-    if(!previous||previous.text!==text||previous.source!==source||previous.attackSerial!==attackSerial)
-      warningTrace.push({ms,serial,attackSerial,text,source});
+    if(!previous||previous.text!==text||previous.source!==source||previous.attackSerial!==attackSerial){
+      const entry={ms,serial,attackSerial,text,source};
+      // Compare the current simulation with the displayed warning, which can lag a frame.
+      if(warningAngles&&move){
+        entry.geometry=null;
+        if(source!=='unknown'){
+          const p=g.p,m=threat.source;
+          const angle=Math.atan2(m.x-p.x,p.y-m.y)-p.yaw;
+          const offset=Math.atan2(Math.sin(angle),Math.cos(angle));
+          entry.geometry={offset,guardable:threat.guardable,seconds:threat.seconds,stamina:p.stamina};
+        }
+      }
+      warningTrace.push(entry);
+    }
   }
   // Keep the flank response first. Carry notice across a direct HUD handoff
   // only while sector, move and visible meter remain continuous.
@@ -711,7 +725,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,readSecondary:!!values.secondary,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){

@@ -105,6 +105,16 @@ The optional `warnings` array starts at the first sample and records changes in 
 
 For a visible Sweep or Slam the observer samples `incoming()` separately. It reports `target` or `other` only when the actor belongs to the fixture and the move and direction match the rendered text. A mismatch gives `unknown`, and no visible attack gives `null`. The source is a diagnostic inference. The text itself cannot distinguish two identical attacks from the same direction. The controller never receives this field or the extra trace. Compare `controls`, `cues` and `combat` with a run without the flag before drawing conclusions.
 
+To inspect the angle behind a warning, add `--warning-angles` to a `--warnings` run. For example, compare 10, 20 and 50 ms steps on the same build using
+
+```sh
+node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed 3130 --sprint --compact \
+  --contacts --follow-target --rolls --stamina --warnings --meter \
+  --dodge-hint --defense-ms 400 --guard-ms 400 --pending-counter --warning-angles
+```
+
+Each visible Sweep or Slam entry gains a diagnostic `geometry` snapshot. An unmatched source gives `null`. For a matched source, `offset` is the signed bearing from the player’s facing in radians, positive to the right. `guardable` and `seconds` come from the simulation’s current incoming threat. `stamina` is the player’s balance at that sample. A guardable attack can still call for Dodge if the guard is late or stamina is low. The displayed label may lag the simulation. Samples occur only on warning records, so they cannot establish the angle at impact. The controller never receives these fields. Strip `geometry` and compare against the same run without this option before interpreting the trace.
+
 ### Respond to both incoming attacks
 
 Run `node tools/fgf/visible.cjs BUNDLE full 50 --seed 404 --warnings --secondary --stamina --contacts --follow-target`. Repeat without `--secondary` for the primary-only control. Compare seed 101 as well. This opt-in changes the response policy and requires `full --warnings`. On builds without the second incoming warning it falls back to the primary cue.
