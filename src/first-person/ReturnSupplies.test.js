@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {fresh}=require('./Underworld.test');
+const {angle,dist}=require('./Underworld');
+
+for(const [floor,key,home,from,dx,dy] of [
+  [2,'goblin',13,9,-3,-3],
+  [2,'goblin',13,9,3,3],
+  [3,'spider',6,7,-3,-3],
+  [4,'orcChief',1,16,3,-3]
+])for(const hz of [30,60,144]){
+  test(key+' returns around supplies from '+from+' at '+dx+','+dy+' at '+hz+' Hz',()=>{
+    const g=fresh();
+    for(let n=2;n<=floor;n++){g.floor.lever=true;g.travel(n);}
+    const m=g.mobs.find(a=>a.key===key&&a.ix===home);
+    const room=g.world.areas[from],slot={x:m.sx,y:m.sy};
+    Object.assign(m,{x:room.x+dx,y:room.y+dy,mode:'return',crossedHall:false});
+    assert(g.world.free(m.x,m.y,.35));
+    assert(dist(m,slot)<19);
+    for(let i=0;i<22*hz&&m.mode==='return';i++){
+      const {x,y,yaw}=m;
+      g.time=i/hz;
+      g.enemyStep(m,1/hz);
+      assert(dist(m,{x,y})<=1.55/hz+1e-8);
+      if(Number.isFinite(yaw))assert(Math.abs(angle(m.yaw-yaw))<=4/hz+1e-8);
+    }
+    assert.equal(m.mode,'idle');
+    assert(dist(m,slot)<.1);
+  });
+}

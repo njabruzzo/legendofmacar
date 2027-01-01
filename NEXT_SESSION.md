@@ -1,3 +1,7 @@
+Returning patrols · codex/return-around-supplies
+
+When both movement axes are blocked on the way home, steer toward the room center before retrying the doorway. ReturnSupplies covers four starts at three frame rates. Next investigate floor II goblin from room 9 offset (-3.1,-3.1) at 60/144 Hz. Earlier turns based on angle alone introduced new stalls.
+
 Pursuit animation · codex/reverse-pursuit-gait
 
 CreatureBackstep checks wolves, wargs, rats and spiders when Macar crosses behind. Compare a lateral wall slide with a true backstep next. Independent checks found identical travel and turns over 720 frames.

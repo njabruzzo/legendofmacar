@@ -361,6 +361,12 @@ async function checkRubyRecovery(p,vp){
     const hall=restore(null);
     hall.floor.lever=true;
     hall.travel(2);
+    const scout=hall.mobs.find(m=>m.ix===13&&m.key==='goblin');
+    const room=hall.world.areas[9];
+    Object.assign(scout,{x:room.x-3,y:room.y-3,mode:'return',crossedHall:false});
+    for(let i=0;i<1320&&scout.mode==='return';i++)hall.enemyStep(scout,1/60);
+    if(scout.mode!=='idle'||Math.hypot(scout.x-scout.sx,scout.y-scout.sy)>.1)
+      throw Error('Goblin stranded near the supplies');
     const king=hall.mobs.find(m=>m.boss);
     const escort=hall.mobs.find(m=>m.ix===king.ix&&!m.boss);
     Object.assign(king,{key:'',name:' '+king.name+' '});
@@ -377,6 +383,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' goblin returns around supplies');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');

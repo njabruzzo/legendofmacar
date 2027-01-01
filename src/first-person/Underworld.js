@@ -627,6 +627,8 @@
     }
     return null;
   }
+  // Navigation hints belong to this room instance, never to a save.
+  const returnDetours=new WeakMap();
   function returnWaypoint(world,m,home){
     const room=world.cell?.(m.x,m.y);
     if(!room?.exits||room===home)return home;
@@ -636,6 +638,12 @@
       const dx=Math.abs(m.x-room.x),dy=Math.abs(m.y-room.y);
       const lateral=room.x===home.x?dx:dy;
       const along=room.x===home.x?dy:dx;
+      // A corner supply stack can block both axes on the direct approach.
+      // Once stalled, leave the edge before aiming through the doorway again.
+      if(returnDetours.get(m)===room){
+        if(lateral>gap+.35)return room;
+        returnDetours.delete(m);
+      }
       return lateral>Math.max(along,gap+.35)?room:home;
     }
     // A pursuit can round a corner. On tied routes prefer the nearer passage.
@@ -3515,6 +3523,7 @@
           Math.abs(angle(bearing(m,p)-m.yaw))>Math.PI/2)m.turnToChase=true;
         m.lost=sight?0:(m.lost||0)+dt;
         if(!beforeExpiry(m.lost,5)||d>18||beyondPursuit(m,m)){
+          returnDetours.delete(m);
           m.mode='return';m.crossedHall=false;m.wind=0;return;
         }
         if(sight)m.last={x:p.x,y:p.y};
@@ -3743,6 +3752,10 @@
         }
       }
       this.slide(m,stepX,stepY,.35,true);
+      if(m.mode==='return'&&m.x===x&&m.y===y&&!m.crossedHall){
+        const room=w.cell(x,y);
+        if(room?.exits?.includes(m.ix)&&goal===w.areas[m.ix])returnDetours.set(m,room);
+      }
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,
       // leave combat sidesteps, knockback recovery and pursuit free.
