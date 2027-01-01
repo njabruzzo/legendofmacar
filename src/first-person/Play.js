@@ -688,7 +688,7 @@
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
       hot('potion','potion','Drink','4','Drink a healing potion','hud',!g.s.bag.potion,g.s.bag.potion)+
-      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
+      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or '+(duel?'right':'backward')+' when still.');
   }
   // Match only standalone Use feedback, never rewards or combat messages.
   const useReasons=new Map([
@@ -2279,7 +2279,7 @@
           '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
-          '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
+          '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step '+(duel?'right':'backward')+'. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
           (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. One search covers all barrels and discarded tools in a room. Even if you find only timber, check the journal for a draught. It points to the wall with the blue seal. Step around hot plates. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
@@ -2840,7 +2840,10 @@
     }
     // Strike commits its target immediately, before the next movement tick.
     if(cmd==='attack')g.sneak=sneakHeld();
-    if(cmd==='dodge'&&!arg)arg=inputs();
+    if(cmd==='dodge'){
+      const direction=arg||inputs();
+      arg=duel&&direction.side===0&&direction.forward===0?{side:1,forward:0}:direction;
+    }
     // Ignore confirmations after the originating dialog was dismissed.
     if(cmd==='ale'||cmd==='potion'){
       // A potion also has a HUD shortcut. Keep a delayed pack click
@@ -2927,7 +2930,7 @@
     box.style.cssText='max-width:min(28rem,85vw);padding:1.6rem;background:#151720;color:#efe4ce;border:1px solid #b29760;text-align:center;line-height:1.5';
     box.innerHTML='<small>CHAPEL · SOLO PRACTICE</small><h2>'+title+'</h2>'+
       '<p>Block the side cut. Dodge the overhead blow. Defend at least six in a row. If the skeleton repeats a pattern, keep defending until it changes. When the sword drops, step in and strike.</p>'+
-      '<p>2 Block · Space Dodge · WASD Move · 1 Strike</p><p>Reload to reset. No campaign saves.</p>'+
+      '<p>2 Block · 1 Strike · WASD Move</p><p>Space sidesteps right. Hold A or D with Space to choose a side.</p><p>Reload to reset. No campaign saves.</p>'+
       '<button type="button" style="position:static;width:auto;height:auto;padding:.7rem 1rem;background:#cba868;color:#191510">'+action+'</button>';
     document.body.appendChild(box);
     duelBox=box;
