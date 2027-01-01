@@ -37,8 +37,8 @@
   const supplyFallbacks=new Set(['tooth','hammer','anvil','ritual','smash','forge']);
   const pursuitLimit=19;
   const beyondPursuit=(m,point)=>Math.hypot(m.sx-point.x,m.sy-point.y)>pursuitLimit;
-  function savedHealth(value){
-    return typeof value==='string'&&/^-?\d+$/.test(value)?Number(value):value;
+  function savedCombatNumber(value){
+    return typeof value==='string'&&/^-?\d+$/.test(value.trim())?Number(value):value;
   }
   function recoverEnemyKey(game,room,m){
     // Only damaged records need a catalogue scan. Coercing a saved object
@@ -55,7 +55,7 @@
     return residents.length===1?residents[0]:'foe';
   }
   function restoreFoeHealth(game,m){
-    const hp=savedHealth(m.hp),max=savedHealth(m.max);
+    const hp=savedCombatNumber(m.hp),max=savedCombatNumber(m.max);
     // Missing health is not a kill. Keep legitimate wounds, variant caps
     // and pending defeats until cleanup can resolve the encounter.
     const current=Number.isFinite(hp)&&Math.abs(hp)<=Number.MAX_SAFE_INTEGER?hp:null;
@@ -803,13 +803,13 @@
             m.damage=this.monster(m.key).damage;
           }
           // Missing armor otherwise makes every noncritical attack miss.
-          if(typeof m.ac==='string'&&/^-?\d+$/.test(m.ac))m.ac=Number(m.ac);
+          m.ac=savedCombatNumber(m.ac);
           if(!Number.isSafeInteger(m.ac)){
             m.ac=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ac:13;
           }
           // Melee compares wards with weapon bonuses. Recover malformed
           // values before either Macar or a companion can land a hit.
-          if(typeof m.ward==='string'&&/^\d+$/.test(m.ward))m.ward=Number(m.ward);
+          if(typeof m.ward==='string'&&/^\d+$/.test(m.ward.trim()))m.ward=Number(m.ward);
           if(!Number.isSafeInteger(m.ward)||m.ward<0){
             m.ward=typeof m.key==='string'&&Object.hasOwn(root.Chambers.art,m.key)?this.monster(m.key).ward:0;
           }

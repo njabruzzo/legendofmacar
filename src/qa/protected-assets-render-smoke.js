@@ -288,6 +288,14 @@ async function checkRubyRecovery(p,vp){
     }
     const battle=restore(game.s);
     if(battle.active(door)!=='door')throw Error('Ruby battle skipped on reload');
+    const saved=JSON.parse(JSON.stringify(battle.s));
+    for(const foe of saved.floors[1].foes[door.ix])foe.hp=' 0 ';
+    const defeated=restore(saved);
+    defeated.cleanup();
+    const reloaded=restore(defeated.s);
+    reloaded.cleanup();
+    if(reloaded.active(door)!=='lever'||reloaded.s.xp!==defeated.s.xp||defeated.s.xp<=battle.s.xp)
+      throw Error('Saved guardian defeat was lost or rewarded twice');
     for(const foe of battle.floor.foes[door.ix])foe.hp=0;
     battle.cleanup();
     const cleared=restore(battle.s);
@@ -317,6 +325,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' saved zero HP awards guardian victory once');
   console.log('PASS '+vp+' ruby guardian victory survives reload');
 }
 
