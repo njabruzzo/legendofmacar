@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-31T19:59:33+00:00",
+  "checked_at": "2027-01-01T20:04:48+00:00",
   "kind": "news_discovery_only",
   "source": "https://api.gdeltproject.org/api/v2/doc/doc",
   "fallback_source": "https://news.google.com/rss/search",
@@ -10,8 +10,8 @@
   "feeds": {
     "uap": {
       "status": "ok",
-      "checked_at": "2026-12-31T19:59:33+00:00",
-      "last_success_at": "2026-12-31T19:59:33+00:00",
+      "checked_at": "2027-01-01T20:04:48+00:00",
+      "last_success_at": "2027-01-01T20:04:48+00:00",
       "search_window": "14 days",
       "items": [],
       "discovery_source": "Google News RSS AP publisher index",
@@ -20,8 +20,8 @@
     },
     "cyber": {
       "status": "ok",
-      "checked_at": "2026-12-31T19:59:33+00:00",
-      "last_success_at": "2026-12-31T19:59:33+00:00",
+      "checked_at": "2027-01-01T20:04:48+00:00",
+      "last_success_at": "2027-01-01T20:04:48+00:00",
       "search_window": "14 days",
       "items": [
         {
@@ -290,15 +290,47 @@
         }
       ],
       "discovery_source": "Google News RSS AP publisher index",
-      "returned_this_check": 2,
+      "returned_this_check": 1,
       "caveat": "GDELT indexing can omit AP stories or misclassify keywords. No article bodies or incident counts."
     },
     "natural": {
       "status": "ok",
-      "checked_at": "2026-12-31T19:59:33+00:00",
-      "last_success_at": "2026-12-31T19:59:33+00:00",
+      "checked_at": "2027-01-01T20:04:48+00:00",
+      "last_success_at": "2027-01-01T20:04:48+00:00",
       "search_window": "14 days",
       "items": [
+        {
+          "id": "ap-google-f638c4a4cf9c7e86a7b9",
+          "category": "natural",
+          "title": "Massive winter storm drenches Southern California, and blizzard conditions hit the mountains",
+          "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOckZYanM5R3A1MjZsRzdUQm5oZUJLa05LOEEwVTRLQU5hNTJ3eG5yMUFWSzhpNHM4eWJ4RjZnc2FDdnpOaGRlMlFRcWNoX2dtUTQ4c3o1NFl3VXZQdlJZRFJid2ZwTEJrTnRjNVVIeGcwVDhiZExPdTVIdm51d1pFRTJyNG1yZ1hsbXg0NTd3?oc=5",
+          "indexed_date": "2027-01-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-dbf444311323e101e6a1",
+          "category": "natural",
+          "title": "Tornado in Altadena destroys mobile home of man who lost his home in fires",
+          "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNRVAtLXlzVGNrSTVkaFI2Z1JmS0FCbWpPU045WkhiMTZQS3Y4cGtaN0pGMjZrNW1DN3RnTFpDdmRPWGtfUG8xOGd2NWcyZEEzWk4ydE5mMi1KajVkamVkMWJFbGlFMjk2b09LbkdLVDNRNjRuRHNlcTRDM0Y3aUVxUV9BMmxQS0p3RjRaMkpRYUNNS1BsNXk1WW5Db0cyZGFtREdVOEhFTjlxVlZUaUxLR1dQLWYtU1pMYjNDWDBjT2ZSYzVsdVJ1Ym5mZG0?oc=5",
+          "indexed_date": "2027-01-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-b16107bd9fe595cb2b42",
+          "category": "natural",
+          "title": "Flash floods hit Indonesia’s Sulawesi island, leaving at least 4 people dead and 13 missing",
+          "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOakNVYVV5cW42YmFpWGZ6UGl4WEpzQ2dUODVZT0FHbjV1eWNKWXUzaDlyQjhTMEpGUC1kam1DWlNuQko2d2g5VmFLNGNqenY3RXNiS0xmZGpRQjZWV0g4SVBnLTJPTVFiTWZaZXk5X3BHOWxTTWxQVW5id3lCYVc5Z2l0WnpPRThPVnI1MEtYMzh2UXU5ZEtiNWs4S082TDd4ZVhXRExpYlFNcUlHYWtDSUw3OA?oc=5",
+          "indexed_date": "2027-01-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
+        {
+          "id": "ap-google-4414d15d0288dca2f5d8",
+          "category": "natural",
+          "title": "New Year's storm batters California with more drenching rains and a blizzard in the mountains",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNS0VzMExIZy1xSVh5Y0t5UWJaaVFFSTY4M2VYempBMUZCZFpoSXN3Qk5HbERhRWdZWHJYeEMwS19mNGlXZmJUSHptZHlZMFpGa3IyNU1DV3ptQm9nam5naVczUlFGSmNKUmhQMkE1TTQzdlQ0RFBmNEhNY3pMcWNHYnBLbTV6QkVCNTlYQ3dvNG9fNXZkbHJZ?oc=5",
+          "indexed_date": "2027-01-01",
+          "discovered_via": "Google News RSS publisher index (AP story link)"
+        },
         {
           "id": "ap-google-ca65aa188b26366f37dd",
           "category": "natural",
