@@ -1234,9 +1234,12 @@
       const h=this.world.floorAt(m.x,m.y),eye=this.eyeZ;
       return this.p.pitch-clamp(this.p.pitch,Math.atan2(h-eye,d),Math.atan2(h+m.size-eye,d));
     }
-    aimOffset(m,side,d,arc,acquiring=false){
+    aimOffset(m,side,d,arc,acquiring=false,contenders){
       // Skip terrain height and pitch calculations outside the horizontal arc.
-      if(side>=arc+Math.atan2(.36,d))return Infinity;
+      const edge=arc+Math.atan2(.36,d);
+      // Keep nearby entrants for the next frame without widening actual aim.
+      if(contenders&&side<edge+.04)contenders.push(m);
+      if(side>=edge)return Infinity;
       const vertical=Math.abs(this.pitchOffset(m,d));
       return vertical<(acquiring&&d<3 ? .97:.36)?vertical:Infinity;
     }
@@ -1261,20 +1264,19 @@
       const side=Math.abs(angle(bearing(this.p,m)-this.p.yaw));
       return Number.isFinite(this.aimOffset(m,side,d,.35));
     }
-    aimScore(m,range,arc,acquiring){
+    aimScore(m,range,arc,acquiring,contenders){
       if(m.hp<=0)return Infinity;
       const p=this.p,d=dist(p,m);
       if(d>range)return Infinity;
       const side=Math.abs(angle(bearing(p,m)-p.yaw));
-      return d*.045+side+this.aimOffset(m,side,d,arc,acquiring);
+      return d*.045+side+this.aimOffset(m,side,d,arc,acquiring,contenders);
     }
     aim(range,arc=.35,acquiring=false,contenders){
       const p=this.p;
       let best=null,score=Infinity;
       for(const m of this.mobs){
-        const value=this.aimScore(m,range,arc,acquiring);
+        const value=this.aimScore(m,range,arc,acquiring,contenders);
         if(!Number.isFinite(value))continue;
-        if(contenders)contenders.push(m);
         // Only a tracked foe can displace a better visible candidate.
         if(m!==this.locked&&value>=score)continue;
         if(this.world.clear(p,m)){

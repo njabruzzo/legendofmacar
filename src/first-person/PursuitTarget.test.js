@@ -3,19 +3,25 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 
-for(const hz of [30,60,144])for(const side of [-1,1]){
-  test('Track follows the faster pursuer at '+hz+' Hz, side='+side,async()=>{
+const chases=[
+  {name:'overtake',orcAngle:.1,orcDistance:5,wolfAngle:-.12,wolfDistance:5},
+  {name:'cone entry',orcAngle:.33,orcDistance:7,wolfAngle:-.41,wolfDistance:3}
+];
+for(const chase of chases)for(const hz of [30,60,144])for(const side of [-1,1]){
+  test('Track follows the faster pursuer during '+chase.name+' at '+hz+' Hz, side='+side,async()=>{
     const {game:g,elements,frame,listeners}=await boot();
     g.mobs=[];
     g.spawn(0,['orc','wolf'],false);
     const [orc,wolf]=g.mobs;
     g.s.combat={round:1};
-    for(const [m,a] of [[orc,.1*side],[wolf,-.12*side]]){
-      Object.assign(m,{x:g.p.x+5*Math.sin(a),y:g.p.y-5*Math.cos(a),mode:'chase',cd:8});
+    for(const [m,a,d] of [[orc,chase.orcAngle*side,chase.orcDistance],
+                          [wolf,chase.wolfAngle*side,chase.wolfDistance]]){
+      Object.assign(m,{x:g.p.x+d*Math.sin(a),y:g.p.y-d*Math.cos(a),mode:'chase',cd:8});
     }
     g.p.yaw=0;
     frame(80);
     assert.match(elements.focus.innerHTML,/<h2>Orc<\/h2>/);
+    assert.equal(Number.isFinite(g.aimScore(wolf,16,.28,false)),chase.name==='overtake');
     for(let i=0;i<hz*1.4;i++){
       frame(1000/hz);
       if(g.encounterTarget()!==wolf)continue;
