@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const boot=require('./PlayHarness');
 (async()=>{
-  for(const coarse of [false,true]){
+  for(const coarse of [false,true])for(const expected of [['Sweep','Sweep','Slam'],['Slam','Slam','Sweep']]){
     let saves=0;
     const pending=[];
     const h=await boot({coarse,duel:true,audio:{setTimeout(fn,ms){if(ms===1100)pending.push(fn);}},localStorage:{
@@ -41,12 +41,18 @@ const boot=require('./PlayHarness');
     if(own)Object.defineProperty(h.game,'maulTarget',own);
     else delete h.game.maulTarget;
     Object.assign(h.game,{incoming,canRiposte,defenseHint});
-    const seen=new Set();
-    for(let i=0;i<550&&!h.game.s.dead;i++){
+    // Control encounter RNG only in this test. Independent attack draws can
+    // legally repeat; exercise both openers and a repeat before the opposite cue.
+    const seen=[];
+    h.game.rng=()=>expected[Math.min(seen.length,expected.length-1)]==='Sweep'?.1:.9;
+    let wasWinding=false;
+    for(let i=0;i<550&&!h.game.s.dead&&seen.length<expected.length;i++){
       h.frame(20);
-      if(foe.wind>0)seen.add(foe.attack);
+      const winding=foe.wind>0;
+      if(winding&&!wasWinding)seen.push(foe.attack);
+      wasWinding=winding;
     }
-    assert.equal(seen.size,2);
+    assert.deepEqual(seen,expected,`Committed cues (coarse=${coarse})`);
     assert.equal(saves,0);
     assert.equal(pending.length,0);
   }
