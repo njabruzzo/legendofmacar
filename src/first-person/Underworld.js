@@ -668,8 +668,11 @@
         const axis=room.x===home.x?'y':'x',side=axis==='x'?'y':'x';
         detour=cornerDetour(world,m,room,axis,Math.sign(home[axis]-room[axis]));
         // The same narrow pocket can face the adjoining wall.
-        if(!detour&&along-lateral<.35)
-          detour=cornerDetour(world,m,room,side,Math.sign(m[side]-room[side]));
+        if(!detour){
+          const adjacent=cornerDetour(world,m,room,side,Math.sign(m[side]-room[side]));
+          // Away from the diagonal, divert only if supplies block the centre.
+          if(along-lateral<.35||adjacent?.via)detour=adjacent;
+        }
         if(detour)returnDetours.set(m,detour);
       }
       if(detour?.room===room){
@@ -2789,6 +2792,17 @@
     }
     // Enemy bodies have different footprints. Old saves may start inside
     // another footprint, so movement away from an overlap is always legal.
+    blockedFlank(m,blocker,x,y){
+      const radius=this.bodyRadius(m);
+      for(const peer of this.mobs){
+        if(peer===m||peer===blocker||peer.hp<=0)continue;
+        const dx=x-peer.x,dy=y-peer.y;
+        if(Math.abs(dx)>1.32||Math.abs(dy)>1.32)continue;
+        const space=radius+this.bodyRadius(peer);
+        if(dx*dx+dy*dy<space*space)return true;
+      }
+      return false;
+    }
     bodyRadius(m){return clamp(m.size*.28,.30,.66);}
     slide(o,x,y,r,glide=false,dodging=this.timers.evade>0){
       // The west rock face blocks movement, including dodges, but not sight.
@@ -3732,6 +3746,8 @@
         if((m.mode!=='chase'&&m.mode!=='return')||x*dx+y*dy<.1||Math.abs(across)>space)continue;
         if(obstructed)continue;
         let side=m.flank||(across>0?-1:1);
+        // Pick an open shoulder before committing to a route between guards.
+        if(m.mode==='return'&&m.flank===0&&this.blockedFlank(m,other,m.x-dy*side*.58,m.y+dx*side*.58))side=-side;
         if(!w.free(m.x-dy*side*.58,m.y+dx*side*.58,.35))side=-side;
         obstructed=true;
         m.flank=side;

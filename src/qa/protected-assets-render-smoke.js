@@ -374,6 +374,20 @@ async function checkRubyRecovery(p,vp){
     Object.assign(patrolBoss,{x:corner.x-3.6,y:corner.y-3.6,mode:'return',crossedHall:false});
     for(let i=0;i<1320&&patrolBoss.mode==='return';i++)hall.enemyStep(patrolBoss,1/60);
     if(patrolBoss.mode!=='idle')throw Error('Goblin patrol trapped behind corner barrel');
+    const sidePatrol=restore(null);
+    const chiefPatrol=sidePatrol.mobs.find(m=>m.ix===15&&m.key==='koboldChief');
+    const sideRoom=sidePatrol.world.areas[10];
+    Object.assign(chiefPatrol,{x:sideRoom.x+4,y:sideRoom.y-3,mode:'return',crossedHall:false});
+    for(let i=0;i<1320&&chiefPatrol.mode==='return';i++)sidePatrol.enemyStep(chiefPatrol,1/60);
+    if(chiefPatrol.mode!=='idle')throw Error('Chief stuck at side wall');
+    const orcPatrol=restore(null);
+    for(let n=2;n<=4;n++){orcPatrol.floor.lever=true;orcPatrol.travel(n);}
+    const orcCaptain=orcPatrol.mobs.find(m=>m.ix===5&&m.key==='orcLeader');
+    const guards=orcPatrol.world.areas[1];
+    Object.assign(orcCaptain,{x:guards.x+2,y:guards.y+4,mode:'return',crossedHall:false});
+    for(let i=0;i<3168&&orcCaptain.mode==='return';i++)orcPatrol.enemyStep(orcCaptain,1/144);
+    if(orcCaptain.mode!=='idle'||Math.hypot(orcCaptain.x-orcCaptain.sx,orcCaptain.y-orcCaptain.sy)>.1)
+      throw Error('Orc leader trapped between sentries');
     const king=hall.mobs.find(m=>m.boss);
     const escort=hall.mobs.find(m=>m.ix===king.ix&&!m.boss);
     Object.assign(king,{key:'',name:' '+king.name+' '});
@@ -392,6 +406,8 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' boss exit waits for the King');
   console.log('PASS '+vp+' goblin returns around supplies from three starting positions');
   console.log('PASS '+vp+' patrol escapes corner barrel');
+  console.log('PASS '+vp+' chief escapes side wall');
+  console.log('PASS '+vp+' orc leader passes sentries');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
   console.log('PASS '+vp+' backstep mesh survives reload');
   console.log('PASS '+vp+' orc pivot stays planted on reload');
