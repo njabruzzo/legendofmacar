@@ -9,7 +9,7 @@ const reachExpression=world.match(/const swingReach=(.*);/)[1];
 const swingReach=new Function('meleeReach','return '+reachExpression)(()=>2.22);
 const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','swingReach',
   'return ({'+world.slice(start,end).trim()+'}).incoming;')(
-  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),(m,p,d,clearance=0)=>!m.outside||clearance>0&&d<swingReach(m)+clearance, m=>m.distance??1,.27,swingReach);
+  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),(m,p,d,clearance=0,previewReach=0)=>!m.outside||clearance>0&&d<swingReach(m)+clearance+previewReach, m=>m.distance??1,.27,swingReach);
 const other={hp:10,wind:.3,duration:.58,attack:'Sweep',offset:Math.PI/2};
 const marked={hp:10,wind:.55,duration:.82,attack:'Slam',chapelDuel:true};
 const g={p:{yaw:0},mobs:[other,marked],shots:[],timers:{},world:{clear:()=>true},incoming,defenseHint:t=>t.guardable?'Block':'Dodge'};
@@ -93,7 +93,8 @@ for(const attack of ['Sweep','Slam']){
   const foe={hp:10,wind:.4,duration:.58,attack,aim:0,chapelDuel:true};
   const fixture={...g,p:{yaw:0,swingBearing:0},mobs:[foe],timers:{},incoming:exactIncoming};
   const reach=2.22+(attack==='Slam'?.22:.5);
-  for(const [distance,expected] of [[reach-.001,'contact'],[reach,'context'],[reach+.74,'context'],[reach+.75,'none'],[reach+.76,'none']]){
+  const margin=attack==='Slam'?1.5:.75;
+  for(const [distance,expected] of [[reach-.001,'contact'],[reach,'context'],[reach+.74,'context'],[reach+margin-.001,'context'],[reach+margin,'none'],[reach+margin+.001,'none']]){
     foe.distance=distance;
     const cue=fixture.incoming();
     assert.equal(cue?cue.outsideSwing?'context':'contact':'none',expected,attack+' distance '+distance);
@@ -105,7 +106,7 @@ for(const attack of ['Sweep','Slam']){
     [1,arc-.01,'contact'],[1,arc+.01,'context'],
     [2,arc+.2,'context'],[2,arc+.5,'none'],
     [1,Math.PI,'none'],[reach+.1,arc+.1,'context'],
-    [reach+.74,arc+.4,'none']
+    [reach+.74,arc+.4,'none'],[reach+margin+.01,0,'none']
   ]){
     foe.distance=distance;fixture.p.swingBearing=offset;
     const cue=fixture.incoming();
@@ -114,7 +115,7 @@ for(const attack of ['Sweep','Slam']){
   fixture.p.swingBearing=0;
   foe.distance=NaN;
   assert.equal(fixture.incoming(),null,'Invalid distance cannot create an incoming cue');
-  foe.distance=reach+.74;foe.chapelDuel=false;
+  foe.distance=reach+margin-.001;foe.chapelDuel=false;
   assert.equal(fixture.incoming(),null,'Ordinary foes retain original range');
   foe.chapelDuel=true;fixture.world={clear:()=>false};
   assert.equal(fixture.incoming(),null,'Context cannot see through cover');

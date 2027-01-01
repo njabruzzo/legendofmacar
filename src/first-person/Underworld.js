@@ -136,8 +136,8 @@
   }
   const swingReach=m=>meleeReach(m)+(m.attack==='Slam' ? .22:.5);
   // The warning and the impact use the same committed swing geometry.
-  function inSwing(m,p,d,clearance=0){
-    const reach=swingReach(m);
+  function inSwing(m,p,d,clearance=0,previewReach=0){
+    const reach=swingReach(m)+previewReach;
     if(!(d<reach+clearance))return false;
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
     const offset=Math.abs(angle(bearing(m,p)-m.aim));
@@ -3851,7 +3851,10 @@
           // Keep the marked commitment visible just outside contact range/arc.
           // Use the same clearance around the committed contact sector, not
           // a full circle around the enemy that would warn well behind it.
-          else if(m.chapelDuel&&inSwing(m,p,d,.75))consider(m,m.wind,m.duration||.58,null,null,m,true);
+          // Heavy guard-breaking swings get additional forward approach context.
+          // At sprint speed the original .75m margin is crossed in ~115ms.
+          // Extend only the preview sector, not the real contact or defense window.
+          else if(m.chapelDuel&&inSwing(m,p,d,.75,m.attack==='Slam'?.75:0))consider(m,m.wind,m.duration||.58,null,null,m,true);
         }
       }
       for(const b of this.shots){
