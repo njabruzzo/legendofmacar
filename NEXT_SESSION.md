@@ -1,3 +1,7 @@
+Strafing and Track · codex/strafe-target-refresh
+
+Move sideways without turning between two enemies. Press Track as the name changes. Both mirrored strafes failed on 6cb56dbc. 376 focused checks passed locally after including movement in target refreshes. Solo and locked movement skipped additional selection between HUD updates.
+
 Ruby guardian recovery · codex/ruby-guardian-name
 
 Load an unfinished ruby battle with a missing key and extra spaces around the guardian name. Verify a single reward, lever access and persistent lift activation after reloading. RubyIdentity covers floors I–X. Independent review checked normal XP parity and mismatched identity rejection.

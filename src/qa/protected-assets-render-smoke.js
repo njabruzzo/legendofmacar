@@ -3560,6 +3560,18 @@ async function checkCrowdAim(p,vp){
   await p.keyboard.press('z');
   if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Track selected the wrong foe');
   console.log('PASS '+vp+' crowd label and Track agree after turning');
+  await p.keyboard.press('z');
+  const shifted=await p.evaluate(async()=>{
+    const g=window.crowdFixture;
+    if(g.locked)return false;
+    g.p.x+=1;
+    await new Promise(requestAnimationFrame);
+    return g.encounterTarget()?.name==='Orc'&&document.querySelector('#focus h2')?.textContent==='Orc';
+  });
+  if(!shifted)throw Error('Crowd target lagged after moving sideways');
+  await p.keyboard.press('z');
+  if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Orc'))throw Error('Track missed the nearer orc');
+  console.log('PASS '+vp+' crowd label and Track agree after moving sideways');
 }
 
 async function checkEyeAim(p,vp){

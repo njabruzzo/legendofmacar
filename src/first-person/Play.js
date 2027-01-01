@@ -1084,12 +1084,16 @@
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
   let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
-  let unlockedFoe,shownReach,crowdFoe,checkedYaw,checkedPitch;
+  let unlockedFoe,shownReach,crowdFoe;
+  let checkedX,checkedY,checkedYaw,checkedPitch;
+  function rememberAim(p){
+    checkedX=p.x;checkedY=p.y;checkedYaw=p.yaw;checkedPitch=p.pitch;
+  }
   function crowdTargetChanged(){
     if(!crowdFoe||g.locked||!g.s.combat||g.mobs.length<2)return false;
-    const {yaw,pitch}=g.p;
-    if(yaw===checkedYaw&&pitch===checkedPitch)return false;
-    checkedYaw=yaw;checkedPitch=pitch;
+    const p=g.p;
+    if(p.x===checkedX&&p.y===checkedY&&p.yaw===checkedYaw&&p.pitch===checkedPitch)return false;
+    rememberAim(p);
     const next=g.encounterTarget();
     if(next===crowdFoe)return false;
     crowdFoe=next??null;
@@ -1111,7 +1115,7 @@
     const distance=e?dist(p,e):0;
     unlockedFoe=b&&!g.locked?e:null;
     crowdFoe=g.encounterTarget?unlockedFoe:null;
-    checkedYaw=p.yaw;checkedPitch=p.pitch;
+    rememberAim(p);
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
     const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
