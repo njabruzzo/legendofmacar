@@ -3335,9 +3335,7 @@
     if(e.pointerType==='mouse'&&e.button!==0)return;
     // Mouse capture must not turn a touch or stylus gesture into a strike.
     if(cmd==='attack'||(e.pointerType==='mouse'&&document.pointerLockElement===game)){
-      if(attackPointer!=null&&attackPointer!==e.pointerId)return;
-      mouse.touchAttack=e.pointerType==='touch';
-      attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');return;
+      beginStrike(e);return;
     }
     const x=e.clientX,y=e.clientY;
     if(e.pointerType==='touch'&&x<innerWidth*.41&&y>innerHeight*.32){
@@ -3363,6 +3361,11 @@
     }
   });
   const stickDeadZone=6;
+  function beginStrike(e){
+    if(attackPointer!=null&&attackPointer!==e.pointerId)return;
+    mouse.touchAttack=e.pointerType==='touch';
+    attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
+  }
   function stickSprints(forward){return forward>.9;}
   function sampleStick(e){
     const u=e.clientX-thumb.x,v=thumb.y-e.clientY,distance=Math.hypot(u,v),k=Math.max(38,distance);
@@ -3453,9 +3456,13 @@
         finishGuard(e.pointerId,e.button!==(blockButton===2?2:0));
       }
       // When Block is already held, the left press arrives as a move.
-      if(!turn&&blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
+      if(blockPointer===e.pointerId&&blockButton===2&&e.button===0&&
           (e.buttons&3)===3&&document.pointerLockElement!==game){
-        turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
+        // A finger can keep turning the camera during a mouse Strike.
+        if(e.target?.closest?.('[data-cmd]')?.dataset?.cmd==='attack'){
+          beginStrike(e);return;
+        }
+        if(!turn)turn={id:e.pointerId,x:e.clientX,y:e.clientY,amount:0,touch:false,guarded:true};
         return;
       }
       const dragging=turn?.id===e.pointerId;
@@ -3468,8 +3475,7 @@
       }
       if(document.pointerLockElement===game){
         if(e.button===0&&(e.buttons&1)&&!mouse.attack){
-          mouse.touchAttack=false;
-          attackPointer=e.pointerId;mouse.attack=true;dispatch('attack');
+          beginStrike(e);
         }
       }
     }
