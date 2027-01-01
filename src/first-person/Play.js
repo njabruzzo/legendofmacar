@@ -1087,6 +1087,9 @@
   let unlockedFoe,shownReach;
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
+  function compactCue(full,short){
+    return '<span class="spoken">'+full+'</span><span aria-hidden="true">'+short+'</span>';
+  }
   function hud(threat=g.incoming()){
     pitchCue=null;
     shownSneak=g.sneak;
@@ -1102,7 +1105,16 @@
     unlockedFoe=b&&!g.locked?e:null;
     shownReach=reachBand(distance);
     const atRange=shownReach!=='maul';
-    const framing=e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
+    // The incoming threat clears at impact. Keep the hint off the bite
+    // through recoil unless another attacker takes over the warning.
+    const pouncing=e?.key==='spiderQueen'&&e.attack==='Pounce'&&!e.casting&&
+      (e.wind>0||e.recovery>0)&&(!threat||threat.source===e);
+    // Keep combat advice beside the Queen between bites, even after Block is released.
+    const queenStatus=coarse&&!g.behindMacar&&!threat&&e?.key==='spiderQueen'&&
+      !e.wind&&!e.recovery;
+    const compactQueen=(queenStatus||pouncing)&&!g.behindMacar&&shortLandscape()&&innerWidth>=460&&innerHeight>=270;
+    const framing=pouncing?'pouncing ':queenStatus?'queen-status ':
+      e?.key==='firegiant'?'giant fire-giant ':e?.key==='king'?'giant ':e?.key==='drowMatron'?'matron ':'';
     const gameClasses=(b?'battle ':'')+(g.suppressed?'suppressed ':'')+(b?framing:'')+(g.behindMacar?'behind ':'')+
       (g.openingView&&g.pace<3&&s.n===1?'entrance ':'')+(opts.quiet?'quiet ':'')+(coarse?'touch ':'')+(document.pointerLockElement===game?'captured':'');
     if(game.className!==gameClasses)game.className=gameClasses;
@@ -1174,9 +1186,13 @@
       const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
       const move=spell?'Spell':threat.attack;
       const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
-      danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
+      // Keep the full spoken warning when the arrow carries direction on small screens.
+      const bite=compactQueen&&!spell&&threat.venom;
+      const warning=where+' · '+cue;
+      const label=bite?compactCue(warning,'Venom · '+defense):warning;
+      danger='<div class="warn'+(spell?' arcane':bite?' bite'+(defense==='Step clear'?' step':''):'')+'"><span aria-hidden="true">'+
         '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
-        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
+        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+label+
         '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
@@ -1186,7 +1202,10 @@
         const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
         const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
         const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
-        danger='<div class="warn opening">'+where+cue+'</div>';
+        // Follow a blocked bite in the same slot. Keep nearby targets' directions intact.
+        const counter=compactQueen&&inAim;
+        const label=counter&&riposteTarget?compactCue(cue,'Riposte · 2×'):where+cue;
+        danger='<div class="warn opening'+(counter?' counter':'')+'">'+label+'</div>';
       }
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
@@ -1291,7 +1310,8 @@
       pitchCue={foe:e,aligned:true,pitch:p.pitch,yaw:p.yaw};
     }
     const lowGuard=p.stamina<g.guardCost('Strike');
-    let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
+    // Leave room for a failed Strike notice above the poison warning.
+    let guardHint=!lowGuard?'Guarding':compactQueen?'Release Block for stamina':'Release Block to recover stamina';
     let urgentGuard=false;
     if(g.guarding&&threat&&!threat.guardable){
       guardHint='Outside guard · '+defense;
@@ -1299,7 +1319,7 @@
       const cost=g.guardCost(threat.attack);
       urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
-      else if(p.stamina<cost)guardHint='Need '+cost+' stamina to block';
+      else if(p.stamina<cost)guardHint=compactQueen?cost+' to block':'Need '+cost+' stamina to block';
     }
     const shieldHint=shownShield?
       'Shield wall · '+(t.shield<.1?'&lt;0.1':(Math.floor(t.shield*10+1e-8)/10).toFixed(1))+' s'+(t.poison?' · Poisoned':''):'';

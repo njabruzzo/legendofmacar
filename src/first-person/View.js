@@ -1971,9 +1971,14 @@
       // Legacy remains may lack a usable key. Keep the ordinary art fallback.
       if(style==='Painted'||typeof m.key!=='string'||!Object.hasOwn(root.MacarCreatures.clips,m.key))return false;
       const bearing=Math.atan2(p.x-m.x,m.y-p.y);
-      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing);
+      const hookPitch=!quiet&&compactPounce(m)?1.03:0;
+      const batch=root.MacarCreatures.draw(m,z,g.time,quiet,m.yaw??bearing,dist(m,p),bearing,hookPitch,p.pitch);
       animalBatches.push(batch);
       return batch;
+    }
+    function compactPounce(m){
+      return m.key==='spiderQueen'&&m.attack==='Pounce'&&!g.behindMacar&&w>=460&&w<640&&h>=270&&h<350&&
+        $('game').classList?.contains?.('touch');
     }
     const rigged=m=>style!=='Painted'&&m.art==='skeleton'||style==='Prototype'&&
       ['ogre','guard','sergeant','warlord','chieftain','kobold','goblinKing','goblin','orc','duergar','giant'].includes(m.art);
@@ -2724,7 +2729,12 @@
           quad('flame',tip(-.28,-.36),tip(.16,-.36),tip(.56,.56),tip(.23,.56),[1.6,1.2,.75]);
         }
       }
-      if(m.wind&&!m.casting&&modeled?.fangs)for(const at of modeled.fangs)fangLight(at,size,wind);
+      if(m.wind&&!m.casting&&modeled?.fangs){
+        // The resting hook tips can sit behind the controls. Keep the
+        // warning steady on the upper bevel without changing the idle mesh.
+        const steady=quiet&&compactPounce(m)&&modeled.fangRoots;
+        for(const at of steady||modeled.fangs)fangLight(at,size,steady?1:wind);
+      }
       if(m.stagger&&!paintedGiant)card('glare',stance,z+size*.9,.27,.8,.77,.05);
       if(m.wind&&m.casting){
         // A chest-centred glow disappears behind the drow's armor.
@@ -2747,6 +2757,12 @@
           // A previous renderer may have cached a muzzle or weapon contact.
           // Only reuse it when this frame actually drew the articulated model.
           let pt=modeled?(m.muzzle||root.MacarFigures.contact(m)):proceduralContact;
+          // The Queen's Pounce warning follows the hooks below her eyes.
+          // Keep the burst between them as the bite closes.
+          if(m.key==='spiderQueen'&&m.attack==='Pounce'&&modeled?.fangs?.length===2){
+            const [a,b]=modeled.fangs;
+            pt={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
+          }
           if(modeled&&m.art==='goblin'&&m.attack==='Sweep')
             pt=goblinContact(m,pt,z,size);
           // Pull the sprite just clear of thick metal along the sightline.

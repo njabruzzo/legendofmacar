@@ -11,7 +11,7 @@
     spiderGiant:{model:'Spider',height:.68,contact:10/15,colors:[[.55,.23,.59],[2.7,.73,.18]]},
     phasespider:{model:'Spider',height:.56,contact:10/15,colors:[[.32,.75,.98],[.48,2.1,2.9]]},
     spiderQueen:{model:'Spider',height:.62,contact:10/15,colors:[[.48,.14,.35],[2.5,.97,.18],
-      [.047,.016,.053],[.94,.26,.08],[1.63,1.24,.73],[2.59,2.28,1.76]]},
+      [.047,.016,.053],[.94,.26,.08],[1.63,1.24,.73],[2.59,2.28,1.76],[.31,.083,.21]]},
     spiderLord:{model:'Spider',height:.65,contact:10/15,colors:[[.32,.45,.31],[1.32,2.38,.36]]},
     warg:{model:'Wolf',height:1.04,contact:8/27,colors:[[.25,.29,.44],[.48,.42,.49],[2.4,.38,.06],[.06,.05,.06],[.05,.03,.03],[2.68,.5,.18],[2.1,1.7,1.5],
       [.13,.028,.034],[.6,.47,.4],[.91,.91,.89],[.53,.47,.4]]},
@@ -166,7 +166,7 @@
   // in the bind frame, where local -Y faces forward and +Z is up.
   function queenMesh(spider){
     const xyz=[...spider.xyz],rest=[...spider.rest],tri=[...spider.tri];
-    const head=26,scale=51,fang=new Set(),fangSockets=[];
+    const head=26,scale=51,fang=new Set(),fangSockets=[],fangRoots=[],crest=[];
     for(let i=0;i<xyz.length/3;i++){
       if(spider.bone[i*4]===head&&Math.abs(xyz[3*i])*scale<.12&&
           xyz[3*i+2]*scale<.30&&-xyz[3*i+1]*scale>.32)fang.add(i);
@@ -186,10 +186,12 @@
       const root=ring(.066,.30,.36,.063),base=ring(.072,.23,.399,.051);
       // Front of each bevel, below the eyes and attached to the moving hook.
       fangSockets.push(base[1]*3);
+      fangRoots.push(root[1]*3);
       const bend=ring(.085,.181,.427,.026),tip=point(.014,.166,.461,true);
       for(let i=0;i<4;i++){
         const j=(i+1)%4;
-        quad(root[i],root[j],base[j],base[i],i===1?3:2);
+        // Plum on the inner socket keeps the joint visible after the venom glow fades.
+        quad(root[i],root[j],base[j],base[i],i===0?6:i===1?3:2);
         quad(base[i],base[j],bend[j],bend[i],i===1?5:4);
         face(bend[i],bend[j],tip,i===1?5:4);
       }
@@ -207,7 +209,8 @@
       const inside=point(.01,.495,.305),edge=point(.18,.556,.227);
       const ridge=point(.096,.538,.293),crown=point(.062,.591,.131);
       face(inside,edge,ridge,3);face(inside,ridge,crown,2);face(crown,ridge,edge,3);
-      // A serrated carapace crests the brow.
+      // The first five vertices form an independent plate over each eye.
+      crest.push(xyz.length);
       for(const [x,h,z,k] of [[.097,.554,.196,.135],[.22,.478,.165,.11]]){
         const a=point(x-.059,h-.049,z),b=point(x+.045,h-.059,z-.015);
         const ridge=point(x+.046,h+.042,z+.028),back=point(x,h-.04,z-.15);
@@ -220,9 +223,10 @@
     bone.set(spider.bone);weight.set(spider.weight);
     for(let i=spider.bone.length;i<bone.length;i+=4){bone[i]=head;weight[i]=255;}
     const hooks=new Uint8Array(xyz.length/3);
-    for(const i of fang)hooks[i]=1;
+    // Distinguish the original mandibles from the ivory hooks added above.
+    for(const i of fang)hooks[i]=3*i<spider.xyz.length?1:2;
     const model={...spider,xyz:Float32Array.from(xyz),rest:Int16Array.from(rest),
-      tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,hingeX:.065/scale,hingeZ:.337/scale};
+      tri:Uint16Array.from(tri),bone,weight,hooks,fangSockets,fangRoots,crest,hingeX:.065/scale,hingeZ:.337/scale};
     // Pigment the existing lenses so the pupils never detach as the head
     // tips back. The two pairs have different radii in the bind pose.
     const coat=model.coat=markings(model,clips.spiderQueen);
@@ -250,22 +254,27 @@
       const x=Math.abs(xyz[i])*scale,inner=x<.157,r=inner ? .074 : .043;
       const u=(x-(inner ? .082 : .202))/r,v=(xyz[i+2]*scale-(inner ? .46 : .43))/r;
       const front=(-xyz[i+1]*scale-(inner ? .258 : .224))/r;
-      const iris=front<.32?1:smooth((u*u*5+v*v-.45)*5);
-      const glint=front>.5?clamp(1-Math.hypot(u+.32,v-.43)*3):0;
+      // A dark limbal ring surrounds the amber iris. Keep the upper lid
+      // in shadow and pick up warm reflected light below the pupil.
+      const rim=smooth((front-.16)/.57);
+      const iris=rim*smooth((u*u*5+v*v-.45)*5);
+      const amber=iris*(.74-.29*v);
+      // Both sides catch the same light, so only the glint uses signed X.
+      const glint=front>.5?clamp(1.27-Math.hypot(Math.sign(xyz[i])*u+.186,v-.34)*5):0;
       const j=i/3*5;
-      coat[j+2]=.02+iris+glint*2;
-      coat[j+3]=.02+iris+glint*4;
-      coat[j+4]=.11+iris+glint*23;
+      coat[j+2]=.015+.73*amber+.91*glint;
+      coat[j+3]=.012+amber*(.91-.52*v)+1.88*glint;
+      coat[j+4]=.12+amber*.35+9*glint;
     }
     return model;
   }
   // Straighten the forelegs and raise the thorax as the queen closes.
   // The head and both hooks rise as a rigid unit. Lower leg weights taper
   // down to zero at the feet, keeping the stance planted.
-  function queenPose(M,sz,jump,distance,blend){
+  function queenPose(M,sz,jump,distance,blend,rise){
     const head=26*12;
     const eyes=(M[head+7]+(.45*M[head+6]-.24*M[head+5])/51)*sz+jump;
-    const lift=blend*.57*smooth((1.56-eyes)/.74)*smooth((4-distance)/1.9)/sz;
+    const lift=(blend*.57*smooth((1.56-eyes)/.74)*smooth((4-distance)/1.9)+rise)/sz;
     for(let i=0;i<24;i+=3){
       M[i*12+7]+=lift*.82;
       M[(i+1)*12+7]+=lift*.38;
@@ -276,7 +285,7 @@
     return blend*1.60*smooth((2.84-distance)/2.42);
   }
   let warg,queen;
-  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw){
+  function draw(m,z,time,quiet,yaw,distance=Infinity,viewYaw=yaw,hookPitch=0,lookPitch=0){
     const spec=clips[m.key];
     if(!spec)return;
     const model=m.key==='warg'?(warg??=wargMesh(read('Wolf'))):
@@ -289,7 +298,10 @@
     if(!buf||buf.key!==m.key){
       buf={key:m.key,points:new Float32Array(xyz.length),palette:new Float32Array(stride),
         batch:{key:'pelt',data:new Float32Array(tri.length*6)}};
-      if(model.fangSockets)buf.batch.fangs=model.fangSockets.map(()=>({}));
+      if(model.fangSockets){
+        buf.batch.fangs=model.fangSockets.map(()=>({}));
+        buf.batch.fangRoots=model.fangRoots.map(()=>({}));
+      }
       buffers.set(m,buf);
       // Render-only state must stay out of encounter saves.
       Object.defineProperty(m,'muzzle',{value:{},configurable:true});
@@ -335,13 +347,25 @@
     const strikeDistance=Number.isFinite(m.strikeDistance)&&m.strikeDistance>=0?m.strikeDistance:2.1;
     const room=strikeDistance-reach-(wolf?.55:.38);
     const jump=(wolf?.35:.18)*Math.sin(Math.PI*.79*drive)+.08*bounce;
-    // Give the viewer room to read the hooks. Pull back along the line
-    // of sight, independent of the locked pounce direction. Ease the
-    // rendered stance back to the true floor position during the fall.
+    // On compact screens curl the hooks above the action bar. A Pounce
+    // committed at 2.52 m can still hit a retreating player at 3.02 m.
+    // Ease back to the normal rig with the head brace at 4 m.
+    const bite=hookPitch&&model.hooks&&leap&&m.attack==='Pounce'?smooth((4-distance)/.98):0;
+    const curl=hookPitch*bite*smooth(wind?(wind-.43)/.41:recovery/.72);
+    // Fan the two inner plates outward as a tracked leap reaches the
+    // compact warning. The eyes and bite keep their original positions.
+    const fold=curl&&.56*clamp(curl)*smooth((distance-2.52)/.43)*smooth(-lookPitch/.09);
+    const foldSin=fold&&Math.sin(fold),foldCos=fold&&Math.cos(fold);
+    // Pull back along the line of sight, independent of the locked pounce
+    // direction. Ease the stance back to the true position during the fall.
     let origin=m;
     if(model.hooks){
       const blend=key==='Death'?1-smooth((u-.34)/.66):1;
-      const brace=distance<4&&blend ? queenPose(M,sz,jump,distance,blend) : 0;
+      // Let the Queen reach up as a retreating player leaves her close
+      // stance. At point-blank range her crest already fills the frame.
+      // Looking down already brings the bite above the controls.
+      const rise=.17*curl*smooth((distance-2.35)/.6)*smooth(1+lookPitch/.09);
+      const brace=distance<4&&blend ? queenPose(M,sz,jump,distance,blend,rise) : 0;
       origin=buf.batch.stance??={};
       origin.x=m.x-Math.sin(viewYaw)*brace;
       origin.y=m.y+Math.cos(viewYaw)*brace;
@@ -354,13 +378,35 @@
     }
     // Open on the crouch, snap shut into contact, stay shut on recoil.
     const gape=model.jaw||model.hooks ? .69*smooth(wind/.55)*smooth((1-wind)/.24):0;
+    const turn=curl&&curl*(1+.085*smooth((1.3-distance)/.7));
+    const curlSin=turn&&Math.sin(turn),curlCos=turn&&Math.cos(turn);
+    // The mandibles share edges with the face, so open them less as
+    // they tuck under the chin. Keep the outer blades at full gape.
+    const innerGape=gape*(1-.4*Math.min(1,3*bite)),tuck=-curl*1.087;
+    const innerSin=bite&&Math.sin(innerGape),innerCos=bite&&Math.cos(innerGape);
+    const tuckSin=tuck&&Math.sin(tuck),tuckCos=tuck&&Math.cos(tuck);
     const jawSin=Math.sin(gape),jawCos=Math.cos(gape);
     for(let i=0,q=0;i<xyz.length;i+=3,q+=4){
       let x=xyz[i],y=xyz[i+1],z0=xyz[i+2];
       if(gape&&model.hooks?.[i/3]){
         const side=Math.sign(x),dx=Math.abs(x)-model.hingeX,dz=z0-model.hingeZ;
-        x=side*(model.hingeX+dx*jawCos-dz*jawSin);
-        z0=model.hingeZ+dx*jawSin+dz*jawCos;
+        const inner=bite&&model.hooks[i/3]===1;
+        const sine=inner?innerSin:jawSin,cosine=inner?innerCos:jawCos;
+        x=side*(model.hingeX+dx*cosine-dz*sine);
+        z0=model.hingeZ+dx*sine+dz*cosine;
+      }
+      if(curl&&model.hooks[i/3]){
+        const inner=model.hooks[i/3]===1;
+        const pivot=(inner ? .39 : .26)/51,axis=(inner ? .339 : .265)/51;
+        const sine=inner?tuckSin:curlSin,cosine=inner?tuckCos:curlCos;
+        const f=-y-pivot,h=z0-axis;
+        y=-(pivot+f*cosine-h*sine);
+        z0=axis+f*sine+h*cosine;
+      }
+      if(fold&&((i>=model.crest[0]&&i<model.crest[0]+15)||(i>=model.crest[1]&&i<model.crest[1]+15))){
+        const f=Math.abs(x)-.097/51,h=z0-.554/51;
+        x=Math.sign(x)*(.097/51+f*foldCos+h*foldSin);
+        z0=.554/51-f*foldSin+h*foldCos;
       }
       if(gape&&model.jaw?.[i/3]){
         const dy=y-model.hingeY,dz=z0-model.hingeZ;
@@ -392,6 +438,8 @@
     if(model.fangSockets)for(let i=0;i<model.fangSockets.length;i++){
       const at=model.fangSockets[i],socket=buf.batch.fangs[i];
       socket.x=pts[at];socket.y=pts[at+1];socket.z=pts[at+2];
+      const j=model.fangRoots[i],base=buf.batch.fangRoots[i];
+      base.x=pts[j];base.y=pts[j+1];base.z=pts[j+2];
     }
     let x=0,y=0,h=0;
     for(const i of model.face){x+=pts[i];y+=pts[i+1];h+=pts[i+2];}
@@ -411,7 +459,13 @@
       const nx=y*H-h*Y,ny=h*X-x*H,nz=x*Y-y*X;
       const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
       const shine=spec.model==='Spider'?idx===1:idx>1;
-      const shade=shine?shineGain:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      let shade=shine?shineGain:1.07+.63*(.77*nz+.35*ny-.51*nx)/l;
+      // Roll off the Queen's lit ivory bevels before the torch washes out
+      // their texture. Keep the shadow side and the shared crest tint intact.
+      if(idx===5&&model.hooks&&shade>.65){
+        const light=shade-.65;
+        shade=.65+light/(1+5*light);
+      }
       const color=spec.colors[idx],tinted=!idx||(idx===1&&model.hooks);
       let r=color[0]*shade+hit*.77,g=color[1]*shade*(1-hit*.66),blue=color[2]*shade*(1-hit*.7);
       if(eyeFade&&idx===1){
