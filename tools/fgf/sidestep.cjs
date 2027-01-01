@@ -3,8 +3,8 @@ const assert=require('node:assert/strict');
 
 // Record only public input edges. Observe simulation state to verify the
 // fixed recording, never to choose when to move, save, or release.
-module.exports=async function sidestep(page,touch,duration,windMs=180){
-  assert([180,190,200,210].includes(windMs));
+module.exports=async function sidestep(page,touch,duration,windMs=180,escape=false){
+  assert((escape?[40,60,180,260,270,280]:[180,190,200,210]).includes(windMs));
   await page.evaluate(()=>{
     const g=window.observedGame,marked=g.locked;
     const room=g.floor.foes[marked.ix];
@@ -98,6 +98,83 @@ module.exports=async function sidestep(page,touch,duration,windMs=180){
     assert.equal(state.seconds,state.rawWind);
     for(const key of ['x','y','aim','rawWind'])assert.equal(state[key],before[key]);
     return state;
+  }
+  async function roll(){
+    // Let the dialog close and native focus restoration finish. No game
+    // frames run here. Space on a focused command activates that button.
+    await page.evaluate(async()=>{
+      for(let i=0;i<2;i++)await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(document.querySelector('#modal[open]'))throw Error('Dialog still open');
+      if(document.activeElement.matches('button[data-cmd]'))document.activeElement.blur();
+      window.edges.length=0;
+    });
+    if(touch){
+      const [x,y]=await page.$eval('[data-cmd="dodge"]',el=>{
+        const r=el.getBoundingClientRect();
+        return [r.x+r.width/2,r.y+r.height/2];
+      });
+      await page.touchscreen.touchStart(x,y);
+      await page.touchscreen.touchEnd();
+    }else await page.keyboard.press('Space');
+    return page.evaluate(limit=>{
+      const g=window.observedGame,m=g.locked;
+      function sample(){
+        const dx=g.p.x-m.x,dy=g.p.y-m.y,delta=Math.atan2(dx,-dy)-m.aim;
+        return {x:g.p.x,y:g.p.y,markedX:m.x,markedY:m.y,ms:Math.round(g.time*1000),distance:Math.hypot(dx,dy),
+          offset:Math.atan2(Math.sin(delta),Math.cos(delta)),sight:g.world.clear(m,g.p),
+          aim:m.aim,wind:Math.round(m.wind*1000),evade:Math.round(g.timers.evade*1000),
+          stamina:g.p.stamina,hp:g.s.party[0].hp};
+      }
+      const path=[sample()];
+      for(let t=0;t<limit;t+=20){
+        window.advanceDuel(Math.min(20,limit-t));
+        path.push(sample());
+      }
+      return {path,inputs:window.edges,contact:window.sampleDuel()};
+    },windMs);
+  }
+  if(escape){
+    // Resume from the save dialog before sending Space.
+    assert.equal((await advance(20)).ms,before.ms);
+    const direct=await roll();
+    const restored=await restore();
+    const replay=await roll();
+    await restore();
+    const idle=await advance(windMs+(!outside&&windMs<200?450:0));
+    assert.deepEqual([idle.ms,idle.wind,idle.hp,idle.outcome,idle.evaded],
+      [windMs,0,outside?14:2,outside?'miss':'hit',false]);
+    for(const [trial,base] of [[direct,before.ms],[replay,0]]){
+      const {inputs,path,contact}=trial;
+      assert.deepEqual(inputs,touch?
+        [['touchstart',null,true,base],['touchend',null,true,base]]:
+        [['keydown',' ',true,base],['keyup',' ',true,base]]);
+      assert.equal(path[0].stamina,78,JSON.stringify({duration,windMs,inputs,base}));
+      for(const [i,p] of path.entries()){
+        const elapsed=Math.min(i*20,windMs);
+        assert.deepEqual([p.ms,p.wind,p.evade,p.hp,p.aim,p.sight],
+          [base+elapsed,windMs-elapsed,Math.max(0,270-elapsed),14,before.aim,true]);
+      }
+      const inSlam=p=>p.sight&&p.distance<2.22+.22&&Math.abs(p.offset)<.41;
+      assert.equal(inSlam(path[0]),!outside);
+      assert.equal(path.at(-1).distance<2.22+.22,windMs===40);
+      trial.exposedSamples=path.filter(inSlam).length;
+      if(outside)assert.equal(trial.exposedSamples,0);
+      trial.creditWithoutExposure=!trial.exposedSamples&&contact.evaded;
+      assert.deepEqual([contact.ms,contact.wind,contact.hp,contact.guard,contact.caught,contact.counter],
+        [base+windMs,0,14,true,false,0]);
+      if(windMs>=270)assert.equal(contact.evaded,false);
+      else if(!outside)assert.equal(contact.evaded,true);
+      if(contact.evaded)assert.equal(contact.outcome,'dodge');
+      else if(windMs>=270)assert.equal(contact.outcome,'miss');
+      else assert(['miss','dodge'].includes(contact.outcome));
+    }
+    assert.equal(direct.contact.evaded,replay.contact.evaded);
+    for(const [i,p] of direct.path.entries()){
+      for(const key of ['x','y','markedX','markedY','distance','offset'])
+        assert(Math.abs(p[key]-replay.path[i][key])<1e-8,key+' drift after restore');
+    }
+    const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return {duration,windMs,before,direct,restored,replay,idle,reduced};
   }
   const restored=await restore();
   const paused=!outside&&windMs<200;

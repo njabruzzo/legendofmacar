@@ -417,6 +417,34 @@ Compare the same pose, step and random stream across delays. `cueMs` is simulati
 
 A late attack can miss an armored dwarf without a block. Use the reported result to distinguish parries, ordinary blocks and unguarded outcomes. The samples measure simulation timing and do not establish human reaction times.
 
+## Compare a single Dodge with standing still
+
+```sh
+node tools/fgf/visible.cjs BUNDLE escape 20 --seed 270 --compact
+node tools/fgf/visible.cjs BUNDLE escape 20 --seed 270 --compact --reduced
+```
+
+Each command prints 24 partial recordings. Repeat the sidestep below with
+40, 60, 180, 260, 270 or 280 ms left before contact. The 200 ms move leaves
+the player under the visible Dodge warning. At 220 ms the cue says Stay clear.
+The recording chooses neither timing nor movement from hidden state.
+
+Each keyboard or emulated touch case saves in the two-actor fixture after
+the flanker misses. It rolls once without directional input (`direct`),
+loads the checkpoint and repeats the roll against the marked opponent alone
+(`replay`), then loads again and waits (`idle`). The idle control includes
+any restore pause. It must lose 12 HP inside and none outside. The probe
+checks trusted input, stamina, committed aim, path agreement and expiry of
+the 270 ms evade at contact. The last step can be 10 ms to hit the exact tie.
+
+Read `contact.evaded` for defense credit. `exposedSamples` counts positions
+from press through impact with clear sight, distance below 2.44 and absolute
+aim offset below 0.41 radians for this Slam. Both starts are still in reach
+at impact with 40 ms left at press and beyond reach with 60 ms left.
+Inspect `creditWithoutExposure` for a roll rewarded despite staying outside
+at every sample. The probe reports this discrepancy without requiring it.
+These fixed recordings are separate from full-fight wins, deaths and timeouts.
+
 ## Restore a sidestep during a committed Slam
 
 From the same browser setup, run both recordings against a build with practice checkpoints and the near-miss HUD.
