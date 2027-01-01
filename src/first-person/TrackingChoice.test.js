@@ -103,3 +103,31 @@ for(const mode of ['solo','locked']){
     assert.equal(scans,0);
   });
 }
+
+for(const coarse of [false,true]){
+  test('Track explains the distance to a visible foe, touch='+coarse,async()=>{
+    const {game:g,frame,elements,listeners}=await boot({coarse});
+    g.tick=()=>{};
+    g.mobs=[];
+    g.spawn(0,['orc'],false);
+    g.s.combat={round:1};
+    const orc=g.mobs[0];
+    Object.assign(orc,{x:g.p.x,y:g.p.y-15,mode:'chase'});
+    const track=()=>coarse?listeners.pointerdown({pointerType:'touch',pointerId:8,isPrimary:true,
+      target:{closest:()=>({dataset:{cmd:'lock'}})}}):listeners.keydown({key:'z',preventDefault(){}});
+    frame(70);
+    assert.match(elements.focus.innerHTML,/<h2>Orc<\/h2>/);
+    track();
+    assert.ok(!g.locked);
+    assert.match(elements.notice.innerHTML,/within 14 m/);
+    orc.y=g.p.y-14;
+    frame(70);
+    track();
+    assert.equal(g.locked,orc);
+    track();
+    orc.y=g.p.y+5;
+    frame(70);
+    track();
+    assert.match(elements.notice.innerHTML,/Face a visible foe/);
+  });
+}

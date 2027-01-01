@@ -3602,6 +3602,20 @@ async function checkCrowdAim(p,vp){
   await p.keyboard.press('z');
   if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Track missed a moving contender');
   console.log('PASS '+vp+' Track follows a moving contender');
+  await p.keyboard.press('z');
+  await p.evaluate(()=>{
+    const g=window.crowdFixture;
+    g.p.x-=1;
+    g.p.yaw=0;
+    const [orc,goblin]=g.mobs;
+    Object.assign(orc,{x:g.p.x,y:g.p.y-15});
+    Object.assign(goblin,{x:g.p.x,y:g.p.y+5,walking:false});
+  });
+  await p.waitForFunction(()=>document.querySelector('#focus h2')?.textContent==='Orc',{timeout:5000});
+  await p.keyboard.press('z');
+  await p.waitForFunction(()=>!window.crowdFixture.locked&&
+    document.querySelector('#notice')?.textContent.includes('within 14 m'),{timeout:5000});
+  console.log('PASS '+vp+' Track explains visible target distance');
 }
 
 async function checkEyeAim(p,vp){
