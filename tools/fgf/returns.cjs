@@ -27,7 +27,7 @@ function analyze(row){
     samples.push(w);
   }
 
-  const pending=new Map(),returns=[];
+  const pending=new Map(),returns=[],clearFinishes=[];
   let resolved=0,uncertain=0;
   for(const event of row.combat){
     if(event.kind!=='wind'&&event.kind!=='resolved')continue;
@@ -42,6 +42,30 @@ function analyze(row){
     assert(start&&start.move===move&&start.ms<ms,'unmatched resolution');
     pending.delete(source);
     resolved++;
+    function damage(){
+      const received=row.combat.filter(e=>e.kind==='incoming'&&e.ms===ms&&e.source===source);
+      assert(received.length<=1&&received.every(e=>e.result===result&&
+        Number.isFinite(e.taken)&&e.taken>=0),'inconsistent incoming event');
+      if(['hit','parry','block'].includes(result))assert.equal(received.length,1,'missing incoming event');
+      return received[0]?.taken??0;
+    }
+    // Trace entries are changes. Bearing alone does not restart the advice.
+    if(move==='Slam'){
+      let clear=null,dodge=null,serial;
+      for(const w of samples){
+        if(w.ms<start.ms)continue;
+        if(w.ms>=ms)break;
+        const advice=w.source===source&&w.text.match(/ · Slam · (Stay clear|Dodge)$/)?.[1];
+        if(!advice||w.attackSerial!==serial)clear=dodge=null;
+        serial=w.attackSerial;
+        if(advice==='Stay clear'){
+          if(clear===null||dodge!==null)clear=w.ms;
+          dodge=null;
+        }else if(advice==='Dodge'&&clear!==null&&dodge===null)dodge=w.ms;
+      }
+      if(clear!==null)clearFinishes.push({source,move,wind:start.ms,clear,dodge,
+        dodgeMs:dodge===null?null:ms-dodge,contact:ms,result,damage:damage()});
+    }
     let lastLabel=null,lost=null,ambiguous=false,textChanged=false;
     for(const w of samples){
       if(w.ms<start.ms)continue;
@@ -65,17 +89,13 @@ function analyze(row){
         lastLabel=w.text;
         continue;
       }
-      const received=row.combat.filter(e=>e.kind==='incoming'&&e.ms===ms&&e.source===source);
-      assert(received.length<=1&&received.every(e=>e.result===result&&
-        Number.isFinite(e.taken)&&e.taken>=0),'inconsistent incoming event');
-      if(['hit','parry','block'].includes(result))assert.equal(received.length,1,'missing incoming event');
       returns.push({source,move,wind:start.ms,lost,back:w.ms,contact:ms,
-        remainingMs:ms-w.ms,beforeText:lastLabel,backText:w.text,textChanged,result,damage:received[0]?.taken??0});
+        remainingMs:ms-w.ms,beforeText:lastLabel,backText:w.text,textChanged,result,damage:damage()});
       break; // Count the first confirmed return of each resolved windup.
     }
     if(ambiguous)uncertain++;
   }
-  return {resolved,pending:pending.size,uncertain,returns};
+  return {resolved,pending:pending.size,uncertain,returns,clearFinishes};
 }
 
 module.exports={analyze};
@@ -83,8 +103,8 @@ if(require.main===module){
   const lines=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
   lines.on('line',line=>{
     const row=JSON.parse(line);
-    const {sha256,seed,fixture,input,frameMs,defenseMs,guardMs,clearStopMs,approachMs=280,outcome}=row;
-    console.log(JSON.stringify({sha256,seed,fixture,input,frameMs,defenseMs,guardMs,clearStopMs,approachMs,
+    const {sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,clearStopMs,approachMs=280,outcome}=row;
+    console.log(JSON.stringify({sha256,seed,fixture,input,reduced,frameMs,defenseMs,guardMs,clearStopMs,approachMs,
       outcome,...analyze(row)}));
   });
 }

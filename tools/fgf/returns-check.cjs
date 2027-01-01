@@ -75,4 +75,25 @@ const outside=analyze(trace([slam(100),blank(200),slam(400,'target',staying)])).
 assert.deepEqual([outside.beforeText,outside.backText,outside.textChanged],[label,staying,true]);
 cases+=2;
 check('continuous warning with changed advice',trace([slam(100),slam(200,'target',staying),slam(400)]));
+const stay = ms => slam(ms,'target',staying);
+const miss = {source:'target',move:'Slam',wind:100,clear:580,
+  dodge:null,dodgeMs:null,contact:680,result:'miss',damage:0};
+const hit = [wind(100),incoming(680,'target',12),resolved(680,'target','Slam','hit')];
+for(const [name,warnings,combat,expected] of [
+  ['one-frame Dodge hit',[slam(100),blank(220),stay(580),slam(660)],hit,
+    [{...miss,dodge:660,dodgeMs:20,result:'hit',damage:12}]],
+  ['Stay clear through miss',[stay(580),slam(680)],undefined,[miss]],
+  ['unknown interrupts clear',[stay(580),slam(620,'unknown'),slam(660)],undefined,[]],
+  ['same-tick clear flash',[stay(580),slam(580)],undefined,[]],
+  ['same-tick Dodge flash',[stay(580),slam(660),stay(660)],undefined,[miss]],
+  ['other attacker interrupts',[stay(580),slam(620,'other'),slam(660)],undefined,[]],
+  ['new clear span after gap',[stay(580),blank(620),stay(640)],undefined,[{...miss,clear:640}]],
+  ['serial changed',[{...stay(580),attackSerial:4},{...slam(640),attackSerial:5}],undefined,[]],
+  ['bearing changed',[stay(580),slam(620),slam(640,'target','Right · Slam · Dodge')],undefined,
+    [{...miss,dodge:620,dodgeMs:60}]],
+  ['back outside',[stay(580),slam(620),stay(660)],undefined,[{...miss,clear:660}]]
+]){
+  assert.deepEqual(analyze(trace(warnings,combat)).clearFinishes,expected,name);
+  cases++;
+}
 console.log('PASS',cases,'warning return cases');
