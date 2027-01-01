@@ -133,3 +133,185 @@ for(const ally of [2,4])test('A lost cast fades on companion '+ally+' across rel
     assert.equal(game.floor.foes[0][0].hp,100);
   }
 });
+
+async function victory(ally){
+  const run=await encounter(false,ally);
+  const {g}=run;
+  g.mobs[0].hp=1;
+  g.mobs[1].hp=0;
+  g.cleanup();
+  g.roll=()=>20;
+  for(let i=0;i<300&&g.s.combat;i++)g.tick(.01);
+  assert(!g.s.combat);
+  return run;
+}
+
+for(const ally of [1,2,3,4])for(const after of [0,.01]){
+  test('Guide '+ally+' finishes the victory pose after reload at '+after+' seconds',async()=>{
+    const {g,listeners,localStorage}=await victory(ally);
+    if(after)g.tick(after);
+    const actor=g.company.find(a=>a.ally===ally);
+    assert(actor.recovery>0&&actor.contact);
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    const guide=h.scout;
+    for(const field of ['ally','art','x','y','yaw','aim','travelled','attack','recovery'])
+      assert.equal(guide[field],actor[field],field);
+    assert.deepEqual({...guide.contact},{...actor.contact});
+    assert(!guide.wind&&!guide.enemy);
+    assert.equal(h.s.xp,g.s.xp);
+    assert(!h.s.combat);
+    for(let i=0;i<60;i++)h.tick(.01);
+    assert(!h.scout.recovery);
+    assert.equal(h.s.xp,g.s.xp);
+    assert(!h.saveSnapshot().kinRecovery);
+  });
+}
+
+test('Invalid finishing poses leave the selected guide free to walk',async()=>{
+  const {game:g}=await boot();
+  g.s.party[1].up=true;
+  g.s.scout=1;
+  const Expedition=g.constructor;
+  const book=require('../campaign/maps/campaign-levels.json');
+  const state=JSON.parse(JSON.stringify(g.s));
+  state.combat=null;
+  const {x,y}=g.p;
+  const pose={ally:1,x,y,yaw:0,aim:0,travelled:0,recovery:.3,contact:{x,y,z:1}};
+  for(const bad of [{ally:3},{x:x+30},{recovery:9},{aim:'0'},{contact:{x,y,z:null}}]){
+    const invalid={...pose,...bad};
+    const h=new Expedition(book,{...JSON.parse(JSON.stringify(state)),guideRecovery:invalid,kinRecovery:[null,invalid]},()=>.5);
+    assert.equal(h.s.scout,1);
+    assert(!h.scout.recovery);
+    assert(!h.saveSnapshot().guideRecovery);
+  }
+});
+
+for(const ally of [1,2,3,4]){
+  test('Switching guides preserves brother '+ally+' through victory reload',async()=>{
+    const {g,listeners,localStorage}=await victory(ally);
+    g.tick(.01);
+    const next=ally===1?2:1;
+    g.s.party[next].up=true;
+    g.chooseScout(next);
+    const actor=game=>game.company.find(a=>a.ally===ally);
+    const before=actor(g);
+    assert(before.recovery>0);
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    assert.equal(h.s.scout,next);
+    const after=actor(h);
+    for(const field of ['x','y','yaw','aim','attack','travelled','recovery'])
+      assert.equal(after[field],before[field],field);
+    assert(!after.wind&&!after.enemy);
+    for(let i=0;i<60;i++)h.tick(.01);
+    assert(!h.saveSnapshot().kinRecovery);
+    assert.equal(h.s.xp,g.s.xp);
+    assert.equal(h.s.scout,next);
+  });
+}
+
+test('A previous single-guide save keeps its pose without replaying the hit',async()=>{
+  const {game:g}=await boot();
+  g.s.party[1].up=true;
+  g.s.scout=1;
+  const {x,y}=g.p;
+  const state=JSON.parse(JSON.stringify(g.s));
+  state.guideRecovery={ally:1,x,y,yaw:0,aim:0,travelled:1,recovery:.24,contact:{x,y:y-1,z:1}};
+  const h=new g.constructor(require('../campaign/maps/campaign-levels.json'),state,()=>.5);
+  assert.equal(h.scout.recovery,.24);
+  assert(!h.scout.wind&&!h.scout.enemy);
+  assert.equal(h.saveSnapshot().kinRecovery.length,1);
+  assert(!h.s.guideRecovery);
+  h.scoutStep(.24);
+  assert(!h.saveSnapshot().kinRecovery);
+});
+
+test('Saving a new alert before its first tick keeps the previous recovery deadline',async()=>{
+  const {g,listeners,localStorage}=await victory(1);
+  g.tick(.01);
+  const remaining=g.scout.recovery;
+  assert(remaining>.36);
+  g.spawn(0,['goblin'],false);
+  Object.assign(g.floor.foes[0][0],{x:g.p.x,y:g.p.y-1.8,cd:5,hp:100});
+  g.alert(0);
+  assert.equal(g.s.combat.kin,undefined);
+  listeners.pagehide({});
+  const {game:h}=await boot({localStorage});
+  assert.equal(g.s.combat.kin,undefined);
+  const actor=game=>game.company.find(a=>a.ally===1);
+  for(let frame=1;frame<=45;frame++){
+    g.tick(.01);
+    h.tick(.01);
+    assert.equal(h.s.combat.kin[2],g.s.combat.kin[2]);
+    assert.equal(actor(h).wind||0,actor(g).wind||0,'frame '+frame);
+  }
+  assert(actor(h).wind>0);
+});
+
+for(const ally of [1,2,3,4])for(const hz of [30,60,144]){
+  test('Second alert keeps brother '+ally+' at the previous impact at '+hz+' Hz',async()=>{
+    const {g,listeners,localStorage}=await victory(ally);
+    g.tick(.01);
+    g.spawn(0,['goblin'],false);
+    Object.assign(g.floor.foes[0][0],{x:g.p.x+3,y:g.p.y-2,cd:5,hp:100});
+    g.alert(0);
+    const actor=game=>game.company.find(a=>a.ally===ally);
+    listeners.pagehide({});
+    const first=await boot({localStorage});
+    first.listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    const a=actor(g),b=actor(h);
+    for(const key of ['x','y','yaw','aim','recovery','travelled'])
+      assert.equal(b[key],a[key],key);
+    assert(!b.wind&&!b.enemy);
+    for(let frame=1;frame<=2*hz;frame++){
+      g.tick(1/hz);
+      h.tick(1/hz);
+      assert.equal(actor(h).wind||0,actor(g).wind||0,'frame '+frame);
+      if(actor(g).wind)break;
+    }
+    assert(actor(h).wind>0);
+    assert.equal(h.s.xp,g.s.xp);
+    assert.equal(h.floor.foes[0][0].hp,100);
+  });
+}
+
+test('A stale recovery cannot delay an attack already winding up',async()=>{
+  const {g}=await encounter(false,1);
+  g.tick(.01);
+  const actor=run=>run.company.find(a=>a.ally===1);
+  const a=actor(g);
+  assert(a.wind>0);
+  const state=JSON.parse(JSON.stringify(g.saveSnapshot()));
+  state.kinRecovery=[{ally:1,x:a.x,y:a.y,yaw:0,aim:0,travelled:0,recovery:.4,
+    contact:{x:a.x,y:a.y,z:1}}];
+  const h=new g.constructor(require('../campaign/maps/campaign-levels.json'),state,()=>.5);
+  assert.equal(actor(h).wind,a.wind);
+  assert(!actor(h).recovery);
+  assert(!h.saveSnapshot().kinRecovery);
+});
+
+for(const ally of [1,3])for(const hz of [30,60,144]){
+  test('Missed melee keeps brother '+ally+' planted without an impact at '+hz+' Hz',async()=>{
+    const {g,listeners,localStorage}=await encounter(false,ally);
+    const actor=run=>run.company.find(a=>a.ally===ally);
+    g.tick(1/hz);
+    actor(g).enemy.hp=0;
+    g.cleanup();
+    for(let i=0;i<hz&&actor(g).wind;i++)g.tick(1/hz);
+    assert(actor(g).recovery>0&&!actor(g).contact);
+    const target=g.mobs.find(m=>m.hp>0);
+    Object.assign(target,{x:g.p.x+(ally===1?3:-3),y:g.p.y-2,cd:5,hp:100});
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    assert(!actor(h).contact&&!actor(h).wind);
+    for(let i=0;i<2*hz&&!actor(g).wind;i++){
+      g.tick(1/hz);
+      h.tick(1/hz);
+      assert.equal(actor(h).wind||0,actor(g).wind||0,'frame '+i);
+    }
+    assert(actor(h).wind>0);
+    assert.equal(actor(h).enemy.hp,100);
+  });
+}

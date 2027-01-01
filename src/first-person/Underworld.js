@@ -1074,20 +1074,64 @@
       });
       this.revivals=[];
       this.refresh();this.scoutStep(0);
+      if(!s.combat&&s.guideRecovery?.ally===s.scout)this.restoreKinRecovery(s.guideRecovery);
+      if(Array.isArray(s.kinRecovery)){
+        for(const pose of s.kinRecovery.slice(0,4))this.restoreKinRecovery(pose);
+      }
+      delete s.guideRecovery;
+      delete s.kinRecovery;
       if(s.combat?.kinWind){
         this.restoreKinWind(s.combat.kinWind);
         delete s.combat.kinWind;
       }
     }
+    saveSnapshot(){
+      return this.s.combat?this.combatSnapshot():this.recoverySnapshot(this.s);
+    }
+    recoverySnapshot(state){
+      // A second alert can arrive before the previous blow has finished.
+      let kinRecovery;
+      for(const a of this.company){
+        // A missed attack has no impact effect, but still locks the stance in combat.
+        if(!a.ally||!(a.recovery>0)||(!a.contact&&!state.combat))continue;
+        const {ally,x,y,yaw,aim,travelled,recovery,contact}=a;
+        kinRecovery??=[];
+        kinRecovery.push({ally,x,y,yaw,aim,travelled,recovery,restore:a.restore===true,
+          contact:contact?{x:contact.x,y:contact.y,z:contact.z}:null});
+      }
+      return kinRecovery?{...state,kinRecovery}:state;
+    }
+    restoreKinRecovery(saved){
+      const i=saved?.ally;
+      if(!Number.isInteger(i)||i<1||i>4)return;
+      const a=this.scout&&i===this.s.scout?this.scout:this.company.find(actor=>actor.ally===i);
+      if(!a||a.recovery)return;
+      const {x,y,yaw,aim,travelled,recovery,contact}=saved;
+      if(![x,y,yaw,aim,travelled,recovery].every(Number.isFinite)||
+        recovery<=0||recovery>.46||Math.abs(yaw)>Math.PI||Math.abs(aim)>Math.PI||
+        travelled<0||!hasStridePrecision(travelled)||dist(saved,this.p)>7||
+        !this.world.free(x,y,.29)||!this.world.clear(saved,this.p))return;
+      if(contact===null){
+        if(!this.s.combat)return;
+      }else if(!contact||![contact.x,contact.y,contact.z].every(Number.isFinite)||
+        dist(saved,contact)>12||Math.abs(contact.z)>32)return;
+      if(this.s.combat&&(this.s.combat.kin??kinDelays)[i]<recovery)return;
+      // Only the pose survives. Never restore a target or replay the hit.
+      Object.assign(a,{ally:i,x,y,yaw,aim,travelled,recovery,contact,phase:i*.9,
+        wind:0,enemy:null,walking:false,pivoting:false,casting:i===2||i===4,restore:i===4&&saved.restore===true,
+        attack:i===3?'Slam':i===1?'Sweep':'Cast',duration:kinWindDuration[i]});
+    }
     combatSnapshot(){
       // Save scalar references only. The live actors point into the enemy roster.
       const kinWind={};
+      // A new encounter can be saved before kinStep initializes the clocks.
+      const deadlines=this.s.combat.kin??kinDelays;
       let clocks;
       for(const a of this.company){
         // A failed action can have a shorter retry timer than its recovery.
         // On reload the formation is rebuilt, so retain the later deadline.
-        if(a.ally&&a.recovery>this.s.combat.kin?.[a.ally]){
-          clocks??=this.s.combat.kin.slice();
+        if(a.ally&&a.recovery>deadlines[a.ally]){
+          clocks??=deadlines.slice();
           clocks[a.ally]=a.recovery;
         }
         const m=a.enemy;
@@ -1103,11 +1147,11 @@
         else Object.assign(action,{ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy});
       }
       const pending=Object.keys(kinWind).length;
-      if(!pending&&!clocks)return this.s;
+      if(!pending&&!clocks)return this.recoverySnapshot(this.s);
       const combat={...this.s.combat};
       if(clocks)combat.kin=clocks;
       if(pending)combat.kinWind=kinWind;
-      return {...this.s,combat};
+      return this.recoverySnapshot({...this.s,combat});
     }
     restoreKinWind(saved){
       for(const a of this.company){
@@ -1733,11 +1777,14 @@
       }
       // Cancel unfinished windups, but let the last impact fade in place.
       // Count down here only in peace. During combat kinStep owns recovery.
-      let guideDelay=0;
+      let releasedAt;
       if(!s.combat)for(const a of this.company){
         if(!a.ally)continue;
-        // The finishing brother can take the lead partway through this frame.
-        if(a.ally===s.scout&&a.contact&&a.recovery>0&&a.recovery<=dt)guideDelay=a.recovery;
+        // The finisher can lead or rejoin the ranks if the guide changes.
+        if(a.contact&&a.recovery>0&&a.recovery<=dt){
+          releasedAt??=new Map();
+          releasedAt.set(a,a.recovery);
+        }
         a.enemy=null;a.wind=0;a.flash=0;
         a.recovery=a.contact?Math.max(0,a.recovery-dt):0;
         if(!a.recovery)a.contact=null;
@@ -1752,7 +1799,7 @@
       if(this.assembly&&(this.time>=this.assembly.until||dist(this.assembly,p)>.32||s.combat||this.sneak))this.assembly=null;
       const form=this.assembly;
       if(form)this.scout=null;
-      else this.leadStep(dt,guideDelay);
+      else this.leadStep(dt,releasedAt);
       const guide=this.scout;
       const rest=ids.filter(i=>!guide||i!==s.scout);
       const members=guide?[guide]:[],placed=guide?[guide.destination||guide]:[];
@@ -1806,12 +1853,13 @@
         // In combat kinStep advances recovery after the formation moves.
         // Split the last locked turn from the first free stride.
         const released=s.combat&&a.recovery>0&&a.recovery<dt;
-        const strideTime=released?dt-a.recovery:dt;
-        if(released)a.yaw=turnTowards(a.yaw,a.aim??a.yaw,a.recovery,followerTurn);
+        const delay=released?a.recovery:releasedAt?.get(a)??0;
+        const strideTime=dt-delay;
+        if(delay)a.yaw=turnTowards(a.yaw,a.aim??a.yaw,delay,followerTurn);
         const moving=d>.11&&!a.wind&&(!a.recovery||released);
         const step=moving?Math.min(d,strideTime*(front?7.3:this.running?8.2:5.1)):0;
         if(step)this.slide(a,Math.sin(dir)*step,-Math.cos(dir)*step,.29,true);
-        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,dt,followerTurn):undefined;
+        const pivot=!form&&!s.combat?plantForTurn(a,oldX,oldY,strideTime,followerTurn):undefined;
         if(form||s.combat)a.pivoting=false;
         const moved=Math.hypot(a.x-oldX,a.y-oldY);
         // Sight can clear a post too narrow for the body. Retry with the
@@ -1828,7 +1876,7 @@
     }
     // A guide is an echo of a recruited spirit. It cannot trigger encounters,
     // spend a turn, collide with Macar, collect loot or disarm a plate.
-    leadStep(dt,guideDelay=0){
+    leadStep(dt,releasedAt){
       const {s,world:w,p,guide}=this,i=s.scout;
       if(!i||!s.party[i]?.up||!s.party[i].hp||s.combat||!guide||this.sneak){
         this.scout=null;return;
@@ -1846,7 +1894,8 @@
           locomotion(from,from.x,from.y,dt,from.aim,guideTurn);
           return;
         }
-        if(from&&guideDelay>0){
+        const guideDelay=releasedAt?.get(from);
+        if(guideDelay>0){
           from.yaw=turnTowards(from.yaw,from.aim??from.yaw,guideDelay,guideTurn);
           dt-=guideDelay;
         }

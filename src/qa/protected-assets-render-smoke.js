@@ -277,6 +277,51 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const victoryRun=restore(null);
+    victoryRun.mobs=[];
+    victoryRun.spawn(0,['goblin'],false);
+    victoryRun.s.scout=1;
+    victoryRun.s.party[1].up=true;
+    const lastGuard=victoryRun.mobs[0];
+    Object.assign(lastGuard,{x:victoryRun.p.x,y:victoryRun.p.y-1.8,sx:victoryRun.p.x,sy:victoryRun.p.y-1.8,cd:5,hp:1});
+    victoryRun.alert(0);
+    victoryRun.s.combat.kin=[0,0,0,0,0];
+    victoryRun.roll=()=>20;
+    for(let i=0;i<300&&victoryRun.s.combat;i++)victoryRun.tick(.01);
+    const finisher=victoryRun.company.find(a=>a.ally===1);
+    const victoryLoad=restore(victoryRun.saveSnapshot());
+    if(!finisher?.recovery||victoryLoad.scout?.recovery!==finisher.recovery||
+      victoryLoad.scout.x!==finisher.x||victoryLoad.scout.y!==finisher.y)
+      throw Error('Guide lost finishing pose on reload');
+    for(let i=0;i<60;i++)victoryLoad.tick(.01);
+    if(victoryLoad.scout.recovery||victoryLoad.s.xp!==victoryRun.s.xp)
+      throw Error('Guide did not resume cleanly after victory');
+    const nextFight=restore(victoryRun.saveSnapshot());
+    nextFight.spawn(0,['goblin'],false);
+    Object.assign(nextFight.floor.foes[0][0],{x:nextFight.p.x+3,y:nextFight.p.y-2,cd:5,hp:100});
+    nextFight.alert(0);
+    const nextLoad=restore(nextFight.saveSnapshot());
+    const firstBrother=run=>run.company.find(a=>a.ally===1);
+    if(firstBrother(nextLoad)?.x!==finisher.x||firstBrother(nextLoad)?.y!==finisher.y)
+      throw Error('Second alert moved the recovering guide');
+    for(let i=0;i<120&&!firstBrother(nextFight).wind;i++){
+      nextFight.tick(1/60);
+      nextLoad.tick(1/60);
+      if((firstBrother(nextLoad).wind||0)!==(firstBrother(nextFight).wind||0))
+        throw Error('Reload changed the next strike timing');
+    }
+    if(!firstBrother(nextLoad).wind)throw Error('Guide never resumed attacking');
+    victoryRun.s.party[2].up=true;
+    victoryRun.chooseScout(2);
+    const switchedRun=restore(victoryRun.saveSnapshot());
+    const formerGuide=switchedRun.company.find(a=>a.ally===1);
+    if(switchedRun.s.scout!==2||formerGuide?.recovery!==finisher.recovery||
+      formerGuide.x!==finisher.x||formerGuide.y!==finisher.y)
+      throw Error('Changing guides dropped the finishing blow');
+    const locked=formerGuide.recovery;
+    switchedRun.scoutStep(locked);
+    if(formerGuide.x!==finisher.x||formerGuide.y!==finisher.y||formerGuide.recovery)
+      throw Error('Former guide moved before recovery ended');
     const chase=restore(null);
     chase.mobs=[];
     chase.spawn(0,['wolf'],false);
@@ -454,6 +499,9 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' orc leader passes sentries');
   console.log('PASS '+vp+' warg clears post without looping');
   console.log('PASS '+vp+' drow resumes detour after reload');
+  console.log('PASS '+vp+' guide finishes victory pose after reload');
+  console.log('PASS '+vp+' second alert preserves the next strike timing');
+  console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
