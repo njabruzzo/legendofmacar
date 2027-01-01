@@ -289,6 +289,12 @@ async function checkRubyRecovery(p,vp){
       if(orc.wind&&i<29)throw Error('Restored orc attacked before cooldown ended');
     }
     if(!orc.wind||orc.attack!=='Sweep')throw Error('Restored orc attack cycle changed');
+    const warning=JSON.parse(JSON.stringify(resumed.s));
+    const sweep=warning.floors[1].foes[0][0];
+    for(const key of ['aim','wind','duration'])sweep[key]=' '+sweep[key]+' ';
+    const loaded=restore(warning).floor.foes[0][0];
+    if(loaded.wind!==orc.wind||loaded.aim!==orc.aim||loaded.attack!=='Sweep')
+      throw Error('Committed sweep changed on reload');
     const door=game.rooms.find(r=>r.action==='door');
     game.s.ix=door.ix;
     game.s.look=null;
@@ -337,6 +343,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' committed sweep survives reload');
   console.log('PASS '+vp+' restored orc waits then sweeps');
   console.log('PASS '+vp+' saved zero HP awards guardian victory once');
   console.log('PASS '+vp+' ruby guardian victory survives reload');

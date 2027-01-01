@@ -468,8 +468,11 @@
   const runeGuardDuration=1.8;
   // Combat timers last seconds. Allow a minute for legacy variants, but
   // discard corrupt durations so large that a frame cannot advance them.
+  function savedDecimal(value){
+    return typeof value==='string'&&/^-?(?:\d+|\d*\.\d+)$/.test(value.trim())?Number(value):value;
+  }
   function savedFoeTimer(value){
-    if(typeof value==='string'&&/^(?:\d+|\d*\.\d+)$/.test(value.trim()))value=Number(value);
+    value=savedDecimal(value);
     return Number.isFinite(value)&&value>=0&&value<=60?value:0;
   }
   const turnSpeed=2.14;
@@ -529,7 +532,15 @@
   const dodgeDuration=.27;
   const maulReach=2.78,maulArc=.63;
   const windupSeconds=attack=>attack==='Cast'?castDuration:attack==='Slam' ? .91:attack==='Pounce' ? .52:.58;
-  function restoreWindup(m){
+  function restoreWindup(m,game){
+    // Preserve existing numeric legacy poses. Do not turn malformed text
+    // into a new projectile for a melee-only actor.
+    const cast=m.attack==='Cast'||(m.attack==null&&m.casting===true);
+    if(m.wind&&(!cast||(m.key!=='orcChief'&&game.canLaunchBolt(m)))){
+      m.wind=savedDecimal(m.wind);
+      m.aim=savedDecimal(m.aim);
+      if(m.duration!=null)m.duration=savedDecimal(m.duration);
+    }
     if(!Number.isFinite(m.aim))delete m.aim;
     // A very large saved angle can swallow the entire player bearing
     // during subtraction. Reduce it before restoring the pose and hit arc.
@@ -833,7 +844,7 @@
           if(!Number.isSafeInteger(m.xp)||m.xp<0){
             m.xp=typeof m.key==='string'&&m.key?this.monster(m.key).xp:0;
           }
-          restoreWindup(m);
+          restoreWindup(m,this);
           // Missing patrol state must not disable stealth or skip a turn.
           // A validated attack still owns its committed aim and warning.
           if(m.wind>0&&m.hp>0)m.mode='chase';

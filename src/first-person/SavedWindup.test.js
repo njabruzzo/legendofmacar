@@ -150,3 +150,37 @@ test('A restored enemy can turn on the first step after an oversized saved headi
   assert.ok(Math.abs(Math.abs(m.yaw-start)-.14)<1e-8);
   assert.equal(m.wind,0);
 });
+
+for(const attack of ['Slam','Cast']){
+  test('Decimal text preserves the committed '+attack+' through reload',()=>{
+    const duration=attack==='Slam'?.91:.84;
+    for(const fields of [{wind:' .25 '},{duration:String(duration)},{aim:' -1.5 '},
+      {wind:'0.25',duration:String(duration),aim:'-1.50'}]){
+      const g=resume({key:attack==='Cast'?'goblinShaman':'orc',attack,duration,aim:-1.5,...fields}),[m]=g.mobs;
+      assert.equal(m.wind,.25);
+      assert.equal(m.duration,duration);
+      assert.equal(m.aim,-1.5);
+      assert.equal(m.yaw,m.aim);
+      assert.equal(m.casting,attack==='Cast');
+      g.enemyStep(m,.125);
+      assert.equal(m.wind,.125);
+    }
+  });
+}
+test('Invalid text cannot shorten the warning or fabricate an aim',()=>{
+  for(const fields of [{aim:' '},{aim:'Infinity'},{wind:'-0.1'},{wind:'1e-2'},
+    {duration:' '},{duration:'0.8'},{wind:'0.92'},{wind:'0.2s'}]){
+    const [m]=resume(fields).mobs;
+    assert.equal(m.wind,0);
+  }
+});
+
+test('Text windups cannot give a melee-only orc a projectile',()=>{
+  for(const attack of ['Cast',undefined]){
+    const g=resume({attack,casting:true,wind:'0.1',duration:.84}),[m]=g.mobs;
+    assert.equal(m.wind,0);
+    assert.equal(m.casting,false);
+    g.enemyStep(m,.1);
+    assert.equal(g.shots.length,0);
+  }
+});
