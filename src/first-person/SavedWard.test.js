@@ -19,7 +19,7 @@ for(const attacker of [0,2]){
     const full=hit(0);
     assert.ok(full>0);
     for(const ward of [{toString:null},[3],true])assert.equal(hit(ward),full);
-    for(const ward of [3,'3'])assert.equal(hit(ward),Math.ceil(full/2));
+    for(const ward of [3,'3',' 03 '])assert.equal(hit(ward),Math.ceil(full/2));
   });
 }
 test('Restoring a goblin keeps campaign damage and saved variants',()=>{
@@ -36,5 +36,16 @@ test('Restoring a goblin keeps campaign damage and saved variants',()=>{
     assert.equal(g.receive(m),'hit');
     assert.equal(hp-g.s.party[0].hp,g.dice(expected));
     assert.equal(m.damage,expected);
+  }
+});
+
+test('Signed zero cannot remove the King’s campaign ward',()=>{
+  const game=fresh();
+  for(let n=2;n<=10;n++){game.floor.lever=true;game.travel(n);}
+  const king=game.mobs.find(m=>m.key==='king');
+  for(const ward of ['-0',' -0 ',' 0 ']){
+    king.ward=ward;
+    const restored=new Expedition(book,JSON.parse(JSON.stringify(game.s)),()=>.5);
+    assert.equal(restored.mobs.find(m=>m.key==='king').ward,ward===' 0 '?0:1);
   }
 });

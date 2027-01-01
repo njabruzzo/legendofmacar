@@ -24,7 +24,7 @@ test('Repair missing armor so ordinary hits can land again',()=>{
 });
 
 test('Preserve weakened armor and numeric legacy variants',()=>{
-  assert.deepEqual(attackTable('7'),attackTable(7));
+  for(const ac of ['7',' 007 ',' -1 '])assert.deepEqual(attackTable(ac),attackTable(Number(ac)));
   assert.notDeepEqual(attackTable(7),attackTable(19));
   assert.equal(attackTable(0)[0],0);
 });

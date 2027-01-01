@@ -18,7 +18,7 @@ function encounter(fields,floor=1){
 }
 
 test('A damaged health value cannot unlock the ruby lever or make its guardian immortal',()=>{
-  for(const hp of [null,undefined,1e30,'damaged',{toString:null}]){
+  for(const hp of [null,undefined,1e30,'  ','3.5','damaged',{toString:null}]){
     const [g,m]=encounter({hp,max:37});
     const xp=g.s.xp;
     g.cleanup();
@@ -35,7 +35,7 @@ test('A damaged health value cannot unlock the ruby lever or make its guardian i
 });
 
 test('Restore wounds and recorded defeats without refilling valid health',()=>{
-  for(const hp of [3,'3',0,-2]){
+  for(const hp of [3,'3',' 03 ',0,' 0 ',-2,' -2 ']){
     const [g,m]=encounter({hp,max:null});
     assert.equal(m.hp,Number(hp));
     assert(m.max>=3);
@@ -44,8 +44,8 @@ test('Restore wounds and recorded defeats without refilling valid health',()=>{
   }
 });
 
-for(let floor=1;floor<=10;floor++)test('Resolve the saved guardian defeat outside combat on floor '+floor,()=>{
-  const [g,m]=encounter({hp:0,mode:'idle',x:{toString:null}},floor);
+for(const hp of [0,' 0 '])for(let floor=1;floor<=10;floor++)test('Resolve the saved guardian defeat outside combat on floor '+floor+', hp='+JSON.stringify(hp),()=>{
+  const [g,m]=encounter({hp,mode:'idle',x:{toString:null}},floor);
   assert(!g.s.combat);
   const {kills,xp}=g.s;
   g.tick(.02);

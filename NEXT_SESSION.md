@@ -1,3 +1,7 @@
+Saved combat values · codex/saved-enemy-wounds
+
+A guardian with a padded zero HP string recovered full health. FoeHealth checks all ten floors for a single kill and reward across reloads. Armor accepts signed values and wards remain unsigned. Next verify away-floor recovery through the lift.
+
 Mixed ranges · codex/nearby-maul-cue
 
 FlankStrike covers a nearby goblin with a distant orc under the reticle. Verify the arrow clears on a turn. Keep defense and low stamina ahead of Strike. Check physical touch while enemies enter and leave reach.
