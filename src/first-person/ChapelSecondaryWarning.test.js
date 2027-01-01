@@ -9,7 +9,7 @@ const reachExpression=world.match(/const swingReach=(.*);/)[1];
 const swingReach=new Function('meleeReach','return '+reachExpression)(()=>2.22);
 const incoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','swingReach',
   'return ({'+world.slice(start,end).trim()+'}).incoming;')(
-  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),m=>!m.outside, m=>m.distance??1,.27,swingReach);
+  (a,b)=>a<b,()=>true,x=>x,(_,m)=>m.offset||0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),(m,p,d,clearance=0)=>!m.outside||clearance>0&&d<swingReach(m)+clearance, m=>m.distance??1,.27,swingReach);
 const other={hp:10,wind:.3,duration:.58,attack:'Sweep',offset:Math.PI/2};
 const marked={hp:10,wind:.55,duration:.82,attack:'Slam',chapelDuel:true};
 const g={p:{yaw:0},mobs:[other,marked],shots:[],timers:{},world:{clear:()=>true},incoming,defenseHint:t=>t.guardable?'Block':'Dodge'};
@@ -85,13 +85,13 @@ assert.equal(chapelWarning(g.incoming()),null,'Dead opponent cannot warn');
 assert.equal(g.incoming().source,other);
 // Exercise the exact contact geometry and contextual range with a fixed aim.
 const geometryStart=world.indexOf('  function inSwing('),geometryEnd=world.indexOf('  const boltRadius=',geometryStart);
-const inSwing=new Function('swingReach','angle','bearing',world.slice(geometryStart,geometryEnd)+'return inSwing;')(swingReach,x=>x,()=>0);
+const inSwing=new Function('swingReach','angle','bearing',world.slice(geometryStart,geometryEnd)+'return inSwing;')(swingReach,x=>x,(_,p)=>p.swingBearing||0);
 const exactIncoming=new Function('beforeExpiry','clearBoltPath','angle','bearing','guardArc','venomous','clamp','inSwing','dist','dodgeDuration','swingReach',
   'return ({'+world.slice(start,end).trim()+'}).incoming;')(
   (a,b)=>a<b,()=>true,x=>x,()=>0,Math.PI/3,()=>false,(x,a,b)=>Math.min(b,Math.max(a,x)),inSwing,m=>m.distance,.27,swingReach);
 for(const attack of ['Sweep','Slam']){
   const foe={hp:10,wind:.4,duration:.58,attack,aim:0,chapelDuel:true};
-  const fixture={...g,mobs:[foe],timers:{},incoming:exactIncoming};
+  const fixture={...g,p:{yaw:0,swingBearing:0},mobs:[foe],timers:{},incoming:exactIncoming};
   const reach=2.22+(attack==='Slam'?.22:.5);
   for(const [distance,expected] of [[reach-.001,'contact'],[reach,'context'],[reach+.74,'context'],[reach+.75,'none'],[reach+.76,'none']]){
     foe.distance=distance;
@@ -99,6 +99,19 @@ for(const attack of ['Sweep','Slam']){
     assert.equal(cue?cue.outsideSwing?'context':'contact':'none',expected,attack+' distance '+distance);
     if(cue)assert.equal(cue.seconds,.4,'Contact and context use the same committed clock');
   }
+  const arc=attack==='Slam'?.41:1.05;
+  // A nearby sidestep still gets context, but a sword aimed away does not.
+  for(const [distance,offset,expected] of [
+    [1,arc-.01,'contact'],[1,arc+.01,'context'],
+    [2,arc+.2,'context'],[2,arc+.5,'none'],
+    [1,Math.PI,'none'],[reach+.1,arc+.1,'context'],
+    [reach+.74,arc+.4,'none']
+  ]){
+    foe.distance=distance;fixture.p.swingBearing=offset;
+    const cue=fixture.incoming();
+    assert.equal(cue?cue.outsideSwing?'context':'contact':'none',expected,attack+' angular clearance '+distance+' '+offset);
+  }
+  fixture.p.swingBearing=0;
   foe.distance=reach+.74;foe.chapelDuel=false;
   assert.equal(fixture.incoming(),null,'Ordinary foes retain original range');
   foe.chapelDuel=true;fixture.world={clear:()=>false};

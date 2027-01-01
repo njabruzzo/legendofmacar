@@ -136,9 +136,17 @@
   }
   const swingReach=m=>meleeReach(m)+(m.attack==='Slam' ? .22:.5);
   // The warning and the impact use the same committed swing geometry.
-  function inSwing(m,p,d){
+  function inSwing(m,p,d,clearance=0){
+    const reach=swingReach(m);
+    if(d>=reach+clearance)return false;
     const arc=m.attack==='Slam'?.41:m.attack==='Pounce'?.57:1.05;
-    return d<swingReach(m)&&Math.abs(angle(bearing(m,p)-m.aim))<arc;
+    const offset=Math.abs(angle(bearing(m,p)-m.aim));
+    if(!clearance)return offset<arc;
+    if(offset<arc)return true;
+    // Context measures distance to the committed sector, not the enemy.
+    // The closest point outside the arc is on its radial edge (or endpoint).
+    const extra=offset-arc,along=d*Math.cos(extra);
+    return Math.hypot(d*Math.sin(extra),along-Math.max(0,Math.min(reach,along)))<clearance;
   }
   const boltRadius=.52,boltSpeed=5.5,boltLife=3;
   const boltVelocity=aim=>({vx:Math.sin(aim)*boltSpeed,vy:-Math.cos(aim)*boltSpeed});
@@ -3841,9 +3849,9 @@
           const d=dist(m,p);
           if(inSwing(m,p,d))consider(m,m.wind,m.duration||.58);
           // Keep the marked commitment visible just outside contact range/arc.
-          // Measure the clearance buffer from the actual committed contact reach,
-          // not the base melee reach, so both moves get equal advance context.
-          else if(m.chapelDuel&&d<swingReach(m)+.75)consider(m,m.wind,m.duration||.58,null,null,m,true);
+          // Use the same clearance around the committed contact sector, not
+          // a full circle around the enemy that would warn well behind it.
+          else if(m.chapelDuel&&inSwing(m,p,d,.75))consider(m,m.wind,m.duration||.58,null,null,m,true);
         }
       }
       for(const b of this.shots){
