@@ -2803,7 +2803,10 @@
         return;
       }
       this.spend(dodgeCost);
-      const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):Math.PI);
+      // In the marked Chapel duel, neutral Dodge is a right sidestep.
+      // Explicit movement axes still select any direction, including retreat.
+      const chapel=this.mobs.some(m=>m.chapelDuel&&m.hp>0&&m.ix===this.s.ix);
+      const yaw=this.p.yaw+(dx||dy?Math.atan2(dx,dy):chapel?Math.PI/2:Math.PI);
       this.dash={x:Math.sin(yaw),y:-Math.cos(yaw)};
       this.p.dodgeState={...this.dash,remaining:dodgeDuration};
       this.timers.evade=dodgeDuration;this.fx.dodge=true;
