@@ -4518,13 +4518,28 @@ async function checkCheckpointRetry(p,vp){
     const id='legendofmacar.underworld.book1.v2';
     const key=id+'.checkpoint';
     window.priorCheckpoint=localStorage.getItem(key);
+    const fallen=JSON.parse(localStorage.getItem(id));
+    delete fallen._retry;
+    localStorage.setItem(key,JSON.stringify(fallen));
+  });
+  const activate=selector=>vp==='phone'?p.tap(selector):p.click(selector);
+  await activate(check);
+  const restore='#modal.dead [data-cmd="restore"]:enabled';
+  await p.waitForSelector(restore,{timeout:5000});
+  await activate(restore);
+  const cancel='#modal.load [data-cmd="close"].primary';
+  await p.waitForSelector(cancel,{timeout:5000});
+  if(!await p.$eval('#modal.load',el=>el.innerText.includes('replace your current retry')))
+    throw Error('Missing fallen checkpoint warning');
+  await p.evaluate(()=>{
+    const id='legendofmacar.underworld.book1.v2';
     const poisoned=JSON.parse(localStorage.getItem(id+'.safe'));
     poisoned.party[0].hp=3;poisoned.poisonSeconds=3;
-    localStorage.setItem(key,JSON.stringify(poisoned));
+    localStorage.setItem(id+'.checkpoint',JSON.stringify(poisoned));
   });
-  if(vp==='phone')await p.tap(check);
-  else await p.click(check);
-  await p.waitForSelector('#modal.dead [data-cmd="restore"]:enabled',{timeout:5000});
+  await activate(cancel);
+  await p.waitForSelector(restore,{timeout:5000});
+  console.log('PASS '+vp+' cancelled fallen checkpoint keeps retry');
   await p.evaluate(()=>{
     const key='legendofmacar.underworld.book1.v2.checkpoint';
     if(window.priorCheckpoint===null)localStorage.removeItem(key);
