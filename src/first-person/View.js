@@ -1506,10 +1506,18 @@
         card('aura',a,a.z+.86,.38,.12,.44);
       }
     }
+    // The Chapel counter window also locks movement, but its extra time
+    // must not replay the previous contact's ribbon or sparks. Match the
+    // 1.6s opening in Underworld.chapelContact to ordinary .46s recovery.
+    function attackEffectRecovery(a){
+      return a.chapelDuel===true&&a.counterWindow>0?
+        Math.max(0,Math.min(.46,.46-(1.6-a.counterWindow))):a.recovery;
+    }
     // A ribbon follows the committed attack angle rather than the camera.
     // Its brightest point crosses the target at the damage frame.
     function swingArc(a,z,spirit=false,paint=card){
-      const life=a.wind?1-a.wind/(a.duration||.58):a.recovery?1+(.46-a.recovery)/.46:0;
+      const recovery=attackEffectRecovery(a);
+      const life=a.wind?1-a.wind/(a.duration||.58):recovery?1+(.46-recovery)/.46:0;
       if(quiet||life<.68||life>1.64)return;
       const aim=a.aim??a.yaw??0,slam=a.attack==='Slam';
       const u=clamp((life-.68)/.58,0,1),glow=clamp((1.64-life)*2,0,1);
@@ -2089,6 +2097,15 @@
       if(m.art==='skeleton'){
         const bone=(a,b,r,w=r)=>part(a,b,r,w,'bone',skin);
         // The jaw opens through the strike rather than snapping shut at contact.
+        // Read the committed motion, never the player's input. Both mesh
+        // densities and reduced motion retain the same distinct silhouettes.
+        const duel=m.chapelDuel===true&&m.hp>0&&m.fallenAt==null&&!fall;
+        const heavy=duel&&m.wind>0&&m.attack==='Slam';
+        const sweep=duel&&m.wind>0&&m.attack==='Sweep';
+        const exposed=duel&&m.counterWindow>0;
+        const guard=duel&&m.skeletonGuard&&!heavy&&!sweep&&!exposed;
+        // Blend back onto the original contact pose at the end of the cut.
+        const weight=duel&&(heavy||sweep||guard||exposed)?Math.max(0,1-strike):0;
         const y=chest[1],jaw=.844-.026*wind-.038*strike;
         let weaponContact;
         bone([0,0,.43],chest,.029);
@@ -2107,18 +2124,36 @@
           const arm=side===1,raise=arm?wind:.24*wind;
           const elbow=[side*(.23+.06*raise),y-.12*raise-step,.567+.25*raise+.095*strike];
           const hand=[side*.21-(arm?.28*strike:0),y+.134+.15*raise+(arm?.255:.04)*strike-step,.44+.49*raise+(arm?.30:.215)*strike];
+          if(weight){
+            // Overhead chop, lateral cut, crossed guard, or low open sword.
+            const bend=heavy?[.30,-.025,.903]:sweep?[.34,-.083,.718]:
+              guard?[.24,.084,.591]:[.297,.056,.564];
+            const grip=heavy?[.145,.097,1.026]:sweep?[.451,.085,.688]:
+              guard?[.13,.246,.615]:[.375,.175,.419];
+            const aimElbow=arm?bend:exposed?[-.305,.028,.59]:[-.26,.083,.615];
+            const aimHand=arm?grip:exposed?[-.391,.066,.434]:[-.157,.237,.757];
+            for(let i=0;i<3;i++){
+              const origin=i===1?y:0;
+              elbow[i]+=(origin+aimElbow[i]-elbow[i])*weight;
+              hand[i]+=(origin+aimHand[i]-hand[i])*weight;
+            }
+          }
           bone([side*.16,y,.74],elbow,.027);
           bone(elbow,hand,.022);
           bone(hand,[hand[0],hand[1],hand[2]+.052],.036);
           if(arm){
             // Fold the blade toward the fallen body so it cannot pierce the floor.
             const angle=(.32-1.12*raise+1.10*strike)*fallCos;
-            const tip=[hand[0],hand[1]+.43*Math.sin(angle),hand[2]+.43*Math.cos(angle)];
+            const tilt=weight*(heavy?.08:sweep?1.17:guard?-.94:1.93);
+            const pitch=angle+weight*((heavy?-.62:sweep?.31:guard?.14:.53)-angle);
+            const sin=Math.sin(tilt),cos=Math.cos(tilt),forward=Math.sin(pitch),up=Math.cos(pitch);
+            const tip=[hand[0]+.43*sin,hand[1]+.43*cos*forward,hand[2]+.43*cos*up];
             part(hand,tip,.032,.014,'iron',metal);
             // Use the striking section of the blade, as for textured rigs.
             const [x,y,z]=at(hand.map((v,i)=>v*.43+tip[i]*.57));
             weaponContact={x,y,z};
-            part([hand[0]-.085,hand[1],hand[2]],[hand[0]+.085,hand[1],hand[2]],.021,.021,'gold',metal);
+            const quillon=d=>[hand[0]+d*cos,hand[1]-d*sin*forward,hand[2]-d*sin*up];
+            part(quillon(-.085),quillon(.085),.021,.021,'gold',metal);
           }
         }
         // Sweep a bevelled strip from the spine around each side. Shared
@@ -2642,7 +2677,9 @@
       const phase=t*(m.mode==='chase'?10:3)+m.phase;
       const wind=m.wind?clamp(1-m.wind/(m.duration||(m.casting ? .84 : .58)),0,1):0;
       const anticipation=m.wind?Math.sin(wind*Math.PI*.5):0;
-      const follow=m.attack!=='Breath'&&m.recovery?Math.pow(m.recovery/.46,2):0;
+      // The duel opening is a vulnerability window, not an extended swing.
+      const exposed=m.chapelDuel===true&&m.counterWindow>0;
+      const follow=!exposed&&m.attack!=='Breath'&&m.recovery?Math.pow(m.recovery/.46,2):0;
       const hit=m.flash?Math.min(1,m.flash/.32):0;
       const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;
       const release=clamp((wind-.64)/.36,0,1);
@@ -2738,7 +2775,8 @@
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
         else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       }
-      if(m.recovery&&!m.casting&&!quiet){
+      const effectRecovery=attackEffectRecovery(m);
+      if(effectRecovery&&!m.casting&&!quiet){
         // Freeze the burst at first contact. Following a bouncing limb
         // pulls the sparks back through the attacker as it recoils.
         let impact=contacts.get(m);
@@ -2759,7 +2797,7 @@
         }
         const h=impact.z;
         if(m.outcome==='parry'){
-          const u=1-clamp(m.recovery/.46,0,1),k=clamp(1-u*2.25,0,1);
+          const u=1-clamp(effectRecovery/.46,0,1),k=clamp(1-u*2.25,0,1);
           if(k>0){
             card('aura',impact,h-.19,.38,.38,k*.9);
             if(!modeled||!m.muzzle)card('glare',impact,h-.07,.14,.14,k*1.8);

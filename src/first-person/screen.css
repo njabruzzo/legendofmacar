@@ -110,6 +110,7 @@ kbd,.frame b{font-size:clamp(10px,1.32vh,16px);min-width:1.62em;line-height:1.55
 .numbers .ward{color:#ffd482;margin-inline:5px}
 .warn{position:relative;width:max-content;max-width:88vw;margin:4px auto 0;padding:4px 16px 6px;background:linear-gradient(90deg,transparent,#260e07ed 12% 88%,transparent);color:#ffcea0;font-weight:bold;font-size:clamp(12px,1.18vw,17px);text-shadow:0 1px 3px #000}
 .warn span{font-size:1.24em;line-height:1}
+.warn .chapel-action{font-size:inherit;line-height:inherit}
 .warn i{display:block;position:absolute;bottom:0;height:2px;left:50%;transform:translateX(-50%);background:currentColor;box-shadow:0 0 7px currentColor}
 .warn.arcane,.warn.opening{color:#8cf2ff;background:linear-gradient(90deg,transparent,#042028eb 12% 88%,transparent)}
 .warn.opening{color:#fbe4a1}
@@ -2208,6 +2209,81 @@ dialog.speech{width:min(570px,94vw)}
   .battle.touch:not(.giant) #focus > .warn:only-child span{font-size:1em}
 }
 
+/* A simultaneous Chapel cue or opening is a second warning, not another full-width
+   banner. Keep it in the same narrow lane as the primary attack direction. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus > .enemy + .warn + .warn:is(.opening,.chapel-secondary){
+    width:128px;margin-top:4px;padding:0 3px 3px;
+    font-size:10px;line-height:1.2;text-wrap:balance;
+    translate:max(0px,env(safe-area-inset-left) + 193px - 50vw) 0
+  }
+}
+
+/* Two committed cues share the top lane beside the target card, rather than
+   stacking below it over the opponent's face. Also keep a lone marked warning beside the target card. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child),
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary){
+    display:grid;
+    --duel-cue-left:max(50vw - 64px,env(safe-area-inset-left) + 129px);
+    /* Four 32px tools, three 6px gaps, and 4px of clearance. */
+    --duel-tool-reserve:150px;
+    grid-template-columns:var(--duel-cue-left) min(128px,max(0px,100vw - var(--hud-right) - var(--duel-tool-reserve) - var(--duel-cue-left)));
+    grid-template-rows:auto auto;align-items:start;align-content:start
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy{
+    grid-area:1 / 1 / 3 / 2;
+    width:min(210px,100% - max(4px,env(safe-area-inset-left)) - 4px);
+    grid-template-columns:minmax(0,1fr) auto;row-gap:2px
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy .numbers,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy .numbers{
+    min-width:0;line-height:1.2;overflow-wrap:anywhere
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy button,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy button{
+    width:clamp(58px,min(16vw,var(--duel-cue-left) - max(4px,env(safe-area-inset-left)) - 74px),96px);min-width:0;padding-inline:2px
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .warn,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .warn{
+    grid-column:2;width:100%;min-width:0;max-width:100%;margin:0;padding:0 3px 3px;
+    font-size:10px;line-height:1.1;text-wrap:balance;translate:none
+  }
+  /* The secondary text already identifies direction. On cramped layouts,
+     omit its redundant arrow and keep the move and response together. */
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{
+    text-wrap:wrap
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > span[aria-hidden=true]{display:none}
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > .chapel-action{
+    display:inline-block;font-size:inherit;line-height:inherit;text-wrap:wrap;max-width:100%
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) .enemy-distance,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) .enemy-distance{
+    white-space:nowrap;overflow-wrap:normal
+  }
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .chapel-primary:last-child) > .enemy + .warn,
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .enemy + .warn{grid-row:1}
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{grid-row:2}
+  /* Reserve the meter's space in normal flow even with enlarged text. */
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary > i{
+    position:static;margin:2px auto 0;transform:none
+  }
+}
+
+/* On the narrowest landscape screens, keep the second marked warning off
+   the enemy's eyes. Keep its existing width, meter and explicit direction. */
+@media (orientation:landscape) and (460px <= width < 640px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{
+    translate:calc(100vw - var(--hud-right) - var(--duel-cue-left) - 100%) 48px
+  }
+  /* Keep the paired cue clear of the compact Disarm prompt. */
+  .battle.touch:not(.giant,.matron) #hud:has(#prompt > .disarm:only-child) #focus:has(> .enemy + .warn + .chapel-secondary) > .chapel-secondary{
+    translate:calc(100vw - var(--hud-right) - var(--duel-cue-left) - 100%) 16px
+  }
+}
+
 /* Keep combat feedback below the four tools and inside the right cutout. */
 @media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
   .battle.touch:not(.giant,.matron){
@@ -2248,6 +2324,15 @@ dialog.speech{width:min(570px,94vw)}
     #party{top:max(82px,env(safe-area-inset-top) + 58px);row-gap:2px}
     .captain strong{display:none}
     .captain{margin-bottom:0}
+  }
+}
+
+/* Keep the committed Chapel sword visible behind the compact primary cue.
+   Preserve its label, arrow, meter and geometry; ordinary warnings stay opaque. */
+@media (orientation:landscape) and (min-width:460px) and (250px <= height < 360px){
+  .battle.touch:not(.giant,.matron) #focus > .warn.chapel-primary:not(.arcane){
+    background:linear-gradient(90deg,transparent,#260e0760 12% 88%,transparent);
+    text-shadow:0 1px 2px #000,0 0 3px #000
   }
 }
 

@@ -2,7 +2,10 @@
 const assert=require('node:assert/strict');
 const view=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const pose=view.slice(view.indexOf('    function pose(m,z,'),view.indexOf('    function animal(m,z)'));
-const living=view.slice(view.indexOf('    for(const m of g.mobs)if(visible(m)){'),view.indexOf('      if(m.recovery&&!m.casting&&!quiet)'));
+const mobs=view.indexOf('    for(const m of g.mobs)if(visible(m)){');
+const recovery=view.indexOf('      const effectRecovery=attackEffectRecovery(m);',mobs);
+assert(mobs>=0&&recovery>mobs,'Expected living pose before recovery effects');
+const living=view.slice(mobs,recovery);
 const render=new Function('g','quiet','p','quad','card','dist','clamp','root',`
   const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),t=quiet?0:g.time,source={floorAt:()=>0};
   const visible=()=>true,shadow=()=>{},swingArc=()=>{},animal=()=>false,miniature=()=>false,rigged=()=>false;

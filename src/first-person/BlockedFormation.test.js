@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const source=require('node:fs').readFileSync(require.resolve('./Underworld'),'utf8');
 function loadStep(source,kin){
-  const helpers=source.slice(source.indexOf('  const clamp='),source.indexOf('  const offset='));
+  const helpers=source.slice(source.indexOf('  const clamp='),source.indexOf('\n  const offset='));
   const start=source.indexOf('    scoutStep(dt){');
   const end=source.indexOf('    // A guide is an echo',start);
   return new Function('kin',helpers+';return ({'+source.slice(start,end)+'}).scoutStep;')(kin);
