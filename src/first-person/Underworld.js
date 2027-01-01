@@ -629,6 +629,21 @@
   }
   // Navigation hints belong to this room instance, never to a save.
   const returnDetours=new WeakMap();
+  function cornerDetour(world,m,room,home){
+    const axis=room.x===home.x?'y':'x',side=axis==='x'?'y':'x';
+    const exit=Math.sign(home[axis]-room[axis]);
+    const radius=.35;
+    for(const prop of room.props){
+      // Only route around stacks that leave less than a body width at the exit wall.
+      if(!prop.r||(prop[axis]-room[axis])*exit+prop.r+2*radius<room.size)continue;
+      if((prop[side]-room[side])*(m[side]-prop[side])<=0)continue;
+      if(world.clear(m,room,radius))return {room};
+      // Step parallel to the wall first if the direct diagonal clips the stack.
+      const via={x:m.x,y:m.y};
+      via[axis]=prop[axis]-exit*(prop.r+radius+.15);
+      if(dist(via,m)>.12&&world.clear(m,via,radius)&&world.clear(via,room,radius))return {room,via};
+    }
+  }
   function returnWaypoint(world,m,home){
     const room=world.cell?.(m.x,m.y);
     if(!room?.exits||room===home)return home;
@@ -640,7 +655,16 @@
       const along=room.x===home.x?dy:dx;
       // A corner supply stack can block both axes on the direct approach.
       // Once stalled, leave the edge before aiming through the doorway again.
-      if(returnDetours.get(m)===room){
+      let detour=returnDetours.get(m);
+      if(detour?.room!==room&&lateral>gap+.35&&along>=lateral){
+        detour=cornerDetour(world,m,room,home);
+        if(detour)returnDetours.set(m,detour);
+      }
+      if(detour?.room===room){
+        if(detour.via){
+          if(dist(m,detour.via)>.12)return detour.via;
+          delete detour.via;
+        }
         if(lateral>gap+.35)return room;
         returnDetours.delete(m);
       }
@@ -3754,7 +3778,7 @@
       this.slide(m,stepX,stepY,.35,true);
       if(m.mode==='return'&&m.x===x&&m.y===y&&!m.crossedHall){
         const room=w.cell(x,y);
-        if(room?.exits?.includes(m.ix)&&goal===w.areas[m.ix])returnDetours.set(m,room);
+        if(room?.exits?.includes(m.ix)&&goal===w.areas[m.ix])returnDetours.set(m,{room});
       }
       const rate=m.mode==='chase'?7:4;
       // A surprised patrol plants for its first turn. Once underway,

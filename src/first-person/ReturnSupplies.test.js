@@ -6,6 +6,10 @@ const {angle,dist}=require('./Underworld');
 
 for(const [floor,key,home,from,dx,dy] of [
   [2,'goblin',13,9,-3,-3],
+  [2,'goblin',13,9,-3.1,-3.1],
+  [2,'goblin',13,9,-4,-4],
+  [2,'goblin',15,12,-4,-4],
+  [2,'rat',16,15,-4,-4],
   [2,'goblin',13,9,3,3],
   [3,'spider',6,7,-3,-3],
   [4,'orcChief',1,16,3,-3]

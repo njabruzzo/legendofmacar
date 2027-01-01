@@ -1,6 +1,6 @@
-Returning patrols · codex/return-around-supplies
+Returning patrols · codex/avoid-supply-pockets
 
-When both movement axes are blocked on the way home, steer toward the room center before retrying the doorway. ReturnSupplies covers four starts at three frame rates. Next investigate floor II goblin from room 9 offset (-3.1,-3.1) at 60/144 Hz. Earlier turns based on angle alone introduced new stalls.
+ReturnSupplies covers eight starts at 30, 60 and 144 Hz. A blocked diagonal can require a waypoint before approaching the center. The 50 Hz grid still found 13 stalls, down from 37. Next check floor III room 12 to 8 at offset (4,-4) and floor II room 6 to 11 at (-3.6,-3.6). Avoid changing all diagonal approaches.
 
 Pursuit animation · codex/reverse-pursuit-gait
 
