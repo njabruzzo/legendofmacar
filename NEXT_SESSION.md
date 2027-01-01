@@ -1,6 +1,6 @@
-Guide recovery · codex/guide-victory-reload
+Guide recovery · codex/finish-before-rejoining
 
-SavedKinRecovery covers all four guides at victory and one frame later. Only the visible finishing pose is restored. The next movement update resumes guiding after recovery. Independent QA matched eight handoffs and 40 reloads in PlayHarness. Next check recovery when the player selects a different guide immediately after combat.
+GuideRecoveryStep checks switching during the final blow at 30, 60 and 144 Hz. SavedKinRecovery keeps finishing followers in place across reloads, including the prior guide-only record. Independent checks matched 576 split frames. Four simultaneous poses survived pagehide for each guide choice. Solo travel kept the roster hidden. Saving immediately on a new alert now keeps the previous recovery deadline. Next compare the first attack after recovery when the target leaves melee reach.
 
 Returning patrols · codex/restore-hall-crossing
 

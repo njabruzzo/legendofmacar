@@ -296,6 +296,17 @@ async function checkRubyRecovery(p,vp){
     for(let i=0;i<60;i++)victoryLoad.tick(.01);
     if(victoryLoad.scout.recovery||victoryLoad.s.xp!==victoryRun.s.xp)
       throw Error('Guide did not resume cleanly after victory');
+    victoryRun.s.party[2].up=true;
+    victoryRun.chooseScout(2);
+    const switchedRun=restore(victoryRun.saveSnapshot());
+    const formerGuide=switchedRun.company.find(a=>a.ally===1);
+    if(switchedRun.s.scout!==2||formerGuide?.recovery!==finisher.recovery||
+      formerGuide.x!==finisher.x||formerGuide.y!==finisher.y)
+      throw Error('Changing guides dropped the finishing blow');
+    const locked=formerGuide.recovery;
+    switchedRun.scoutStep(locked);
+    if(formerGuide.x!==finisher.x||formerGuide.y!==finisher.y||formerGuide.recovery)
+      throw Error('Former guide moved before recovery ended');
     const chase=restore(null);
     chase.mobs=[];
     chase.spawn(0,['wolf'],false);
@@ -474,6 +485,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' warg clears post without looping');
   console.log('PASS '+vp+' drow resumes detour after reload');
   console.log('PASS '+vp+' guide finishes victory pose after reload');
+  console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');
