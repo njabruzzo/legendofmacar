@@ -688,7 +688,7 @@
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
       hot('potion','potion','Drink','4','Drink a healing potion','hud',!g.s.bag.potion,g.s.bag.potion)+
-      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
+      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction. When still, sidestep right in the Chapel duel; otherwise step backward.');
   }
   // Match only standalone Use feedback, never rewards or combat messages.
   const useReasons=new Map([
