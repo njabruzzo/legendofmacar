@@ -1,3 +1,7 @@
+Committed attacks · codex/restore-committed-windups
+
+SavedWindup and BoltResume cover text timing and direction, including one shaman projectile across two reloads at 30, 60 and 120 Hz. Preserve numeric legacy casts. Newly parsed text cannot give melee-only orcs a spell. Check caster warnings on physical touch next.
+
 Saved attack timing · codex/restore-attack-timing
 
 SavedAttackCycle covers text cooldowns, stagger, recovery and hit parity at 30, 60 and 120 Hz. Verify ranged projectiles on reload next. Away-floor guardian reloads gave one reward and enabled the lever on all ten floors.

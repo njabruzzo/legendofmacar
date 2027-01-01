@@ -63,3 +63,22 @@ for(const action of ['dodge','shield'])test('Reload preserves '+action+' against
   assert.equal(r.shots.length,0);
   assert.equal(r.s.party[0].hp,hp);
 });
+
+for(const hz of [30,60,120])test('A text windup launches exactly once at '+hz+' Hz',async()=>{
+  const g=fresh();
+  g.spawn(0,['goblinShaman'],false);
+  const m=g.floor.foes[0][0];
+  Object.assign(m,{x:g.p.x,y:g.p.y-3,mode:'chase',aim:String(Math.PI),
+    attack:'Cast',wind:' 0.1 ',duration:'0.84',casting:true});
+  g.s.combat={round:1};
+  const committed=await resume(g.s);
+  assert.equal(committed.floor.foes[0][0].wind,.1);
+  for(let i=0;i<hz/5;i++)committed.tick(1/hz,{});
+  assert.equal(committed.shots.length,1);
+  const flying=await resume(committed.s);
+  let impacts=0;
+  flying.receive=()=>{impacts++;};
+  for(let i=0;i<hz/2;i++)flying.tick(1/hz,{});
+  assert.equal(impacts,1);
+  assert.equal(flying.shots.length,0);
+});
