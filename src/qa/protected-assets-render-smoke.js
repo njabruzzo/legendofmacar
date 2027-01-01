@@ -277,6 +277,25 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const victoryRun=restore(null);
+    victoryRun.mobs=[];
+    victoryRun.spawn(0,['goblin'],false);
+    victoryRun.s.scout=1;
+    victoryRun.s.party[1].up=true;
+    const lastGuard=victoryRun.mobs[0];
+    Object.assign(lastGuard,{x:victoryRun.p.x,y:victoryRun.p.y-1.8,sx:victoryRun.p.x,sy:victoryRun.p.y-1.8,cd:5,hp:1});
+    victoryRun.alert(0);
+    victoryRun.s.combat.kin=[0,0,0,0,0];
+    victoryRun.roll=()=>20;
+    for(let i=0;i<300&&victoryRun.s.combat;i++)victoryRun.tick(.01);
+    const finisher=victoryRun.company.find(a=>a.ally===1);
+    const victoryLoad=restore(victoryRun.saveSnapshot());
+    if(!finisher?.recovery||victoryLoad.scout?.recovery!==finisher.recovery||
+      victoryLoad.scout.x!==finisher.x||victoryLoad.scout.y!==finisher.y)
+      throw Error('Guide lost finishing pose on reload');
+    for(let i=0;i<60;i++)victoryLoad.tick(.01);
+    if(victoryLoad.scout.recovery||victoryLoad.s.xp!==victoryRun.s.xp)
+      throw Error('Guide did not resume cleanly after victory');
     const chase=restore(null);
     chase.mobs=[];
     chase.spawn(0,['wolf'],false);
@@ -454,6 +473,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' orc leader passes sentries');
   console.log('PASS '+vp+' warg clears post without looping');
   console.log('PASS '+vp+' drow resumes detour after reload');
+  console.log('PASS '+vp+' guide finishes victory pose after reload');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
   console.log('PASS '+vp+' wolf reverses stride during pursuit');

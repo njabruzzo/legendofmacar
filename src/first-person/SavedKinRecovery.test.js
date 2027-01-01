@@ -133,3 +133,49 @@ for(const ally of [2,4])test('A lost cast fades on companion '+ally+' across rel
     assert.equal(game.floor.foes[0][0].hp,100);
   }
 });
+
+for(const ally of [1,2,3,4])for(const after of [0,.01]){
+  test('Guide '+ally+' finishes the victory pose after reload at '+after+' seconds',async()=>{
+    const {g,listeners,localStorage}=await encounter(false,ally);
+    g.mobs[0].hp=1;
+    g.mobs[1].hp=0;
+    g.cleanup();
+    g.roll=()=>20;
+    for(let i=0;i<300&&g.s.combat;i++)g.tick(.01);
+    assert(!g.s.combat);
+    if(after)g.tick(after);
+    const actor=g.company.find(a=>a.ally===ally);
+    assert(actor.recovery>0&&actor.contact);
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    const guide=h.scout;
+    for(const field of ['ally','art','x','y','yaw','aim','travelled','attack','recovery'])
+      assert.equal(guide[field],actor[field],field);
+    assert.deepEqual({...guide.contact},{...actor.contact});
+    assert(!guide.wind&&!guide.enemy);
+    assert.equal(h.s.xp,g.s.xp);
+    assert(!h.s.combat);
+    for(let i=0;i<60;i++)h.tick(.01);
+    assert(!h.scout.recovery);
+    assert.equal(h.s.xp,g.s.xp);
+    assert(!h.saveSnapshot().guideRecovery);
+  });
+}
+
+test('Invalid finishing poses leave the selected guide free to walk',async()=>{
+  const {game:g}=await boot();
+  g.s.party[1].up=true;
+  g.s.scout=1;
+  const Expedition=g.constructor;
+  const book=require('../campaign/maps/campaign-levels.json');
+  const state=JSON.parse(JSON.stringify(g.s));
+  state.combat=null;
+  const {x,y}=g.p;
+  const pose={ally:1,x,y,yaw:0,aim:0,travelled:0,recovery:.3,contact:{x,y,z:1}};
+  for(const bad of [{ally:3},{x:x+30},{recovery:9},{aim:'0'},{contact:{x,y,z:null}}]){
+    const h=new Expedition(book,{...JSON.parse(JSON.stringify(state)),guideRecovery:{...pose,...bad}},()=>.5);
+    assert.equal(h.s.scout,1);
+    assert(!h.scout.recovery);
+    assert(!h.saveSnapshot().guideRecovery);
+  }
+});

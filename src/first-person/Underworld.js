@@ -1056,10 +1056,37 @@
       });
       this.revivals=[];
       this.refresh();this.scoutStep(0);
+      if(s.guideRecovery){
+        this.restoreGuideRecovery(s.guideRecovery);
+        delete s.guideRecovery;
+      }
       if(s.combat?.kinWind){
         this.restoreKinWind(s.combat.kinWind);
         delete s.combat.kinWind;
       }
+    }
+    saveSnapshot(){
+      if(this.s.combat)return this.combatSnapshot();
+      // Victory can be saved before the next formation update.
+      const a=this.company.find(actor=>actor.ally===this.s.scout);
+      if(!a?.contact||!(a.recovery>0)||!a.ally)return this.s;
+      const {ally,x,y,yaw,aim,travelled,recovery,contact}=a;
+      return {...this.s,guideRecovery:{ally,x,y,yaw,aim,travelled,recovery,restore:a.restore===true,
+        contact:{x:contact.x,y:contact.y,z:contact.z}}};
+    }
+    restoreGuideRecovery(saved){
+      const a=this.scout,i=this.s.scout;
+      if(!a||!i||this.s.combat||saved.ally!==i)return;
+      const {x,y,yaw,aim,travelled,recovery,contact}=saved;
+      if(!contact||![x,y,yaw,aim,travelled,recovery,contact.x,contact.y,contact.z].every(Number.isFinite)||
+        recovery<=0||recovery>.46||Math.abs(yaw)>Math.PI||Math.abs(aim)>Math.PI||
+        travelled<0||!hasStridePrecision(travelled)||dist(saved,this.p)>7||
+        !this.world.free(x,y,.29)||!this.world.clear(saved,this.p)||
+        dist(saved,contact)>12||Math.abs(contact.z)>32)return;
+      // Only the pose survives. Never restore a target or replay the hit.
+      Object.assign(a,{ally:i,x,y,yaw,aim,travelled,recovery,contact,phase:i*.9,
+        wind:0,enemy:null,walking:false,pivoting:false,casting:i===2||i===4,restore:i===4&&saved.restore===true,
+        attack:i===3?'Slam':i===1?'Sweep':'Cast',duration:kinWindDuration[i]});
     }
     combatSnapshot(){
       // Save scalar references only. The live actors point into the enemy roster.

@@ -1,3 +1,7 @@
+Guide recovery · codex/guide-victory-reload
+
+SavedKinRecovery covers all four guides at victory and one frame later. Only the visible finishing pose is restored. The next movement update resumes guiding after recovery. Independent QA matched eight handoffs and 40 reloads in PlayHarness. Next check recovery when the player selects a different guide immediately after combat.
+
 Returning patrols · codex/restore-hall-crossing
 
 ReturnSupplies checks stale crossing flags outside the home room and valid arrivals inside it. In 90 deliberately stale saves, 71 missed the 30-second deadline before and none after. Independent QA saw all 42 reloads return within 21.27 seconds. All 78 eligible re-alerted patrols returned after losing sight and reloading. Entrance scout checks found six hidden catch-ups and zero visible jumps in 3447 trajectories. Next check guide recovery on a save made just after combat.
