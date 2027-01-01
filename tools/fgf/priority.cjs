@@ -119,5 +119,39 @@ module.exports=function priority(){
   pose(marked,0,3.1,'Slam',.12,0);
   pose(other,-Math.PI/3,1.3,'Sweep',.34,1.06);
   sample('distant and ordinary miss');
+
+  // A near miss can explain the committed swing without telling a player
+  // holding Block to parry or dodge it. Check the two HUD channels together.
+  g.guarding=true;
+  function held(attack,offset,stamina,parry,advice,hint){
+    p.y=2.85;
+    p.stamina=stamina;
+    g.timers.parry=parry;
+    pose(marked,0,1.5,attack,.12,offset);
+    window.step(now+=60);
+    const name=['guard',attack,offset?'outside':'inside',stamina,parry].join(' ');
+    sample(name,'Ahead · '+attack+' · '+advice);
+    const el=document.querySelector('#hint');
+    if(!document.querySelector('#reticle.guard')||el?.innerText.trim()!==hint||
+      !el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))
+      throw Error(name+' guard hint '+el?.innerText);
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    const r=range.getBoundingClientRect();
+    if(!r.width||!r.height||r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight)
+      throw Error(name+' guard hint bounds');
+    rows.at(-1).hint=el.innerText.trim();
+  }
+  for(const stamina of [9,100]){
+    const low=stamina<10;
+    const baseline=low?'Release Block to recover stamina':'Guarding';
+    held('Slam',.42,stamina,0,'Stay clear',baseline);
+    const response=low?'Step clear':'Dodge';
+    held('Slam',0,stamina,0,response,'Outside guard · '+response);
+    held('Sweep',1.06,stamina,0,'Stay clear',baseline);
+    held('Sweep',0,stamina,0,low?'Step clear':'Block',low?'Need 10 stamina to block':'Guarding');
+    held('Sweep',1.06,stamina,.27,'Stay clear',baseline);
+    held('Sweep',0,stamina,.27,'Parry','Parry ready · Hold Block');
+  }
   return {reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,rows};
 };

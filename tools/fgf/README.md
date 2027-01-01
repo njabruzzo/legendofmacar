@@ -346,6 +346,19 @@ Compare the same pose, step and random stream across delays. `cueMs` is simulati
 
 A late attack can miss an armored dwarf without a block. Use the reported result to distinguish parries, ordinary blocks and unguarded outcomes. The samples measure simulation timing and do not establish human reaction times.
 
+## Restore a sidestep during a committed Slam
+
+From the same browser setup, run both recordings against a build with practice checkpoints and the near-miss HUD.
+
+```sh
+node tools/fgf/visible.cjs BUNDLE sidestep 20 --seed 270 --compact
+node tools/fgf/visible.cjs BUNDLE sidestep 20 --seed 270 --compact --reduced
+```
+
+The seed, step and compact touch layout are fixed. Each run uses keyboard and touch in fresh practice contexts. Both recordings wait until 6.50 s, then move right for 220 or 200 ms. The probe checks trusted movement events and the warning order as the flanker misses. At 6.90 s it uses the menu to save and restore within the same page. Practice loads just the marked opponent. The probe verifies that Macar’s position and the opponent’s committed aim survive the restore.
+
+The longer step ends outside the Slam. Stay clear should accompany an immediate return to play. The shorter step ends inside the Slam. Dodge should remain visible as the game grants a 450 ms pause on restore. The probe advances idle frames and records the game clock immediately before and after contact. Both branches should keep the guard up without awarding either defense. A hit costs 12 HP. These partial recordings test checkpoint behavior and warning priority. Exclude them from kill, death and timeout totals.
+
 ## Check simultaneous Chapel warnings in Chromium
 
 Use a duel build with the marked near-miss warning. Run both commands in the browser setup above.
@@ -358,6 +371,8 @@ node tools/fgf/visible.cjs BUNDLE priority 20 --seed 3130 --compact --reduced
 Each command starts a desktop and an emulated touch session. Omit `--compact` for the wider touch viewport. This mode requires a single seed and a 20 ms step. Only the two switches shown are optional.
 
 This staged room check freezes simulation after entering practice and sets combat poses around the southeast Chapel post. The game selects threats and draws the HUD. The probe checks both actor orders and earlier, tied and later flank hits. It moves the pair behind cover and back, tests shield and evade expiry, and shifts Macar across locked Slam and Sweep arcs. A real flank hit must keep Block above the marked Stay clear warning. Crossing back into an earlier Slam must show Dodge on the next frame.
+
+Held Block cases check the guard reticle and visible hint text at 9 and 100 stamina. A marked near miss should keep the usual guard or stamina advice alongside Stay clear. In-arc controls check Slam avoidance, Sweep cost and parry readiness. These poses set the guard and parry state directly.
 
 Each JSON line records one viewport with expected transitions checked against rendered labels, warning rectangles and windup bars. The probe exits with an error on a mismatch. Samples are synthetic states, including changes in protection and pose. They do not measure reaction times, actual damage, controller performance or player preference. Keep them separate from fight results.
 
