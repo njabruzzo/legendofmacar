@@ -277,6 +277,22 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const turning=restore(null);
+    turning.spawn(0,['orc'],false);
+    const walker=turning.floor.foes[0][0];
+    const post=turning.area.posts[1];
+    Object.assign(walker,{x:post.x+1.4,y:post.y,mode:'chase',last:{x:post.x+1.4,y:post.y},
+      travelled:0,yaw:-Math.PI/2+.1,cd:5,lost:1});
+    Object.assign(turning.p,{x:walker.x+4,y:walker.y});
+    turning.enemyStep(walker,1/60);
+    if(!walker.pivoting)throw Error('Missing opening pivot');
+    const heading=walker.yaw;
+    walker.yaw=String(heading);
+    const pivot=restore(turning.s);
+    const actor=pivot.floor.foes[0][0];
+    pivot.enemyStep(actor,1/60);
+    if(!Number.isFinite(actor.yaw)||Math.abs(actor.yaw-heading)>7/60+1e-8||actor.walking)
+      throw Error('Reload snapped a turning orc');
     const patrol=restore(null);
     patrol.spawn(0,['orc'],false);
     Object.assign(patrol.floor.foes[0][0],{x:patrol.p.x,y:patrol.p.y-1.5,mode:'chase',hits:' 1 ',cd:' 0.5 '});
@@ -343,6 +359,7 @@ async function checkRubyRecovery(p,vp){
     if(!restore(pending.s).stair)throw Error('King victory lost on reload');
   });
   console.log('PASS '+vp+' boss exit waits for the King');
+  console.log('PASS '+vp+' orc pivot stays planted on reload');
   console.log('PASS '+vp+' committed sweep survives reload');
   console.log('PASS '+vp+' restored orc waits then sweeps');
   console.log('PASS '+vp+' saved zero HP awards guardian victory once');
