@@ -1,6 +1,6 @@
-Returning patrols · codex/blocked-side-route
+Returning patrols · codex/patrol-post-turn
 
-ReturnSupplies covers 21 starts at three rates, including the floor II shaman at 144 Hz that stalled with unconditional detours. The fresh-actor 50 Hz sweep went from four stalls to zero. Independent expanded sweep still found 16/22/39 stalls at 30/60/144 Hz. Next inspect floor I chief returning from room 10 to 15 at (+3.6,-4).
+ReturnSupplies covers 25 starts at three rates. On 5356 fresh starts per rate, 139 returns still stuck at 90 seconds fell to zero across the sample. At 22 seconds 0/7/28 remained at 30/60/144 Hz. Next check slow floor II rat 5 to 10 and shaman 14 to 21 routes with moving peers and reloads.
 
 Pursuit animation · codex/reverse-pursuit-gait
 
