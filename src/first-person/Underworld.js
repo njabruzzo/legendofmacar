@@ -244,6 +244,12 @@
     actor.moveSide=actor.walking?(dx*cs+dy*sn)/moved:0;
     return moved;
   }
+  function foeStride(m,x,y,dt,facing,rate){
+    const moved=locomotion(m,x,y,dt,facing,rate);
+    // A pursuing creature can also move backwards while turning.
+    // Count resolved motion only, excluding blocked and lateral steps.
+    if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
+  }
   const offset=(o,d,u,v)=>({x:o.x-axes[d][1]*u+axes[d][0]*v,y:o.y+axes[d][0]*u+axes[d][1]*v});
   function plan(g){
     const areas=g.rooms.map(r=>{
@@ -3457,7 +3463,7 @@
           m.x=x;m.y=y;
         }
       }
-      locomotion(m,x,y,dt,face,7);
+      foeStride(m,x,y,dt,face,7);
     }
     think(m,dt,defense=this.timers){
       // A restored defeat awaits cleanup, but cannot alert or attack.
@@ -3587,10 +3593,7 @@
             }
           }
           m.resetStep-=step;
-          const moved=locomotion(m,x,y,step,face,7);
-          // Count only resolved backwards strides. A blocked retreat or
-          // sideways slide must not advance the reverse walk cycle.
-          if(m.moveForward<-.1)m.backstepDistance=(m.backstepDistance||0)+moved;
+          foeStride(m,x,y,step,face,7);
           const lateral=(m.x-x)*cs+(m.y-y)*sn;
           m.strafe=m.walking&&Math.abs(lateral)>step*.1?Math.sign(lateral):0;
           return;
@@ -3747,7 +3750,7 @@
       const opening=m.turnToChase===true&&!(m===this.goblinKing&&m.flee);
       const pivot=m.mode==='idle'||m.mode==='return'||opening?plantForTurn(m,x,y,dt,rate):undefined;
       if(m.turnToChase&&(!opening||!m.pivoting))m.turnToChase=false;
-      locomotion(m,x,y,dt,pivot,rate);
+      foeStride(m,x,y,dt,pivot,rate);
     }
     // Prioritize the earliest impact, including spells already in flight.
     // A bolt passing beside Macar should not mask a closer, imminent blow.

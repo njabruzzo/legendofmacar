@@ -1,3 +1,7 @@
+Pursuit animation · codex/reverse-pursuit-gait
+
+CreatureBackstep checks wolves, wargs, rats and spiders when Macar crosses behind. Compare a lateral wall slide with a true backstep next. Independent checks found identical travel and turns over 720 frames.
+
 Enemy stride · codex/restore-saved-stride
 
 SavedActorPose compares four first-frame orc meshes against numeric saves. Independent patrol comparisons matched through 1404 frames. Physical touch still needs verification. SavedPivot covers turns at 30, 60 and 144 Hz.

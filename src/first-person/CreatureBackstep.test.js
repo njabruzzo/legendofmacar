@@ -51,3 +51,25 @@ test('A blocked wolf reset does not animate a step or retain damaged stride hist
     assert.equal(restored.floor.foes[0][0].backstepDistance,undefined);
   }
 });
+
+for(const hz of [30,60,144])for(const key of ['rat','wolf','spider','warg']){
+  test(key+' reverses its gait when Macar crosses behind during pursuit at '+hz+' Hz',()=>{
+    const g=new Expedition(book,null,()=>.5);
+    g.mobs=[];
+    g.spawn(0,[key],false);
+    const m=g.mobs[0];
+    Object.assign(m,{x:g.p.x,y:g.p.y-4,yaw:0,mode:'chase',cd:2,hits:1,turnToChase:false,travelled:0});
+    g.s.combat={round:1};
+    let reversed=0;
+    for(let i=0;i<hz*.35;i++){
+      const old=m.travelled;
+      g.enemyStep(m,1/hz);
+      if(m.moveForward<-.1)reversed+=m.travelled-old;
+      assert.ok(Math.abs((m.backstepDistance||0)-reversed)<1e-8);
+      const expected={...m,travelled:m.travelled-2*reversed,backstepDistance:0};
+      assert.deepEqual(animation(m,0,false),animation(expected,0,false));
+    }
+    assert.ok(reversed>0);
+    assert.ok(m.moveForward>0);
+  });
+}
