@@ -2,6 +2,35 @@
 'use strict';
 const assert=require('node:assert/strict');
 
+// Match the raw pre-press warning before merging any same-tick HUD changes.
+function dodgeReport(row,swings){
+  const presses=row.controls.filter(e=>e.cmd==='dodge'&&e.on===true);
+  const evades=new Set(row.combat.filter(e=>e.kind==='evade').map(e=>e.ms));
+  assert.equal(presses.length,row.dodgeDecisions.length,'missing Dodge press or decision');
+  let lastIndex=-1,lastMs=-1,lastAttack=-1;
+  return row.dodgeDecisions.map(({ms,serial,attackSerial,warningIndex},i)=>{
+    assert(Number.isSafeInteger(ms)&&lastMs<ms&&ms<row.end.ms&&
+      presses[i].ms===ms&&presses[i].serial===serial,'unmatched Dodge decision');
+    const w=row.warnings[warningIndex];
+    assert(Number.isSafeInteger(warningIndex)&&warningIndex>lastIndex&&w&&w.ms<=ms&&
+      !(row.warnings[warningIndex+1]?.ms<ms),'invalid decision warning index');
+    // Secondary opening changes can advance serial without changing the primary warning.
+    assert(Number.isSafeInteger(attackSerial)&&attackSerial>lastAttack&&
+      w.attackSerial===attackSerial,'inconsistent attack serial');
+    lastIndex=warningIndex;
+    lastMs=ms;
+    lastAttack=attackSerial;
+    const move=w.text.match(/ · (Sweep|Slam) · /)?.[1];
+    const swing=swings.find(s=>s.source===w.source&&s.move===move&&
+      s.wind<=w.ms&&(s.contact===null||ms<s.contact));
+    const press={ms,attackSerial,warningIndex,text:w.text,source:w.source,evadeStarted:evades.has(ms)};
+    if(!swing)return {...press,status:'unmatched'};
+    const {wind,contact,result}=swing;
+    return {...press,status:contact===null?'pending':'resolved',wind,contact,result,
+      attempt:++swing.attempts};
+  });
+}
+
 function analyze(row){
   assert.equal(row.policy,'full');
   assert(['solo','room'].includes(row.fixture));
@@ -27,7 +56,7 @@ function analyze(row){
     samples.push(w);
   }
 
-  const pending=new Map(),returns=[],clearFinishes=[];
+  const swings=[],pending=new Map(),returns=[],clearFinishes=[];
   let resolved=0,uncertain=0;
   for(const event of row.combat){
     if(event.kind!=='wind'&&event.kind!=='resolved')continue;
@@ -41,6 +70,7 @@ function analyze(row){
     const start=pending.get(source);
     assert(start&&start.move===move&&start.ms<ms,'unmatched resolution');
     pending.delete(source);
+    swings.push({source,move,wind:start.ms,contact:ms,result,attempts:0});
     resolved++;
     function damage(){
       const received=row.combat.filter(e=>e.kind==='incoming'&&e.ms===ms&&e.source===source);
@@ -95,7 +125,14 @@ function analyze(row){
     }
     if(ambiguous)uncertain++;
   }
-  return {resolved,pending:pending.size,uncertain,returns,clearFinishes};
+  const report={resolved,pending:pending.size,uncertain,returns,clearFinishes};
+  if(Object.hasOwn(row,'dodgeDecisions')){
+    ordered(row.dodgeDecisions);
+    for(const {source,move,ms} of pending.values())
+      swings.push({source,move,wind:ms,contact:null,result:null,attempts:0});
+    report.dodges=dodgeReport(row,swings);
+  }
+  return report;
 }
 
 module.exports={analyze};

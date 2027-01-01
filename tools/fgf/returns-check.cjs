@@ -96,4 +96,44 @@ for(const [name,warnings,combat,expected] of [
   assert.deepEqual(analyze(trace(warnings,combat)).clearFinishes,expected,name);
   cases++;
 }
+function decisions(warnings,combat,edges){
+  const row=trace(warnings,combat);
+  row.controls=edges.map(([ms,serial])=>({ms,serial,cmd:'dodge',on:true}));
+  row.dodgeDecisions=edges.map(([ms,serial,attackSerial,warningIndex])=>
+    ({ms,serial,attackSerial,warningIndex}));
+  return row;
+}
+const first={...slam(100),serial:1,attackSerial:1};
+const back={...stay(420),serial:3,attackSerial:3};
+const twice=decisions([first,blank(200),back,blank(520)],
+  [wind(100),{ms:200,kind:'evade'},resolved(680)],[[200,2,1,1],[520,3,3,3]]);
+const attempts=analyze(twice).dodges;
+assert.deepEqual(attempts.map(d=>[d.wind,d.attempt,d.text,d.evadeStarted,d.status,d.contact]),
+  [[100,1,first.text,true,'resolved',680],[100,2,back.text,false,'resolved',680]]);
+assert(!Object.hasOwn(analyze(trace([])),'dodges'));
+assert.deepEqual(analyze(decisions([],[],[])).dodges,[]);
+cases+=3;
+for(const [name,warnings,combat,ms,status] of [
+  ['pending',[first],[wind(100)],200,'pending'],
+  ['at contact',[first],undefined,680,'unmatched'],
+  ['wrong actor',[first],[wind(100,'other')],200,'unmatched'],
+  ['wrong move',[first],[wind(100,'target','Sweep')],200,'unmatched'],
+  ['old label',[first],[wind(100),resolved(680),wind(800)],900,'unmatched'],
+  ['unknown',[{...first,source:'unknown'}],undefined,200,'unmatched'],
+  ['concurrent',[first],[wind(100,'other'),wind(100),resolved(680)],200,'resolved']
+]){
+  const [d]=analyze(decisions(warnings,combat,[[ms,1,1,1]])).dodges;
+  assert.equal(d.status,status,name);
+  cases++;
+}
+for(const edges of [
+  [[200,2,1,1],[520,3,3,1]],[[200,2,1,1],[520,3,3,5]],
+  [[200,2,1,1],[520,3,3,2]],[[200,2,1,1],[520,3,1,3]],
+  [[200,2,1,3]],[[200,2,1,1.5]],[[1400,3,3,3]]
+]){
+  assert.throws(()=>analyze(decisions(twice.warnings.slice(1),twice.combat,edges)),assert.AssertionError);
+  cases++;
+}
+assert.throws(()=>analyze({...twice,controls:[]}),/missing Dodge/);
+cases++;
 console.log('PASS',cases,'warning return cases');
