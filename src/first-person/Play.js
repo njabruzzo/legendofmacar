@@ -1223,7 +1223,9 @@
     const interact=g.revivals.length?null:g.nearby(body=>{distantKin=body;}),check=g.approach();
     const target=g.maulTarget;
     const reachable=target&&!g.suspended(target),inAim=reachable&&target===e;
-    waitingForMaul=!!(b&&!e&&reachable&&g.heldStrikeDelay);
+    // Out-of-range focus can coexist with a flanker inside the maul sweep.
+    const flankStrike=b&&reachable&&!g.locked&&(!e||shownReach==='far');
+    waitingForMaul=!!(flankStrike&&g.heldStrikeDelay);
     riposteTarget=openingTarget=null;
     const defense=threat&&g.defenseHint(threat);
     shownThreat=threat;shownDefense=defense;
@@ -1377,7 +1379,7 @@
       // A sideways swipe can also leave a melee target between HUD ticks.
       pitchCue.turn=horizontalCue(p,e,distance);
     }
-    if(b&&!e&&!g.locked&&reachable&&!threat&&g.freeLookBand){
+    if(flankStrike&&!threat&&g.freeLookBand){
       pitchCue={foe:target,freeLook:g.freeLookBand(target,dist(p,target)),pitch:p.pitch,yaw:p.yaw};
     }
     if(pitchCue)movedInSight(pitchCue);
@@ -1392,7 +1394,7 @@
       ward?'Break the ward with a maul hit':
       e?.blessed>0?'Bless · Enemy +1 to hit · '+Math.ceil(e.blessed)+'s':
       lowGuard?'Step back to recover stamina':
-      b&&!e&&reachable&&!threat&&!g.heldStrikeDelay?
+      flankStrike&&!threat&&!g.heldStrikeDelay?
         (angle(bearing(p,target)-p.yaw)<0?'↖':'↗')+(coarse?' Tap Strike':' 1  Strike'):
       offTarget?offTarget:
       defense&&(!atRange||!threat.spell||threat.withinDodge)?defense:

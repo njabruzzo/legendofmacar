@@ -3627,6 +3627,18 @@ async function checkCrowdAim(p,vp){
   else await p.keyboard.press('z');
   if(!await p.evaluate(()=>window.crowdFixture.locked?.name==='Goblin'))throw Error('Reachable foe hidden behind distant target');
   console.log('PASS '+vp+' Rune and Track agree across mixed ranges');
+  await p.keyboard.press('z');
+  await p.evaluate(()=>{
+    const g=window.crowdFixture;
+    g.p.yaw=0;
+    Object.assign(g.mobs[1],{x:g.p.x+2*Math.sin(.65),y:g.p.y-2*Math.cos(.65)});
+  });
+  await p.waitForFunction(()=>document.querySelector('#focus h2')?.textContent==='Orc'&&
+    window.crowdFixture.maulTarget?.name==='Goblin'&&
+    document.querySelector('#hint')?.textContent.includes('↗'),{timeout:5000});
+  await p.evaluate(()=>{window.crowdFixture.p.yaw=-.2;});
+  await p.waitForFunction(()=>!document.querySelector('#hint')?.textContent.includes('↗'),{timeout:5000});
+  console.log('PASS '+vp+' nearby strike cue clears after turning');
 }
 
 async function checkEyeAim(p,vp){
