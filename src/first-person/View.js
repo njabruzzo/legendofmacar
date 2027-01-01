@@ -1506,10 +1506,18 @@
         card('aura',a,a.z+.86,.38,.12,.44);
       }
     }
+    // The Chapel counter window also locks movement, but its extra time
+    // must not replay the previous contact's ribbon or sparks. Match the
+    // 1.6s opening in Underworld.chapelContact to ordinary .46s recovery.
+    function attackEffectRecovery(a){
+      return a.chapelDuel===true&&a.counterWindow>0?
+        Math.max(0,Math.min(.46,.46-(1.6-a.counterWindow))):a.recovery;
+    }
     // A ribbon follows the committed attack angle rather than the camera.
     // Its brightest point crosses the target at the damage frame.
     function swingArc(a,z,spirit=false,paint=card){
-      const life=a.wind?1-a.wind/(a.duration||.58):a.recovery?1+(.46-a.recovery)/.46:0;
+      const recovery=attackEffectRecovery(a);
+      const life=a.wind?1-a.wind/(a.duration||.58):recovery?1+(.46-recovery)/.46:0;
       if(quiet||life<.68||life>1.64)return;
       const aim=a.aim??a.yaw??0,slam=a.attack==='Slam';
       const u=clamp((life-.68)/.58,0,1),glow=clamp((1.64-life)*2,0,1);
@@ -2767,7 +2775,8 @@
         else if(palm)card('aura',palm,palm.z-size*.23,size*.46,size*.46,.8+1.3*anticipation,.12);
         else card('aura',m,z+size*.42,size*.8,size*.8,.55+anticipation);
       }
-      if(m.recovery&&!m.casting&&!quiet){
+      const effectRecovery=attackEffectRecovery(m);
+      if(effectRecovery&&!m.casting&&!quiet){
         // Freeze the burst at first contact. Following a bouncing limb
         // pulls the sparks back through the attacker as it recoils.
         let impact=contacts.get(m);
@@ -2788,7 +2797,7 @@
         }
         const h=impact.z;
         if(m.outcome==='parry'){
-          const u=1-clamp(m.recovery/.46,0,1),k=clamp(1-u*2.25,0,1);
+          const u=1-clamp(effectRecovery/.46,0,1),k=clamp(1-u*2.25,0,1);
           if(k>0){
             card('aura',impact,h-.19,.38,.38,k*.9);
             if(!modeled||!m.muzzle)card('glare',impact,h-.07,.14,.14,k*1.8);

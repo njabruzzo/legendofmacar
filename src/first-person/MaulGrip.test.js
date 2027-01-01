@@ -40,9 +40,9 @@ function outlines(rig){
         this.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
       }
     },
-    fill(){fills.push(path);},
+    fill(){fills.push({path,paint:this.fillStyle});},
     createLinearGradient(){return {stops:[],addColorStop(_,color){this.stops.push(color);}};},
-    clearRect(){},closePath(){},stroke(){},clip(){}
+    clearRect(){},fillRect(){},closePath(){},stroke(){},clip(){}
   };
   draw({width:1280,height:960,getContext:()=>ctx},rig);
   return fills;
@@ -72,7 +72,21 @@ for(const quiet of [false,true]){
     for(let ms=5;ms<duration*1000;ms+=5){
       const remaining=duration-ms/1000;
       const rig=pose(mining?{digging:remaining,quiet}:{remaining,quiet});
-      const fills=outlines(rig);
+      const outlinesWithPaint=outlines(rig);
+      // Every hand polygon must belong to one of the two exact grip groups.
+      // Keep all other shapes under the existing shaft/stray-outline gate.
+      const gripPaints=['#483832','#647078','#8b6b54',...Array.from({length:4},()=>['#9c8064','#c1a78a']).flat(),'#b29574'];
+      const hands=outlinesWithPaint.slice(-24);
+      assert.deepEqual(hands.map(o=>o.paint),[...gripPaints,...gripPaints]);
+      const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
+      for(const [index,anchor,side] of [[0,-215,-1],[12,-100,1]]){
+        for(const {path} of hands.slice(index,index+12))for(const [x,y] of path){
+          const dx=x-rig.x,dy=y-rig.y-rig.drop;
+          const along=-s*dx+c*dy-anchor,across=side*(c*dx+s*dy);
+          assert(Math.abs(along)<=40.01&&across>=-18.01&&across<=88.01,'Hand outline detached from grip');
+        }
+      }
+      const fills=outlinesWithPaint.slice(0,-24).map(o=>o.path);
       const shaft=fills.find(path=>inside(path,rig.head.x,rig.head.y+rig.drop)&&
         inside(path,rig.x,rig.y+rig.drop));
       assert(shaft,rig.phase);
@@ -82,7 +96,6 @@ for(const quiet of [false,true]){
       }
       // Allow 10px for clipped texture paths beyond the head.
       // Below that, only the narrow haft and its bands remain.
-      const c=Math.cos(rig.angle),s=Math.sin(rig.angle);
       for(const path of fills)for(const [x,y] of path){
         const dx=x-rig.x,dy=y-rig.y-rig.drop;
         if(-s*dx+c*dy>-345)assert(Math.abs(c*dx+s*dy)<=16.01,'Unexpected outline beside shaft');
@@ -90,3 +103,30 @@ for(const quiet of [false,true]){
     }
   });
 }
+
+test('Reduced motion fades the fully assembled weapon once',()=>{
+  for(const quiet of [false,true])for(const state of [
+    {remaining:.52},{remaining:.37},{remaining:.12},{digging:.40},
+    {remaining:.53,interruptedDig:.31},{}]){
+    const rig=pose({...state,quiet}),events=[],stack=[];
+    const ctx={globalAlpha:1,globalCompositeOperation:'source-over',
+      save(){stack.push([this.globalAlpha,this.globalCompositeOperation]);},
+      restore(){[this.globalAlpha,this.globalCompositeOperation]=stack.pop();},
+      clearRect(){},scale(){},translate(){},rotate(){},beginPath(){},
+      moveTo(){},lineTo(){},closePath(){},clip(){},
+      fill(){events.push(['paint',this.globalAlpha]);},
+      stroke(){events.push(['paint',this.globalAlpha]);},
+      createLinearGradient(){return {addColorStop(){}};},
+      fillRect(...rect){events.push(['mask',this.globalAlpha,this.globalCompositeOperation,...rect]);}
+    };
+    draw({width:640,height:480,getContext:()=>ctx},rig);
+    if(!rig.opacity){assert.equal(events.length,0);continue;}
+    const paint=events.filter(e=>e[0]==='paint');
+    assert(paint.length>0);
+    assert(paint.every(e=>e[1]===1),'Paint components at full opacity');
+    const masks=events.filter(e=>e[0]==='mask');
+    assert.deepEqual(masks,rig.opacity<1?[['mask',rig.opacity,'destination-in',0,0,640,480]]:[]);
+    if(masks.length)assert.deepEqual(events.at(-1),masks[0]);
+    assert.equal(ctx.globalAlpha,1);assert.equal(ctx.globalCompositeOperation,'source-over');
+  }
+});
