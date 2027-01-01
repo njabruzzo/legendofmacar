@@ -357,7 +357,7 @@ function observe({slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportSt
     return Math.round(100*r.width/w.width);
   }
   // Diagnostic only. Never send attacker identity or text-only changes to play().
-  const warningTrace=[];
+  const warningTrace=[],hintTrace=[];
   const sectors=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'];
   function recordWarning(text,move){
     let source=null,threat;
@@ -450,7 +450,11 @@ function observe({slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportSt
       cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{}),
         ...(reportMeter?{attackSerial,meter,previousMeter:progress}:{})});
     }
-    if(warnings)recordWarning(text,attack);
+    if(warnings){
+      recordWarning(text,attack);
+      const hint=visible('#hint');
+      if(hintTrace.at(-1)?.text!==hint)hintTrace.push({ms,text:hint});
+    }
     if(changed||meter!==null)progress=meter;
     // Aligned reads the name only at the same onsets as masked controls.
     const shownMove=aligned&&changed&&cue==='Attack'?text.match(/\b(Sweep|Slam)\b/)?.[1]:undefined;
@@ -463,7 +467,9 @@ function observe({slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportSt
       /^(?:Ahead|Front right|Right|Rear right|Behind|Rear left|Left|Front left) · Sweep · Dodge$/.test(text);
     const clear=stopOnClear&&!!attack&&text.endsWith(' · Stay clear');
     const slamDodge=slamDodgeOnly&&cue==='Slam'&&text.endsWith(' · Slam · Dodge');
-    return {ms,clear,slamDodge,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
+    // Preserve the decision boundary even if a press changes the HUD at this same ms.
+    const warningIndex=warnings?warningTrace.length-1:undefined;
+    return {ms,clear,warningIndex,slamDodge,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
     return {ms,hp:g.s.party[0].hp,foeHp:Math.max(0,target.hp),stamina:g.p.stamina,
@@ -595,7 +601,7 @@ function observe({slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportSt
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
     if(reportStamina)row.stamina=stamina;
-    if(warnings)row.warnings=warningTrace;
+    if(warnings)Object.assign(row,{warnings:warningTrace,hints:hintTrace});
     if(readSecondary)row.secondaryTrace=secondaryTrace;
     if(readSecondary&&reportMeter)row.noticeMeters=noticeMeters;
     if(followTarget)row.followTarget={secondary,cleared:cleared()};
@@ -788,7 +794,7 @@ async function play(page,fixture,touch,policy,errors){
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
   await page.evaluate(observe,{slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,readSecondary:!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
-  const controls=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
+  const controls=[],dodgeDecisions=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
     assert.equal(held,on?null:cmd);
@@ -885,6 +891,8 @@ async function play(page,fixture,touch,policy,errors){
       if(block&&policy!=='noBlock'&&policy!=='skipBlock')await control('guard',true);
       if(!block&&policy!=='noDodge'&&policy!=='skipDodge'){
         if(slamDodgeOnly&&s.cue==='Slam')slamAttempted=true;
+        if(values.warnings)dodgeDecisions.push({ms:s.ms,serial:s.serial,
+          attackSerial:s.attackSerial,warningIndex:s.warningIndex});
         await tap('dodge');
         walk=s.ms+approachMs;
       }
@@ -941,6 +949,7 @@ async function play(page,fixture,touch,policy,errors){
   if(dodgeHint)result.dodgeHint=true;
   if(slamHandoff)result.slamHandoff=true;
   if(slamDodgeOnly)result.slamDodgeOnly=true;
+  if(values.warnings)result.dodgeDecisions=dodgeDecisions;
   if(tape)Object.assign(result,{sourceSeed:tape.sourceSeed,events});
   return {controls,result};
 }
