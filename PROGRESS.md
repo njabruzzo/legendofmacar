@@ -1,5 +1,7 @@
 # Current development state
 
+Menu controls · #1558 shipped as 88b82e02 with Dodge and Use after Escape. #1559 restores movement after volume adjustment. On codex/dismissed-slider-settings, delayed input can no longer overwrite saved levels after dismissal. All three channel regressions failed on 71013b9c and 164 focused tests passed locally after the fix.
+
 Crystal directions · codex/crystal-last-steps
 
 Sound a crystal in the cache room for the distance, bearing and next digging step. The map counts finished digs. A pursuit from another hall now explains why Use cannot dig. XornCache covers mining at Vein Cut, Xorn West through reload, and a single reward on Floor VII. Check that the clue and Leave are readable on a physical phone next.

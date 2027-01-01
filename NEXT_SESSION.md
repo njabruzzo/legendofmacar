@@ -1,3 +1,7 @@
+Volume settings · codex/dismissed-slider-settings
+
+Adjust music, ambience and effects, then close the menu during a drag. Reopen it and check the last deliberate levels. Test physical touch separately. Automated cases deliver delayed events explicitly.
+
 Movement after volume adjustment · codex/dismissed-slider-controls
 
 After #1558, check Menu → volume slider → Escape → turn. Active sliders keep native arrows and Page keys. Fresh presses resume movement, turning and tilt after dismissal. DismissedSlider failed on #1558 and passed locally with the fix. Chrome smoke targets the old slider explicitly to cover delayed events. Verify natural focus timing separately.

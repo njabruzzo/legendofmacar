@@ -304,7 +304,11 @@
       '<label>'+title+'<input type="range" data-level="'+key+'" min="0" max="100" value="'+opts.levels[key]+'" aria-label="'+title+' volume"><output>'+opts.levels[key]+'%</output></label>'
     ).join('')+'</fieldset>';
   }
+  function currentMenuControl(control){
+    return !modal.contains||(panel==='menu'&&modal.contains(control));
+  }
   modal.addEventListener('input',e=>{
+    if(!currentMenuControl(e.target))return;
     const key=e.target.dataset.level;
     if(!Object.hasOwn(channels,key))return;
     const value=e.target.value;
@@ -3006,7 +3010,7 @@
     // A queued close belongs only to the dialog that offered it.
     if(cmd==='close'&&(!panel||button.isConnected===false))return;
     // Closed dialogs retain their buttons until the next redraw. G, X, O and V dispatch directly.
-    if(menuButtons.has(cmd)&&modal.contains&&(panel!=='menu'||!modal.contains(button)))return;
+    if(menuButtons.has(cmd)&&!currentMenuControl(button))return;
     // Rune strike shares its command and index between the HUD and Spells.
     if(cmd==='power'&&modal.contains&&modal.contains(button)!==!!panel)return;
     if(/^-?\d+$/.test(arg))arg=+arg;
