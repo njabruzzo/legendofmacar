@@ -35,3 +35,23 @@ test('Tab opens the pack while focus still belongs to a dismissed dialog',async(
   assert(modal.open);
   assert.match(modal.innerHTML,/Macar’s pack/);
 });
+
+for(const [key,cmd] of [[' ','dodge'],['Enter','use']]){
+  test(cmd+' works after Escape while Close retains focus',async()=>{
+    const {game,document,listeners,elements:{modal}}=await boot();
+    const close={dataset:{cmd:'close'},matches:s=>s==='button[data-cmd]:focus-visible'};
+    modal.contains=node=>node===close;
+    const press=(key,repeat=false)=>listeners.keydown({key,repeat,target:close,preventDefault(){}});
+    press('i');
+    document.activeElement=close;
+    press('Escape');
+    modal.events.cancel({preventDefault(){}});
+    assert(!modal.open);
+    const calls=[];
+    game.command=action=>calls.push(action);
+    press(key,true);
+    assert.deepEqual(calls,[]);
+    press(key);
+    assert.deepEqual(calls,[cmd]);
+  });
+}

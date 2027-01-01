@@ -1,3 +1,7 @@
+Quick actions after Escape · codex/closed-dialog-actions
+
+Check Escape then Space or Enter while Close still has focus. Expect one Dodge or Use per fresh press. Also check native HUD activation and held keys. Both new cases failed before the change and all 12 focused keyboard tests passed locally afterward.
+
 Rapid pack reopening · codex/closed-dialog-tab-1229
 
 If Tab arrives before the closed dialog releases focus, Macar opens the pack. Shift+Tab still reaches the HUD and Tab still navigates active controls. Check Escape then Tab after recovering a backup, followed by pack and crafting shortcuts.
