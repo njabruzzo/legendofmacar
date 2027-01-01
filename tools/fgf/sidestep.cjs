@@ -3,8 +3,10 @@ const assert=require('node:assert/strict');
 
 // Record only public input edges. Observe simulation state to verify the
 // fixed recording, never to choose when to move, save, or release.
-module.exports=async function sidestep(page,touch,duration,windMs=180,escape=false){
-  assert((escape?[40,60,180,260,270,280]:[180,190,200,210]).includes(windMs));
+module.exports=async function sidestep(page,touch,duration,windMs=180,direction=null){
+  const escape=direction!==null,explicit=escape&&direction!=='neutral';
+  const windows=!escape?[180,190,200,210]:direction==='s'?[40,60,180,260,270,280]:[40,180];
+  assert(windows.includes(windMs));
   await page.evaluate(()=>{
     const g=window.observedGame,marked=g.locked;
     const room=g.floor.foes[marked.ix];
@@ -13,6 +15,10 @@ module.exports=async function sidestep(page,touch,duration,windMs=180,escape=fal
     const other=g.mobs.find(m=>m!==marked);
     let now=performance.now()+3600000;
     window.edges=[];
+    window.fingers=[];
+    for(const type of ['touchstart','touchmove','touchend']){
+      addEventListener(type,e=>window.fingers.push(e.changedTouches[0].identifier),true);
+    }
     for(const type of ['keydown','keyup','touchstart','touchmove','touchend']){
       addEventListener(type,e=>window.edges.push([type,e.key,e.isTrusted,Math.round(window.observedGame.time*1000)]),true);
     }
@@ -106,31 +112,52 @@ module.exports=async function sidestep(page,touch,duration,windMs=180,escape=fal
       for(let i=0;i<2;i++)await new Promise(resolve=>requestAnimationFrame(resolve));
       if(document.querySelector('#modal[open]'))throw Error('Dialog still open');
       if(document.activeElement.matches('button[data-cmd]'))document.activeElement.blur();
-      window.edges.length=0;
+      window.edges.length=window.fingers.length=0;
+      // Neutral and explicit right share a path. Observe the axes at
+      // dispatch to catch a lost right input without changing the command.
+      const g=window.observedGame,command=g.command;
+      window.axes=[];
+      const own=Object.hasOwn(g,'command');
+      window.finishObservation=()=>{if(own)g.command=command;else delete g.command;};
+      g.command=function(...args){
+        if(args[0]==='dodge')window.axes.push([args[1].side,args[1].forward]);
+        return command.apply(this,args);
+      };
     });
     if(touch){
       const [x,y]=await page.$eval('[data-cmd="dodge"]',el=>{
         const r=el.getBoundingClientRect();
         return [r.x+r.width/2,r.y+r.height/2];
       });
-      await page.touchscreen.touchStart(x,y);
-      await page.touchscreen.touchEnd();
-    }else await page.keyboard.press('Space');
+      let stick;
+      if(explicit){
+        stick=await page.touchscreen.touchStart(88,182);
+        await stick.move(...({a:[30,182],d:[146,182],s:[88,240]})[direction]);
+      }
+      const button=await page.touchscreen.touchStart(x,y);
+      await button.end();
+      if(stick)await stick.end();
+    }else{
+      if(explicit)await page.keyboard.down(direction);
+      await page.keyboard.press('Space');
+      if(explicit)await page.keyboard.up(direction);
+    }
     return page.evaluate(limit=>{
+      window.finishObservation();
       const g=window.observedGame,m=g.locked;
-      function sample(){
+      function sample(pathStart=false){
         const dx=g.p.x-m.x,dy=g.p.y-m.y,delta=Math.atan2(dx,-dy)-m.aim;
-        return {x:g.p.x,y:g.p.y,markedX:m.x,markedY:m.y,ms:Math.round(g.time*1000),distance:Math.hypot(dx,dy),
+        return {...(pathStart?{yaw:g.p.yaw,dash:{...g.dash}}:{}),x:g.p.x,y:g.p.y,markedX:m.x,markedY:m.y,ms:Math.round(g.time*1000),distance:Math.hypot(dx,dy),
           offset:Math.atan2(Math.sin(delta),Math.cos(delta)),sight:g.world.clear(m,g.p),
           aim:m.aim,wind:Math.round(m.wind*1000),evade:Math.round(g.timers.evade*1000),
           stamina:g.p.stamina,hp:g.s.party[0].hp};
       }
-      const path=[sample()];
+      const path=[sample(true)];
       for(let t=0;t<limit;t+=20){
         window.advanceDuel(Math.min(20,limit-t));
         path.push(sample());
       }
-      return {path,inputs:window.edges,contact:window.sampleDuel()};
+      return {path,inputs:window.edges,axes:window.axes,fingers:window.fingers,contact:window.sampleDuel()};
     },windMs);
   }
   if(escape){
@@ -145,36 +172,62 @@ module.exports=async function sidestep(page,touch,duration,windMs=180,escape=fal
       [windMs,0,outside?14:2,outside?'miss':'hit',false]);
     for(const [trial,base] of [[direct,before.ms],[replay,0]]){
       const {inputs,path,contact}=trial;
-      assert.deepEqual(inputs,touch?
+      const expected=touch?
         [['touchstart',null,true,base],['touchend',null,true,base]]:
-        [['keydown',' ',true,base],['keyup',' ',true,base]]);
-      assert.equal(path[0].stamina,78,JSON.stringify({duration,windMs,inputs,base}));
+        [['keydown',' ',true,base],['keyup',' ',true,base]];
+      if(explicit){
+        if(touch){
+          expected.unshift(['touchstart',null,true,base],['touchmove',null,true,base]);
+          expected.push(['touchend',null,true,base]);
+        }else{
+          expected.unshift(['keydown',direction,true,base]);
+          expected.push(['keyup',direction,true,base]);
+        }
+      }
+      assert.deepEqual(inputs,expected);
+      assert.deepEqual(trial.axes,[({neutral:[0,0],a:[-1,0],d:[1,0],s:[0,-1]})[direction]]);
+      if(touch){
+        const [first,,second]=trial.fingers;
+        if(explicit)assert.notEqual(first,second);
+        assert.deepEqual(trial.fingers,explicit?[first,first,second,second,first]:[first,first]);
+      }
+      const origin=path[0],impact=path.at(-1);
+      assert.equal(origin.stamina,78);
+      const yaw=origin.yaw+({neutral:1,d:1,a:-1,s:2})[direction]*Math.PI/2;
+      const dx=Math.sin(yaw),dy=-Math.cos(yaw);
+      assert(Math.hypot(origin.dash.x-dx,origin.dash.y-dy)<1e-9,'Incorrect roll direction');
+      assert(Math.hypot(path[1].x-origin.x-.2*dx,path[1].y-origin.y-.2*dy)<1e-8);
       for(const [i,p] of path.entries()){
         const elapsed=Math.min(i*20,windMs);
         assert.deepEqual([p.ms,p.wind,p.evade,p.hp,p.aim,p.sight],
           [base+elapsed,windMs-elapsed,Math.max(0,270-elapsed),14,before.aim,true]);
       }
       const inSlam=p=>p.sight&&p.distance<2.22+.22&&Math.abs(p.offset)<.41;
-      assert.equal(inSlam(path[0]),!outside);
-      assert.equal(path.at(-1).distance<2.22+.22,windMs===40);
+      assert.equal(inSlam(origin),!outside);
       trial.exposedSamples=path.filter(inSlam).length;
-      if(outside)assert.equal(trial.exposedSamples,0);
       trial.creditWithoutExposure=!trial.exposedSamples&&contact.evaded;
+      trial.travel=Math.hypot(impact.x-origin.x,impact.y-origin.y);
+      if(direction==='s'){
+        assert.equal(impact.distance<2.22+.22,windMs===40);
+        // Backward movement clips the pier sooner on the longer sidestep.
+        const deficit=Math.min(270,windMs)/100-trial.travel;
+        if(windMs>=(outside?180:220))assert(deficit>.02&&deficit<.15);
+        else assert(Math.abs(deficit)<1e-8);
+      }else assert(Math.abs(trial.travel-windMs/100)<1e-8);
+      if(outside&&direction!=='a')assert.equal(trial.exposedSamples,0);
+      if(outside&&direction==='a')assert.equal(inSlam(impact),windMs===40);
       assert.deepEqual([contact.ms,contact.wind,contact.hp,contact.guard,contact.caught,contact.counter],
         [base+windMs,0,14,true,false,0]);
-      if(windMs>=270)assert.equal(contact.evaded,false);
-      else if(!outside)assert.equal(contact.evaded,true);
-      if(contact.evaded)assert.equal(contact.outcome,'dodge');
-      else if(windMs>=270)assert.equal(contact.outcome,'miss');
-      else assert(['miss','dodge'].includes(contact.outcome));
+      const earned=windMs<270&&(!outside||inSlam(impact));
+      assert.equal(contact.evaded,earned);
+      assert.equal(contact.outcome,earned?'dodge':'miss');
     }
-    assert.equal(direct.contact.evaded,replay.contact.evaded);
     for(const [i,p] of direct.path.entries()){
       for(const key of ['x','y','markedX','markedY','distance','offset'])
         assert(Math.abs(p[key]-replay.path[i][key])<1e-8,key+' drift after restore');
     }
     const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
-    return {duration,windMs,before,direct,restored,replay,idle,reduced};
+    return {direction,duration,windMs,before,direct,restored,replay,idle,reduced};
   }
   const restored=await restore();
   const paused=!outside&&windMs<200;

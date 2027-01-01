@@ -59,7 +59,7 @@ Append `--depleted` after the frame step (for example, `full 20 --depleted`) to 
 Append `--sprint` to match the forward run request across devices. For example, compare `skipBlock 50 --seed 404 --contacts --follow-target --rolls` with and without this flag. By default keyboard uses W and the full touch drag requests sprint. The flag adds Shift inside each keyboard W press and leaves touch unchanged. Both rows include `"sprint":true`. The probe checks trusted Shift events separately from the logical forward controls. The game still decides whether stamina and movement allow running. Retry and Fight Again are excluded.
 
 - `held` holds Strike from the opening. `tap` presses and releases it every 200 ms.
-- `full` responds to the center Sweep and Slam warnings after 400 ms by default. It holds Block until the warning changes or taps Dodge for a neutral backstep. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
+- `full` responds to the center Sweep and Slam warnings after 400 ms by default. It holds Block until the warning changes or taps neutral Dodge for a right sidestep in the marked duel. After a dodge it moves forward using the target panel. A fresh Strike follows the center Counter prompt by 120 ms.
 - `noBlock` and `noDodge` skip the named action. They also try a strike 820 ms after the latest attack warning, unless guarding or superseded by another warning. `noCounter` uses both defenses and never attacks.
 - `skipBlock` and `skipDodge` isolate the missing defense. They use the full controller without the named press, including no forward step after a skipped dodge. A defense deadline still releases forward movement. After a Dodge attempt the usual range-based return remains. Only a visible Counter can schedule Strike. Compare each with `full 50 --seed 404 --contacts --follow-target --rolls` using the same flags. Repeat on seed 101. These opt-in trials leave `all` and `--comparison` unchanged.
 - Run `counterExit 20` separately from `all` to defend both ways and tap Strike on the first sampled frame after each visible Counter prompt disappears. A Counter that moves to the second line under an incoming warning stays visible. A held guard takes priority over the tap.
@@ -430,7 +430,8 @@ the player under the visible Dodge warning. At 220 ms the cue says Stay clear.
 The recording chooses neither timing nor movement from hidden state.
 
 Each keyboard or emulated touch case saves in the two-actor fixture after
-the flanker misses. It rolls once without directional input (`direct`),
+the flanker misses. It rolls backward with S + Space or a downward stick
+and a second finger on Dodge (`direct`),
 loads the checkpoint and repeats the roll against the marked opponent alone
 (`replay`), then loads again and waits (`idle`). The idle control includes
 any restore pause. It must lose 12 HP inside and none outside. The probe
@@ -441,9 +442,31 @@ Read `contact.evaded` for defense credit. `exposedSamples` counts positions
 from press through impact with clear sight, distance below 2.44 and absolute
 aim offset below 0.41 radians for this Slam. Both starts are still in reach
 at impact with 40 ms left at press and beyond reach with 60 ms left.
-Inspect `creditWithoutExposure` for a roll rewarded despite staying outside
-at every sample. The probe reports this discrepancy without requiring it.
+The probe rejects credit without exposure. It checks the loss of travel
+against the pier on longer retreats and records net displacement in `travel`.
 These fixed recordings are separate from full-fight wins, deaths and timeouts.
+
+## Check neutral and lateral Dodge
+
+```sh
+node tools/fgf/visible.cjs BUNDLE directions 20 --seed 270 --compact
+node tools/fgf/visible.cjs BUNDLE directions 20 --seed 270 --compact --reduced
+```
+
+Each run prints 24 recordings using the same saves and idle controls as
+`escape`, with 40 or 180 ms remaining. These checks target the marked
+Chapel build with neutral right sidestep and roll-start exposure rules.
+`direction` is `neutral` for Space or Dodge alone, `a` for left and `d`
+for right. On touch, hold a horizontal stick while a second finger taps
+Dodge. The backward control in `escape` uses `s`.
+
+The probe records the axes passed to the Dodge command and verifies that
+the Dodge finger lifts before the stick finger. It checks the initial dash against the player's yaw, the first 20 ms of
+movement and unobstructed lateral travel. From the safe start, left
+reaches the sector at 40 ms and earns credit. At 180 ms it passes
+through and finishes safe, earning none. A positive `exposedSamples`
+alone cannot establish credit. Check the positions at press and contact.
+Neutral and right both stay outside from the safe start.
 
 ## Restore a sidestep during a committed Slam
 

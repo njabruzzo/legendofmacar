@@ -22,10 +22,10 @@ assert(!values.comparison||(filter==='all'&&values.seed===undefined),
 const seeds=values.comparison?[101,202,303,404]:
   values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
-const priority=filter==='priority',cutoff=filter==='cutoff',escape=filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
+const priority=filter==='priority',cutoff=filter==='cutoff',directions=filter==='directions',escape=directions||filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
 if(sidestep)assert(frameMs===20&&values.seed==='270'&&values.compact&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
-  'Sidestep, cutoff and escape require 20 ms, --seed 270 and --compact, with optional --reduced');
+  'Sidestep, cutoff, escape and directions require 20 ms, --seed 270 and --compact, with optional --reduced');
 if(priority)assert(frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
   'Priority requires 20 ms and --seed, with optional --compact and --reduced');
@@ -989,7 +989,7 @@ async function play(page,fixture,touch,policy,errors){
   return {controls,result};
 }
 
-async function trial(browser,seed,fixture,input,policy,duration,windMs){
+async function trial(browser,seed,fixture,input,policy,duration,windMs,direction){
   const touch=input==='touch',context=await browser.createBrowserContext();
   try{
     const page=await context.newPage(),errors=[];
@@ -1009,7 +1009,7 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs){
     if(touch)await page.tap(begin);else await page.click(begin);
     if(priority||sidestep){
       const report=priority?await page.evaluate(require('./priority.cjs')):
-        await require('./sidestep.cjs')(page,touch,duration,windMs,escape);
+        await require('./sidestep.cjs')(page,touch,duration,windMs,escape?direction:null);
       assert.deepEqual(errors,[]);
       assert.equal(report.reduced,!!values.reduced);
       console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,width,height,...report}));
@@ -1052,9 +1052,10 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs){
       return;
     }
     if(sidestep){
-      for(const windMs of escape?[40,60,180,260,270,280]:cutoff?[200,190,210]:[180]){
+      for(const windMs of directions?[40,180]:escape?[40,60,180,260,270,280]:cutoff?[200,190,210]:[180]){
         for(const duration of [220,200])for(const input of ['keyboard','touch'])
-          await trial(browser,seeds[0],'room',input,filter,duration,windMs);
+          for(const direction of directions?['neutral','a','d']:['s'])
+            await trial(browser,seeds[0],'room',input,filter,duration,windMs,direction);
       }
       return;
     }
