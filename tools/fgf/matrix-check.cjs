@@ -188,6 +188,28 @@ success.combat.splice(2,0,
   {kind:'resolved',source:'other',ms:600,move:'Sweep',result:'hit'});
 assert.deepEqual(defenseReport(success).openings,
   [{first:'Sweep',ms:1500,windowMs:1600,attempts:1,hitMs:1800}]);
+// A room hit before the counter must never stand in for its exact sample.
+const roomCounter={...duel(earned),reduced:false,
+  grips:[pose,{...pose,ms:1780},{...pose,ms:1820}]};
+roomCounter.combat.unshift({kind:'swing',ms:0,aim:'other',counter:false});
+roomCounter.resolutions.unshift({startMs:0,ms:200,aim:'other',result:'hit',damage:4});
+const pooled=gripReport(roomCounter);
+assert.equal(pooled.hit.both,1);
+assert.deepEqual(pooled.markedCounter,{ms:1800,status:'missing'});
+for(const [change,status] of [
+  [{},'both'],[{opacity:.9},'loweredOrFaded'],[{points:[pixel,pixel]},'missingPositions'],
+  [{points:[point,{...point,inView:false}]},'offscreenOrNotOpaque']
+]){
+  const exact=structuredClone(roomCounter);
+  exact.grips.splice(2,0,{...pose,ms:1800,...change});
+  assert.deepEqual(gripReport(exact).markedCounter,{ms:1800,status});
+}
+assert.equal(gripReport(sample).markedCounter,null);
+assert.equal(gripReport({...duel(earned,1600,'guard'),reduced:false,grips:[pose]}).markedCounter,null);
+const badFlag=structuredClone(roomCounter);
+badFlag.combat.find(e=>e.kind==='swing'&&e.aim==='target').counter='false';
+assert.throws(()=>gripReport(badFlag),/counter flag/);
+
 const unused=duel([...earned,...reverse],null,'none');
 assert.deepEqual(defenseReport(unused).openings.map(o=>[o.first,o.attempts]),
   [['Sweep',0],['Slam',0]]);

@@ -33,7 +33,7 @@ function checkControls(row){
 
 // Use the resolution, since clearing a pending strike can also mean cancellation.
 // Grip-center pixels are sampled independently of the weapon head and HUD.
-function gripReport(row){
+function gripReport(row,defense){
   if(!Object.hasOwn(row,'grips'))return null;
   assert(Array.isArray(row.grips)&&row.grips.length&&Array.isArray(row.resolutions)&&
     typeof row.reduced==='boolean','incomplete grip trace');
@@ -83,6 +83,11 @@ function gripReport(row){
     previous=ms;
     report[result][frames.get(ms)??'missing']++;
   }
+  // A painted flanker hit or adjacent frame cannot establish grip visibility
+  // when the marked opponent falls. Only use a verified lethal counter.
+  if(defense===undefined)defense=defenseReport(row);
+  const ms=defense?.openings.find(o=>o.hitMs!==null)?.hitMs;
+  report.markedCounter=ms===undefined?null:{ms,status:frames.get(ms)??'missing'};
   return report;
 }
 
@@ -127,6 +132,7 @@ function defenseReport(row){
       r.ms>=r.startMs&&r.ms<=row.end.ms&&r.ms%row.frameMs===0,'swing mismatch');
     if(r.aim!=='target')continue;
     const hit=r.result==='hit';
+    assert.equal(typeof swing.counter,'boolean','invalid counter flag');
     if(!swing.counter){
       assert(!hit,'marked hit without counter');
       continue;
@@ -245,8 +251,8 @@ function matrix(seeds){
       }
     }
     const commitments=commitmentReport(combat);
-    const grip=gripReport(row);
     const defense=defenseReport(row);
+    const grip=gripReport(row,defense);
     settings??=config;
     missing.delete(key);
     const pairKey=[seed,fixture,policy].join('/');

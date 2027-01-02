@@ -114,7 +114,7 @@ function summarize(row,clocks){
     warnings:row.cues.filter(c=>c.ms<impact.ms&&c.cue==='Attack')
       .map(c=>({ms:c.ms,text:c.text,leadMs:impact.ms-c.ms}))}:null;
   const recovery=recoveryTimes(outcome,hits,defense.openings);
-  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,grip:gripReport(row),firstImpact,...decisions,resets,openings:defense.openings.length,
+  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,grip:gripReport(row,defense),firstImpact,...decisions,resets,openings:defense.openings.length,
     markedHits:hits.filter(h=>h.result==='hit'&&h.taken>0).length,
     moves:commitments.moves};
 }

@@ -436,6 +436,14 @@ report per trial. Keep motion settings consistent. The grip counts cover
 all recorded swing resolutions, including attacks aimed at the flanker.
 They measure painted grip centers, not hand anatomy or weapon collision.
 
+In both alternation and matrix reports, `grip.markedCounter` gives the
+verified lethal counter's impact time (`ms`) and exact-frame grip `status`.
+Use `--stamina --contacts --grips` together. Without a verified lethal
+counter this field is null. A missing sample at impact reports `missing`
+even when nearby frames or a flanker hit show both anchors. A status of
+`both` requires distinct opaque grip centers at impact. Use the separate
+outcome field to distinguish victory from a simultaneous death.
+
 ### Compare against alternating defenses
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html all 50 --comparison` to compare reading the attack name with alternating from Block or Dodge. The flag selects only `full`, `alternateBlock` and `alternateDodge` on four additional seeds (101, 202, 303, 404). It requires the default policy argument or `all` and rejects `--seed`. For a single replay, omit the flag and specify the policy and seed directly, for example `alternateBlock 50 --seed 101`.
