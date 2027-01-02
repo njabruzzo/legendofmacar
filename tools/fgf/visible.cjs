@@ -38,9 +38,9 @@ if(values.progress)assert((filter==='full'||(maskedProgress&&values.meter&&!relo
 if(values.company)assert(filter==='held'&&frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['company','seed','sprint'].includes(k)),
   'Company requires held 20 --seed N with optional --sprint');
-const deadline=filter==='deadline';
-if(deadline)assert(frameMs===20&&values.seed!==undefined&&Object.keys(values).length===1,
-  'Deadline requires 20 ms and only --seed N');
+const deadline=filter==='deadline',disengage=filter==='disengage';
+if(deadline||disengage)assert(frameMs===20&&values.seed!==undefined&&Object.keys(values).length===1,
+  'Deadline or disengage requires 20 ms and only --seed N');
 const priority=filter==='priority',cutoff=filter==='cutoff',directions=filter==='directions',escape=directions||filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
 if(sidestep)assert(frameMs===20&&values.seed==='270'&&values.compact&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
@@ -72,7 +72,7 @@ assert(!pendingCounter||(values.contacts&&values.rolls&&followTarget&&!playback&
   'Pending counter requires --contacts --rolls --follow-target and a single live fight');
 const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
-assert(deadline||priority||sidestep||playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
+assert(deadline||disengage||priority||sidestep||playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||omissions.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
@@ -1151,8 +1151,9 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
     const begin='dialog[open] button';
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
-    if(deadline){
-      const result=await require('./deadline.cjs')(page,touch,duration,windMs);
+    if(deadline||disengage){
+      const probe=disengage?require('./disengage.cjs'):require('./deadline.cjs');
+      const result=await probe(page,touch,duration,windMs);
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...result}));
       return;
@@ -1207,6 +1208,12 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
           for(const direction of directions?['neutral','a','d']:['s'])
             await trial(browser,seeds[0],'room',input,filter,duration,windMs,direction);
       }
+      return;
+    }
+    if(disengage){
+      for(const priorDodge of [false,true])for(const retreat of [false,true])
+        for(const input of ['keyboard','touch'])
+          await trial(browser,seeds[0],'solo',input,filter,priorDodge,retreat);
       return;
     }
     if(deadline){

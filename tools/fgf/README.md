@@ -691,6 +691,24 @@ A defeat can hide even a successful block when chip damage is lethal.
 The probe still checks defense credit and skips the snapshot on that frame.
 A spatial miss can have no notice. These samples do not measure duration.
 
+### Check visible advice when pursuit ends
+
+Run `node tools/fgf/visible.cjs "$BUNDLE" disengage 20 --seed 15807`.
+Expect eight fresh solo contexts covering keyboard and emulated touch,
+with and without prior Slam credit, and continued pursuit versus retreat.
+The probe stages a Sweep 40 ms from contact and uses real Guard input.
+After the earned notice appears, the retreat case moves the enemy 19 m
+from the player to force the distance check on the next 20 ms step.
+This isolates the state change. It does not measure ordinary escape speed.
+
+Compare `defended` and `after`. The probe rejects missing initial advice,
+lost credit in the pursuit control and retained credit after retreat.
+A completed recording is diagnostic. **Any `stale: true` row fails the
+visible advice check.** It means the previous success or counter notice
+remained visible after the simulation restored guard and revoked credit.
+Inspect `after.notice` for replacement text. A hidden notice is recorded
+as an empty string. This probe measures the next frame only.
+
 ### Check the counter deadline
 
 Run `node tools/fgf/visible.cjs "$BUNDLE" deadline 20 --seed 17955`.
