@@ -777,7 +777,15 @@
     ['Runes full.','full'],
     ['Supplies already searched.','searched']
   ]);
-  let parryNotice=null,guardNotice=null,useNotice=null,shieldNotice=false;
+  let parryNotice=null,guardNotice=null,chapelNotice=null,useNotice=null,shieldNotice=false;
+  function settleChapelNotice(){
+    if(!chapelNotice)return;
+    const {game:owner,target,credit,settled,recovered}=chapelNotice;
+    const active=owner===g&&target.hp>0&&target.mode==='chase'&&g.mobs.includes(target);
+    if(active&&(credit==='counterWindow'?target.counterWindow>0:target[credit]===true))return;
+    $('notice').innerHTML=active&&credit==='counterWindow'?recovered:settled;
+    chapelNotice=null;
+  }
   function settleParryNotice(){
     $('notice').innerHTML=parryNotice.settled;
     parryNotice=null;
@@ -786,7 +794,7 @@
     // A second Use with no target should leave the escape reward readable.
     const el=$('notice');
     if(!el.hidden&&el.className==='rescue'&&useReasons.get(t)==='reach')return;
-    parryNotice=null;guardNotice=null;
+    parryNotice=null;guardNotice=null;chapelNotice=null;
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
     useNotice=plain?useReasons.get(t):null;
@@ -827,7 +835,15 @@
       const {target,message}=fx.guardDeflection;
       guardNotice={target,settled:markup(t.replace(message,'Skeleton deflected the blow'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;guardNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    if(fx.chapelAdvice&&t.includes(fx.chapelAdvice.message)){
+      const {target,message}=fx.chapelAdvice;
+      const credit=message==='Sweep defended · Read the blade'?'caughtSweep':
+        message==='Heavy dodged · Read the blade'?'evadedSlam':'counterWindow';
+      chapelNotice={game:g,target,credit,
+        settled:markup(t.replace(message,'Defense sequence reset · Read the blade')),
+        recovered:markup(t.replace(message,'Skeleton recovers'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;guardNotice=null;chapelNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -3170,6 +3186,7 @@
       }
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
+    settleChapelNotice();
     // Retire only this skeleton's instruction when its guard ends. Keep
     // the historical deflection and any simultaneous damage feedback.
     if(guardNotice){

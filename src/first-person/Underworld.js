@@ -3864,6 +3864,8 @@
               m.resetStep=0;
               m.cd=Math.max(m.stagger||0,countdown(.75+this.rng()*.9,elapsed));
               this.chapelContact(m,elapsed);
+              if(this.message==='Sweep defended · Read the blade'||this.message==='Heavy dodged · Read the blade'||
+                  this.message==='Guard open · Counter now')this.fx.chapelAdvice={target:m,message:this.message};
               delete m.chapelRollInArc;
             }
           }
