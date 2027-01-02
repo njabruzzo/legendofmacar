@@ -13,7 +13,7 @@
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight',offerCheckpoint=false;
   const unread=new Set(),failedWrites=new Set();
-  let pausedRead=false,expectedSave,saveConflict=false;
+  let startedEmpty=false,pausedRead=false,expectedSave,saveConflict=false;
   const conflictReason='Autosave paused because another tab changed this save.';
   const conflictWarning=conflictReason+' Reload to use that progress or save a checkpoint to keep this session.';
   function saveStatus(){
@@ -41,6 +41,30 @@
   // Poison can still kill Macar after pursuit ends. Keep the existing
   // retry until the last tick resolves or camp clears the effect.
   function needsRetry(state){return state.combat||state.dead||state.poisonSeconds>0;}
+  function resetSnapshot(){
+    // Read without changing the recovery locks if the player cancels.
+    return [saveId,saveId+'.safe'].map(key=>{
+      try{return localStorage.getItem(key);}catch{return undefined;}
+    });
+  }
+  function finishCheckpointOffer(){
+    if(!offerCheckpoint)return;
+    offerCheckpoint=false;
+    checkEmptySlots();
+  }
+  // A peer may recover a fallback before our first primary write, even
+  // after the opening prompt closes. Do not hide it with a fresh game.
+  function checkEmptySlots(){
+    const slots=resetSnapshot();
+    if(slots.includes(undefined)){
+      pausedRead=true;storageOK=false;
+      notify(readWarning);
+    }else if(slots.some(value=>value!==null)){
+      saveConflict=true;
+      notify(conflictWarning);
+    }
+    return !pausedRead&&!saveConflict;
+  }
   function store(key,obj){
     // A second fight can start before poison clears, with no valid retry.
     if(key===saveId+'.safe'&&(!record(obj)||obj.won||needsRetry(obj)))return false;
@@ -51,7 +75,9 @@
     if(unread.has(key)||automatic&&(preserveSave||pausedRead||offerCheckpoint))return false;
     try{
       // Compare before either write, including pagehide before a storage event arrives.
-      if(automatic&&expectedSave!==undefined&&
+      if(automatic&&startedEmpty&&expectedSave===null){
+        if(saveConflict||!checkEmptySlots())return false;
+      }else if(automatic&&expectedSave!==undefined&&
         (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
         if(!saveConflict){
           saveConflict=true;
@@ -237,6 +263,7 @@
   function resume(onLoad){
     const raw=rawRead(saveId),saved=decode(raw),safeRaw=rawRead(saveId+'.safe'),safe=decode(safeRaw);
     expectedSave=raw;
+    startedEmpty=raw===null&&safeRaw===null;
     let selected=saved,restored=loadState(saved),fromCheckpoint=false,message='';
     if(!restored){
       selected=safe;restored=loadState(safe);
@@ -249,7 +276,7 @@
         restored=loadState(selected);
         fromCheckpoint=true;
         // If the only expedition needs a fresh log, offer it before play begins.
-        offerCheckpoint=raw===null&&safeRaw===null&&record(selected)&&
+        offerCheckpoint=startedEmpty&&record(selected)&&
           !Array.isArray(selected.log)&&valid({...selected,log:[]});
       }
       let reset='';
@@ -2150,12 +2177,6 @@
       }).join('')+simple('pack','View pack');
   }
   function searchRoomId(ix=g.s.ix){return 'room-'+g.s.n+'-'+ix;}
-  function resetSnapshot(){
-    // Read without changing the recovery locks if the player cancels.
-    return [saveId,saveId+'.safe'].map(key=>{
-      try{return localStorage.getItem(key);}catch{return undefined;}
-    });
-  }
   function show(kind,arg){
     if(kind==='close'){close();return;}
     const s=g.s;
@@ -2451,7 +2472,7 @@
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
     const brother=panel==='speech'&&detail?.brother;
-    offerCheckpoint=false;
+    finishCheckpointOffer();
     panel='';modal.close();tickAt=0;clearInput();
     if(brother&&(brother===1||g.allies===1)){
       guideBrother=brother;guideUntil=g.time+12;hud();
@@ -2467,7 +2488,7 @@
   }
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
-    offerCheckpoint=false;
+    finishCheckpointOffer();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     applyCamera(state);
     if(checkpointGame)selectRetry(state,true);
