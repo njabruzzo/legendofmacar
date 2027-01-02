@@ -1,6 +1,6 @@
-Guide recovery · codex/solo-recovery
+Guide recovery · codex/awakening-delay
 
-SavedKinRecovery covers dismissing and recalling each brother after a miss. Independent QA verified 24 recall cases and 30 cast cancellations. Solo travel still pauses clocks until recall. Next check formation and timers when a brother falls during a cast and returns after revival.
+RisingCombat checks a combat save during entrance awakening. The remaining wait prevents attacks and interception until the original handoff. Reload still settles the artwork without replaying dialogue. Independent PlayHarness checks covered 36 combat and 36 peaceful reloads. Next verify the remaining wait on a checkpoint retry after defeat during awakening.
 
 Returning patrols · codex/restore-hall-crossing
 
