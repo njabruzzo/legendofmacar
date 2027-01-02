@@ -8,7 +8,7 @@ const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'slam-dodge-only':{type:'boolean'},'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
     'approach-ms':{type:'string'},'clear-stop-ms':{type:'string'},
-    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},company:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -22,6 +22,9 @@ assert(!values.comparison||(filter==='all'&&values.seed===undefined),
 const seeds=values.comparison?[101,202,303,404]:
   values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
+if(values.company)assert(filter==='held'&&frameMs===20&&values.seed!==undefined&&
+  Object.keys(values).every(k=>['company','seed','sprint'].includes(k)),
+  'Company requires held 20 --seed N with optional --sprint');
 const priority=filter==='priority',cutoff=filter==='cutoff',directions=filter==='directions',escape=directions||filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
 if(sidestep)assert(frameMs===20&&values.seed==='270'&&values.compact&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
@@ -185,13 +188,21 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
     const room=g.floor.foes[target.ix];
     if(room.length!==2||!room.includes(target))throw Error('Unexpected Chapel population');
     g.mobs=room.slice();
+  }
+  // Awaken one brother in this disposable practice context. Let the game
+  // place the guide and manage all subsequent formation and combat updates.
+  if(company){
+    if(fixture!=='room'||g.livingKin().length||g.s.party[1].hp<=0)throw Error('Unexpected party');
+    g.s.party[1].up=true;
+    g.chooseScout(1);
+    if(g.company.length!==1)throw Error('Expected one deployed spirit');
   }
   // Exercise the ordinary cooldown and regeneration after a full spend.
   if(depleted&&(g.p.stamina!==100||!g.spend(100)||g.p.stamina!==0))
@@ -202,8 +213,13 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
   let ms=0,now=performance.now()+3600000,minimum=g.p.stamina,checkpoint=null;
   const who=m=>m===target?'target':'other';
   g.receive=function(m,...args){
-    const hp=g.s.party[0].hp,result=receive.call(this,m,...args);
-    combat.push({ms,kind:'incoming',source:who(m),result,taken:hp-g.s.party[0].hp});
+    const before=company?g.s.party.map(p=>p.hp):null;
+    const deployed=company&&g.s.scout===1&&g.s.party[1].up&&before[1]>0&&
+      !g.revivals.some(a=>a.origin===1)&&g.company.some(a=>a.ally===1||a.art==='pordoom');
+    const move=m.attack,hp=g.s.party[0].hp,result=receive.call(this,m,...args);
+    const event={ms,kind:'incoming',source:who(m),result,taken:hp-g.s.party[0].hp};
+    if(company)Object.assign(event,{before,after:g.s.party.map(p=>p.hp),deployed,move,ranged:!!args[0]});
+    combat.push(event);
     return result;
   };
   for(const type of ['keydown','keyup','pointerdown','pointerup','pointercancel']){
@@ -644,6 +660,7 @@ function observe({windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs
   };
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(company)row.company=1;
     if(reportStamina)row.stamina=stamina;
     if(windPath)row.windPath=path;
     if(windPath&&openings)row.counterPath=counterPath;
@@ -840,7 +857,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{company:!!values.company,windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],dodgeDecisions=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -1078,7 +1095,7 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
     const selected=values.comparison?['full',...alternates]:
       filter==='all'?policies:[retry?'held':filter];
     for(const policy of selected)
-      for(const seed of seeds)for(const fixture of retry?['solo']:['solo','room'])for(const input of ['keyboard','touch'])
+      for(const seed of seeds)for(const fixture of values.company?['room']:retry?['solo']:['solo','room'])for(const input of ['keyboard','touch'])
         await trial(browser,seed,fixture,input,policy);
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

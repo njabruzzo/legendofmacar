@@ -482,6 +482,36 @@ Run `node tools/fgf/visible.cjs /tmp/chapel.html committedDodge 50 --seed 404` a
 
 Both pairs use the same generic meter cue and default 400 ms response delay. A brief warning can disappear before the response. The committed policies then keep the same defense for the next cue. They switch only on a Block or Dodge down event, even if stamina prevents the action. Releases, movement, strikes and secondary Counter updates never advance the sequence. Compare the ordered defense presses in `controls` separately from accepted actions in `combat`.
 
+## Check who takes a Chapel hit
+
+Run this separate diagnostic on a build with the marked melee sharing fix.
+It stages an awakened first companion in the original two-enemy room and
+calls the game's scout selection. Standard practice starts with no kin.
+The trial holds attack and lets the game manage positioning, spirit attacks
+and random draws. It does not test recruitment or change a campaign save.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 101 3130 17951 17955
+do
+  node tools/fgf/visible.cjs "$BUNDLE" held 20 --seed "$seed" --company --sprint >> "$log"
+done
+node tools/fgf/company.cjs < "$log"
+node tools/fgf/company-check.cjs
+```
+
+The input log needs both keyboard and emulated touch per seed. Keep
+`--sprint` consistent across runs. Every incoming melee event includes
+the party HP arrays immediately before and after resolution. The report
+counts hits with a deployed spirit. Every trial must include at least one
+marked hit while the spirit is deployed. Each input mode must include marked
+Sweep and Slam damage to Macar alone (8 and 12 HP, capped by remaining
+health) and at least one ordinary hit that damages the companion.
+A missing positive control means the batch lacks coverage. Changing who
+can share damage can also shift later random draws. Compare recipients
+at contact, not just the final outcome.
+
 ## Check matched strategies
 
 Use the default viewport and approach for this comparison. Supply the expected seeds explicitly so a missing batch fails validation. Each seed contributes 32 trials across solo and room, keyboard and emulated touch, and eight policies.
