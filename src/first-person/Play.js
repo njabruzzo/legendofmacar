@@ -782,7 +782,11 @@
     if(!chapelNotice)return;
     const {game:owner,target,credit,settled,recovered}=chapelNotice;
     const active=owner===g&&target.hp>0&&target.mode==='chase'&&g.mobs.includes(target);
-    if(active&&(credit==='counterWindow'?target.counterWindow>0:target[credit]===true))return;
+    // Retire the prompt at the last possible fresh strike, not when the pose closes.
+    // The maul must make contact strictly before the counter window expires.
+    const available=credit==='counterWindow'?
+      target.counterWindow-MacarMaul.timing.contact>1e-9:target[credit]===true;
+    if(active&&available)return;
     $('notice').innerHTML=active&&credit==='counterWindow'?recovered:settled;
     chapelNotice=null;
   }

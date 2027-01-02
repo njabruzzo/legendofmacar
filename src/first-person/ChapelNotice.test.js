@@ -7,11 +7,11 @@ const end=source.indexOf('  function countdown(',start);
 assert.ok(start>=0&&end>start);
 const el={hidden:true,innerHTML:'',className:''};
 let timer;
-const api=new Function('$','useReasons','opening','attr','svg','coarse','kin','clearTimeout','setTimeout',
+const api=new Function('$','useReasons','opening','attr','svg','coarse','kin','clearTimeout','setTimeout','MacarMaul',
   'let g,noticeTimer,showingSettingsWarning;'+source.slice(start,end)+
   ';return {notify,settleChapelNotice:typeof settleChapelNotice==="function"?settleChapelNotice:()=>{},setGame:value=>g=value};')(
   ()=>el,new Map(),'opening',String,()=>'',false,[{},{},{},{power:'ward'}],
-  ()=>{timer=undefined;},fn=>{timer=fn;return 1;});
+  ()=>{timer=undefined;},fn=>{timer=fn;return 1;},require('./Maul'));
 let checks=0;
 for(const [message,credit] of [['Sweep defended · Read the blade','caughtSweep'],
   ['Heavy dodged · Read the blade','evadedSlam'],['Guard open · Counter now','counterWindow']])
@@ -38,6 +38,20 @@ for(const combined of [false,true]){
   else if(failure==='timeout'){assert.equal(el.innerHTML,initial);assert.equal(el.hidden,true);}
   else assert.equal(el.innerHTML,'<span>'+(failure==='credit'&&credit==='counterWindow'?'Skeleton recovers':'Defense sequence reset · Read the blade')+suffix+'</span>');
   checks+=failure==='timeout'?3:2;
+}
+// The visible prompt must stop at the same fresh-strike deadline as combat,
+// even while the skeleton is still recovering. Keep simultaneous damage.
+const {timing}=require('./Maul');
+for(const remaining of [0,.1,timing.contact-1e-6,timing.contact,timing.contact+1e-10,timing.contact+1e-6,.4,1.6])
+for(const combined of [false,true]){
+  const target={hp:10,mode:'chase',counterWindow:.4};
+  api.setGame({mobs:[target],s:{combat:true}});
+  const message='Guard open · Counter now',suffix=combined?' · −2 HP':'';
+  api.notify(message+suffix,{chapelAdvice:{target,message}});
+  target.counterWindow=remaining;
+  api.settleChapelNotice();
+  assert.equal(el.innerHTML,'<span>'+(remaining-timing.contact>1e-9?message:'Skeleton recovers')+suffix+'</span>');
+  checks++;
 }
 assert.ok(source.includes('    settleChapelNotice();\n    // Retire only'));
 const world=fs.readFileSync(require.resolve('./Underworld'),'utf8');
