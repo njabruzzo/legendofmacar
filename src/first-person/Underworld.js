@@ -3620,7 +3620,9 @@
       const bless=s.n===4&&beforeExpiry(contact,m.blessed)?root.L4.SHAMAN.bless.bonus:0;
       const roll=this.roll(20),atk=2+Math.floor(s.n*.7)+(m.boss?2:0)+bless;
       let i=0;
-      if(!guarding&&this.rng()<.38){
+      // The marked duel commits its melee contact to Macar. Companion damage
+      // sharing remains available to ordinary enemies, not a failed duel defense.
+      if(!guarding&&!(m.chapelDuel&&!ranged)&&this.rng()<.38){
         // Only deployed spirits can share incoming damage. A peaceful guide
         // can become a combatant before the next formation update.
         const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this.revivals,j)&&
