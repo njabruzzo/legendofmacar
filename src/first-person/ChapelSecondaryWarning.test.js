@@ -91,6 +91,33 @@ assert.equal(g.incoming(marked).progress,near.progress);
 const hintStart=world.indexOf('    defenseHint('),hintEnd=world.indexOf('    guardsAgainst(',hintStart);
 const hint=new Function('return ({'+world.slice(hintStart,hintEnd).trim()+'}).defenseHint;')();
 assert.equal(hint.call({},near),'Stay clear');
+
+ // A roll does not protect from a connected marked Sweep. The advice must
+ // reflect the contact rules, without changing ordinary enemy hints.
+const actualHint=new Function('beforeExpiry','guardDelay',
+  'return ({'+world.slice(hintStart,hintEnd).trim()+'}).defenseHint;')(
+    (a,b)=>a<b,t=>Math.max(t.swing||0,t.stun||0,t.evade||0));
+for(const chapelDuel of [false,true])
+for(const attack of ['Sweep','Slam'])
+for(const guardable of [false,true])
+for(const seconds of [.1,.3])
+for(const delay of [0,.2])
+for(const stamina of [5,50])
+for(const canDodge of [false,true])
+for(const guarding of [false,true])
+for(const parry of [0,.4]){
+  const ctx={timers:{swing:delay,parry},p:{stamina},canDodge,guarding,guardCost:()=>10};
+  const warning={source:{chapelDuel},attack,spell:false,guardable,seconds,sector:0};
+  const blocked=!guardable||seconds<delay;
+  const markedSweep=chapelDuel&&attack==='Sweep';
+  const expected=blocked?(markedSweep||!canDodge?'Step clear':'Dodge'):
+    guarding&&seconds<parry?'Parry':
+    stamina<10?(markedSweep||!canDodge?'Step clear':'Dodge'):
+    attack==='Slam'&&canDodge?(guarding?'Block or dodge':'Parry or dodge'):'Block';
+  assert.equal(actualHint.call(ctx,warning),expected,JSON.stringify({warning,ctx}));
+}
+console.log('Marked sweep advice respects real protection and guard availability');
+
 assert.match(warningMarkup(near,'Stay clear',true),/Sweep · Stay clear/);
 other.wind=0;
 assert.equal(g.incoming().source,marked,'Near miss shown alone');

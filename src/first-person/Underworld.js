@@ -3557,12 +3557,15 @@
       if(outsideSwing)return 'Stay clear';
       // A neutral backstep stays in the path of a head-on Eye ray.
       const frontalRay=spell&&sector===0&&source&&source===this.tyrant;
+      // A marked sweep can hit through evade immunity. If a block is not
+      // viable, recommend leaving the actual contact sector, not a roll.
+      const markedSweep=source?.chapelDuel&&attack==='Sweep'&&!spell;
       if(!guardable||beforeExpiry(seconds,guardDelay(this.timers))){
-        if(!this.canDodge)return 'Step clear';
+        if(markedSweep||!this.canDodge)return 'Step clear';
         return frontalRay?'Dodge sideways':'Dodge';
       }
       if(this.guarding&&beforeExpiry(seconds,this.timers.parry))return 'Parry';
-      if(this.p.stamina<this.guardCost(attack))return this.canDodge?'Dodge':'Step clear';
+      if(this.p.stamina<this.guardCost(attack))return !markedSweep&&this.canDodge?'Dodge':'Step clear';
       if(frontalRay&&this.canDodge)return 'Block or dodge sideways';
       if((spell||this.guarding&&attack==='Slam')&&this.canDodge)return 'Block or dodge';
       return attack==='Slam'&&this.canDodge?'Parry or dodge':'Block';
