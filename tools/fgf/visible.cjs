@@ -8,7 +8,7 @@ const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'slam-dodge-only':{type:'boolean'},'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
     'approach-ms':{type:'string'},'clear-stop-ms':{type:'string'},
-    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},'reload-credit':{type:'boolean'},progress:{type:'boolean'},company:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},'reload-credit':{type:'boolean'},progress:{type:'boolean'},company:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},sources:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -25,6 +25,12 @@ const frameMs=Number(frame);
 const reloadCredit=!!values['reload-credit'];
 assert(!reloadCredit||values.progress,'--reload-credit requires --progress');
 const maskedProgress=['alternateBlock','alternateDodge'].includes(filter);
+if(values.sources){
+  const required=['sources','seed','sprint','meter','follow-target','contacts','rolls','stamina'];
+  assert((filter==='aligned'||maskedProgress)&&frameMs===20&&
+    required.every(k=>Object.hasOwn(values,k))&&Object.keys(values).every(k=>required.includes(k)||k==='grips'),
+    'Sources requires aligned or meter alternation at 20 ms with '+required.map(k=>'--'+k).join(' '));
+}
 if(values.progress)assert((filter==='full'||(maskedProgress&&values.meter&&!reloadCredit))&&
   frameMs===20&&values.seed!==undefined&&values.stamina&&
   Object.keys(values).every(k=>['progress','reload-credit','meter','seed','sprint','stamina','contacts','rolls','compact','follow-target'].includes(k)),
@@ -198,7 +204,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,sources,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -560,8 +566,9 @@ function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,sto
       cues.push({ms,cue,text,serial:++serial,...(opening?{opening}:{}),
         ...(reportMeter?{attackSerial,meter,previousMeter:progress}:{})});
     }
+    if(sources||warnings)
+      recordWarning(text,aligned||maskAttack?text.match(/\b(Sweep|Slam)\b/)?.[1]:attack);
     if(warnings){
-      recordWarning(text,alignedWarnings||maskAttack?text.match(/\b(Sweep|Slam)\b/)?.[1]:attack);
       const hint=visible('#hint');
       if(hintTrace.at(-1)?.text!==hint)hintTrace.push({ms,text:hint});
     }
@@ -578,7 +585,7 @@ function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,sto
     const clear=stopOnClear&&!!attack&&text.endsWith(' · Stay clear');
     const slamDodge=slamDodgeOnly&&cue==='Slam'&&text.endsWith(' · Slam · Dodge');
     // Preserve the decision boundary even if a press changes the HUD at this same ms.
-    const warningIndex=warnings?warningTrace.length-1:undefined;
+    const warningIndex=sources||warnings?warningTrace.length-1:undefined;
     return {ms,clear,warningIndex,slamDodge,noticedAt,explicitDodge,cue,serial,attackSerial,counterShown,shownMove,close:!!range&&Number(range[1])<=1.9};
   }
   function state(){
@@ -734,6 +741,7 @@ function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,sto
     if(reportStamina)row.stamina=stamina;
     if(windPath)row.windPath=path;
     if(windPath&&openings)row.counterPath=counterPath;
+    if(sources)row.warnings=warningTrace;
     if(warnings)Object.assign(row,{warnings:warningTrace,hints:hintTrace});
     if(alignedWarnings)row.secondaryResponse=useNotice;
     if(readSecondary)row.secondaryTrace=secondaryTrace;
@@ -927,8 +935,8 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{reloadCredit,reportProgress:!!values.progress,company:!!values.company,windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
-  const controls=[],dodgeDecisions=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
+  await page.evaluate(observe,{reloadCredit,reportProgress:!!values.progress,company:!!values.company,windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,sources:!!values.sources,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  const controls=[],decisions=[],dodgeDecisions=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
     assert.equal(held,on?null:cmd);
@@ -961,7 +969,7 @@ async function play(page,fixture,touch,policy,errors){
     await control(cmd,false);
   }
   const defensive=!['held','tap'].includes(policy);
-  let counterVisible=false,queued=false,lastAttack=0;
+  let onsetIndex,counterVisible=false,queued=false,lastAttack=0;
   let block,slamAttempted=false;
   let respond=Infinity,strike=Infinity,walk=Infinity,stop=Infinity,last=0;
   if(policy==='held')await control('attack',true);
@@ -985,6 +993,7 @@ async function play(page,fixture,touch,policy,errors){
       // A secondary Counter label can change while the same windup continues.
       if(s.attackSerial!==lastAttack){
         lastAttack=s.attackSerial;
+        if(values.sources)onsetIndex=s.warningIndex;
         slamAttempted=false;
         if(held==='guard')await control('guard',false);
         respond=Infinity;
@@ -1022,6 +1031,8 @@ async function play(page,fixture,touch,policy,errors){
     if(s.ms>=respond){
       respond=Infinity;
       if(held==='forward')await control('forward',false);
+      if(values.sources)decisions.push({ms:s.ms,serial:s.serial,cmd:block?'guard':'dodge',
+        onsetIndex,pressIndex:s.warningIndex});
       if(block&&policy!=='noBlock'&&policy!=='skipBlock')await control('guard',true);
       if(!block&&policy!=='noDodge'&&policy!=='skipDodge'){
         if(slamDodgeOnly&&s.cue==='Slam')slamAttempted=true;
@@ -1106,6 +1117,7 @@ async function play(page,fixture,touch,policy,errors){
   if(dodgeHint)result.dodgeHint=true;
   if(slamHandoff)result.slamHandoff=true;
   if(slamDodgeOnly)result.slamDodgeOnly=true;
+  if(values.sources)result.decisions=decisions;
   if(values.warnings)result.dodgeDecisions=dodgeDecisions;
   if(tape)Object.assign(result,{sourceSeed:tape.sourceSeed,events});
   return {controls,result};

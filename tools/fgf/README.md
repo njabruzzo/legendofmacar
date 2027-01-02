@@ -380,6 +380,49 @@ cannot start the response clock. The observer logs simulation source
 for diagnosis only. Identical labels and continuous meters cannot prove
 actor identity or whether a human recognized the animation.
 
+### Identify the primary warning at a defense
+
+Record each 20 ms run twice with the default 400 ms response delay. The
+second run saves primary warning changes and the observation indices for
+each Guard or Dodge press. Only the offline report reads the inferred
+attacker. A mismatch in any shared field fails the comparison. To include
+grip samples, add `--grips` to both runs.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 17955 17951
+do
+  for policy in aligned alternateBlock alternateDodge
+  do
+    for extra in '' --sources
+    do
+      node tools/fgf/visible.cjs "$BUNDLE" "$policy" 20 --seed "$seed" \
+        --sprint --meter --follow-target --contacts --rolls --stamina $extra >> "$log"
+    done
+  done
+done
+node tools/fgf/sources.cjs 17955 17951 < "$log"
+node tools/fgf/sources-check.cjs
+```
+
+`responses` pairs the primary warning at meter onset with the last
+observation before each press, including rejected dodges. An opening can
+change the cue serial during one attack. A press can also hide the warning
+in the same frame. An attacker change between the two samples does not
+restart the response clock.
+
+`firstWind.duration` splits the first resolved marked windup into
+milliseconds of primary warning exposure. `target` requires the marked
+move, `other` identifies the flanker, `unknown` covers uncertain or stale
+matches and `blank` means no named attack. Attribution infers the source
+from the simulation's incoming attacker, move and displayed sector.
+Identical labels can remain ambiguous. `leadMs` measures time from the
+first positive interval of marked exposure until resolution, even if the
+warning disappears again. It is null without such exposure. The contact
+frame is excluded. These measurements establish neither human recognition
+nor which blow a defense stopped.
+
 ### Audit decisions at matched meter onsets
 
 Use a standalone with the marked Chapel duel. Run from the repository root
