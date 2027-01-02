@@ -932,6 +932,11 @@
           if(m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.hp>0){
             m.counterWindow=restoredSeconds(m,'counterWindow',1.6);
             m.skeletonGuard=!m.counterWindow;
+            // A counter consumes both defenses. Never infer credit from truthy
+            // malformed save values or an impossible pair of unspent defenses.
+            m.caughtSweep=m.caughtSweep===true;
+            m.evadedSlam=m.evadedSlam===true;
+            if(m.counterWindow||m.caughtSweep&&m.evadedSlam)m.caughtSweep=m.evadedSlam=false;
           }else delete m.chapelDuel;
           // Only an active saved roll can retain this commitment's evidence.
           if(!m.chapelDuel||m.attack!=='Slam'||!m.wind||!this.timers.evade||m.chapelRollInArc!==true)
@@ -3539,7 +3544,13 @@
       if(m.attack==='Slam'&&m.outcome==='dodge')m.evadedSlam=true;
       if(m.attack==='Slam'?m.outcome!=='dodge':!['block','parry'].includes(m.outcome)){m.evadedSlam=m.caughtSweep=false;}
       m.skeletonGuard=true;
-      if(!m.caughtSweep||!m.evadedSlam)return;
+      if(!m.caughtSweep||!m.evadedSlam){
+        // A single successful defense is not an opening. Report the earned
+        // defense without predicting the next committed attack.
+        if(m.caughtSweep)this.message='Sweep defended · Read the blade';
+        else if(m.evadedSlam)this.message='Heavy dodged · Read the blade';
+        return;
+      }
       // Leave time to step back into reach after a full backward dodge.
       m.counterWindow=countdown(1.6,elapsed);
       m.skeletonGuard=false;
