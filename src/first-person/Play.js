@@ -130,11 +130,12 @@
       return new Expedition(book,saved);
     }catch(e){return null;}
   }
-  function rememberSafe(state,kind='beforeFight'){
-    lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
+  function rememberSafe(run,kind='beforeFight'){
+    // Retry needs the same validated poses and action clocks as a direct load.
+    lastSafe=JSON.stringify(cleanState(run.saveSnapshot()));retryKind=kind;
   }
   function selectRetry(state,fromCheckpoint=false,safe=null){
-    if(!needsRetry(g.s)){rememberSafe(g.s);return;}
+    if(!needsRetry(g.s)){rememberSafe(g);return;}
     // Camp only advances time. A later day cannot be this fight's past.
     // A missing or damaged day provides no evidence about chronology.
     const day=typeof state.days==='string'&&/^\d+$/.test(state.days.trim())?Number(state.days):state.days;
@@ -144,7 +145,7 @@
       // Preserve the last known day so a second reload cannot mistake the
       // default day one for evidence against this same retry.
       if(!knownDay)g.s.days=candidate.s.days;
-      rememberSafe(candidate.s.combat?candidate.combatSnapshot():candidate.s,kind);
+      rememberSafe(candidate,kind);
     }
     const retry=state?._retry,kind=retry?.kind;
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
@@ -164,7 +165,7 @@
     if(backup&&!fromFuture(backup)&&!needsRetry(backup.s)&&!backup.s.won)acceptRetry(backup,'beforeFight');
     // A living fight or lingering poison can be retried from this exact
     // save, including its remaining danger, without inventing a safe past.
-    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
     if(target&&fromFuture(target))return 'primary';
     if(backup&&fromFuture(backup))return 'safe';
@@ -2453,7 +2454,7 @@
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
     if(!needsRetry(g.s)){
-      rememberSafe(g.s);
+      rememberSafe(g);
       if(saved)store(saveId+'.safe',g.s);
     }
     let notice=state?'':opening;
@@ -2496,7 +2497,7 @@
     if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won){
       if(store(saveId,s)&&fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
     }
-    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
+    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(g);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
       play([s.steps%2?73:63,43],.096,'triangle');
@@ -2995,7 +2996,7 @@
       autosave=now;
       const saved=store(saveId,g.s);
       if(!needsRetry(g.s)&&!g.s.won){
-        rememberSafe(g.s);
+        rememberSafe(g);
         if(saved)store(saveId+'.safe',g.s);
       }
     }
