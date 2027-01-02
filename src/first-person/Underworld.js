@@ -3812,6 +3812,10 @@
           if(m.chapelDuel){
             m.caughtSweep=m.evadedSlam=false;m.counterWindow=0;m.skeletonGuard=true;
             delete m.chapelRollInArc;
+            // A disengaged duel no longer owns earned defense or counter advice.
+            // Do not replace a newer unrelated warning.
+            if(this.message==='Sweep defended · Read the blade'||this.message==='Heavy dodged · Read the blade'||
+                this.message==='Guard open · Counter now')this.message='Defense sequence reset · Read the blade';
           }
           return;
         }

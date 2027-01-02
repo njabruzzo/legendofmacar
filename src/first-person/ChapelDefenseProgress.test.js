@@ -112,4 +112,28 @@ for(const [caughtSweep,evadedSlam] of [[false,false],[true,false],[false,true],[
   assert.equal(m.wind,wind);
   checks+=5;
 }
+// Leaving pursuit revokes credit and the corresponding advice, even when
+// a counter is still open. Unrelated warnings and ordinary foes are unchanged.
+const retreatStart=source.indexOf("          m.mode='return';m.crossedHall=false;m.wind=0;delete m.skeletonGuard;");
+const retreatEnd=source.indexOf('          return;',retreatStart);
+assert.ok(retreatStart>=0&&retreatEnd>retreatStart);
+const disengage=new Function('m',source.slice(retreatStart,retreatEnd));
+for(const marked of [true,false])for(const window of [0,.4])
+for(const caughtSweep of [true,false])for(const evadedSlam of [true,false])
+for(const message of ['Sweep defended · Read the blade','Heavy dodged · Read the blade','Guard open · Counter now','Guard broken','Impact','']){
+  const m={chapelDuel:marked,caughtSweep,evadedSlam,counterWindow:window,chapelRollInArc:true,skeletonGuard:true,wind:.1,mode:'chase',crossedHall:true,nextMove:'Slam'};
+  const g={message};
+  disengage.call(g,m);
+  assert.equal(m.mode,'return');
+  assert.equal(m.wind,0);
+  assert.equal(m.crossedHall,false);
+  assert.equal(m.caughtSweep,marked?false:caughtSweep);
+  assert.equal(m.evadedSlam,marked?false:evadedSlam);
+  assert.equal(m.counterWindow,marked?0:window);
+  assert.equal(m.chapelRollInArc,marked?undefined:true);
+  assert.equal(m.skeletonGuard,marked?true:undefined);
+  assert.equal(m.nextMove,'Slam');
+  assert.equal(g.message,marked&&['Sweep defended · Read the blade','Heavy dodged · Read the blade','Guard open · Counter now'].includes(message)?'Defense sequence reset · Read the blade':message);
+  checks+=10;
+}
 console.log('Chapel defense progress: '+checks+' assertions passed');
