@@ -277,6 +277,28 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const soloRun=restore(null);
+    soloRun.s.scout=4;
+    soloRun.s.party[4].up=true;
+    soloRun.mobs=[];
+    soloRun.spawn(0,['goblin','goblin'],false);
+    for(const [i,m] of soloRun.mobs.entries()){
+      const x=soloRun.p.x+i*1.7,y=soloRun.p.y-1.8;
+      Object.assign(m,{x,y,sx:x,sy:y,hp:100,max:100,cd:5});
+    }
+    soloRun.alert(0);
+    soloRun.s.combat.kin=[0,0,0,0,0];
+    soloRun.tick(.01);
+    const soloCaster=soloRun.company.find(a=>a.ally===4);
+    soloCaster.enemy.hp=0;
+    soloRun.cleanup();
+    for(let i=0;i<100&&soloCaster.wind;i++)soloRun.tick(.01);
+    if(!(soloCaster.recovery>soloRun.s.combat.kin[4]))throw Error('Expected missed spell recovery');
+    soloRun.chooseScout(0);
+    const soloLoad=restore(soloRun.saveSnapshot());
+    if(soloLoad.company.length)throw Error('Solo travel restored a hidden caster');
+    soloLoad.chooseScout(4);
+    if(soloLoad.s.combat.kin[4]!==soloCaster.recovery)throw Error('Solo travel skipped recovery');
     const pillarRun=restore(null);
     pillarRun.s.scout=1;
     pillarRun.s.party[1].up=true;
@@ -525,6 +547,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' guide finishes victory pose after reload');
   console.log('PASS '+vp+' second alert preserves the next strike timing');
   console.log('PASS '+vp+' pillar recovery survives reload');
+  console.log('PASS '+vp+' solo travel preserves missed spell recovery');
   console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');

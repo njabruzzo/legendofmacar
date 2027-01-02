@@ -1,6 +1,6 @@
-Guide recovery · codex/pillar-recovery
+Guide recovery · codex/solo-recovery
 
-PillarRecovery exercises a real hit with the entrance pillar between Pordum and Macar. Independent QA recovered all 66 valid poses and rejected 111 blocked or solid placements. After a target falls, the committed attack now misses before the company reforms. Position, yaw and hit timing matched across 96 windup and 96 recovery reloads. Next test switching to solo travel during a cast.
+SavedKinRecovery covers dismissing and recalling each brother after a miss. Independent QA verified 24 recall cases and 30 cast cancellations. Solo travel still pauses clocks until recall. Next check formation and timers when a brother falls during a cast and returns after revival.
 
 Returning patrols · codex/restore-hall-crossing
 
