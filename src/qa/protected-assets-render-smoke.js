@@ -4765,6 +4765,10 @@ async function checkCheckpointRetry(p,vp){
     before.bag.gp=123;before.xp=4101;
     const future=JSON.parse(JSON.stringify(before));future.bag.gp=999;future.xp=9999;
     const dead=JSON.parse(JSON.stringify(before));dead.party[0].hp=0;dead.dead=true;
+    before.party[1].up=true;
+    before.scout=1;
+    before.kinRecovery=[{ally:1,x:30.68,y:64.9,yaw:0,aim:0,travelled:0,recovery:.35,
+      contact:{x:32,y:64.65,z:.77}}];
     dead._retry={kind:'beforeFight',state:before};
     return {dead,future};
   });
@@ -4847,10 +4851,23 @@ async function checkCheckpointRetry(p,vp){
   console.log('PASS '+vp+' death screen checkpoint read recovered');
   const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
   if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
+  // Capture the retry write before another animation frame can finish the pose.
+  await p.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      const result=write.call(this,key,value);
+      if(key==='legendofmacar.underworld.book1.v2'&&!JSON.parse(value).dead){
+        Storage.prototype.setItem=write;
+        window.retryPose=JSON.parse(value).kinRecovery?.[0];
+      }
+      return result;
+    };
+  });
   await p.click('#modal [data-cmd="retry"]');
   await p.waitForFunction(()=>{
     const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
-    return s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
+    return window.retryPose?.ally===1&&window.retryPose.recovery===.35&&
+      s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
       !document.querySelector('#modal').open;
   },{timeout:10000});
   const key='legendofmacar.underworld.book1.v2.checkpoint';
@@ -4880,6 +4897,7 @@ async function checkCheckpointRetry(p,vp){
     await p.evaluate((k,raw)=>raw===null?localStorage.removeItem(k):localStorage.setItem(k,raw),key,prior);
   }
   console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
+  console.log('PASS '+vp+' retry restores the finishing guide pose');
 }
 // Exercise the entrance jamb in both renderers. Use an isolated expedition
 // so the staged retreat cannot leak into the browser's saved campaign.

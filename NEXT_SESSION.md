@@ -1,6 +1,6 @@
-Guide recovery · codex/awakening-delay
+Guide recovery · codex/retry-guide-pose
 
-RisingCombat checks a combat save during entrance awakening. The remaining wait prevents attacks and interception until the original handoff. Reload still settles the artwork without replaying dialogue. Independent PlayHarness checks covered 36 combat and 36 peaceful reloads. Next verify the remaining wait on a checkpoint retry after defeat during awakening.
+SavedKinRecovery checks Retry with an embedded or legacy before-fight record and a combat checkpoint during awakening. Retry now takes the same validated snapshot as direct load. Independent PlayHarness checks covered 64 reloads, including poison timers. Next check manual checkpoint overwrite during post-victory recovery and the first frame after loading.
 
 Returning patrols · codex/restore-hall-crossing
 
