@@ -4772,6 +4772,35 @@ async function checkCheckpointRetry(p,vp){
     dead._retry={kind:'beforeFight',state:before};
     return {dead,future};
   });
+  const interrupted=await p.evaluateOnNewDocument(({future})=>{
+    const id='legendofmacar.underworld.book1.v2';
+    window.previousSlot=localStorage.getItem(id+'.checkpoint');
+    localStorage.removeItem(id);
+    localStorage.removeItem(id+'.safe');
+    delete future.log;
+    window.offeredSlot=JSON.stringify(future);
+    localStorage.setItem(id+'.checkpoint',window.offeredSlot);
+  },fixture);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.waitForSelector('#modal.load[open]',{timeout:8000});
+    const preserved=await p.evaluate(()=>{
+      const id='legendofmacar.underworld.book1.v2';
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('pagehide'));
+      return localStorage.getItem(id)===null&&localStorage.getItem(id+'.safe')===null&&
+        localStorage.getItem(id+'.checkpoint')===window.offeredSlot;
+    });
+    if(!preserved)throw Error('Interrupted startup hid the only recoverable checkpoint');
+    console.log('PASS '+vp+' interrupted startup preserves the checkpoint prompt');
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(interrupted.identifier);
+    await p.evaluate(()=>{
+      const key='legendofmacar.underworld.book1.v2.checkpoint';
+      if(window.previousSlot===null)localStorage.removeItem(key);
+      else if(window.previousSlot!==undefined)localStorage.setItem(key,window.previousSlot);
+    });
+  }
   const later=await p.evaluateOnNewDocument(({dead,future})=>{
     const id='legendofmacar.underworld.book1.v2';
     future.days=dead.days+1;
