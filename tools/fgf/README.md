@@ -401,6 +401,29 @@ strike results, rolls and stamina events. It excludes events on the
 press frame from the time-based checks because the press can immediately
 cause an evade or hide a warning. Subsequent choices and attacks can diverge.
 
+Use `comparisons[key][mode].winds` to inspect the attacks that both
+controllers faced together. With a differing press, the report includes
+only commitments and resolutions strictly before `pressMs`. Otherwise
+`pressMs` is null and both complete recordings must agree. `endMs` is the
+press time or trial end. An unresolved marked windup counts as a move
+and sets `pending`, even when the resolution occurs on the press frame.
+
+- `firstWindMs` and `moves` describe the marked opponent. `repeats` counts
+  adjacent identical moves. Three Sweeps in a row give two repeats.
+  With zero `transitions`, no second attack was observed. A single move
+  cannot establish alternation.
+- `gapsMs` measures from a marked resolution to the next marked windup,
+  including any movement or recovery.
+- `flankerWinds` counts flanker commitments. Each `overlapMs` entry is the
+  time that the corresponding marked windup overlapped a flanker windup,
+  clipped at the observation boundary and flanker death. Touching endpoints
+  contribute zero. Overlap alone cannot establish which warning was visible
+  or whether the flanker interrupted a defense.
+
+Compare the two policies within each pair. Disagreement can shorten the
+observation window, so repeat counts from these windows do not estimate
+the opponent's overall attack distribution.
+
 ### Compare primary and secondary warning timing
 
 Use the same aligned controller for both recordings. The control logs

@@ -1,7 +1,7 @@
 // node tools/fgf/notice-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {promotions,pair,compareControls}=require('./notice.cjs');
+const {promotions,pair,compareControls,sharedWinds}=require('./notice.cjs');
 function trace(secondaryResponse){
   const text='Ahead · Slam · Dodge',label='Chapel · '+text;
   const ms=secondaryResponse?500:540;
@@ -115,4 +115,28 @@ for(const edit of [
 }
 same.end.hp--;
 assert.throws(()=>compareControls(named,same),/different recordings/);
+const wind=(ms,source='target',move='Sweep')=>({ms,source,move,kind:'wind'});
+const resolve=(...args)=>({...wind(...args),kind:'resolved',result:'miss'});
+const room={fixture:'room',frameMs:20,end:{ms:1800,kills:0,foeHp:12},followTarget:{secondary:[]},combat:[
+  wind(20,'other'),wind(100),resolve(100,'other'),resolve(680),wind(800,'other'),
+  wind(900),resolve(1380,'other'),resolve(1480),wind(1600,'target','Slam')
+]};
+assert.deepEqual(sharedWinds(room,900),{pressMs:900,endMs:900,firstWindMs:100,moves:['Sweep'],
+  gapsMs:[],repeats:0,transitions:0,pending:false,flankerWinds:2,overlapMs:[0]});
+const prefix=sharedWinds(room,1100);
+assert.deepEqual(prefix,{pressMs:1100,endMs:1100,firstWindMs:100,moves:['Sweep','Sweep'],
+  gapsMs:[220],repeats:1,transitions:1,pending:true,flankerWinds:2,overlapMs:[0,200]});
+const later=structuredClone(room);
+later.combat.splice(6,3,resolve(1100),resolve(1100,'other'),wind(1200));
+assert.deepEqual(sharedWinds(later,1100),prefix);
+assert.equal(sharedWinds(later).repeats,2);
+assert.deepEqual(sharedWinds(room).overlapMs,[0,480,0]);
+const interrupted=structuredClone(room);
+interrupted.combat.splice(6,1);
+interrupted.end.kills=1;
+assert.throws(()=>sharedWinds(interrupted),/flanker death history/);
+interrupted.followTarget.secondary=[{ms:1040}];
+assert.deepEqual(sharedWinds(interrupted).overlapMs,[0,140,0]);
+assert.throws(()=>sharedWinds({...room,fixture:'solo'}),/unexpected flanker/);
+assert.throws(()=>sharedWinds({...room,combat:[resolve(400,'other')]}),/unmatched wind/);
 console.log('Secondary notice checks passed');

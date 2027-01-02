@@ -3,6 +3,44 @@
 const assert=require('node:assert/strict');
 const {isDeepStrictEqual:equal}=require('node:util');
 const {summarize}=require('./alternation.cjs');
+const {commitmentReport}=require('./matrix.cjs');
+
+// Describe the shared fight only. A later move can depend on the first
+// differing input. Count a wind already underway, even without a result.
+function sharedWinds(row,pressMs=null){
+  const end=pressMs??row.end.ms;
+  const observed=e=>pressMs===null||e.ms<pressMs;
+  const combat=row.combat.filter(observed);
+  const {firstWindMs,moves,gapsMs,repeats,pending}=commitmentReport(combat);
+  const secondary=row.followTarget.secondary;
+  assert(Array.isArray(secondary)&&secondary.length===row.end.kills-Number(row.end.foeHp===0)&&
+    secondary.every(e=>Number.isInteger(e.ms)&&e.ms>=0&&e.ms<=row.end.ms&&e.ms%row.frameMs===0),
+    'invalid flanker death history');
+  const deaths=secondary.filter(observed);
+  assert(deaths.length<=1&&(!deaths.length||row.fixture==='room'),'invalid flanker death');
+  const death=deaths[0]?.ms??null;
+  const marked=[],flank=[];
+  for(const {kind,source,move,ms} of combat){
+    if(kind!=='wind'&&kind!=='resolved')continue;
+    if(source==='other'){
+      assert(row.fixture==='room'&&(death===null||ms<=death),'unexpected flanker');
+    }
+    const spans=source==='target'?marked:flank;
+    const prev=spans.at(-1);
+    if(kind==='wind'){
+      assert(!prev||prev.resolved,'overlapping winds from one actor');
+      spans.push({move,start:ms,stop:source==='other'?death??end:end,resolved:false});
+    }else{
+      assert(prev&&!prev.resolved&&prev.move===move&&prev.start<ms,'unmatched wind');
+      prev.stop=ms;
+      prev.resolved=true;
+    }
+  }
+  const overlapMs=marked.map(m=>flank.reduce((total,f)=>
+    total+Math.max(0,Math.min(m.stop,f.stop)-Math.max(m.start,f.start)),0));
+  return {pressMs,endMs:end,firstWindMs,moves,gapsMs,repeats,transitions:Math.max(0,moves.length-1),
+    pending,flankerWinds:flank.length,overlapMs};
+}
 
 function key(label){
   const m=label.match(/^(Ahead|Front right|Right|Rear right|Behind|Rear left|Left|Front left) · (Sweep|Slam) · (Block|Dodge|Parry|Step clear)$/);
@@ -154,14 +192,19 @@ function report(rows,seeds){
         comparisons[key]={};
         for(const [i,mode] of ['control','early'].entries()){
           assert.deepEqual(results[key][mode].first,reference[mode].first,'unmatched first response');
-          comparisons[key][mode]=compareControls(baseline[i],pairs.get(key)[i]);
+          const alt=pairs.get(key)[i];
+          const comparison=compareControls(baseline[i],alt);
+          const pressMs=comparison.difference?.ms??null;
+          const winds=sharedWinds(baseline[i],pressMs);
+          assert.deepEqual(sharedWinds(alt,pressMs),winds,'unmatched shared winds');
+          comparisons[key][mode]={...comparison,winds};
         }
       }
     }
   }
   return {sha256,frameMs,results,...(matched?{comparisons}:{})};
 }
-module.exports={promotions,pair,report,compareControls};
+module.exports={promotions,pair,report,compareControls,sharedWinds};
 if(require.main===module){
   const rows=[];
   const lines=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
