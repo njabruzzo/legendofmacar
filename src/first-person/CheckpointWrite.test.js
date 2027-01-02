@@ -100,3 +100,52 @@ test('The only checkpoint is offered at startup when just the chronicle is missi
   assert.equal(h.game.s.days,14);
   assert.equal(data.get(cp),raw);
 });
+
+for(const interruption of ['blur','pagehide','cache','read error','changed slot']){
+  test('Startup recovery survives '+interruption+' without saving a new game',async()=>{
+    const {game}=await boot();
+    const data=new Map([[cp,JSON.stringify({...game.s,days:15,log:null})]]);
+    let blocked=false;
+    const localStorage={
+      getItem:k=>{
+        if(k===cp&&blocked)throw Error('Storage interrupted');
+        return data.get(k)??null;
+      },
+      setItem:(k,v)=>data.set(k,v)
+    };
+    const h=await boot({localStorage});
+    const click=cmd=>h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+    if(interruption==='blur')h.listeners.blur({});
+    if(interruption==='changed slot')data.set(cp,JSON.stringify({...game.s,days:18,log:null}));
+    if(interruption==='read error'||interruption==='changed slot'){
+      blocked=interruption==='read error';
+      click('restore');
+      assert.equal(h.elements.modal.className,'checkpointChanged');
+      blocked=false;
+      click('load');
+    }
+    const raw=data.get(cp);
+    h.listeners.pagehide({persisted:interruption==='cache'});
+    assert(!data.has(primary));
+    assert(!data.has(primary+'.safe'));
+    const again=await boot({localStorage});
+    assert.equal(again.elements.modal.className,'load');
+    assert.match(again.elements.modal.innerHTML,/Start fresh/);
+    again.listeners.click({target:{closest:()=>({dataset:{cmd:'restore'}})},detail:1});
+    again.frame(16);
+    assert.equal(again.game.s.days,JSON.parse(raw).days);
+    assert.equal(data.get(cp),raw);
+    assert.equal(JSON.parse(data.get(primary)).days,again.game.s.days);
+  });
+}
+
+test('Choosing Start fresh enables normal autosaves and keeps the old checkpoint',async()=>{
+  const {game}=await boot();
+  const raw=JSON.stringify({...game.s,days:15,log:null});
+  const data=new Map([[cp,raw]]);
+  const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+  h.listeners.click({target:{closest:()=>({dataset:{cmd:'close'}})},detail:1});
+  h.listeners.pagehide({});
+  assert.equal(JSON.parse(data.get(primary)).days,1);
+  assert.equal(data.get(cp),raw);
+});

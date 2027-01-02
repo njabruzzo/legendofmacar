@@ -46,7 +46,9 @@
     if(key===saveId+'.safe'&&(!record(obj)||obj.won||needsRetry(obj)))return false;
     const automatic=key===saveId||key===saveId+'.safe';
     // When recovery is paused, the safe slot may be the only readable save.
-    if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
+    // Until the opening choice is made, the live expedition is only a preview.
+    // A blur or pagehide must not make it the next launch's primary save.
+    if(unread.has(key)||automatic&&(preserveSave||pausedRead||offerCheckpoint))return false;
     try{
       // Compare before either write, including pagehide before a storage event arrives.
       if(automatic&&expectedSave!==undefined&&
@@ -296,7 +298,7 @@
       message=archived?'A later day cannot be used for Retry. Original save retained.':
         'Later retry data kept. Autosave paused. Save a checkpoint.';
     }
-    if(pausedRead){storageOK=false;return readWarning;}
+    if(pausedRead){offerCheckpoint=false;storageOK=false;return readWarning;}
     return message;
   }
   const savedOptions=read(tools),defaults={sound:true,behindMacar:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -2305,6 +2307,7 @@
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
           (s.won?simple('close','Return to ending','','primary'):
             s.dead?simple('close','Return to retry options','','primary'):
+            offerCheckpoint?simple('load','Check again')+simple('close','Start fresh','','primary'):
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':{
         detail=rawRead(checkpoint);
@@ -2318,15 +2321,16 @@
         }
         const summary=checkpointSummary(preview)+(lostHistory?
           '<p>The chronicle is unreadable. Load with an empty chronicle? The original checkpoint will stay intact.</p>':'');
-        title='Return to your checkpoint?';
+        title=offerCheckpoint?'Recover your checkpoint?':'Return to your checkpoint?';
+        const cancel=offerCheckpoint?'Start fresh':'Cancel';
         if(saved.dead){
           const warning=s.dead&&lastSafe?'Loading will replace your current retry.':'Loading will replace your current expedition.';
           t=summary+'<p>Macar has fallen in this checkpoint. '+warning+' You may have to start over.</p>'+
-            simple('close','Cancel','','primary')+simple('restore','Load fallen checkpoint');
+            simple('close',cancel,'','primary')+simple('restore','Load fallen checkpoint');
           break;
         }
-        t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
-          simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
+        t=summary+checkpointPoison(saved)+(offerCheckpoint?'<p>Start fresh to begin a new expedition and keep this checkpoint for later.</p>':s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
+          simple('restore','Load checkpoint')+simple('close',cancel,'','primary');break;
       }
       case 'dead':{
         detail=rawRead(checkpoint);
@@ -2447,6 +2451,7 @@
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
     const brother=panel==='speech'&&detail?.brother;
+    offerCheckpoint=false;
     panel='';modal.close();tickAt=0;clearInput();
     if(brother&&(brother===1||g.allies===1)){
       guideBrother=brother;guideUntil=g.time+12;hud();
@@ -2462,6 +2467,7 @@
   }
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
+    offerCheckpoint=false;
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     applyCamera(state);
     if(checkpointGame)selectRetry(state,true);

@@ -1,6 +1,6 @@
-Manual checkpoints · codex/chronicle-recovery
+Manual checkpoints · codex/preserve-recovery-prompt
 
-CheckpointWrite covers a missing or malformed chronicle from the menu, death and victory screens. Restore only after confirmation, leaving the slot unchanged. Independent PlayHarness checks recovered 12 checkpoints and protected 36 cancelled, changed or invalid loads. If this is the only remaining save, startup offers the same confirmation. Next check storage read interruptions when returning to this prompt.
+CheckpointWrite covers blur, pagehide, cached pages and retrying storage reads during the startup recovery decision. A blank expedition must never become the primary until the player chooses Start fresh. Independent PlayHarness checks passed 36 cases. Next check saving a manual checkpoint in another tab while the recovery choice is open.
 
 Returning patrols · codex/restore-hall-crossing
 
