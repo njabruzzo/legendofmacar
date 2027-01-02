@@ -565,6 +565,11 @@
     if(m.hp<=0){m.wind=0;m.casting=false;return;}
     if(!m.wind){m.wind=0;return;}
     if(m.attack==null&&m.casting===true)m.attack='Cast';
+    // The Chapel exchange has only two answerable committed moves. A malformed
+    // save must restart its warning rather than resume a third attack.
+    if(m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.attack!=='Sweep'&&m.attack!=='Slam'){
+      m.wind=0;m.casting=false;return;
+    }
     const duration=m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.attack==='Slam'&&m.duration===.58?
       windupSeconds('Sweep'):windupSeconds(m.attack);
     // Only moves with a known warning may resume partway through a strike.

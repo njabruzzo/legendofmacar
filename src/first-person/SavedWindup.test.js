@@ -184,3 +184,37 @@ test('Text windups cannot give a melee-only orc a projectile',()=>{
     assert.equal(g.shots.length,0);
   }
 });
+
+test('Chapel reload rejects unsupported committed moves without losing earned defense',()=>{
+  for(const attack of ['Pounce','Cast',undefined])for(const credit of ['caughtSweep','evadedSlam']){
+    const g=resume({key:'fangedSkeleton',chapelDuel:true,attack,casting:attack!=='Pounce',
+      duration:attack==='Pounce'?.52:.84,wind:.01,cd:.4,nextMove:'Slam',[credit]:true});
+    const [m]=g.mobs;
+    assert.equal(m.wind,0);
+    assert.equal(m.casting,false);
+    assert.equal(m[credit],true);
+    assert.equal(m.nextMove,'Slam');
+    assert.equal(m.skeletonGuard,true);
+    const hp=g.s.party[0].hp,hits=m.hits,shots=g.shots.length;
+    g.enemyStep(m,.02);
+    assert.equal(m.hits,hits);
+    assert.equal(g.s.party[0].hp,hp);
+    assert.equal(g.shots.length,shots);
+  }
+});
+test('Chapel reload preserves genuine committed attacks and ordinary legacy windups',()=>{
+  for(const [attack,duration] of [['Sweep',.58],['Slam',.58],['Slam',.91]]){
+    const [m]=resume({key:'fangedSkeleton',chapelDuel:true,attack,duration,wind:.25,
+      nextMove:'Sweep',caughtSweep:true}).mobs;
+    assert.equal(m.wind,.25);
+    assert.equal(m.duration,duration);
+    assert.equal(m.attack,attack);
+    assert.equal(m.caughtSweep,true);
+    assert.equal(m.nextMove,'Sweep');
+  }
+  for(const [attack,duration] of [['Pounce',.52],['Cast',.84]]){
+    const [m]=resume({key:'fangedSkeleton',attack,duration,wind:.25}).mobs;
+    assert.equal(m.wind,.25);
+    assert.equal(m.casting,attack==='Cast');
+  }
+});
