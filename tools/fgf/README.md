@@ -701,6 +701,17 @@ After the earned notice appears, the retreat case moves the enemy 19 m
 from the player to force the distance check on the next 20 ms step.
 This isolates the state change. It does not measure ordinary escape speed.
 
+For the other defense, run
+`node tools/fgf/visible.cjs "$BUNDLE" disengageDodge 20 --seed 15807`.
+Each of eight fresh contexts starts with a staged 580 ms Slam, with or
+without prior Sweep credit. The probe checks that “Ahead · Slam · Dodge”
+is visible after the first step and throughout a 400 ms simulated wait,
+then taps Space or the touch Dodge button. It requires the game to
+record a dodge, spend 22 stamina and leave HP unchanged. It checks
+the earned advice at 600 ms and uses the same retreat and pursuit
+controls as the Guard probe. The setup supplies the attack and prior
+credit. Only the visible instruction and fixed delay trigger input.
+
 Compare `defended` and `after`. The probe rejects missing initial advice,
 lost credit in the pursuit control and retained credit after retreat.
 A completed recording is diagnostic. **Any `stale: true` row fails the

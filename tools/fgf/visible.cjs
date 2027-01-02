@@ -38,7 +38,7 @@ if(values.progress)assert((filter==='full'||(maskedProgress&&values.meter&&!relo
 if(values.company)assert(filter==='held'&&frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['company','seed','sprint'].includes(k)),
   'Company requires held 20 --seed N with optional --sprint');
-const deadline=filter==='deadline',disengage=filter==='disengage';
+const deadline=filter==='deadline',disengage=['disengage','disengageDodge'].includes(filter);
 if(deadline||disengage)assert(frameMs===20&&values.seed!==undefined&&Object.keys(values).length===1,
   'Deadline or disengage requires 20 ms and only --seed N');
 const priority=filter==='priority',cutoff=filter==='cutoff',directions=filter==='directions',escape=directions||filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
@@ -1153,7 +1153,7 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
     if(touch)await page.tap(begin);else await page.click(begin);
     if(deadline||disengage){
       const probe=disengage?require('./disengage.cjs'):require('./deadline.cjs');
-      const result=await probe(page,touch,duration,windMs);
+      const result=await probe(page,touch,duration,windMs,policy==='disengageDodge');
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...result}));
       return;
@@ -1211,9 +1211,9 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
       return;
     }
     if(disengage){
-      for(const priorDodge of [false,true])for(const retreat of [false,true])
+      for(const priorCredit of [false,true])for(const retreat of [false,true])
         for(const input of ['keyboard','touch'])
-          await trial(browser,seeds[0],'solo',input,filter,priorDodge,retreat);
+          await trial(browser,seeds[0],'solo',input,filter,priorCredit,retreat);
       return;
     }
     if(deadline){
