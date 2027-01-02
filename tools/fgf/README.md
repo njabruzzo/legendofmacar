@@ -425,6 +425,17 @@ after damaging marked hits, excluding block chip and flanker damage.
 A living 30 s timeout stays separate from death, including when only the
 flanker died. Keyboard and emulated touch on one seed are paired observations.
 
+Read each group's `hp` as final player HP. `loss` separates damage from
+marked hits, marked blocks and all other incoming attacks. When the last
+marked hit precedes the winning opening, `recovery` gives the hit, opening
+and counter impact times in milliseconds from trial start. Otherwise it is
+null. A win after a mistake can still require two new successful defenses.
+
+Add `--grips` to every recording for a batch to include the matrix grip
+report per trial. Keep motion settings consistent. The grip counts cover
+all recorded swing resolutions, including attacks aimed at the flanker.
+They measure painted grip centers, not hand anatomy or weapon collision.
+
 ### Compare against alternating defenses
 
 Run `node tools/fgf/visible.cjs /tmp/chapel.html all 50 --comparison` to compare reading the attack name with alternating from Block or Dodge. The flag selects only `full`, `alternateBlock` and `alternateDodge` on four additional seeds (101, 202, 303, 404). It requires the default policy argument or `all` and rejects `--seed`. For a single replay, omit the flag and specify the policy and seed directly, for example `alternateBlock 50 --seed 101`.

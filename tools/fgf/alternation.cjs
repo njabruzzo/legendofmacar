@@ -1,7 +1,7 @@
 // Offline comparison of visible-name decisions and meter-only alternation.
 'use strict';
 const assert=require('node:assert/strict');
-const {checkControls,defenseReport,commitmentReport}=require('./matrix.cjs');
+const {checkControls,defenseReport,commitmentReport,gripReport}=require('./matrix.cjs');
 const policies=['aligned','alternateBlock','alternateDodge'];
 
 function responses(row,clocks=new Map()){
@@ -52,6 +52,14 @@ function responses(row,clocks=new Map()){
     rejectedDodges:attempts.filter(a=>!a.committed).length};
 }
 
+function recoveryTimes(outcome,hits,openings){
+  const lastHit=hits.findLast(h=>h.result==='hit');
+  const winning=openings.find(o=>o.hitMs!==null);
+  // Only attribute recovery when the winning opening follows the last hit.
+  return outcome==='kill'&&winning&&lastHit&&lastHit.ms<winning.ms?
+    {hitMs:lastHit.ms,openMs:winning.ms,counterHitMs:winning.hitMs}:null;
+}
+
 function summarize(row,clocks){
   const {end,outcome,combat,stamina,frameMs}=row;
   assert(Number.isInteger(end.ms)&&end.ms>0&&end.ms<=30000&&end.ms%frameMs===0&&
@@ -78,6 +86,19 @@ function summarize(row,clocks){
   }
   const defense=defenseReport(row);
   const commitments=commitmentReport(combat);
+  const loss={markedHit:0,markedBlock:0,other:0};
+  for(const e of combat.filter(e=>e.kind==='incoming')){
+    assert(Number.isFinite(e.taken)&&e.taken>=0,'invalid incoming damage');
+    if(e.source==='other'){
+      assert(row.fixture==='room','unexpected solo attacker');
+      loss.other+=e.taken;
+    }else{
+      assert.equal(e.source,'target','unknown attacker');
+      if(e.result==='hit')loss.markedHit+=e.taken;
+      else if(e.result==='block')loss.markedBlock+=e.taken;
+      else assert.equal(e.taken,0,'unclassified marked damage');
+    }
+  }
   const hits=combat.filter(e=>e.kind==='incoming'&&e.source==='target');
   for(const h of hits)assert(stamina.contacts.some(c=>c.ms===h.ms&&c.result===h.result),
     'unpaired marked impact');
@@ -92,7 +113,8 @@ function summarize(row,clocks){
   const firstImpact=impact?{ms:impact.ms,move:impact.move,result:impact.result,
     warnings:row.cues.filter(c=>c.ms<impact.ms&&c.cue==='Attack')
       .map(c=>({ms:c.ms,text:c.text,leadMs:impact.ms-c.ms}))}:null;
-  return {outcome,ms:end.ms,firstImpact,...decisions,resets,openings:defense.openings.length,
+  const recovery=recoveryTimes(outcome,hits,defense.openings);
+  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,grip:gripReport(row),firstImpact,...decisions,resets,openings:defense.openings.length,
     markedHits:hits.filter(h=>h.result==='hit'&&h.taken>0).length,
     moves:commitments.moves};
 }
@@ -111,6 +133,7 @@ function compare(rows,seeds){
   assert(Number.isInteger(defenseMs)&&defenseMs>0&&defenseMs<=1000&&defenseMs%frameMs===0,
     'invalid delay');
   if(Object.hasOwn(rows[0],'defenseMs'))fields.push('defenseMs');
+  if(Object.hasOwn(rows[0],'grips'))fields.push('grips','reduced');
   fields.sort();
   for(const row of rows){
     const {seed,fixture,input,policy}=row;
@@ -120,6 +143,7 @@ function compare(rows,seeds){
     assert(row.sha256===sha256&&row.frameMs===frameMs&&row.sprint===true&&
       typeof row.followTarget?.cleared==='boolean'&&Array.isArray(row.rolls),'mixed recording settings');
     assert.equal(row.defenseMs,rows[0].defenseMs,'mixed response delays');
+    assert.equal(row.reduced,rows[0].reduced,'mixed motion settings');
     const trial=group[policy]=summarize(row);
     const bucket=totals[policy][fixture];
     bucket[trial.outcome]++;
@@ -134,7 +158,7 @@ function compare(rows,seeds){
   return {sha256,frameMs,defenseMs,totals,groups:Object.fromEntries(groups)};
 }
 
-module.exports={compare,responses,summarize};
+module.exports={compare,responses,summarize,recoveryTimes};
 if(require.main===module){
   const seeds=process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seed');

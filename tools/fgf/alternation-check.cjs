@@ -1,7 +1,7 @@
 // node tools/fgf/alternation-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {compare,responses}=require('./alternation.cjs');
+const {compare,responses,recoveryTimes}=require('./alternation.cjs');
 
 function recording(fixture,input,policy){
   const dodge=policy==='alternateDodge';
@@ -16,9 +16,25 @@ function recording(fixture,input,policy){
     stamina:{contacts:[],attempts:dodge?[{ms:500,action:'dodge',committed:true}]:[]},
     combat:dodge?[{ms:500,kind:'evade'}]:[]};
 }
+const hits=[{ms:300,result:'hit'},{ms:640,result:'hit'},{ms:980,result:'block'}];
+const openings=[{ms:1600,hitMs:1900}];
+assert.deepEqual(recoveryTimes('kill',hits,openings),{hitMs:640,openMs:1600,counterHitMs:1900});
+assert.equal(recoveryTimes('death',hits,openings),null);
+assert.equal(recoveryTimes('kill',hits,[{ms:600,hitMs:900}]),null);
+
 const rows=['solo','room'].flatMap(f=>['keyboard','touch'].flatMap(i=>
   ['aligned','alternateBlock','alternateDodge'].map(p=>recording(f,i,p))));
 const report=compare(rows,[42]);
+const sampled=structuredClone(rows).map(r=>({...r,reduced:false,grips:[{ms:20,drop:0,opacity:1,
+  points:[1,3].map(screenX=>({screenX,screenY:1,inView:true,alpha:255}))}]}));
+sampled[6].combat.push({kind:'incoming',source:'other',ms:600,result:'hit',taken:7});
+const room=compare(sampled,[42]).groups['42/room/keyboard'].aligned;
+assert.deepEqual(room.loss,{markedHit:0,markedBlock:0,other:7});
+assert.equal(room.grip.both,1);
+assert.equal(room.recovery,null);
+assert.throws(()=>compare([rows[0],...sampled.slice(1)],[42]),/options/);
+sampled[1].reduced=true;
+assert.throws(()=>compare(sampled,[42]),/mixed motion/);
 const slow=structuredClone(rows);
 for(const row of slow){
   row.defenseMs=1000;
