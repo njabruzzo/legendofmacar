@@ -513,6 +513,35 @@ a solo duel. These tests use the practice session's in-memory checkpoint.
 They do not exercise campaign storage, measure notice duration or establish
 that a human could read the message.
 
+### Check feedback after a failed defense
+
+Run `node tools/fgf/visible.cjs "$BUNDLE" alternateBlock 20 --seed 15804 --meter --progress --stamina --contacts --rolls --follow-target --sprint`.
+Repeat on seed 17955 and with `alternateDodge`. These controllers alternate
+from visible meter onsets. They never use the recorded defense credit.
+They can die without earning a defense, so the restore checks run only
+when credit or an opening occurs. Keep these diagnostic rows separate
+from the strict alternation comparison. Reload remains exclusive to full.
+
+Each feedback entry marks a lost partial defense with `lostCredit`.
+A failed defense must not leave a visible success notice. The report
+marks `defeat` only when the game is dead and the defeat dialog is open.
+A defeat can hide even a successful block when chip damage is lethal.
+The probe still checks defense credit and skips the snapshot on that frame.
+A spatial miss can have no notice. These samples do not measure duration.
+
+### Check the counter deadline
+
+Run `node tools/fgf/visible.cjs "$BUNDLE" deadline 20 --seed 17955`.
+Each keyboard and emulated touch trial uses a fresh solo practice context.
+The probe positions the opponent in reach and sets different stagger and
+counter timers. It checks readiness before a fresh press, verifies the
+pending strike through 180 ms and measures damage and deflection at 200 ms.
+With 199 or 200 ms left the strike must be deflected. With 201 ms left
+it must clear the duel. A fresh press against the initial guard and a
+strike held through recovery into a 500 ms opening must both fail.
+In the held case readiness is sampled during recovery. These staged
+cases test input and impact timing, not whether a human can react in 1 ms.
+
 ## Check who takes a Chapel hit
 
 Run this separate diagnostic on a build with the marked melee sharing fix.

@@ -24,12 +24,17 @@ const seeds=values.comparison?[101,202,303,404]:
 const frameMs=Number(frame);
 const reloadCredit=!!values['reload-credit'];
 assert(!reloadCredit||values.progress,'--reload-credit requires --progress');
-if(values.progress)assert(filter==='full'&&frameMs===20&&values.seed!==undefined&&values.stamina&&
-  Object.keys(values).every(k=>['progress','reload-credit','seed','sprint','stamina','contacts','rolls','compact','follow-target'].includes(k)),
-  'Progress requires full 20 --seed N --stamina');
+const maskedProgress=['alternateBlock','alternateDodge'].includes(filter);
+if(values.progress)assert((filter==='full'||(maskedProgress&&values.meter&&!reloadCredit))&&
+  frameMs===20&&values.seed!==undefined&&values.stamina&&
+  Object.keys(values).every(k=>['progress','reload-credit','meter','seed','sprint','stamina','contacts','rolls','compact','follow-target'].includes(k)),
+  'Progress requires full or meter alternation at 20 ms with --seed and --stamina. Reload requires full');
 if(values.company)assert(filter==='held'&&frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['company','seed','sprint'].includes(k)),
   'Company requires held 20 --seed N with optional --sprint');
+const deadline=filter==='deadline';
+if(deadline)assert(frameMs===20&&values.seed!==undefined&&Object.keys(values).length===1,
+  'Deadline requires 20 ms and only --seed N');
 const priority=filter==='priority',cutoff=filter==='cutoff',directions=filter==='directions',escape=directions||filter==='escape',sidestep=escape||cutoff||filter==='sidestep';
 if(sidestep)assert(frameMs===20&&values.seed==='270'&&values.compact&&
   Object.keys(values).every(k=>['seed','compact','reduced'].includes(k)),
@@ -61,7 +66,7 @@ assert(!pendingCounter||(values.contacts&&values.rolls&&followTarget&&!playback&
   'Pending counter requires --contacts --rolls --follow-target and a single live fight');
 const omissions=['skipBlock','skipDodge'];
 const timing=['counterExit','lateCounter'];
-assert(priority||sidestep||playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
+assert(deadline||priority||sidestep||playback||again||retry||filter==='all'||policies.includes(filter)||alternates.includes(filter)||
   committed.includes(filter)||omissions.includes(filter)||filter==='aligned'||timing.includes(filter),'Unknown policy');
 assert([10,20,50].includes(frameMs),'Expected 10, 20 or 50 ms');
 assert(!values.stamina||(!again&&!retry),'Stamina reports require a single fight');
@@ -252,20 +257,29 @@ function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,sto
     // Infer credit from what actually connected, independently of save fields.
     const defended=c.move==='Sweep'?['block','parry'].includes(c.result):
       c.move==='Slam'&&c.result==='dodge';
+    const lostCredit=!defended&&earned!==null;
     const open=defended&&earned!==null&&earned!==c.move;
     earned=defended&&!open?c.move:null;
     if(c.sweep!==(earned==='Sweep')||c.slam!==(earned==='Slam')||c.guard!==!open||
       (open?!(c.window>=1.6-frameMs/1000-1e-9&&c.window<=1.6):c.window!==0))
       throw Error('Unexpected defense credit at '+ms);
     const notice=visible('#notice'),opening=visible('#focus > .warn.opening');
+    // The visible helper suppresses all dialogs. Confirm the actual defeat
+    // screen before classifying a blank notice as a terminal contact.
+    const dialog=document.querySelector('dialog[open]');
+    const defeat=!!g.s.dead&&dialog?.matches('#modal.dead')&&
+      dialog.querySelector('#dialog-title')?.textContent.trim()==='The Stone calls you home';
+    if((dialog||g.s.dead)&&!defeat)throw Error('Unexpected dialog or death state at '+ms);
     const expected=c.window?'Guard open · Counter now':c.sweep?'Sweep defended · Read the blade':
       c.slam?'Heavy dodged · Read the blade':'';
-    if(expected&&!notice.includes(expected))throw Error('Missing feedback at '+ms+': '+notice);
+    if(!defeat&&expected&&!notice.includes(expected))throw Error('Missing feedback at '+ms+': '+notice);
     if(!c.window&&(opening.includes('Guard open · Counter')||notice.includes('Guard open · Counter')))
       throw Error('Premature counter at '+ms);
-    const entry={ms,notice,opening};
+    if(!defended&&['Sweep defended','Heavy dodged'].some(text=>notice.includes(text)))
+      throw Error('Stale defense feedback at '+ms+': '+notice);
+    const entry={ms,notice,opening,lostCredit,defeat:!!defeat};
     feedback.push(entry);
-    if(!c.sweep&&!c.slam&&!c.window)return;
+    if(defeat||(!c.sweep&&!c.slam&&!c.window))return;
     const snapshot=JSON.stringify(g.saveSnapshot());
     const restore=changes=>{
       const state=JSON.parse(snapshot);
@@ -1071,7 +1085,7 @@ async function play(page,fixture,touch,policy,errors){
   if(held)await control(held,false);
   const {events,...result}=await page.evaluate(()=>summary());
   assert(!reloadCredit,'no partial defense to reload');
-  if(values.progress)assert(result.feedback.some(e=>e.invalid),'no earned defense');
+  if(values.progress&&!maskedProgress)assert(result.feedback.some(e=>e.invalid),'no earned defense');
   if(pendingCounter)result.extra=await page.evaluate(()=>pendingCounterTrace());
   assert.deepEqual(errors,[]);
   const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),
@@ -1115,6 +1129,12 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
     const begin='dialog[open] button';
     await page.waitForSelector(begin,{visible:true,timeout:12000});
     if(touch)await page.tap(begin);else await page.click(begin);
+    if(deadline){
+      const result=await require('./deadline.cjs')(page,touch,duration,windMs);
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({seed,fixture,input,policy,frameMs,sha256,...result}));
+      return;
+    }
     if(priority||sidestep){
       const report=priority?await page.evaluate(require('./priority.cjs')):
         await require('./sidestep.cjs')(page,touch,duration,windMs,escape?direction:null);
@@ -1165,6 +1185,11 @@ async function trial(browser,seed,fixture,input,policy,duration,windMs,direction
           for(const direction of directions?['neutral','a','d']:['s'])
             await trial(browser,seeds[0],'room',input,filter,duration,windMs,direction);
       }
+      return;
+    }
+    if(deadline){
+      for(const [windowMs,held] of [[0,false],[199,false],[200,false],[201,false],[500,true]])
+        for(const input of ['keyboard','touch'])await trial(browser,seeds[0],'solo',input,filter,windowMs,held);
       return;
     }
     if(priority){
