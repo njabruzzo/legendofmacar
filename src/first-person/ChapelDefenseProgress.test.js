@@ -49,4 +49,32 @@ for(const first of ['Sweep','Slam'])for(const sweepOutcome of ['block','parry'])
   assert.equal(g.message,'Guard open · Counter now');
   checks+=11;
 }
+// A missed defense must not leave the previous earned-credit message visible.
+for(const first of ['Sweep','Slam'])for(const bad of ['hit','miss','ward','dodge','block','parry']){
+  const second=first==='Sweep'?'Slam':'Sweep';
+  if(second==='Slam'?bad==='dodge':['block','parry'].includes(bad))continue;
+  const m={caughtSweep:false,evadedSlam:false,counterWindow:0,cd:0,attack:first,outcome:first==='Sweep'?'parry':'dodge'};
+  const g={message:''};
+  contact.call(g,m,0);
+  Object.assign(m,{attack:second,outcome:bad});
+  contact.call(g,m,0);
+  assert.equal(g.message,'Defense sequence reset · Read the blade');
+  assert.equal(m.caughtSweep,false);
+  assert.equal(m.evadedSlam,false);
+  assert.equal(m.counterWindow,0);
+  checks+=4;
+}
+// Counter readiness and contact use the same deadline even if a restored
+// foe has mismatched stagger and counter timers. Ordinary foes use stagger.
+const {timing}=require('./Maul');
+const expiry=source.match(/const beforeExpiry=([^;]+);/)[1];
+const riposteSource=source.slice(source.indexOf('    canRiposte('),source.indexOf('    defenseHint('));
+const canRiposte=new Function('maulTiming','beforeExpiry','return ({'+riposteSource+'}).canRiposte')(timing,new Function('return '+expiry)());
+for(const chapelDuel of [true,false])for(const counterWindow of [0,.1,.2,.2000000001,.200001,.4,1.6])
+for(const stagger of [0,.1,.2,.4,1.6])for(const ready of [true,false]){
+  const m={chapelDuel,counterWindow,stagger};
+  const g={canCounter:(target,aim)=>target===m&&aim===ready&&ready};
+  assert.equal(canRiposte.call(g,m,ready),ready&&((chapelDuel?counterWindow:stagger)-timing.contact>1e-9));
+  checks++;
+}
 console.log('Chapel defense progress: '+checks+' assertions passed');

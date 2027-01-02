@@ -3542,7 +3542,13 @@
     chapelContact(m,elapsed){
       if(m.attack==='Sweep'&&(m.outcome==='block'||m.outcome==='parry'))m.caughtSweep=true;
       if(m.attack==='Slam'&&m.outcome==='dodge')m.evadedSlam=true;
-      if(m.attack==='Slam'?m.outcome!=='dodge':!['block','parry'].includes(m.outcome)){m.evadedSlam=m.caughtSweep=false;}
+      if(m.attack==='Slam'?m.outcome!=='dodge':!['block','parry'].includes(m.outcome)){
+        m.evadedSlam=m.caughtSweep=false;
+        // A miss or unguarded hit may leave the previous success message up.
+        // Clear only that stale advice; preserve a newer impact or guard-break message.
+        if(this.message==='Sweep defended · Read the blade'||this.message==='Heavy dodged · Read the blade')
+          this.message='Defense sequence reset · Read the blade';
+      }
       m.skeletonGuard=true;
       if(!m.caughtSweep||!m.evadedSlam){
         // A single successful defense is not an opening. Report the earned
@@ -3560,8 +3566,9 @@
       this.message='Guard open · Counter now';
     }
     canRiposte(m,inAim){
-      if(m.chapelDuel&&!m.counterWindow)return false;
-      return beforeExpiry(maulTiming.contact,m.stagger)&&this.canCounter(m,inAim);
+      // Match meleeStep's actual deadline, including restored timer discrepancies.
+      const remaining=m.chapelDuel?m.counterWindow:m.stagger;
+      return beforeExpiry(maulTiming.contact,remaining)&&this.canCounter(m,inAim);
     }
     defenseHint({attack,spell,guardable,seconds,sector,source,outsideSwing}){
       // A nearby committed Chapel swing is not a current contact threat.
