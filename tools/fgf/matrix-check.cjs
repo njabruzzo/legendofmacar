@@ -168,7 +168,7 @@ const open=c=>({...c,guard:false,sweep:false,slam:false,window:1.6});
 function duel(contacts,start=1600,result='hit'){
   const controls=[];
   const combat=contacts.flatMap(({ms,move,result})=>[
-    ...(['block','parry','hit'].includes(result)?[{kind:'incoming',source:'target',ms,result,taken:result==='block'?2:0}]:[]),
+    ...(['block','parry','hit'].includes(result)?[{kind:'incoming',source:'target',ms,result,taken:result==='block'?2:result==='hit'?8:0}]:[]),
     {kind:'resolved',source:'target',ms,move,result}
   ]);
   const resolutions=[];
@@ -182,6 +182,27 @@ function duel(contacts,start=1600,result='hit'){
   return {frameMs:20,controls,combat,stamina:{contacts},resolutions,end:{ms:30000,foeHp:hit?0:12}};
 }
 const earned=[sweep,open(slam)];
+const orphan=duel(earned);
+orphan.combat.splice(2,0,{kind:'incoming',source:'target',ms:1000,result:'hit',taken:8});
+assert.throws(()=>defenseReport(orphan),/unpaired marked impact/);
+const hit={...sweep,ms:1000,result:'hit',sweep:false};
+const second={...hit,move:'Slam',ms:2000};
+const rebuilt=[sweep,hit,slam,second,{...sweep,ms:2500},open({...slam,ms:3000})];
+const failed=duel(rebuilt,3200,'miss');
+failed.combat.splice(7,0,{kind:'incoming',source:'other',ms:2400,result:'hit',taken:4});
+const interrupted={ms:1000,move:'Sweep',taken:8,lostCredit:'Sweep',nextHitMs:2000,
+  firstOpenDelayMs:null,openings:0,counterHitMs:null};
+const reopened={ms:2000,move:'Slam',taken:8,lostCredit:'Slam',nextHitMs:null,
+  firstOpenDelayMs:1000,openings:1,counterHitMs:null};
+assert.deepEqual(defenseReport(failed).afterHits,[interrupted,reopened]);
+assert.deepEqual(defenseReport(duel(rebuilt,3200)).afterHits,
+  [interrupted,{...reopened,counterHitMs:3400}]);
+assert.deepEqual(defenseReport(duel(earned)).afterHits,[]);
+const zero=duel(rebuilt,3200);
+zero.combat.find(e=>e.kind==='incoming'&&e.result==='hit').taken=0;
+assert.throws(()=>defenseReport(zero),/missing hit damage/);
+for(const patch of [{guard:false},{sweep:true},{slam:true},{window:.1}])
+  assert.throws(()=>defenseReport(duel([sweep,{...hit,...patch}],null,'none')),/guard|unearned/);
 const reverse=[{...slam,ms:4000},open({...sweep,ms:5000})];
 const success=duel([sweep,{...sweep,ms:1000,result:'parry'},open(slam)]);
 success.combat.splice(2,0,

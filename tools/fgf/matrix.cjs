@@ -100,6 +100,7 @@ function defenseReport(row){
   assert(Array.isArray(contacts)&&contacts.length===marked.length,'missing marked contacts');
   const openings=[];
   const received=row.combat.filter(e=>e.kind==='incoming'&&e.source==='target');
+  const setbacks=[];
   let first=null;
   for(const [i,c] of contacts.entries()){
     const {ms,move,result}=marked[i];
@@ -110,6 +111,10 @@ function defenseReport(row){
     assert(incoming.length<=1&&incoming.every(e=>e.result===result&&
       Number.isFinite(e.taken)&&e.taken>=0),'inconsistent incoming result');
     if(['hit','block','parry'].includes(result))assert.equal(incoming.length,1,'missing incoming result');
+    if(result==='hit'){
+      assert(incoming[0].taken>0,'missing hit damage');
+      setbacks.push({ms,move,taken:incoming[0].taken,lostCredit:first});
+    }
     const defended=move==='Sweep'?['parry','block'].includes(result):result==='dodge';
     if(!defended)first=null;
     else if(!first)first=move;
@@ -122,6 +127,7 @@ function defenseReport(row){
     assert(c.guard===!open&&c.sweep===(first==='Sweep')&&c.slam===(first==='Slam'),
       'unexpected guard or defense credit');
   }
+  for(const hit of received)assert(marked.some(e=>e.ms===hit.ms),'unpaired marked impact');
   const swings=row.combat.filter(e=>e.kind==='swing');
   const damage=row.combat.filter(e=>e.kind==='damage'&&e.source==='target');
   assert.equal(row.resolutions.length,swings.length,'unpaired swing');
@@ -155,7 +161,16 @@ function defenseReport(row){
     }
   }
   assert(hits===damage.length&&hits===Number(row.end.foeHp===0),'unearned marked damage');
-  return {contacts:contacts.length,openings};
+  // A new marked hit ends the previous attempt. An unused opening
+  // still proves the player rebuilt both defenses during that interval.
+  const afterHits=setbacks.map((hit,i)=>{
+    const nextHitMs=setbacks[i+1]?.ms??null;
+    const earned=openings.filter(o=>o.ms>hit.ms&&(nextHitMs===null||o.ms<nextHitMs));
+    const counter=earned.find(o=>o.hitMs!==null&&(nextHitMs===null||o.hitMs<nextHitMs));
+    return {...hit,nextHitMs,firstOpenDelayMs:earned.length?earned[0].ms-hit.ms:null,
+      openings:earned.length,counterHitMs:counter?.hitMs??null};
+  });
+  return {contacts:contacts.length,openings,afterHits};
 }
 
 // Count committed moves, not HUD changes. A second attacker can mask a windup.

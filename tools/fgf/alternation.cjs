@@ -100,8 +100,6 @@ function summarize(row,clocks){
     }
   }
   const hits=combat.filter(e=>e.kind==='incoming'&&e.source==='target');
-  for(const h of hits)assert(stamina.contacts.some(c=>c.ms===h.ms&&c.result===h.result),
-    'unpaired marked impact');
   let resets=0,credited=false;
   for(const c of stamina.contacts){
     if(credited&&!c.sweep&&!c.slam&&!c.window)resets++;
@@ -114,7 +112,7 @@ function summarize(row,clocks){
     warnings:row.cues.filter(c=>c.ms<impact.ms&&c.cue==='Attack')
       .map(c=>({ms:c.ms,text:c.text,leadMs:impact.ms-c.ms}))}:null;
   const recovery=recoveryTimes(outcome,hits,defense.openings);
-  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,grip:gripReport(row,defense),firstImpact,...decisions,resets,openings:defense.openings.length,
+  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,afterHits:defense.afterHits,grip:gripReport(row,defense),firstImpact,...decisions,resets,openings:defense.openings.length,
     markedHits:hits.filter(h=>h.result==='hit'&&h.taken>0).length,
     moves:commitments.moves};
 }

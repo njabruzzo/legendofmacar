@@ -514,6 +514,26 @@ marked hit precedes the winning opening, `recovery` gives the hit, opening
 and counter impact times in milliseconds from trial start. Otherwise it is
 null. A win after a mistake can still require two new successful defenses.
 
+Use `afterHits` in each strategy summary (also `defense.afterHits` in
+the matrix) to separate rebuilding defenses from landing the counter.
+Each damaging marked hit starts an interval ending at the next marked
+hit or trial end. Flanker damage and block chip do not start intervals.
+
+- `ms`, `move` and `taken` describe the hit. `lostCredit` names the
+  previously defended move whose credit was cleared, or is null.
+- `nextHitMs` is the next damaging marked hit time, or null.
+- `firstOpenDelayMs` measures the time to the first newly earned opening
+  in that interval, or is null when none was earned. `openings` counts
+  all such openings, including those with no counter attempt.
+- `counterHitMs` is the absolute time of a verified marked counter impact
+  from one of those openings, or null. A trial can end in death or a
+  living timeout after the player earned an opening. Report the trial
+  outcome separately.
+
+Count each trial once when comparing wins after damage. Report the
+number of trials with a marked hit alongside that count. Pair keyboard
+and touch by seed within each fixture, policy and timing rule.
+
 Add `--grips` to every recording for a batch to include the matrix grip
 report per trial. Keep motion settings consistent. The grip counts cover
 all recorded swing resolutions, including attacks aimed at the flanker.
