@@ -98,6 +98,33 @@ module.exports=function priority(){
     g.timers[key]=0;
     sample(key+' expired',flank,secondary);
   }
+  // Keep the marked attack connected during an active roll.
+  other.wind=0;
+  g.timers.evade=.20;
+  pose(marked,0,2.7,'Sweep',.12,0);
+  sample('rolling sweep','Ahead · Sweep · Step clear');
+  other.wind=.08;
+  sample('rolling past earlier flanker','Ahead · Sweep · Step clear');
+  g.timers.evade=0;
+  sample('earlier flanker and marked sweep',flank,'Chapel · Ahead · Sweep · Block');
+  g.timers.evade=.20;
+  other.wind=0;
+  g.timers.shield=.20;
+  sample('warded rolling sweep');
+  g.timers.shield=0;
+  stage(3.95,false);
+  other.wind=0;
+  marked.attack='Sweep';
+  sample('covered rolling sweep');
+  stage(2.85,true);
+  other.wind=0;
+  pose(marked,0,1.5,'Slam',.12,0);
+  sample('rolling slam');
+  pose(marked,0,1.5,'Sweep',.12,1.06);
+  sample('outside rolling sweep');
+  g.timers.evade=0;
+  stage(2.85,true);
+  window.step(now+=60);
   // Cross each arc with a 3 cm sidestep, keeping the committed aim fixed.
   pose(marked,0,1.5,'Slam',.12,.42);
   sample('angle',flank,secondary);
@@ -118,7 +145,13 @@ module.exports=function priority(){
   p.x=34.3;
   pose(marked,0,3.1,'Slam',.12,0);
   pose(other,-Math.PI/3,1.3,'Sweep',.34,1.06);
+  sample('Slam preview and ordinary miss',stay);
+  p.x=33.4;
+  pose(marked,0,4,'Slam',.12,0);
+  pose(other,-Math.PI/3,1.3,'Sweep',.34,1.06);
   sample('distant and ordinary miss');
+  p.x=34.3;
+  pose(other,-Math.PI/3,1.3,'Sweep',.34,1.06);
 
   // A near miss can explain the committed swing without telling a player
   // holding Block to parry or dodge it. Check the two HUD channels together.

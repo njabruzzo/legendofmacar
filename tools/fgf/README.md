@@ -631,6 +631,8 @@ Each command starts a desktop and an emulated touch session. Omit `--compact` fo
 
 This staged room check freezes simulation after entering practice and sets combat poses around the southeast Chapel post. The game selects threats and draws the HUD. The probe checks both actor orders and earlier, tied and later flank hits. It moves the pair behind cover and back, tests shield and evade expiry, and shifts Macar across locked Slam and Sweep arcs. A real flank hit must keep Block above the marked Stay clear warning. Crossing back into an earlier Slam must show Dodge on the next frame.
 
+During a roll, the marked Sweep must still show Step clear when it can connect, even with an earlier ordinary attack covered by the roll. Without the roll, that earlier attacker takes priority and the marked Sweep moves to the secondary warning. A ward, cover or an angular miss suppresses the rolling Sweep warning. A roll that covers a Slam suppresses its warning too. A separate Slam preview shows Stay clear at 3.1 m and disappears at 4 m. These fixed poses test the HUD only.
+
 Held Block cases check the guard reticle and visible hint text at 9 and 100 stamina. A marked near miss should keep the usual guard or stamina advice alongside Stay clear. In-arc controls check Slam avoidance, Sweep cost and parry readiness. These poses set the guard and parry state directly.
 
 Each JSON line records one viewport with expected transitions checked against rendered labels, warning rectangles and windup bars. The probe exits with an error on a mismatch. Samples are synthetic states, including changes in protection and pose. They do not measure reaction times, actual damage, controller performance or player preference. Keep them separate from fight results.
