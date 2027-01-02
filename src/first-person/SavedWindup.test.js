@@ -218,3 +218,28 @@ test('Chapel reload preserves genuine committed attacks and ordinary legacy wind
     assert.equal(m.casting,attack==='Cast');
   }
 });
+
+test('Restored Chapel wind cannot grant an overlapping counter',()=>{
+  for(const [attack,duration] of [['Sweep',.58],['Slam',.58],['Slam',.91]]){
+    const [m]=resume({key:'fangedSkeleton',chapelDuel:true,attack,duration,wind:.25,
+      counterWindow:.4,caughtSweep:true}).mobs;
+    assert.equal(m.wind,.25);
+    assert.equal(m.attack,attack);
+    assert.equal(m.counterWindow,0);
+    assert.equal(m.skeletonGuard,true);
+    assert.equal(m.caughtSweep,false);
+    assert.equal(m.evadedSlam,false);
+  }
+});
+test('Earned Chapel recovery remains exposed even with missing legacy recovery timers',()=>{
+  const g=resume({key:'fangedSkeleton',chapelDuel:true,wind:0,counterWindow:.4,
+    recovery:0,stagger:0,cd:0});
+  const [m]=g.mobs;
+  const {x,y}=m;
+  g.enemyStep(m,.05);
+  assert.equal(m.wind,0);
+  assert.equal(m.x,x);
+  assert.equal(m.y,y);
+  assert.equal(m.skeletonGuard,false);
+  assert.ok(Math.abs(m.counterWindow-.35)<1e-9);
+});

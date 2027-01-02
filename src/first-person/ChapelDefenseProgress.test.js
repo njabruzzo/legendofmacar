@@ -99,4 +99,17 @@ for(const roll of [0,.49,.5,.99]){
   assert.equal(draws,valid?0:2);
   checks+=7;
 }
+
+// A restored active wind must never coexist with a counter opening.
+for(const wind of [0,.01,.25,.58])for(const window of [0,.2,.4,1.6])
+for(const [caughtSweep,evadedSlam] of [[false,false],[true,false],[false,true],[true,true]]){
+  const m={chapelDuel:true,key:'fangedSkeleton',hp:10,wind,counterWindow:window,caughtSweep,evadedSlam};
+  restore(m);
+  assert.equal(m.counterWindow,wind>0?0:window);
+  assert.equal(m.skeletonGuard,wind>0||!window);
+  assert.equal(m.caughtSweep,!window&&caughtSweep&&!evadedSlam);
+  assert.equal(m.evadedSlam,!window&&evadedSlam&&!caughtSweep);
+  assert.equal(m.wind,wind);
+  checks+=5;
+}
 console.log('Chapel defense progress: '+checks+' assertions passed');

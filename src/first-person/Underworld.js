@@ -948,6 +948,12 @@
             // Reject malformed saves before they can commit an unguardable attack.
             if(m.nextMove!=='Sweep'&&m.nextMove!=='Slam')delete m.nextMove;
             m.counterWindow=restoredSeconds(m,'counterWindow',1.6);
+            // An earned opening and an unresolved enemy wind cannot coexist.
+            // Keep the committed warning; never restore an unearned opening.
+            if(m.wind>0&&m.counterWindow){
+              m.counterWindow=0;
+              m.caughtSweep=m.evadedSlam=false;
+            }
             m.skeletonGuard=!m.counterWindow;
             // A counter consumes both defenses. Never infer credit from truthy
             // malformed save values or an impossible pair of unspent defenses.
@@ -3752,7 +3758,7 @@
       if(m.runeGuard>0)m.runeGuard=beforeExpiry(dt,m.runeGuard)?m.runeGuard-dt:0;
       // Recovery and stagger overlap. Pursuit can use only the
       // portion of the frame after both movement locks expire.
-      const movementDelay=Math.max(m.stagger||0,m.recovery||0);
+      const movementDelay=Math.max(m.stagger||0,m.recovery||0,m.chapelDuel?m.counterWindow||0:0);
       if(m.chapelDuel&&m.counterWindow){
         m.counterWindow=countdown(m.counterWindow,dt);
         if(!m.counterWindow){
@@ -3860,7 +3866,7 @@
           return;
         }
         // Recovery is committed even if another effect shortens the cooldown.
-        if(m.recovery||m.stagger)return;
+        if(m.recovery||m.stagger||(m.chapelDuel&&m.counterWindow))return;
         // An aligned attacker can commit at release. Turning toward Macar
         // uses only the time remaining after both locks expire.
         const turnTime=Math.max(0,dt-movementDelay);
