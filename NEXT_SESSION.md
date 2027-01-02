@@ -1,6 +1,6 @@
-Manual checkpoints · codex/preserve-recovery-prompt
+Manual checkpoints · codex/protect-recovery-fallback
 
-CheckpointWrite covers blur, pagehide, cached pages and retrying storage reads during the startup recovery decision. A blank expedition must never become the primary until the player chooses Start fresh. Independent PlayHarness checks passed 36 cases. Next check saving a manual checkpoint in another tab while the recovery choice is open.
+CheckpointWrite covers interrupted startup and another tab changing either automatic slot before restore or Start fresh. Pause automatic writes if either slot changed or cannot be read. Independent PlayHarness checks passed 80 cases including the first write after an empty launch. Confirmed reset still works after either choice. Next check a concurrent update during manual checkpoint replacement.
 
 Returning patrols · codex/restore-hall-crossing
 

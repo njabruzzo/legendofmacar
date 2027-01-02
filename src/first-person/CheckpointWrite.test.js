@@ -149,3 +149,49 @@ test('Choosing Start fresh enables normal autosaves and keeps the old checkpoint
   assert.equal(JSON.parse(data.get(primary)).days,1);
   assert.equal(data.get(cp),raw);
 });
+
+for(const cmd of ['restore','close']){
+  for(const change of ['primary','fallback','unreadable']){
+    test('Opening choice '+cmd+' pauses autosave on '+change+' slot change',async()=>{
+      const {game}=await boot();
+      const raw=JSON.stringify({...game.s,days:15,log:null});
+      const data=new Map([[cp,raw]]);
+      const safe=primary+'.safe';
+      let blocked=false;
+      const localStorage={
+        getItem(k){
+          if(blocked&&k===safe)throw Error('unavailable');
+          return data.get(k)??null;
+        },
+        setItem:(k,v)=>data.set(k,v)
+      };
+      const h=await boot({localStorage});
+      data.set(change==='primary'?primary:safe,JSON.stringify({...game.s,days:22}));
+      const before=new Map(data);
+      blocked=change==='unreadable';
+      h.listeners.click({target:{closest:()=>({dataset:{cmd}})},detail:1});
+      blocked=false;
+      h.frame(16);
+      assert.equal(h.game.s.days,cmd==='restore'?15:1);
+      h.listeners.pagehide({});
+      assert.deepEqual(data,before);
+      const again=await boot({localStorage});
+      assert.equal(again.game.s.days,22);
+    });
+  }
+}
+
+for(const offer of [false,true]){
+  test('First autosave respects a fallback added after '+(offer?'Start fresh':'empty launch'),async()=>{
+    const {game}=await boot();
+    const data=new Map();
+    if(offer)data.set(cp,JSON.stringify({...game.s,days:15,log:null}));
+    const h=await boot({localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}});
+    if(offer)h.listeners.click({target:{closest:()=>({dataset:{cmd:'close'}})},detail:1});
+    const other=JSON.stringify({...game.s,days:22});
+    data.set(primary+'.safe',other);
+    h.listeners.pagehide({});
+    assert(!data.has(primary));
+    assert.equal(data.get(primary+'.safe'),other);
+  });
+}
