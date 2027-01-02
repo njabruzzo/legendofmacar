@@ -1109,9 +1109,7 @@
         wind:0,enemy:null,walking:false,pivoting:false,casting:i===2||i===4,restore:i===4&&saved.restore===true,
         attack:i===3?'Slam':i===1?'Sweep':'Cast',duration:kinWindDuration[i]});
     }
-    combatSnapshot(){
-      // Save scalar references only. The live actors point into the enemy roster.
-      const kinWind={};
+    recoveryClocks(){
       // A new encounter can be saved before kinStep initializes the clocks.
       const deadlines=this.s.combat.kin??kinDelays;
       let clocks;
@@ -1122,6 +1120,13 @@
           clocks??=deadlines.slice();
           clocks[a.ally]=a.recovery;
         }
+      }
+      return clocks;
+    }
+    combatSnapshot(){
+      // Save scalar references only. The live actors point into the enemy roster.
+      const kinWind={},clocks=this.recoveryClocks();
+      for(const a of this.company){
         const m=a.enemy;
         if(!a.ally||!a.wind)continue;
         const action=kinWind[a.ally]={x:a.x,y:a.y,yaw:a.yaw,aim:a.aim,wind:a.wind};
@@ -1622,6 +1627,11 @@
       if(index==null)index=this.nextScout();
       if(index==null){this.message='Rest to restore your kin.';return;}
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
+      // Dismissing the formation cancels casts without shortening recovery.
+      if(index===0&&s.combat){
+        const clocks=this.recoveryClocks();
+        if(clocks)s.combat.kin=clocks;
+      }
       s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);
       this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
     }

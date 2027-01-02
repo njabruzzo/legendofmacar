@@ -315,3 +315,52 @@ for(const ally of [1,3])for(const hz of [30,60,144]){
     assert.equal(actor(h).enemy.hp,100);
   });
 }
+
+for(const ally of [1,2,3,4])for(const reload of [false,true]){
+  test('Solo travel keeps brother '+ally+' recovery after a miss, reload='+reload,async()=>{
+    const {g,listeners,localStorage}=await encounter(false,ally);
+    g.tick(.01);
+    const actor=run=>run.company.find(a=>a.ally===ally);
+    actor(g).enemy.hp=0;
+    g.cleanup();
+    for(let i=0;i<100&&actor(g).wind;i++)g.tick(.01);
+    const wait=actor(g).recovery;
+    assert(wait>g.s.combat.kin[ally]);
+    g.chooseScout(0);
+    assert.equal(g.company.length,0);
+    let h=g;
+    if(reload){
+      listeners.pagehide({});
+      h=(await boot({localStorage})).game;
+    }
+    assert.equal(h.s.scout,0);
+    h.chooseScout(ally);
+    assert.equal(h.s.combat.kin[ally],wait);
+    for(let i=0;i<45;i++)h.kinStep(.01);
+    assert(!actor(h).wind);
+    h.kinStep(.01);
+    assert(actor(h).wind>0);
+  });
+}
+
+for(const prayer of [false,true]){
+  test('Going solo cancels an unfinished '+(prayer?'prayer':'spell')+' across reload',async()=>{
+    const {g,listeners,localStorage}=await encounter(prayer);
+    g.tick(.01);
+    const caster=g.company.find(a=>a.ally===4);
+    assert(caster.wind>0);
+    assert.equal(caster.restore,prayer);
+    const hp=g.s.party[0].hp;
+    g.chooseScout(0);
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    for(const run of [g,h]){
+      for(let i=0;i<90;i++)run.tick(.01);
+      assert.equal(run.company.length,0);
+      assert.equal(run.s.party[0].hp,hp);
+      assert(run.floor.foes[0].every(m=>m.hp===100));
+      assert(!run.s.combat.prayer);
+      assert(!run.saveSnapshot().combat.kinWind);
+    }
+  });
+}
