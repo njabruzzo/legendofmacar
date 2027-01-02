@@ -277,6 +277,24 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const awakening=restore(null);
+    awakening.command('use');
+    if(!awakening.revivals.length)throw Error('Entrance brother did not rise');
+    awakening.mobs=[];
+    awakening.spawn(0,['goblin'],false);
+    awakening.alert(0);
+    Object.assign(awakening.mobs[0],{x:awakening.p.x,y:awakening.p.y-1.6,
+      sx:awakening.p.x,sy:awakening.p.y-1.6,hp:100,max:100,cd:10});
+    for(let i=0;i<12;i++)awakening.tick(1/60);
+    const awakeLoad=restore(awakening.saveSnapshot());
+    for(let i=0;i<72;i++){
+      awakeLoad.tick(1/60);
+      if(awakeLoad.company[0]?.wind||awakeLoad.mobs[0].hp!==100)
+        throw Error('Reload let Pordum attack before his rise ended');
+    }
+    awakeLoad.tick(1/60);
+    if(!awakeLoad.company[0]?.wind||awakeLoad.s.xp!==awakening.s.xp)
+      throw Error('Pordum failed to join combat on time');
     const soloRun=restore(null);
     soloRun.s.scout=4;
     soloRun.s.party[4].up=true;
@@ -548,6 +566,7 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' second alert preserves the next strike timing');
   console.log('PASS '+vp+' pillar recovery survives reload');
   console.log('PASS '+vp+' solo travel preserves missed spell recovery');
+  console.log('PASS '+vp+' awakening delay survives combat reload');
   console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
