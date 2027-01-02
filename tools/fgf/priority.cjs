@@ -30,7 +30,7 @@ module.exports=function priority(){
     const fail=why=>{throw Error(name+' '+why+' '+JSON.stringify(labels))};
     if(labels.length!==expected.length||labels.some((s,i)=>s!==expected[i]))fail('labels');
     const first=g.incoming(),second=g.incoming(marked);
-    if((first?.source??null)!==(!labels.length?null:labels[0]===flank?other:marked)||
+    if((first?.source??null)!==(!labels.length?null:labels[0].startsWith('Front left')?other:marked)||
       !!second!==labels.some(s=>s.includes('Ahead')))fail('source');
     const boxes=[];
     const obstacles=[...hud.querySelectorAll('#focus > .enemy,#tools button')].map(e=>e.getBoundingClientRect())
@@ -107,6 +107,19 @@ module.exports=function priority(){
   sample('rolling past earlier flanker','Ahead · Sweep · Step clear');
   g.timers.evade=0;
   sample('earlier flanker and marked sweep',flank,'Chapel · Ahead · Sweep · Block');
+  // A swing can delay Block without hiding the ordinary attack as a roll would.
+  const saved=p.stamina;
+  for(const stamina of [9,10,100]){
+    p.stamina=stamina;
+    for(const swing of [.120,.121]){
+      g.timers.swing=swing;
+      const ordinary=stamina<22?'Step clear':'Dodge';
+      const markedHint=stamina<10||swing>.120?'Step clear':'Block';
+      sample('delay '+stamina+' '+swing,'Front left · Sweep · '+ordinary,'Chapel · Ahead · Sweep · '+markedHint);
+    }
+  }
+  p.stamina=saved;
+  g.timers.swing=0;
   g.timers.evade=.20;
   other.wind=0;
   g.timers.shield=.20;
