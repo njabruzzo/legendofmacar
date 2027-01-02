@@ -539,7 +539,9 @@
     }
     return false;
   }
-  const rising=(revivals,index)=>revivals?.length&&revivals.some(ghost=>ghost.origin===index);
+  const riseDuration=1.4;
+  const rising=(game,index)=>game.s.combat?.kinArrival?.[index]>0||
+    game.revivals?.some(ghost=>ghost.origin===index);
   const kinWindDuration=[0,.53,.72,.65,.72];
   const kinCooldowns=[0,1.88,2.1,2.65,3.35];
   const prayerCooldown=12;
@@ -747,6 +749,13 @@
         s.scout=this.livingKin()[0]??null;
       // Preserve each valid companion cooldown when a save has partial timers.
       if(s.combat&&typeof s.combat==='object'){
+        const arrival=s.combat.kinArrival;
+        if(arrival!=null){
+          const waits=s.party.map((p,i)=>i&&p.up&&p.hp>0&&s.n===1&&
+            Number.isFinite(arrival[i])&&arrival[i]>0&&arrival[i]<=riseDuration?arrival[i]:0);
+          if(waits.some(Boolean))s.combat.kinArrival=waits;
+          else delete s.combat.kinArrival;
+        }
         const saved=s.combat.kin;
         if(saved!=null)s.combat.kin=kinDelays.map((delay,i)=>
           Number.isFinite(saved[i])&&saved[i]>=0&&saved[i]<=kinCooldowns[i]?saved[i]:delay);
@@ -1132,9 +1141,7 @@
         wind:0,enemy:null,walking:false,pivoting:false,casting:i===2||i===4,restore:i===4&&saved.restore===true,
         attack:i===3?'Slam':i===1?'Sweep':'Cast',duration:kinWindDuration[i]});
     }
-    combatSnapshot(){
-      // Save scalar references only. The live actors point into the enemy roster.
-      const kinWind={};
+    recoveryClocks(){
       // A new encounter can be saved before kinStep initializes the clocks.
       const deadlines=this.s.combat.kin??kinDelays;
       let clocks;
@@ -1145,6 +1152,13 @@
           clocks??=deadlines.slice();
           clocks[a.ally]=a.recovery;
         }
+      }
+      return clocks;
+    }
+    combatSnapshot(){
+      // Save scalar references only. The live actors point into the enemy roster.
+      const kinWind={},clocks=this.recoveryClocks();
+      for(const a of this.company){
         const m=a.enemy;
         if(!a.ally||!a.wind)continue;
         const action=kinWind[a.ally]={x:a.x,y:a.y,yaw:a.yaw,aim:a.aim,wind:a.wind};
@@ -1158,8 +1172,14 @@
         else Object.assign(action,{ix:m.ix,slot,key:m.key,sx:m.sx,sy:m.sy});
       }
       const pending=Object.keys(kinWind).length;
-      if(!pending&&!clocks)return this.recoverySnapshot(this.s);
+      if(!pending&&!clocks&&!this.revivals.length)return this.recoverySnapshot(this.s);
       const combat={...this.s.combat};
+      // A reload settles the artwork without letting a rising brother fight early.
+      if(this.revivals.length){
+        combat.kinArrival=combat.kinArrival?.slice()??[];
+        for(const a of this.revivals)
+          combat.kinArrival[a.origin]=countdown(a.riseDuration,this.time-a.risingAt);
+      }
       if(clocks)combat.kin=clocks;
       if(pending)combat.kinWind=kinWind;
       return this.recoverySnapshot({...this.s,combat});
@@ -1645,6 +1665,11 @@
       if(index==null)index=this.nextScout();
       if(index==null){this.message='Rest to restore your kin.';return;}
       if(index&&(!s.party[index]?.up||!s.party[index].hp))return;
+      // Dismissing the formation cancels casts without shortening recovery.
+      if(index===0&&s.combat){
+        const clocks=this.recoveryClocks();
+        if(clocks)s.combat.kin=clocks;
+      }
       s.scout=index;this.scout=null;this.assembly=null;this.scoutStep(0);
       this.message=index?kin[index].name+' will lead the way.':'The company falls back.';
     }
@@ -1725,7 +1750,7 @@
         clocks[i]=countdown(clocks[i],dt);
         // The rising spirit is still at the body. Its hidden formation
         // actor cannot telegraph an attack until the handoff is complete.
-        if(rising(this.revivals,i))continue;
+        if(rising(this,i))continue;
         a.recovery=countdown(a.recovery,dt);
         a.flash=Math.max(0,(a.flash||0)-dt);
         if(a.recovery)continue;
@@ -2852,7 +2877,7 @@
         const body=this.kinRemains.find(a=>a.art===item.art);
         if(body){
           this.revivals.push({...body,fallenAt:undefined,risingAt:this.time,
-            riseDuration:1.4,spirit:true,speech:this.fx.speech});
+            riseDuration,spirit:true,speech:this.fx.speech});
           this.fx.awaken=true;
           this.message=kin.find(k=>k.key===body.art).name+'’s spirit rises from the fallen body.';
         }
@@ -3643,7 +3668,7 @@
       if(!guarding&&!(m.chapelDuel&&!ranged)&&this.rng()<.38){
         // Only deployed spirits can share incoming damage. A peaceful guide
         // can become a combatant before the next formation update.
-        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this.revivals,j)&&
+        const options=s.scout===0?[]:s.party.map((p,j)=>j&&p.up&&p.hp>0&&!rising(this,j)&&
           this.company.some(a=>a.ally===j||a.art===kin[j].key)?j:0).filter(Boolean);
         if(options.length)i=options[this.roll(options.length)-1];
       }
@@ -4734,6 +4759,11 @@
       // Present the contact pose before peaceful movement consumes recovery.
       if(this.s.combat||!this.fx.kin)this.scoutStep(dt);
       this.kinStep(dt);
+      const arrival=this.s.combat?.kinArrival;
+      if(arrival){
+        for(let i=1;i<arrival.length;i++)arrival[i]=countdown(arrival[i],dt);
+        if(!arrival.some(Boolean))delete this.s.combat.kinArrival;
+      }
       this.revivalStep();
       if(this.s.combat||this.pendingDefeat)this.cleanup();
       // A kill through this instant cancels the mark. A new cast made

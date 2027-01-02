@@ -315,3 +315,109 @@ for(const ally of [1,3])for(const hz of [30,60,144]){
     assert.equal(actor(h).enemy.hp,100);
   });
 }
+
+for(const ally of [1,2,3,4])for(const reload of [false,true]){
+  test('Solo travel keeps brother '+ally+' recovery after a miss, reload='+reload,async()=>{
+    const {g,listeners,localStorage}=await encounter(false,ally);
+    g.tick(.01);
+    const actor=run=>run.company.find(a=>a.ally===ally);
+    actor(g).enemy.hp=0;
+    g.cleanup();
+    for(let i=0;i<100&&actor(g).wind;i++)g.tick(.01);
+    const wait=actor(g).recovery;
+    assert(wait>g.s.combat.kin[ally]);
+    g.chooseScout(0);
+    assert.equal(g.company.length,0);
+    let h=g;
+    if(reload){
+      listeners.pagehide({});
+      h=(await boot({localStorage})).game;
+    }
+    assert.equal(h.s.scout,0);
+    h.chooseScout(ally);
+    assert.equal(h.s.combat.kin[ally],wait);
+    for(let i=0;i<45;i++)h.kinStep(.01);
+    assert(!actor(h).wind);
+    h.kinStep(.01);
+    assert(actor(h).wind>0);
+  });
+}
+
+for(const prayer of [false,true]){
+  test('Going solo cancels an unfinished '+(prayer?'prayer':'spell')+' across reload',async()=>{
+    const {g,listeners,localStorage}=await encounter(prayer);
+    g.tick(.01);
+    const caster=g.company.find(a=>a.ally===4);
+    assert(caster.wind>0);
+    assert.equal(caster.restore,prayer);
+    const hp=g.s.party[0].hp;
+    g.chooseScout(0);
+    listeners.pagehide({});
+    const {game:h}=await boot({localStorage});
+    for(const run of [g,h]){
+      for(let i=0;i<90;i++)run.tick(.01);
+      assert.equal(run.company.length,0);
+      assert.equal(run.s.party[0].hp,hp);
+      assert(run.floor.foes[0].every(m=>m.hp===100));
+      assert(!run.s.combat.prayer);
+      assert(!run.saveSnapshot().combat.kinWind);
+    }
+  });
+}
+
+const primary='legendofmacar.underworld.book1.v2';
+for(const ally of [1,2,3,4])for(const legacy of [false,true]){
+  test('Retry preserves the finishing pose of brother '+ally+', legacy='+legacy,async()=>{
+    const {g,localStorage}=await victory(ally);
+    const before=g.company.find(a=>a.ally===ally);
+    const saved=g.saveSnapshot();
+    const dead=JSON.parse(JSON.stringify(g.s));
+    dead.dead=true;
+    dead.party[0].hp=0;
+    if(legacy)localStorage.setItem(primary+'.safe',JSON.stringify(saved));
+    else dead._retry={kind:'beforeFight',state:saved};
+    localStorage.setItem(primary,JSON.stringify(dead));
+    const h=await boot({localStorage});
+    h.listeners.click({target:{closest:()=>({dataset:{cmd:'retry'}})},detail:0});
+    h.frame(16);
+    assert(!h.game.s.dead);
+    assert.equal(h.game.s.xp,g.s.xp);
+    for(const key of ['x','y','yaw','aim','recovery'])
+      assert.equal(h.game.scout[key],before[key],key);
+    h.listeners.pagehide({});
+    const {game:again}=await boot({localStorage});
+    assert.equal(again.scout.recovery,before.recovery);
+    for(let i=0;i<60;i++)again.tick(.01);
+    assert(!again.scout.recovery);
+    assert.equal(again.s.xp,g.s.xp);
+  });
+}
+
+test('A fallen combat checkpoint keeps the remaining entrance awakening delay',async()=>{
+  const data=new Map();
+  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const {game:g}=await boot({localStorage});
+  g.command('use');
+  g.mobs=[];
+  g.spawn(0,['goblin'],false);
+  g.alert(0);
+  Object.assign(g.mobs[0],{x:g.p.x,y:g.p.y-1.6,sx:g.p.x,sy:g.p.y-1.6,hp:100,max:100,cd:10});
+  for(let i=0;i<12;i++)g.tick(1/60);
+  const dead=JSON.parse(JSON.stringify(g.s));
+  dead.dead=true;
+  dead.party[0].hp=0;
+  dead._retry={kind:'checkpoint',state:g.saveSnapshot()};
+  localStorage.setItem(primary,JSON.stringify(dead));
+  const h=await boot({localStorage});
+  h.listeners.click({target:{closest:()=>({dataset:{cmd:'retry'}})},detail:0});
+  h.frame(16);
+  assert(!h.game.s.dead);
+  assert.equal(h.game.s.xp,g.s.xp);
+  assert(Math.abs(h.game.s.combat.kinArrival[1]-1.2)<1e-8);
+  for(let i=0;i<72;i++){
+    h.game.tick(1/60);
+    assert(!h.game.company[0]?.wind);
+  }
+  h.game.tick(1/60);
+  assert(h.game.company[0].wind>0);
+});

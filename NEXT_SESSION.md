@@ -1,6 +1,6 @@
-Guide recovery · codex/pillar-recovery
+Manual checkpoints · codex/preserve-recovery-prompt
 
-PillarRecovery exercises a real hit with the entrance pillar between Pordum and Macar. Independent QA recovered all 66 valid poses and rejected 111 blocked or solid placements. After a target falls, the committed attack now misses before the company reforms. Position, yaw and hit timing matched across 96 windup and 96 recovery reloads. Next test switching to solo travel during a cast.
+CheckpointWrite covers blur, pagehide, cached pages and retrying storage reads during the startup recovery decision. A blank expedition must never become the primary until the player chooses Start fresh. Independent PlayHarness checks passed 36 cases. Next check saving a manual checkpoint in another tab while the recovery choice is open.
 
 Returning patrols · codex/restore-hall-crossing
 

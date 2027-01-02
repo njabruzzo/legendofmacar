@@ -11,7 +11,7 @@
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
-  let preserveSave=false,retryKind='beforeFight';
+  let preserveSave=false,retryKind='beforeFight',offerCheckpoint=false;
   // Solo practice never reads or writes a campaign save.
   const duel=globalThis.window?.MACAR_DUEL===true||/(?:^|[?&])duel=chapel(?:&|$)/.test(globalThis.window?.location?.search||'');
   const scratch=new Map();
@@ -51,7 +51,9 @@
     if(key===saveId+'.safe'&&(!record(obj)||obj.won||needsRetry(obj)))return false;
     const automatic=key===saveId||key===saveId+'.safe';
     // When recovery is paused, the safe slot may be the only readable save.
-    if(unread.has(key)||automatic&&(preserveSave||pausedRead))return false;
+    // Until the opening choice is made, the live expedition is only a preview.
+    // A blur or pagehide must not make it the next launch's primary save.
+    if(unread.has(key)||automatic&&(preserveSave||pausedRead||offerCheckpoint))return false;
     try{
       // Compare before either write, including pagehide before a storage event arrives.
       if(automatic&&expectedSave!==undefined&&
@@ -118,6 +120,14 @@
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(validFoe)))&&
       record(s.floors[s.n]);
   }
+  // Restore display history independently of campaign data. Leave the slot
+  // untouched and require confirmation before loading a repaired copy.
+  function manualCheckpoint(raw){
+    const state=decode(raw);
+    const lostHistory=record(state)&&!Array.isArray(state.log);
+    if(lostHistory)state.log=[];
+    return {state,lostHistory};
+  }
   function cleanState(state){
     const copy={...state};
     // Camera repair must not turn a partial save into an exact spawn match.
@@ -135,11 +145,12 @@
       return new Expedition(book,saved);
     }catch(e){return null;}
   }
-  function rememberSafe(state,kind='beforeFight'){
-    lastSafe=JSON.stringify(cleanState(state));retryKind=kind;
+  function rememberSafe(run,kind='beforeFight'){
+    // Retry needs the same validated poses and action clocks as a direct load.
+    lastSafe=JSON.stringify(cleanState(run.saveSnapshot()));retryKind=kind;
   }
   function selectRetry(state,fromCheckpoint=false,safe=null){
-    if(!needsRetry(g.s)){rememberSafe(g.s);return;}
+    if(!needsRetry(g.s)){rememberSafe(g);return;}
     // Camp only advances time. A later day cannot be this fight's past.
     // A missing or damaged day provides no evidence about chronology.
     const day=typeof state.days==='string'&&/^\d+$/.test(state.days.trim())?Number(state.days):state.days;
@@ -149,7 +160,7 @@
       // Preserve the last known day so a second reload cannot mistake the
       // default day one for evidence against this same retry.
       if(!knownDay)g.s.days=candidate.s.days;
-      rememberSafe(candidate.s.combat?candidate.combatSnapshot():candidate.s,kind);
+      rememberSafe(candidate,kind);
     }
     const retry=state?._retry,kind=retry?.kind;
     const target=record(retry)&&['beforeFight','checkpoint'].includes(kind)?loadState(retry.state):null;
@@ -169,7 +180,7 @@
     if(backup&&!fromFuture(backup)&&!needsRetry(backup.s)&&!backup.s.won)acceptRetry(backup,'beforeFight');
     // A living fight or lingering poison can be retried from this exact
     // save, including its remaining danger, without inventing a safe past.
-    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g.s.combat?g.combatSnapshot():g.s,'checkpoint');
+    else if(!g.s.dead&&!g.s.won&&g.s.party[0].hp>0)rememberSafe(g,'checkpoint');
     else{retryKind='missing';lastSafe=null;}
     if(target&&fromFuture(target))return 'primary';
     if(backup&&fromFuture(backup))return 'safe';
@@ -247,7 +258,14 @@
       // recoverable autosave. Preserve its original bytes before replacing it.
       const bothRejected=!restored&&raw!==null&&safeRaw!==null;
       const rejected=raw??(restored?null:safeRaw);
-      if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
+      if(!restored){
+        selected=read(checkpoint);
+        restored=loadState(selected);
+        fromCheckpoint=true;
+        // If the only expedition needs a fresh log, offer it before play begins.
+        offerCheckpoint=raw===null&&safeRaw===null&&record(selected)&&
+          !Array.isArray(selected.log)&&valid({...selected,log:[]});
+      }
       let reset='';
       if(!restored){
         for(const source of [raw,safeRaw]){
@@ -294,7 +312,7 @@
       message=archived?'A later day cannot be used for Retry. Original save retained.':
         'Later retry data kept. Autosave paused. Save a checkpoint.';
     }
-    if(pausedRead){storageOK=false;return readWarning;}
+    if(pausedRead){offerCheckpoint=false;storageOK=false;return readWarning;}
     return message;
   }
   const savedOptions=read(tools),defaults={sound:true,behindMacar:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -2308,7 +2326,7 @@
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         detail=rawRead(checkpoint);
-        const readable=valid(decode(detail)),blocked=pausedRead||unread.has(checkpoint);
+        const readable=valid(manualCheckpoint(detail).state),blocked=pausedRead||unread.has(checkpoint);
         const searched=g.floor.searched.includes(s.ix);
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
@@ -2366,37 +2384,41 @@
         t='<p>'+arg+' Your current expedition is unchanged.</p>'+
           (s.won?simple('close','Return to ending','','primary'):
             s.dead?simple('close','Return to retry options','','primary'):
+            offerCheckpoint?simple('load','Check again')+simple('close','Start fresh','','primary'):
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':{
         detail=rawRead(checkpoint);
-        const preview=loadState(decode(detail)),saved=preview?.s;
+        const {state,lostHistory}=manualCheckpoint(detail);
+        const preview=loadState(state),saved=preview?.s;
         if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
         if(!saved){
           const reason=unread.has(checkpoint)?'Storage is unavailable.':
             detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
           return show('checkpointChanged',reason);
         }
-        const summary=checkpointSummary(preview);
-        title='Return to your checkpoint?';
+        const summary=checkpointSummary(preview)+(lostHistory?
+          '<p>The chronicle is unreadable. Load with an empty chronicle? The original checkpoint will stay intact.</p>':'');
+        title=offerCheckpoint?'Recover your checkpoint?':'Return to your checkpoint?';
+        const cancel=offerCheckpoint?'Start fresh':'Cancel';
         if(saved.dead){
           const warning=s.dead&&lastSafe?'Loading will replace your current retry.':'Loading will replace your current expedition.';
           t=summary+'<p>Macar has fallen in this checkpoint. '+warning+' You may have to start over.</p>'+
-            simple('close','Cancel','','primary')+simple('restore','Load fallen checkpoint');
+            simple('close',cancel,'','primary')+simple('restore','Load fallen checkpoint');
           break;
         }
-        t=summary+checkpointPoison(saved)+(s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
-          simple('restore','Load checkpoint')+simple('close','Cancel','','primary');break;
+        t=summary+checkpointPoison(saved)+(offerCheckpoint?'<p>Start fresh to begin a new expedition and keep this checkpoint for later.</p>':s.won?'<p>Loading replaces this completed expedition with your manual save.</p>':'<p>Progress since your manual save will be replaced.</p>')+
+          simple('restore','Load checkpoint')+simple('close',cancel,'','primary');break;
       }
       case 'dead':{
         detail=rawRead(checkpoint);
-        const preview=loadState(decode(detail)),saved=preview?.s;
+        const preview=loadState(manualCheckpoint(detail).state),saved=preview?.s;
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
             checkpointSummary(preview)+checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
       case 'won':{
-        const saved=loadState(decode(rawRead(checkpoint)))?.s;
+        const saved=loadState(manualCheckpoint(rawRead(checkpoint)).state)?.s;
         // The terminal dialog covers the HUD and pauses periodic autosaves.
         const status=saveConflict?'<p role="alert">Victory not saved. Another tab changed your progress.</p>':
           pausedRead||preserveSave||unread.has(saveId)?'<p role="alert">Victory not saved. Autosave paused to protect your previous save.</p>':
@@ -2506,6 +2528,7 @@
     if(sceneLost)return;
     if(g.s.dead||g.s.won){show(g.s.won?'won':'dead');return;}
     const brother=panel==='speech'&&detail?.brother;
+    offerCheckpoint=false;
     panel='';modal.close();tickAt=0;clearInput();
     if(brother&&(brother===1||g.allies===1)){
       guideBrother=brother;guideUntil=g.time+12;hud();
@@ -2521,6 +2544,7 @@
   }
   function replace(state,checkpointGame=null){
     panel='';modal.close();clearInput();
+    offerCheckpoint=false;
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
     // Practice saves retain the floor roster. Restore only the living duel opponent.
     if(duel&&state){
@@ -2535,7 +2559,7 @@
     // Advance the fallback only after the primary write succeeds.
     const saved=store(saveId,g.s);
     if(!needsRetry(g.s)){
-      rememberSafe(g.s);
+      rememberSafe(g);
       if(saved)store(saveId+'.safe',g.s);
     }
     let notice=state?'':opening;
@@ -2579,7 +2603,7 @@
     if(immediate||fx.battle||fx.morale||fx.victory||fx.hurt||fx.discover||s.dead||s.won){
       if(store(saveId,s)&&fx.battle)store(saveId+'.safe',JSON.parse(lastSafe));
     }
-    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(s);
+    if(!needsRetry(s)&&!s.won&&(immediate||fx.victory||fx.discover))rememberSafe(g);
     if(fx.foot&&g.time-lastStep>.17&&!g.sneak){
       lastStep=g.time;noise(.16,g.running?710:540,g.running ? .84:.52,s.steps%2 ? .26:-.26);
       play([s.steps%2?73:63,43],.096,'triangle');
@@ -2891,11 +2915,11 @@
       if(unread.has(checkpoint))return show('checkpointChanged','Storage is unavailable.');
       if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
       if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
-      const c=decode(raw);
+      const {state:c,lostHistory}=manualCheckpoint(raw);
       // Validation rebuilds pending actions. Keep that expedition for play.
       const restored=loadState(c);
       if(!restored)return show('checkpointChanged','This checkpoint cannot be read.');
-      if(panel==='dead'&&restored.s.dead)return show('load');
+      if(panel==='dead'&&(restored.s.dead||lostHistory))return show('load');
       replace(c,restored);
       return;
     }
@@ -3120,7 +3144,7 @@
       autosave=now;
       const saved=store(saveId,g.s);
       if(!needsRetry(g.s)&&!g.s.won){
-        rememberSafe(g.s);
+        rememberSafe(g);
         if(saved)store(saveId+'.safe',g.s);
       }
     }
@@ -3903,6 +3927,7 @@
     $('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
+    else if(offerCheckpoint&&!pausedRead)show('load');
     // Legacy saves can have zero recorded steps even during a fight.
     const arrival=!g.s.combat&&!g.s.steps&&g.s.n===1&&!g.allies;
     if(duel)notify('Chapel duel · Read the blade');

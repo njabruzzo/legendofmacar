@@ -277,6 +277,46 @@ async function checkRubyRecovery(p,vp){
     const book=await (await fetch('src/campaign/maps/campaign-levels.json')).json();
     const restore=state=>new MacarWorld.Expedition(book,JSON.parse(JSON.stringify(state)),()=>.5);
     const game=restore(null);
+    const awakening=restore(null);
+    awakening.command('use');
+    if(!awakening.revivals.length)throw Error('Entrance brother did not rise');
+    awakening.mobs=[];
+    awakening.spawn(0,['goblin'],false);
+    awakening.alert(0);
+    Object.assign(awakening.mobs[0],{x:awakening.p.x,y:awakening.p.y-1.6,
+      sx:awakening.p.x,sy:awakening.p.y-1.6,hp:100,max:100,cd:10});
+    for(let i=0;i<12;i++)awakening.tick(1/60);
+    const awakeLoad=restore(awakening.saveSnapshot());
+    for(let i=0;i<72;i++){
+      awakeLoad.tick(1/60);
+      if(awakeLoad.company[0]?.wind||awakeLoad.mobs[0].hp!==100)
+        throw Error('Reload let Pordum attack before his rise ended');
+    }
+    awakeLoad.tick(1/60);
+    if(!awakeLoad.company[0]?.wind||awakeLoad.s.xp!==awakening.s.xp)
+      throw Error('Pordum failed to join combat on time');
+    const soloRun=restore(null);
+    soloRun.s.scout=4;
+    soloRun.s.party[4].up=true;
+    soloRun.mobs=[];
+    soloRun.spawn(0,['goblin','goblin'],false);
+    for(const [i,m] of soloRun.mobs.entries()){
+      const x=soloRun.p.x+i*1.7,y=soloRun.p.y-1.8;
+      Object.assign(m,{x,y,sx:x,sy:y,hp:100,max:100,cd:5});
+    }
+    soloRun.alert(0);
+    soloRun.s.combat.kin=[0,0,0,0,0];
+    soloRun.tick(.01);
+    const soloCaster=soloRun.company.find(a=>a.ally===4);
+    soloCaster.enemy.hp=0;
+    soloRun.cleanup();
+    for(let i=0;i<100&&soloCaster.wind;i++)soloRun.tick(.01);
+    if(!(soloCaster.recovery>soloRun.s.combat.kin[4]))throw Error('Expected missed spell recovery');
+    soloRun.chooseScout(0);
+    const soloLoad=restore(soloRun.saveSnapshot());
+    if(soloLoad.company.length)throw Error('Solo travel restored a hidden caster');
+    soloLoad.chooseScout(4);
+    if(soloLoad.s.combat.kin[4]!==soloCaster.recovery)throw Error('Solo travel skipped recovery');
     const pillarRun=restore(null);
     pillarRun.s.scout=1;
     pillarRun.s.party[1].up=true;
@@ -525,6 +565,8 @@ async function checkRubyRecovery(p,vp){
   console.log('PASS '+vp+' guide finishes victory pose after reload');
   console.log('PASS '+vp+' second alert preserves the next strike timing');
   console.log('PASS '+vp+' pillar recovery survives reload');
+  console.log('PASS '+vp+' solo travel preserves missed spell recovery');
+  console.log('PASS '+vp+' awakening delay survives combat reload');
   console.log('PASS '+vp+' former guide finishes in place after switching');
   console.log('PASS '+vp+' stale crossing no longer traps the shaman');
   console.log('PASS '+vp+' shaman passes doorway guard at 144 Hz');
@@ -4723,9 +4765,42 @@ async function checkCheckpointRetry(p,vp){
     before.bag.gp=123;before.xp=4101;
     const future=JSON.parse(JSON.stringify(before));future.bag.gp=999;future.xp=9999;
     const dead=JSON.parse(JSON.stringify(before));dead.party[0].hp=0;dead.dead=true;
+    before.party[1].up=true;
+    before.scout=1;
+    before.kinRecovery=[{ally:1,x:30.68,y:64.9,yaw:0,aim:0,travelled:0,recovery:.35,
+      contact:{x:32,y:64.65,z:.77}}];
     dead._retry={kind:'beforeFight',state:before};
     return {dead,future};
   });
+  const interrupted=await p.evaluateOnNewDocument(({future})=>{
+    const id='legendofmacar.underworld.book1.v2';
+    window.previousSlot=localStorage.getItem(id+'.checkpoint');
+    localStorage.removeItem(id);
+    localStorage.removeItem(id+'.safe');
+    delete future.log;
+    window.offeredSlot=JSON.stringify(future);
+    localStorage.setItem(id+'.checkpoint',window.offeredSlot);
+  },fixture);
+  try{
+    await p.reload({waitUntil:'load',timeout:60000});
+    await p.waitForSelector('#modal.load[open]',{timeout:8000});
+    const preserved=await p.evaluate(()=>{
+      const id='legendofmacar.underworld.book1.v2';
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('pagehide'));
+      return localStorage.getItem(id)===null&&localStorage.getItem(id+'.safe')===null&&
+        localStorage.getItem(id+'.checkpoint')===window.offeredSlot;
+    });
+    if(!preserved)throw Error('Interrupted startup hid the only recoverable checkpoint');
+    console.log('PASS '+vp+' interrupted startup preserves the checkpoint prompt');
+  }finally{
+    await p.removeScriptToEvaluateOnNewDocument(interrupted.identifier);
+    await p.evaluate(()=>{
+      const key='legendofmacar.underworld.book1.v2.checkpoint';
+      if(window.previousSlot===null)localStorage.removeItem(key);
+      else if(window.previousSlot!==undefined)localStorage.setItem(key,window.previousSlot);
+    });
+  }
   const later=await p.evaluateOnNewDocument(({dead,future})=>{
     const id='legendofmacar.underworld.book1.v2';
     future.days=dead.days+1;
@@ -4805,10 +4880,23 @@ async function checkCheckpointRetry(p,vp){
   console.log('PASS '+vp+' death screen checkpoint read recovered');
   const label=await p.$eval('#modal [data-cmd="retry"]',e=>e.textContent);
   if(label!=='Retry from before the fight')throw Error('Wrong retry label: '+label);
+  // Capture the retry write before another animation frame can finish the pose.
+  await p.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      const result=write.call(this,key,value);
+      if(key==='legendofmacar.underworld.book1.v2'&&!JSON.parse(value).dead){
+        Storage.prototype.setItem=write;
+        window.retryPose=JSON.parse(value).kinRecovery?.[0];
+      }
+      return result;
+    };
+  });
   await p.click('#modal [data-cmd="retry"]');
   await p.waitForFunction(()=>{
     const s=JSON.parse(localStorage.getItem('legendofmacar.underworld.book1.v2'));
-    return s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
+    return window.retryPose?.ally===1&&window.retryPose.recovery===.35&&
+      s&&!s.dead&&s.party[0].hp>0&&s.bag.gp===123&&s.xp===4101&&!('_retry' in s)&&
       !document.querySelector('#modal').open;
   },{timeout:10000});
   const key='legendofmacar.underworld.book1.v2.checkpoint';
@@ -4817,6 +4905,7 @@ async function checkCheckpointRetry(p,vp){
     await p.evaluate(k=>{
       const snapshot=JSON.parse(localStorage.getItem(k.slice(0,-'.checkpoint'.length)));
       snapshot.poisonSeconds=1;
+      delete snapshot.log;
       localStorage.setItem(k,JSON.stringify(snapshot));
     },key);
     await p.keyboard.press('Escape');
@@ -4825,6 +4914,10 @@ async function checkCheckpointRetry(p,vp){
     const summary=await p.$eval('#modal.load',e=>e.textContent);
     if(!summary.includes('Checkpoint poison · 2 HP at risk')||summary.includes('Can be fatal'))
       throw Error('Incorrect poison preview');
+    if(!summary.includes('empty chronicle'))throw Error('Missing checkpoint recovery warning');
+    if(await p.evaluate(k=>'log' in JSON.parse(localStorage.getItem(k)),key))
+      throw Error('Checkpoint preview changed stored history');
+    console.log('PASS '+vp+' missing chronicle preview preserves checkpoint');
     console.log('PASS '+vp+' checkpoint poison previews');
     if(!summary.includes('The Deep Seam')||!summary.includes('42 HP'))throw Error('Checkpoint preview missing');
     await p.evaluate((k,state)=>localStorage.setItem(k,JSON.stringify(state)),key,fixture.future);
@@ -4838,6 +4931,7 @@ async function checkCheckpointRetry(p,vp){
     await p.evaluate((k,raw)=>raw===null?localStorage.removeItem(k):localStorage.setItem(k,raw),key,prior);
   }
   console.log('PASS '+vp+' death reload and retry preserve checkpoint history instead of future safe progress');
+  console.log('PASS '+vp+' retry restores the finishing guide pose');
 }
 // Exercise the entrance jamb in both renderers. Use an isolated expedition
 // so the staged retreat cannot leak into the browser's saved campaign.
