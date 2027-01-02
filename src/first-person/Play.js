@@ -11,7 +11,7 @@
   const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n];
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
-  let preserveSave=false,retryKind='beforeFight';
+  let preserveSave=false,retryKind='beforeFight',offerCheckpoint=false;
   const unread=new Set(),failedWrites=new Set();
   let pausedRead=false,expectedSave,saveConflict=false;
   const conflictReason='Autosave paused because another tab changed this save.';
@@ -112,6 +112,14 @@
       (f.remains==null||Array.isArray(f.remains))&&
       record(f.foes)&&Object.values(f.foes).every(group=>Array.isArray(group)&&group.every(validFoe)))&&
       record(s.floors[s.n]);
+  }
+  // Restore display history independently of campaign data. Leave the slot
+  // untouched and require confirmation before loading a repaired copy.
+  function manualCheckpoint(raw){
+    const state=decode(raw);
+    const lostHistory=record(state)&&!Array.isArray(state.log);
+    if(lostHistory)state.log=[];
+    return {state,lostHistory};
   }
   function cleanState(state){
     const copy={...state};
@@ -234,7 +242,14 @@
       // recoverable autosave. Preserve its original bytes before replacing it.
       const bothRejected=!restored&&raw!==null&&safeRaw!==null;
       const rejected=raw??(restored?null:safeRaw);
-      if(!restored){selected=read(checkpoint);restored=loadState(selected);fromCheckpoint=true;}
+      if(!restored){
+        selected=read(checkpoint);
+        restored=loadState(selected);
+        fromCheckpoint=true;
+        // If the only expedition needs a fresh log, offer it before play begins.
+        offerCheckpoint=raw===null&&safeRaw===null&&record(selected)&&
+          !Array.isArray(selected.log)&&valid({...selected,log:[]});
+      }
       let reset='';
       if(!restored){
         for(const source of [raw,safeRaw]){
@@ -2232,7 +2247,7 @@
       case 'menu':{
         title='The Legend of Macar';eyebrow='Book I · From the Deep Seam';
         detail=rawRead(checkpoint);
-        const readable=valid(decode(detail)),blocked=pausedRead||unread.has(checkpoint);
+        const readable=valid(manualCheckpoint(detail).state),blocked=pausedRead||unread.has(checkpoint);
         const searched=g.floor.searched.includes(s.ix);
         const next=g.nextScout();
         const guideAction=next==null?(g.allies?'Rest to restore your kin':'Call a guide'):
@@ -2293,14 +2308,16 @@
             simple('menu','Check again')+simple('close','Return to game','','primary'));break;
       case 'load':{
         detail=rawRead(checkpoint);
-        const preview=loadState(decode(detail)),saved=preview?.s;
+        const {state,lostHistory}=manualCheckpoint(detail);
+        const preview=loadState(state),saved=preview?.s;
         if(s.won&&(!saved||saved.dead||saved.won))return show('checkpointChanged','The playable checkpoint is no longer available.');
         if(!saved){
           const reason=unread.has(checkpoint)?'Storage is unavailable.':
             detail===null?'The checkpoint is missing.':'This checkpoint cannot be read.';
           return show('checkpointChanged',reason);
         }
-        const summary=checkpointSummary(preview);
+        const summary=checkpointSummary(preview)+(lostHistory?
+          '<p>The chronicle is unreadable. Load with an empty chronicle? The original checkpoint will stay intact.</p>':'');
         title='Return to your checkpoint?';
         if(saved.dead){
           const warning=s.dead&&lastSafe?'Loading will replace your current retry.':'Loading will replace your current expedition.';
@@ -2313,14 +2330,14 @@
       }
       case 'dead':{
         detail=rawRead(checkpoint);
-        const preview=loadState(decode(detail)),saved=preview?.s;
+        const preview=loadState(manualCheckpoint(detail).state),saved=preview?.s;
         title='The Stone calls you home';t='<p>Macar falls in '+g.room.name+'. A familiar voice calls through the rock. “Up, brother. Once more.”</p>'+(retryKind==='missing'?'<p>No pre-fight save is available.</p>':retryKind==='unread'?'<p>Could not read the pre-fight save. Reload to retry.</p>':simple('retry',retryKind==='checkpoint'?'Retry checkpoint':'Retry from before the fight','','primary'))+
           (unread.has(checkpoint)?'<p role="status">Checkpoint unavailable.</p>'+simple('checkCheckpoint','Check again'):
             checkpointSummary(preview)+checkpointPoison(saved)+simple('restore','Load checkpoint','','',!saved))+
           simple('reset','New expedition');break;
       }
       case 'won':{
-        const saved=loadState(decode(rawRead(checkpoint)))?.s;
+        const saved=loadState(manualCheckpoint(rawRead(checkpoint)).state)?.s;
         // The terminal dialog covers the HUD and pauses periodic autosaves.
         const status=saveConflict?'<p role="alert">Victory not saved. Another tab changed your progress.</p>':
           pausedRead||preserveSave||unread.has(saveId)?'<p role="alert">Victory not saved. Autosave paused to protect your previous save.</p>':
@@ -2809,11 +2826,11 @@
       if(unread.has(checkpoint))return show('checkpointChanged','Storage is unavailable.');
       if(raw===null)return show('checkpointChanged','The checkpoint is missing.');
       if(raw!==detail)return show('checkpointChanged','The checkpoint changed while this dialog was open.');
-      const c=decode(raw);
+      const {state:c,lostHistory}=manualCheckpoint(raw);
       // Validation rebuilds pending actions. Keep that expedition for play.
       const restored=loadState(c);
       if(!restored)return show('checkpointChanged','This checkpoint cannot be read.');
-      if(panel==='dead'&&restored.s.dead)return show('load');
+      if(panel==='dead'&&(restored.s.dead||lostHistory))return show('load');
       replace(c,restored);
       return;
     }
@@ -3770,6 +3787,7 @@
     $('loading').hidden=true;
     if(g.s.dead||g.s.won)show(g.s.won?'won':'dead');
     else if(poisonRescue(false))show('pack');
+    else if(offerCheckpoint&&!pausedRead)show('load');
     // Legacy saves can have zero recorded steps even during a fight.
     const arrival=!g.s.combat&&!g.s.steps&&g.s.n===1&&!g.allies;
     if(recovery)notify(recovery,{arrival,story:arrival});
