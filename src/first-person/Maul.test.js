@@ -77,3 +77,41 @@ for(const quiet of [false,true]){
     last=next;
   }
 }
+
+ // Record the actual canvas path transforms at both grips, not just pose
+ // anchors. Both cuffs and four finger paths must be painted over the shaft.
+{
+  const {draw}=require('./Maul');
+  function paintedGrips(rig){
+    const stack=[],grips=[];let x=0,y=0,mirror=1,vertices=[];
+    const context={
+      save(){stack.push([x,y,mirror]);},
+      restore(){[x,y,mirror]=stack.pop();},
+      translate(dx,dy){x+=dx;y+=dy;},
+      scale(sx){mirror*=sx;},
+      rotate(){},clearRect(){},fillRect(){},beginPath(){vertices=[];},
+      moveTo(px,py){vertices.push([px,py]);},
+      lineTo(px,py){vertices.push([px,py]);},
+      closePath(){},stroke(){},clip(){},
+      createLinearGradient(){return {addColorStop(){}};},
+      fill(){
+        if(this.fillStyle==='#9c8064')grips.push({x,y,mirror,vertices:[...vertices]});
+      }
+    };
+    draw({width:1280,height:960,getContext:()=>context},rig);
+    return grips;
+  }
+  for(const quiet of [false,true])for(const elapsed of [.08,.12,.2,.25,.4]){
+    const rig=pose({remaining:timing.duration-elapsed,quiet});
+    const grips=paintedGrips(rig);
+    assert.equal(grips.length,8,'Both hands need four near-side fingers');
+    for(const [index,anchor,side] of [[0,-215,-1],[4,-100,1]]){
+      for(const g of grips.slice(index,index+4)){
+        assert.equal(g.y,rig.y+rig.drop+anchor);
+        assert.equal(g.mirror,side);
+        assert.ok(g.vertices.some(([x])=>x<=-14)&&g.vertices.some(([x])=>x>=14),'Finger must wrap across shaft');
+      }
+    }
+  }
+  assert.equal(paintedGrips(pose()).length,0,'Idle hidden overlay must stay hidden');
+}

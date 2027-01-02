@@ -12,6 +12,11 @@
   const modal=$('modal');
   let g,book,panel='',detail=null,storageOK=true,noticeTimer,sound,master;
   let preserveSave=false,retryKind='beforeFight',offerCheckpoint=false;
+  // Solo practice never reads or writes a campaign save.
+  const duel=globalThis.window?.MACAR_DUEL===true||/(?:^|[?&])duel=chapel(?:&|$)/.test(globalThis.window?.location?.search||'');
+  const scratch=new Map();
+  const practiceStorage={getItem:key=>scratch.get(key)??null,setItem:(key,value)=>scratch.set(key,String(value))};
+  function gameStorage(){return duel?practiceStorage:localStorage;}
   const unread=new Set(),failedWrites=new Set();
   let startedEmpty=false,pausedRead=false,expectedSave,saveConflict=false;
   const conflictReason='Autosave paused because another tab changed this save.';
@@ -29,7 +34,7 @@
   const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function rawRead(key){
     try{
-      const raw=localStorage.getItem(key);
+      const raw=gameStorage().getItem(key);
       unread.delete(key);
       return raw;
     }catch(e){unread.add(key);return null;}
@@ -44,7 +49,7 @@
   function resetSnapshot(){
     // Read without changing the recovery locks if the player cancels.
     return [saveId,saveId+'.safe'].map(key=>{
-      try{return localStorage.getItem(key);}catch{return undefined;}
+      try{return gameStorage().getItem(key);}catch{return undefined;}
     });
   }
   function finishCheckpointOffer(){
@@ -78,7 +83,7 @@
       if(automatic&&startedEmpty&&expectedSave===null){
         if(saveConflict||!checkEmptySlots())return false;
       }else if(automatic&&expectedSave!==undefined&&
-        (saveConflict||localStorage.getItem(saveId)!==expectedSave)){
+        (saveConflict||gameStorage().getItem(saveId)!==expectedSave)){
         if(!saveConflict){
           saveConflict=true;
           notify(conflictWarning);
@@ -96,7 +101,7 @@
         failedWrites.delete(key);
         return true;
       }
-      localStorage.setItem(key,encoded);
+      gameStorage().setItem(key,encoded);
       if(key===saveId)expectedSave=encoded;
       if(automatic)failedWrites.delete(key);
       return true;
@@ -234,6 +239,15 @@
   }
   function startExpedition(){
     const game=new Expedition(book);
+    if(duel){
+      const foe=game.mobs.find(m=>m.key==='fangedSkeleton');
+      game.s.ix=foe.ix;
+      Object.assign(game.p,{x:foe.x,y:foe.y+1.8,yaw:0});
+      game.mobs=[foe];
+      game.startChapelDuel(foe);
+      game.locked=foe;
+      return game;
+    }
     // Frame the four bodies above the action bar. Never tilt a restored view.
     game.openingView=true;
     return game;
@@ -300,10 +314,10 @@
         preserveSave=true;
         try{
           const safeArchive=saveId+'.safe.recovery';
-          if(localStorage.getItem(saveId+'.recovery')===null&&
-             (!bothRejected||localStorage.getItem(safeArchive)===null)){
-            if(bothRejected)localStorage.setItem(safeArchive,safeRaw);
-            localStorage.setItem(saveId+'.recovery',rejected);preserveSave=false;
+          if(gameStorage().getItem(saveId+'.recovery')===null&&
+             (!bothRejected||gameStorage().getItem(safeArchive)===null)){
+            if(bothRejected)gameStorage().setItem(safeArchive,safeRaw);
+            gameStorage().setItem(saveId+'.recovery',rejected);preserveSave=false;
           }
         }catch(e){storageOK=false;}
         if(reset)message='Recovered your expedition. '+reset+' reset. '+(preserveSave?
@@ -753,7 +767,7 @@
       hot('power','crystal','Rune','Q','Cast Rune strike',0,false,g.s.focus)+
       hot('powers','rune','Spells','R','Choose a kin ability')+
       hot('potion','potion','Drink','4','Drink a healing potion','hud',!g.s.bag.potion,g.s.bag.potion)+
-      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction or backward when still.');
+      hot('dodge','bolts','Dodge','␣','Spend '+MacarWorld.dodgeCost+' stamina to dodge in your movement direction. When still, sidestep right in the Chapel duel; otherwise step backward.');
   }
   // Match only standalone Use feedback, never rewards or combat messages.
   const useReasons=new Map([
@@ -763,7 +777,19 @@
     ['Runes full.','full'],
     ['Supplies already searched.','searched']
   ]);
-  let parryNotice=null,useNotice=null,shieldNotice=false;
+  let parryNotice=null,guardNotice=null,chapelNotice=null,useNotice=null,shieldNotice=false;
+  function settleChapelNotice(){
+    if(!chapelNotice)return;
+    const {game:owner,target,credit,settled,recovered}=chapelNotice;
+    const active=owner===g&&target.hp>0&&target.mode==='chase'&&g.mobs.includes(target);
+    // Retire the prompt at the last possible fresh strike, not when the pose closes.
+    // The maul must make contact strictly before the counter window expires.
+    const available=credit==='counterWindow'?
+      target.counterWindow-MacarMaul.timing.contact>1e-9:target[credit]===true;
+    if(active&&available)return;
+    $('notice').innerHTML=active&&credit==='counterWindow'?recovered:settled;
+    chapelNotice=null;
+  }
   function settleParryNotice(){
     $('notice').innerHTML=parryNotice.settled;
     parryNotice=null;
@@ -772,7 +798,7 @@
     // A second Use with no target should leave the escape reward readable.
     const el=$('notice');
     if(!el.hidden&&el.className==='rescue'&&useReasons.get(t)==='reach')return;
-    parryNotice=null;
+    parryNotice=null;guardNotice=null;chapelNotice=null;
     showingSettingsWarning=!!fx.settings;
     const plain=!fx.settings&&!fx.story&&!fx.ring&&!fx.die&&!fx.riposteOffer;
     useNotice=plain?useReasons.get(t):null;
@@ -809,7 +835,19 @@
       const {target,message}=fx.riposteOffer;
       parryNotice={target,settled:markup(t.replace(message,'Parried'))};
     }
-    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
+    if(fx.guardDeflection&&t.includes(fx.guardDeflection.message)){
+      const {target,message}=fx.guardDeflection;
+      guardNotice={target,settled:markup(t.replace(message,'Skeleton deflected the blow'))};
+    }
+    if(fx.chapelAdvice&&t.includes(fx.chapelAdvice.message)){
+      const {target,message}=fx.chapelAdvice;
+      const credit=message==='Sweep defended · Read the blade'?'caughtSweep':
+        message==='Heavy dodged · Read the blade'?'evadedSlam':'counterWindow';
+      chapelNotice={game:g,target,credit,
+        settled:markup(t.replace(message,'Defense sequence reset · Read the blade')),
+        recovered:markup(t.replace(message,'Skeleton recovers'))};
+    }
+    noticeTimer=setTimeout(()=>{el.hidden=true;parryNotice=null;guardNotice=null;chapelNotice=null;useNotice=null;shieldNotice=false;},fx.story||fx.ring?6300:g.s.combat?1350:3400);
   }
   function countdown(cmd,label,wait){
     const control=$('actions').querySelector('[data-cmd="'+cmd+'"]');
@@ -1158,6 +1196,7 @@
   }
   let approachingTarget=false;
   let promptFloor,promptRoom,lastUseTarget=null,shownThreat=null,shownDefense=null,shownField,shownDoses=0,shownShield=false;
+  let shownChapelThreat=null,shownChapelDefense=null;
   let shownSneak,shownSight,shownTracking=null,waitingForMaul=false;
   let unlockedFoe,shownReach,crowdFoe;
   const contenders=[];
@@ -1191,7 +1230,53 @@
   }
   // Match encounterTarget's sight limit and both attack ranges.
   const reachBand=d=>d>16?'lost':d>g.runeReach?'far':d>2.78?'rune':'maul';
-  function hud(threat=g.incoming(),selected){
+  // Keep the earliest threat primary, but expose the marked opponent's
+  // committed cue even while another enemy owns the warning.
+  function chapelWarning(primary){
+    if(!primary||primary.source?.chapelDuel)return null;
+    const marked=g.mobs.find(m=>m.chapelDuel&&m.hp>0);
+    return marked?g.incoming(marked):null;
+  }
+  function warningChanged(next,previous,defense){
+    return next?.source!==previous?.source||next?.attack!==previous?.attack||next?.sector!==previous?.sector||
+      next?.withinDodge!==previous?.withinDodge||next?.guardable!==previous?.guardable||
+      next?.venom!==previous?.venom||!!next&&g.defenseHint(next)!==defense||
+      // A repeat of the same marked attack can have the same label but a new windup.
+      // Melee seconds only count down within a commitment; refresh a reset immediately.
+      next?.source?.chapelDuel===true&&next.seconds>previous?.seconds+1e-9;
+  }
+  function warningMarkup(threat,defense,secondary=false){
+    const {sector,progress,spell}=threat;
+    const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
+    const move=spell?'Spell':threat.attack;
+    const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
+    return '<div class="warn'+(spell?' arcane':'')+(secondary?' chapel-secondary':threat.source?.chapelDuel?' chapel-primary':'')+'"><span aria-hidden="true">'+
+      '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
+      '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+
+      (secondary?'Chapel · '+where+' · <span class="chapel-action">'+cue+'</span>':where+' · '+cue)+'<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+  }
+  // An earned Chapel counter can become reachable between regular HUD ticks.
+  // Avoid an aim query until a living marked opponent has an active opening.
+  function chapelOpeningAcquired(threat){
+    const marked=g.mobs.find(m=>m.chapelDuel&&m.hp>0&&m.counterWindow>0);
+    return !!marked&&marked!==riposteTarget&&threat?.source!==marked&&g.canRiposte(marked);
+  }
+  // Context-only warnings can outlast a short opening on another foe.
+  function contextualOpeningKind(threat,target,reachable){
+    if(!threat?.outsideSwing||!threat.source?.chapelDuel||!reachable||
+        target===threat.source||target.chapelDuel)return '';
+    if(g.canRiposte(target,true))return 'riposte';
+    return target.recovery>0&&g.canCounter(target,true)?'opening':'';
+  }
+  function contextualOpeningChanged(threat){
+    // Only scan for a new opening while a marked contextual warning is active.
+    if(!threat?.outsideSwing||!threat.source?.chapelDuel)return false;
+    const target=g.maulTarget;
+    const kind=contextualOpeningKind(threat,target,target&&!g.suspended(target));
+    return (kind==='riposte'?target:null)!==riposteTarget||
+      (kind==='opening'?target:null)!==openingTarget;
+  }
+  function hud(threat=g.incoming(),selected,secondary=chapelWarning(threat)){
     pitchCue=null;
     shownSneak=g.sneak;
     shownSight=g.sightRevision;
@@ -1274,33 +1359,44 @@
     riposteTarget=openingTarget=null;
     const defense=threat&&g.defenseHint(threat);
     shownThreat=threat;shownDefense=defense;
+    shownChapelThreat=secondary;shownChapelDefense=secondary&&g.defenseHint(secondary);
     let danger='',nearbyOpening=false;
     if(threat){
       // Keep the notice consistent with the incoming attack warning.
       if(parryNotice)settleParryNotice();
-      const {sector,progress,spell}=threat;
-      const where=['Ahead','Front right','Right','Rear right','Behind','Rear left','Left','Front left'][sector];
-      const move=spell?'Spell':threat.attack;
-      const cue=(threat.venom?'Venom '+move.toLowerCase():move)+' · '+defense;
-      danger='<div class="warn'+(spell?' arcane':'')+'"><span aria-hidden="true">'+
-        '<svg focusable="false" width="1em" height="1em" viewBox="0 0 16 16" style="vertical-align:-.12em">'+
-        '<path transform="rotate('+sector*45+' 8 8)" fill="currentColor" d="M8 1 15 8H10V15H6V8H1Z"/></svg></span> '+where+' · '+cue+
-        '<i style="width:'+Math.round(progress*100)+'%"></i></div>';
+      danger=warningMarkup(threat,defense);
+      if(secondary)danger+=warningMarkup(secondary,shownChapelDefense,true);
+      // Keep an incoming warning first, without hiding a marked foe's earned opening.
+      if(reachable&&target.chapelDuel&&threat.source!==target&&g.canRiposte(target,true)){
+        riposteTarget=target;
+        danger+='<div class="warn opening">Chapel opponent · Guard open · Counter</div>';
+      }
     }else if(reachable){
       if(g.canRiposte(target,true))riposteTarget=target;
-      if(riposteTarget||(target.recovery>0&&g.canCounter(target,true))){
+      if(riposteTarget||(!target.chapelDuel&&target.recovery>0&&g.canCounter(target,true))){
         if(!riposteTarget)openingTarget=target;
         nearbyOpening=!inAim;
         const sector=Math.round(angle(bearing(p,target)-p.yaw)*4/Math.PI);
         const where=inAim?'':directionArrows[(sector+8)%8]+' Nearby · ';
-        const cue=riposteTarget?'Riposte · Double damage':'Opening · Strike';
+        const cue=target.chapelDuel?'Guard open · Counter':riposteTarget?'Riposte · Double damage':'Opening · Strike';
         danger='<div class="warn opening">'+where+cue+'</div>';
       }
+    }
+    // A contextual near miss is not an incoming hit. Keep its warning in the
+    // upper HUD, but retain an earned opening on a different reachable foe.
+    let contextualOpening='';
+    const contextKind=contextualOpeningKind(threat,target,reachable);
+    if(contextKind==='riposte'){
+      riposteTarget=target;
+      contextualOpening='Other foe · Riposte';
+    }else if(contextKind==='opening'){
+      openingTarget=target;
+      contextualOpening='Other foe · Opening';
     }
     const lock=(coarse?'Tap':'Z')+(g.locked?' · Release':' · Track');
     const ward=e?.runeGuard>0
       ?'<span class="ward">½ rune dmg · '+(Math.ceil(e.runeGuard*10)/10).toFixed(1)+'s</span>':'';
-    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+distance.toFixed(1)+' m</span></div>'+
+    const enemy=e?'<div class="enemy"><h2>'+attr(e.name)+'</h2>'+hpBar(e)+'<div class="numbers"><span>'+e.hp+' / '+e.max+' HP</span>'+ward+'<span> AC '+e.ac+' · '+'<span class="enemy-distance">'+distance.toFixed(1)+' m</span></span></div>'+
       (distance<=g.runeReach||g.locked?'<button data-cmd="lock" aria-pressed="'+!!g.locked+'">'+lock+'</button>':'')+'</div>':'';
     updateEncounter(e,enemy+danger);
     const prompt=(cmd,key,label,text=label,cl='interact')=>button(cmd,'<kbd>'+key+'</kbd>'+text,label,cl);
@@ -1401,9 +1497,9 @@
     const lowGuard=p.stamina<g.guardCost('Strike');
     let guardHint=lowGuard?'Release Block to recover stamina':'Guarding';
     let urgentGuard=false;
-    if(g.guarding&&threat&&!threat.guardable){
+    if(g.guarding&&threat&&!threat.outsideSwing&&!threat.guardable){
       guardHint='Outside guard · '+defense;
-    }else if(g.guarding&&threat?.guardable){
+    }else if(g.guarding&&threat?.guardable&&!threat.outsideSwing){
       const cost=g.guardCost(threat.attack);
       urgentGuard=defense==='Parry'||p.stamina<cost;
       if(defense==='Parry')guardHint='Parry ready · Hold Block';
@@ -1429,6 +1525,7 @@
     }
     if(pitchCue)movedInSight(pitchCue);
     const combatHint=g.guarding?guardHint:shieldHint?shieldHint:
+      contextualOpening?contextualOpening:
       nearbyOpening?(coarse?'Tap Strike':'1  Strike'):
       e&&g.pendingStrike?.target===e&&!atRange?'Stay in reach until impact':
       Math.abs(offset)>=.36?(offset>0?'Aim down':'Aim up'):
@@ -2308,7 +2405,7 @@
           '<p>Press Shift+Tab to reach the on-screen buttons. Move between them with Tab or Shift+Tab. Press Enter or Space to activate a button.</p>'+
           '<p>Click the dungeon to look around. If mouse capture is unavailable, drag to look. Page Up and Page Down tilt the view.</p>')+
           '<p>The reticle turns red in reach. A d20 plus your attack bonus must meet the enemy’s armor class. A natural 20 is critical. Sneak up for double damage or try an ability check before the enemy sees you.</p>'+
-          '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward. Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
+          '<p>An arrow points to the next threat. The bar fills as it nears. Dodge while standing still to step backward (sidestep right in the Chapel duel). Block a strike from the front, dodge a spell or sidestep during a windup. Strike back during the opening. The two marks on the green stamina bar show '+MacarWorld.strikeCost+' for Strike and '+MacarWorld.dodgeCost+' for Dodge. If you keep sprint held after running out of stamina, Macar walks until the bar reaches the first mark. Blocking costs 10 stamina, or 24 for a slam. If your guard breaks, you lose protection and gain no rune. A well-timed parry restores stamina. Kin follow up automatically. The diamond marks your guide or Macar when walking alone. Rest away from enemies to restore the party.</p>'+
           '<p>'+(coarse?'':'Press G to cycle through your living companions and solo travel. ')+
           'Your guide follows the compass or a map pin. The others follow behind you. In combat Pordum cleaves, Fendur shoots, Orbo interrupts attacks and Talpor heals or casts. Strike just after a melee parry for double damage. '+
           (coarse?'':'Press X or choose Gather company to see everyone together. ')+'Move to set out again.</p><p>Hybrid mode uses animated dwarves, goblins, orcs, duergar, rats, spiders and wolves alongside painted characters. Painted mode preserves the illustrated bestiary. Prototype mode also shows unfinished humanoid rigs.</p><p>Look for loose earth in caves. Face the mound and interact three times to uncover a cache. Sound a broken pillar to find the nearest unsearched supplies. Glowing crystals also reveal ore and buried caches. Read a tall candle stand to locate an unspent brazier. Draw one missing rune from a glowing brazier, even during a fight. Both flames share one charge. One search covers all barrels and discarded tools in a room. Even if you find only timber, check the journal for a draught. It points to the wall with the blue seal. Step around hot plates. Mark a destination on the map to guide your next turn.</p>'+simple('close','Return to the halls');break;
@@ -2490,6 +2587,11 @@
     panel='';modal.close();clearInput();
     finishCheckpointOffer();
     g=checkpointGame??(state?new Expedition(book,cleanState(state)):startExpedition());tickAt=0;nextCall=0;drip=4;lastStep=0;guideUntil=0;
+    // Practice saves retain the floor roster. Restore only the living duel opponent.
+    if(duel&&state){
+      g.mobs=g.mobs.filter(m=>m.chapelDuel===true&&m.hp>0);
+      g.locked=g.mobs[0]??null;
+    }
     applyCamera(state);
     if(checkpointGame)selectRetry(state,true);
     const rescue=state&&poisonRescue(true);
@@ -2516,7 +2618,8 @@
   // Pause once on entry without extending the saved attack timer.
   function resumeThreat(){
     const threat=g.incoming();
-    resumeHold=threat&&!threat.spell&&threat.seconds<.2 ? .45 : 0;
+    // Countdown subtraction can leave a nominal .2 just below the cutoff.
+    resumeHold=threat&&!threat.spell&&!threat.outsideSwing&&threat.seconds<.2-1e-9 ? .45 : 0;
     return threat;
   }
   function ringReminder(){
@@ -2957,9 +3060,51 @@
     // A second finger still has to confirm the displayed target on release.
     return !current||(lastUseTarget?.dormant&&current.dormant&&current.act!==lastUseTarget.act);
   }
+  let duelBox=null;
+  function duelPanel(title,action,next){
+    const box=document.createElement('dialog');
+    box.style.cssText='max-width:min(28rem,85vw);padding:1.6rem;background:#151720;color:#efe4ce;border:1px solid #b29760;text-align:center;line-height:1.5';
+    box.innerHTML='<small>CHAPEL · SOLO PRACTICE</small><h2>'+title+'</h2>'+
+      '<p>Block the side cut. Dodge the overhead blow. Watch for a lowered sword, step into reach and strike.</p>'+
+      '<p>2 Block · Space Sidestep right · WASD + Space directional dodge · 1 Strike</p><p>Reload to reset. No campaign saves.</p>'+
+      '<button type="button" style="position:static;width:auto;height:auto;padding:.7rem 1rem;background:#cba868;color:#191510">'+action+'</button>';
+    document.body.appendChild(box);
+    duelBox=box;
+    release();
+    // The practice dialog owns its controls, including native keyboard activation.
+    box.onpointerdown=e=>e.stopPropagation();
+    box.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.repeat&&['Enter',' ','Escape'].includes(e.key))e.preventDefault();
+    };
+    const begin=()=>{
+      if(duelBox!==box)return;
+      duelBox=null;
+      box.close();box.remove();next();
+    };
+    box.oncancel=e=>{e.preventDefault();begin();};
+    box.querySelector('button').onclick=begin;
+    box.showModal();
+  }
+  // Only an earned counter on the marked opponent completes practice.
+  // Global campaign kills also count unrelated actors.
+  let duelAnnouncement=null;
+  function canAnnounceDuel(game){
+    return duel&&game?.s.chapelDuelCleared===true&&!game.s.dead&&!game.s.won&&
+      !game.mobs.some(m=>m.chapelDuel===true&&m.hp>0)&&
+      !panel&&!duelBox&&!document.hidden&&!sceneLost;
+  }
   function frame(now){
+    if(duelAnnouncement!==g&&canAnnounceDuel(g)){
+      const winner=g;
+      duelAnnouncement=winner;
+      setTimeout(()=>{
+        if(g===winner&&canAnnounceDuel(winner))duelPanel('Chapel cleared','Fight again',()=>window.location.reload());
+        else if(duelAnnouncement===winner)duelAnnouncement=null;
+      },1100);
+    }
     requestAnimationFrame(frame);
-    if(document.hidden||!g||panel||sceneLost){tickAt=0;return;}
+    if(document.hidden||!g||panel||duelBox||sceneLost){tickAt=0;return;}
     // A bad frame timestamp must never become the HUD or autosave baseline.
     if(!Number.isFinite(now)||now<tickAt)return;
     let elapsed=tickAt?Math.max(0,Math.min(.15,(now-tickAt)/1000)):0;
@@ -3045,6 +3190,15 @@
       }
     }
     if(parryNotice&&!g.canRiposte(parryNotice.target))settleParryNotice();
+    settleChapelNotice();
+    // Retire only this skeleton's instruction when its guard ends. Keep
+    // the historical deflection and any simultaneous damage feedback.
+    if(guardNotice){
+      const {target,settled}=guardNotice;
+      if(!target.skeletonGuard||target.hp<=0||target.mode!=='chase'||!g.mobs.includes(target)){
+        $('notice').innerHTML=settled;guardNotice=null;
+      }
+    }
     // During a drag, clear a lost action or update an approach cue. Keep
     // action-to-action swaps subject to the second-finger Use check.
     const dragged=mouse.dragChanged,looked=mouse.lookChanged;
@@ -3085,9 +3239,10 @@
       // Keep the normal cadence for progress alone.
       const next=g.incoming();
       // Two attackers can share every label while their warning bars differ.
-      if(next?.source!==shownThreat?.source||next?.attack!==shownThreat?.attack||next?.sector!==shownThreat?.sector||
-        next?.withinDodge!==shownThreat?.withinDodge||
-        next?.guardable!==shownThreat?.guardable||next?.venom!==shownThreat?.venom||next&&g.defenseHint(next)!==shownDefense)hud(next);
+      const secondary=chapelWarning(next);
+      if(warningChanged(next,shownThreat,shownDefense)||
+        warningChanged(secondary,shownChapelThreat,shownChapelDefense)||
+        contextualOpeningChanged(next)||chapelOpeningAcquired(next))hud(next,undefined,secondary);
     }
     drawScene();
   }
@@ -3354,10 +3509,10 @@
       // A pending mouse capture may resolve during an independent finger or pen drag.
       if(!turn?.touch&&!turn?.pen)turn=null;
       ignoreUnlock=false;$('tip').hidden=true;
-      if(panel)release();
+      if(panel||duelBox)release();
     }else{
       clearInput();
-      if(!panel&&!ignoreUnlock&&g)show('menu');
+      if(!panel&&!duelBox&&!ignoreUnlock&&g)show('menu');
       ignoreUnlock=false;
     }
   });
@@ -3743,7 +3898,7 @@
   }
   function pause(){
     if(!g)return;
-    clearInput();saveOnLeave();if(!panel)show('menu');
+    clearInput();saveOnLeave();if(!panel&&!duelBox)show('menu');
   }
   window.addEventListener('blur',pause);
   window.addEventListener('pagehide',e=>{
@@ -3817,15 +3972,17 @@
     else if(offerCheckpoint&&!pausedRead)show('load');
     // Legacy saves can have zero recorded steps even during a fight.
     const arrival=!g.s.combat&&!g.s.steps&&g.s.n===1&&!g.allies;
-    if(recovery)notify(recovery,{arrival,story:arrival});
+    if(duel)notify('Chapel duel · Read the blade');
+    else if(recovery)notify(recovery,{arrival,story:arrival});
     else if(!storageOK)notify('Browser storage unavailable. This session is temporary.');
     else if(arrival)notify(opening,{story:true});
     else{
       const reminder=ringReminder();
       if(reminder)notify(reminder,{story:true});
     }
-    requestAnimationFrame(frame);
     startup?.finish();
+    if(duel)duelPanel('The First Great Fight','Begin duel',()=>requestAnimationFrame(frame));
+    else requestAnimationFrame(frame);
   }
   boot().catch(e=>{
     console.error(e);

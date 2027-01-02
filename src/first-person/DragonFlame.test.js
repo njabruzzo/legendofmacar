@@ -4,7 +4,10 @@ require('./Adventure.test');
 const {Expedition,dist}=require('./Underworld');
 const view=require('node:fs').readFileSync(require.resolve('./View'),'utf8');
 const pose=view.slice(view.indexOf('    let dragonJaw;'),view.indexOf('    function animal(m,z)'));
-const living=view.slice(view.indexOf('    for(const m of g.mobs)if(visible(m)){'),view.indexOf('      if(m.recovery&&!m.casting&&!quiet)'));
+const mobs=view.indexOf('    for(const m of g.mobs)if(visible(m)){');
+const recovery=view.indexOf('      const effectRecovery=attackEffectRecovery(m);',mobs);
+assert(mobs>=0&&recovery>mobs,'Expected living pose before recovery effects');
+const living=view.slice(mobs,recovery);
 const effect=view.slice(view.indexOf('    const breath=g.dragonBreath'),view.indexOf('    // The spell marks a fixed position.'));
 const draw=new Function('g','quiet','p','quad','card','dist',`
   const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),t=quiet?0:1.2,source=g.world;

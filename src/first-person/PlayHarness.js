@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','..',file),'utf8');
 
-module.exports=async function bootPlay({coarse=false,audio={},firstDrawError,localStorage={getItem(){return null;},setItem(){}}}={}){
+module.exports=async function bootPlay({coarse=false,duel=false,audio={},firstDrawError,localStorage={getItem(){return null;},setItem(){}}}={}){
   const listeners={},elements={};
   const getElementById=id=>elements[id]??={
     events:{},addEventListener(name,fn){this.events[name]=fn;},querySelector(){return null;},querySelectorAll(){return [];},
@@ -13,8 +13,12 @@ module.exports=async function bootPlay({coarse=false,audio={},firstDrawError,loc
   };
   const document={getElementById,addEventListener(name,fn){listeners[name]=fn;}};
   let game,step,now=100;
+  if(duel){
+    document.createElement=()=>({...getElementById('practice'),querySelector:()=>getElementById('begin'),remove(){}});
+    document.body={appendChild(){}};
+  }
   const ctx=vm.createContext({
-    console,document,addEventListener(name,fn){listeners[name]=fn;},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
+    MACAR_DUEL:duel,console,document,addEventListener(name,fn){listeners[name]=fn;},matchMedia:q=>({matches:coarse&&q==='(pointer:coarse)'}),
     performance:{now:()=>now},setTimeout(){},clearTimeout(){},localStorage,...audio,
     requestAnimationFrame(fn){step=fn;},
     MACAR_BOOK:JSON.parse(read('src/campaign/maps/campaign-levels.json')),
@@ -35,6 +39,7 @@ module.exports=async function bootPlay({coarse=false,audio={},firstDrawError,loc
   run('src/first-person/Score.js');
   run('src/first-person/Play.js');
   await new Promise(resolve=>setImmediate(resolve));
+  if(duel)elements.begin.onclick();
   if(firstDrawError){
     assert.equal(reportedError,firstDrawError);
     assert.ok(startupFailure&&!step,'startup failed before animation');
