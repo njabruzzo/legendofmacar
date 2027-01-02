@@ -424,6 +424,33 @@ Compare the two policies within each pair. Disagreement can shorten the
 observation window, so repeat counts from these windows do not estimate
 the opponent's overall attack distribution.
 
+### Measure damage on the first different defense
+
+In the matched report, `comparisons[key][mode].impact` is null for
+identical controls. Otherwise the report uses the Dodge decision's
+pre-press warning index, even if the roll hides the label on that frame.
+It checks the same warning history in the other recording. The source
+is inferred from the displayed move, direction and simulation. Identical
+labels can be ambiguous. Only the offline comparison uses this source.
+
+- `dodgeStarted` separates accepted rolls from rejected attempts.
+- `unknown` indicates no usable source or move. `outsideWind` means the
+  inferred attack did not span the press strictly on both recordings
+  or the warning predates that windup.
+  A same-frame start or resolution cannot establish ordering.
+- `unresolved` means at least one recording lacks the matching resolution.
+  An interrupted swing without an outcome has no damage estimate.
+- `paired` gives the outcomes of the same committed attack in both runs.
+  `extraDamage` is damage taken by the alternator minus damage taken by
+  the cue reader, including any block chip. A flanker resolution cannot
+  substitute for a marked attack. Zero damage does not prove a defense
+  earned credit.
+
+`laterInput` flags subsequent presses or non-Dodge releases before
+resolution. `otherResolution` flags a second actor resolving an attack
+from the press frame through the contact frame. Treat these comparisons
+as observations. They cannot isolate the effect of one button press.
+
 ### Compare primary and secondary warning timing
 
 Use the same aligned controller for both recordings. The control logs

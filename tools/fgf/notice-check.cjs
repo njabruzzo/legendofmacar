@@ -1,7 +1,7 @@
 // node tools/fgf/notice-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {promotions,pair,compareControls,sharedWinds}=require('./notice.cjs');
+const {promotions,pair,compareControls,sharedWinds,choiceImpact}=require('./notice.cjs');
 function trace(secondaryResponse){
   const text='Ahead · Slam · Dodge',label='Chapel · '+text;
   const ms=secondaryResponse?500:540;
@@ -139,4 +139,56 @@ interrupted.followTarget.secondary=[{ms:1040}];
 assert.deepEqual(sharedWinds(interrupted).overlapMs,[0,140,0]);
 assert.throws(()=>sharedWinds({...room,fixture:'solo'}),/unexpected flanker/);
 assert.throws(()=>sharedWinds({...room,combat:[resolve(400,'other')]}),/unmatched wind/);
+// A flanker resolves first. Only the already committed marked Slam
+// corresponds to the recorded warning, even when Dodge hides it at 500.
+const decision={ms:500,serial:1,aligned:'dodge',alternate:'guard'};
+const reader=trace(true);
+reader.fixture='room';
+reader.warnings=[{...reader.cues[0],source:'target'}];
+reader.dodgeDecisions=[{ms:500,serial:1,attackSerial:1,warningIndex:0}];
+reader.combat=[wind(40,'other'),wind(100,'target','Slam'),resolve(620,'other'),
+  {...resolve(680,'target','Slam'),result:'dodge'}];
+const guess=structuredClone(reader);
+guess.controls=[{ms:500,serial:1,cmd:'guard',on:true}];
+guess.combat[3].result='hit';
+guess.combat.splice(3,0,{kind:'incoming',source:'target',ms:680,result:'hit',taken:12});
+reader.warnings.push({ms:500,text:'',source:null,serial:2,attackSerial:2});
+const impact=choiceImpact(reader,guess,decision);
+assert.equal(impact.extraDamage,12);
+assert.equal(impact.windMs,100);
+assert.equal(impact.aligned.ms,680);
+assert(impact.aligned.otherResolution&&!impact.aligned.laterInput);
+assert.equal(choiceImpact(reader,guess,null),null);
+const pending=structuredClone(guess);
+pending.combat.length=3;
+assert.equal(choiceImpact(reader,pending,decision).extraDamage,null);
+pending.combat.push(wind(800,'target','Slam'));
+assert.throws(()=>choiceImpact(reader,pending,decision),/unmatched attack/);
+const tied=structuredClone(reader);
+tied.combat.splice(2,0,resolve(500,'target','Slam'));
+assert.equal(choiceImpact(tied,guess,decision).status,'outsideWind');
+const stale=[reader,guess].map(r=>structuredClone(r));
+for(const r of stale)r.combat[1].ms=160;
+assert.equal(choiceImpact(...stale,decision).status,'outsideWind');
+const flanking=[reader,guess].map(r=>structuredClone(r));
+for(const r of flanking){
+  r.warnings[0].source='other';
+  r.warnings[0].text='Left · Sweep · Block';
+}
+assert.equal(choiceImpact(...flanking,decision).extraDamage,0);
+flanking[0].combat[2].result=null;
+const aborted=choiceImpact(...flanking,decision);
+assert.equal(aborted.status,'unresolved');
+assert.equal(aborted.extraDamage,null);
+const badIndex=structuredClone(reader);
+badIndex.dodgeDecisions[0].warningIndex=1;
+assert.throws(()=>choiceImpact(badIndex,guess,decision),/pre-dodge/);
+const unknown=structuredClone(reader),other=structuredClone(guess);
+unknown.warnings[0].source=other.warnings[0].source='unknown';
+assert.equal(choiceImpact(unknown,other,decision).status,'unknown');
+const rejected=structuredClone(reader);
+rejected.stamina.attempts[0].committed=false;
+rejected.controls.push({ms:600,serial:1,cmd:'guard',on:true});
+const retry=choiceImpact(rejected,guess,decision);
+assert(!retry.dodgeStarted&&retry.aligned.laterInput);
 console.log('Secondary notice checks passed');

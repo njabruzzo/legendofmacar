@@ -152,6 +152,55 @@ function compareControls(aligned,alternate){
     aligned:a.cmd,alternate:b.cmd}};
 }
 
+// Resolve the warning observed immediately before the first different
+// press. The roll itself can replace that warning at the same timestamp.
+function choiceImpact(aligned,alternate,difference){
+  if(!difference)return null;
+  const {ms,serial}=difference;
+  const dodge=difference.aligned==='dodge'?aligned:alternate;
+  const decision=dodge.dodgeDecisions.find(d=>d.ms===ms&&d.serial===serial);
+  const i=decision?.warningIndex,w=dodge.warnings[i];
+  assert(Number.isInteger(i)&&i>=0&&w&&w.ms<=ms&&w.serial<=serial&&
+    w.attackSerial===decision.attackSerial&&w.attackSerial===dodge.cues[serial-1].attackSerial&&
+    (!dodge.warnings[i+1]||dodge.warnings[i+1].ms>=ms),'invalid pre-dodge warning');
+  assert.deepEqual(aligned.warnings.slice(0,i+1),alternate.warnings.slice(0,i+1),
+    'different pre-press warnings');
+  const attempt=dodge.stamina.attempts.find(e=>e.action==='dodge'&&e.ms===ms);
+  assert(typeof attempt?.committed==='boolean','missing dodge attempt');
+  const source=w.source,move=w.text.match(/\b(Sweep|Slam)\b/)?.[1];
+  const base={source,move,dodgeStarted:attempt.committed};
+  if(source==='unknown'||!move)return {...base,status:'unknown'};
+  assert(source==='target'||(source==='other'&&aligned.fixture==='room'),'invalid attack source');
+  const relevant=e=>e.source===source&&(e.kind==='wind'||e.kind==='resolved');
+  const wind=aligned.combat.findLast(e=>relevant(e)&&e.ms<ms);
+  if(wind?.kind!=='wind'||wind.move!==move||wind.ms>w.ms||
+    [aligned,alternate].some(row=>row.combat.some(e=>relevant(e)&&e.ms===ms)))
+    return {...base,status:'outsideWind'};
+  // Never continue to a later swing, including another of the same type.
+  function impact(row){
+    const event=row.combat.find(e=>relevant(e)&&e.ms>ms);
+    if(!event)return null;
+    assert(event.kind==='resolved'&&event.move===move,'unmatched attack resolution');
+    // Disengagement can end a flanker wind without a contact outcome.
+    if(typeof event.result!=='string'||!event.result.length)return null;
+    const hits=row.combat.filter(e=>e.kind==='incoming'&&e.source===source&&e.ms===event.ms);
+    assert(hits.length<=1&&hits.every(e=>e.result===event.result&&
+      Number.isFinite(e.taken)&&e.taken>=0),'inconsistent incoming damage');
+    if(['hit','block','parry'].includes(event.result))assert.equal(hits.length,1,'missing incoming damage');
+    const intervening=e=>e.ms>=ms&&e.ms<event.ms;
+    const press=row.controls.findIndex(e=>e.ms===ms&&e.serial===serial&&e.on&&
+      (e.cmd==='guard'||e.cmd==='dodge'));
+    assert(press>=0,'missing defense press');
+    return {ms:event.ms,result:event.result,taken:hits[0]?.taken??0,
+      laterInput:row.controls.slice(press+1).some(e=>intervening(e)&&(e.on||e.cmd!=='dodge')),
+      otherResolution:row.combat.some(e=>e.kind==='resolved'&&e.source!==source&&
+        e.ms>=ms&&e.ms<=event.ms)};
+  }
+  const a=impact(aligned),b=impact(alternate);
+  return {...base,windMs:wind.ms,status:a&&b?'paired':'unresolved',
+    aligned:a,alternate:b,extraDamage:a&&b?b.taken-a.taken:null};
+}
+
 function report(rows,seeds){
   assert(seeds.length&&seeds.every(s=>Number.isInteger(s)&&s>=0&&s<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'expected unique seeds');
@@ -197,14 +246,15 @@ function report(rows,seeds){
           const pressMs=comparison.difference?.ms??null;
           const winds=sharedWinds(baseline[i],pressMs);
           assert.deepEqual(sharedWinds(alt,pressMs),winds,'unmatched shared winds');
-          comparisons[key][mode]={...comparison,winds};
+          const impact=choiceImpact(baseline[i],alt,comparison.difference);
+          comparisons[key][mode]={...comparison,winds,impact};
         }
       }
     }
   }
   return {sha256,frameMs,results,...(matched?{comparisons}:{})};
 }
-module.exports={promotions,pair,report,compareControls,sharedWinds};
+module.exports={promotions,pair,report,compareControls,sharedWinds,choiceImpact};
 if(require.main===module){
   const rows=[];
   const lines=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
