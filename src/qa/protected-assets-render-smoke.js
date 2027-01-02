@@ -4793,9 +4793,22 @@ async function checkCheckpointRetry(p,vp){
     });
     if(!preserved)throw Error('Interrupted startup hid the only recoverable checkpoint');
     console.log('PASS '+vp+' interrupted startup preserves the checkpoint prompt');
+    const backup=JSON.stringify({...fixture.future,days:22});
+    await p.evaluate(raw=>localStorage.setItem('legendofmacar.underworld.book1.v2.safe',raw),backup);
+    await p.click('#modal.load[open] [data-cmd="restore"]');
+    await p.waitForFunction(()=>!document.querySelector('#modal').open,{timeout:8000});
+    const protectedBackup=await p.evaluate(raw=>{
+      const id='legendofmacar.underworld.book1.v2';
+      window.dispatchEvent(new Event('pagehide'));
+      return localStorage.getItem(id)===null&&localStorage.getItem(id+'.safe')===raw&&
+        localStorage.getItem(id+'.checkpoint')===window.offeredSlot;
+    },backup);
+    if(!protectedBackup)throw Error('Startup restore displaced concurrent backup');
+    console.log('PASS '+vp+' startup restore protects concurrent backup');
   }finally{
     await p.removeScriptToEvaluateOnNewDocument(interrupted.identifier);
     await p.evaluate(()=>{
+      localStorage.removeItem('legendofmacar.underworld.book1.v2.safe');
       const key='legendofmacar.underworld.book1.v2.checkpoint';
       if(window.previousSlot===null)localStorage.removeItem(key);
       else if(window.previousSlot!==undefined)localStorage.setItem(key,window.previousSlot);
