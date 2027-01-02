@@ -939,6 +939,9 @@
           restoreWindup(m,this);
           if(m.key!=='fangedSkeleton'||m.skeletonGuard!==true||m.hp<=0||m.mode!=='chase'||m.recovery||m.stagger)delete m.skeletonGuard;
           if(m.chapelDuel===true&&m.key==='fangedSkeleton'&&m.hp>0){
+            // A queued choice survives contention or reload only if it is a real move.
+            // Reject malformed saves before they can commit an unguardable attack.
+            if(m.nextMove!=='Sweep'&&m.nextMove!=='Slam')delete m.nextMove;
             m.counterWindow=restoredSeconds(m,'counterWindow',1.6);
             m.skeletonGuard=!m.counterWindow;
             // A counter consumes both defenses. Never infer credit from truthy
@@ -3557,7 +3560,7 @@
     chapelMove(m){
       // Choose once, before committing aim. A delayed attack never rerolls
       // because another enemy is already swinging or Macar changes input.
-      if(!m.nextMove){
+      if(m.nextMove!=='Sweep'&&m.nextMove!=='Slam'){
         // Independent attack choice: recent attacks do not increase the odds
         // of the opposite move. A pending commitment still draws exactly once.
         m.nextMove=this.rng()<.5?'Sweep':'Slam';

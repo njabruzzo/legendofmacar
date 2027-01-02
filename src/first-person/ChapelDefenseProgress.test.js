@@ -77,4 +77,26 @@ for(const stagger of [0,.1,.2,.4,1.6])for(const ready of [true,false]){
   assert.equal(canRiposte.call(g,m,ready),ready&&((chapelDuel?counterWindow:stagger)-timing.contact>1e-9));
   checks++;
 }
+// A queued valid attack remains locked across reload and repeated selection;
+// invalid saved/runtime values must not become a third, unanswerable move.
+const choiceSource=source.slice(source.indexOf('    chapelMove('),source.indexOf('    chapelContact('));
+const choose=new Function('return ({'+choiceSource+'}).chapelMove')();
+for(const queued of ['Sweep','Slam','Cast','Pounce','',null,undefined,true,0,{},[]])
+for(const roll of [0,.49,.5,.99]){
+  const valid=queued==='Sweep'||queued==='Slam';
+  const expected=valid?queued:roll<.5?'Sweep':'Slam';
+  const m={chapelDuel:true,key:'fangedSkeleton',hp:10,nextMove:queued};
+  restore(m);
+  assert.equal(m.nextMove,valid?queued:undefined);
+  let draws=0;
+  const g={rng(){draws++;return roll;}};
+  assert.equal(choose.call(g,m),expected);
+  assert.equal(choose.call(g,m),expected);
+  assert.equal(draws,valid?0:1);
+  const runtime={nextMove:queued};
+  assert.equal(choose.call(g,runtime),expected);
+  assert.equal(choose.call(g,runtime),expected);
+  assert.equal(draws,valid?0:2);
+  checks+=7;
+}
 console.log('Chapel defense progress: '+checks+' assertions passed');
