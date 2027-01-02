@@ -8,7 +8,7 @@ const puppeteer=require('puppeteer-core');
 const {positionals,values,tokens}=require('node:util').parseArgs({
   options:{'slam-dodge-only':{type:'boolean'},'slam-handoff':{type:'boolean'},'guard-ms':{type:'string'},'retry-counter':{type:'boolean'},'dodge-hint':{type:'boolean'},
     'approach-ms':{type:'string'},'clear-stop-ms':{type:'string'},
-    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},company:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
+    'wind-path':{type:'boolean'},'warning-angles':{type:'boolean'},'pending-counter':{type:'boolean'},tape:{type:'string'},meter:{type:'boolean'},sprint:{type:'boolean'},gauntlets:{type:'boolean'},secondary:{type:'boolean'},'reload-credit':{type:'boolean'},progress:{type:'boolean'},company:{type:'boolean'},stamina:{type:'boolean'},rolls:{type:'boolean'},warnings:{type:'boolean'},'defense-ms':{type:'string'},'follow-target':{type:'boolean'},comparison:{type:'boolean'},compact:{type:'boolean'},openings:{type:'boolean'},reduced:{type:'boolean'},grips:{type:'boolean'},contacts:{type:'boolean'},seed:{type:'string'},depleted:{type:'boolean'}},allowPositionals:true,tokens:true
 });
 for(const name of Object.keys(values))
   assert(tokens.filter(t=>t.kind==='option'&&t.name===name).length===1,'Repeated option --'+name);
@@ -22,6 +22,11 @@ assert(!values.comparison||(filter==='all'&&values.seed===undefined),
 const seeds=values.comparison?[101,202,303,404]:
   values.seed===undefined?[22,44]:[Number(values.seed)];
 const frameMs=Number(frame);
+const reloadCredit=!!values['reload-credit'];
+assert(!reloadCredit||values.progress,'--reload-credit requires --progress');
+if(values.progress)assert(filter==='full'&&frameMs===20&&values.seed!==undefined&&values.stamina&&
+  Object.keys(values).every(k=>['progress','reload-credit','seed','sprint','stamina','contacts','rolls','compact','follow-target'].includes(k)),
+  'Progress requires full 20 --seed N --stamina');
 if(values.company)assert(filter==='held'&&frameMs===20&&values.seed!==undefined&&
   Object.keys(values).every(k=>['company','seed','sprint'].includes(k)),
   'Company requires held 20 --seed N with optional --sprint');
@@ -188,7 +193,7 @@ function install(seed,reportRolls){
   window.requestAnimationFrame=fn=>fn.name==='frame'?(window.step=fn,1):raf(fn);
 }
 
-function observe({company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
+function observe({reloadCredit,reportProgress,company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture,frameMs,reportStamina,reportRolls,warnings,warningAngles,alignedWarnings,useNotice,readSecondary,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts,grips,gauntlets,openings}){
   const g=window.observedGame,target=g.locked;
   if(!target?.chapelDuel||g.mobs.length!==1)throw Error('Expected locked solo practice');
   if(fixture==='room'){
@@ -238,6 +243,52 @@ function observe({company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture
         guard:m.skeletonGuard,window:m.counterWindow??0,sweep:!!m.caughtSweep,slam:!!m.evadedSlam});
       return result;
     };
+  }
+  const feedback=[];
+  let earned=null;
+  function recordCredit(){
+    const c=stamina.contacts.at(-1);
+    if(!c||c.ms!==ms)return;
+    // Infer credit from what actually connected, independently of save fields.
+    const defended=c.move==='Sweep'?['block','parry'].includes(c.result):
+      c.move==='Slam'&&c.result==='dodge';
+    const open=defended&&earned!==null&&earned!==c.move;
+    earned=defended&&!open?c.move:null;
+    if(c.sweep!==(earned==='Sweep')||c.slam!==(earned==='Slam')||c.guard!==!open||
+      (open?!(c.window>=1.6-frameMs/1000-1e-9&&c.window<=1.6):c.window!==0))
+      throw Error('Unexpected defense credit at '+ms);
+    const notice=visible('#notice'),opening=visible('#focus > .warn.opening');
+    const expected=c.window?'Guard open · Counter now':c.sweep?'Sweep defended · Read the blade':
+      c.slam?'Heavy dodged · Read the blade':'';
+    if(expected&&!notice.includes(expected))throw Error('Missing feedback at '+ms+': '+notice);
+    if(!c.window&&(opening.includes('Guard open · Counter')||notice.includes('Guard open · Counter')))
+      throw Error('Premature counter at '+ms);
+    const entry={ms,notice,opening};
+    feedback.push(entry);
+    if(!c.sweep&&!c.slam&&!c.window)return;
+    const snapshot=JSON.stringify(g.saveSnapshot());
+    const restore=changes=>{
+      const state=JSON.parse(snapshot);
+      const actor=state.floors[state.n].foes[target.ix].find(m=>m.chapelDuel);
+      Object.assign(actor,changes);
+      const restored=new window.MacarWorld.Expedition(window.MACAR_BOOK,state);
+      const m=restored.mobs.find(m=>m.chapelDuel);
+      if(!m)throw Error('Missing restored opponent');
+      return [m.caughtSweep,m.evadedSlam,m.counterWindow,m.skeletonGuard];
+    };
+    entry.restored=restore({});
+    if(JSON.stringify(entry.restored)!==JSON.stringify([c.sweep,c.slam,c.window,c.guard]))
+      throw Error('Defense changed across restore');
+    if(feedback.some(e=>e.invalid))return;
+    entry.invalid=[
+      restore({caughtSweep:'true',evadedSlam:1,counterWindow:0}),
+      restore({caughtSweep:true,evadedSlam:true,counterWindow:0}),
+      restore({caughtSweep:true,evadedSlam:false,counterWindow:.8}),
+      restore({caughtSweep:false,evadedSlam:true,counterWindow:1.61})
+    ];
+    const reset=[false,false,0,true];
+    if(JSON.stringify(entry.invalid)!==JSON.stringify([reset,reset,[false,false,.8,false],[false,true,0,true]]))
+      throw Error('Invalid saved defense accepted');
   }
   const resolutions=[];
   const rolls=[];
@@ -607,6 +658,10 @@ function observe({company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture
       ms+=frameMs;
       pose=null;
       step(now+=frameMs);
+      if(reportProgress){
+        recordCredit();
+        if(reloadCredit&&feedback.at(-1)?.restored)return {ms,serial:before.serial,sample:feedback.at(-1)};
+      }
       if(openings)measureWarnings();
       if(grips)sample();
       if(contacts)checkInterrupted();
@@ -660,6 +715,7 @@ function observe({company,windPath,slamDodgeOnly,stopOnClear,reportMeter,fixture
   };
   window.summary=()=>{
     const row={events,cues,combat,checkpoint,end:state(),outcome:outcome()};
+    if(reportProgress)row.feedback=feedback;
     if(company)row.company=1;
     if(reportStamina)row.stamina=stamina;
     if(windPath)row.windPath=path;
@@ -857,7 +913,7 @@ async function play(page,fixture,touch,policy,errors){
   const onPress=committed.includes(policy);
   const maskAttack=onPress||alternates.includes(policy);
   let nextBlock=policy==='alternateBlock'||policy==='committedBlock';
-  await page.evaluate(observe,{company:!!values.company,windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
+  await page.evaluate(observe,{reloadCredit,reportProgress:!!values.progress,company:!!values.company,windPath,slamDodgeOnly,stopOnClear:clearDelay!==undefined,reportMeter:!!values.meter,fixture,frameMs,reportStamina:!!values.stamina,reportRolls:!!values.rolls,warnings:!!values.warnings,warningAngles,alignedWarnings,useNotice:!!values.secondary||slamHandoff,readSecondary:alignedWarnings||!!values.secondary||slamHandoff,slamHandoff,dodgeHint,maskAttack,aligned,followTarget,depleted,contacts:!!(values.contacts||values.grips),grips:!!values.grips,gauntlets:!!values.gauntlets,openings});
   const controls=[],dodgeDecisions=[],keys={guard:'2',attack:'1',dodge:'Space',forward:'w'};
   let s=await page.evaluate(()=>advance({until:0})),held=null;
   async function control(cmd,on){
@@ -990,9 +1046,32 @@ async function play(page,fixture,touch,policy,errors){
     const until=Math.min(30000,respond,strike,walk,held==='forward'?stop:Infinity);
     assert(until>s.ms);
     s=await page.evaluate(t=>advance(t),{until,seen:s.serial});
+    if(s.sample){
+      // This trial ends at the first earned defense. The original observers
+      // belong to the old expedition and must not drive the restored game.
+      assert(s.sample.restored[0]!==s.sample.restored[1],'expected one defense');
+      if(held)await control(held,false);
+      await page.evaluate(()=>{window.preGame=observedGame});
+      for(const cmd of ['menu','save','menu','load','restore']){
+        const sel=(cmd==='menu'?'#tools':'dialog[open]')+' [data-cmd="'+cmd+'"]';
+        await page.waitForSelector(sel,{visible:true,timeout:2000});
+        if(touch)await page.tap(sel);else await page.click(sel);
+      }
+      const restored=await page.evaluate(()=>{
+        nextFrame();
+        const g=observedGame,m=g.locked;
+        if(!m||m!==g.mobs[0]||!(m.hp>0))throw Error('Restored lock is not the live opponent');
+        return [g!==preGame,g.mobs.length,m?.chapelDuel,m?.caughtSweep,m?.evadedSlam,m?.counterWindow,m?.skeletonGuard];
+      });
+      assert.deepEqual(restored,[true,1,true,...s.sample.restored]);
+      assert.deepEqual(errors,[]);
+      return {controls,result:{restored,sample:s.sample,sprint:!!values.sprint}};
+    }
   }
   if(held)await control(held,false);
   const {events,...result}=await page.evaluate(()=>summary());
+  assert(!reloadCredit,'no partial defense to reload');
+  if(values.progress)assert(result.feedback.some(e=>e.invalid),'no earned defense');
   if(pendingCounter)result.extra=await page.evaluate(()=>pendingCounterTrace());
   assert.deepEqual(errors,[]);
   const expected=controls.map(({ms,cmd,on})=>[ms,touch?(on?'pointerdown':'pointerup'):(on?'keydown':'keyup'),

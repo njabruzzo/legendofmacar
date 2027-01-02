@@ -482,6 +482,37 @@ Run `node tools/fgf/visible.cjs /tmp/chapel.html committedDodge 50 --seed 404` a
 
 Both pairs use the same generic meter cue and default 400 ms response delay. A brief warning can disappear before the response. The committed policies then keep the same defense for the next cue. They switch only on a Block or Dodge down event, even if stamina prevents the action. Releases, movement, strikes and secondary Counter updates never advance the sequence. Compare the ordered defense presses in `controls` separately from accepted actions in `combat`.
 
+## Check defense feedback and checkpoint credit
+
+Use a standalone with partial defense feedback. Run both orders and keep the
+interrupted checkpoint trials separate from completed fights.
+
+```sh
+set -e
+for seed in 17955 17951
+do
+  node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed "$seed" --progress --stamina --contacts --rolls --follow-target --sprint
+  node tools/fgf/visible.cjs "$BUNDLE" full 20 --seed "$seed" --progress --stamina --contacts --rolls --follow-target --sprint --reload-credit
+done
+```
+
+The first command samples the visible notice and opening label immediately
+after each marked contact. One defense should leave the guard up. Repeating
+that defense must not offer a counter. Successful contacts also round-trip
+a JSON snapshot into a separate Expedition. The four restore fields are
+Sweep credit, Slam credit, remaining counter seconds and guard state.
+The first credited contact additionally checks malformed flags, impossible
+double credit, credit consumed by an open window and an oversized window.
+No stored checkpoint is modified by those injected cases.
+
+The second command stops at the first partial defense and uses the practice
+menu to save and load. It checks that the new Expedition locks onto the one
+marked opponent with the same defense credit. Its row has a sample and
+restore result instead of a win, death or timeout. Room practice reloads as
+a solo duel. These tests use the practice session's in-memory checkpoint.
+They do not exercise campaign storage, measure notice duration or establish
+that a human could read the message.
+
 ## Check who takes a Chapel hit
 
 Run this separate diagnostic on a build with the marked melee sharing fix.
