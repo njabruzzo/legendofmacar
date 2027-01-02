@@ -343,6 +343,46 @@ flanker and unknown primary Sweep labels. `secondarySweep` requires the
 Chapel prefix. A nonblank display alone cannot establish attribution.
 A clear escape or a protected Slam is excluded from these Sweep totals.
 
+### Give all three strategies the same secondary meter timing
+
+Use a separate log. Each seed needs 24 recordings for both fixtures, both
+input modes, three strategies and two timing rules.
+
+```sh
+set -e
+log=$(mktemp)
+for seed in 17955 17951
+do
+  for policy in aligned alternateBlock alternateDodge
+  do
+    for mode in '' --secondary
+    do
+      node tools/fgf/visible.cjs "$BUNDLE" "$policy" 20 --seed "$seed" \
+        --sprint --meter --warnings --meter-handoff --follow-target \
+        --contacts --rolls --stamina $mode >> "$log"
+    done
+  done
+done
+node tools/fgf/notice.cjs 17955 17951 < "$log"
+node tools/fgf/notice-check.cjs
+```
+
+With `--meter-handoff`, all three strategies track the visible secondary
+bar while its width fraction holds steady or grows. A missing bar breaks
+continuity. A smaller fraction starts a fresh observation. When the
+secondary label disappears and a new primary attack meter appears at
+least as far along, `--secondary` counts that prior observation toward
+the 400 ms response. A defense always waits for the primary cue. This
+rule can link unrelated attacks. It ignores direction, advice, move names
+and actor identity. Only `aligned` reads the primary move to choose a
+defense. The alternators still switch at every primary attack onset.
+
+Each result key includes the policy. Compare `control` and `early` within
+each pair, then compare strategies within the same timing rule. Outcomes
+refer to the marked opponent. Keep living timeouts separate from deaths.
+The report checks matched initial responses across strategies and verifies
+the first earlier defense against the recorded meter history.
+
 ### Compare primary and secondary warning timing
 
 Use the same aligned controller for both recordings. The control logs

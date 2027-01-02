@@ -57,4 +57,36 @@ for(const row of [unchanged,passive]){
 }
 assert.equal(pair(passive,unchanged).changed,null);
 assert.throws(()=>pair(control,unchanged),/different visible history/);
+// Changing every displayed instruction must leave the masked clock intact.
+function masked(enabled,policy){
+  const row=trace(enabled);
+  row.meterHandoff=true;
+  row.policy=policy;
+  row.noticeMeters[1].bar=0;
+  row.noticeMeters[1].label='Chapel · Left · Sweep · Parry';
+  row.noticeMeters[2].label='Chapel · Behind · Slam · Step clear';
+  row.noticeMeters[3].text=row.cues[0].text='Right · Sweep · Block';
+  return row;
+}
+const blind=masked(true,'alternateDodge');
+assert.equal(pair(masked(false,'alternateDodge'),blind).changed.pressMs,500);
+assert.throws(()=>pair(control,blind),/incompatible/);
+assert.throws(()=>pair(masked(false,'alternateBlock'),blind),/incompatible/);
+for(const edit of [
+  r=>r.noticeMeters[1].bar=null,
+  r=>r.noticeMeters[3].label='Chapel · Right · Sweep · Block',
+  r=>r.noticeMeters[3].meter=9,
+  r=>r.cues[0].cue='Counter'
+]){
+  const bad=structuredClone(blind);
+  edit(bad);
+  assert.throws(()=>promotions(bad),/continuity|clock/);
+}
+const rewind=structuredClone(blind);
+rewind.noticeMeters[1].bar=12;
+rewind.noticeMeters[2].start=120;
+rewind.noticeMeters[3].start=rewind.noticeMeters[3].applied=120;
+assert.equal(promotions(rewind).get(1),120);
+const wrong=masked(true,'alternateBlock');
+assert.throws(()=>pair(masked(false,'alternateBlock'),wrong),/policy mismatch/);
 console.log('Secondary notice checks passed');

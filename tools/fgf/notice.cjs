@@ -1,4 +1,4 @@
-// Compare aligned controllers with identical secondary HUD observations.
+// Compare paired controllers with identical secondary HUD observations.
 'use strict';
 const assert=require('node:assert/strict');
 const {isDeepStrictEqual:equal}=require('node:util');
@@ -19,15 +19,16 @@ function promotions(row){
     last=s.ms;
     for(const width of [s.bar,s.meter])if(width!==null)
       assert(Number.isInteger(width)&&width>=0&&width<=100,'invalid meter width');
-    const name=s.label.startsWith('Chapel · ')?key(s.label.slice(9)):null;
+    // Meter-only trials must reproduce the same times under any relabeling.
+    const name=row.meterHandoff?!!s.label:s.label.startsWith('Chapel · ')?key(s.label.slice(9)):null;
     const prev=active;
     active=null;
     let start=s.ms;
     if(name&&Number.isFinite(s.bar)){
       if(prev?.name===name&&s.bar>=prev.bar)start=prev.start;
       active={name,start,bar:s.bar,ms:s.ms};
-    }else if(prev&&!s.label&&key(s.text)===prev.name&&Number.isFinite(s.meter)&&s.meter>=prev.bar){
-      const cue=row.cues.find((c,i)=>c.ms===s.ms&&c.cue==='Attack'&&c.text===s.text&&
+    }else if(prev&&!s.label&&(row.meterHandoff||key(s.text)===prev.name)&&Number.isFinite(s.meter)&&s.meter>=prev.bar){
+      const cue=row.cues.find((c,i)=>c.ms===s.ms&&c.cue==='Attack'&&(row.meterHandoff||c.text===s.text)&&
         c.meter===s.meter&&row.cues[i-1]?.attackSerial!==c.attackSerial);
       if(cue){
         start=prev.start;
@@ -42,6 +43,8 @@ function promotions(row){
 }
 
 function pair(primary,secondary){
+  assert(primary.policy===secondary.policy&&primary.meterHandoff===secondary.meterHandoff&&
+    primary.secondaryResponse===false&&secondary.secondaryResponse===true,'incompatible notice pair');
   const A=promotions(primary),B=promotions(secondary);
   const control=summarize(primary),early=summarize(secondary,B);
   const history=(r,until)=>r.noticeMeters.filter(s=>s.ms<=until).map(({applied,...rest})=>rest);
@@ -83,15 +86,23 @@ function report(rows,seeds){
     new Set(seeds).size===seeds.length,'expected unique seeds');
   const {sha256,frameMs}=rows[0]??{};
   assert(/^[a-f0-9]{64}$/.test(sha256)&&[10,20,50].includes(frameMs));
+  const matched=rows[0].meterHandoff===true;
+  const policies=matched?['aligned','alternateBlock','alternateDodge']:['aligned'];
+  const id=(seed,fixture,input,policy)=>[seed,fixture,input,...(matched?[policy]:[])].join('/');
   const pairs=new Map();
   for(const seed of seeds)for(const fixture of ['solo','room'])for(const input of ['keyboard','touch'])
-    pairs.set([seed,fixture,input].join('/'),[]);
+    for(const policy of policies)pairs.set(id(seed,fixture,input,policy),[]);
   const fields='seed fixture input policy frameMs sha256 controls cues combat checkpoint end outcome stamina followTarget resolutions rolls sprint warnings hints secondaryResponse secondaryTrace noticeMeters dodgeDecisions'.split(' ').sort();
+  if(matched){
+    assert.equal(frameMs,20,'expected 20 ms meter handoff');
+    fields.push('meterHandoff');
+    fields.sort();
+  }
   for(const r of rows){
     assert.deepEqual(Object.keys(r).sort(),fields,'unexpected options or missing telemetry');
-    assert(r.sha256===sha256&&r.frameMs===frameMs&&r.sprint===true&&r.policy==='aligned'&&
+    assert(r.sha256===sha256&&r.frameMs===frameMs&&r.sprint===true&&policies.includes(r.policy)&&(!matched||r.meterHandoff===true)&&
       typeof r.secondaryResponse==='boolean'&&seeds.includes(r.seed),'unexpected recording');
-    const group=pairs.get([r.seed,r.fixture,r.input].join('/')),index=Number(r.secondaryResponse);
+    const group=pairs.get(id(r.seed,r.fixture,r.input,r.policy)),index=Number(r.secondaryResponse);
     assert(group&&!group[index],'duplicate or unexpected recording');
     group[index]=r;
   }
@@ -99,6 +110,16 @@ function report(rows,seeds){
   for(const [id,group] of pairs){
     assert(group[0]&&group[1],'incomplete pair '+id);
     results[id]=pair(...group);
+  }
+  if(matched){
+    for(const seed of seeds)for(const fixture of ['solo','room'])for(const input of ['keyboard','touch']){
+      const reference=results[id(seed,fixture,input,'aligned')];
+      for(const policy of policies.slice(1)){
+        const trial=results[id(seed,fixture,input,policy)];
+        for(const mode of ['control','early'])
+          assert.deepEqual(trial[mode].first,reference[mode].first,'unmatched first response');
+      }
+    }
   }
   return {sha256,frameMs,results};
 }
