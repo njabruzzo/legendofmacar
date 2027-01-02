@@ -383,6 +383,24 @@ refer to the marked opponent. Keep living timeouts separate from deaths.
 The report checks matched initial responses across strategies and verifies
 the first earlier defense against the recorded meter history.
 
+For each alternator, look up its result key under `comparisons`.
+`control` and `early` each compare that strategy with `aligned` under
+the same timing rule. `sharedPresses` counts common Guard and Dodge
+presses before the first different input, including rejected attempts.
+`difference` gives the press time, cue serial and two commands. Its
+`cueText` comes from that cue serial. Advice or the move name can
+change before the press without a meter reset. A null difference
+means every input and all recorded
+observations matched apart from the policy name. This can happen by
+chance. It does not prove the player recognized a move.
+
+The first disagreement must be a Guard versus Dodge press at the same
+time and cue serial. The report checks every earlier input edge, cues
+through the press serial and prior combat, meter observations, warnings,
+strike results, rolls and stamina events. It excludes events on the
+press frame from the time-based checks because the press can immediately
+cause an evade or hide a warning. Subsequent choices and attacks can diverge.
+
 ### Compare primary and secondary warning timing
 
 Use the same aligned controller for both recordings. The control logs
@@ -513,6 +531,16 @@ marked hits, marked blocks and all other incoming attacks. When the last
 marked hit precedes the winning opening, `recovery` gives the hit, opening
 and counter impact times in milliseconds from trial start. Otherwise it is
 null. A win after a mistake can still require two new successful defenses.
+
+In alternation and notice summaries, `winPath` is null for deaths and
+timeouts. For a win, `firstCounter` requires the first attempt against
+the marked opponent during the first earned opening to land the lethal
+blow at trial end. `allDefended` requires a block or parry for every
+marked Sweep and a dodge for every marked Slam. A miss fails that check
+even if the player took no damage. `twoDefenseWin` requires both checks
+and exactly two marked contacts, one of each move. Flanker defenses
+can add button presses. `damageFree` checks all recorded incoming
+damage, including flanker hits and block chip.
 
 Use `afterHits` in each strategy summary (also `defense.afterHits` in
 the matrix) to separate rebuilding defenses from landing the counter.

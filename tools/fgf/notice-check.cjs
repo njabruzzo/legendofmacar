@@ -1,7 +1,7 @@
 // node tools/fgf/notice-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {promotions,pair}=require('./notice.cjs');
+const {promotions,pair,compareControls}=require('./notice.cjs');
 function trace(secondaryResponse){
   const text='Ahead · Slam · Dodge',label='Chapel · '+text;
   const ms=secondaryResponse?500:540;
@@ -89,4 +89,30 @@ rewind.noticeMeters[3].start=rewind.noticeMeters[3].applied=120;
 assert.equal(promotions(rewind).get(1),120);
 const wrong=masked(true,'alternateBlock');
 assert.throws(()=>pair(masked(false,'alternateBlock'),wrong),/policy mismatch/);
+const named={...trace(true),warnings:[],rolls:[]};
+const same={...structuredClone(named),policy:'alternateDodge'};
+assert.deepEqual(compareControls(named,same),{sharedPresses:1,difference:null});
+const different=structuredClone(same);
+different.policy='alternateBlock';
+different.controls[0].cmd='guard';
+different.controls[1].cmd='guard';
+different.combat=[];
+different.stamina.attempts=[];
+different.cues.push({ms:500,cue:'',serial:2});
+assert.deepEqual(compareControls(named,different),{sharedPresses:0,
+  difference:{ms:500,serial:1,cueText:named.cues[0].text,aligned:'dodge',alternate:'guard'}});
+for(const edit of [
+  r=>r.controls.shift(),
+  r=>r.controls[0].ms+=20,
+  r=>r.controls[0].cmd='forward',
+  r=>r.cues[0].text='Ahead · Sweep · Parry',
+  r=>r.combat.push({ms:480,kind:'evade'}),
+  r=>r.stamina.contacts.push({ms:480})
+]){
+  const bad=structuredClone(different);
+  edit(bad);
+  assert.throws(()=>compareControls(named,bad),/difference|different/);
+}
+same.end.hp--;
+assert.throws(()=>compareControls(named,same),/different recordings/);
 console.log('Secondary notice checks passed');

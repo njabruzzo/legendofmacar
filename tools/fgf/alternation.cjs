@@ -60,6 +60,18 @@ function recoveryTimes(outcome,hits,openings){
     {hitMs:lastHit.ms,openMs:winning.ms,counterHitMs:winning.hitMs}:null;
 }
 
+function winPath(row,openings){
+  if(row.outcome!=='kill')return null;
+  const first=openings[0];
+  const firstCounter=first?.hitMs===row.end.ms&&first.attempts===1;
+  const contacts=row.stamina.contacts;
+  const allDefended=contacts.length>=2&&contacts.every(c=>
+    c.move==='Sweep'?['block','parry'].includes(c.result):c.move==='Slam'&&c.result==='dodge');
+  const twoMoves=allDefended&&contacts.length===2&&contacts[0].move!==contacts[1].move;
+  return {firstCounter,allDefended,twoDefenseWin:firstCounter&&twoMoves,
+    damageFree:!row.combat.some(e=>e.kind==='incoming'&&e.taken>0)};
+}
+
 function summarize(row,clocks){
   const {end,outcome,combat,stamina,frameMs}=row;
   assert(Number.isInteger(end.ms)&&end.ms>0&&end.ms<=30000&&end.ms%frameMs===0&&
@@ -112,7 +124,7 @@ function summarize(row,clocks){
     warnings:row.cues.filter(c=>c.ms<impact.ms&&c.cue==='Attack')
       .map(c=>({ms:c.ms,text:c.text,leadMs:impact.ms-c.ms}))}:null;
   const recovery=recoveryTimes(outcome,hits,defense.openings);
-  return {outcome,ms:end.ms,hp:end.hp,loss,recovery,afterHits:defense.afterHits,grip:gripReport(row,defense),firstImpact,...decisions,resets,openings:defense.openings.length,
+  return {outcome,ms:end.ms,hp:end.hp,loss,winPath:winPath(row,defense.openings),recovery,afterHits:defense.afterHits,grip:gripReport(row,defense),firstImpact,...decisions,resets,openings:defense.openings.length,
     markedHits:hits.filter(h=>h.result==='hit'&&h.taken>0).length,
     moves:commitments.moves};
 }
@@ -156,7 +168,7 @@ function compare(rows,seeds){
   return {sha256,frameMs,defenseMs,totals,groups:Object.fromEntries(groups)};
 }
 
-module.exports={compare,responses,summarize,recoveryTimes};
+module.exports={compare,responses,summarize,recoveryTimes,winPath};
 if(require.main===module){
   const seeds=process.argv.slice(2).map(s=>{
     assert(/^(0|[1-9]\d*)$/.test(s),'expected decimal seed');

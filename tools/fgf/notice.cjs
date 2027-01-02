@@ -81,6 +81,39 @@ function pair(primary,secondary){
   return {changed,control,early};
 }
 
+// Both policies see the same meters. Their first different input must
+// be a defense choice, before that choice can change later combat.
+function compareControls(aligned,alternate){
+  let sharedPresses=0,i=0;
+  for(;i<aligned.controls.length&&equal(aligned.controls[i],alternate.controls[i]);i++){
+    const e=aligned.controls[i];
+    if(e.on&&['guard','dodge'].includes(e.cmd))sharedPresses++;
+  }
+  const a=aligned.controls[i],b=alternate.controls[i];
+  if(!a&&!b){
+    const {policy,...left}=aligned;
+    const {policy:other,...right}=alternate;
+    assert.deepEqual(left,right,'identical controls produced different recordings');
+    return {sharedPresses,difference:null};
+  }
+  assert(a&&b&&a.on&&b.on&&a.ms===b.ms&&a.serial===b.serial&&
+    ((a.cmd==='guard'&&b.cmd==='dodge')||(a.cmd==='dodge'&&b.cmd==='guard')),'unexpected first control difference');
+  const cue=aligned.cues[a.serial-1];
+  assert(cue?.cue==='Attack'&&cue.ms<=a.ms,'missing pre-press cue');
+  assert.deepEqual(aligned.cues.slice(0,a.serial),alternate.cues.slice(0,b.serial),
+    'different cues before defense');
+  // A dodge can immediately cause an evade and hide the warning. Only
+  // cue serials distinguish the two sides of the same input frame.
+  const before=events=>events.filter(e=>e.ms<a.ms);
+  for(const field of ['combat','noticeMeters','warnings','resolutions','rolls'])
+    assert.deepEqual(before(aligned[field]),before(alternate[field]),'different prior '+field);
+  for(const field of ['contacts','attempts'])
+    assert.deepEqual(before(aligned.stamina[field]),before(alternate.stamina[field]),
+      'different prior '+field);
+  return {sharedPresses,difference:{ms:a.ms,serial:a.serial,cueText:cue.text,
+    aligned:a.cmd,alternate:b.cmd}};
+}
+
 function report(rows,seeds){
   assert(seeds.length&&seeds.every(s=>Number.isInteger(s)&&s>=0&&s<=0xffffffff)&&
     new Set(seeds).size===seeds.length,'expected unique seeds');
@@ -111,19 +144,24 @@ function report(rows,seeds){
     assert(group[0]&&group[1],'incomplete pair '+id);
     results[id]=pair(...group);
   }
+  const comparisons={};
   if(matched){
     for(const seed of seeds)for(const fixture of ['solo','room'])for(const input of ['keyboard','touch']){
       const reference=results[id(seed,fixture,input,'aligned')];
       for(const policy of policies.slice(1)){
-        const trial=results[id(seed,fixture,input,policy)];
-        for(const mode of ['control','early'])
-          assert.deepEqual(trial[mode].first,reference[mode].first,'unmatched first response');
+        const key=id(seed,fixture,input,policy);
+        const baseline=pairs.get(id(seed,fixture,input,'aligned'));
+        comparisons[key]={};
+        for(const [i,mode] of ['control','early'].entries()){
+          assert.deepEqual(results[key][mode].first,reference[mode].first,'unmatched first response');
+          comparisons[key][mode]=compareControls(baseline[i],pairs.get(key)[i]);
+        }
       }
     }
   }
-  return {sha256,frameMs,results};
+  return {sha256,frameMs,results,...(matched?{comparisons}:{})};
 }
-module.exports={promotions,pair,report};
+module.exports={promotions,pair,report,compareControls};
 if(require.main===module){
   const rows=[];
   const lines=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});

@@ -1,7 +1,7 @@
 // node tools/fgf/alternation-check.cjs
 'use strict';
 const assert=require('node:assert/strict');
-const {compare,responses,recoveryTimes}=require('./alternation.cjs');
+const {compare,responses,recoveryTimes,winPath}=require('./alternation.cjs');
 
 function recording(fixture,input,policy){
   const dodge=policy==='alternateDodge';
@@ -21,6 +21,23 @@ const openings=[{ms:1600,hitMs:1900}];
 assert.deepEqual(recoveryTimes('kill',hits,openings),{hitMs:640,openMs:1600,counterHitMs:1900});
 assert.equal(recoveryTimes('death',hits,openings),null);
 assert.equal(recoveryTimes('kill',hits,[{ms:600,hitMs:900}]),null);
+
+const sweep={move:'Sweep',result:'parry'},slam={move:'Slam',result:'dodge'};
+const win={outcome:'kill',end:{ms:1900},stamina:{contacts:[slam,sweep]},combat:[]};
+const first={attempts:1,hitMs:1900};
+assert.deepEqual(winPath(win,[first]),{firstCounter:true,allDefended:true,
+  twoDefenseWin:true,damageFree:true});
+assert.equal(winPath({...win,outcome:'death'},[first]),null);
+assert.equal(winPath(win,[{attempts:0,hitMs:null},first]).firstCounter,false);
+assert.equal(winPath(win,[{...first,attempts:2}]).twoDefenseWin,false);
+const repeated=winPath({...win,stamina:{contacts:[sweep,sweep,slam]}},[first]);
+assert(repeated.allDefended&&!repeated.twoDefenseWin);
+const missed=winPath({...win,stamina:{contacts:[{move:'Slam',result:'miss'},sweep,slam]}},[first]);
+assert(missed.damageFree&&!missed.allDefended&&!missed.twoDefenseWin);
+for(const source of ['target','other']){
+  const chip=winPath({...win,combat:[{kind:'incoming',source,taken:2}]},[first]);
+  assert(chip.twoDefenseWin&&!chip.damageFree);
+}
 
 const rows=['solo','room'].flatMap(f=>['keyboard','touch'].flatMap(i=>
   ['aligned','alternateBlock','alternateDodge'].map(p=>recording(f,i,p))));
