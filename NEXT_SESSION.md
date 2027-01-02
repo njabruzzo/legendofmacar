@@ -1,6 +1,6 @@
-Guide recovery · codex/retry-guide-pose
+Manual checkpoints · codex/chronicle-recovery
 
-SavedKinRecovery checks Retry with an embedded or legacy before-fight record and a combat checkpoint during awakening. Retry now takes the same validated snapshot as direct load. Independent PlayHarness checks covered 64 reloads, including poison timers. Next check manual checkpoint overwrite during post-victory recovery and the first frame after loading.
+CheckpointWrite covers a missing or malformed chronicle from the menu, death and victory screens. Restore only after confirmation, leaving the slot unchanged. Independent PlayHarness checks recovered 12 checkpoints and protected 36 cancelled, changed or invalid loads. If this is the only remaining save, startup offers the same confirmation. Next check storage read interruptions when returning to this prompt.
 
 Returning patrols · codex/restore-hall-crossing
 

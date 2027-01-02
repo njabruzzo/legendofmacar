@@ -4876,6 +4876,7 @@ async function checkCheckpointRetry(p,vp){
     await p.evaluate(k=>{
       const snapshot=JSON.parse(localStorage.getItem(k.slice(0,-'.checkpoint'.length)));
       snapshot.poisonSeconds=1;
+      delete snapshot.log;
       localStorage.setItem(k,JSON.stringify(snapshot));
     },key);
     await p.keyboard.press('Escape');
@@ -4884,6 +4885,10 @@ async function checkCheckpointRetry(p,vp){
     const summary=await p.$eval('#modal.load',e=>e.textContent);
     if(!summary.includes('Checkpoint poison · 2 HP at risk')||summary.includes('Can be fatal'))
       throw Error('Incorrect poison preview');
+    if(!summary.includes('empty chronicle'))throw Error('Missing checkpoint recovery warning');
+    if(await p.evaluate(k=>'log' in JSON.parse(localStorage.getItem(k)),key))
+      throw Error('Checkpoint preview changed stored history');
+    console.log('PASS '+vp+' missing chronicle preview preserves checkpoint');
     console.log('PASS '+vp+' checkpoint poison previews');
     if(!summary.includes('The Deep Seam')||!summary.includes('42 HP'))throw Error('Checkpoint preview missing');
     await p.evaluate((k,state)=>localStorage.setItem(k,JSON.stringify(state)),key,fixture.future);
